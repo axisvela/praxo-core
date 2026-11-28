@@ -304,9 +304,33 @@ func (a Adapter) maxTokens() int {
 
 func (a Adapter) client() *http.Client {
 	if a.HTTP == nil {
-		return &http.Client{Timeout: 120 * time.Second}
+		return &http.Client{Timeout: 120 * time.Second, CheckRedirect: sameOriginRedirect}
 	}
-	return a.HTTP
+	copy := *a.HTTP
+	previous := a.HTTP.CheckRedirect
+	copy.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if previous != nil {
+			if err := previous(req, via); err != nil {
+				return err
+			}
+		}
+		return sameOriginRedirect(req, via)
+	}
+	return &copy
+}
+
+func sameOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("anthropic: stopped after 10 redirects")
+	}
+	if len(via) == 0 {
+		return nil
+	}
+	origin := via[0].URL
+	if req.URL.Scheme != origin.Scheme || !strings.EqualFold(req.URL.Host, origin.Host) {
+		return http.ErrUseLastResponse
+	}
+	return nil
 }
 
 func buildMessages(messages []model.Message) (string, []apiMessage) {

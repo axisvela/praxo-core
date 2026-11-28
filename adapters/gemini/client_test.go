@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -233,5 +234,40 @@ func TestAdapterGenerateStreamUsesFirstCandidate(t *testing.T) {
 	}
 	if response.FinishReason != "STOP" {
 		t.Fatalf("finish reason = %q", response.FinishReason)
+	}
+}
+
+func TestAdapterDoesNotFollowCrossOriginRedirect(t *testing.T) {
+	for _, name := range []string{"default", "custom-permissive"} {
+		t.Run(name, func(t *testing.T) {
+			var hits atomic.Int32
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				if got := r.Header.Get("x-goog-api-key"); got != "" {
+					t.Errorf("cross-origin target received API key %q", got)
+				}
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer target.Close()
+			redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
+			}))
+			defer redirect.Close()
+
+			adapter := Adapter{BaseURL: redirect.URL, APIKey: "secret", Model: "gemini-test"}
+			if name == "custom-permissive" {
+				adapter.HTTP = &http.Client{
+					CheckRedirect: func(*http.Request, []*http.Request) error { return nil },
+				}
+			}
+			if _, err := adapter.Generate(context.Background(), model.Request{
+				Messages: []model.Message{{Role: model.RoleUser, Content: "hi"}},
+			}); err == nil {
+				t.Fatal("cross-origin redirect was followed")
+			}
+			if got := hits.Load(); got != 0 {
+				t.Fatalf("cross-origin redirect reached target %d times", got)
+			}
+		})
 	}
 }
