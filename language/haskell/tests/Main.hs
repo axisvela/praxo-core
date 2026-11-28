@@ -1,5 +1,6 @@
 module Main (main) where
 
+import Control.Exception (IOException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft)
 import Data.List (isInfixOf)
@@ -22,12 +23,16 @@ import Praxo.Plugin
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
+import System.Directory (createDirectory, createDirectoryLink, getTemporaryDirectory, removeFile, removePathForcibly)
+import System.FilePath ((</>))
+import System.IO (hClose, openTempFile)
 
 main :: IO ()
 main = do
     agentTests
     hitlTests
     runtimeTests
+    policySymlinkTest
     middlewareTests
     adapterTests
     providerTests
@@ -317,13 +322,40 @@ runtimeTests = do
             Left detail -> fail detail
             Right decoded -> assert "checkpoint roundtrip" (equalJson decoded (json "{\"value\":\"x\"}"))
     assert "checkpoint allowlist" (checkpointMarshal allow "missing" JNull == Left "CHECKPOINT_TYPE_NOT_ALLOWED")
-    let checker = either error id (pathChecker [PathGrant "allowed" "read"])
-    assert "policy traversal" (not (pathAllowed checker "../allowed/secret" "read"))
-    assert "policy inside" (pathAllowed checker "allowed/sub/../secret" "read")
+    checkerResult <- pathChecker [PathGrant "allowed" "read"]
+    let checker = either error id checkerResult
+    traversal <- pathAllowed checker "../allowed/secret" "read"
+    inside <- pathAllowed checker "allowed/sub/../secret" "read"
+    assert "policy traversal" (not traversal)
+    assert "policy inside" inside
     assert "policy parent segments" (normalizePath "../../a/../b" == "../../b")
     let messages = [ContextMessage "system" "sys" [] [] Nothing, ContextMessage "user" "message 0" [] [] Nothing, ContextMessage "user" "message 1" [] [] Nothing]
     assert "context estimate" (estimateTokens messages == 16)
     assert "context disabled" (let (output, ok) = compactContext (ContextBudget 0 0) messages in ok && length output == 3)
+
+policySymlinkTest :: IO ()
+policySymlinkTest = do
+    temporary <- getTemporaryDirectory
+    (path, handle) <- openTempFile temporary "praxo-policy-symlink"
+    hClose handle
+    removeFile path
+    createDirectory path
+    let root = path </> "root"
+        outside = path </> "outside"
+    createDirectory root
+    createDirectory outside
+    writeFile (outside </> "secret.txt") "secret"
+    linked <- try (createDirectoryLink outside (root </> "link")) :: IO (Either IOException ())
+    case linked of
+        Left _ -> putStrLn "policy symlink test skipped (link unavailable)"
+        Right () -> do
+            checkerResult <- pathChecker [PathGrant root "readwrite"]
+            case checkerResult of
+                Left code -> fail ("policy symlink checker: " ++ code)
+                Right checker -> do
+                    escaped <- pathAllowed checker (root </> "link" </> "secret.txt") "read"
+                    assert "policy symlink escape" (not escaped)
+    removePathForcibly path
 
 middlewareTests :: IO ()
 middlewareTests = do

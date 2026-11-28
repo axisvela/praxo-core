@@ -32,8 +32,10 @@ main = do
             unless (not (null vectors)) (fail "empty vector group")
             forM vectors $ \vector -> do
                 let name = asString (field "id" vector)
-                result <- if group == "agent-loop" then checkAgent (field "input" vector) (field "expect" vector)
-                          else pure (checkVector group (field "input" vector) (field "expect" vector))
+                result <- case group of
+                    "agent-loop" -> checkAgent (field "input" vector) (field "expect" vector)
+                    "policy" -> checkPolicy (field "input" vector) (field "expect" vector)
+                    _ -> pure (checkVector group (field "input" vector) (field "expect" vector))
                 case result of
                     Right () -> putStrLn ("PASS " ++ name) >> pure []
                     Left message -> pure [name ++ ": " ++ message]
@@ -148,18 +150,6 @@ checkVector "checkpoint" input expected =
             Left detail -> Left detail
             Right envelope -> check (codeOf (checkpointUnmarshal allow envelope) == expectedCode) "unmarshal error mismatch"
         _ -> Left "unknown checkpoint operation"
-checkVector "policy" input expected =
-    let grants = [PathGrant (stringField "root" item) (if field "access" item == JNull then "read" else stringField "access" item) | item <- asArray (field "grants" input)]
-        target = stringField "target" input
-        need = if field "need" input == JNull then "read" else stringField "need" input
-        result = pathChecker grants >>= \checker -> pathCheck checker target need
-    in if field "error" expected == JBool True
-        then case result of
-            Left _ -> Right ()
-            Right _ -> Left "expected policy error"
-        else case result of
-            Left code -> Left ("policy error " ++ code)
-            Right decision -> check (decisionAllowed decision == (field "allowed" expected == JBool True)) "allowed mismatch"
 checkVector "context" input expected =
     let messages = [ContextMessage (stringField "role" item) (stringField "content" item) [] [] Nothing | item <- asArray (field "messages" input)]
         operation = stringField "operation" input
@@ -216,6 +206,23 @@ checkVector "middleware" input expected =
             in check (fallbackEither (Left "MODEL_ERROR" :: Either String String) (Right content) == Right content) "fallback mismatch"
         _ -> Left "unknown middleware operation"
 checkVector _ _ _ = Left "unsupported vector group"
+
+checkPolicy :: Json -> Json -> IO (Either String ())
+checkPolicy input expected = do
+    let grants = [PathGrant (stringField "root" item) (if field "access" item == JNull then "read" else stringField "access" item) | item <- asArray (field "grants" input)]
+        target = stringField "target" input
+        need = if field "need" input == JNull then "read" else stringField "need" input
+    built <- pathChecker grants
+    result <- case built of
+        Left code -> pure (Left code)
+        Right checker -> pathCheck checker target need
+    pure $ if field "error" expected == JBool True
+        then case result of
+            Left _ -> Right ()
+            Right _ -> Left "expected policy error"
+        else case result of
+            Left code -> Left ("policy error " ++ code)
+            Right decision -> check (decisionAllowed decision == (field "allowed" expected == JBool True)) "allowed mismatch"
 
 check :: Bool -> String -> Either String ()
 check True _ = Right ()

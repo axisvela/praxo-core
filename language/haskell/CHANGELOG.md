@@ -1,5 +1,18 @@
 # Haskell Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Resolve policy roots and targets through `canonicalizePath` so symlinks cannot
+  escape an allowed root.
+
+### Breaking
+
+- `pathChecker`, `pathCheck`, and `pathAllowed` now run in `IO` because
+  filesystem resolution can fail. This is a pre-1.0 minor release change; call
+  sites must bind the `Either` result inside `IO`.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `haskell/v0.9.0`.

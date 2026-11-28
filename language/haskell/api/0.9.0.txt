@@ -157,9 +157,9 @@ newCheckpoint :: CheckpointAllowlist
 newMemoryStore :: MemoryStore
 newSink :: Sink
 normalizePath :: String -> String
-pathAllowed :: PathChecker -> String -> String -> Bool
-pathCheck :: PathChecker -> String -> String -> Either String Decision
-pathChecker :: [PathGrant] -> Either String PathChecker
+pathAllowed :: PathChecker -> String -> String -> IO Bool
+pathCheck :: PathChecker -> String -> String -> IO (Either String Decision)
+pathChecker :: [PathGrant] -> IO (Either String PathChecker)
 registerCheckpoint :: CheckpointAllowlist -> String -> Either String CheckpointAllowlist
 sinkKindLists :: Sink -> [[String]]
 sinkKinds :: Sink -> [String]

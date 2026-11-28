@@ -7,6 +7,7 @@ module Praxo.Runtime
     , ContextBudget(..), ContextMessage(..), estimateTokens, compactContext, messageWire
     ) where
 
+import Control.Exception (IOException, try)
 import Data.Char (toLower)
 import Data.List (intercalate, isInfixOf, sortBy)
 import Data.Map.Strict (Map)
@@ -14,6 +15,7 @@ import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 import Data.Ord (comparing)
 import Praxo.Json (Json(..), asString, encodeJson, field, parseJson)
+import System.Directory (canonicalizePath)
 import System.Info (os)
 
 data MemoryRecord = MemoryRecord
@@ -142,25 +144,39 @@ reduce absolute = foldl step []
         | otherwise = init acc
     step acc part = acc ++ [part]
 
-pathChecker :: [PathGrant] -> Either String PathChecker
-pathChecker grants = PathChecker <$> mapM checkGrant grants
+pathChecker :: [PathGrant] -> IO (Either String PathChecker)
+pathChecker grants = do
+    checked <- mapM checkGrant grants
+    pure $ case sequence checked of
+        Left code -> Left code
+        Right resolved -> Right (PathChecker resolved)
   where
     checkGrant grant
-        | null (grantRoot grant) = Left "POLICY_ERROR"
-        | grantAccess grant `notElem` ["read", "write", "readwrite"] = Left "POLICY_ERROR"
-        | otherwise = Right grant { grantRoot = normalizePath (grantRoot grant) }
+        | null (grantRoot grant) = pure (Left "POLICY_ERROR")
+        | grantAccess grant `notElem` ["read", "write", "readwrite"] = pure (Left "POLICY_ERROR")
+        | otherwise = do
+            resolved <- canonicalize (grantRoot grant)
+            pure $ case resolved of
+                Left code -> Left code
+                Right root -> Right grant { grantRoot = root }
 
-pathCheck :: PathChecker -> String -> String -> Either String Decision
+pathCheck :: PathChecker -> String -> String -> IO (Either String Decision)
 pathCheck (PathChecker grants) target need
-    | need `notElem` ["read", "write", "readwrite"] = Left "POLICY_ERROR"
-    | null grants = Right (Decision False "no allowed roots")
-    | any matches grants = Right (Decision True "allowed")
-    | any (\grant -> within (grantRoot grant) resolved) grants = Right (Decision False "insufficient grant")
-    | otherwise = Right (Decision False "outside roots")
+    | need `notElem` ["read", "write", "readwrite"] = pure (Left "POLICY_ERROR")
+    | null grants = pure (Right (Decision False "no allowed roots"))
+    | otherwise = do
+        resolved <- canonicalize target
+        pure $ case resolved of
+            Left code -> Left code
+            Right value -> decide value
   where
-    resolved = normalizePath target
-    matches grant = within (grantRoot grant) resolved && allows (grantAccess grant) need
-    within root value = root == value || (root ++ "/") `isPrefixOf` value
+    decide resolved
+        | any matches grants = Right (Decision True "allowed")
+        | any (\grant -> within (grantRoot grant) resolved) grants = Right (Decision False "insufficient grant")
+        | otherwise = Right (Decision False "outside roots")
+      where
+        matches grant = within (grantRoot grant) resolved && allows (grantAccess grant) need
+        within root value = root == value || (root ++ "/") `isPrefixOf` value
 
 allows :: String -> String -> Bool
 allows "readwrite" _ = True
@@ -168,10 +184,19 @@ allows "read" "read" = True
 allows "write" "write" = True
 allows _ _ = False
 
-pathAllowed :: PathChecker -> String -> String -> Bool
-pathAllowed checker target need = case pathCheck checker target need of
-    Right decision -> decisionAllowed decision
-    Left _ -> False
+pathAllowed :: PathChecker -> String -> String -> IO Bool
+pathAllowed checker target need = do
+    result <- pathCheck checker target need
+    pure $ case result of
+        Right decision -> decisionAllowed decision
+        Left _ -> False
+
+canonicalize :: String -> IO (Either String String)
+canonicalize value = do
+    result <- try (canonicalizePath value) :: IO (Either IOException FilePath)
+    pure $ case result of
+        Left _ -> Left "POLICY_ERROR"
+        Right path -> Right (normalizePath path)
 
 isPrefixOf :: String -> String -> Bool
 isPrefixOf prefix value = take (length prefix) value == prefix
