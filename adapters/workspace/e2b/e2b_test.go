@@ -1,6 +1,7 @@
 package e2b
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
@@ -258,4 +259,15 @@ func decodeBody(r *http.Request, out any) {
 func writeJSON(w http.ResponseWriter, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func TestDecodeProcessRejectsOversizedFrame(t *testing.T) {
+	var buf bytes.Buffer
+	header := make([]byte, 5)
+	header[0] = 0
+	binary.BigEndian.PutUint32(header[1:], ^uint32(0))
+	buf.Write(header)
+	if _, err := decodeProcess(&buf); err == nil {
+		t.Fatal("oversized process frame was accepted")
+	}
 }

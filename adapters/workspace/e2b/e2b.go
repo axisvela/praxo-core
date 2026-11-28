@@ -31,6 +31,8 @@ const (
 	defaultTemplate    = "base"
 	defaultEnvdPort    = 49983
 	defaultTimeout     = 300 * time.Second
+	maxProcessFrame    = 4 << 20
+	maxProcessOutput   = 16 << 20
 )
 
 // Config configures the E2B adapter.
@@ -229,6 +231,7 @@ func decodeProcess(reader io.Reader) (sandbox.Result, error) {
 	result := sandbox.Result{}
 	started := false
 	ended := false
+	var total int64
 	for {
 		header := make([]byte, 5)
 		if _, err := io.ReadFull(reader, header); err != nil {
@@ -238,7 +241,14 @@ func decodeProcess(reader io.Reader) (sandbox.Result, error) {
 			return sandbox.Result{}, err
 		}
 		flags := header[0]
-		length := binary.BigEndian.Uint32(header[1:5])
+		length := int64(binary.BigEndian.Uint32(header[1:5]))
+		if length > maxProcessFrame {
+			return sandbox.Result{}, fmt.Errorf("e2b: process frame of %d bytes exceeds %d", length, maxProcessFrame)
+		}
+		if total+length > maxProcessOutput {
+			return sandbox.Result{}, fmt.Errorf("e2b: process output exceeds %d bytes", maxProcessOutput)
+		}
+		total += length
 		payload := make([]byte, length)
 		if _, err := io.ReadFull(reader, payload); err != nil {
 			return sandbox.Result{}, err
