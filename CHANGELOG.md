@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Bound process-plugin stdin writes by the invocation context and make forced
+  termination independent of a blocked write path.
+- Follow dangling symlinks during policy path containment so a link cannot
+  escape an allowed root.
+- Refuse cross-origin redirects in the Anthropic and Gemini adapters so custom
+  API-key headers are never forwarded to another host.
+- Cap E2B process frames and cumulative output before allocation.
+
 ## [2.11.3] - 2026-11-27
 
 Source tag `v2.11.3`.
