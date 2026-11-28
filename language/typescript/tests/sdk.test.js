@@ -662,3 +662,18 @@ test("tool cancellation runs after-run and emits failed", async () => {
   assert.deepEqual(calls, ["tool aborted"]);
   assert.deepEqual(events, ["run.started", "tool.call", "run.failed"]);
 });
+
+test("checkpoint unmarshal does not mutate the factory prototype", () => {
+  const allow = new praxo.Allowlist();
+  allow.register("spec.payload", () => ({}));
+  const raw =
+    '{"type":"spec.payload","data":{"__proto__":{"injected":true}}}';
+  const decoded = allow.unmarshal(raw);
+  assert.equal(Object.getPrototypeOf(decoded), Object.prototype);
+  assert.equal(decoded.injected, undefined);
+  assert.equal(Object.prototype.injected, undefined);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(decoded, "__proto__"),
+    true
+  );
+});

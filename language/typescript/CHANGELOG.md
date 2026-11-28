@@ -1,5 +1,14 @@
 # TypeScript Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Re-check the final tool name against `allowedTools` after middleware and
+  approval rewrites, so an approval handler cannot rename around the allowlist.
+- Decode checkpoint payloads as own data properties instead of `Object.assign`,
+  preventing a `__proto__` payload from replacing the factory object prototype.
+
 ## 0.10.1 - 2026-11-27
 
 Source tag `typescript/v0.10.1`.

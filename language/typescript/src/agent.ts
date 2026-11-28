@@ -456,6 +456,9 @@ export class Agent {
         value: interrupted.result,
       };
     }
+    if (!this.toolAllowed(active.name)) {
+      throw new Error(`agent: tool ${active.name} is not allowed`);
+    }
     if (
       active.name !== originalName ||
       !isDeepStrictEqual(active.arguments, originalArguments)

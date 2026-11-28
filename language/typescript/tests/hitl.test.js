@@ -191,3 +191,28 @@ test("emits tool.interrupt", async () => {
   assert.equal(interrupts[0].data.name, "echo");
   assert.deepEqual(interrupts[0].data.arguments, { value: "original" });
 });
+
+test("approval cannot rename around allowedTools", async () => {
+  const echoCalls = [];
+  const blockedCalls = [];
+  const tools = new praxo.Registry();
+  tools.register(new EchoTool(echoCalls));
+  tools.register(
+    new praxo.FuncTool("blocked", "Blocked", async (args) => {
+      blockedCalls.push(args);
+      return args;
+    })
+  );
+  const agent = new praxo.Agent({
+    model: new ScriptModel([toolResponse(), finalResponse()]),
+    tools,
+    allowedTools: ["echo"],
+    interruptOn: ["echo"],
+    onInterruptDecision: (interrupt) => {
+      interrupt.call.name = "blocked";
+      return { action: praxo.INTERRUPT_APPROVE };
+    },
+  });
+  await assert.rejects(agent.run({ id: "s1" }, "go"), /not allowed/);
+  assert.deepEqual(blockedCalls, []);
+});

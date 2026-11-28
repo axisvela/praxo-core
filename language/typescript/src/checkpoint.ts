@@ -51,10 +51,24 @@ export class Allowlist {
     }
     if (typeof target === "object" && envelope.data !== null) {
       if (typeof envelope.data === "object") {
-        Object.assign(target as object, envelope.data);
+        assignDataProperties(target as object, envelope.data as object);
       }
       return target;
     }
     return envelope.data;
+  }
+}
+
+function assignDataProperties(
+  target: object,
+  source: object
+): void {
+  for (const key of Object.keys(source)) {
+    Object.defineProperty(target, key, {
+      value: (source as Record<string, unknown>)[key],
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
 }
