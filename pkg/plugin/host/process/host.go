@@ -183,6 +183,11 @@ func (c Config) withDefaults() Config {
 	return c
 }
 
+type outbound struct {
+	frame []byte
+	err   chan error
+}
+
 // Host owns one plugin child process and its authenticated RPC channel.
 type Host struct {
 	cfg   Config
@@ -196,7 +201,7 @@ type Host struct {
 	resources resourceHandle
 	resOnce   sync.Once
 
-	writeMu sync.Mutex
+	writeCh chan outbound
 
 	termOnce   sync.Once
 	termReason string
@@ -237,6 +242,7 @@ func New(cfg Config) (*Host, error) {
 		token:   token,
 		pending: make(map[string]chan Response),
 		exited:  make(chan struct{}),
+		writeCh: make(chan outbound, 16),
 	}, nil
 }
 
@@ -337,9 +343,10 @@ func (h *Host) Start(ctx context.Context) error {
 	h.stdin = stdin
 	h.mu.Unlock()
 
-	h.wg.Add(2)
+	h.wg.Add(3)
 	go h.waitLoop()
 	go h.readLoop(stdout)
+	go h.writeLoop(stdin)
 
 	h.mu.Lock()
 	h.started = true
@@ -451,11 +458,24 @@ func (h *Host) roundtrip(ctx context.Context, service, method string, payload []
 	h.mu.Unlock()
 	defer h.unregister(id)
 
-	h.writeMu.Lock()
-	_, werr := h.stdin.Write(frame)
-	h.writeMu.Unlock()
-	if werr != nil {
-		return Response{}, plugin.NewCallError(plugin.CodeInternal, h.cfg.PluginID, service, method, "write: "+werr.Error())
+	out := outbound{frame: frame, err: make(chan error, 1)}
+	select {
+	case h.writeCh <- out:
+	case <-h.exited:
+		return Response{}, plugin.NewCallError(plugin.CodeNotActive, h.cfg.PluginID, service, method, "plugin process not running")
+	case <-ctx.Done():
+		return Response{}, h.contextError(ctx, service, method)
+	}
+
+	select {
+	case werr := <-out.err:
+		if werr != nil {
+			return Response{}, plugin.NewCallError(plugin.CodeInternal, h.cfg.PluginID, service, method, "write: "+werr.Error())
+		}
+	case <-h.exited:
+		return Response{}, plugin.NewCallError(plugin.CodeInternal, h.cfg.PluginID, service, method, "plugin process exited")
+	case <-ctx.Done():
+		return Response{}, h.contextError(ctx, service, method)
 	}
 
 	select {
@@ -467,11 +487,15 @@ func (h *Host) roundtrip(ctx context.Context, service, method string, payload []
 	case <-h.exited:
 		return Response{}, plugin.NewCallError(plugin.CodeInternal, h.cfg.PluginID, service, method, "plugin process exited")
 	case <-ctx.Done():
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return Response{}, plugin.NewCallError(plugin.CodeTimeout, h.cfg.PluginID, service, method, "invoke deadline exceeded")
-		}
-		return Response{}, plugin.NewCallError(CodeCanceled, h.cfg.PluginID, service, method, "invoke canceled")
+		return Response{}, h.contextError(ctx, service, method)
 	}
+}
+
+func (h *Host) contextError(ctx context.Context, service, method string) error {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return plugin.NewCallError(plugin.CodeTimeout, h.cfg.PluginID, service, method, "invoke deadline exceeded")
+	}
+	return plugin.NewCallError(CodeCanceled, h.cfg.PluginID, service, method, "invoke canceled")
 }
 
 // Stop gracefully shuts the plugin down: it sends the shutdown control
@@ -523,7 +547,7 @@ func (h *Host) forceTerminate(reason string) {
 		h.termReason = reason
 		h.mu.Unlock()
 
-		h.sendCancelFrame()
+		h.enqueueCancelFrame()
 
 		select {
 		case <-h.exited:
@@ -534,6 +558,7 @@ func (h *Host) forceTerminate(reason string) {
 		// descendant survives (POSIX path). Killing an already-exited process
 		// is harmless.
 		h.killTree()
+		h.closeStdin()
 
 		select {
 		case <-h.exited:
@@ -542,14 +567,16 @@ func (h *Host) forceTerminate(reason string) {
 	})
 }
 
-// sendCancelFrame writes a best-effort cancel control frame to the child.
-func (h *Host) sendCancelFrame() {
+func (h *Host) closeStdin() {
 	h.mu.Lock()
 	stdin := h.stdin
 	h.mu.Unlock()
-	if stdin == nil {
-		return
+	if stdin != nil {
+		_ = stdin.Close()
 	}
+}
+
+func (h *Host) enqueueCancelFrame() {
 	id := fmt.Sprintf("%s-cancel-%d", h.cfg.PluginID, h.seq.Add(1))
 	req := Request{
 		ID:       id,
@@ -564,9 +591,26 @@ func (h *Host) sendCancelFrame() {
 		return
 	}
 	frame = append(frame, '\n')
-	h.writeMu.Lock()
-	defer h.writeMu.Unlock()
-	_, _ = stdin.Write(frame)
+	select {
+	case h.writeCh <- outbound{frame: frame}:
+	default:
+	}
+}
+
+func (h *Host) writeLoop(stdin io.WriteCloser) {
+	defer h.wg.Done()
+	for {
+		select {
+		case <-h.exited:
+			return
+		case out := <-h.writeCh:
+			_, err := stdin.Write(out.frame)
+			if out.err != nil {
+				out.err <- err
+				close(out.err)
+			}
+		}
+	}
 }
 
 // killTree force-kills the plugin process tree using the platform supervisor.

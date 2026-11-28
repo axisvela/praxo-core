@@ -118,6 +118,11 @@ func runFakePlugin() {
 		switch {
 		case req.Service == ControlService && req.Method == MethodHealth:
 			write(resp)
+			if os.Getenv("FAKE_STOP_READING_AFTER_HEALTH") != "" {
+				for {
+					time.Sleep(time.Hour)
+				}
+			}
 			if dieAfterHealth != "" {
 				conn, err := net.DialTimeout("tcp", dieAfterHealth, 3*time.Second)
 				if err != nil {
