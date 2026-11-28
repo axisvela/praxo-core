@@ -88,6 +88,7 @@ function _asInt
 function _asObject
 function _asString
 function _attribute
+function _baseName
 function _buildContents
 function _buildMessages
 function _createdAt
@@ -101,11 +102,14 @@ function _ensureConnected
 function _eventId
 function _headers
 function _invokeTool
+function _isAbsolutePath
 function _isLoopback
+function _lexicalPath
 function _messageContent
 function _messageParts
 function _messagePayload
 function _normalize
+function _parentPath
 function _parseJson
 function _parsePlain
 function _parseSse
@@ -117,6 +121,7 @@ function _postAsync
 function _postStreamSync
 function _postSync
 function _randomToken
+function _resolvePath
 function _stableId
 function _text
 function _toolChoice

@@ -150,25 +150,109 @@ class PathChecker {
 
 String _normalize(String value) {
   var path = value.replaceAll('\\', '/');
+  if (Platform.isWindows &&
+      RegExp(r'^[a-zA-Z]:').hasMatch(path) &&
+      !RegExp(r'^[a-zA-Z]:/').hasMatch(path)) {
+    throw const PraxoError('POLICY_ERROR', 'policy: drive-relative path');
+  }
+  if (!_isAbsolutePath(path)) {
+    final current = Directory.current.path.replaceAll('\\', '/');
+    path = '$current/$path';
+  }
+  try {
+    final resolved = _resolvePath(_lexicalPath(path), 0);
+    return Platform.isWindows ? resolved.toLowerCase() : resolved;
+  } on FileSystemException catch (error) {
+    throw PraxoError('POLICY_ERROR', 'policy: resolve path: $error');
+  }
+}
+
+bool _isAbsolutePath(String path) {
+  return path.startsWith('/') || RegExp(r'^[a-zA-Z]:/').hasMatch(path);
+}
+
+String _resolvePath(String path, int depth) {
+  if (depth > 40) {
+    throw const PraxoError('POLICY_ERROR', 'policy: too many symlinks');
+  }
+  final type = FileSystemEntity.typeSync(path);
+  if (type != FileSystemEntityType.notFound) {
+    return _lexicalPath(File(path).resolveSymbolicLinksSync());
+  }
+  var current = path;
+  var tail = '';
+  while (true) {
+    final parent = _parentPath(current);
+    if (parent == current) {
+      return path;
+    }
+    if (Link(current).existsSync()) {
+      final target = Link(current).targetSync();
+      final combined = _isAbsolutePath(target)
+          ? target
+          : '${_parentPath(current)}/$target';
+      final next = tail.isEmpty ? combined : '$combined/$tail';
+      return _resolvePath(_lexicalPath(next), depth + 1);
+    }
+    final base = _baseName(current);
+    tail = tail.isEmpty ? base : '$base/$tail';
+    current = parent;
+    if (FileSystemEntity.typeSync(current) != FileSystemEntityType.notFound) {
+      final parentResolved =
+          File(current).resolveSymbolicLinksSync();
+      final joined = tail.isEmpty ? parentResolved : '$parentResolved/$tail';
+      return _lexicalPath(joined);
+    }
+  }
+}
+
+String _lexicalPath(String value) {
+  var path = value.replaceAll('\\', '/');
   var prefix = '';
-  final drive = RegExp(r'^[a-zA-Z]:/');
-  if (drive.hasMatch(path)) {
+  if (RegExp(r'^[a-zA-Z]:/').hasMatch(path)) {
     prefix = path.substring(0, 2);
+    path = path.substring(2);
+  } else if (path.startsWith('//')) {
+    prefix = '//';
     path = path.substring(2);
   } else if (path.startsWith('/')) {
     prefix = '/';
+    path = path.substring(1);
   }
   final parts = <String>[];
   for (final part in path.split('/')) {
+    if (part.isEmpty || part == '.') continue;
     if (part == '..') {
-      if (parts.isNotEmpty) parts.removeLast();
-    } else if (part.isNotEmpty && part != '.') {
-      parts.add(part);
+      if (parts.isNotEmpty && parts.last != '..') {
+        parts.removeLast();
+      } else if (prefix.isEmpty) {
+        parts.add('..');
+      }
+      continue;
     }
+    parts.add(part);
   }
-  var result = '$prefix${parts.join('/')}';
-  if (Platform.isWindows) result = result.toLowerCase();
-  return result;
+  if (parts.isEmpty) {
+    if (prefix.isEmpty) return '';
+    if (prefix == '//') return '//';
+    return prefix.endsWith('/') ? prefix : '$prefix/';
+  }
+  return '$prefix${parts.join('/')}';
+}
+
+String _parentPath(String path) {
+  final index = path.lastIndexOf('/');
+  if (index < 0) return '.';
+  if (index == 0) return '/';
+  if (index == 2 && path.length > 2 && path[1] == ':') {
+    return path.substring(0, 3);
+  }
+  return path.substring(0, index);
+}
+
+String _baseName(String path) {
+  final index = path.lastIndexOf('/');
+  return index < 0 ? path : path.substring(index + 1);
 }
 
 bool _within(String root, String target) {

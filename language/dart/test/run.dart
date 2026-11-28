@@ -53,12 +53,45 @@ Future<void> main() async {
   final root = Directory.systemTemp.createTempSync('praxo-dart-tests-');
   try {
     final grant = '${root.path}/root';
+    Directory(grant).createSync(recursive: true);
     final checker = PathChecker([PathGrant(root: grant, access: 'readwrite')]);
     check(checker.check('$grant/a.txt', 'read').allowed, 'policy allow');
     check(!checker.check('${root.path}/root-evil/x.txt', 'read').allowed,
         'policy sibling');
     check(!checker.check('$grant/../outside/x.txt', 'read').allowed,
         'policy traversal');
+
+    final relative =
+        PathChecker([PathGrant(root: 'allowed', access: 'readwrite')]);
+    check(!relative.check('../allowed/secret', 'read').allowed,
+        'policy relative traversal');
+    check(!relative.check('../../allowed/secret', 'read').allowed,
+        'policy nested relative traversal');
+
+    if (Platform.isWindows) {
+      var rejected = false;
+      try {
+        checker.check('C:evil.txt', 'read');
+      } on PraxoError {
+        rejected = true;
+      }
+      check(rejected, 'policy drive-relative');
+    }
+
+    try {
+      final outside = Directory('${root.path}/outside')..createSync();
+      File('${outside.path}/secret.txt').writeAsStringSync('secret');
+      Link('${root.path}/root/link').createSync(outside.path);
+      check(
+          !checker.check('${root.path}/root/link/secret.txt', 'read').allowed,
+          'policy symlink escape');
+      Link('${root.path}/root/dangling')
+          .createSync('${outside.path}/new.txt');
+      check(!checker.check('${root.path}/root/dangling', 'write').allowed,
+          'policy dangling symlink escape');
+    } on FileSystemException {
+      // Symlink creation is unavailable on this platform/user.
+    }
   } finally {
     root.deleteSync(recursive: true);
   }

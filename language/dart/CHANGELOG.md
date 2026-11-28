@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Resolve policy paths against the real filesystem, including dangling
+  symlinks and Windows drive-relative rejection, before containment checks.
+
 ## 0.8.2 - 2026-11-27
 
 Source tag `dart/v0.8.2`.
