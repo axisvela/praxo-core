@@ -1,5 +1,14 @@
 # Swift Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Resolve policy paths through symlinks and the nearest existing ancestor, and
+  stop lowercasing paths on case-sensitive filesystems.
+- Fail conformance when a required vector group is missing or empty, and when
+  an unknown group is present without a runner.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `swift/v0.9.0`.

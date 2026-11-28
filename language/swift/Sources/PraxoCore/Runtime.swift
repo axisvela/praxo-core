@@ -115,17 +115,40 @@ public struct PathChecker {
 }
 
 private func resolvePath(_ value: String) -> String {
+    resolvePath(value, depth: 0)
+}
+
+private func resolvePath(_ value: String, depth: Int) -> String {
     let url = URL(fileURLWithPath: value).standardizedFileURL
-    if FileManager.default.fileExists(atPath: url.path) { return url.path }
+    if depth > 40 { return url.path }
+    if FileManager.default.fileExists(atPath: url.path) {
+        return url.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+    // A dangling symlink does not exist as a target, but it still redirects
+    // access to its destination. Follow it before falling back to an existing
+    // ancestor so containment is evaluated at the real location.
+    if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+       let type = attrs[.type] as? FileAttributeType,
+       type == .typeSymbolicLink,
+       let target = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path) {
+        let combined = target.hasPrefix("/")
+            ? target
+            : url.deletingLastPathComponent().appendingPathComponent(target).path
+        return resolvePath(combined, depth: depth + 1)
+    }
     let parent = url.deletingLastPathComponent()
     if parent.path == url.path { return url.path }
-    return resolvePath(parent.path).appending("/\(url.lastPathComponent)")
+    let resolvedParent = resolvePath(parent.path, depth: depth + 1)
+    return URL(fileURLWithPath: resolvedParent)
+        .appendingPathComponent(url.lastPathComponent).path
 }
 
 private func within(_ root: String, _ target: String) -> Bool {
-    let rootValue = root.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    let targetValue = target.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    return targetValue == rootValue || targetValue.hasPrefix(rootValue + "/")
+    let rootValue = URL(fileURLWithPath: root).standardizedFileURL.path
+    let targetValue = URL(fileURLWithPath: target).standardizedFileURL.path
+    if targetValue == rootValue { return true }
+    let prefix = rootValue.hasSuffix("/") ? rootValue : rootValue + "/"
+    return targetValue.hasPrefix(prefix)
 }
 
 private func allows(_ grant: String, _ need: String) -> Bool {

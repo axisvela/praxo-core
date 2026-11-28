@@ -8,6 +8,11 @@ import WinSDK
 import Foundation
 import PraxoCore
 
+let requiredGroups: Set<String> = [
+    "agent-loop", "checkpoint", "context", "event", "jsonschema",
+    "memory", "middleware", "plugin", "policy", "stream", "toolcall",
+]
+
 func repoRoot() -> String? {
     var current = FileManager.default.currentDirectoryPath
     while true {
@@ -123,6 +128,7 @@ func runAll() -> [String] {
     }
     var failures: [String] = []
     var seen: [String: String] = [:]
+    var found = Set<String>()
     for file in files.filter({ $0.hasSuffix(".json") }).sorted() {
         let name = String(file.dropLast(5))
         let path = vectorDir + "/" + file
@@ -133,13 +139,22 @@ func runAll() -> [String] {
             continue
         }
         let group = object["group"] as? String ?? ""
+        if !requiredGroups.contains(group) {
+            failures.append("\(name): unknown group")
+            continue
+        }
+        found.insert(group)
         if (object["specVersion"] as? String) != version {
             failures.append("\(name): specVersion mismatch")
         }
         if name != group {
             failures.append("\(name): group mismatch")
         }
-        for vector in Json.array(object, "vectors") {
+        let vectors = Json.array(object, "vectors")
+        if vectors.isEmpty {
+            failures.append("\(name): empty vector group")
+        }
+        for vector in vectors {
             let id = Json.string(vector, "id") ?? ""
             if let previous = seen[id] {
                 failures.append("\(group)/\(id): duplicate id with \(previous)")
@@ -151,6 +166,9 @@ func runAll() -> [String] {
                 failures.append("\(group)/\(id): \(error)")
             }
         }
+    }
+    for required in requiredGroups.sorted() where !found.contains(required) {
+        failures.append("missing required group: \(required)")
     }
     return failures
 }
