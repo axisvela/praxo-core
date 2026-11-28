@@ -133,11 +133,19 @@ func resolvePath(p string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("policy: resolve %s: %w", p, err)
 	}
-	abs = filepath.Clean(abs)
+	return resolvePathDepth(filepath.Clean(abs), 0)
+}
+
+const maxSymlinkDepth = 40
+
+func resolvePathDepth(abs string, depth int) (string, error) {
+	if depth > maxSymlinkDepth {
+		return "", fmt.Errorf("policy: resolve %s: too many symlinks", abs)
+	}
 	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
 		return filepath.Clean(resolved), nil
 	} else if !os.IsNotExist(err) {
-		return "", fmt.Errorf("policy: resolve %s: %w", p, err)
+		return "", fmt.Errorf("policy: resolve %s: %w", abs, err)
 	}
 	tail := ""
 	cur := abs
@@ -145,6 +153,16 @@ func resolvePath(p string) (string, error) {
 		parent := filepath.Dir(cur)
 		if parent == cur {
 			return abs, nil
+		}
+		if info, lerr := os.Lstat(cur); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
+			target, rerr := os.Readlink(cur)
+			if rerr != nil {
+				return "", fmt.Errorf("policy: resolve %s: %w", cur, rerr)
+			}
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(cur), target)
+			}
+			return resolvePathDepth(filepath.Clean(filepath.Join(target, tail)), depth+1)
 		}
 		tail = filepath.Join(filepath.Base(cur), tail)
 		cur = parent

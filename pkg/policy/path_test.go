@@ -152,6 +152,46 @@ func TestPathCheckerRootSymlink(t *testing.T) {
 	}
 }
 
+func TestPathCheckerDanglingSymlinkEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(filepath.Join(outside, "new.txt"), link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	c, err := NewPathChecker([]PathGrant{{Root: root, Access: AccessReadWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(link, AccessWrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Allowed {
+		t.Fatal("dangling symlink escape was allowed")
+	}
+}
+
+func TestPathCheckerSymlinkCycleFailsClosed(t *testing.T) {
+	root := t.TempDir()
+	a := filepath.Join(root, "a")
+	b := filepath.Join(root, "b")
+	if err := os.Symlink(b, a); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink(a, b); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	c, err := NewPathChecker([]PathGrant{{Root: root, Access: AccessReadWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(a, AccessWrite)
+	if err == nil && d.Allowed {
+		t.Fatal("symlink cycle was allowed")
+	}
+}
+
 func TestPathCheckerEmptyGrantsDeny(t *testing.T) {
 	c, err := NewPathChecker(nil)
 	if err != nil {
