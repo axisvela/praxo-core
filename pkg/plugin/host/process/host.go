@@ -215,6 +215,8 @@ type Host struct {
 	mu              sync.Mutex
 	pending         map[string]chan Response
 	started         bool
+	starting        bool
+	startDone       chan struct{}
 	stopped         bool
 	terminating     bool
 	done            bool
@@ -264,7 +266,25 @@ func (h *Host) Start(ctx context.Context) error {
 		h.mu.Unlock()
 		return errors.New("pluginrt/process: host already started")
 	}
+	if h.starting {
+		h.mu.Unlock()
+		return errors.New("pluginrt/process: host is already starting")
+	}
+	if h.stopped {
+		h.mu.Unlock()
+		return errors.New("pluginrt/process: host is stopped")
+	}
+	h.starting = true
+	h.startDone = make(chan struct{})
+	done := h.startDone
 	h.mu.Unlock()
+	defer func() {
+		h.mu.Lock()
+		h.starting = false
+		h.startDone = nil
+		h.mu.Unlock()
+		close(done)
+	}()
 
 	cmdPath, cmdArgs, preLimited, preErr := preExecCommand(
 		h.cfg.Path, h.cfg.Args, h.cfg.Limits, h.cfg.RequireLimits,
@@ -361,6 +381,22 @@ func (h *Host) Start(ctx context.Context) error {
 			h.closeResources()
 			return fmt.Errorf("pluginrt/process: resume suspended child: %w", rerr)
 		}
+	}
+
+	// A Stop that raced with startup must not leave a live child behind. Stop
+	// waits for this Start to finish, so if it already set stopped, abandon the
+	// process just spawned instead of publishing it.
+	h.mu.Lock()
+	stopped := h.stopped
+	h.mu.Unlock()
+	if stopped {
+		_ = stdin.Close()
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		h.closeResources()
+		err := errors.New("pluginrt/process: stopped during start")
+		h.markExited(err)
+		return err
 	}
 
 	h.mu.Lock()
@@ -544,6 +580,15 @@ func (h *Host) Stop(ctx context.Context) error {
 		return nil
 	}
 	h.stopped = true
+	starting := h.starting
+	done := h.startDone
+	h.mu.Unlock()
+	// Wait for an in-flight Start so a child spawned during startup is either
+	// published (and torn down below) or abandoned by Start before Stop returns.
+	if starting && done != nil {
+		<-done
+	}
+	h.mu.Lock()
 	started := h.started
 	h.mu.Unlock()
 	if !started {

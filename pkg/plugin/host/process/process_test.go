@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -212,5 +213,89 @@ func TestHostHealthyReflectsProcessState(t *testing.T) {
 	}
 	if err := h.Healthy(context.Background()); err == nil {
 		t.Fatal("a stopped process host must be unhealthy")
+	}
+}
+
+// TestConcurrentStartSpawnsOnce pins that two concurrent Start calls reserve the
+// lifecycle: exactly one spawns the child, the other fails instead of starting a
+// second process that would overwrite h.cmd/h.stdin.
+func TestConcurrentStartSpawnsOnce(t *testing.T) {
+	h, err := New(fakeConfig(t))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	t.Cleanup(func() { _ = h.Stop(context.Background()) })
+
+	var wg sync.WaitGroup
+	results := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results <- h.Start(context.Background())
+		}()
+	}
+	wg.Wait()
+	close(results)
+
+	succeeded := 0
+	for err := range results {
+		if err == nil {
+			succeeded++
+		}
+	}
+	if succeeded != 1 {
+		t.Fatalf("concurrent Start succeeded %d times, want exactly 1", succeeded)
+	}
+}
+
+// TestStopDuringStartAbandonsChild pins that a Stop racing with an in-flight
+// Start does not return while a child spawned by Start keeps running: Start
+// observes stopped and abandons the process, and Stop waits for Start first.
+func TestStopDuringStartAbandonsChild(t *testing.T) {
+	cfg := fakeConfig(t)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	cfg.limitInstaller = func(pid int, limits plugin.ResourceLimits) (resourceHandle, error) {
+		once.Do(func() { close(entered) })
+		<-release
+		return nil, nil
+	}
+	h, err := New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	startErr := make(chan error, 1)
+	go func() { startErr <- h.Start(context.Background()) }()
+
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Start never reached limit installation")
+	}
+
+	stopDone := make(chan error, 1)
+	go func() { stopDone <- h.Stop(context.Background()) }()
+	// Give Stop time to observe the in-flight Start and begin waiting.
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+
+	if err := <-startErr; err == nil {
+		t.Fatal("Start that raced with Stop succeeded, want error")
+	}
+	select {
+	case err := <-stopDone:
+		if err != nil {
+			t.Fatalf("Stop: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop did not return after Start aborted")
+	}
+	select {
+	case <-h.Exited():
+	case <-time.After(3 * time.Second):
+		t.Fatal("abandoned child was not reaped")
 	}
 }
