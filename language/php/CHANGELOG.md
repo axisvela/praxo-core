@@ -1,5 +1,12 @@
 # PHP Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Re-check the final allowlist after approval, execute the authorized argument
+  snapshot, and refuse provider redirects that would forward credentials.
+
 ## 0.10.2 - 2026-11-28
 
 Source tag `php/v0.10.2`.

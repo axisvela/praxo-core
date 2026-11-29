@@ -395,7 +395,7 @@ final class Agent
             throw new PraxoException('AGENT_TOOL_NOT_ALLOWED', "agent: tool {$call->name} is not allowed");
         }
         $originalName = $call->name;
-        $originalArguments = $call->arguments;
+        $originalArguments = self::copyArguments($call->arguments);
         $this->authorize(new Action('tool.invoke', $sessionId, $originalName, $originalArguments));
         $middlewareCall = new MiddlewareToolCall($runId, $sessionId, $call);
         $this->beforeTool($middlewareCall);
@@ -426,6 +426,12 @@ final class Agent
                 'error' => null,
             ];
         }
+        if (!$this->toolAllowed($finalCall->name)) {
+            throw new PraxoException(
+                'AGENT_TOOL_NOT_ALLOWED',
+                "agent: tool {$finalCall->name} is not allowed",
+            );
+        }
         $changed = $finalCall->name !== $originalName
             || Json::encode($finalCall->arguments) !== Json::encode($originalArguments);
         if ($changed) {
@@ -437,16 +443,21 @@ final class Agent
             ));
         }
         $this->throwIfCancelled();
+        $execution = new ToolCall(
+            $finalCall->id,
+            $finalCall->name,
+            self::copyArguments($finalCall->arguments),
+        );
         $tools = $this->options->tools
-            ?? throw PraxoException::toolNotFound("tool {$finalCall->name} is not registered");
-        $tool = $tools->get($finalCall->name);
+            ?? throw PraxoException::toolNotFound("tool {$execution->name} is not registered");
+        $tool = $tools->get($execution->name);
         $this->emit('tool.call', $sessionId, $runId, [
-            'name' => $finalCall->name,
-            'arguments' => $finalCall->arguments,
+            'name' => $execution->name,
+            'arguments' => $execution->arguments,
         ]);
         return [
             'middleware' => $middlewareCall,
-            'call' => $finalCall,
+            'call' => $execution,
             'skip' => false,
             'tool' => $tool,
         ];
@@ -540,6 +551,11 @@ final class Agent
             throw $result->error;
         }
         return Message::tool(Json::encode($result->value), $prepared['call']->id);
+    }
+
+    private static function copyArguments(array $arguments): array
+    {
+        return Json::decode(Json::encode($arguments)) ?? [];
     }
 
     private function throwIfCancelled(): void

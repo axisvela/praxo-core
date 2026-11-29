@@ -303,6 +303,7 @@ final class Anthropic implements StreamingModel
         $context = stream_context_create([
             'http' => [
                 'method' => 'POST',
+                'follow_location' => 0,
                 'header' => $headers,
                 'content' => Json::encode($payload),
                 'timeout' => $this->timeout,
@@ -329,6 +330,7 @@ final class Anthropic implements StreamingModel
         $context = stream_context_create([
             'http' => [
                 'method' => 'POST',
+                'follow_location' => 0,
                 'header' => $headers,
                 'content' => Json::encode($payload),
                 'timeout' => $this->timeout,
