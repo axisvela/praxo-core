@@ -96,6 +96,9 @@ func (p RetryPolicy) Do(ctx context.Context, fn func() error) error {
 	delay := p.BaseDelay
 	var err error
 	for attempt := 0; attempt < attempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err = fn(); err == nil {
 			return nil
 		}

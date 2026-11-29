@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 )
@@ -45,6 +46,9 @@ func (a *Agent) beforeModel(ctx context.Context, call *ModelCall) error {
 		if err := m.BeforeModel(ctx, call); err != nil {
 			return err
 		}
+		if call.Request == nil {
+			return errors.New("agent: model middleware replaced request with nil")
+		}
 		if call.Skip {
 			break
 		}
@@ -71,6 +75,9 @@ func (a *Agent) beforeTool(ctx context.Context, call *ToolCall) error {
 		}
 		if err := m.BeforeTool(ctx, call); err != nil {
 			return err
+		}
+		if call.Call == nil {
+			return errors.New("agent: tool middleware replaced call with nil")
 		}
 		if call.Skip {
 			break

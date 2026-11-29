@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -94,6 +95,35 @@ func (a *Agent) generate(ctx context.Context, req model.Request) (model.Response
 		call = a.ModelMiddleware[i](call)
 	}
 	return call(ctx, req)
+}
+
+func (a *Agent) callModel(ctx context.Context, call *ModelCall) (model.Response, error) {
+	if err := a.beforeModel(ctx, call); err != nil {
+		return model.Response{}, err
+	}
+	req := *call.Request
+	if a.Hooks.OnModelCall != nil {
+		if err := a.Hooks.OnModelCall(ctx, call.RunID, req); err != nil {
+			return model.Response{}, err
+		}
+	}
+	var resp model.Response
+	if call.Skip {
+		if call.Response == nil {
+			return model.Response{}, errors.New("agent: model middleware skipped without a response")
+		}
+		resp = *call.Response
+	} else if err := a.Retry.Do(ctx, func() error {
+		var err error
+		resp, err = a.generate(ctx, req)
+		return err
+	}); err != nil {
+		return model.Response{}, err
+	}
+	if err := a.afterModel(ctx, call, &resp); err != nil {
+		return model.Response{}, err
+	}
+	return resp, nil
 }
 
 func (a *Agent) baseGenerate(ctx context.Context, req model.Request) (model.Response, error) {

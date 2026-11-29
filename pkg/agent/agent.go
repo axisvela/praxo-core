@@ -253,29 +253,8 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			req.CacheHint = a.PromptCache(messages)
 		}
 		mc := &ModelCall{RunID: runID, SessionID: session.ID, Request: &req}
-		if err := a.beforeModel(ctx, mc); err != nil {
-			return nil, err
-		}
-		if a.Hooks.OnModelCall != nil {
-			if err := a.Hooks.OnModelCall(ctx, runID, req); err != nil {
-				return nil, err
-			}
-		}
-
-		var resp model.Response
-		if mc.Skip {
-			if mc.Response == nil {
-				return nil, errors.New("agent: model middleware skipped without a response")
-			}
-			resp = *mc.Response
-		} else if err := a.Retry.Do(ctx, func() error {
-			var callErr error
-			resp, callErr = a.generate(ctx, req)
-			return callErr
-		}); err != nil {
-			return nil, err
-		}
-		if err := a.afterModel(ctx, mc, &resp); err != nil {
+		resp, err := a.callModel(ctx, mc)
+		if err != nil {
 			return nil, err
 		}
 		if err := a.stream(StreamPart{
@@ -341,6 +320,7 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			if err := a.beforeTool(ctx, tc); err != nil {
 				return nil, err
 			}
+			call = *tc.Call
 			if tc.Skip {
 				prepared = append(prepared, preparedTool{call: call, skip: true, result: tc.Result, err: tc.Err})
 				continue
