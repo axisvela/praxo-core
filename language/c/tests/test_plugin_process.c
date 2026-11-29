@@ -49,6 +49,24 @@ int main(void) {
         &response_length, &error);
     assert(ok && response_length == strlen(payload));
     free(response);
+    response = NULL;
+    error = NULL;
+    size_t huge_len = 300000;
+    char *huge = malloc(huge_len + 1);
+    assert(huge != NULL);
+    memset(huge, 'a', huge_len);
+    huge[huge_len] = '\0';
+    ok = px_plugin_process_invoke(host, huge, "echo", NULL, 0, &response,
+        &response_length, &error);
+    assert(!ok && error != NULL && strcmp(error, "INVALID_REQUEST") == 0);
+    free(huge);
+    response = NULL;
+    error = NULL;
+    ok = px_plugin_process_invoke(host, "tool.provider", "echo",
+        (const unsigned char *)payload, strlen(payload), &response,
+        &response_length, &error);
+    assert(ok && response_length == strlen(payload));
+    free(response);
     px_plugin_process_stop(host);
     px_plugin_process_stop(host);
     px_plugin_process_free(host);

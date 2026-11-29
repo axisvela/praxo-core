@@ -3,6 +3,7 @@
 #endif
 #include "praxo_plugin_process.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -216,6 +217,23 @@ static void px_terminate(PxPluginProcess *host) {
 #include "plugin_process_posix.h"
 #endif
 
+// px_format appends a formatted fragment and fails (0) if it would truncate.
+// snprintf returns the length it *would* have written, so adding that return
+// value to the cursor without checking can advance the cursor past `end`; a
+// later `end - cursor` then underflows to a huge size_t and writes out of
+// bounds. Requiring written < space keeps the cursor inside the frame.
+static int px_format(char **cursor, char *end, const char *format, ...) {
+    if (*cursor >= end) return 0;
+    size_t space = (size_t)(end - *cursor);
+    va_list args;
+    va_start(args, format);
+    int written = vsnprintf(*cursor, space, format, args);
+    va_end(args);
+    if (written < 0 || (size_t)written >= space) return 0;
+    *cursor += (size_t)written;
+    return 1;
+}
+
 static int px_call(PxPluginProcess *host, const char *service,
     const char *method, const unsigned char *payload, size_t payload_length,
     unsigned char **response, size_t *response_length, const char **error,
@@ -231,17 +249,18 @@ static int px_call(PxPluginProcess *host, const char *service,
     char frame[PX_PLUGIN_FRAME_MAX];
     char *cursor = frame;
     char *end = frame + sizeof(frame) - 2;
-    cursor += snprintf(cursor, (size_t)(end - cursor),
-        "{\"id\":\"req-%llu\",\"version\":1,\"plugin_id\":\"", host->sequence);
+    if (!px_format(&cursor, end,
+            "{\"id\":\"req-%llu\",\"version\":1,\"plugin_id\":\"", host->sequence))
+        goto invalid;
     if (!px_escape(&cursor, end, host->plugin_id)) goto invalid;
-    cursor += snprintf(cursor, (size_t)(end - cursor), "\",\"service\":\"");
+    if (!px_format(&cursor, end, "\",\"service\":\"")) goto invalid;
     if (!px_escape(&cursor, end, service)) goto invalid;
-    cursor += snprintf(cursor, (size_t)(end - cursor), "\",\"method\":\"");
+    if (!px_format(&cursor, end, "\",\"method\":\"")) goto invalid;
     if (!px_escape(&cursor, end, method)) goto invalid;
-    cursor += snprintf(cursor, (size_t)(end - cursor), "\",\"token\":\"");
+    if (!px_format(&cursor, end, "\",\"token\":\"")) goto invalid;
     if (!px_escape(&cursor, end, host->token)) goto invalid;
-    cursor += snprintf(cursor, (size_t)(end - cursor),
-        "\",\"payload\":\"%s\"}\n", encoded);
+    if (!px_format(&cursor, end, "\",\"payload\":\"%s\"}\n", encoded))
+        goto invalid;
     free(encoded);
 #ifdef _WIN32
     DWORD written = 0;
