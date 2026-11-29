@@ -10,7 +10,7 @@ adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.10.2`
+- Core version: `0.11.0`
 - Published package: `axisvela/praxo-core@0.10.2` on Packagist.
 - License: MIT
 - Dependencies: none beyond the PHP standard library
@@ -171,11 +171,11 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 - `src/` library (PSR-4 `Praxo\Core\`).
 - `conformance/run.php` vector runner, API snapshot, and check mode.
 - `tests/run.php` dependency-free core tests.
-- `api/0.10.2.txt` checked-in public API snapshot.
+- `api/0.11.0.txt` checked-in public API snapshot.
 
 ## Release
 
-Tag shape: `php/v0.10.2`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `php/v0.11.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 ## Tutorials and Reference Applications

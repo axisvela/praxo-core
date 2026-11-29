@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for PHP, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified. Source version `0.10.2`, source
-tag `php/v0.10.2`. Published registry version: `0.10.2`. Registry
+**Status:** source tag php/v0.11.0; Packagist remains 0.10.2. Source version `0.11.0`, source
+tag `php/v0.11.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `axisvela/praxo-core` |
 | Registry | [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.10.2) |
-| Source version | `0.10.2` |
-| Published registry version | `0.10.2` |
-| Install (published) | `composer require axisvela/praxo-core:0.10.2` |
+| Source version | `0.11.0` |
+| Published registry version | not published |
+| Install (published) | not published |
 | Install (source/release prepared) | `Composer path repository: language/php` |
-| Source tag | `php/v0.10.2` |
+| Source tag | `php/v0.11.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/php/ |
