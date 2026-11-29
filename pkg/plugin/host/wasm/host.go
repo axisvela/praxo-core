@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -250,10 +251,11 @@ func (h *Host) Start(ctx context.Context) error {
 	h.module = mod
 	h.mu.Unlock()
 
-	// Fail closed if the guest does not implement the frame bridge.
-	if mod.ExportedFunction(guestRequestFn) == nil || mod.ExportedFunction(guestAllocFn) == nil ||
-		mod.Memory() == nil {
-		abiErr := fmt.Errorf("pluginrt/wasm: guest must export %s, %s and memory", guestAllocFn, guestRequestFn)
+	// Fail closed if the guest does not implement the frame bridge with the
+	// exact ABI. Checking only for exported names is insufficient: a function
+	// with the right name but an incompatible signature would let the host
+	// index an empty result slice and panic instead of returning an error.
+	if abiErr := validateGuestABI(mod); abiErr != nil {
 		h.failStart(abiErr, "abi_mismatch")
 		return abiErr
 	}
@@ -270,6 +272,63 @@ func (h *Host) Start(ctx context.Context) error {
 		return fmt.Errorf("pluginrt/wasm: health handshake: %w", err)
 	}
 	return nil
+}
+
+// validateGuestABI requires the guest to export memory, alloc and prax_request
+// with the exact signatures declared by the package ABI.
+func validateGuestABI(mod api.Module) error {
+	alloc := mod.ExportedFunction(guestAllocFn)
+	entry := mod.ExportedFunction(guestRequestFn)
+	if alloc == nil || entry == nil || mod.Memory() == nil {
+		return fmt.Errorf("pluginrt/wasm: guest must export %s, %s and memory", guestAllocFn, guestRequestFn)
+	}
+	if err := requireSignature(alloc, guestAllocFn,
+		[]api.ValueType{api.ValueTypeI32}, []api.ValueType{api.ValueTypeI32}); err != nil {
+		return err
+	}
+	return requireSignature(entry, guestRequestFn,
+		[]api.ValueType{api.ValueTypeI32, api.ValueTypeI32}, nil)
+}
+
+func requireSignature(fn api.Function, name string, wantParams, wantResults []api.ValueType) error {
+	def := fn.Definition()
+	if !equalValueTypes(def.ParamTypes(), wantParams) || !equalValueTypes(def.ResultTypes(), wantResults) {
+		return fmt.Errorf("pluginrt/wasm: guest export %q has signature (%s)->(%s), want (%s)->(%s)",
+			name, typeList(def.ParamTypes()), typeList(def.ResultTypes()),
+			typeList(wantParams), typeList(wantResults))
+	}
+	return nil
+}
+
+func equalValueTypes(got, want []api.ValueType) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func typeList(types []api.ValueType) string {
+	parts := make([]string, len(types))
+	for i, t := range types {
+		switch t {
+		case api.ValueTypeI32:
+			parts[i] = "i32"
+		case api.ValueTypeI64:
+			parts[i] = "i64"
+		case api.ValueTypeF32:
+			parts[i] = "f32"
+		case api.ValueTypeF64:
+			parts[i] = "f64"
+		default:
+			parts[i] = fmt.Sprintf("0x%x", byte(t))
+		}
+	}
+	return strings.Join(parts, ",")
 }
 
 // failStart force-closes a partially started host and records terminal
@@ -514,6 +573,9 @@ func (h *Host) writeGuestFrame(ctx context.Context, mod api.Module, frame []byte
 	ptr, err := alloc.Call(ctx, uint64(len(frame)))
 	if err != nil {
 		return fmt.Errorf("alloc(%d): %w", len(frame), err)
+	}
+	if len(ptr) < 1 {
+		return fmt.Errorf("alloc(%d): guest returned no pointer", len(frame))
 	}
 	if !mem.Write(uint32(ptr[0]), frame) {
 		return fmt.Errorf("memory write at %d failed", ptr[0])

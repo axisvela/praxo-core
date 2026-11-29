@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -527,5 +528,48 @@ func TestHostHealthyReflectsLifecycle(t *testing.T) {
 	}
 	if err := h.Healthy(context.Background()); err == nil {
 		t.Fatal("a stopped host must be unhealthy")
+	}
+}
+
+// invalidABIModule builds a syntactically valid module that exports memory,
+// alloc and prax_request, but declares alloc as (i32)->() instead of
+// (i32)->(i32). Before signature validation this made Start panic when the
+// host indexed alloc's empty result slice.
+func invalidABIModule() []byte {
+	module := []byte{0, 97, 115, 109, 1, 0, 0, 0}
+	section := func(id byte, payload []byte) {
+		module = append(module, id, byte(len(payload)))
+		module = append(module, payload...)
+	}
+	section(1, []byte{2, 0x60, 1, 0x7f, 0, 0x60, 2, 0x7f, 0x7f, 0})
+	section(3, []byte{2, 0, 1})
+	section(5, []byte{1, 0, 1})
+	exports := []byte{3}
+	for _, item := range []struct {
+		name  string
+		kind  byte
+		index byte
+	}{{"memory", 2, 0}, {"alloc", 0, 0}, {"prax_request", 0, 1}} {
+		exports = append(exports, byte(len(item.name)))
+		exports = append(exports, item.name...)
+		exports = append(exports, item.kind, item.index)
+	}
+	section(7, exports)
+	section(10, []byte{2, 2, 0, 0x0b, 2, 0, 0x0b})
+	return module
+}
+
+// TestStartRejectsMalformedABI asserts that a guest with a mismatched
+// entrypoint signature fails Start with an error instead of panicking the host.
+func TestStartRejectsMalformedABI(t *testing.T) {
+	h := newHost(t, invalidABIModule(), Config{})
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err := h.Start(ctx)
+	if err == nil {
+		t.Fatal("expected Start to reject a guest whose alloc signature returns no pointer")
+	}
+	if !strings.Contains(err.Error(), "abi_mismatch") && !strings.Contains(err.Error(), "signature") {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
