@@ -37,6 +37,9 @@ export class Allowlist {
     if (!envelope || typeof envelope !== "object") {
       throw new CheckpointError("checkpoint: envelope must be an object");
     }
+    if (!Object.prototype.hasOwnProperty.call(envelope, "data")) {
+      throw new CheckpointError("checkpoint: envelope data is required");
+    }
     const factory = this.factories.get(envelope.type);
     if (!factory) {
       throw new TypeNotAllowedError(

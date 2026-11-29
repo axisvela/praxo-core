@@ -56,14 +56,66 @@ test("process host rejects invoke before start", async () => {
   );
 });
 
-test("process host times out and terminates", async () => {
+test("process host times out and terminates", { timeout: 10_000 }, async () => {
   const host = new ProcessHost(config({ invokeTimeoutMs: 200 }));
   await host.start();
+  const child = host.process;
+  const exited = new Promise((resolve) => child.once("exit", resolve));
   try {
+    const pending = assert.rejects(
+      host.invoke("tool.provider", "block", Buffer.alloc(0), 5000),
+      (error) => error instanceof PluginCallError && error.callCode === "INTERNAL",
+    );
     await assert.rejects(
       host.invoke("tool.provider", "block"),
       (error) => error instanceof PluginCallError && error.callCode === "TIMEOUT",
     );
+    assert.equal(host.isActive, false);
+    await pending;
+    await assert.rejects(
+      host.invoke("tool.provider", "echo"),
+      (error) => error instanceof PluginCallError && error.callCode === "NOT_ACTIVE",
+    );
+    await exited;
+    assert.ok(child.exitCode !== null || child.signalCode !== null);
+  } finally {
+    await host.stop();
+  }
+});
+
+test("process host stop waits for forced process exit", { timeout: 10_000 }, async () => {
+  const host = new ProcessHost(config({
+    args: [fixture, "--ignore-shutdown"],
+    gracePeriodMs: 50,
+  }));
+  await host.start();
+  const child = host.process;
+  const kill = child.kill.bind(child);
+  const signals = [];
+  let exited = false;
+  child.once("exit", () => { exited = true; });
+  child.kill = (signal) => {
+    signals.push(signal);
+    return signal === "SIGTERM" ? true : kill(signal);
+  };
+  try {
+    await host.stop();
+    assert.equal(exited, true);
+    assert.ok(child.exitCode !== null || child.signalCode !== null);
+    assert.deepEqual(signals, ["SIGTERM", "SIGKILL"]);
+    assert.equal(host.isActive, false);
+  } finally {
+    if (!exited) kill("SIGKILL");
+    await host.stop();
+  }
+});
+
+test("process host accepts successful responses without a payload", async () => {
+  const host = new ProcessHost(config());
+  await host.start();
+  try {
+    assert.deepEqual(await host.invoke("tool.provider", "empty"), Buffer.alloc(0));
+    assert.equal(host.isActive, true);
   } finally {
     await host.stop();
   }

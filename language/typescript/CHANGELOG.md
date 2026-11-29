@@ -1,6 +1,16 @@
 # TypeScript Core Release Notes
 
-## Unreleased
+## 0.11.0 - Unreleased
+
+Source version only; npm still publishes `0.10.1`. No `typescript/v0.11.0`
+tag or publication is claimed.
+
+### Compatibility
+
+- Next minor for runtime hardening. Review checkpoint factories and plugin I/O
+  behavior when upgrading from `0.10.1`; unsafe checkpoint properties and plugin
+  frames may now be rejected. The shared wire contract remains `SPEC_VERSION`
+  `0.2.0`.
 
 ### Security
 

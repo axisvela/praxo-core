@@ -75,6 +75,7 @@ export class ProcessHost {
   private readonly config: ProcessHostConfig;
   private readonly token: string;
   private process: ChildProcessWithoutNullStreams | null = null;
+  private exited: Promise<void> = Promise.resolve();
   private readonly pending = new Map<string, PendingCall>();
   private readonly decoder = new StringDecoder("utf8");
   private buffer = "";
@@ -112,8 +113,16 @@ export class ProcessHost {
         this.stderr += chunk.toString("utf8").slice(0, (16 << 10) - this.stderr.length);
       }
     });
-    child.on("exit", () => this.onExit());
-    child.on("error", () => this.onExit());
+    this.exited = new Promise<void>((resolve) => {
+      child.once("exit", () => {
+        this.onExit();
+        resolve();
+      });
+      child.on("error", () => {
+        this.onExit();
+        if (child.pid === undefined) resolve();
+      });
+    });
     try {
       await this.call(
         PLUGIN_CONTROL_SERVICE,
@@ -146,7 +155,9 @@ export class ProcessHost {
   }
 
   async stop(): Promise<void> {
-    if (!this.process) return;
+    const child = this.process;
+    if (!child) return;
+    const exited = this.exited;
     try {
       if (this.active) {
         await this.call(
@@ -160,23 +171,20 @@ export class ProcessHost {
       // best effort
     }
     this.active = false;
-    const child = this.process;
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => {
+    let killTimer: NodeJS.Timeout | undefined;
+    const timer = setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) {
         child.kill("SIGTERM");
-        setTimeout(() => child.kill("SIGKILL"), this.config.gracePeriodMs ?? 5_000);
-        resolve();
-      }, this.config.gracePeriodMs ?? 5_000);
-      child.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-      if (child.exitCode !== null) {
-        clearTimeout(timer);
-        resolve();
+        killTimer = setTimeout(() => child.kill("SIGKILL"), this.config.gracePeriodMs ?? 5_000);
       }
-    });
-    this.process = null;
+    }, this.config.gracePeriodMs ?? 5_000);
+    try {
+      await exited;
+    } finally {
+      clearTimeout(timer);
+      clearTimeout(killTimer);
+      if (this.process === child) this.process = null;
+    }
   }
 
   stderrText(): string {
@@ -215,6 +223,7 @@ export class ProcessHost {
         this.pending.delete(id);
         this.sendCancel(id);
         reject(new PluginCallError("TIMEOUT", "plugin: invocation timed out"));
+        this.terminate();
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       child.stdin.write(encoded, (error) => {
@@ -289,6 +298,10 @@ export class ProcessHost {
       );
       return;
     }
+    if (response.payload === undefined) {
+      pending.resolve(Buffer.alloc(0));
+      return;
+    }
     if (typeof response.payload !== "string") {
       pending.reject(new PluginCallError("INTERNAL", "plugin: invalid payload"));
       return;
@@ -315,10 +328,10 @@ export class ProcessHost {
     const child = this.process;
     if (!child) return;
     try {
-      child.kill("SIGTERM");
+      child.kill("SIGKILL");
     } catch {
       // ignore
     }
-    this.process = null;
+    this.onExit();
   }
 }

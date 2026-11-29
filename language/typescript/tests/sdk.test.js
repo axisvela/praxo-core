@@ -759,3 +759,20 @@ test("checkpoint unmarshal does not mutate the factory prototype", () => {
     true
   );
 });
+
+test("checkpoint rejects missing data but accepts explicit null", () => {
+  const allow = new praxo.Allowlist();
+  let calls = 0;
+  allow.register("spec.payload", () => {
+    calls += 1;
+    return {};
+  });
+  for (const raw of ['{"type":"spec.payload"}', Buffer.from('{"type":"spec.payload"}')]) {
+    assert.throws(() => allow.unmarshal(raw), praxo.CheckpointError);
+  }
+  assert.equal(calls, 0);
+  for (const raw of ['{"type":"spec.payload","data":null}', Buffer.from('{"type":"spec.payload","data":null}')]) {
+    assert.equal(allow.unmarshal(raw), null);
+  }
+  assert.equal(calls, 2);
+});

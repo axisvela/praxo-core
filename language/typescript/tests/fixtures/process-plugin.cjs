@@ -2,6 +2,7 @@ const readline = require("node:readline");
 
 const token = process.env.PRAXOVELA_PLUGIN_TOKEN || "";
 const rl = readline.createInterface({ input: process.stdin });
+setTimeout(() => process.exit(1), 15_000).unref();
 
 function respond(frame) {
   process.stdout.write(`${JSON.stringify(frame)}\n`);
@@ -37,6 +38,9 @@ rl.on("line", (line) => {
         payload: request.payload,
       });
       break;
+    case "empty":
+      respond({ id: request.id, version: 1, ok: true });
+      break;
     case "denied":
       respond({
         id: request.id,
@@ -64,7 +68,7 @@ rl.on("line", (line) => {
       break;
     case "shutdown":
       respond({ id: request.id, version: 1, ok: true, payload: "" });
-      process.exit(0);
+      if (!process.argv.includes("--ignore-shutdown")) process.exit(0);
       break;
     default:
       respond({
