@@ -1,6 +1,10 @@
 # Haskell Core Release Notes
 
-## Unreleased
+## 0.10.0 - Unreleased
+
+Source version only; Hackage still publishes `0.9.0`. No `haskell/v0.10.0`
+tag or publication is claimed. The shared wire contract remains `SPEC_VERSION`
+`0.2.0`.
 
 ### Security
 
@@ -14,7 +18,11 @@
 
 - `pathChecker`, `pathCheck`, and `pathAllowed` now run in `IO` because
   filesystem resolution can fail. This is a pre-1.0 minor release change; call
-  sites must bind the `Either` result inside `IO`.
+  sites must bind `pathChecker` and `pathCheck` inside `IO`, then handle their
+  `Either` results; bind `pathAllowed` to obtain its `Bool`. Do not wrap the old
+  pure calls in `pure`, since filesystem resolution must actually execute.
+- Restore the published pure signatures in `api/0.9.0.txt`; the effectful
+  signatures are recorded separately in `api/0.10.0.txt`.
 
 ## 0.9.0 - 2026-11-26
 
