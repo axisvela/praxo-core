@@ -58,10 +58,10 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Erlang | Hex | `0.10.1` | https://hex.pm/packages/praxo_core_erlang/0.10.1 | published; README includes scenario tutorials, reference-application status, and community |
 | Ruby | RubyGems | `0.11.0` | https://rubygems.org/gems/praxo-core/versions/0.11.0 | published 2026-11-29; source tag `ruby/v0.11.0` |
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | published; split repository `v0.9.1` tagged |
-| PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; source tag `php/v0.11.0`; registry remains 0.10.2 |
+| PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; split tag `v0.11.0` pushed; indexing pending |
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
 | D | DUB | `0.8.0` | https://code.dlang.org/packages/praxo-core/versions/0.8.0 | published; matches source `d/v0.8.0` |
-| Swift | Swift Package Index | `0.9.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPI indexes split `0.9.0`; source tag `swift/v0.10.0`; consumer smoke not recorded |
+| Swift | Swift Package Index | `0.10.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.10.0` published; SPI re-indexing pending |
 | MATLAB | MATLAB File Exchange | `0.9.1` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published; source tag `matlab/v0.10.0`; citation still `0.2.1`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.9.1` | https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1 | published; release workflow 45922472866 |
@@ -69,7 +69,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
 | Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | published 2026-11-29; source tag `haskell/v0.10.0` |
 | R | r-universe | `0.12.0` | https://axisvela.r-universe.dev/praxocore | actual build HEAD `9b417e3`; checks have warnings, not all clean; CRAN not published |
-| Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | source tag `nim/v0.9.0`; split mirror publication pending |
+| Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)
 
@@ -88,7 +88,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/176393 | source tag `julia/v0.10.0`; General remains `0.9.0`, pending review; mirror tag is not General availability |
+| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror tag `0.10.0`; General PR pending review |
 | V | VPM | unverified | https://github.com/axisvela/praxo-core-v | registry availability unverified; split repo `0.8.0` tagged; VPM submission pending |
 | Delphi / Free Pascal | OPM / GitHub release | `0.9.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0 | 0.9.0 OPM assets published; OPM listing pending |
 

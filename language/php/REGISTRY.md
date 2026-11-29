@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for PHP, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.10.2 on Packagist; source tag php/v0.11.0; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified. Source version `0.11.0`, source
+**Status:** published 0.10.2 on Packagist; split tag v0.11.0 pushed; indexing pending; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified. Source version `0.11.0`, source
 tag `php/v0.11.0`. Published registry version: `0.10.2`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
