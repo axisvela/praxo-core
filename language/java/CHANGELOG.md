@@ -4,6 +4,8 @@
 
 ### Security
 
+- Bound the plugin response queue and fail pending calls when it overflows.
+
 - Reject plugin response frames above the configured byte limit.
 
 - Re-check the final allowlist after approval and execute the authorized

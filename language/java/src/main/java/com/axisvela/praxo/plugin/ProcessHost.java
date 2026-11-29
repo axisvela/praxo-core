@@ -64,7 +64,7 @@ public final class ProcessHost implements AutoCloseable {
     private final Config config;
     private final String token;
     private final AtomicLong sequence = new AtomicLong();
-    private final BlockingQueue<Object> responses = new LinkedBlockingQueue<>();
+    private final BlockingQueue<Object> responses = new LinkedBlockingQueue<>(64);
     private final StringBuilder stderr = new StringBuilder();
     private Process process;
     private OutputStream stdin;
@@ -247,11 +247,14 @@ public final class ProcessHost implements AutoCloseable {
                     new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = readBoundedLine(reader, config.maxFrame)) != null) {
-                    responses.offer(line);
+                    if (!responses.offer(line)) {
+                        break;
+                    }
                 }
             } catch (IOException ignored) {
                 // stream closed
             } finally {
+                responses.clear();
                 responses.offer(END);
             }
         }, "praxo-plugin-stdout");
