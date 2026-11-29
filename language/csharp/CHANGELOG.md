@@ -1,6 +1,8 @@
 # C# Core Release Notes
 
-## Unreleased
+## 0.12.0 - 2026-11-29
+
+Source tag `csharp/v0.12.0`.
 
 ### Security
 
