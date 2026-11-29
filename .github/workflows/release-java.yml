@@ -67,6 +67,9 @@ jobs:
           java -cp target/classes:target/test-classes com.axisvela.praxo.checkpoint.CheckpointSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.middleware.PiiMiddlewareSelfTest
+      - name: Language release audit
+        working-directory: ${{ github.workspace }}
+        run: python3 -m scripts.checks.check_language_releases --no-tags
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: java-package

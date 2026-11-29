@@ -49,6 +49,9 @@ jobs:
       - name: Tests
         run: dotnet run --project language/csharp/Praxo.Tests
 
+      - name: Language release audit
+        working-directory: ${{ github.workspace }}
+        run: python3 -m scripts.checks.check_language_releases --no-tags
       - name: Pack
         run: dotnet pack language/csharp/Praxo.Core/Praxo.Core.csproj -c Release -o dist
 
