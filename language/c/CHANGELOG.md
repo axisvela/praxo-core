@@ -1,6 +1,8 @@
 # C Core Release Notes
 
-## Unreleased
+## 0.15.0 - 2026-11-29
+
+Source tag `c/v0.15.0`.
 
 ### Security
 
