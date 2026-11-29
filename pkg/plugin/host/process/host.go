@@ -90,6 +90,8 @@ const traceTier = 1
 // unconstrained.
 var ErrLimitsUnsupported = errors.New("pluginrt/process: resource limits unsupported on this platform")
 
+var errHostTerminating = errors.New("pluginrt/process: host terminating")
+
 // resourceHandle is the platform supervisor bound to one plugin process. Its
 // Usage must be read before Close; Close releases the containment and (on
 // Windows) kills any surviving descendant.
@@ -186,6 +188,8 @@ func (c Config) withDefaults() Config {
 type outbound struct {
 	frame []byte
 	err   chan error
+	ctx   context.Context
+	force bool
 }
 
 // Host owns one plugin child process and its authenticated RPC channel.
@@ -206,12 +210,13 @@ type Host struct {
 	termOnce   sync.Once
 	termReason string
 
-	mu      sync.Mutex
-	pending map[string]chan Response
-	started bool
-	stopped bool
-	done    bool
-	exitErr error
+	mu          sync.Mutex
+	pending     map[string]chan Response
+	started     bool
+	stopped     bool
+	terminating bool
+	done        bool
+	exitErr     error
 
 	seq    atomic.Uint64
 	exited chan struct{}
@@ -285,6 +290,7 @@ func (h *Host) Start(ctx context.Context) error {
 	}
 	h.stderr = &boundedBuffer{max: maxStderrCapture}
 	cmd.Stderr = h.stderr
+	cmd.WaitDelay = h.cfg.GracePeriod
 
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("pluginrt/process: spawn %s: %w", h.cfg.Path, err)
@@ -384,7 +390,13 @@ func (h *Host) applyLimits(pid int) (resourceHandle, error) {
 func (h *Host) active() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.started && !h.stopped && !h.done
+	return h.started && !h.stopped && !h.terminating && !h.done
+}
+
+func (h *Host) isTerminating() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.terminating
 }
 
 // Invoke sends one typed request and awaits the response, bounded by the
@@ -458,7 +470,10 @@ func (h *Host) roundtrip(ctx context.Context, service, method string, payload []
 	h.mu.Unlock()
 	defer h.unregister(id)
 
-	out := outbound{frame: frame, err: make(chan error, 1)}
+	if err := ctx.Err(); err != nil {
+		return Response{}, h.contextError(ctx, service, method)
+	}
+	out := outbound{frame: frame, err: make(chan error, 1), ctx: ctx}
 	select {
 	case h.writeCh <- out:
 	case <-h.exited:
@@ -544,6 +559,7 @@ func (h *Host) Stop(ctx context.Context) error {
 func (h *Host) forceTerminate(reason string) {
 	h.termOnce.Do(func() {
 		h.mu.Lock()
+		h.terminating = true
 		h.termReason = reason
 		h.mu.Unlock()
 
@@ -592,7 +608,7 @@ func (h *Host) enqueueCancelFrame() {
 	}
 	frame = append(frame, '\n')
 	select {
-	case h.writeCh <- outbound{frame: frame}:
+	case h.writeCh <- outbound{frame: frame, force: true}:
 	default:
 	}
 }
@@ -604,6 +620,22 @@ func (h *Host) writeLoop(stdin io.WriteCloser) {
 		case <-h.exited:
 			return
 		case out := <-h.writeCh:
+			if !out.force {
+				if out.ctx != nil && out.ctx.Err() != nil {
+					if out.err != nil {
+						out.err <- out.ctx.Err()
+						close(out.err)
+					}
+					continue
+				}
+				if h.isTerminating() {
+					if out.err != nil {
+						out.err <- errHostTerminating
+						close(out.err)
+					}
+					continue
+				}
+			}
 			_, err := stdin.Write(out.frame)
 			if out.err != nil {
 				out.err <- err
