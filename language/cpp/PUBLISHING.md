@@ -2,7 +2,7 @@
 
 ## Status
 
-Source tag `cpp/v0.10.0`.
+Source tag `cpp/v0.11.0`.
 
 ## Candidate registries
 

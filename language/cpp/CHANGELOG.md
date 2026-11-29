@@ -1,5 +1,14 @@
 # C++ Core Release Notes
 
+## 0.11.0 - 2026-11-29
+
+Source tag `cpp/v0.11.0`.
+
+### Security
+
+- Fail instead of truncating oversized plugin responses.
+- Clean entered middleware when startup events fail.
+
 ## 0.10.0 - 2026-11-26
 
 Source tag `cpp/v0.10.0`.
