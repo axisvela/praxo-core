@@ -30,6 +30,7 @@ final class PluginProcessHost
 {
     private const PROTOCOL_VERSION = 1;
     private const CONTROL_SERVICE = 'host.control';
+    private const MAX_FRAME = 8 << 20;
 
     private string $token;
     private mixed $process = null;
@@ -80,7 +81,7 @@ final class PluginProcessHost
         $this->process = $process;
         $this->pipes = $pipes;
         try {
-            $this->call(self::CONTROL_SERVICE, 'health', '');
+            $this->call(self::CONTROL_SERVICE, 'health', '', $this->config->startTimeout);
         } catch (\Throwable $error) {
             $this->stop();
             throw $error;
@@ -93,7 +94,7 @@ final class PluginProcessHost
         if (!$this->active) {
             throw new PluginCallException('NOT_ACTIVE', 'plugin: host is not active');
         }
-        return $this->call($service, $method, $payload);
+        return $this->call($service, $method, $payload, $this->config->invokeTimeout);
     }
 
     public function stop(): void
@@ -103,7 +104,7 @@ final class PluginProcessHost
         }
         if ($this->active) {
             try {
-                $this->call(self::CONTROL_SERVICE, 'shutdown', '');
+                $this->call(self::CONTROL_SERVICE, 'shutdown', '', $this->config->invokeTimeout);
             } catch (\Throwable) {
             }
         }
@@ -135,7 +136,7 @@ final class PluginProcessHost
         $this->process = null;
     }
 
-    private function call(string $service, string $method, string $payload): string
+    private function call(string $service, string $method, string $payload, float $timeout): string
     {
         $this->seq++;
         $frame = [
@@ -148,13 +149,51 @@ final class PluginProcessHost
             'payload' => base64_encode($payload),
         ];
         $line = Json::encode($frame) . "\n";
-        if (fwrite($this->pipes[0], $line) === false) {
-            throw new PluginCallException('INTERNAL', 'plugin: write failed');
+        if (strlen($line) > self::MAX_FRAME) {
+            throw new PluginCallException('INVALID_REQUEST', 'plugin: request frame too large');
+        }
+        $deadline = microtime(true) + $timeout;
+        stream_set_blocking($this->pipes[0], false);
+        $offset = 0;
+        while ($offset < strlen($line)) {
+            $written = fwrite($this->pipes[0], substr($line, $offset));
+            if ($written === false) {
+                throw new PluginCallException('INTERNAL', 'plugin: write failed');
+            }
+            if ($written > 0) {
+                $offset += $written;
+                continue;
+            }
+            if (microtime(true) >= $deadline) {
+                $this->abort();
+                throw new PluginCallException('TIMEOUT', 'plugin: invocation timed out');
+            }
+            usleep(1000);
         }
         fflush($this->pipes[0]);
-        $responseLine = fgets($this->pipes[1]);
-        if ($responseLine === false) {
-            throw new PluginCallException('INTERNAL', 'plugin: process closed the stream');
+        stream_set_blocking($this->pipes[1], false);
+        $responseLine = '';
+        while (microtime(true) < $deadline) {
+            $chunk = fgets($this->pipes[1], self::MAX_FRAME + 2);
+            if ($chunk === false) {
+                if (feof($this->pipes[1])) {
+                    throw new PluginCallException('INTERNAL', 'plugin: process closed the stream');
+                }
+                usleep(1000);
+                continue;
+            }
+            $responseLine .= $chunk;
+            if (str_ends_with($responseLine, "\n")) {
+                break;
+            }
+            if (strlen($responseLine) > self::MAX_FRAME) {
+                $this->abort();
+                throw new PluginCallException('INTERNAL', 'plugin: response frame too large');
+            }
+        }
+        if (!str_ends_with($responseLine, "\n")) {
+            $this->abort();
+            throw new PluginCallException('TIMEOUT', 'plugin: invocation timed out');
         }
         $response = Json::decode($responseLine);
         if (Json::get($response, 'ok') !== true) {

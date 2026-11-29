@@ -4,6 +4,8 @@
 
 ### Security
 
+- Apply start and invoke timeouts to plugin pipe reads and writes.
+
 - Bound plugin request and response frames and abort an oversized stream.
 
 - Re-check the final allowlist after approval, execute the authorized argument
