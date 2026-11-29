@@ -137,10 +137,10 @@ class CiExecutionTests(unittest.TestCase):
             steps = active_steps(files, "ci-examples.yml", "example-sdks")
             text = "\n".join(str(step) for step in steps)
             self.assertEqual(set(re.findall(r"language/([a-z]+)/", text)), {language})
-            actions = {step["uses"] for step in steps if "uses" in step}
-            allowed = {"actions/checkout@v4", "actions/setup-python@v5"}
+            actions = {step["uses"].split("@", 1)[0] for step in steps if "uses" in step}
+            allowed = {"actions/checkout", "actions/setup-python"}
             if language == "php":
-                allowed.add("shivammathur/setup-php@v2")
+                allowed.add("shivammathur/setup-php")
                 self.assertIn("php language/php/examples/mcp/mcp.php", text)
             else:
                 self.assertIn("language/python/examples/structured-output-app", text)
@@ -158,7 +158,7 @@ class CiExecutionTests(unittest.TestCase):
         steps = active_steps(files, "ci-labs.yml", "behavior-lab")
         text = str(steps)
         self.assertIn('--languages "$LAB_LANGUAGES"', text)
-        self.assertIn("actions/setup-go@v5", text)
+        self.assertIn("actions/setup-go@", text)
         for unrelated in ("npm ci", "mvn -q", "cmake --build", "setup-node@", "setup-java@",
                           "rust-toolchain@", "setup-dotnet@", "setup-beam@", "setup-php@",
                           "gh-actions-lua@", "setup-ruby@"):
@@ -180,16 +180,16 @@ class CiExecutionTests(unittest.TestCase):
     def test_all_selected_runtime_jobs_stay_within_the_changed_sdk(self):
         for language, file in (("php", "src/Agent.php"), ("python", "praxo/agent.py")):
             files = [f"language/{language}/{file}"]
-            allowed_actions = {"actions/checkout@v4", "actions/setup-python@v5", "actions/upload-artifact@v4"}
+            allowed_actions = {"actions/checkout", "actions/setup-python", "actions/upload-artifact"}
             if language == "php":
-                allowed_actions.add("shivammathur/setup-php@v2")
+                allowed_actions.add("shivammathur/setup-php")
             for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):
                 for job in selected_jobs(files, path.name):
                     for step in active_steps(files, path.name, job):
                         with self.subTest(language=language, workflow=path.name, job=job, step=step):
                             self.assertTrue(set(re.findall(r"language/([a-z]+)/", str(step))) <= {language})
                             if "uses" in step:
-                                self.assertIn(step["uses"], allowed_actions)
+                                self.assertIn(step["uses"].split("@", 1)[0], allowed_actions)
 
     def test_full_and_scheduled_labs_retain_all_runtimes(self):
         for event in ("workflow_dispatch", "schedule"):

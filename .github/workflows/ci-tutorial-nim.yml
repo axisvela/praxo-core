@@ -84,8 +84,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: jiro4989/setup-nim-action@08957181dc5baf5f8446497598f798020a03e66a # v2
         with:
           nim-version: '2.2.12'
       - run: nim c --path:language/nim/src --hints:off --out:build/nim-maintenance language/nim/Tutorial/maintenance-triage/maintenance.nim
@@ -104,8 +104,8 @@ jobs:
           - { dir: cold-chain, src: coldchain }
           - { dir: livestock-monitor, src: livestock }
     steps:
-      - uses: actions/checkout@v4
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: jiro4989/setup-nim-action@08957181dc5baf5f8446497598f798020a03e66a # v2
         with:
           nim-version: '2.2.12'
       - run: nim check --path:language/nim/src --hints:off language/nim/Tutorial/${{ matrix.dir }}/${{ matrix.src }}.nim

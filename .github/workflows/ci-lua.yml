@@ -145,7 +145,7 @@ jobs:
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'lua')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.4 liblua5.4-dev lua-dkjson luarocks
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
@@ -169,7 +169,7 @@ jobs:
       run:
         working-directory: language/lua/examples/consumer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.4 liblua5.4-dev luarocks
       - name: Install the rock and run outside the repository
         shell: bash

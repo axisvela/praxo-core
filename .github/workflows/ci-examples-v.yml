@@ -83,7 +83,7 @@ jobs:
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install V 0.5.2
         run: |
           curl -L -o v_linux.zip https://github.com/vlang/v/releases/download/0.5.2/v_linux.zip

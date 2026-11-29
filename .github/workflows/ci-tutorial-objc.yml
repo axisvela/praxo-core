@@ -84,7 +84,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: mkdir -p build
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build
@@ -111,7 +111,7 @@ jobs:
       matrix:
         tutorial: [chronic-care, dlp-redaction, digital-twin-memory]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/c -B language/c/build && cmake --build language/c/build
       - run: mkdir -p build
       - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/${{ matrix.tutorial }} language/objc/Tutorial/${{ matrix.tutorial }}/*.m language/objc/src/*.m -Ilanguage/c/include -Llanguage/c/build -lpraxo_core -framework Foundation

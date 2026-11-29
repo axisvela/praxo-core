@@ -87,9 +87,9 @@ jobs:
       matrix:
         tutorial: [weather-anomaly, dispatch-review, leak-localization, pollution-tracing, ocean-routing, fire-spread, mesh-review, mining-slope, eda-placement]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y gfortran
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - run: python language/fortran/Tutorial/${{ matrix.tutorial }}/run.py
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y gfortran g++ cmake ninja-build
       - run: python3 language/fortran/run-tests.py --re2-only
       - run: python language/fortran/Tutorial/simulation-metrics/run.py

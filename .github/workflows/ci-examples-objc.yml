@@ -83,7 +83,7 @@ jobs:
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'objc')
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: mkdir -p build
       - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-retry language/objc/examples/retry/retry.m -framework Foundation
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'objc')

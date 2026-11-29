@@ -87,7 +87,7 @@ jobs:
       matrix:
         tutorial: [quant-risk, production-scheduling, bom-review, household-robot, drone-fleet-plan, fleet-map, storyboard-previs, dubbing-plan, construction-safety, mining-slope]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-${{ matrix.tutorial }}-tutorial
       - run: ./language/cpp/build/praxo-cpp-${{ matrix.tutorial }}-tutorial --test
@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-industrial-edge-tutorial
       - run: ./language/cpp/build/praxo-cpp-industrial-edge-tutorial --test
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-materials-design-tutorial
       - run: ./language/cpp/build/praxo-cpp-materials-design-tutorial --test
@@ -120,7 +120,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-molecule-screen-tutorial
       - run: ./language/cpp/build/praxo-cpp-molecule-screen-tutorial --test
@@ -131,7 +131,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-container-yard-tutorial
       - run: ./language/cpp/build/praxo-cpp-container-yard-tutorial --test
@@ -142,7 +142,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-ocean-routing-tutorial
       - run: ./language/cpp/build/praxo-cpp-ocean-routing-tutorial --test
@@ -153,7 +153,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-mesh-review-tutorial
       - run: ./language/cpp/build/praxo-cpp-mesh-review-tutorial --test
@@ -164,7 +164,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-eda-placement-tutorial
       - run: ./language/cpp/build/praxo-cpp-eda-placement-tutorial --test
@@ -175,7 +175,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/cpp -B language/cpp/build
       - run: cmake --build language/cpp/build --target praxo-cpp-traffic-signal-plan-tutorial
       - run: ./language/cpp/build/praxo-cpp-traffic-signal-plan-tutorial --test

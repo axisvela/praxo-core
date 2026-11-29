@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git clone --depth 1 https://github.com/vlang/v /tmp/v
       - run: make -C /tmp/v
       - run: /tmp/v/v -path "language/v|@vlib|@vmodules" -o build/v-schedule language/v/Tutorial/production-scheduling/schedule.v
@@ -96,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git clone --depth 1 https://github.com/vlang/v /tmp/v
       - run: make -C /tmp/v
       - run: /tmp/v/v -path "language/v|@vlib|@vmodules" run language/v/Tutorial/release-preflight/preflight.v --test

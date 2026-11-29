@@ -54,7 +54,7 @@ class LayoutTests(unittest.TestCase):
         stale = re.findall(r"(?<![\w/.-])(?:\./)?(?:" + names + r")/(?=[\w?.])", runs)
         self.assertEqual(stale, [])
         self.assertIn("node ../../language/javascript/examples/sample.mjs", text)
-        self.assertIn("uses: ruby/setup-ruby@v1", text)
+        self.assertIn("uses: ruby/setup-ruby@", text)
         self.assertNotIn("uses: language/", text)
 
     def test_rust_binary_source_is_not_ignored(self):

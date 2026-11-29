@@ -87,7 +87,7 @@ jobs:
       matrix:
         tutorial: [lab-loop, npc-narrative, world-economy, hvac-settings, livestock-monitor, aquaculture-water]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: mkdir -p build
       - run: cmake -S language/c -B language/c/build && cmake --build language/c/build
       - run: cc -std=c11 -Ilanguage/c/include language/c/Tutorial/${{ matrix.tutorial }}/main.c -Llanguage/c/build -lpraxo_core -lm -o build/${{ matrix.tutorial }}
@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build --target praxo-c-device-diagnostics-tutorial
       - run: ./language/c/build/praxo-c-device-diagnostics-tutorial --test
