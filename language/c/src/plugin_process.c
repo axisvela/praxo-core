@@ -241,6 +241,8 @@ static int px_call(PxPluginProcess *host, const char *service,
     *response = NULL;
     *response_length = 0;
     host->sequence++;
+    char expected_id[48];
+    snprintf(expected_id, sizeof(expected_id), "req-%llu", host->sequence);
     char *encoded = px_b64_encode(payload, payload_length);
     if (encoded == NULL) {
         px_error(error, "INTERNAL");
@@ -293,21 +295,27 @@ static int px_call(PxPluginProcess *host, const char *service,
     PxValue *root = px_parse(&arena, line);
     int ok = 0;
     if (root != NULL && root->type == PX_OBJ) {
-        PxValue *ok_value = px_obj_get(root, "ok");
-        if (ok_value != NULL && ok_value->type == PX_BOOL &&
-            ok_value->as.boolean) {
-            const char *payload_text = px_get_str(root, "payload");
-            if (payload_text != NULL) {
-                *response = px_b64_decode(payload_text, response_length);
-                if (*response != NULL) ok = 1;
-            }
-        } else {
-            const char *code = px_get_str(root, "code");
-            static const char *codes[] = {"CAPABILITY_DENIED", "NOT_ACTIVE",
-                "NOT_FOUND", "INVALID_REQUEST", "TIMEOUT", "INTERNAL", "CANCELED"};
+        const char *response_id = px_get_str(root, "id");
+        if (response_id == NULL || strcmp(response_id, expected_id) != 0) {
+            // A stale or unsolicited frame must not be attributed to this call.
             px_error(error, "INTERNAL");
-            for (size_t i = 0; code != NULL && i < sizeof(codes) / sizeof(codes[0]); i++)
-                if (strcmp(code, codes[i]) == 0) px_error(error, codes[i]);
+        } else {
+            PxValue *ok_value = px_obj_get(root, "ok");
+            if (ok_value != NULL && ok_value->type == PX_BOOL &&
+                ok_value->as.boolean) {
+                const char *payload_text = px_get_str(root, "payload");
+                if (payload_text != NULL) {
+                    *response = px_b64_decode(payload_text, response_length);
+                    if (*response != NULL) ok = 1;
+                }
+            } else {
+                const char *code = px_get_str(root, "code");
+                static const char *codes[] = {"CAPABILITY_DENIED", "NOT_ACTIVE",
+                    "NOT_FOUND", "INVALID_REQUEST", "TIMEOUT", "INTERNAL", "CANCELED"};
+                px_error(error, "INTERNAL");
+                for (size_t i = 0; code != NULL && i < sizeof(codes) / sizeof(codes[0]); i++)
+                    if (strcmp(code, codes[i]) == 0) px_error(error, codes[i]);
+            }
         }
     }
     px_arena_free(&arena);
