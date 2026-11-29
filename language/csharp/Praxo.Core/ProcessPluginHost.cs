@@ -214,6 +214,12 @@ public sealed class PluginProcessHost : IDisposable
                 throw new PluginProcessException(
                     "INTERNAL", detail.Length == 0 ? "plugin: process exited" : detail);
             }
+            if (Encoding.UTF8.GetByteCount(line) > _config.MaxFrameBytes)
+            {
+                Terminate();
+                throw new PluginProcessException(
+                    "INTERNAL", "plugin: response frame too large");
+            }
             JsonObject? response;
             try
             {

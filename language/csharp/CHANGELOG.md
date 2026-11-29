@@ -4,6 +4,8 @@
 
 ### Security
 
+- Reject plugin response frames above the configured byte limit.
+
 - Re-check the final allowlist after approval and execute the authorized
   argument snapshot rather than a callback-visible call.
 
