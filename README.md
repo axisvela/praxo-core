@@ -282,13 +282,20 @@ reference-application lists to this README and refreshes the public registry and
 release documentation for the current published versions. It does not change the
 exported `pkg/...` API or wire contract.
 
+The working source is `2.12.0`, unreleased and untagged. Its runtime hardening
+and additive API work are recorded in [CHANGELOG.md](CHANGELOG.md); installing
+published `v2.11.3` does not include those unreleased changes. Once the release
+tag is published, the install target is
+`go get github.com/axisvela/praxo-core/v2@v2.12.0`.
+
 The earlier `2.9.0` fixed the Go memory recall role: recalled content is injected
 as untrusted user data with frame/source labels instead of a system message, and
 assistant-written memory records carry `source` and `trust` metadata. That release
 added two-run regressions without changing the exported `pkg/...` API or wire
 shape. Optional adapters and Core implementations are versioned independently.
 
-- [Latest release notes](docs/releases/2.11.3.md)
+- [Prepared release notes](docs/releases/2.12.0.md)
+- [Latest published release notes](docs/releases/2.11.3.md)
 - [Release history](docs/releases/index.md)
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

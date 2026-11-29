@@ -247,8 +247,17 @@ func discoverSplitParity(root string) (map[string]string, []string) {
 				problems = append(problems, fmt.Sprintf("duplicate language release scope %s", slug))
 			}
 			scopes[slug] = s
-		} else if s.status == "released" && tier == "core" && !strings.Contains(cells[2], "(reference)") {
-			problems = append(problems, fmt.Sprintf("%s: released Core language has no release-tag scope", language))
+		} else {
+			if !strings.Contains(cells[2], "(reference)") {
+				key := strings.ToLower(strings.TrimSpace(language))
+				if _, exists := scopes[key]; exists {
+					problems = append(problems, fmt.Sprintf("duplicate language release scope %s", key))
+				}
+				scopes[key] = s
+			}
+			if s.status == "released" && tier == "core" && !strings.Contains(cells[2], "(reference)") {
+				problems = append(problems, fmt.Sprintf("%s: released Core language has no release-tag scope", language))
+			}
 		}
 	}
 	if len(scopes) == 0 {

@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## [2.12.0] - Unreleased
+
+Source version only; the published Go module remains `v2.11.3`. No `v2.12.0`
+tag or registry publication is claimed.
+
+### Added
+
+- `localfs.Options` and `localfs.NewWithOptions(root, options)` configure local
+  filesystem backend limits.
+- `scheduler.Engine.SetEnabledAsync(id, enabled)` changes schedule enablement
+  without waiting for in-flight dispatch callbacks.
+
+### Compatibility
+
+- Next minor for the additive Go API and runtime hardening. The module path
+  remains `github.com/axisvela/praxo-core/v2`; existing consumers need no import
+  migration. The shared wire contract remains `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

@@ -67,11 +67,13 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Core `2.11.3` is a documentation release. It adds scenario-tutorial and
-reference-application lists to the root README and refreshes the public registry
-and release documentation for the current published versions. It does not change
-the exported `pkg/...` API or the shared wire contract.
-See the [release notes](releases/2.11.3.md) for changes and limitations, or the
+Core `2.12.0` is the prepared next minor source release. It adds opt-in local VFS
+limits, a callback-safe scheduler control, and middleware replacement and retry
+cancellation fixes. The latest published module remains `v2.11.3` until the
+`v2.12.0` tag is published; the release install target is
+`go get github.com/axisvela/praxo-core/v2@v2.12.0`.
+See the [release notes](releases/2.12.0.md) for changes and limitations, the
+[latest published notes](releases/2.11.3.md), or the
 [release overview](releases/index.md) for older versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.
