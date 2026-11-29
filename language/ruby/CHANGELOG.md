@@ -1,6 +1,8 @@
 # Ruby Core Release Notes
 
-## Unreleased
+## 0.11.0 - 2026-11-29
+
+Source tag `ruby/v0.11.0`.
 
 ### Security
 
