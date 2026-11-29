@@ -4,6 +4,8 @@
 
 ### Security
 
+- Bound the plugin response queue and fail fast when it is full.
+
 - Bound plugin stdout lines and capture stderr by fixed-size chunks.
 
 - Take a deep argument snapshot before authorization and re-check the final

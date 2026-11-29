@@ -60,7 +60,7 @@ module Praxo
       @seq = 0
       @active = false
       @stderr = +''
-      @responses = Queue.new
+      @responses = SizedQueue.new(64)
     end
 
     def active?
@@ -88,12 +88,24 @@ module Praxo
               terminate
               break
             end
-            @responses << line.strip
+            begin
+              @responses.push(line.strip, true)
+            rescue ThreadError
+              terminate
+              @responses.clear
+              @responses.push(nil, true) rescue nil
+              break
+            end
           end
         rescue IOError
           nil
         ensure
-          @responses << nil
+          begin
+            @responses.push(nil, true)
+          rescue ThreadError
+            @responses.clear
+            @responses.push(nil, true) rescue nil
+          end
         end
       end
       @stderr_reader = Thread.new do
