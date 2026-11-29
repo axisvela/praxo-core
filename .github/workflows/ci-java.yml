@@ -178,6 +178,13 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentStreamSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.jsonschema.JsonSchemaSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.checkpoint.CheckpointSelfTest
+      - name: Service example tests
+        run: |
+          cd examples/service
+          mkdir -p build/classes
+          find src/main/java -name '*.java' > build/sources.txt
+          javac -d build/classes -cp ../../target/classes @build/sources.txt
+          java --add-modules jdk.httpserver -cp build/classes:../../target/classes service.ServiceExample --test
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.middleware.PiiMiddlewareSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostSelfTest
       - run: javac -cp target/classes -d build/representative-chain examples/representative-chain/src/main/java/representativechain/RepresentativeChain.java

@@ -25,7 +25,7 @@ uses a fake transport. OIDC and JWKS verification are not included.
 gcc -std=c11 -I language/c/include -I language/c/src \
   language/c/examples/service/authentication.c \
   language/c/examples/service/authentication_test.c \
-  language/c/src/json.c -lm -o build/c-service-auth
+  language/c/src/json.c language/c/src/json_parse.c -lm -o build/c-service-auth
 ./build/c-service-auth
 ```
 

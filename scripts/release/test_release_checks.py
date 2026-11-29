@@ -422,6 +422,12 @@ class ReleaseChecksTests(unittest.TestCase):
             text.index("dotnet nuget push"),
         )
 
+    def test_java_ci_runs_service_example(self):
+        text = (ROOT / ".github/workflows/ci-java.yml").read_text(encoding="utf-8")
+        self.assertIn("Service example tests", text)
+        self.assertIn("service.ServiceExample --test", text)
+        self.assertIn("--add-modules jdk.httpserver", text)
+
     def test_java_tag_push_builds_without_publishing_to_maven(self):
         text = (ROOT / ".github/workflows/release-java.yml").read_text(encoding="utf-8")
         publish = text.split("\n  publish:\n", 1)[1]

@@ -37,7 +37,7 @@ With Zig on Windows:
 
 ```powershell
 cd language/c
-zig cc -std=c11 -Iinclude -Isrc src/files.c src/json.c src/json_equals.c src/toolcall.c src/jsonschema.c src/plugin.c src/core.c src/core_context.c src/core_middleware.c src/vectors_core.c src/vectors_agent.c src/conformance.c src/main.c -o build/conformance.exe
+zig cc -std=c11 -Iinclude -Isrc src/files.c src/json.c src/json_parse.c src/json_equals.c src/toolcall.c src/jsonschema.c src/plugin.c src/core.c src/core_context.c src/core_middleware.c src/vectors_core.c src/vectors_agent.c src/conformance.c src/main.c -o build/conformance.exe
 .\build\conformance.exe
 ```
 

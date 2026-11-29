@@ -328,7 +328,7 @@ node language/javascript/examples/sample.mjs
 cd language/java; javac -d build/classes $(find src/main/java -name '*.java')
 groovy -cp language/java/build/classes language/groovy/examples/sample.groovy
 CLASSPATH=language/java/build/classes clojure language/clojure/examples/sample.clj
-cc -std=c11 -DCL_TARGET_OPENCL_VERSION=300 -I language/c/include -I language/c/src language/opencl/examples/sample.c language/c/src/json.c -lOpenCL -lm -o build/opencl-sample
+cc -std=c11 -DCL_TARGET_OPENCL_VERSION=300 -I language/c/include -I language/c/src language/opencl/examples/sample.c language/c/src/json.c language/c/src/json_parse.c -lOpenCL -lm -o build/opencl-sample
 ./build/opencl-sample
 perl language/perl/conformance/run.pl
 perl language/perl/api-snapshot.pl --check
