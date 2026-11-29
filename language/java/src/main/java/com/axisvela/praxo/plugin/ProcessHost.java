@@ -167,13 +167,8 @@ public final class ProcessHost implements AutoCloseable {
         if (encoded.length > config.maxFrame) {
             throw new CallError("INVALID_REQUEST", "plugin: request frame too large");
         }
-        try {
-            stdin.write(encoded);
-            stdin.flush();
-        } catch (IOException error) {
-            throw new CallError("INTERNAL", error.getMessage());
-        }
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        writeFrame(encoded, deadline);
         while (true) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) {
@@ -222,6 +217,45 @@ public final class ProcessHost implements AutoCloseable {
             } catch (IllegalArgumentException error) {
                 throw new CallError("INTERNAL", "plugin: invalid payload");
             }
+        }
+    }
+
+    // writeFrame bounds the request write by the invocation deadline. A plugin
+    // that stops reading must not block the caller; on timeout the host is
+    // terminated so the blocked write is released.
+    private void writeFrame(byte[] encoded, long deadlineNanos) {
+        final OutputStream stream = stdin;
+        if (stream == null) {
+            throw new CallError("INTERNAL", "plugin: process is closed");
+        }
+        final IOException[] failure = new IOException[1];
+        Thread writer = new Thread(() -> {
+            try {
+                stream.write(encoded);
+                stream.flush();
+            } catch (IOException error) {
+                failure[0] = error;
+            }
+        }, "praxo-plugin-write");
+        writer.setDaemon(true);
+        writer.start();
+        long remaining = deadlineNanos - System.nanoTime();
+        if (remaining <= 0) {
+            terminate();
+            throw new CallError("TIMEOUT", "plugin: request write timed out");
+        }
+        try {
+            writer.join(TimeUnit.NANOSECONDS.toMillis(remaining) + 1);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new CallError("INTERNAL", "plugin: interrupted");
+        }
+        if (writer.isAlive()) {
+            terminate();
+            throw new CallError("TIMEOUT", "plugin: request write timed out");
+        }
+        if (failure[0] != null) {
+            throw new CallError("INTERNAL", failure[0].getMessage());
         }
     }
 
