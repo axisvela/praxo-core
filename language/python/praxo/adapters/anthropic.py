@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as HTTPRequest
-from urllib.request import urlopen
 
 from ..errors import PraxoError
 from ..model import (
@@ -22,6 +21,7 @@ from ..model import (
     ToolCall,
     Usage,
 )
+from ._http import origin_bound_opener
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_VERSION = "2023-06-01"
@@ -42,6 +42,7 @@ class AnthropicConfig:
 class AnthropicModel:
     def __init__(self, config: AnthropicConfig) -> None:
         self.config = config
+        self._opener = origin_bound_opener(config.base_url)
 
     async def generate(self, request: Request) -> Response:
         if not self.config.api_key:
@@ -99,7 +100,7 @@ class AnthropicModel:
             method="POST",
         )
         try:
-            with urlopen(request, timeout=self.config.timeout) as response:
+            with self._opener.open(request, timeout=self.config.timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
@@ -129,7 +130,7 @@ class AnthropicModel:
         stop_reason: str | None = None
         stopped = False
         try:
-            with urlopen(request, timeout=self.config.timeout) as response:
+            with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):

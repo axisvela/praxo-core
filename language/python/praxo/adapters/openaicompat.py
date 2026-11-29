@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as HTTPRequest
-from urllib.request import urlopen
 
 from ..errors import PraxoError
 from ..model import (
@@ -17,6 +16,7 @@ from ..model import (
     ToolCall,
     Usage,
 )
+from ._http import origin_bound_opener
 
 
 PROVIDER_BASE_URLS = {
@@ -61,6 +61,7 @@ class OpenAIConfig:
 class OpenAICompatibleModel:
     def __init__(self, config: OpenAIConfig) -> None:
         self.config = config
+        self._opener = origin_bound_opener(config.base_url)
 
     async def generate(self, request: Request) -> Response:
         payload = self._payload(request, stream=False)
@@ -114,7 +115,7 @@ class OpenAICompatibleModel:
             method="POST",
         )
         try:
-            with urlopen(request, timeout=self.config.timeout) as response:
+            with self._opener.open(request, timeout=self.config.timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
@@ -142,7 +143,7 @@ class OpenAICompatibleModel:
         finish_reason: str | None = None
         done = False
         try:
-            with urlopen(request, timeout=self.config.timeout) as response:
+            with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
