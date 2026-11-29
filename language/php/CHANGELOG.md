@@ -4,6 +4,8 @@
 
 ### Security
 
+- Bound plugin request and response frames and abort an oversized stream.
+
 - Re-check the final allowlist after approval, execute the authorized argument
   snapshot, and refuse provider redirects that would forward credentials.
 

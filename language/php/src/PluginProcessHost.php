@@ -119,6 +119,22 @@ final class PluginProcessHost
         $this->process = null;
     }
 
+    private function abort(): void
+    {
+        $this->active = false;
+        foreach ($this->pipes as $pipe) {
+            if (is_resource($pipe)) {
+                fclose($pipe);
+            }
+        }
+        if (is_resource($this->process)) {
+            proc_terminate($this->process);
+            proc_close($this->process);
+        }
+        $this->pipes = [];
+        $this->process = null;
+    }
+
     private function call(string $service, string $method, string $payload): string
     {
         $this->seq++;
