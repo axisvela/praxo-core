@@ -8,6 +8,7 @@ module Praxo.PluginProcess
     , stopPluginProcess
     ) where
 
+import Control.Concurrent (forkIO)
 import Control.Exception (SomeException, try)
 import Data.Char (chr, digitToInt, intToDigit, isSpace)
 import Data.IORef
@@ -66,7 +67,8 @@ startPluginProcess config
             }
         case result of
             Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: spawn failed"))
-            Right (Just input, Just output, _stderr, process) -> do
+            Right (Just input, Just output, Just stderrHandle, process) -> do
+                _ <- forkIO (drainHandle stderrHandle)
                 seqRef <- newIORef 0
                 activeRef <- newIORef False
                 let host = PluginProcessHost (pluginId config) token input output process seqRef activeRef
@@ -133,6 +135,19 @@ readResponse output requestId timeoutMs = do
                 | otherwise -> pure $ case base64Decode (asString (field "payload" value)) of
                     Nothing -> Left (err "INTERNAL" "plugin: invalid payload")
                     Just decoded -> Right decoded
+
+-- A plugin that logs heavily to stderr must not block on a full pipe, so a
+-- dedicated thread drains and discards stderr for the process lifetime.
+drainHandle :: Handle -> IO ()
+drainHandle handle = do
+    _ <- try (hSetBinaryMode handle True >> loop) :: IO (Either SomeException ())
+    pure ()
+  where
+    loop = do
+        eof <- hIsEOF handle
+        if eof
+            then pure ()
+            else hGetChar handle >> loop
 
 normalizeCode :: String -> String
 normalizeCode code
