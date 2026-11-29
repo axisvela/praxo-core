@@ -232,6 +232,8 @@ func decodeProcess(reader io.Reader) (sandbox.Result, error) {
 	started := false
 	ended := false
 	var total int64
+	var stdout strings.Builder
+	var stderr strings.Builder
 	for {
 		header := make([]byte, 5)
 		if _, err := io.ReadFull(reader, header); err != nil {
@@ -278,12 +280,22 @@ func decodeProcess(reader io.Reader) (sandbox.Result, error) {
 		}
 		if message.Event != nil {
 			if message.Event.Data != nil {
-				if text, err := decodeText(message.Event.Data.Stdout); err == nil {
-					result.Stdout += text
+				text, err := decodeText(message.Event.Data.Stdout)
+				if err != nil {
+					return sandbox.Result{}, err
 				}
-				if text, err := decodeText(message.Event.Data.Stderr); err == nil {
-					result.Stderr += text
+				if stdout.Len()+len(text) > maxProcessOutput {
+					return sandbox.Result{}, fmt.Errorf("e2b: stdout exceeds %d bytes", maxProcessOutput)
 				}
+				stdout.WriteString(text)
+				text, err = decodeText(message.Event.Data.Stderr)
+				if err != nil {
+					return sandbox.Result{}, err
+				}
+				if stderr.Len()+len(text) > maxProcessOutput {
+					return sandbox.Result{}, fmt.Errorf("e2b: stderr exceeds %d bytes", maxProcessOutput)
+				}
+				stderr.WriteString(text)
 			}
 			if message.Event.End != nil {
 				started = true
@@ -301,6 +313,8 @@ func decodeProcess(reader io.Reader) (sandbox.Result, error) {
 	if !started && !ended {
 		return sandbox.Result{}, errors.New("e2b: process stream ended without a result")
 	}
+	result.Stdout = stdout.String()
+	result.Stderr = stderr.String()
 	return result, nil
 }
 

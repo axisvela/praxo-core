@@ -4,6 +4,8 @@
 
 ### Security
 
+- Accumulate E2B process output linearly and reject malformed base64 instead of silently dropping output.
+
 - Resolve policy paths without collapsing parent segments before following
   links, and cover Windows reparse points and dangling ancestors.
 - Stop admitting plugin calls during termination and drop queued frames whose
