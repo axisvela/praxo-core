@@ -19,23 +19,22 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/vfs"
 )
 
-const (
-	// maxReadBytes bounds a single Read so one huge file cannot exhaust memory.
-	maxReadBytes = 64 << 20
-	// maxGrepFileBytes skips files too large to scan during Grep.
-	maxGrepFileBytes = 8 << 20
-	// maxResults bounds Glob and Grep result accumulation.
-	maxResults = 100000
-)
-
 // Backend is a local-directory vfs.Backend confined to Root.
 type Backend struct {
 	root    string
 	checker *policy.PathChecker
+	options Options
 }
 
 // New creates a local backend rooted at root. The root is created when absent.
 func New(root string) (*Backend, error) {
+	return NewWithOptions(root, Options{})
+}
+
+func NewWithOptions(root string, options Options) (*Backend, error) {
+	if options.MaxReadBytes < 0 || options.MaxGrepFileBytes < 0 || options.MaxResults < 0 {
+		return nil, errors.New("vfs/localfs: limits must be nonnegative (zero means unlimited)")
+	}
 	if strings.TrimSpace(root) == "" {
 		return nil, errors.New("vfs/localfs: root is required")
 	}
@@ -50,7 +49,7 @@ func New(root string) (*Backend, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Backend{root: abs, checker: checker}, nil
+	return &Backend{root: abs, checker: checker, options: options}, nil
 }
 
 // Root returns the absolute backend root.
@@ -174,18 +173,7 @@ func (b *Backend) Read(ctx context.Context, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	info, err := root.Stat(name)
-	if err != nil {
-		return nil, mapErr(err)
-	}
-	if info.Size() > maxReadBytes {
-		return nil, fmt.Errorf("vfs/localfs: file %q is %d bytes; limit is %d", path, info.Size(), maxReadBytes)
-	}
-	data, err := root.ReadFile(name)
-	if err != nil {
-		return nil, mapErr(err)
-	}
-	return data, nil
+	return b.readFile(ctx, root, name, b.options.MaxReadBytes)
 }
 
 // Write implements vfs.Backend.
@@ -295,10 +283,10 @@ func (b *Backend) Glob(ctx context.Context, pattern string) ([]string, error) {
 		}
 		p = filepath.ToSlash(p)
 		if re.MatchString(p) {
-			out = append(out, p)
-			if len(out) > maxResults {
-				return fmt.Errorf("vfs/localfs: glob exceeded %d results", maxResults)
+			if b.options.MaxResults > 0 && len(out) >= b.options.MaxResults {
+				return fmt.Errorf("vfs/localfs: glob exceeded %d results", b.options.MaxResults)
 			}
+			out = append(out, p)
 		}
 		return nil
 	})
@@ -344,19 +332,22 @@ func (b *Backend) Grep(ctx context.Context, pattern, path string) ([]vfs.Match, 
 		if _, err := b.resolve(p, policy.AccessRead); err != nil {
 			return err
 		}
-		if info, err := root.Stat(p); err == nil && info.Size() > maxGrepFileBytes {
-			return nil
-		}
-		data, err := root.ReadFile(p)
+		data, err := b.readFile(ctx, root, p, b.options.MaxGrepFileBytes)
 		if err != nil {
+			if b.options.bounded() || ctx.Err() != nil {
+				return err
+			}
 			return nil
 		}
 		for i, line := range strings.Split(string(data), "\n") {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if re.MatchString(line) {
-				out = append(out, vfs.Match{Path: p, Line: i + 1, Text: line})
-				if len(out) > maxResults {
-					return fmt.Errorf("vfs/localfs: grep exceeded %d results", maxResults)
+				if b.options.MaxResults > 0 && len(out) >= b.options.MaxResults {
+					return fmt.Errorf("vfs/localfs: grep exceeded %d results", b.options.MaxResults)
 				}
+				out = append(out, vfs.Match{Path: p, Line: i + 1, Text: line})
 			}
 		}
 		return nil
