@@ -23,7 +23,7 @@ import Praxo.Plugin
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
-import System.Directory (createDirectory, createDirectoryLink, getTemporaryDirectory, removeFile, removePathForcibly)
+import System.Directory (createDirectory, createDirectoryLink, createFileLink, getTemporaryDirectory, removeFile, removePathForcibly)
 import System.FilePath ((</>))
 import System.IO (hClose, openTempFile)
 
@@ -342,10 +342,12 @@ policySymlinkTest = do
     createDirectory path
     let root = path </> "root"
         outside = path </> "outside"
+        subdir = outside </> "subdir"
     createDirectory root
     createDirectory outside
+    createDirectory subdir
     writeFile (outside </> "secret.txt") "secret"
-    linked <- try (createDirectoryLink outside (root </> "link")) :: IO (Either IOException ())
+    linked <- try (createDirectoryLink subdir (root </> "link")) :: IO (Either IOException ())
     case linked of
         Left _ -> putStrLn "policy symlink test skipped (link unavailable)"
         Right () -> do
@@ -353,8 +355,16 @@ policySymlinkTest = do
             case checkerResult of
                 Left code -> fail ("policy symlink checker: " ++ code)
                 Right checker -> do
-                    escaped <- pathAllowed checker (root </> "link" </> "secret.txt") "read"
-                    assert "policy symlink escape" (not escaped)
+                    parentEscape <- pathAllowed checker (root </> "link" </> ".." </> "secret.txt") "read"
+                    assert "policy symlink parent escape" (not parentEscape)
+                    missingEscape <- pathAllowed checker (root </> "link" </> "new.txt") "write"
+                    assert "policy symlink missing target" (not missingEscape)
+                    dangling <- try (createFileLink (outside </> "missing.txt") (root </> "dangling")) :: IO (Either IOException ())
+                    case dangling of
+                        Left _ -> putStrLn "policy dangling link test skipped (link unavailable)"
+                        Right () -> do
+                            danglingEscape <- pathAllowed checker (root </> "dangling") "write"
+                            assert "policy dangling link escape" (not danglingEscape)
     removePathForcibly path
 
 middlewareTests :: IO ()
