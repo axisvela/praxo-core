@@ -68,6 +68,14 @@ Future<void> main() async {
     check(!relative.check('../../allowed/secret', 'read').allowed,
         'policy nested relative traversal');
 
+    var emptyRejected = false;
+    try {
+      PathChecker([PathGrant(root: '', access: 'read')]);
+    } on PraxoError {
+      emptyRejected = true;
+    }
+    check(emptyRejected, 'policy empty root');
+
     if (Platform.isWindows) {
       var rejected = false;
       try {
@@ -78,19 +86,54 @@ Future<void> main() async {
       check(rejected, 'policy drive-relative');
     }
 
+    final outside = Directory('${root.path}/outside')..createSync();
+    Directory('${outside.path}/subdir').createSync();
+    File('${outside.path}/secret.txt').writeAsStringSync('secret');
+    final linkPath = '$grant/link';
+    var made = false;
     try {
-      final outside = Directory('${root.path}/outside')..createSync();
-      File('${outside.path}/secret.txt').writeAsStringSync('secret');
-      Link('${root.path}/root/link').createSync(outside.path);
-      check(
-          !checker.check('${root.path}/root/link/secret.txt', 'read').allowed,
-          'policy symlink escape');
-      Link('${root.path}/root/dangling')
-          .createSync('${outside.path}/new.txt');
-      check(!checker.check('${root.path}/root/dangling', 'write').allowed,
-          'policy dangling symlink escape');
+      Link(linkPath).createSync('${outside.path}/subdir');
+      made = true;
     } on FileSystemException {
-      // Symlink creation is unavailable on this platform/user.
+      if (Platform.isWindows) {
+        final result = Process.runSync('cmd', [
+          '/c',
+          'mklink',
+          '/J',
+          linkPath.replaceAll('/', '\\'),
+          '${outside.path}/subdir'.replaceAll('/', '\\'),
+        ]);
+        made = result.exitCode == 0;
+      }
+    }
+    if (made) {
+      if (!Platform.isWindows) {
+        check(!checker.check('$linkPath/../secret.txt', 'read').allowed,
+            'policy link parent');
+      }
+      check(!checker.check('$linkPath/new.txt', 'write').allowed,
+          'policy missing through link');
+      if (!Platform.isWindows) {
+        final dangling = '$grant/dangling';
+        try {
+          Link(dangling).createSync('${outside.path}/new.txt');
+        } on FileSystemException {
+          // A platform without symlink support cannot exercise this case.
+        }
+        if (FileSystemEntity.isLinkSync(dangling)) {
+          check(!checker.check(dangling, 'write').allowed,
+              'policy dangling link');
+        } else {
+          print('policy dangling link test skipped: link creation unavailable');
+        }
+      }
+      if (Platform.isWindows) {
+        Process.runSync('cmd', ['/c', 'rmdir', linkPath.replaceAll('/', '\\')]);
+      } else if (FileSystemEntity.isLinkSync(linkPath)) {
+        Link(linkPath).deleteSync();
+      }
+    } else {
+      print('policy link test skipped: link creation unavailable');
     }
   } finally {
     root.deleteSync(recursive: true);

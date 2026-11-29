@@ -4,6 +4,9 @@
 
 ### Security
 
+- Keep Windows drive separators intact, resolve links before parent segments,
+  and freeze grant roots at checker construction.
+
 - Resolve policy paths against the real filesystem, including dangling
   symlinks and Windows drive-relative rejection, before containment checks.
 

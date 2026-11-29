@@ -112,7 +112,11 @@ class PathChecker {
   final List<PathGrant> grants;
 
   /// Creates a PathChecker instance.
-  PathChecker(this.grants);
+  PathChecker(List<PathGrant> grants)
+      : grants = [
+          for (final grant in grants)
+            PathGrant(root: _normalizeRoot(grant.root), access: grant.access)
+        ];
 
   /// Handles check().
   Decision check(String target, String need) {
@@ -125,7 +129,7 @@ class PathChecker {
     final resolved = _normalize(target);
     String? matched;
     for (final grant in grants) {
-      final root = _normalize(grant.root);
+      final root = grant.root;
       if (!_within(root, resolved)) continue;
       matched = root;
       if (_allows(grant.access, need)) {
@@ -148,6 +152,13 @@ class PathChecker {
   }
 }
 
+String _normalizeRoot(String value) {
+  if (value.isEmpty) {
+    throw const PraxoError('POLICY_ERROR', 'policy: path grant root is required');
+  }
+  return _normalize(value);
+}
+
 String _normalize(String value) {
   var path = value.replaceAll('\\', '/');
   if (Platform.isWindows &&
@@ -160,8 +171,7 @@ String _normalize(String value) {
     path = '$current/$path';
   }
   try {
-    final resolved = _resolvePath(_lexicalPath(path), 0);
-    return Platform.isWindows ? resolved.toLowerCase() : resolved;
+    return _clean(_resolvePath(path, 0));
   } on FileSystemException catch (error) {
     throw PraxoError('POLICY_ERROR', 'policy: resolve path: $error');
   }
@@ -172,72 +182,56 @@ bool _isAbsolutePath(String path) {
 }
 
 String _resolvePath(String path, int depth) {
-  if (depth > 40) {
-    throw const PraxoError('POLICY_ERROR', 'policy: too many symlinks');
+  if (depth > 64) {
+    throw const PraxoError('POLICY_ERROR', 'policy: too many links');
   }
-  final type = FileSystemEntity.typeSync(path);
-  if (type != FileSystemEntityType.notFound) {
-    return _lexicalPath(File(path).resolveSymbolicLinksSync());
+  if (_exists(path)) {
+    return File(path).resolveSymbolicLinksSync();
   }
-  var current = path;
-  var tail = '';
-  while (true) {
-    final parent = _parentPath(current);
-    if (parent == current) {
-      return path;
+  final target = _linkTarget(path);
+  if (target != null) {
+    final combined =
+        _isAbsolutePath(target) ? target : '${_parentPath(path)}/$target';
+    return _resolvePath(combined, depth + 1);
+  }
+  final parent = _parentPath(path);
+  if (parent == path || parent.isEmpty) {
+    return path;
+  }
+  final base = _baseName(path);
+  final resolvedParent = _resolvePath(parent, depth + 1);
+  return _join(resolvedParent, base);
+}
+
+bool _exists(String path) {
+  try {
+    return FileStat.statSync(path).type != FileSystemEntityType.notFound;
+  } on FileSystemException catch (error) {
+    final code = error.osError?.errorCode;
+    if (code == 2 || code == 3 || code == 20) {
+      return false;
     }
-    if (Link(current).existsSync()) {
-      final target = Link(current).targetSync();
-      final combined = _isAbsolutePath(target)
-          ? target
-          : '${_parentPath(current)}/$target';
-      final next = tail.isEmpty ? combined : '$combined/$tail';
-      return _resolvePath(_lexicalPath(next), depth + 1);
-    }
-    final base = _baseName(current);
-    tail = tail.isEmpty ? base : '$base/$tail';
-    current = parent;
-    if (FileSystemEntity.typeSync(current) != FileSystemEntityType.notFound) {
-      final parentResolved =
-          File(current).resolveSymbolicLinksSync();
-      final joined = tail.isEmpty ? parentResolved : '$parentResolved/$tail';
-      return _lexicalPath(joined);
-    }
+    rethrow;
   }
 }
 
-String _lexicalPath(String value) {
-  var path = value.replaceAll('\\', '/');
-  var prefix = '';
-  if (RegExp(r'^[a-zA-Z]:/').hasMatch(path)) {
-    prefix = path.substring(0, 2);
-    path = path.substring(2);
-  } else if (path.startsWith('//')) {
-    prefix = '//';
-    path = path.substring(2);
-  } else if (path.startsWith('/')) {
-    prefix = '/';
-    path = path.substring(1);
+String? _linkTarget(String path) {
+  if (!FileSystemEntity.isLinkSync(path)) {
+    return null;
   }
-  final parts = <String>[];
-  for (final part in path.split('/')) {
-    if (part.isEmpty || part == '.') continue;
-    if (part == '..') {
-      if (parts.isNotEmpty && parts.last != '..') {
-        parts.removeLast();
-      } else if (prefix.isEmpty) {
-        parts.add('..');
-      }
-      continue;
-    }
-    parts.add(part);
+  return Link(path).targetSync();
+}
+
+String _clean(String value) {
+  final path = value.replaceAll('\\', '/');
+  return Platform.isWindows ? path.toLowerCase() : path;
+}
+
+String _join(String parent, String child) {
+  if (parent.endsWith('/')) {
+    return '$parent$child';
   }
-  if (parts.isEmpty) {
-    if (prefix.isEmpty) return '';
-    if (prefix == '//') return '//';
-    return prefix.endsWith('/') ? prefix : '$prefix/';
-  }
-  return '$prefix${parts.join('/')}';
+  return '$parent/$child';
 }
 
 String _parentPath(String path) {
@@ -257,9 +251,9 @@ String _baseName(String path) {
 
 bool _within(String root, String target) {
   if (target == root) return true;
+  if (root.endsWith('/')) return target.startsWith(root);
   return target.startsWith('$root/');
 }
-
 bool _allows(String grant, String need) {
   if (need == 'read') return grant == 'read' || grant == 'readwrite';
   if (need == 'write') return grant == 'write' || grant == 'readwrite';

@@ -91,6 +91,7 @@ function _attribute
 function _baseName
 function _buildContents
 function _buildMessages
+function _clean
 function _createdAt
 function _dechunk
 function _decode
@@ -100,15 +101,18 @@ function _decodeText
 function _endpoint
 function _ensureConnected
 function _eventId
+function _exists
 function _headers
 function _invokeTool
 function _isAbsolutePath
 function _isLoopback
-function _lexicalPath
+function _join
+function _linkTarget
 function _messageContent
 function _messageParts
 function _messagePayload
 function _normalize
+function _normalizeRoot
 function _parentPath
 function _parseJson
 function _parsePlain
