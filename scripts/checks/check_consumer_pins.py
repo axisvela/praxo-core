@@ -77,15 +77,18 @@ def validate(root: Path) -> list[str]:
         return [f"agent-integration.json: {error}"]
 
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    if expected.get("Go") != version:
-        errors.append(f"Go map {expected.get('Go')!r} != VERSION {version!r}")
+    published = _registry_versions(root).get("Go", "").lstrip("v") or version
+    if expected.get("Go") != published:
+        errors.append(f"Go map {expected.get('Go')!r} != published {published!r}")
 
     go_mod = (root / "language/go/examples/consumer-go/go.mod").read_text(encoding="utf-8")
     match = GO_MOD.search(go_mod)
     if match is None:
         errors.append("consumer-go/go.mod: missing praxo-core requirement")
-    elif match.group(1) != version:
-        errors.append(f"consumer-go/go.mod: {match.group(1)!r} != VERSION {version!r}")
+    elif match.group(1) != expected.get("Go"):
+        errors.append(
+            f"consumer-go/go.mod: {match.group(1)!r} != map {expected.get('Go')!r}"
+        )
 
     py_req = (root / "language/python/examples/consumer/requirements.txt").read_text(encoding="utf-8")
     match = PY_REQ.search(py_req)

@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+
+from scripts.consumers.go.versions import published_go_version
 import shutil
 import subprocess
 import tempfile
@@ -14,7 +16,7 @@ class GoConsumerTests(unittest.TestCase):
         go = shutil.which("go")
         self.assertIsNotNone(go, "Go is required for the consumer acceptance test")
         env = dict(os.environ, GOWORK="off")
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = published_go_version(ROOT)
         with tempfile.TemporaryDirectory(prefix="praxo-consumer-") as directory:
             for filename in ("main.go", "main_test.go", "governed_test.go"):
                 shutil.copy2(ROOT / "language/go/examples/consumer-go" / filename, directory)

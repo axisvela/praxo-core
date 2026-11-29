@@ -32,7 +32,7 @@
     <connection>scm:git:https://github.com/axisvela/praxo-core.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/axisvela/praxo-core.git</developerConnection>
     <url>https://github.com/axisvela/praxo-core</url>
-    <tag>HEAD</tag>
+    <tag>java/v0.13.0</tag>
   </scm>
 
   <properties>

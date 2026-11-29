@@ -233,7 +233,7 @@ def validate(root: Path = ROOT) -> list[str]:
             ("REGISTRY.md", registry_positioning(registry)),
         ):
             for found in TAG.findall(scope):
-                if found != tag:
+                if tag and found != tag:
                     problems.append(
                         f"{directory.name}/{name}: Positioning tag {found} != {tag}"
                     )

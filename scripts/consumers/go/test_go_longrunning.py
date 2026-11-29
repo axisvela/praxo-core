@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+
+from scripts.consumers.go.versions import published_go_version
 import shutil
 import subprocess
 import tempfile
@@ -15,7 +17,7 @@ class GoLongRunningRecipeTests(unittest.TestCase):
         go = shutil.which("go")
         self.assertIsNotNone(go, "Go is required for the long-running recipe test")
         env = dict(os.environ, GOWORK="off")
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = published_go_version(ROOT)
         with tempfile.TemporaryDirectory(prefix="praxo-longrunning-") as directory:
             for source in RECIPE.glob("*.go"):
                 shutil.copy2(source, directory)

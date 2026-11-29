@@ -113,13 +113,19 @@ def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
     if not isinstance(entries, list):
         errors.append("docs/getting-started/agent-integration.json: languages must be a list")
         return
+    published = version
+    try:
+        registry = json.loads((root / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        published = registry["Go"]["published_version"].lstrip("v") or version
+    except (OSError, KeyError, json.JSONDecodeError, TypeError):
+        pass
     go_entry = next((entry for entry in entries if isinstance(entry, dict) and entry.get("language") == "Go"), None)
     if go_entry is None:
         errors.append("docs/getting-started/agent-integration.json: missing Go entry")
-    elif go_entry.get("version") != version:
+    elif go_entry.get("version") != published:
         errors.append(
             "docs/getting-started/agent-integration.json: Go version "
-            f"{go_entry.get('version')!r} does not match VERSION {version!r}"
+            f"{go_entry.get('version')!r} does not match published {published!r}"
         )
 
 
