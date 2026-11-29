@@ -239,13 +239,13 @@ module Praxo
 
       def prepare_tool(options, call, run_id, session_id)
         original_name = call.name
-        original_arguments = call.arguments
+        original_arguments = deep_copy(call.arguments)
         unless allowed?(options, original_name)
           Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{original_name} is not allowed")
         end
         authorize(options, Models.action(
           kind: 'tool.invoke', session_id: session_id,
-          tool_name: original_name, arguments: original_arguments
+          tool_name: original_name, arguments: deep_copy(original_arguments)
         ))
         options.middleware.each do |middleware|
           next unless middleware.respond_to?(:before_tool)
@@ -257,17 +257,23 @@ module Praxo
         interrupt = apply_interrupt(options, call, run_id, session_id)
         call = interrupt[:call]
         return [RespondTool.new(interrupt[:value]), call] if interrupt[:skip]
+        unless allowed?(options, call.name)
+          Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{call.name} is not allowed")
+        end
         if call.name != original_name || call.arguments != original_arguments
           authorize(options, Models.action(
             kind: 'tool.invoke', session_id: session_id,
-            tool_name: call.name, arguments: call.arguments
+            tool_name: call.name, arguments: deep_copy(call.arguments)
           ))
         end
         Praxo.error('TOOL_NOT_FOUND', 'tool is not registered') unless options.tools
-        tool = options.tools.get(call.name)
+        execution = Models.tool_call(
+          id: call.id, name: call.name, arguments: deep_copy(call.arguments)
+        )
+        tool = options.tools.get(execution.name)
         emit(options, 'tool.call', session_id, run_id,
-             { 'name' => call.name, 'arguments' => call.arguments || {} })
-        [tool, call]
+             { 'name' => execution.name, 'arguments' => deep_copy(execution.arguments) })
+        [tool, execution]
       end
 
       def apply_interrupt(options, call, run_id, session_id)
@@ -336,6 +342,10 @@ module Praxo
 
       def allowed?(options, name)
         options.allowed_tools.empty? || options.allowed_tools.include?(name)
+      end
+
+      def deep_copy(value)
+        Json.parse(Json.stringify(value))
       end
 
       def before_run(options, entered, run_id, prompt)

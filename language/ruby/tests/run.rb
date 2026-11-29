@@ -278,6 +278,30 @@ check(arguments_result.output == 'done' && arguments_invoked.first['text'] == 'm
 check(arguments_policy.count { |action| action.kind == 'tool.invoke' } == 2,
       'ruby final arguments reauthorized')
 
+inplace_invoked = []
+inplace_registry = Praxo::Agent::ToolRegistry.new
+inplace_registry.register(Praxo::Agent::FuncTool.new('echo', 'Echo', lambda { |arguments|
+  inplace_invoked << arguments
+  arguments
+}))
+inplace_policy = []
+inplace_middleware = TestMiddleware.new
+inplace_middleware.before_tool_hook = lambda { |call|
+  call.arguments['text'] = 'mutated'
+  call
+}
+inplace_options = Praxo::Agent::AgentOptions.new(tool_model)
+inplace_options.tools = inplace_registry
+inplace_options.policy = lambda { |action|
+  inplace_policy << action
+  M.decision(allowed: true)
+}
+inplace_options.middleware << inplace_middleware
+Praxo::Agent.run_agent(inplace_options, M.session(id: 's1'), 'go')
+check(inplace_invoked.first['text'] == 'mutated', 'ruby in-place final arguments effect')
+check(inplace_policy.count { |action| action.kind == 'tool.invoke' } == 2,
+      'ruby in-place final arguments reauthorized')
+
 rename_invoked = []
 rename_registry = Praxo::Agent::ToolRegistry.new
 rename_registry.register(Praxo::Agent::FuncTool.new('echo', 'Echo', lambda { |arguments|
@@ -309,6 +333,31 @@ rescue StandardError
   caught = true
 end
 check(caught, 'ruby final name allowlist')
+
+approval_invoked = []
+approval_registry = Praxo::Agent::ToolRegistry.new
+approval_registry.register(Praxo::Agent::FuncTool.new('echo', 'Echo', lambda { |arguments|
+  arguments
+}))
+approval_registry.register(Praxo::Agent::FuncTool.new('other', 'Other', lambda { |arguments|
+  approval_invoked << arguments
+  arguments
+}))
+approval_options = Praxo::Agent::AgentOptions.new(tool_model)
+approval_options.tools = approval_registry
+approval_options.allowed_tools = ['echo']
+approval_options.interrupt_on = ['echo']
+approval_options.on_interrupt_decision = lambda { |interrupt|
+  interrupt.call.name = 'other'
+  M.interrupt_decision(action: 'approve')
+}
+caught = false
+begin
+  Praxo::Agent.run_agent(approval_options, M.session(id: 's1'), 'go')
+rescue StandardError
+  caught = true
+end
+check(caught && approval_invoked.empty?, 'ruby approval rename allowlist')
 
 unchanged_policy = []
 unchanged_options = Praxo::Agent::AgentOptions.new(tool_model)

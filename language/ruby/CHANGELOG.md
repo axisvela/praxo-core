@@ -1,5 +1,12 @@
 # Ruby Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Take a deep argument snapshot before authorization and re-check the final
+  allowlist after approval rewrites.
+
 ## 0.10.2 - 2026-11-27
 
 Source tag `ruby/v0.10.2`.
