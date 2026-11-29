@@ -29,9 +29,9 @@ jobs:
       run:
         working-directory: language/rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Verify package metadata and tag
@@ -64,7 +64,7 @@ jobs:
       run:
         working-directory: language/rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Check published version
         id: registry
@@ -80,7 +80,7 @@ jobs:
       - name: Authenticate with crates.io
         if: steps.registry.outputs.already_published != 'true'
         id: auth
-        uses: rust-lang/crates-io-auth-action@v1
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
       - name: Publish
         if: steps.registry.outputs.already_published != 'true'
         env:

@@ -26,8 +26,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26.11"
       - name: Verify manifest version and tag
@@ -58,7 +58,7 @@ jobs:
         run: |
           Import-Module ./bindings/powershell/praxo-core-ps-br/praxo-core-ps-br.psm1 -Force
           Invoke-PraxoBridge -Arguments @('version')
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: powershell-bridge-module
           path: bindings/powershell/praxo-core-ps-br
@@ -74,7 +74,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: powershell-bridge-module
           path: module/praxo-core-ps-br
