@@ -523,10 +523,16 @@ func (s *Session) Download(ctx context.Context, target string) ([]byte, error) {
 
 // Close implements contract.Session.
 func (s *Session) Close(ctx context.Context) error {
-	if s.closed.Swap(true) {
+	if !s.closed.CompareAndSwap(false, true) {
 		return nil
 	}
-	return s.platform(ctx, http.MethodDelete, "/v2/sandboxes/"+url.PathEscape(s.id), nil, nil)
+	if err := s.platform(ctx, http.MethodDelete, "/v2/sandboxes/"+url.PathEscape(s.id), nil, nil); err != nil {
+		// Leave the session closeable again so a retry can complete cleanup
+		// instead of reporting success while the remote sandbox still runs.
+		s.closed.Store(false)
+		return err
+	}
+	return nil
 }
 
 // Pause implements contract.Pauser.

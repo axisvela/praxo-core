@@ -273,10 +273,16 @@ func (s *Session) Download(ctx context.Context, target string) ([]byte, error) {
 
 // Close implements contract.Session.
 func (s *Session) Close(ctx context.Context) error {
-	if s.closed.Swap(true) {
+	if !s.closed.CompareAndSwap(false, true) {
 		return nil
 	}
-	return s.box.Kill(ctx)
+	if err := s.box.Kill(ctx); err != nil {
+		// Leave the session closeable again so a retry can complete cleanup
+		// instead of reporting success while the remote sandbox still runs.
+		s.closed.Store(false)
+		return err
+	}
+	return nil
 }
 
 // Pause implements contract.Pauser.
@@ -346,17 +352,12 @@ func isDir(info opensandboxsdk.FileInfo) bool {
 	return strings.Contains(value, "dir")
 }
 
+// shellJoin renders argv as a POSIX shell command line. Every argument is
+// single-quoted so characters with shell meaning (including "#" and "~") are
+// passed literally instead of starting a comment or expanding a home path.
 func shellJoin(args []string) string {
 	out := make([]string, 0, len(args))
 	for _, arg := range args {
-		if arg == "" {
-			out = append(out, "''")
-			continue
-		}
-		if !strings.ContainsAny(arg, " \t\n'\"\\$`!&|;<>()*?[]{}") {
-			out = append(out, arg)
-			continue
-		}
 		out = append(out, "'"+strings.ReplaceAll(arg, "'", `'\''`)+"'")
 	}
 	return strings.Join(out, " ")

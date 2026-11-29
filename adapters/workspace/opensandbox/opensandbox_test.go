@@ -2,6 +2,7 @@ package opensandbox
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path"
@@ -62,10 +63,11 @@ func (c *fakeClient) Connect(_ context.Context, id string) (sdkSandbox, error) {
 }
 
 type fakeSandbox struct {
-	mu     sync.Mutex
-	id     string
-	client *fakeClient
-	files  map[string][]byte
+	mu           sync.Mutex
+	id           string
+	client       *fakeClient
+	files        map[string][]byte
+	killFailures int
 }
 
 func (s *fakeSandbox) ID() string { return s.id }
@@ -142,10 +144,37 @@ func (s *fakeSandbox) Pause(context.Context) error  { return nil }
 func (s *fakeSandbox) Resume(context.Context) error { return nil }
 
 func (s *fakeSandbox) Kill(context.Context) error {
+	if s.killFailures > 0 {
+		s.killFailures--
+		return errors.New("kill failed")
+	}
 	s.client.mu.Lock()
 	delete(s.client.sandboxes, s.id)
 	s.client.mu.Unlock()
 	return nil
+}
+
+// TestCloseRetriesAfterFailure pins that a failed remote cleanup leaves the
+// session closeable instead of reporting success on later Close calls.
+func TestCloseRetriesAfterFailure(t *testing.T) {
+	client := newFakeClient()
+	box, err := client.Create(context.Background(), opensandboxsdk.SandboxCreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := box.(*fakeSandbox)
+	fake.killFailures = 1
+	session := &Session{box: fake}
+
+	if err := session.Close(context.Background()); err == nil {
+		t.Fatal("first Close reported success despite a cleanup failure")
+	}
+	if err := session.Close(context.Background()); err != nil {
+		t.Fatalf("retry Close failed: %v", err)
+	}
+	if err := session.Close(context.Background()); err != nil {
+		t.Fatalf("idempotent Close failed: %v", err)
+	}
 }
 
 func (s *fakeSandbox) stat(target string) (*opensandboxsdk.FileInfo, bool) {
