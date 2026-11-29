@@ -1,6 +1,6 @@
 # Independent C# Consumer
 
-This starter installs the published NuGet package `Praxo.Core==0.11.1` and
+This starter installs the published NuGet package `Praxo.Core==0.12.0` and
 verifies an allow/deny governed tool path.
 
 ```bash

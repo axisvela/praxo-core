@@ -124,7 +124,7 @@ do not repair them. A new publication and a fresh audit are still required.
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0) | `0.11.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/praxo-core-0.13.0.pom) | `0.13.0` | SCM tag is `java/v0.13.0`; published 2026-11-29 | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
-| C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.11.1) | `0.11.1` | None recorded in source | Rendered-page re-audit pending |
+| C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.8.2) | `0.8.2` | 0.8.0 snapshot recorded a stale README install; 0.8.2 page not re-audited | Rendered-page re-audit pending |
 | Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.10.0) | `0.10.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 

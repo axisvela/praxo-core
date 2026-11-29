@@ -9,6 +9,6 @@
     <AssemblyName>Praxo.ServiceExample</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Praxo.Core" Version="0.11.1" />
+    <PackageReference Include="Praxo.Core" Version="0.12.0" />
   </ItemGroup>
 </Project>

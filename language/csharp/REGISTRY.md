@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.11.1 on NuGet; source tag csharp/v0.12.0. Source version `0.12.0`, source
-tag `csharp/v0.12.0`. Published registry version: `0.11.1`. Registry
+**Status:** published 0.12.0. Source version `0.12.0`, source
+tag `csharp/v0.12.0`. Published registry version: `0.12.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,10 +13,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `Praxo.Core` |
-| Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.11.1) |
+| Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) |
 | Source version | `0.12.0` |
-| Published registry version | `0.11.1` |
-| Install (published) | `dotnet add package Praxo.Core --version 0.11.1` |
+| Published registry version | `0.12.0` |
+| Install (published) | `dotnet add package Praxo.Core --version 0.12.0` |
 | Install (source/release prepared) | `ProjectReference to language/csharp/Praxo.Core` |
 | Source tag | `csharp/v0.12.0` |
 | Tier | Core |

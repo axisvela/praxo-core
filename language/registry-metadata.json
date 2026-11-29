@@ -67,16 +67,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/csharp/",
-    "install": "dotnet add package Praxo.Core --version 0.11.1",
+    "install": "dotnet add package Praxo.Core --version 0.12.0",
     "package": "Praxo.Core",
-    "published_version": "0.11.1",
+    "published_version": "0.12.0",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
     "source_version": "0.12.0",
-    "status": "published 0.11.1 on NuGet; source tag csharp/v0.12.0",
+    "status": "published 0.12.0",
     "tag": "csharp/v0.12.0",
     "tier": "Core",
-    "url": "https://www.nuget.org/packages/Praxo.Core/0.11.1"
+    "url": "https://www.nuget.org/packages/Praxo.Core/0.12.0"
   },
   "C++": {
     "dir": "language/cpp",

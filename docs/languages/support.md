@@ -95,7 +95,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | TypeScript | `typescript/v0.11.0` | npm `@axisvela/praxo-core@0.11.0` published as `latest` | Release workflow publish succeeded on 2026-11-29 (run `46269884763`) |
 | Java | `java/v0.13.0` | Maven Central `com.axisvela:praxo-core:0.13.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
 | Rust | `rust/v0.12.0` | crates.io `praxo-core==0.12.0` published | Release workflow publish succeeded on 2026-11-29 (run `46269885082`) |
-| C# | `csharp/v0.12.0` | NuGet `Praxo.Core==0.11.1` published; source tag `csharp/v0.12.0` | `0.11.1` smoke not recorded |
+| C# | `csharp/v0.12.0` | NuGet `Praxo.Core==0.12.0` published | `0.12.0` smoke not rerun |
 | Elixir | `elixir/v0.11.1` | Hex `praxo_core==0.11.1` published | CI consumer install for `0.11.1` passed on 2026-11-28 (run `46139709471`) |
 | Erlang | `erlang/v0.10.1` | Hex `praxo_core_erlang==0.10.1` published | README includes scenario tutorials, reference-application status, and community |
 | Ruby | `ruby/v0.11.0` | RubyGems `praxo-core==0.10.2` published; source tag `ruby/v0.11.0` | CI consumer install for `0.10.2` passed on 2026-11-28 (run `46139709569`) |
@@ -127,7 +127,7 @@ its latest version matches the manifest at the release tag.
 | TypeScript | 0.11.0 | npm `0.11.0` | version matches; published 2026-11-29 |
 | Java | 0.13.0 | Maven Central `0.13.0` | version matches; published 2026-11-29 |
 | Rust | 0.12.0 | crates.io `0.12.0` | version matches; published 2026-11-29 |
-| C# | 0.12.0 | NuGet `0.11.1` | source tag `csharp/v0.12.0`; registry remains 0.11.1 |
+| C# | 0.12.0 | NuGet `0.12.0` | version matches; published 2026-11-29 |
 | Elixir | 0.11.1 | Hex `0.11.1` | version matches |
 | Erlang | 0.10.1 | Hex `0.10.1` | version matches |
 | Ruby | 0.11.0 | RubyGems `0.10.2` | source tag `ruby/v0.11.0`; registry remains 0.10.2 |
