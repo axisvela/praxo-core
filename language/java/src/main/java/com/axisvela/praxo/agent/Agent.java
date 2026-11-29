@@ -53,15 +53,18 @@ public final class Agent {
     private static final class PreparedTool {
         private final MiddlewareToolCall toolCall;
         private final ToolCall active;
+        private final ToolCall execution;
         private final Tool tool;
         private final boolean skip;
         private final Object value;
         private final Throwable error;
 
         private PreparedTool(MiddlewareToolCall toolCall, ToolCall active,
-                Tool tool, boolean skip, Object value, Throwable error) {
+                ToolCall execution, Tool tool, boolean skip,
+                Object value, Throwable error) {
             this.toolCall = toolCall;
             this.active = active;
+            this.execution = execution;
             this.tool = tool;
             this.skip = skip;
             this.value = value;
@@ -368,7 +371,7 @@ public final class Agent {
         ToolCall active = toolCall.call;
         if (toolCall.skip) {
             return new PreparedTool(
-                    toolCall, active, null, true,
+                    toolCall, active, active, null, true,
                     toolCall.result, toolCall.error);
         }
         if (!toolAllowed(active.name())) {
@@ -379,20 +382,26 @@ public final class Agent {
         active = toolCall.call;
         if (interrupt.skip()) {
             return new PreparedTool(
-                    toolCall, active, null, true, interrupt.value(), null);
+                    toolCall, active, active, null, true, interrupt.value(), null);
+        }
+        if (!toolAllowed(active.name())) {
+            throw new IllegalArgumentException(
+                    "agent: tool " + active.name() + " is not allowed");
         }
         if (!active.name().equals(originalName)
                 || !active.arguments().equals(originalArguments)) {
             authorize(new Action("tool.invoke", sessionId, active.name(),
                     copyArguments(active.arguments())));
         }
-        Tool tool = options.tools.get(active.name());
+        ToolCall execution = new ToolCall(
+                active.id(), active.name(), copyArguments(active.arguments()));
+        Tool tool = options.tools.get(execution.name());
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("name", active.name());
-        data.put("arguments", copyArguments(active.arguments()));
+        data.put("name", execution.name());
+        data.put("arguments", copyArguments(execution.arguments()));
         emit(new Event("tool.call", sessionId, runId, data, null));
         return new PreparedTool(
-                toolCall, active, tool, false, null, null);
+                toolCall, active, execution, tool, false, null, null);
     }
 
     private InterruptOutcome applyInterrupt(
@@ -453,7 +462,7 @@ public final class Agent {
         }
         try {
             return new ToolResult(prepared.tool.invoke(
-                    copyArguments(prepared.active.arguments())), null);
+                    copyArguments(prepared.execution.arguments())), null);
         } catch (Exception caught) {
             return new ToolResult(null, caught);
         }
@@ -474,7 +483,7 @@ public final class Agent {
                 && options.offloadThresholdBytes > 0
                 && raw.length > options.offloadThresholdBytes) {
             String reference = options.offloader.offload(
-                    prepared.active.name(), prepared.active.id(), raw);
+                    prepared.execution.name(), prepared.execution.id(), raw);
             if (reference == null || reference.isEmpty()) {
                 throw new IllegalStateException(
                         "agent: offloader returned an empty placeholder");

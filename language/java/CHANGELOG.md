@@ -4,6 +4,9 @@
 
 ### Security
 
+- Re-check the final allowlist after approval and execute the authorized
+  argument snapshot rather than a callback-visible call.
+
 - Fail conformance when a required vector group is missing or empty, and when
   an unknown group is present without a runner.
 
