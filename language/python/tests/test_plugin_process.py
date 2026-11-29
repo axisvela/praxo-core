@@ -56,6 +56,22 @@ class ProcessHostTests(unittest.TestCase):
             host.stop()
         self.assertFalse(host.active)
 
+    def test_timeout_is_terminal(self) -> None:
+        host = praxo.ProcessHost(self.config(invoke_timeout=0.2))
+        host.start()
+        try:
+            with self.assertRaises(praxo.PluginCallError) as first:
+                host.invoke("tool.provider", "block")
+            self.assertEqual(first.exception.error_code, "TIMEOUT")
+            self.assertFalse(host.active)
+            # A late reply from the timed-out call must not be attributed to a
+            # later invocation; the host is terminated instead.
+            with self.assertRaises(praxo.PluginCallError) as second:
+                host.invoke("tool.provider", "echo", b'{"text":"hi"}')
+            self.assertEqual(second.exception.error_code, "NOT_ACTIVE")
+        finally:
+            host.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

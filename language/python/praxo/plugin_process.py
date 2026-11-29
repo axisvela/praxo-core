@@ -183,21 +183,26 @@ class ProcessHost:
                 raise PluginCallError(
                     "INVALID_REQUEST", "plugin: request frame too large"
                 )
-            process = self._process
-            if process is None or process.stdin is None:
-                raise PluginCallError("INTERNAL", "plugin: process is closed")
-            try:
-                process.stdin.write(encoded + b"\n")
-                process.stdin.flush()
-            except (BrokenPipeError, OSError) as exc:
-                raise PluginCallError("INTERNAL", str(exc)) from exc
-            try:
-                raw = self._responses.get(timeout=timeout)
-            except queue.Empty:
-                self._request_cancel(request_id)
-                raise PluginCallError(
-                    "TIMEOUT", "plugin: invocation timed out"
-                ) from None
+        process = self._process
+        if process is None or process.stdin is None:
+            raise PluginCallError("INTERNAL", "plugin: process is closed")
+        deadline = time.monotonic() + timeout
+        # Bound the request write: a plugin that stops reading must not block
+        # the caller past the invocation timeout.
+        self._write(process, encoded + b"\n", deadline)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            self._terminate()
+            raise PluginCallError("TIMEOUT", "plugin: invocation timed out")
+        try:
+            raw = self._responses.get(timeout=remaining)
+        except queue.Empty:
+            # A timed-out call is terminal: tearing down the host prevents a
+            # late reply from being consumed as a later invocation's result.
+            self._terminate()
+            raise PluginCallError(
+                "TIMEOUT", "plugin: invocation timed out"
+            ) from None
         if raw is None:
             raise PluginCallError("INTERNAL", self.stderr_text()[:512])
         if len(raw) > self.config.max_frame:
@@ -222,6 +227,31 @@ class ProcessHost:
             return base64.b64decode(payload_text.encode("ascii"))
         except Exception as exc:
             raise PluginCallError("INTERNAL", "plugin: invalid payload") from exc
+
+    def _write(self, process: subprocess.Popen[bytes], data: bytes, deadline: float) -> None:
+        done = threading.Event()
+        outcome: dict[str, BaseException | None] = {}
+
+        def writer() -> None:
+            try:
+                assert process.stdin is not None
+                process.stdin.write(data)
+                process.stdin.flush()
+                outcome["error"] = None
+            except BaseException as exc:  # pragma: no cover - surfaced below
+                outcome["error"] = exc
+            finally:
+                done.set()
+
+        threading.Thread(target=writer, daemon=True).start()
+        if not done.wait(max(0.0, deadline - time.monotonic())):
+            # The write is blocked; terminate so the pipe closes and the writer
+            # thread is released, then fail closed.
+            self._terminate()
+            raise PluginCallError("TIMEOUT", "plugin: request write timed out")
+        error = outcome.get("error")
+        if error is not None:
+            raise PluginCallError("INTERNAL", str(error)) from error
 
     def _request_cancel(self, request_id: str) -> None:
         process = self._process
