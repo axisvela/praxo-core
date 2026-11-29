@@ -83,7 +83,11 @@ module Praxo
       @process = @wait
       @reader = Thread.new do
         begin
-          @stdout.each_line do |line|
+          @stdout.each_line("\n", config.max_frame + 2) do |line|
+            if line.bytesize > config.max_frame + 1
+              terminate
+              break
+            end
             @responses << line.strip
           end
         rescue IOError
@@ -94,8 +98,12 @@ module Praxo
       end
       @stderr_reader = Thread.new do
         begin
-          @stderr_io.each_line do |line|
-            @stderr << line if @stderr.length < (16 << 10)
+          loop do
+            chunk = @stderr_io.read(4096)
+            break if chunk.nil? || chunk.empty?
+            if @stderr.bytesize < (16 << 10)
+              @stderr << chunk.byteslice(0, (16 << 10) - @stderr.bytesize)
+            end
           end
         rescue IOError
           nil
