@@ -66,7 +66,7 @@ class ProcessHost:
         self.config = config
         self._token = config.token or secrets.token_hex(32)
         self._process: subprocess.Popen[bytes] | None = None
-        self._responses: queue.Queue[bytes | None] = queue.Queue()
+        self._responses: queue.Queue[bytes | None] = queue.Queue(maxsize=64)
         self._stderr = bytearray()
         self._lock = threading.Lock()
         self._seq = 0
@@ -256,6 +256,24 @@ class ProcessHost:
                 return
             self._responses.put(line.strip())
         self._responses.put(None)
+
+    def _push_response(self, value: bytes | None) -> bool:
+        try:
+            self._responses.put_nowait(value)
+            return True
+        except queue.Full:
+            return False
+
+    def _signal_end(self) -> None:
+        while True:
+            try:
+                self._responses.get_nowait()
+            except queue.Empty:
+                break
+        try:
+            self._responses.put_nowait(None)
+        except queue.Full:
+            pass
 
     def _read_stderr(self) -> None:
         process = self._process

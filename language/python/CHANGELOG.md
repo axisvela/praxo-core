@@ -4,6 +4,8 @@
 
 ### Security
 
+- Bound the plugin response queue so unsolicited frames cannot grow memory without limit.
+
 - Bind execution to the final authorized argument snapshot.
 - Bound incoming plugin frames before queueing a complete line.
 
