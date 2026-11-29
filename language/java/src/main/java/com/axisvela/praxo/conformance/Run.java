@@ -18,6 +18,7 @@ import com.axisvela.praxo.stream.Streams;
 import com.axisvela.praxo.toolcall.ToolCalls;
 import com.axisvela.praxo.util.Json;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -101,7 +102,45 @@ public final class Run {
                 failures.add("missing required group: " + required);
             }
         }
+        checkSymlinkEscape(failures);
         return failures;
+    }
+
+    // checkSymlinkEscape pins that a ".." after a symlink is applied to the
+    // link target, not lexically. It skips when the platform forbids symlink
+    // creation (for example an unprivileged Windows account).
+    private static void checkSymlinkEscape(List<String> failures) {
+        Path base = null;
+        try {
+            base = Files.createTempDirectory("praxo-symlink-");
+            Path allowed = base.resolve("allowed");
+            Path subdir = base.resolve("outside").resolve("subdir");
+            Files.createDirectories(allowed);
+            Files.createDirectories(subdir);
+            Files.writeString(allowed.resolve("file"), "inside");
+            Files.writeString(base.resolve("outside").resolve("file"), "outside");
+            try {
+                Files.createSymbolicLink(allowed.resolve("link"), subdir);
+            } catch (Exception unsupported) {
+                return;
+            }
+            PathChecker checker = new PathChecker(List.of(
+                    new PathChecker.Grant(allowed.toString(), "readwrite")));
+            if (!checker.allowed(allowed.resolve("file").toString(), "read")) {
+                failures.add("policy: expected inside file to be allowed");
+            }
+            Path escaping = allowed.resolve("link").resolve("..").resolve("file");
+            if (checker.allowed(escaping.toString(), "read")) {
+                failures.add(
+                        "policy: symlink '..' escape was allowed: " + escaping);
+            }
+        } catch (IOException error) {
+            failures.add("policy: symlink guard setup failed: " + error);
+        } finally {
+            if (base != null) {
+                ConformanceUtil.deleteRecursively(base);
+            }
+        }
     }
 
     static void runVector(String group, Map<String, Object> vector)

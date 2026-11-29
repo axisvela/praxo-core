@@ -5,7 +5,7 @@ import com.axisvela.praxo.PraxoException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -69,45 +69,82 @@ public final class PathChecker {
         }
     }
 
+    private static final int MAX_RESOLVE_STEPS = 256;
+
+    // resolve walks the target the way the filesystem would: a symlink is
+    // followed before a later ".." is applied, and a missing leaf is kept
+    // literal. Resolving ".." lexically first (toAbsolutePath().normalize())
+    // would collapse "link/.." using the link name instead of its target and
+    // let a check pass for a path that actually opens outside the root.
     private static String resolve(String value) {
-        Path absolute;
+        Path raw;
         try {
-            absolute = Paths.get(value).toAbsolutePath().normalize();
+            Path path = Paths.get(value);
+            raw = path.isAbsolute()
+                    ? path
+                    : Paths.get(System.getProperty("user.dir")).resolve(value);
         } catch (RuntimeException error) {
             throw PraxoException.policy(
                     "policy: resolve " + value + ": " + error);
         }
-        try {
-            return absolute.toRealPath().toString();
-        } catch (NoSuchFileException ignored) {
-            // resolve the nearest existing ancestor
-        } catch (IOException error) {
+        return resolveComponents(raw, 0).toString();
+    }
+
+    private static Path resolveComponents(Path raw, int steps) {
+        if (steps > MAX_RESOLVE_STEPS) {
             throw PraxoException.policy(
-                    "policy: resolve " + value + ": " + error);
+                    "policy: resolve " + raw + ": too many components");
         }
-        Path current = absolute;
-        List<String> suffix = new ArrayList<>();
-        while (true) {
-            Path parent = current.getParent();
-            if (parent == null) {
-                return absolute.toString();
+        Path resolved = raw.getRoot();
+        int count = raw.getNameCount();
+        for (int index = 0; index < count; index++) {
+            Path name = raw.getName(index);
+            String part = name.toString();
+            if (part.isEmpty() || ".".equals(part)) {
+                continue;
             }
-            suffix.add(0, current.getFileName().toString());
-            current = parent;
-            try {
-                Path real = current.toRealPath();
-                Path resolved = real;
-                for (String part : suffix) {
-                    resolved = resolved.resolve(part);
+            if ("..".equals(part)) {
+                resolved = parentOf(resolved);
+                continue;
+            }
+            Path candidate = resolved == null ? name : resolved.resolve(name);
+            if (Files.isSymbolicLink(candidate)) {
+                Path link;
+                try {
+                    link = Files.readSymbolicLink(candidate);
+                } catch (IOException error) {
+                    throw PraxoException.policy(
+                            "policy: resolve " + candidate + ": " + error);
                 }
-                return resolved.toString();
-            } catch (NoSuchFileException ignored) {
-                // keep walking up
-            } catch (IOException error) {
-                throw PraxoException.policy(
-                        "policy: resolve " + value + ": " + error);
+                Path base = link.isAbsolute()
+                        ? link
+                        : parentOf(candidate).resolve(link);
+                Path combined = base;
+                for (int rest = index + 1; rest < count; rest++) {
+                    combined = combined.resolve(raw.getName(rest));
+                }
+                return resolveComponents(combined, steps + 1);
+            }
+            if (Files.exists(candidate, LinkOption.NOFOLLOW_LINKS)) {
+                try {
+                    resolved = candidate.toRealPath();
+                } catch (IOException error) {
+                    throw PraxoException.policy(
+                            "policy: resolve " + candidate + ": " + error);
+                }
+            } else {
+                resolved = candidate;
             }
         }
+        return resolved == null ? raw : resolved;
+    }
+
+    private static Path parentOf(Path path) {
+        if (path == null) {
+            return null;
+        }
+        Path parent = path.getParent();
+        return parent != null ? parent : path;
     }
 
     private static boolean within(String root, String target) {
