@@ -4,6 +4,11 @@
 
 ### Security
 
+- Resolve policy paths without collapsing parent segments before following
+  links, and cover Windows reparse points and dangling ancestors.
+- Stop admitting plugin calls during termination and drop queued frames whose
+  invocation context has already ended.
+
 - Bound process-plugin stdin writes by the invocation context and make forced
   termination independent of a blocked write path.
 - Follow dangling symlinks during policy path containment so a link cannot
