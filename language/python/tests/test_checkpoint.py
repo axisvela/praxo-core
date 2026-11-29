@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from praxo.checkpoint import Allowlist
-from praxo.errors import TypeNotAllowedError
+from praxo.errors import CheckpointError, TypeNotAllowedError
 
 
 class CheckpointTest(unittest.TestCase):
@@ -25,6 +25,17 @@ class CheckpointTest(unittest.TestCase):
         allow = Allowlist()
         with self.assertRaises(TypeNotAllowedError):
             allow.marshal("spec.missing", {})
+
+    def test_missing_data_is_rejected(self) -> None:
+        allow = Allowlist()
+        allow.register("spec.payload", dict)
+        with self.assertRaises(CheckpointError):
+            allow.unmarshal('{"type":"spec.payload"}')
+
+    def test_explicit_null_data_is_accepted(self) -> None:
+        allow = Allowlist()
+        allow.register("spec.payload", dict)
+        self.assertEqual(allow.unmarshal('{"type":"spec.payload","data":null}'), {})
 
 
 if __name__ == "__main__":

@@ -1,6 +1,22 @@
 # Python Core Release Notes
 
-## Unreleased
+## 0.12.0 - Unreleased
+
+Source version only; PyPI still publishes `0.11.2`. No `python/v0.12.0` tag
+or publication is claimed.
+
+### Fixed
+
+- Reject checkpoint allowlist envelopes that omit the required `data` field
+  instead of accepting the factory default. An explicit `"data": null` remains
+  valid.
+
+### Compatibility
+
+- Next minor for runtime hardening. Review final-argument authorization and
+  bounded plugin I/O behavior when upgrading from `0.11.2`; previously accepted
+  unsafe inputs may now be rejected. The shared wire contract remains
+  `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

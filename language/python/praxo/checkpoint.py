@@ -125,8 +125,9 @@ class Allowlist:
         target = factory()
         if target is None:
             raise CheckpointError(f"checkpoint: factory for {name} returned nil")
-        payload = raw.get("data")
-        return _populate(target, payload)
+        if "data" not in raw:
+            raise CheckpointError("checkpoint: envelope data is required")
+        return _populate(target, raw["data"])
 
 
 def _populate(target: Any, payload: Any) -> Any:
