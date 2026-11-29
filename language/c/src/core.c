@@ -643,6 +643,11 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         if (cancelled != NULL) {
             return agent_fail_run(options, entered, cancelled);
         }
+        const char *model_denied = agent_authorize(options, "model.generate",
+            "", "", NULL);
+        if (model_denied != NULL) {
+            return agent_fail_run(options, entered, model_denied);
+        }
         PxValue *response;
         if (options->generate_stream != NULL && options->on_delta != NULL) {
             const char *stream_error = NULL;

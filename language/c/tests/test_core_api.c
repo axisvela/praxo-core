@@ -172,6 +172,18 @@ static const char *hook_policy(const char *kind, const char *session_id,
     return NULL;
 }
 
+static const char *deny_model_policy(const char *kind, const char *session_id,
+        const char *tool_name, PxValue *arguments, void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    if (strcmp(kind, "model.generate") == 0) {
+        return "AGENT_POLICY_DENIED";
+    }
+    return NULL;
+}
+
 static void hook_emit(const char *kind, void *ctx) {
     AgentHookContext *state = ctx;
     if (state->event_count < 8) {
@@ -864,6 +876,17 @@ int main(void) {
     satisfied_policy_options.authorize = hook_policy;
     assert(px_agent_run(&arena, &satisfied_policy_options, NULL, "hello",
         &hook_result) == NULL);
+
+    AgentBoundary model_denied = {0};
+    PxAgentOptions model_denied_options = {
+        .generate = boundary_model,
+        .ctx = &model_denied,
+        .authorize = deny_model_policy,
+        .require_policy = true,
+    };
+    assert(strcmp(px_agent_run(&arena, &model_denied_options, NULL, "hello",
+        &hook_result), "AGENT_POLICY_DENIED") == 0);
+    assert(model_denied.generate_calls == 0);
 
     PxAgentOptions required_scope_options = {
         .generate = static_model,
