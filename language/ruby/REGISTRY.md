@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Ruby, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.10.2 on RubyGems; source tag ruby/v0.11.0. Source version `0.11.0`, source
-tag `ruby/v0.11.0`. Published registry version: `0.10.2`. Registry
+**Status:** published 0.11.0. Source version `0.11.0`, source
+tag `ruby/v0.11.0`. Published registry version: `0.11.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,10 +13,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `praxo-core` |
-| Registry | [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.10.2) |
+| Registry | [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.11.0) |
 | Source version | `0.11.0` |
-| Published registry version | `0.10.2` |
-| Install (published) | `gem install praxo-core -v 0.10.2` |
+| Published registry version | `0.11.0` |
+| Install (published) | `gem install praxo-core -v 0.11.0` |
 | Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.11.0.gem` |
 | Source tag | `ruby/v0.11.0` |
 | Tier | Core |

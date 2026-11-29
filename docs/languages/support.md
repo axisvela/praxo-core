@@ -98,7 +98,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | C# | `csharp/v0.12.0` | NuGet `Praxo.Core==0.12.0` published | `0.12.0` smoke not rerun |
 | Elixir | `elixir/v0.11.1` | Hex `praxo_core==0.11.1` published | CI consumer install for `0.11.1` passed on 2026-11-28 (run `46139709471`) |
 | Erlang | `erlang/v0.10.1` | Hex `praxo_core_erlang==0.10.1` published | README includes scenario tutorials, reference-application status, and community |
-| Ruby | `ruby/v0.11.0` | RubyGems `praxo-core==0.10.2` published; source tag `ruby/v0.11.0` | CI consumer install for `0.10.2` passed on 2026-11-28 (run `46139709569`) |
+| Ruby | `ruby/v0.11.0` | RubyGems `praxo-core==0.11.0` published | Release workflow publish succeeded on 2026-11-29 (run `46280214334`) |
 | Lua | `lua/v0.9.1` | LuaRocks `praxo-core==0.9.1-1` published | CI consumer install for `0.9.1-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.11.0` | Packagist `axisvela/praxo-core==0.10.2` published; source tag `php/v0.11.0` | Fresh external Composer install and allow/deny passed for `0.10.2` on 2026-11-28 (run `46139709613`) |
 | Dart | `dart/v0.8.2` | pub.dev `praxo_core==0.8.2` published | public API has dartdoc coverage |
@@ -130,7 +130,7 @@ its latest version matches the manifest at the release tag.
 | C# | 0.12.0 | NuGet `0.12.0` | version matches; published 2026-11-29 |
 | Elixir | 0.11.1 | Hex `0.11.1` | version matches |
 | Erlang | 0.10.1 | Hex `0.10.1` | version matches |
-| Ruby | 0.11.0 | RubyGems `0.10.2` | source tag `ruby/v0.11.0`; registry remains 0.10.2 |
+| Ruby | 0.11.0 | RubyGems `0.11.0` | version matches; published 2026-11-29 |
 | PHP | 0.11.0 | Packagist `0.10.2` | source tag `php/v0.11.0`; registry remains 0.10.2 |
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | version matches |
 | Dart | 0.8.2 | pub.dev `0.8.2` | version matches; docs coverage added |
