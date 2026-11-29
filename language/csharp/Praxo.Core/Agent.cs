@@ -373,6 +373,7 @@ public sealed class Agent
             {
                 MiddlewareCall = middlewareCall,
                 Active = finalCall,
+                Execution = finalCall,
                 Skip = true,
                 Value = middlewareCall.Result,
                 Error = middlewareCall.Error,
@@ -386,9 +387,15 @@ public sealed class Agent
             {
                 MiddlewareCall = middlewareCall,
                 Active = finalCall,
+                Execution = finalCall,
                 Skip = true,
                 Value = interrupt.Value,
             };
+        }
+        if (!ToolAllowed(finalCall.Name))
+        {
+            throw new PraxoException(
+                "AGENT_TOOL_NOT_ALLOWED", $"agent: tool {finalCall.Name} is not allowed");
         }
         var changed = finalCall.Name != originalName
             || Json.Stringify(finalCall.Arguments) != Json.Stringify(originalArguments);
@@ -402,18 +409,25 @@ public sealed class Agent
                 Arguments = (JsonObject)finalCall.Arguments.DeepClone(),
             });
         }
+        var execution = new ToolCall
+        {
+            Id = finalCall.Id,
+            Name = finalCall.Name,
+            Arguments = (JsonObject)finalCall.Arguments.DeepClone(),
+        };
         var tools = _options.Tools
-            ?? throw PraxoException.ToolNotFound($"tool {finalCall.Name} is not registered");
-        var tool = tools.Get(finalCall.Name);
+            ?? throw PraxoException.ToolNotFound($"tool {execution.Name} is not registered");
+        var tool = tools.Get(execution.Name);
         Emit("tool.call", sessionId, runId, new JsonObject
         {
-            ["name"] = finalCall.Name,
-            ["arguments"] = finalCall.Arguments.DeepClone(),
+            ["name"] = execution.Name,
+            ["arguments"] = execution.Arguments.DeepClone(),
         });
         return new PreparedTool
         {
             MiddlewareCall = middlewareCall,
             Active = finalCall,
+            Execution = execution,
             Tool = tool,
         };
     }
@@ -499,7 +513,8 @@ public sealed class Agent
         {
             return new ToolResult
             {
-                Value = prepared.Tool!.Invoke(prepared.Active.Arguments),
+                Value = prepared.Tool!.Invoke(
+                    (JsonObject)prepared.Execution.Arguments.DeepClone()),
             };
         }
         catch (OperationCanceledException)
@@ -519,7 +534,7 @@ public sealed class Agent
         {
             throw result.Error;
         }
-        return Message.Tool(Json.Stringify(result.Value), prepared.Active.Id);
+        return Message.Tool(Json.Stringify(result.Value), prepared.Execution.Id);
     }
 
     private void ThrowIfCancelled()
@@ -634,6 +649,8 @@ public sealed class Agent
         public MiddlewareToolCall MiddlewareCall { get; init; } = new();
 
         public ToolCall Active { get; init; } = new();
+
+        public ToolCall Execution { get; init; } = new();
 
         public ITool? Tool { get; init; }
 

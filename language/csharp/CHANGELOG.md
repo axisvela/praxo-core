@@ -1,5 +1,12 @@
 # C# Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Re-check the final allowlist after approval and execute the authorized
+  argument snapshot rather than a callback-visible call.
+
 ## 0.11.1 - 2026-11-27
 
 Source tag `csharp/v0.11.1`.
