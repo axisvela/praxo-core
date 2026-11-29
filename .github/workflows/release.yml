@@ -57,6 +57,16 @@ jobs:
       - run: go build ./...
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Check Go public API snapshot
+        shell: pwsh
+        run: ./scripts/release/powershell/api-snapshot.ps1 -Check
+      - name: Fuzz parsers and path checker
+        run: |
+          set -euo pipefail
+          go test ./pkg/plugin -run=^$ -fuzz=FuzzParseManifest -fuzztime=15s
+          go test ./pkg/toolcall -run=^$ -fuzz=FuzzParseToolCall -fuzztime=15s
+          go test ./pkg/tool/jsonschema -run=^$ -fuzz=FuzzFromJSON -fuzztime=15s
+          go test ./pkg/policy -run=^$ -fuzz=FuzzPathChecker -fuzztime=10s
       - name: Verify adapter modules
         run: |
           set -euo pipefail
