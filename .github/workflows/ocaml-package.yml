@@ -34,13 +34,13 @@ jobs:
       matrix:
         compiler: ["4.14.2", "5.5.0"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - uses: ocaml/setup-ocaml@v3
+      - uses: ocaml/setup-ocaml@ff66428f72b64472e749b22e0ad4dded4b2ddca6 # v3
         with:
           ocaml-compiler: ${{ matrix.compiler }}
       - run: opam install dune conf-python-3 --yes
@@ -53,7 +53,7 @@ jobs:
         env:
           PYTHON: python3
       - run: opam exec -- dune exec --root language/ocaml/tests/package-consumer ./main.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ocaml-source-${{ matrix.compiler }}
           path: build/praxo-core-ocaml-source.tar.gz
