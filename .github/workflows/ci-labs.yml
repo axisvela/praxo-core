@@ -113,7 +113,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'rust')
       - run: sudo apt-get update
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'c') || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'cobol') || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'cpp') || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'fortran') || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'lua') || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'r')
@@ -160,7 +162,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'rust')
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'elixir') || contains(fromJSON(needs.changes.outputs.behavior_languages), 'erlang')
