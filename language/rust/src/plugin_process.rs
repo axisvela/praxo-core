@@ -1,7 +1,7 @@
 use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -169,7 +169,7 @@ impl ProcessHost {
             .stderr
             .take()
             .ok_or_else(|| ProcessError::new("INTERNAL", "plugin: child stderr unavailable"))?;
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = mpsc::sync_channel(64);
         let max_frame = self.config.max_frame;
         thread::spawn(move || {
             let mut reader = BufReader::new(stdout);
@@ -181,14 +181,16 @@ impl ProcessHost {
                         if line.len() > max_frame + 1 {
                             break;
                         }
-                        if sender.send(Some(line.trim_end().to_string())).is_err() {
-                            return;
+                        if let Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) =
+                            sender.try_send(Some(line.trim_end().to_string()))
+                        {
+                            break;
                         }
                     }
                     Err(_) => break,
                 }
             }
-            let _ = sender.send(None);
+            let _ = sender.try_send(None);
         });
         let captured = Arc::clone(&self.stderr);
         thread::spawn(move || {

@@ -4,6 +4,8 @@
 
 ### Security
 
+- Bound the plugin response channel so unsolicited frames fail fast.
+
 - Bound plugin response lines before allocating a complete frame.
 
 ## 0.11.1 - 2026-11-27
