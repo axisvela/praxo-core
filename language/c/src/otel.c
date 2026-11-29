@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
+
+#include "portable_clock.h"
 
 static uint64_t fnv1a(const char *text, uint64_t seed) {
     uint64_t value = seed;
@@ -57,13 +58,7 @@ char *px_otel_payload(PxArena *arena, const PxOtelSink *sink,
     PxValue *data = event->data != NULL && event->data->type == PX_OBJ
         ? event->data : px_obj(arena);
     char nanos[32];
-    struct timespec now;
-    long long stamp;
-    if (timespec_get(&now, TIME_UTC) == TIME_UTC) {
-        stamp = (long long)now.tv_sec * 1000000000LL + (long long)now.tv_nsec;
-    } else {
-        stamp = (long long)time(NULL) * 1000000000LL;
-    }
+    long long stamp = px_now_ns();
     snprintf(nanos, sizeof(nanos), "%lld", stamp);
 
     char key[4096];
