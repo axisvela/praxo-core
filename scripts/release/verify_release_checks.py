@@ -51,7 +51,53 @@ def validate_run(run, repo, sha, name, workflow_id):
             raise GateError(f"{name}: missing or invalid {key}")
 
 
-def verify_workflow(repo, sha, name, required):
+def verify_run_jobs(repo, run_id, name):
+    pages = gh_api(
+        f"repos/{repo}/actions/runs/{run_id}/jobs",
+        (("per_page", "100"),),
+        paginate=True,
+    )
+    if not isinstance(pages, list) or not pages:
+        raise GateError(f"{name}: missing job pages")
+    jobs = []
+    total = None
+    for page in pages:
+        if not isinstance(page, dict):
+            raise GateError(f"{name}: malformed job page")
+        count = page.get("total_count")
+        if type(count) is not int or not 0 <= count <= 1000:
+            raise GateError(f"{name}: invalid or truncated job count")
+        if total is not None and total != count:
+            raise GateError(f"{name}: job count changed during pagination")
+        total = count
+        if not isinstance(page.get("jobs"), list):
+            raise GateError(f"{name}: missing jobs")
+        for job in page["jobs"]:
+            if not isinstance(job, dict):
+                raise GateError(f"{name}: malformed job")
+            job_name = job.get("name")
+            status = job.get("status")
+            conclusion = job.get("conclusion")
+            if not isinstance(job_name, str) or not job_name:
+                raise GateError(f"{name}: job name is missing")
+            if status != "completed":
+                raise GateError(f"{name}: job {job_name} is not completed")
+            if conclusion not in {"success", "skipped"}:
+                raise GateError(
+                    f"{name}: job {job_name} blocks release: {conclusion}"
+                )
+            jobs.append(job)
+    if len(jobs) != total:
+        raise GateError(f"{name}: absent or incomplete jobs")
+    if not any(
+        job["name"] != "changes" and job["conclusion"] == "success"
+        for job in jobs
+    ):
+        raise GateError(f"{name}: no non-changes job succeeded")
+    return f"{name}: {len(jobs)} jobs verified"
+
+
+def verify_workflow(repo, sha, name, required, verify_jobs=False):
     try:
         workflow = gh_api(f"repos/{repo}/actions/workflows/{name}.yml")
     except subprocess.CalledProcessError:
@@ -117,7 +163,10 @@ def verify_workflow(repo, sha, name, required):
             f"{name}: run {current['id']} attempt {current['run_attempt']} blocks release: "
             f"{current.get('status')}/{current.get('conclusion')}"
         )
-    return f"{name}: run {current['id']} attempt {current['run_attempt']}"
+    message = f"{name}: run {current['id']} attempt {current['run_attempt']}"
+    if verify_jobs:
+        message += "; " + verify_run_jobs(repo, current["id"], name)
+    return message
 
 
 def verify_release_checks(repo, sha):
@@ -128,7 +177,10 @@ def verify_release_checks(repo, sha):
     if not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
         raise GateError("GH_TOKEN or GITHUB_TOKEN is required with actions:read")
     verified = [verify_workflow(repo, sha, name, True) for name in WORKFLOWS]
-    verified.extend(verify_workflow(repo, sha, name, False) for name in OPTIONAL_WORKFLOWS)
+    verified.extend(
+        verify_workflow(repo, sha, name, False, verify_jobs=True)
+        for name in OPTIONAL_WORKFLOWS
+    )
     return verified
 
 def main(argv=None):

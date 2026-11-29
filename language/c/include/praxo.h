@@ -58,6 +58,9 @@ PxValue *px_str(PxArena *arena, const char *value);
 PxValue *px_arr(PxArena *arena);
 PxValue *px_obj(PxArena *arena);
 
+/* These builders are void for ABI compatibility. On allocation failure they
+ * leave the container unchanged; use px_parse when allocation failure must be
+ * reported to the caller. */
 void px_arr_push(PxArena *arena, PxValue *array, PxValue *item);
 void px_obj_set(PxArena *arena, PxValue *object, const char *key, PxValue *value);
 PxValue *px_obj_get(const PxValue *object, const char *key);

@@ -7,7 +7,8 @@
 - Compare final tool arguments with JSON type fidelity so boolean/number and
   integer/float representation changes made by middleware or HITL trigger final
   reauthorization.
-- Throttle unknown-key JWKS refreshes in the service-auth example.
+- Throttle unknown-key JWKS refreshes in the service-auth example, fetch JWKS
+  outside the cache lock, and cover the throttle with a regression test.
 - Bound the plugin response queue so unsolicited frames cannot grow memory without limit.
 
 - Bind execution to the final authorized argument snapshot.

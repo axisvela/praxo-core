@@ -6,10 +6,13 @@
 
 - Bound JSON parser string allocation to the literal span, grow arrays and
   objects geometrically, reject truncated Unicode escapes without reading past
-  the input, and reject nesting deeper than 256 containers.
+  the input, reject nesting deeper than 256 containers, and cap total nodes and
+  duplicate-key work.
 - Keep the public `px_arr_push` and `px_obj_set` builders safe for callers that
   supply their own `items`/`pairs` storage; only the parser uses the private
   geometric growth path.
+- Cover a truncated JSON response through the C++ process wrapper so the shared
+  C parser rejection is exercised from C++.
 
 ## 0.14.0 - 2026-11-26
 

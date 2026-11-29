@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.Map;
 
@@ -330,6 +331,23 @@ public final class ServiceExample {
                         issuer, "praxo-service", "user-1", "local",
                         now.plusSeconds(60).getEpochSecond())),
                 now) == null);
+        AtomicInteger jwksRequests = new AtomicInteger();
+        HttpServer throttleProvider = startOidcProvider(jwks(keys, "test-key"), jwksRequests);
+        String throttleIssuer = "http://127.0.0.1:" + throttleProvider.getAddress().getPort();
+        try {
+            OidcAuthenticator throttled = new OidcAuthenticator(
+                    directClient(), throttleIssuer, "praxo-service", "", "", "tenant");
+            String unknown = "Bearer " + signJwt(keys, "other-key", oidcClaims(
+                    throttleIssuer, "praxo-service", "user-1", "local",
+                    now.plusSeconds(60).getEpochSecond()));
+            check(throttled.authenticate(null, unknown, now) == null);
+            int afterFirst = jwksRequests.get();
+            check(afterFirst >= 1);
+            check(throttled.authenticate(null, unknown, now) == null);
+            check(jwksRequests.get() == afterFirst);
+        } finally {
+            throttleProvider.stop(0);
+        }
     }
 
     private static Map<String, Object> oidcClaims(
@@ -370,6 +388,11 @@ public final class ServiceExample {
     }
 
     private static HttpServer startOidcProvider(String jwks) throws IOException {
+        return startOidcProvider(jwks, null);
+    }
+
+    private static HttpServer startOidcProvider(String jwks, AtomicInteger jwksRequests)
+            throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         String issuer = "http://127.0.0.1:" + server.getAddress().getPort();
         Map<String, Object> metadata = new LinkedHashMap<>();
@@ -382,6 +405,9 @@ public final class ServiceExample {
             exchange.close();
         });
         server.createContext("/jwks", exchange -> {
+            if (jwksRequests != null) {
+                jwksRequests.incrementAndGet();
+            }
             byte[] body = jwks.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             exchange.getResponseBody().write(body);

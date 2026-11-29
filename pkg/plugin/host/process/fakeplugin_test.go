@@ -169,6 +169,9 @@ func runFakePlugin() {
 				resp.Message = "spawn: " + err.Error()
 			}
 			write(resp)
+		case req.Method == "rlimit":
+			resp.Payload = []byte(fakeRlimitPayload())
+			write(resp)
 		case req.Method == "close_stdout":
 			_ = os.Stdout.Close()
 			for {

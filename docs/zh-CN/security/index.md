@@ -50,9 +50,11 @@
 - **PathChecker 是检查后使用（check-then-use）。** 符号链接可能在检查和
   文件操作之间变化。高风险调用方应将其与操作系统级约束或按句柄打开 API
   结合使用。
-- **Linux 进程约束弱于 Windows。** 每进程 rlimit 和进程组不能提供与
-  Windows Job Object 相同的硬保证；参见
-  `pkg/plugin/host/process/limits_linux.go`。
+- **Linux 进程约束弱于 Windows。** `RequireLimits` 宿主在受信 POSIX shell 中
+  于 exec 前设置 rlimit，使早期后代继承限制；缺少 POSIX shell 时启动失败。
+  进程组仍是建议性的：调用 `setsid` 的后代可脱离，且 `RLIMIT_NPROC` 按 UID
+  统计而非按进程树。它不提供 Windows Job Object 的硬性每树保证；参见
+  `pkg/plugin/host/process/launcher_linux.go` 和 `limits_linux.go`。
 - **v1 中没有 WASM CPU fuel。** CPU 密集型 guest 依赖上下文取消和强制
   终止，而不是确定性的 fuel 计量。
 - **HTTP 重定向。** `pkg/httpclient` 使用 Go 的默认重定向策略。响应体默认

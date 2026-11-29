@@ -43,6 +43,91 @@ jobs:
       - name: Pack
         run: dotnet pack language/csharp/Praxo.Core/Praxo.Core.csproj -c Release -o dist
 
+      - name: Verify packed nupkg in isolated consumer
+        run: |
+          version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
+          consumer="$RUNNER_TEMP/praxo-nupkg-consumer"
+          rm -rf "$consumer"
+          mkdir -p "$consumer"
+          cd "$consumer"
+          dotnet new console --framework net8.0 --no-restore
+          dotnet add package Praxo.Core --version "$version" --source "$GITHUB_WORKSPACE/dist"
+          cat > Program.cs <<'CS'
+          using System.Text.Json.Nodes;
+          using Praxo.Core;
+
+          var calls = 0;
+          var tools = new ToolRegistry();
+          tools.Register(new FuncTool("echo", "Echo", args =>
+          {
+              calls++;
+              return args.DeepClone();
+          }));
+
+          var allowed = new Agent(new AgentOptions(new ToolModel())
+          {
+              Tools = tools,
+              Policy = new AllowPolicy(),
+          });
+          var result = allowed.Run(new Session("nupkg-allow"), "go");
+          if (result.Output != "done" || calls != 1)
+              throw new Exception("allow path failed");
+
+          calls = 0;
+          var denied = new Agent(new AgentOptions(new ToolModel())
+          {
+              Tools = tools,
+              Policy = new DenyPolicy(),
+          });
+          try
+          {
+              denied.Run(new Session("nupkg-deny"), "go");
+              throw new Exception("deny path was not enforced");
+          }
+          catch (PraxoException)
+          {
+          }
+          if (calls != 0)
+              throw new Exception("denied tool ran");
+          Console.WriteLine("nupkg consumer allow/deny passed");
+
+          sealed class ToolModel : IModel
+          {
+              private int _step;
+              public Response Generate(Request request)
+              {
+                  if (_step++ == 0)
+                  {
+                      return new Response
+                      {
+                          Message = Message.Assistant("", new[]
+                          {
+                              new ToolCall
+                              {
+                                  Id = "c1",
+                                  Name = "echo",
+                                  Arguments = new JsonObject(),
+                              },
+                          }),
+                      };
+                  }
+                  return new Response { Message = Message.Assistant("done") };
+              }
+          }
+
+          sealed class AllowPolicy : IPolicyHook
+          {
+              public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
+          }
+
+          sealed class DenyPolicy : IPolicyHook
+          {
+              public Decision Authorize(Praxo.Core.Action action) =>
+                  action.Kind == "tool.invoke" ? Decision.Deny("denied") : Decision.Allow("ok");
+          }
+          CS
+          dotnet run
+
       - name: NuGet login (OIDC to temporary API key)
         uses: NuGet/login@v1
         id: login

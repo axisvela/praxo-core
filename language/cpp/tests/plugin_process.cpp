@@ -27,6 +27,15 @@ int main() {
         if (response != "{\"text\":\"hi\"}") {
             throw std::runtime_error("unexpected response: " + response);
         }
+        bool malformed_rejected = false;
+        try {
+            host.invoke("tool.provider", "malformed");
+        } catch (const std::exception &) {
+            malformed_rejected = true;
+        }
+        if (!malformed_rejected) {
+            throw std::runtime_error("truncated JSON response was accepted");
+        }
         std::cout << "cpp plugin process tests passed\n";
     } catch (...) {
         host.stop();

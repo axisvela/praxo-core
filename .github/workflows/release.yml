@@ -57,6 +57,36 @@ jobs:
       - run: go build ./...
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Verify adapter modules
+        run: |
+          set -euo pipefail
+          modules=(
+            adapters/mcp
+            adapters/otel
+            adapters/anthropic
+            adapters/gemini
+            adapters/harmovela
+            adapters/a2a
+            adapters/multiagent
+            adapters/workspace
+            adapters/workspace/e2b
+            adapters/workspace/daytona
+            adapters/workspace/opensandbox
+            adapters/workspace/cubesandbox
+            language/go/examples/ecosystem-sdk
+            language/go/examples/ecosystem/mcp
+            tests/consumer
+          )
+          for module in "${modules[@]}"; do
+            echo "== ${module} =="
+            (
+              cd "${module}"
+              GOWORK=off go test -race -mod=readonly ./...
+              GOWORK=off go vet -mod=readonly ./...
+              GOWORK=off go build -mod=readonly ./...
+              GOWORK=off go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+            )
+          done
       - name: Generate SBOM
         run: |
           go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0

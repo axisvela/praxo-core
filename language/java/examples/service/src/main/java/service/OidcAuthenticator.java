@@ -31,6 +31,10 @@ final class OidcAuthenticator implements RequestAuthenticator {
     private final String discoveryUrl;
     private final String tenantClaim;
 
+    private final Object cacheLock = new Object();
+    private final Object fetchLock = new Object();
+    private final Object metadataLock = new Object();
+
     private Map<String, JwkKey> keys;
     private long keysFetched;
     private long forcedFetched;
@@ -125,16 +129,31 @@ final class OidcAuthenticator implements RequestAuthenticator {
         }
     }
 
-    private synchronized JwkKey findKey(String kid, String algorithm, boolean refresh)
+    private JwkKey findKey(String kid, String algorithm, boolean refresh)
             throws Exception {
-        if (refresh) {
-            long now = System.currentTimeMillis();
-            if (now - forcedFetched < REFRESH_COOLDOWN_MILLIS) {
-                return null;
+        long now = System.currentTimeMillis();
+        boolean forced = false;
+        synchronized (cacheLock) {
+            if (refresh) {
+                if (now - forcedFetched < REFRESH_COOLDOWN_MILLIS) {
+                    return null;
+                }
+                forcedFetched = now;
+                forced = true;
             }
-            forcedFetched = now;
+            if (!forced && keys != null && now - keysFetched <= CACHE_TTL_MILLIS) {
+                return selectKey(kid, algorithm);
+            }
         }
-        if (keys == null || refresh || System.currentTimeMillis() - keysFetched > CACHE_TTL_MILLIS) {
+        // Fetch outside the cache lock so a slow provider cannot serialize all
+        // verification. The fetch lock still deduplicates concurrent refreshes.
+        synchronized (fetchLock) {
+            synchronized (cacheLock) {
+                now = System.currentTimeMillis();
+                if (!forced && keys != null && now - keysFetched <= CACHE_TTL_MILLIS) {
+                    return selectKey(kid, algorithm);
+                }
+            }
             String url = jwksUrl;
             if (url.isEmpty()) {
                 url = metadata().get("jwks_uri") instanceof String value ? value : "";
@@ -142,8 +161,20 @@ final class OidcAuthenticator implements RequestAuthenticator {
             if (url.isEmpty()) {
                 throw new IllegalStateException("identity provider JWKS is not configured");
             }
-            keys = fetchKeys(url);
-            keysFetched = System.currentTimeMillis();
+            Map<String, JwkKey> fetched = fetchKeys(url);
+            synchronized (cacheLock) {
+                keys = fetched;
+                keysFetched = System.currentTimeMillis();
+            }
+        }
+        synchronized (cacheLock) {
+            return selectKey(kid, algorithm);
+        }
+    }
+
+    private JwkKey selectKey(String kid, String algorithm) {
+        if (keys == null) {
+            return null;
         }
         JwkKey key = keys.get(kid);
         if (key == null || !key.kind().equals("RSA")
@@ -154,10 +185,12 @@ final class OidcAuthenticator implements RequestAuthenticator {
         return key;
     }
 
-    private synchronized Map<String, Object> metadata() throws Exception {
-        if (metadata != null
-                && System.currentTimeMillis() - metadataFetched <= CACHE_TTL_MILLIS) {
-            return metadata;
+    private Map<String, Object> metadata() throws Exception {
+        long now = System.currentTimeMillis();
+        synchronized (metadataLock) {
+            if (metadata != null && now - metadataFetched <= CACHE_TTL_MILLIS) {
+                return metadata;
+            }
         }
         String url = discoveryUrl.isEmpty()
                 ? issuer + "/.well-known/openid-configuration"
@@ -168,9 +201,11 @@ final class OidcAuthenticator implements RequestAuthenticator {
                 || !trimSlash(providerIssuer).equals(issuer)) {
             throw new IllegalStateException("invalid provider issuer");
         }
-        metadata = body;
-        metadataFetched = System.currentTimeMillis();
-        return metadata;
+        synchronized (metadataLock) {
+            metadata = body;
+            metadataFetched = System.currentTimeMillis();
+        }
+        return body;
     }
 
     private Map<String, JwkKey> fetchKeys(String url) throws Exception {

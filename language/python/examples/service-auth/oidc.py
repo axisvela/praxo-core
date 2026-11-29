@@ -157,6 +157,7 @@ class OidcVerifier:
         self._fetched = 0.0
         self._last_forced = 0.0
         self._lock = Lock()
+        self._fetch_lock = Lock()
 
     def verify(self, header: str, now: int | None = None) -> Principal:
         if not header.startswith("Bearer "):
@@ -218,25 +219,37 @@ class OidcVerifier:
                     return None
                 self._last_forced = now
                 forced = True
-            if (
-                forced
-                or not self._keys
-                or now - self._fetched > self.cache_seconds
-            ):
-                self._keys = self._fetch_keys()
-                self._fetched = now
-            key = self._keys.get(key_id)
-            if not isinstance(key, dict):
-                return None
-            if key.get("kty") != "RSA":
-                return None
-            use = key.get("use")
-            if use not in (None, "", "sig"):
-                return None
-            algorithm_value = key.get("alg")
-            if algorithm_value not in (None, "", algorithm):
-                return None
-            return key
+            stale = not self._keys or now - self._fetched > self.cache_seconds
+            if not forced and not stale:
+                return self._select_key(key_id, algorithm)
+        # Fetch outside the cache lock so one slow provider cannot serialize
+        # every verification. The separate fetch lock still deduplicates.
+        with self._fetch_lock:
+            with self._lock:
+                now = time.time()
+                stale = not self._keys or now - self._fetched > self.cache_seconds
+                if not forced and not stale:
+                    return self._select_key(key_id, algorithm)
+            fetched = self._fetch_keys()
+            with self._lock:
+                self._keys = fetched
+                self._fetched = time.time()
+        with self._lock:
+            return self._select_key(key_id, algorithm)
+
+    def _select_key(self, key_id: str, algorithm: str) -> dict | None:
+        key = self._keys.get(key_id)
+        if not isinstance(key, dict):
+            return None
+        if key.get("kty") != "RSA":
+            return None
+        use = key.get("use")
+        if use not in (None, "", "sig"):
+            return None
+        algorithm_value = key.get("alg")
+        if algorithm_value not in (None, "", algorithm):
+            return None
+        return key
 
     def _fetch_keys(self) -> dict[str, dict]:
         url = self.jwks_url

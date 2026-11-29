@@ -120,15 +120,23 @@ unfixed vulnerability reports; this public proposal is not a disclosure ledger.
 
 ## Implementation Status
 
-Unreleased source changes exist for bounded C JSON parsing, typed final
-authorization in Python, plugin response-channel terminal handling, non-object
-plugin frame handling, same-origin E2B redirects with bounded downloads,
-provider stream completion and budgets, bounded bridge input, and JWKS refresh
-throttling. The root release workflow now runs race, staticcheck, and
-govulncheck with pinned tool versions, and the Python release workflow runs
-source conformance/API checks plus an installed allow/deny smoke test.
+Unreleased source changes exist for bounded C JSON parsing with node/work
+budgets, typed final authorization in Python, plugin response-channel terminal
+handling, non-object plugin frame handling, same-origin E2B redirects with
+bounded downloads, provider stream completion and cumulative budgets, bounded
+bridge input, pre-exec Linux rlimits, and JWKS refresh throttling. C public
+builder allocation failure is documented; a checked builder needs a new C minor
+and API baseline.
 
-These changes are not a released artifact. Sanitizer runs, macOS/Linux runtime
-verification, job-level candidate gating for optional workflows, final-package
-installation, independent containment review, and post-publication registry
-checks remain outstanding.
+The root release workflow now runs race, staticcheck, govulncheck, and
+adapter-module tests/vulnerability checks on the tag commit with pinned tool
+versions, and verifies job results for scoped workflows that ran. The Python
+release workflow runs installed-artifact conformance/parity and an allow/deny
+smoke; the C# release verifies the packed nupkg in an isolated allow/deny
+consumer.
+
+These changes are not a released artifact. Sanitizer CI execution, macOS runtime
+verification, Linux runtime execution of the new pre-exec test, final-package
+installation for the remaining SDKs, independent containment review, and
+post-publication registry checks remain outstanding. The Linux process group
+remains advisory against a child that calls `setsid`.

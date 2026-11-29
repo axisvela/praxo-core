@@ -14,6 +14,9 @@
   response channel closes or a frame exceeds `MaxFrame`; bound bridge stdin
   before command dispatch. A clean exit whose channel closes is still recorded
   as a stop, not a termination.
+- Apply required Linux plugin rlimits in a trusted pre-exec shell launcher so
+  the child and its early descendants inherit them before running; fail closed
+  when no POSIX shell is available.
 - Accumulate E2B process output linearly and reject malformed base64 instead of silently dropping output.
 
 - Resolve policy paths without collapsing parent segments before following
@@ -33,8 +36,11 @@
 
 - The `release` workflow now runs race, staticcheck, and govulncheck on the tag
   commit. staticcheck, govulncheck, and cyclonedx-gomod are pinned in release
-  and CI workflows. The Python release workflow runs conformance and API checks
-  and its installed smoke test verifies an allowed tool effect and a denied call.
+  and CI workflows. The release gate verifies job results for scoped workflows,
+  and the tag job runs adapter-module tests and vulnerability checks, so an
+  absent or all-skipped scoped run is not the only evidence. The Python release
+  verifies installed-artifact conformance/parity and an allow/deny smoke; the
+  C# release verifies the packed nupkg in an isolated allow/deny consumer.
 
 ## [2.11.3] - 2026-11-27
 

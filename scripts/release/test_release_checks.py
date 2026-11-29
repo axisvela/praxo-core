@@ -72,6 +72,10 @@ class ReleaseChecksTests(unittest.TestCase):
                 "-f", f"head_sha={SHA}", "-f", "branch=main", "-f", "event=push",
                 "-f", "per_page=100", "--paginate", "--slurp",
             ])
+        elif endpoint.endswith("/jobs"):
+            self.assertEqual(command[5:], [
+                "-f", "per_page=100", "--paginate", "--slurp",
+            ])
         else:
             self.assertEqual(command[5:], [])
         if endpoint not in self.responses:
@@ -86,6 +90,20 @@ class ReleaseChecksTests(unittest.TestCase):
         for run in runs:
             self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
 
+    def set_workflow(self, name, workflow_id, run, jobs=None):
+        self.responses[f"repos/{REPO}/actions/workflows/{name}.yml"] = {
+            "id": workflow_id,
+            "name": name,
+            "path": f".github/workflows/{name}.yml",
+            "state": "active",
+        }
+        self.responses[f"repos/{REPO}/actions/workflows/{workflow_id}/runs"] = pages_fixture(run)
+        self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
+        if jobs is not None:
+            self.responses[f"repos/{REPO}/actions/runs/{run['id']}/jobs"] = [
+                {"total_count": len(jobs), "jobs": jobs}
+            ]
+
     def verify(self):
         return gate.verify_release_checks(REPO, SHA)
 
@@ -98,6 +116,52 @@ class ReleaseChecksTests(unittest.TestCase):
             "ci-adapters: no same-commit run",
         ])
         self.assertEqual(self.mock_process.call_count, 9)
+
+    def test_scoped_run_verifies_successful_jobs(self):
+        name = "ci-core"
+        run = run_fixture(name, id=301, workflow_id=30)
+        self.set_workflow(name, 30, run, [
+            {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "success"},
+        ])
+        self.assertIn(
+            "ci-core: run 301 attempt 1; ci-core: 2 jobs verified",
+            self.verify(),
+        )
+
+    def test_scoped_run_rejects_all_skipped_jobs(self):
+        name = "ci-core"
+        run = run_fixture(name, id=301, workflow_id=30)
+        self.set_workflow(name, 30, run, [
+            {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "test", "status": "completed", "conclusion": "skipped"},
+        ])
+        with self.assertRaisesRegex(gate.GateError, "no non-changes job succeeded"):
+            self.verify()
+
+    def test_scoped_run_rejects_failed_job(self):
+        name = "ci-core"
+        run = run_fixture(name, id=301, workflow_id=30)
+        self.set_workflow(name, 30, run, [
+            {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "test", "status": "completed", "conclusion": "failure"},
+        ])
+        with self.assertRaisesRegex(gate.GateError, "job test blocks release"):
+            self.verify()
+
+    def test_scoped_run_rejects_incomplete_job_pages(self):
+        name = "ci-core"
+        run = run_fixture(name, id=301, workflow_id=30)
+        self.set_workflow(name, 30, run, [
+            {"name": "changes", "status": "completed", "conclusion": "success"},
+        ])
+        self.responses[f"repos/{REPO}/actions/runs/301/jobs"] = [
+            {"total_count": 2, "jobs": [
+                {"name": "changes", "status": "completed", "conclusion": "success"},
+            ]}
+        ]
+        with self.assertRaisesRegex(gate.GateError, "incomplete jobs"):
+            self.verify()
 
     def test_optional_runtime_workflow_failure_blocks(self):
         name = "ci-core"
@@ -302,6 +366,8 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertNotIn("always()", text)
         for command in ('test "v${version}" = "${GITHUB_REF_NAME}"', "go test ./...",
                         "go test -race ./...", "go vet ./...", "go build ./...",
+                        "Verify adapter modules",
+                        "go test -race -mod=readonly ./...",
                         "golang.org/x/vuln/cmd/govulncheck@v1.10.0",
                         "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
                         "cyclonedx-gomod@v1.12.0",
@@ -334,11 +400,27 @@ class ReleaseChecksTests(unittest.TestCase):
             "python api-signatures.py --check",
             "python -m unittest discover -s tests -v",
             "installed_smoke.py",
+            "Run installed wheel conformance",
+            "installed artifact conformance and parity passed",
             "test \"python/v${version}\" = \"${GITHUB_REF_NAME}\"",
         ):
             self.assertIn(expected, text)
         self.assertNotIn("PYPI_API_TOKEN", text)
         self.assertNotIn("password:", text)
+
+    def test_csharp_release_verifies_packed_consumer(self):
+        text = (ROOT / ".github/workflows/release-csharp.yml").read_text(encoding="utf-8")
+        for expected in (
+            "Verify packed nupkg in isolated consumer",
+            "dotnet add package Praxo.Core",
+            "--source \"$GITHUB_WORKSPACE/dist\"",
+            "nupkg consumer allow/deny passed",
+        ):
+            self.assertIn(expected, text)
+        self.assertLess(
+            text.index("Verify packed nupkg in isolated consumer"),
+            text.index("dotnet nuget push"),
+        )
 
     def test_java_tag_push_builds_without_publishing_to_maven(self):
         text = (ROOT / ".github/workflows/release-java.yml").read_text(encoding="utf-8")

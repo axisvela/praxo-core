@@ -43,6 +43,12 @@ for raw in sys.stdin.buffer:
             "code": "CAPABILITY_DENIED",
             "message": "denied",
         })
+    elif method == "malformed":
+        sys.stdout.write(
+            '{"id":"%s","version":1,"ok":true,"payload":"\\u"}\n'
+            % request.get("id", "")
+        )
+        sys.stdout.flush()
     elif method == "block":
         time.sleep(30)
     elif method == "shutdown":

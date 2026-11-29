@@ -6,6 +6,34 @@
 #include <string.h>
 
 #define PX_GROW_MIN 4
+#define PX_PARSE_MAX_DEPTH 256
+#define PX_PARSE_MAX_NODES 1000000
+#define PX_PARSE_MAX_WORK 8000000
+
+typedef struct {
+    PxArena *arena;
+    const char *text;
+    size_t index;
+    size_t depth;
+    size_t nodes;
+    size_t work;
+} Parser;
+
+static bool parser_charge(Parser *parser, size_t units) {
+    if (units > PX_PARSE_MAX_WORK - parser->work) {
+        return false;
+    }
+    parser->work += units;
+    return true;
+}
+
+static bool parser_node(Parser *parser) {
+    if (parser->nodes >= PX_PARSE_MAX_NODES) {
+        return false;
+    }
+    parser->nodes += 1;
+    return true;
+}
 
 // grow_storage allocates a geometric-capacity block with the capacity stored in
 // a size_t header immediately before the returned data. Only json.c sets the
@@ -38,8 +66,11 @@ static size_t storage_capacity(const void *data) {
     return ((const size_t *)data)[-1];
 }
 
-static bool array_push(PxArena *arena, PxValue *array, PxValue *item) {
+static bool array_push(Parser *parser, PxValue *array, PxValue *item) {
     if (array == NULL || array->type != PX_ARR) {
+        return false;
+    }
+    if (!parser_charge(parser, 1)) {
         return false;
     }
     size_t len = array->as.array.len;
@@ -49,8 +80,8 @@ static bool array_push(PxArena *arena, PxValue *array, PxValue *item) {
         if (next <= cap) {
             return false;
         }
-        void *items = grow_storage(arena, array->as.array.items, len, next,
-                                   sizeof(PxValue *));
+        void *items = grow_storage(parser->arena, array->as.array.items, len,
+                                   next, sizeof(PxValue *));
         if (items == NULL) {
             return false;
         }
@@ -61,16 +92,22 @@ static bool array_push(PxArena *arena, PxValue *array, PxValue *item) {
     return true;
 }
 
-static bool object_set(PxArena *arena, PxValue *object, const char *key,
+static bool object_set(Parser *parser, PxValue *object, const char *key,
                        PxValue *value) {
     if (object == NULL || object->type != PX_OBJ || key == NULL) {
         return false;
     }
     for (size_t index = 0; index < object->as.object.len; index++) {
+        if (!parser_charge(parser, 1)) {
+            return false;
+        }
         if (strcmp(object->as.object.pairs[index].key, key) == 0) {
             object->as.object.pairs[index].value = value;
             return true;
         }
+    }
+    if (!parser_charge(parser, 1)) {
+        return false;
     }
     size_t len = object->as.object.len;
     size_t cap = storage_capacity(object->as.object.pairs);
@@ -79,14 +116,14 @@ static bool object_set(PxArena *arena, PxValue *object, const char *key,
         if (next <= cap) {
             return false;
         }
-        void *pairs = grow_storage(arena, object->as.object.pairs, len, next,
-                                   sizeof(PxPair));
+        void *pairs = grow_storage(parser->arena, object->as.object.pairs, len,
+                                   next, sizeof(PxPair));
         if (pairs == NULL) {
             return false;
         }
         object->as.object.pairs = pairs;
     }
-    char *copy = px_arena_strdup(arena, key);
+    char *copy = px_arena_strdup(parser->arena, key);
     if (copy == NULL) {
         return false;
     }
@@ -95,16 +132,6 @@ static bool object_set(PxArena *arena, PxValue *object, const char *key,
     object->as.object.len = len + 1;
     return true;
 }
-
-
-#define PX_PARSE_MAX_DEPTH 256
-
-typedef struct {
-    PxArena *arena;
-    const char *text;
-    size_t index;
-    size_t depth;
-} Parser;
 
 static int hex_digit(char ch) {
     if (ch >= '0' && ch <= '9') {
@@ -153,6 +180,9 @@ static PxValue *parser_value(Parser *parser);
 
 static PxValue *parser_string(Parser *parser) {
     if (parser->text[parser->index] != '"') {
+        return NULL;
+    }
+    if (!parser_node(parser)) {
         return NULL;
     }
     size_t start = parser->index + 1;
@@ -322,7 +352,7 @@ static PxValue *parser_array(Parser *parser) {
     }
     for (;;) {
         PxValue *value = parser_value(parser);
-        if (value == NULL || !array_push(parser->arena, array, value)) {
+        if (value == NULL || !array_push(parser, array, value)) {
             goto done;
         }
         parser_ws(parser);
@@ -372,7 +402,7 @@ static PxValue *parser_object(Parser *parser) {
         parser->index += 1;
         PxValue *value = parser_value(parser);
         if (value == NULL ||
-            !object_set(parser->arena, object, key->as.string, value)) {
+            !object_set(parser, object, key->as.string, value)) {
             goto done;
         }
         parser_ws(parser);
@@ -395,14 +425,17 @@ done:
 static PxValue *parser_value(Parser *parser) {
     parser_ws(parser);
     char ch = parser->text[parser->index];
+    if (ch == '"') {
+        return parser_string(parser);
+    }
+    if (!parser_node(parser)) {
+        return NULL;
+    }
     if (ch == '{') {
         return parser_object(parser);
     }
     if (ch == '[') {
         return parser_array(parser);
-    }
-    if (ch == '"') {
-        return parser_string(parser);
     }
     if (ch == 't' && strncmp(parser->text + parser->index, "true", 4) == 0) {
         parser->index += 4;
@@ -423,7 +456,7 @@ PxValue *px_parse(PxArena *arena, const char *text) {
     if (text == NULL) {
         return NULL;
     }
-    Parser parser = {arena, text, 0, 0};
+    Parser parser = {arena, text, 0, 0, 0, 0};
     PxValue *value = parser_value(&parser);
     if (value == NULL) {
         return NULL;

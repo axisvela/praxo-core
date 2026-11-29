@@ -175,6 +175,28 @@ static void test_external_storage(void) {
     px_arena_free(&arena);
 }
 
+static void test_work_budget(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    const size_t count = 5000;
+    size_t cap = count * 16 + 3;
+    char *text = (char *)malloc(cap);
+    assert(text != NULL);
+    size_t cursor = 0;
+    text[cursor++] = '{';
+    for (size_t index = 0; index < count; index++) {
+        int written = snprintf(text + cursor, cap - cursor, "\"k%zu\":0%s",
+                               index, index + 1 < count ? "," : "");
+        assert(written > 0);
+        cursor += (size_t)written;
+    }
+    text[cursor++] = '}';
+    text[cursor] = '\0';
+    assert(px_parse(&arena, text) == NULL);
+    free(text);
+    px_arena_free(&arena);
+}
+
 static void test_duplicate_key_and_stringify(void) {
     PxArena arena;
     px_arena_init(&arena);
@@ -195,6 +217,7 @@ int main(void) {
     test_many_small_values();
     test_growth_and_ordering();
     test_external_storage();
+    test_work_budget();
     test_duplicate_key_and_stringify();
     printf("C JSON bounds tests passed\n");
     return 0;

@@ -62,6 +62,31 @@ jobs:
           "$RUNNER_TEMP/praxo-py-wheel/bin/python" -m pip install --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/praxo-py-wheel/bin/python" "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
+      - name: Run installed wheel conformance
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/praxo-py-wheel/bin/python" - "$GITHUB_WORKSPACE" <<'PY'
+          import sys
+          from pathlib import Path
+
+          import praxo
+          import praxo.conformance as conformance
+          import praxo.parity as parity
+
+          location = Path(praxo.__file__).resolve()
+          if "site-packages" not in location.parts:
+              raise SystemExit(f"not an installed artifact: {location}")
+          root = Path(sys.argv[1])
+          failures = conformance.run_all(root)
+          gaps = parity.check_parity(root)
+          for failure in failures:
+              print(failure)
+          for gap in gaps:
+              print(f"parity: {gap}")
+          if failures or gaps:
+              raise SystemExit(1)
+          print("installed artifact conformance and parity passed")
+          PY
       - name: Run installed sdist smoke
         run: |
           python -m venv "$RUNNER_TEMP/praxo-py-sdist"

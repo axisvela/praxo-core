@@ -17,12 +17,14 @@
 //     a kill-on-close Job Object before it runs, so it cannot spawn an
 //     unaccounted descendant in the post-spawn window. Assignment or resume
 //     failure is a start error.
-//   - Linux: containment uses per-process rlimits plus a dedicated process
-//     group (Setpgid) that is SIGKILLed as a tree. RLIMIT_NPROC counts all
-//     processes of the real UID system-wide rather than per-containment, and a
-//     child that calls setsid(2) leaves the process group. Linux therefore
-//     does not provide the same hard containment guarantee as the Windows Job
-//     Object; see limits_linux.go.
+//   - Linux (RequireLimits): a trusted POSIX shell applies the configured
+//     rlimits before exec, so the child and its early descendants inherit them
+//     before running untrusted code. The process group (Setpgid) is still only
+//     advisory: RLIMIT_NPROC counts processes of the real UID system-wide, and
+//     a child that calls setsid(2) leaves the process group. A host that cannot
+//     find a POSIX shell fails closed. Linux therefore does not provide the same
+//     hard per-tree containment guarantee as the Windows Job Object; see
+//     launcher_linux.go and limits_linux.go.
 //   - Other platforms: no supervisor; a RequireLimits host fails to start.
 package process
 
@@ -264,13 +266,21 @@ func (h *Host) Start(ctx context.Context) error {
 	}
 	h.mu.Unlock()
 
-	cmd := exec.Command(h.cfg.Path, h.cfg.Args...)
+	cmdPath, cmdArgs, preLimited, preErr := preExecCommand(
+		h.cfg.Path, h.cfg.Args, h.cfg.Limits, h.cfg.RequireLimits,
+		h.cfg.limitInstaller != nil,
+	)
+	if preErr != nil {
+		return preErr
+	}
+	cmd := exec.Command(cmdPath, cmdArgs...)
 	cmd.Dir = h.cfg.Dir
 	// When limits are required, spawn the child suspended on Windows so it is
 	// bound to the Job Object before it executes a single instruction; this
 	// closes the post-spawn window in which a descendant could escape
-	// containment. Platforms without a suspend primitive ignore this.
-	suspend := h.cfg.RequireLimits
+	// containment. Linux applies rlimits in a trusted pre-exec launcher, so it
+	// needs neither suspension nor a post-start assignment.
+	suspend := h.cfg.RequireLimits && !preLimited
 	configureProcess(cmd, suspend)
 	if h.cfg.Env != nil {
 		cmd.Env = append([]string(nil), h.cfg.Env...)
@@ -297,32 +307,40 @@ func (h *Host) Start(ctx context.Context) error {
 		return fmt.Errorf("pluginrt/process: spawn %s: %w", h.cfg.Path, err)
 	}
 
-	// Install the containment/limit supervisor before the child runs (it is
-	// suspended when required) so no invocation, and no descendant, can run
-	// unconstrained. Assignment failure is fatal in production (RequireLimits)
-	// and degrades to an unconstrained dev host otherwise.
-	handle, lerr := h.applyLimits(cmd.Process.Pid)
-	if lerr != nil {
-		if h.cfg.RequireLimits {
-			_ = cmd.Process.Kill()
-			_ = cmd.Wait()
-			h.markExited(lerr)
-			// A production host that cannot install containment fails closed;
-			// record why so the failure is a durable fact, not just an error
-			// returned to the caller.
-			h.emitTerminal(plugin.EventResourceLimit, map[string]any{
-				"reason": "limits_install_failed",
-				"error":  lerr.Error(),
-			}, plugin.ResourceUsage{})
-			h.closeResources()
-			return fmt.Errorf("pluginrt/process: apply resource limits: %w", lerr)
-		}
-		// Development host: continue unconstrained rather than fail. The
-		// production assembly sets RequireLimits so this path is unreachable.
-	} else {
+	if preLimited {
+		// The pre-exec launcher already enforced the limits. Keep a usage
+		// handle so termination evidence still reports /proc observations.
 		h.resMu.Lock()
-		h.resources = handle
+		h.resources = preExecHandle(cmd.Process.Pid)
 		h.resMu.Unlock()
+	} else {
+		// Install the containment/limit supervisor before the child runs (it is
+		// suspended when required) so no invocation, and no descendant, can run
+		// unconstrained. Assignment failure is fatal in production
+		// (RequireLimits) and degrades to an unconstrained dev host otherwise.
+		handle, lerr := h.applyLimits(cmd.Process.Pid)
+		if lerr != nil {
+			if h.cfg.RequireLimits {
+				_ = cmd.Process.Kill()
+				_ = cmd.Wait()
+				h.markExited(lerr)
+				// A production host that cannot install containment fails closed;
+				// record why so the failure is a durable fact, not just an error
+				// returned to the caller.
+				h.emitTerminal(plugin.EventResourceLimit, map[string]any{
+					"reason": "limits_install_failed",
+					"error":  lerr.Error(),
+				}, plugin.ResourceUsage{})
+				h.closeResources()
+				return fmt.Errorf("pluginrt/process: apply resource limits: %w", lerr)
+			}
+			// Development host: continue unconstrained rather than fail. The
+			// production assembly sets RequireLimits so this path is unreachable.
+		} else {
+			h.resMu.Lock()
+			h.resources = handle
+			h.resMu.Unlock()
+		}
 	}
 
 	// Resume the suspended child only after it is contained. Assignment must

@@ -20,7 +20,8 @@ import (
 func LimitsAvailable() error { return nil }
 
 // rlimitResourceHandle tracks a plugin process whose per-process rlimits were
-// installed after spawn. POSIX rlimits have no handle to release.
+// installed by the production pre-exec launcher or, on development/seam paths,
+// after spawn. POSIX rlimits have no handle to release.
 type rlimitResourceHandle struct {
 	pid int
 }
@@ -57,6 +58,11 @@ func (h *rlimitResourceHandle) Usage() (plugin.ResourceUsage, error) {
 // creation, and RLIMIT_CPU bounds CPU time; all are inherited by descendants.
 // Zero dimensions are left untouched, and any prlimit failure is returned so
 // RequireLimits hosts can fail closed.
+//
+// Production RequireLimits hosts use preExecCommand in launcher_linux.go, which
+// applies the same dimensions before exec and therefore closes the post-spawn
+// window. assignLimits remains for development hosts and the limitInstaller
+// test seam.
 //
 // LIMITATION: RLIMIT_NPROC is counted per real UID across the whole system,
 // not per plugin or per process tree. A low value therefore throttles the

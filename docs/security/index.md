@@ -61,9 +61,13 @@ not independent security sign-off.
   the file operation. `pkg/vfs/localfs` mitigates this by performing the actual
   operation through `os.Root`; other callers should combine PathChecker with
   OS-level confinement or open-by-handle APIs.
-- **Linux process containment is weaker than Windows.** Per-process rlimits and
-  a process group do not provide the same hard guarantee as a Windows Job
-  Object; see `pkg/plugin/host/process/limits_linux.go`.
+- **Linux process containment is weaker than Windows.** A `RequireLimits` host
+  applies rlimits in a trusted POSIX shell before exec, so early descendants
+  inherit them; a host without a POSIX shell fails to start. The process group
+  is still advisory: a descendant that calls `setsid` can leave it, and
+  `RLIMIT_NPROC` is UID-wide rather than per tree. This is not the same hard
+  per-tree guarantee as a Windows Job Object; see
+  `pkg/plugin/host/process/launcher_linux.go` and `limits_linux.go`.
 - **No WASM CPU fuel in v1.** A CPU-bound guest relies on context cancellation
   and forced termination, not deterministic fuel accounting.
 - **HTTP redirects.** `pkg/httpclient` uses Go's default redirect policy.

@@ -94,12 +94,18 @@ Core 身份认证服务。
 
 ## 实现状态
 
-未发布源码已包含以下初步变更：C JSON 有界解析、Python 类型保真的最终授权、
-插件响应通道终态处理、非对象插件帧处理、E2B 同源重定向与有界下载、提供商流
-完成校验与预算、bridge 输入上限，以及 JWKS 刷新节流。根发布工作流已加入固定版本
-的 race、staticcheck 和 govulncheck；Python 发布工作流已加入源码 conformance/API
-检查和安装包 allow/deny smoke。
+未发布源码已包含以下初步变更：带节点/工作量预算的 C JSON 有界解析、Python
+类型保真的最终授权、插件响应通道终态处理、非对象插件帧处理、E2B 同源重定向与
+有界下载、提供商流完成校验与累计预算、bridge 输入上限、Linux exec 前 rlimit，
+以及 JWKS 刷新节流。C 公共构建函数的分配失败行为已记录；checked builder 需要
+新的 C minor 与 API 基线。
 
-这些变更尚未形成发布制品。sanitizer 运行、macOS/Linux runtime 验证、可选
-工作流的 job 级候补门禁、最终包安装、独立 containment 评审及发布后 registry
-复验仍未完成。
+根发布工作流现已在标签提交上以固定版本运行 race、staticcheck、govulncheck 和
+适配器模块测试/漏洞检查，并对实际运行的 scoped workflow 校验 job 结果。
+Python 发布工作流运行安装制品 conformance/parity 与 allow/deny smoke；C# 发布
+在隔离 consumer 中验证打包的 nupkg。
+
+这些变更尚未形成发布制品。sanitizer CI 执行、macOS runtime 验证、新 exec 前
+测试的 Linux runtime 执行、其余 SDK 的最终包安装、独立 containment 评审及
+发布后 registry 复验仍未完成。Linux 进程组对调用 `setsid` 的子进程仍只是
+建议性约束。

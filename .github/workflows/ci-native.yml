@@ -165,6 +165,18 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/praxo-c"
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure
+      - name: Sanitizer build and focused tests
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          cmake -S . -B build-sanitize \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build build-sanitize -j2
+          ctest --test-dir build-sanitize --output-on-failure \
+            -R "praxo-c-json-bounds-tests|praxo-c-tests|praxo-c-core-tests|praxo-conformance"
       - name: Install C package and run consumer
         run: |
           cmake --install build
