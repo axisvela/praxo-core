@@ -186,6 +186,37 @@ jobs:
             "$library" -lm -o "$RUNNER_TEMP/praxo-c-consumer"
           "$RUNNER_TEMP/praxo-c-consumer"
 
+  c-plugin-process-windows:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: "3.12"
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+          path-type: inherit
+      - name: Configure
+        shell: msys2 {0}
+        working-directory: language/c
+        run: cmake -S . -B build -G Ninja
+      - name: Build
+        shell: msys2 {0}
+        working-directory: language/c
+        run: cmake --build build
+      - name: Plugin process tests (Windows write path)
+        shell: msys2 {0}
+        working-directory: language/c
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: ctest --test-dir build -R praxo-c-plugin-process-tests --output-on-failure
+
   cpp-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c') || contains(fromJSON(needs.changes.outputs.languages), 'cpp')
