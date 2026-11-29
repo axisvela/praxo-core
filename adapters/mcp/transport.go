@@ -66,9 +66,31 @@ func ConnectStreamableHTTP(ctx context.Context, endpoint string, httpClient *htt
 	client := sdk.NewClient(clientImplementation(), nil)
 	transport := &sdk.StreamableClientTransport{
 		Endpoint:   endpoint,
-		HTTPClient: httpClient,
+		HTTPClient: withRedirectPolicy(httpClient),
 	}
 	return client.Connect(ctx, transport, opts)
+}
+
+// withRedirectPolicy returns a shallow copy of base whose redirect handling
+// re-applies the transport policy to every hop. The initial endpoint check is
+// otherwise bypassed when a redirect points at non-loopback plaintext or an
+// internal address, so a per-hop https-or-loopback check keeps the guarantee.
+// A caller-supplied CheckRedirect still runs first.
+func withRedirectPolicy(base *http.Client) *http.Client {
+	clone := *base
+	previous := base.CheckRedirect
+	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if previous != nil {
+			if err := previous(req, via); err != nil {
+				return err
+			}
+		}
+		if req.URL.Scheme != "https" && !loopbackHost(req.URL.Hostname()) {
+			return fmt.Errorf("%w: redirect to %q", ErrHTTPSRequired, req.URL.Scheme)
+		}
+		return nil
+	}
+	return &clone
 }
 
 // NewStreamableHTTPGateway connects to a Streamable HTTP MCP server and exposes

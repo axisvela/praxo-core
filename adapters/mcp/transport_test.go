@@ -153,3 +153,17 @@ func TestConnectStreamableHTTPRequiresHTTPS(t *testing.T) {
 		t.Fatalf("err = %v, want ErrHTTPSRequired", err)
 	}
 }
+
+func TestStreamableHTTPRejectsPlaintextRedirect(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://example.com/mcp", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err := ConnectStreamableHTTP(ctx, server.URL, server.Client(), nil)
+	if err == nil || !errors.Is(err, ErrHTTPSRequired) {
+		t.Fatalf("err = %v, want ErrHTTPSRequired for a plaintext redirect", err)
+	}
+}
