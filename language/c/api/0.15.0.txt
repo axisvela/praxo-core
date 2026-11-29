@@ -6,7 +6,7 @@
 include <stdbool.h>
 include <stddef.h>
 define PRAXO_H
-define PRAXO_SDK_VERSION "0.14.0"
+define PRAXO_SDK_VERSION "0.15.0"
 define PRAXO_SPEC_VERSION "0.2.0"
 typedef struct PxArenaBlock PxArenaBlock ;
 typedef struct { PxArenaBlock * head ; } PxArena ;
@@ -41,7 +41,7 @@ include <stdbool.h>
 include <stddef.h>
 include "praxo.h"
 define PRAXO_CORE_H
-define PRAXO_CORE_VERSION "0.14.0"
+define PRAXO_CORE_VERSION "0.15.0"
 typedef struct { const char * session ; const char * id ; const char * frame ; const char * content ; const char * created_at ; } PxMemoryRecord ;
 typedef struct { PxMemoryRecord * records ; size_t len ; int sequence ; } PxMemoryStore ;
 void px_memory_init ( PxMemoryStore * store ) ;
