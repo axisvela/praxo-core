@@ -246,7 +246,7 @@ public final class ProcessHost implements AutoCloseable {
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = reader.readLine()) != null) {
+                while ((line = readBoundedLine(reader, config.maxFrame)) != null) {
                     responses.offer(line);
                 }
             } catch (IOException ignored) {
@@ -257,6 +257,21 @@ public final class ProcessHost implements AutoCloseable {
         }, "praxo-plugin-stdout");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private static String readBoundedLine(BufferedReader reader, int limit) throws IOException {
+        StringBuilder out = new StringBuilder();
+        int value;
+        while ((value = reader.read()) != -1) {
+            if (value == '\n') {
+                return out.toString();
+            }
+            if (out.length() >= limit) {
+                throw new IOException("plugin: frame too large");
+            }
+            out.append((char) value);
+        }
+        return out.length() == 0 ? null : out.toString();
     }
 
     private void startStderrReader(InputStream stream) {
