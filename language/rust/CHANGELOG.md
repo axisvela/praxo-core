@@ -1,5 +1,11 @@
 # Rust Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Bound plugin response lines before allocating a complete frame.
+
 ## 0.11.1 - 2026-11-27
 
 Source tag `rust/v0.11.1`.

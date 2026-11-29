@@ -170,12 +170,18 @@ impl ProcessHost {
             .take()
             .ok_or_else(|| ProcessError::new("INTERNAL", "plugin: child stderr unavailable"))?;
         let (sender, receiver) = mpsc::channel();
+        let max_frame = self.config.max_frame;
         thread::spawn(move || {
-            let reader = BufReader::new(stdout);
-            for line in reader.lines() {
-                match line {
-                    Ok(value) => {
-                        if sender.send(Some(value)).is_err() {
+            let mut reader = BufReader::new(stdout);
+            loop {
+                let mut line = String::new();
+                match reader.by_ref().take(max_frame as u64 + 2).read_line(&mut line) {
+                    Ok(0) => break,
+                    Ok(_) => {
+                        if line.len() > max_frame + 1 {
+                            break;
+                        }
+                        if sender.send(Some(line.trim_end().to_string())).is_err() {
                             return;
                         }
                     }
