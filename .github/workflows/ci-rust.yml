@@ -154,6 +154,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: cargo test
+      - run: cargo test --features http-ureq
       - run: cargo run --quiet --bin conformance
       - run: python api-snapshot.py --check
       - run: python -m unittest discover -s tests -p "test_*.py" -v

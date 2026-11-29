@@ -44,6 +44,7 @@ jobs:
             test "rust/v${version}" = "${GITHUB_REF_NAME}"
           fi
       - run: cargo test --locked
+      - run: cargo test --locked --features http-ureq
       - run: cargo run --locked --quiet --bin conformance
       - run: python api-snapshot.py --check
       - name: Package dry run
