@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo-core-c`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core)
 - source_version: `0.15.0`
-- published_version: not published
-- install_published: not published
+- published_version: `0.13.0`
+- install_published: `xrepo install praxo-core`
 - install_source: `CMake source build (see README)`
 - source_tag: `c/v0.15.0`
 - tier: Core

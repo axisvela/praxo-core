@@ -33,7 +33,7 @@
     "registry": "xmake",
     "source_install": "CMake source build (see README)",
     "source_version": "0.15.0",
-    "status": "source tag c/v0.15.0; xmake remains 0.13.0; vcpkg and Conan submissions open",
+    "status": "published on xmake 0.13.0; source tag c/v0.15.0; vcpkg and Conan submissions open",
     "tag": "c/v0.15.0",
     "tier": "Core",
     "url": "https://packages.xmake.io/packages/praxo-core"
@@ -73,7 +73,7 @@
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
     "source_version": "0.12.0",
-    "status": "source tag csharp/v0.12.0; NuGet remains 0.11.1",
+    "status": "published 0.11.1 on NuGet; source tag csharp/v0.12.0",
     "tag": "csharp/v0.12.0",
     "tier": "Core",
     "url": "https://www.nuget.org/packages/Praxo.Core/0.11.1"
@@ -112,7 +112,7 @@
     "registry": "xmake",
     "source_install": "CMake source build (see README)",
     "source_version": "0.11.0",
-    "status": "source tag cpp/v0.11.0; xmake remains 0.9.0; vcpkg and Conan submissions open",
+    "status": "published on xmake 0.9.0; source tag cpp/v0.11.0; vcpkg and Conan submissions open",
     "tag": "cpp/v0.11.0",
     "tier": "Core",
     "url": "https://packages.xmake.io/packages/praxo-core-cpp"
@@ -423,7 +423,7 @@
     "registry": "Octave Packages",
     "source_install": "Source checkout: language/octave and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "source release tagged octave/v0.10.0; Octave Packages remains 0.9.0; Octave 11.3.0 verification",
+    "status": "published 0.9.0 on Octave Packages; source tag octave/v0.10.0; Octave 11.3.0 verification",
     "tag": "octave/v0.10.0",
     "tier": "Core",
     "url": "https://gnu-octave.github.io/packages/praxo-core/"
@@ -655,7 +655,7 @@
     "registry": "MATLAB File Exchange",
     "source_install": "Source checkout: language/matlab and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "source release tagged matlab/v0.10.0; File Exchange remains 0.9.1; MATLAB runtime unverified",
+    "status": "published 0.9.1 on MATLAB File Exchange; source tag matlab/v0.10.0; MATLAB runtime unverified",
     "tag": "matlab/v0.10.0",
     "tier": "Core",
     "url": "https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core"
@@ -833,7 +833,7 @@
     "registry": "Packagist",
     "source_install": "Composer path repository: language/php",
     "source_version": "0.11.0",
-    "status": "source tag php/v0.11.0; Packagist remains 0.10.2",
+    "status": "published 0.10.2 on Packagist; source tag php/v0.11.0; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified",
     "tag": "php/v0.11.0",
     "tier": "Core",
     "url": "https://packagist.org/packages/axisvela/praxo-core/0.10.2"
@@ -1028,7 +1028,7 @@
     "registry": "RubyGems",
     "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.11.0.gem",
     "source_version": "0.11.0",
-    "status": "source tag ruby/v0.11.0; RubyGems remains 0.10.2",
+    "status": "published 0.10.2 on RubyGems; source tag ruby/v0.11.0",
     "tag": "ruby/v0.11.0",
     "tier": "Core",
     "url": "https://rubygems.org/gems/praxo-core/versions/0.10.2"
@@ -1106,7 +1106,7 @@
     "registry": "Swift Package Index",
     "source_install": ".package(path: \"language/swift\")",
     "source_version": "0.10.0",
-    "status": "source tag swift/v0.10.0; SPI remains 0.9.0",
+    "status": "published 0.9.0 on Swift Package Index; source tag swift/v0.10.0",
     "tag": "swift/v0.10.0",
     "tier": "Core",
     "url": "https://swiftpackageindex.com/axisvela/praxo-core-swift"

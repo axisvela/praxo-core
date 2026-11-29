@@ -37,7 +37,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-Maven: com.axisvela:praxo-core:0.12.3
+Maven: com.axisvela:praxo-core:0.13.0
 ```
 
 Then run the smallest deterministic example:
@@ -75,7 +75,7 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.12.3</version>
+  <version>0.13.0</version>
 </dependency>
 ```
 

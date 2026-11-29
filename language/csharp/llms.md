@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `Praxo.Core`
 - registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.11.1)
 - source_version: `0.12.0`
-- published_version: not published
-- install_published: not published
+- published_version: `0.11.1`
+- install_published: `dotnet add package Praxo.Core --version 0.11.1`
 - install_source: `ProjectReference to language/csharp/Praxo.Core`
 - source_tag: `csharp/v0.12.0`
 - tier: Core

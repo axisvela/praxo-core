@@ -35,7 +35,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-cabal install --lib praxo-core-0.9.0
+cabal install --lib praxo-core-0.10.0
 ```
 
 Then run the smallest deterministic example:

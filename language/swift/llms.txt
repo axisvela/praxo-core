@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo-core-swift`
 - registry: [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift)
 - source_version: `0.10.0`
-- published_version: not published
-- install_published: not published
+- published_version: `0.9.0`
+- install_published: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.9.0")`
 - install_source: `.package(path: "language/swift")`
 - source_tag: `swift/v0.10.0`
 - tier: Core

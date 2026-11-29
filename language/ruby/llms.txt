@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo-core`
 - registry: [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.10.2)
 - source_version: `0.11.0`
-- published_version: not published
-- install_published: not published
+- published_version: `0.10.2`
+- install_published: `gem install praxo-core -v 0.10.2`
 - install_source: `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.11.0.gem`
 - source_tag: `ruby/v0.11.0`
 - tier: Core

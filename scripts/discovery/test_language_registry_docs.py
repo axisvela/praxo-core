@@ -31,11 +31,11 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.11.3", "Python": "0.11.2", "TypeScript": "0.10.1",
-            "Java": "0.12.3", "Rust": "0.11.1", "C#": "0.11.1",
+            "Go": "v2.12.0", "Python": "0.12.0", "TypeScript": "0.11.0",
+            "Java": "0.13.0", "Rust": "0.12.0", "C#": "0.11.1",
             "R": "0.12.0", "Ruby": "0.10.2", "PHP": "0.10.2",
             "Dart": "0.8.2", "Elixir": "0.11.1", "Erlang": "0.10.1",
-            "Lua": "0.9.1-1", "Perl": "0.8.1", "Haskell": "0.9.0",
+            "Lua": "0.9.1-1", "Perl": "0.8.1", "Haskell": "0.10.0",
             "D": "0.8.0", "Swift": "0.9.0", "MATLAB": "0.9.1",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.9.0",
         }
@@ -48,24 +48,28 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
         self.assertEqual(matlab["source_version"], "0.10.0")
 
-    def test_unreleased_minor_versions_keep_published_install_pins(self):
+    def test_released_minor_versions_use_published_install_pins(self):
         expected = {
-            "Go": "v2.12.0", "Python": "0.12.0", "TypeScript": "0.11.0",
-            "Java": "0.13.0", "Rust": "0.12.0", "Haskell": "0.10.0",
+            "Go": ("v2.12.0", "v2.12.0"),
+            "Python": ("0.12.0", "0.12.0"),
+            "TypeScript": ("0.11.0", "0.11.0"),
+            "Java": ("0.13.0", "0.13.0"),
+            "Rust": ("0.12.0", "0.12.0"),
+            "Haskell": ("0.10.0", "0.10.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
                 continue
+            source, published = expected[entry["name"]]
             with self.subTest(language=entry["name"]):
-                self.assertEqual(entry["source_version"], expected[entry["name"]])
-                self.assertNotEqual(entry["source_version"], entry["published_version"])
-                self.assertEqual(entry["tag"], "")
-                self.assertIn("unreleased and untagged", entry["status"])
+                self.assertEqual(entry["source_version"], source)
+                self.assertEqual(entry["published_version"], published)
+                self.assertTrue(entry["tag"])
+                self.assertTrue(entry["status"].startswith("published"))
                 self.assertIn(entry["published_version"], entry["install"])
-                self.assertNotIn(entry["source_version"], entry["install"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
-                    self.assertIn("| Source tag | `not tagged` |", text)
+                    self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
 
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")

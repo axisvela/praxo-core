@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo-core-cpp`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
 - source_version: `0.11.0`
-- published_version: not published
-- install_published: not published
+- published_version: `0.9.0`
+- install_published: `xrepo install praxo-core-cpp`
 - install_source: `CMake source build (see README)`
 - source_tag: `cpp/v0.11.0`
 - tier: Core

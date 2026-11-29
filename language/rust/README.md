@@ -39,7 +39,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-cargo add praxo-core@0.11.1
+cargo add praxo-core@0.12.0
 ```
 
 Then run the smallest deterministic example:
@@ -74,7 +74,7 @@ Runnable examples live under [`language/rust/examples`](https://github.com/axisv
 ## Install
 
 ```bash
-cargo add praxo-core@0.11.1
+cargo add praxo-core@0.12.0
 ```
 
 ## Requirements
@@ -123,7 +123,7 @@ Enable the optional feature and use `OpenAICompatible::with_ureq` in the
 published crate:
 
 ```toml
-praxo-core = { version = "0.11.1", features = ["http-ureq"] }
+praxo-core = { version = "0.12.0", features = ["http-ureq"] }
 ```
 
 ```rust
