@@ -352,13 +352,24 @@ func (h *Host) Invoke(ctx context.Context, service, method string, payload []byt
 		return nil, h.notActive(ctx, service, method)
 	}
 
+	// Start the invocation deadline before waiting for capacity so queue time
+	// counts against InvokeTimeout instead of letting callers accumulate behind
+	// a busy guest for a multiple of the configured bound.
+	callCtx, cancel := context.WithTimeout(ctx, h.cfg.InvokeTimeout)
+	defer cancel()
+	// Propagate a host-level Stop cancellation into the guest call so the
+	// runtime's CloseOnContextDone terminates the guest immediately instead of
+	// letting it run until InvokeTimeout.
+	stopHost := context.AfterFunc(h.hostCtx, cancel)
+	defer stopHost()
+
 	// Bound the number of simultaneous invocations. A cancelled caller — or a
 	// host shutdown — waiting for capacity is released rather than parked.
 	select {
 	case h.sem <- struct{}{}:
 		defer func() { <-h.sem }()
-	case <-ctx.Done():
-		return nil, contextCallError(ctx, h.cfg.PluginID, service, method)
+	case <-callCtx.Done():
+		return nil, contextCallError(callCtx, h.cfg.PluginID, service, method)
 	case <-h.hostCtx.Done():
 		return nil, h.notActive(ctx, service, method)
 	case <-h.exited:
@@ -379,14 +390,6 @@ func (h *Host) Invoke(ctx context.Context, service, method string, payload []byt
 	}
 
 	start := time.Now()
-	callCtx, cancel := context.WithTimeout(ctx, h.cfg.InvokeTimeout)
-	defer cancel()
-	// Propagate a host-level Stop cancellation into the guest call so the
-	// runtime's CloseOnContextDone terminates the guest immediately instead of
-	// letting it run until InvokeTimeout.
-	stopHost := context.AfterFunc(h.hostCtx, cancel)
-	defer stopHost()
-
 	resp, err := h.roundtrip(callCtx, service, method, payload)
 	if err != nil {
 		code := string(plugin.CodeInternal)

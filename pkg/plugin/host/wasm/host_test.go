@@ -258,6 +258,38 @@ func TestConcurrentInvocationsRespectLimit(t *testing.T) {
 	}
 }
 
+// TestInvokeTimeoutIncludesQueueWait pins that InvokeTimeout bounds time spent
+// waiting for a concurrency slot, not only guest execution after admission.
+func TestInvokeTimeoutIncludesQueueWait(t *testing.T) {
+	const timeout = 60 * time.Millisecond
+	h := startHost(t, echoWasm, Config{
+		StartTimeout:   5 * time.Second,
+		InvokeTimeout:  timeout,
+		MaxConcurrency: 1,
+	})
+
+	// Occupy the single execution slot so Invoke has to wait for capacity.
+	h.sem <- struct{}{}
+	drained := make(chan struct{})
+	go func() {
+		time.Sleep(4 * timeout)
+		<-h.sem
+		close(drained)
+	}()
+
+	start := time.Now()
+	_, err := h.Invoke(context.Background(), testService, testMethod, nil)
+	elapsed := time.Since(start)
+	<-drained
+
+	if err == nil {
+		t.Fatalf("invoke waited for capacity instead of timing out (elapsed %v)", elapsed)
+	}
+	if elapsed > 2*timeout {
+		t.Fatalf("queue wait %v exceeded InvokeTimeout %v", elapsed, timeout)
+	}
+}
+
 func TestCanceledHostRejectsSubsequentInvocations(t *testing.T) {
 	h := startHost(t, spinWasm, Config{
 		StartTimeout:  5 * time.Second,
