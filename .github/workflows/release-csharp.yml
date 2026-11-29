@@ -5,6 +5,15 @@ on:
     tags:
       - "csharp/v*"
   workflow_dispatch:
+    inputs:
+      target:
+        description: Publish target
+        required: true
+        default: build-only
+        type: choice
+        options:
+          - build-only
+          - publish
 
 permissions:
   contents: read
@@ -128,11 +137,20 @@ jobs:
           CS
           dotnet run
 
+      - name: Require a release tag for publication
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish' && github.ref_type != 'tag'
+        shell: bash
+        run: |
+          echo "::error::publishing requires a release tag; dispatch on the csharp/v* tag (choose build-only to build from a branch)"
+          exit 1
+
       - name: NuGet login (OIDC to temporary API key)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         id: login
         with:
           user: hanhhuiwen
 
       - name: Push
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
         run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json

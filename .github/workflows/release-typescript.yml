@@ -89,6 +89,13 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+      - name: Require a release tag for publication
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publishing requires a release tag; dispatch on the release tag (build-only may run from a branch)"
+            exit 1
+          fi
       - name: Check published version
         id: registry
         shell: bash

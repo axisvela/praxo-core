@@ -93,6 +93,13 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: language/java/pom.xml
+      - name: Require a release tag for publication
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publishing requires a release tag; dispatch on the release tag (build-only may run from a branch)"
+            exit 1
+          fi
       - name: Import signing key
         env:
           MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}

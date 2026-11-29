@@ -114,6 +114,13 @@ jobs:
         with:
           name: python-dist
           path: dist
+      - name: Require a release tag for publication
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publishing requires a release tag; dispatch on the release tag (build-only may run from a branch)"
+            exit 1
+          fi
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
@@ -134,6 +141,13 @@ jobs:
         with:
           name: python-dist
           path: dist
+      - name: Require a release tag for publication
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publishing requires a release tag; dispatch on the release tag (build-only may run from a branch)"
+            exit 1
+          fi
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
