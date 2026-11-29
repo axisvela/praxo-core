@@ -263,3 +263,29 @@ test("provider presets cover OpenAI-compatible providers", () => {
   );
   assert.throws(() => openAICompatibleConfig("unknown", "model"));
 });
+
+test("Anthropic refuses cross-origin redirects", async (t) => {
+  let hits = 0;
+  const target = http.createServer((req, res) => {
+    hits += 1;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end("{}");
+  });
+  await new Promise((resolve) => target.listen(0, "127.0.0.1", resolve));
+  t.after(() => target.close());
+  const targetPort = target.address().port;
+  const redirect = http.createServer((req, res) => {
+    res.writeHead(302, { location: `http://127.0.0.1:${targetPort}/` });
+    res.end();
+  });
+  await new Promise((resolve) => redirect.listen(0, "127.0.0.1", resolve));
+  t.after(() => redirect.close());
+  const redirectPort = redirect.address().port;
+  const model = new AnthropicModel({
+    apiKey: "secret",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${redirectPort}`,
+  });
+  await assert.rejects(model.generate(request()));
+  assert.equal(hits, 0);
+});

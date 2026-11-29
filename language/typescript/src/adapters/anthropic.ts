@@ -71,6 +71,7 @@ export class AnthropicModel implements StreamingModel {
       headers: this.headers(stream),
       body: JSON.stringify(this.payload(request, stream)),
       signal: request.signal,
+      redirect: "manual",
     });
     if (!response.ok) {
       const body = await response.text();

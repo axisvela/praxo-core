@@ -66,6 +66,7 @@ export class GeminiModel implements StreamingModel {
       headers: this.headers(stream),
       body: JSON.stringify(this.payload(request)),
       signal: request.signal,
+      redirect: "manual",
     });
     if (!response.ok) {
       const body = await response.text();

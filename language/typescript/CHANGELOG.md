@@ -4,6 +4,10 @@
 
 ### Security
 
+- Bind execution to the final authorized argument snapshot and refuse
+  cross-origin provider redirects.
+- Bound incoming plugin frames before buffering a complete line.
+
 - Re-check the final tool name against `allowedTools` after middleware and
   approval rewrites, so an approval handler cannot rename around the allowlist.
 - Decode checkpoint payloads as own data properties instead of `Object.assign`,

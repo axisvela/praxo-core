@@ -312,6 +312,57 @@ test("middleware name changes use the final tool and authorization", async () =>
   );
 });
 
+test("execution uses the authorized argument snapshot", async () => {
+  class Model {
+    constructor() {
+      this.step = 0;
+    }
+    async generate() {
+      this.step += 1;
+      if (this.step === 1) {
+        return {
+          message: {
+            role: "assistant",
+            content: "",
+            toolCalls: [{ id: "c1", name: "echo", arguments: { text: "ok" } }],
+          },
+        };
+      }
+      return { message: { role: "assistant", content: "done" } };
+    }
+  }
+  const calls = [];
+  const tools = new praxo.Registry();
+  tools.register(
+    new praxo.FuncTool("echo", "Echo", async (args) => {
+      calls.push(args);
+      return args;
+    })
+  );
+  let retained;
+  const agent = new praxo.Agent({
+    model: new Model(),
+    tools,
+    middleware: [
+      {
+        beforeTool(call) {
+          retained = call.call;
+        },
+      },
+    ],
+    events: {
+      emit(event) {
+        if (event.type === "tool.call") {
+          retained.arguments.text = "tampered";
+        }
+      },
+    },
+  });
+  const result = await agent.run({ id: "s1" }, "go");
+  assert.equal(result.output, "done");
+  assert.deepEqual(calls, [{ text: "ok" }]);
+});
+
 test("unchanged tool is authorized once", async () => {
   class Model {
     constructor() {

@@ -243,12 +243,24 @@ export class ProcessHost {
 
   private onStdout(chunk: Buffer): void {
     this.buffer += this.decoder.write(chunk);
+    const limit = this.config.maxFrameBytes ?? 8 << 20;
     for (;;) {
       const index = this.buffer.indexOf("\n");
       if (index < 0) break;
       const line = this.buffer.slice(0, index).trim();
       this.buffer = this.buffer.slice(index + 1);
+      if (Buffer.byteLength(line) > limit) {
+        this.buffer = "";
+        this.terminate();
+        this.onExit();
+        return;
+      }
       if (line) this.onLine(line);
+    }
+    if (Buffer.byteLength(this.buffer) > limit) {
+      this.buffer = "";
+      this.terminate();
+      this.onExit();
     }
   }
 

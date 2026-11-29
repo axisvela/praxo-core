@@ -124,6 +124,7 @@ export interface AgentOptions {
 interface PreparedTool {
   toolCall: MiddlewareToolCall;
   active: ToolCall;
+  execution: ToolCall;
   tool?: Tool;
   skip: boolean;
   value?: unknown;
@@ -439,6 +440,7 @@ export class Agent {
       return {
         toolCall,
         active,
+        execution: active,
         skip: true,
         value: toolCall.result,
         error: toolCall.error,
@@ -452,6 +454,7 @@ export class Agent {
       return {
         toolCall,
         active,
+        execution: active,
         skip: true,
         value: interrupted.result,
       };
@@ -470,17 +473,22 @@ export class Agent {
         arguments: structuredClone(active.arguments),
       });
     }
-    const tool = this.options.tools.get(active.name);
+    const execution: ToolCall = {
+      id: active.id,
+      name: active.name,
+      arguments: structuredClone(active.arguments),
+    };
+    const tool = this.options.tools.get(execution.name);
     await this.emit({
       type: "tool.call",
       sessionId,
       runId,
       data: {
-        name: active.name,
-        arguments: structuredClone(active.arguments),
+        name: execution.name,
+        arguments: structuredClone(execution.arguments),
       },
     });
-    return { toolCall, active, tool, skip: false };
+    return { toolCall, active, execution, tool, skip: false };
   }
 
   private async applyInterrupt(
@@ -554,7 +562,7 @@ export class Agent {
     this.throwIfAborted();
     try {
       const value = await prepared.tool!.invoke(
-        structuredClone(prepared.active.arguments)
+        structuredClone(prepared.execution.arguments)
       );
       return { value };
     } catch (caught) {
@@ -570,7 +578,7 @@ export class Agent {
     if (result.error !== undefined && result.error !== null) {
       throw result.error;
     }
-    const active = prepared.active;
+    const active = prepared.execution;
     let content: string;
     try {
       const raw = Buffer.from(JSON.stringify(result.value) ?? "null", "utf8");

@@ -75,6 +75,7 @@ export class OpenAICompatibleModel implements StreamingModel {
       headers: this.headers(),
       body: JSON.stringify(this.payload(request, stream)),
       signal,
+      redirect: "manual",
     });
     if (!response.ok) {
       const body = await response.text();
