@@ -45,7 +45,7 @@ jobs:
       compatibility_languages: ${{ steps.filter.outputs.compatibility_languages }}
       behavior_languages: ${{ steps.filter.outputs.behavior_languages }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - id: filter

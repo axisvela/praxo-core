@@ -393,7 +393,7 @@ class ReleaseChecksTests(unittest.TestCase):
             "name: testpypi",
             "name: pypi",
             "repository-url: https://test.pypi.org/legacy/",
-            "pypa/gh-action-pypi-publish@release/v1",
+            "pypa/gh-action-pypi-publish@",
             "python -m twine check dist/*",
             "python conformance/run.py",
             "python api-snapshot.py --check",

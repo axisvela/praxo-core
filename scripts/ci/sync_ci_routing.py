@@ -169,7 +169,7 @@ def render(path):
       compatibility_languages: ${{ steps.filter.outputs.compatibility_languages }}
       behavior_languages: ${{ steps.filter.outputs.behavior_languages }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - id: filter
@@ -184,7 +184,7 @@ def render(path):
         changes += "      - run: python -m scripts.ci.check_ci_workflow_coverage\n"
         changes += "      - run: python -m scripts.ci.sync_ci_routing --check\n"
         changes += "      - run: python -m unittest discover -s scripts -t . -p test_ci_changes.py -v\n"
-        changes += "      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n"
+        changes += "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5\n        with:\n          python-version: '3.12'\n"
         changes += "      - run: python -m pip install PyYAML==6.0.3\n"
         changes += "      - run: python -m unittest discover -s scripts -t . -p test_ci_execution.py -v\n"
     rendered = []
