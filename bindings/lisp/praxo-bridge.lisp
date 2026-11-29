@@ -6,6 +6,12 @@
           while character
           do (write-char character result))))
 
+(defun forward-lines (from to)
+  (loop for line = (read-line from nil :eof)
+        until (eq line :eof)
+        do (write-line line to)
+           (finish-output to)))
+
 (defun fail (message)
   (format *error-output* "~A~%" message)
   (finish-output *error-output*)
@@ -38,13 +44,14 @@
       (error (condition)
         (sb-ext:process-kill process 1)
         (fail (format nil "Cannot forward input: ~A" condition))))
-    (let ((output (read-all (sb-ext:process-output process)))
-          (diagnostics (read-all (sb-ext:process-error process))))
-      (sb-ext:process-wait process)
-      (write-string output *standard-output*)
-      (finish-output *standard-output*)
-      (write-string diagnostics *error-output*)
-      (finish-output *error-output*)
-      (sb-ext:exit :code (or (sb-ext:process-exit-code process) 1)))))
+    (handler-case
+        (progn
+          (forward-lines (sb-ext:process-output process) *standard-output*)
+          (forward-lines (sb-ext:process-error process) *error-output*))
+      (error (condition)
+        (sb-ext:process-kill process 1)
+        (fail (format nil "Cannot forward output: ~A" condition))))
+    (sb-ext:process-wait process)
+    (sb-ext:exit :code (or (sb-ext:process-exit-code process) 1))))
 
 (main)

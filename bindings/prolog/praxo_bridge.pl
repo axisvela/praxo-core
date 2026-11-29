@@ -46,16 +46,21 @@ run_bridge(Command, Arguments, Code) :-
     format(Input, "~s", [Payload]),
     flush_output(Input),
     close(Input),
-    read_all(Output, StandardOutput),
+    forward(Output, user_output),
     close(Output),
-    read_all(Diagnostics, StandardError),
+    forward(Diagnostics, user_error),
     close(Diagnostics),
     process_wait(Pid, Status),
-    format(user_output, "~s", [StandardOutput]),
-    flush_output(user_output),
-    format(user_error, "~s", [StandardError]),
-    flush_output(user_error),
     status_code(Status, Code).
+
+forward(Stream, Out) :-
+    read_line_to_string(Stream, Line),
+    ( Line == end_of_file
+    -> true
+    ;  format(Out, "~s~n", [Line]),
+       flush_output(Out),
+       forward(Stream, Out)
+    ).
 
 read_all(Stream, String) :-
     read_codes(Stream, [], Reversed),
