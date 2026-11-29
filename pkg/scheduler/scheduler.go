@@ -27,11 +27,12 @@ type DispatchFunc func(schedule *Schedule)
 
 // Engine manages cron-based schedule dispatch.
 type Engine struct {
-	mu         sync.RWMutex
-	cron       *cron.Cron
-	schedules  map[string]*Schedule
-	entries    map[string]cron.EntryID
-	dispatch   DispatchFunc
+	mu        sync.RWMutex
+	cron      *cron.Cron
+	schedules map[string]*Schedule
+	entries   map[string]cron.EntryID
+	dispatch  DispatchFunc
+	inflight  map[string]map[chan struct{}]struct{}
 }
 
 // NewEngine creates a scheduler engine. dispatch is called when a schedule fires.
@@ -41,6 +42,7 @@ func NewEngine(dispatch DispatchFunc) *Engine {
 		schedules: make(map[string]*Schedule),
 		entries:   make(map[string]cron.EntryID),
 		dispatch:  dispatch,
+		inflight:  make(map[string]map[chan struct{}]struct{}),
 	}
 }
 
@@ -96,7 +98,7 @@ func (e *Engine) addCronEntry(s *Schedule) (cron.EntryID, error) {
 	*entryID, err = e.cron.AddFunc(s.CronExpr, func() {
 		e.mu.Lock()
 		sch := e.schedules[sid]
-		if sch == nil || !sch.Enabled {
+		if sch == nil || !sch.Enabled || e.entries[sid] != *entryID {
 			e.mu.Unlock()
 			return
 		}
@@ -105,8 +107,25 @@ func (e *Engine) addCronEntry(s *Schedule) (cron.EntryID, error) {
 			sch.NextRun = entry.Next
 		}
 		snapshot := *sch
+		var done chan struct{}
+		if e.dispatch != nil {
+			done = make(chan struct{})
+			if e.inflight[sid] == nil {
+				e.inflight[sid] = make(map[chan struct{}]struct{})
+			}
+			e.inflight[sid][done] = struct{}{}
+		}
 		e.mu.Unlock()
 		if e.dispatch != nil {
+			defer func() {
+				e.mu.Lock()
+				defer e.mu.Unlock()
+				delete(e.inflight[sid], done)
+				if len(e.inflight[sid]) == 0 {
+					delete(e.inflight, sid)
+				}
+				close(done)
+			}()
 			e.dispatch(&snapshot)
 		}
 	})
@@ -154,35 +173,52 @@ func (e *Engine) List() []*Schedule {
 	return list
 }
 
-// SetEnabled enables or disables a schedule.
+// SetEnabled enables or disables a schedule. Disabling waits for dispatches
+// already admitted for this ID, including earlier registrations, to finish.
+// Concurrent re-enabling or replacement does not extend that wait.
+// Dispatch callbacks must use SetEnabledAsync to avoid waiting on themselves.
 func (e *Engine) SetEnabled(id string, enabled bool) error {
+	done, err := e.setEnabled(id, enabled, true)
+	for _, ch := range done {
+		<-ch
+	}
+	return err
+}
+
+// SetEnabledAsync enables or disables a schedule without waiting for in-flight
+// dispatches. Disabling prevents further admissions until re-enabled or replaced
+// and is safe to call from a dispatch callback, including for its own schedule.
+func (e *Engine) SetEnabledAsync(id string, enabled bool) error {
+	_, err := e.setEnabled(id, enabled, false)
+	return err
+}
+
+func (e *Engine) setEnabled(id string, enabled, drain bool) ([]chan struct{}, error) {
 	e.mu.Lock()
+	defer e.mu.Unlock()
 
 	s, ok := e.schedules[id]
-	if !ok || enabled == s.Enabled {
-		e.mu.Unlock()
-		return nil
-	}
-
-	s.Enabled = enabled
-
-	if enabled {
-		entryID, err := e.addCronEntry(s)
-		if err != nil {
-			s.Enabled = false
-			e.mu.Unlock()
-			return err
+	if ok && enabled != s.Enabled {
+		s.Enabled = enabled
+		if enabled {
+			entryID, err := e.addCronEntry(s)
+			if err != nil {
+				s.Enabled = false
+				return nil, err
+			}
+			e.entries[id] = entryID
+		} else if entryID, ok := e.entries[id]; ok {
+			e.cron.Remove(entryID)
+			delete(e.entries, id)
 		}
-		e.entries[id] = entryID
-		e.mu.Unlock()
-		return nil
 	}
-	if entryID, ok := e.entries[id]; ok {
-		e.cron.Remove(entryID)
-		delete(e.entries, id)
+	var done []chan struct{}
+	if drain && !enabled {
+		for ch := range e.inflight[id] {
+			done = append(done, ch)
+		}
 	}
-	e.mu.Unlock()
-	return nil
+	return done, nil
 }
 
 // Start begins the scheduler loop. Must be called before Add.
