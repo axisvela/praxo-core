@@ -105,7 +105,7 @@ Core 身份认证服务。
 Python 发布工作流运行安装制品 conformance/parity 与 allow/deny smoke；C# 发布
 在隔离 consumer 中验证打包的 nupkg。
 
-这些变更尚未形成发布制品。sanitizer CI 执行、macOS runtime 验证、新 exec 前
-测试的 Linux runtime 执行、其余 SDK 的最终包安装、独立 containment 评审及
-发布后 registry 复验仍未完成。Linux 进程组对调用 `setsid` 的子进程仍只是
-建议性约束。
+这些变更尚未形成发布制品。sanitizer CI、Linux exec 前测试、C++ 截断响应测试
+和 Java service 测试已在 CI 通过。macOS runtime 验证、其余 SDK 的最终包安装、
+独立 containment 评审及发布后 registry 复验仍未完成。Linux 进程组对调用
+`setsid` 的子进程仍只是建议性约束。

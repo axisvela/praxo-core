@@ -135,8 +135,9 @@ release workflow runs installed-artifact conformance/parity and an allow/deny
 smoke; the C# release verifies the packed nupkg in an isolated allow/deny
 consumer.
 
-These changes are not a released artifact. Sanitizer CI execution, macOS runtime
-verification, Linux runtime execution of the new pre-exec test, final-package
-installation for the remaining SDKs, independent containment review, and
-post-publication registry checks remain outstanding. The Linux process group
-remains advisory against a child that calls `setsid`.
+These changes are not a released artifact. Sanitizer CI, the Linux pre-exec
+test, the C++ malformed-response test, and the Java service tests pass in CI.
+macOS runtime verification, final-package installation for the remaining SDKs,
+independent containment review, and post-publication registry checks remain
+outstanding. The Linux process group remains advisory against a child that calls
+`setsid`.
