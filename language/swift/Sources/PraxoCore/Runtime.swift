@@ -88,17 +88,35 @@ public final class CheckpointAllowlist {
 
 public struct PathChecker {
     private let grants: [PathGrant]
+    private let valid: Bool
 
     public init(_ grants: [PathGrant]) {
-        self.grants = grants.map { PathGrant(root: resolvePath($0.root), access: $0.access) }
+        var resolved: [PathGrant] = []
+        var ok = true
+        for grant in grants {
+            if grant.root.isEmpty {
+                ok = false
+                continue
+            }
+            do {
+                resolved.append(PathGrant(root: try resolvePath(grant.root), access: grant.access))
+            } catch {
+                ok = false
+            }
+        }
+        self.grants = resolved
+        self.valid = ok
     }
 
     public func check(_ target: String, _ need: String) throws -> Decision {
+        if !valid {
+            throw PraxoError("POLICY_ERROR", "policy: path resolution failed")
+        }
         if !["read", "write", "readwrite"].contains(need) {
             throw PraxoError("POLICY_ERROR", "policy: invalid access")
         }
         if grants.isEmpty { return Decision(allowed: false, reason: "no allowed roots") }
-        let resolved = resolvePath(target)
+        let resolved = try resolvePath(target)
         var matched: String?
         for grant in grants where within(grant.root, resolved) {
             matched = grant.root
@@ -114,33 +132,46 @@ public struct PathChecker {
     }
 }
 
-private func resolvePath(_ value: String) -> String {
-    resolvePath(value, depth: 0)
+private func resolvePath(_ value: String) throws -> String {
+    try resolvePath(value, budget: 256)
 }
 
-private func resolvePath(_ value: String, depth: Int) -> String {
-    let url = URL(fileURLWithPath: value).standardizedFileURL
-    if depth > 40 { return url.path }
-    if FileManager.default.fileExists(atPath: url.path) {
-        return url.resolvingSymlinksInPath().standardizedFileURL.path
+private func resolvePath(_ value: String, budget: Int) throws -> String {
+    if budget <= 0 {
+        throw PraxoError("POLICY_ERROR", "policy: too many path components")
     }
-    // A dangling symlink does not exist as a target, but it still redirects
-    // access to its destination. Follow it before falling back to an existing
-    // ancestor so containment is evaluated at the real location.
-    if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-       let type = attrs[.type] as? FileAttributeType,
-       type == .typeSymbolicLink,
-       let target = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path) {
+    let url: URL
+    if value.hasPrefix("/") {
+        url = URL(fileURLWithPath: value)
+    } else {
+        url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent(value)
+    }
+    if FileManager.default.fileExists(atPath: url.path) {
+        return url.resolvingSymlinksInPath().path
+    }
+    if let target = danglingTarget(url) {
         let combined = target.hasPrefix("/")
             ? target
             : url.deletingLastPathComponent().appendingPathComponent(target).path
-        return resolvePath(combined, depth: depth + 1)
+        return try resolvePath(combined, budget: budget - 1)
     }
     let parent = url.deletingLastPathComponent()
     if parent.path == url.path { return url.path }
-    let resolvedParent = resolvePath(parent.path, depth: depth + 1)
+    let resolvedParent = try resolvePath(parent.path, budget: budget - 1)
     return URL(fileURLWithPath: resolvedParent)
         .appendingPathComponent(url.lastPathComponent).path
+}
+
+private func danglingTarget(_ url: URL) -> String? {
+    guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+          let type = attrs[.type] as? FileAttributeType,
+          type == .typeSymbolicLink,
+          let target = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)
+    else {
+        return nil
+    }
+    return target
 }
 
 private func within(_ root: String, _ target: String) -> Bool {

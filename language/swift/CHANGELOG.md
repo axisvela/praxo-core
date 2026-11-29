@@ -4,6 +4,9 @@
 
 ### Security
 
+- Fail closed when resolution budget is exhausted, keep parent segments until
+  links are resolved, and reject empty grant roots.
+
 - Resolve policy paths through symlinks and the nearest existing ancestor, and
   stop lowercasing paths on case-sensitive filesystems.
 - Fail conformance when a required vector group is missing or empty, and when

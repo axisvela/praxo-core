@@ -236,24 +236,34 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(try checker.check("../../allowed/secret", "read").allowed)
     }
 
+    func testPathCheckerRejectsEmptyRoot() {
+        let checker = PathChecker([PathGrant(root: "", access: "read")])
+        XCTAssertThrowsError(try checker.check("any", "read"))
+    }
+
     func testPathCheckerResolvesSymlinks() throws {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("praxo-path-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("root")
         let outside = base.appendingPathComponent("outside")
+        let subdir = outside.appendingPathComponent("subdir")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: subdir, withIntermediateDirectories: true)
         let checker = PathChecker([PathGrant(root: root.path, access: "readwrite")])
         let link = root.appendingPathComponent("link")
         do {
-            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: subdir)
         } catch {
             throw XCTSkip("symlinks unavailable: \(error)")
         }
         try Data("secret".utf8).write(to: outside.appendingPathComponent("secret.txt"))
         XCTAssertFalse(
-            try checker.check(link.appendingPathComponent("secret.txt").path, "read").allowed
+            try checker.check(link.appendingPathComponent("..")
+                .appendingPathComponent("secret.txt").path, "read").allowed
+        )
+        XCTAssertFalse(
+            try checker.check(link.appendingPathComponent("new.txt").path, "write").allowed
         )
         let dangling = root.appendingPathComponent("dangling")
         try FileManager.default.createSymbolicLink(
