@@ -49,13 +49,23 @@ jobs:
           mvn -B -DskipTests package
       - name: Run conformance and self-tests
         run: |
+          java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
           java -cp target/classes com.axisvela.praxo.conformance.Run
+          java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
           java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
           java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.ProviderAdaptersSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OtelSinkSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.retriever.RetrieverSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentConcurrencySelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentAuthorizationSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentHitlSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGuardrailSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentStreamSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.jsonschema.JsonSchemaSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.checkpoint.CheckpointSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.middleware.PiiMiddlewareSelfTest
       - uses: actions/upload-artifact@v4
         with:
