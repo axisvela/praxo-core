@@ -198,7 +198,8 @@ public sealed class PluginProcessHost : IDisposable
             string? line;
             try
             {
-                line = await process.StandardOutput.ReadLineAsync(cancellation.Token);
+                line = await ReadBoundedLineAsync(
+                    process.StandardOutput, _config.MaxFrameBytes, cancellation.Token);
             }
             catch (OperationCanceledException)
             {
@@ -207,6 +208,12 @@ public sealed class PluginProcessHost : IDisposable
                 throw new PluginProcessException(
                     "TIMEOUT", "plugin: invocation timed out");
             }
+            catch (IOException)
+            {
+                Terminate();
+                throw new PluginProcessException(
+                    "INTERNAL", "plugin: response frame too large");
+            }
             if (line == null)
             {
                 var detail = StderrText;
@@ -214,12 +221,7 @@ public sealed class PluginProcessHost : IDisposable
                 throw new PluginProcessException(
                     "INTERNAL", detail.Length == 0 ? "plugin: process exited" : detail);
             }
-            if (Encoding.UTF8.GetByteCount(line) > _config.MaxFrameBytes)
-            {
-                Terminate();
-                throw new PluginProcessException(
-                    "INTERNAL", "plugin: response frame too large");
-            }
+
             JsonObject? response;
             try
             {
@@ -249,6 +251,30 @@ public sealed class PluginProcessHost : IDisposable
             {
                 throw new PluginProcessException("INTERNAL", "plugin: invalid payload");
             }
+        }
+    }
+
+    private static async Task<string?> ReadBoundedLineAsync(
+        StreamReader reader, int limit, CancellationToken cancellationToken)
+    {
+        var builder = new StringBuilder();
+        var buffer = new char[1];
+        while (true)
+        {
+            int read = await reader.ReadAsync(buffer.AsMemory(0, 1), cancellationToken);
+            if (read == 0)
+            {
+                return builder.Length == 0 ? null : builder.ToString();
+            }
+            if (buffer[0] == '\n')
+            {
+                return builder.ToString();
+            }
+            if (builder.Length >= limit)
+            {
+                throw new IOException("plugin: response frame too large");
+            }
+            builder.Append(buffer[0]);
         }
     }
 
