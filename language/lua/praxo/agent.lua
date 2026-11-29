@@ -246,15 +246,34 @@ local function invoke_tools(options, calls, run_id, session_id)
   return messages_out
 end
 
+local function deep_copy(value)
+  if type(value) ~= "table" then return value end
+  local out = {}
+  for key, item in pairs(value) do out[key] = deep_copy(item) end
+  return out
+end
+
+local function deep_equal(left, right)
+  if left == right then return true end
+  if type(left) ~= "table" or type(right) ~= "table" then return false end
+  for key, value in pairs(left) do
+    if not deep_equal(value, right[key]) then return false end
+  end
+  for key, _ in pairs(right) do
+    if left[key] == nil then return false end
+  end
+  return true
+end
+
 invoke_tool = function(options, call, run_id, session_id)
   local original_name = call.name
-  local original_arguments = call.arguments
+  local original_arguments = deep_copy(call.arguments)
   if not allowed(options, original_name) then
     errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. original_name .. " is not allowed")
   end
   authorize(options, models.action({
     kind = "tool.invoke", session_id = session_id,
-    tool_name = original_name, arguments = original_arguments,
+    tool_name = original_name, arguments = deep_copy(original_arguments),
   }))
   for _, middleware in ipairs(options.middleware or {}) do
     if middleware.before_tool then call = middleware.before_tool(call) or call end
@@ -267,21 +286,29 @@ invoke_tool = function(options, call, run_id, session_id)
   if interrupt.skip then
     return models.message_tool(json.encode(interrupt.value), call.id or "")
   end
-  if call.name ~= original_name or call.arguments ~= original_arguments then
+  if not allowed(options, call.name) then
+    errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. call.name .. " is not allowed")
+  end
+  if call.name ~= original_name or not deep_equal(call.arguments, original_arguments) then
     authorize(options, models.action({
       kind = "tool.invoke", session_id = session_id,
-      tool_name = call.name, arguments = call.arguments,
+      tool_name = call.name, arguments = deep_copy(call.arguments),
     }))
   end
   if not options.tools then
     errors.raise("TOOL_NOT_FOUND", "tool is not registered")
   end
-  local tool = M.get_tool(options.tools, call.name)
+  local execution = {
+    id = call.id,
+    name = call.name,
+    arguments = deep_copy(call.arguments),
+  }
+  local tool = M.get_tool(options.tools, execution.name)
   emit(options, "tool.call", session_id, run_id, {
-    name = call.name, arguments = call.arguments or {},
+    name = execution.name, arguments = deep_copy(execution.arguments),
   })
-  local value = tool.invoke(call.arguments or {})
-  return models.message_tool(json.encode(value), call.id or "")
+  local value = tool.invoke(deep_copy(execution.arguments))
+  return models.message_tool(json.encode(value), execution.id or "")
 end
 
 local function before_run(options, entered, run_id, prompt)

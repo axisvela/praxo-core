@@ -1,5 +1,12 @@
 # Lua Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Take a deep argument snapshot, compare arguments structurally, and re-check
+  the final allowlist after approval rewrites.
+
 ## 0.9.1 - 2026-11-27
 
 Source tag `lua/v0.9.1`.

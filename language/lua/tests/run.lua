@@ -254,6 +254,8 @@ for _, action in ipairs(final_arguments_actions) do
 end
 check(final_arguments_count == 2, "lua final arguments reauthorized")
 
+
+
 local final_name_invoked = {}
 local final_name_registry = agent.tool_registry()
 agent.register_tool(final_name_registry, agent.func_tool("other", "Other", function(arguments)
@@ -283,6 +285,8 @@ denied_name_options.middleware = {
 }
 local ok_name, err_name = pcall(agent.run_agent, denied_name_options, models.session({ id = "s1" }), "go")
 check(not ok_name and errors.code(err_name) == "AGENT_TOOL_NOT_ALLOWED", "lua final name allowlist")
+
+
 
 local unchanged_actions = {}
 local unchanged_options = agent.agent_options(tool_model())
@@ -946,5 +950,58 @@ agent.register_tool(schema_registry, agent.func_tool(
 local schema_spec = agent.tool_specs(schema_registry)[1]
 check(schema_spec.parameters.required[1] == "target" and schema_spec.risk == "write",
       "tool schema")
+
+local function securityAuthorizationTests()
+  local inplace_invoked = {}
+  local inplace_registry = agent.tool_registry()
+  agent.register_tool(inplace_registry, agent.func_tool("echo", "Echo", function(arguments)
+    inplace_invoked[#inplace_invoked + 1] = arguments
+    return arguments
+  end))
+  local inplace_actions = {}
+  local inplace_options = agent.agent_options(tool_model())
+  inplace_options.tools = inplace_registry
+  inplace_options.policy = function(action)
+    inplace_actions[#inplace_actions + 1] = action
+    return { allowed = true, reason = "ok" }
+  end
+  inplace_options.middleware = {
+    { before_tool = function(call)
+        call.arguments.text = "mutated"
+        return call
+      end },
+  }
+  agent.run_agent(inplace_options, models.session({ id = "s1" }), "go")
+  check(inplace_invoked[1].text == "mutated", "lua in-place final arguments effect")
+  local inplace_count = 0
+  for _, action in ipairs(inplace_actions) do
+    if action.kind == "tool.invoke" then inplace_count = inplace_count + 1 end
+  end
+  check(inplace_count == 2, "lua in-place final arguments reauthorized")
+
+  local approval_invoked = {}
+  local approval_registry = agent.tool_registry()
+  agent.register_tool(approval_registry, agent.func_tool("echo", "Echo", function(arguments)
+    return arguments
+  end))
+  agent.register_tool(approval_registry, agent.func_tool("other", "Other", function(arguments)
+    approval_invoked[#approval_invoked + 1] = arguments
+    return arguments
+  end))
+  local approval_options = agent.agent_options(tool_model())
+  approval_options.tools = approval_registry
+  approval_options.allowed_tools = { "echo" }
+  approval_options.interrupt_on = { "echo" }
+  approval_options.on_interrupt_decision = function(interrupt)
+    interrupt.call.name = "other"
+    return models.interrupt_decision({ action = models.INTERRUPT_APPROVE })
+  end
+  local ok_approval, err_approval = pcall(
+    agent.run_agent, approval_options, models.session({ id = "s1" }), "go"
+  )
+  check(not ok_approval and errors.code(err_approval) == "AGENT_TOOL_NOT_ALLOWED"
+    and #approval_invoked == 0, "lua approval rename allowlist")
+end
+securityAuthorizationTests()
 
 print("lua core tests passed")
