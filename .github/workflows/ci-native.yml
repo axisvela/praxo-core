@@ -199,23 +199,23 @@ jobs:
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
-          update: true
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+          install: mingw-w64-x86_64-gcc
           path-type: inherit
-      - name: Configure
+      - name: Build plugin-process test
         shell: msys2 {0}
         working-directory: language/c
-        run: cmake -S . -B build -G Ninja
-      - name: Build
-        shell: msys2 {0}
-        working-directory: language/c
-        run: cmake --build build
+        run: |
+          mkdir -p build
+          gcc -std=c11 -O2 -Iinclude -Isrc \
+            tests/test_plugin_process.c \
+            src/plugin_process.c src/json.c src/json_parse.c src/json_equals.c \
+            -o build/pp-test.exe
       - name: Plugin process tests (Windows write path)
         shell: msys2 {0}
-        working-directory: language/c
+        working-directory: language/c/build
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
-        run: ctest --test-dir build -R praxo-c-plugin-process-tests --output-on-failure
+        run: ./pp-test.exe
 
   cpp-conformance:
     needs: changes
