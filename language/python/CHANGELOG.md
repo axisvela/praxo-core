@@ -1,5 +1,12 @@
 # Python Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Bind execution to the final authorized argument snapshot.
+- Bound incoming plugin frames before queueing a complete line.
+
 ## 0.11.2 - 2026-11-27
 
 Source tag `python/v0.11.2`.

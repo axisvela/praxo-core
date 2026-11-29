@@ -247,9 +247,13 @@ class ProcessHost:
         process = self._process
         assert process is not None and process.stdout is not None
         while True:
-            line = process.stdout.readline()
+            line = process.stdout.readline(self.config.max_frame + 2)
             if not line:
                 break
+            if len(line) > self.config.max_frame + 1:
+                self._terminate()
+                self._responses.put(None)
+                return
             self._responses.put(line.strip())
         self._responses.put(None)
 

@@ -71,6 +71,7 @@ from .tool import Registry
 class _PreparedTool:
     middleware_call: MiddlewareToolCall
     call: Any
+    execution: Any | None = None
     tool: Any | None = None
     skip: bool = False
     result: Any = None
@@ -356,6 +357,7 @@ class Agent:
             return _PreparedTool(
                 middleware_call=tool_call,
                 call=active,
+                execution=active,
                 skip=True,
                 result=tool_call.result,
                 error=tool_call.error,
@@ -367,6 +369,7 @@ class Agent:
             return _PreparedTool(
                 middleware_call=tool_call,
                 call=active,
+                execution=active,
                 skip=True,
                 result=result,
             )
@@ -384,21 +387,23 @@ class Agent:
                     arguments=copy.deepcopy(active.arguments),
                 )
             )
-        tool = self.options.tools.get(active.name)
+        execution = copy.deepcopy(active)
+        tool = self.options.tools.get(execution.name)
         await self._emit(
             Event(
                 "tool.call",
                 session_id,
                 run_id,
                 {
-                    "name": active.name,
-                    "arguments": copy.deepcopy(active.arguments),
+                    "name": execution.name,
+                    "arguments": copy.deepcopy(execution.arguments),
                 },
             )
         )
         return _PreparedTool(
             middleware_call=tool_call,
-            call=active,
+            call=execution,
+            execution=execution,
             tool=tool,
         )
 
