@@ -78,9 +78,9 @@ Registry links name the current published version; the consumer-smoke rows above
 name the version that was actually installed.
 
 - [Current registry versions and addresses](../../languages/registry-status.md)
-- [praxo-core 0.11.2 on PyPI](https://pypi.org/project/praxo-core/0.11.2/)
-- [@axisvela/praxo-core 0.10.1 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1)
-- [praxo-core 0.11.1 on crates.io](https://crates.io/crates/praxo-core/0.11.1)
+- [praxo-core 0.12.0 on PyPI](https://pypi.org/project/praxo-core/0.12.0/)
+- [@axisvela/praxo-core 0.11.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0)
+- [praxo-core 0.12.0 on crates.io](https://crates.io/crates/praxo-core/0.12.0)
 - [praxo_core 0.8.2 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.8.2)
 - [praxo-core 0.10.2 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.10.2)
 - [praxo-core 0.9.1-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1)
@@ -91,7 +91,7 @@ name the version that was actually installed.
 - [praxo-core-ps 0.9.1 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1)
 - [Praxo-Core 0.8.1 on MetaCPAN](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.8.1)
 - [praxo-core 0.8.0 on DUB](https://code.dlang.org/packages/praxo-core/versions/0.8.0)
-- [com.axisvela:praxo-core 0.12.3 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/)
+- [com.axisvela:praxo-core 0.13.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
 - [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/adapters/otel/example)

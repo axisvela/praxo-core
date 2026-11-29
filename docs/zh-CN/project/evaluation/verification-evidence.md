@@ -70,9 +70,9 @@ CI 链接指向已记录的运行；它们只证明该 run 所指的 revision，
 Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明实际安装的版本。
 
 - [Registry 发布状态（当前版本与地址）](../../languages/registry-status.md)
-- [PyPI 上的 praxo-core 0.11.2](https://pypi.org/project/praxo-core/0.11.2/)
-- [npm 上的 @axisvela/praxo-core 0.10.1](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1)
-- [crates.io 上的 praxo-core 0.11.1](https://crates.io/crates/praxo-core/0.11.1)
+- [PyPI 上的 praxo-core 0.12.0](https://pypi.org/project/praxo-core/0.12.0/)
+- [npm 上的 @axisvela/praxo-core 0.11.0](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0)
+- [crates.io 上的 praxo-core 0.12.0](https://crates.io/crates/praxo-core/0.12.0)
 - [pub.dev 上的 praxo_core 0.8.2](https://pub.dev/packages/praxo_core/versions/0.8.2)
 - [RubyGems 上的 praxo-core 0.10.2](https://rubygems.org/gems/praxo-core/versions/0.10.2)
 - [LuaRocks 上的 praxo-core 0.9.1-1](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1)
@@ -83,7 +83,7 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 - [MetaCPAN 上的 Praxo-Core 0.8.1](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.8.1)
 - [Hex 上的 praxo_core_erlang 0.10.1](https://hex.pm/packages/praxo_core_erlang/0.10.1)
 - [DUB 上的 praxo-core 0.8.0](https://code.dlang.org/packages/praxo-core/versions/0.8.0)
-- [Maven Central 上的 com.axisvela:praxo-core 0.12.3](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/)
+- [Maven Central 上的 com.axisvela:praxo-core 0.13.0](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/)
 - [受治理工作区示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [受治理执行设计](../../reference/governed-execution.md)
 - [OpenTelemetry 可运行示例](https://github.com/axisvela/praxo-core/tree/main/adapters/otel/example)
