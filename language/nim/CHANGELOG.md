@@ -1,5 +1,13 @@
 # Nim Core Release Notes
 
+## 0.9.0 - 2026-11-29
+
+Source tag `nim/v0.9.0`.
+
+### Security
+
+- Guard startup event failures before entering the agent loop.
+
 ## 0.8.0 - 2026-11-26
 
 Source tag `nim/v0.8.0`.
