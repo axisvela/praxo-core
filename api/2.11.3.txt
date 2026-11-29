@@ -2292,13 +2292,13 @@ func New(root string) (*Backend, error)
 
 func (b *Backend) Delete(_ context.Context, path string, recursive bool) error
 
-func (b *Backend) Glob(_ context.Context, pattern string) ([]string, error)
+func (b *Backend) Glob(ctx context.Context, pattern string) ([]string, error)
 
-func (b *Backend) Grep(_ context.Context, pattern, path string) ([]vfs.Match, error)
+func (b *Backend) Grep(ctx context.Context, pattern, path string) ([]vfs.Match, error)
 
 func (b *Backend) List(_ context.Context, path string) ([]vfs.Entry, error)
 
-func (b *Backend) Read(_ context.Context, path string) ([]byte, error)
+func (b *Backend) Read(ctx context.Context, path string) ([]byte, error)
 
 func (b *Backend) Root() string
 
