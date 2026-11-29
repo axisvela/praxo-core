@@ -242,3 +242,26 @@ func TestLocalBackendGrepTraversal(t *testing.T) {
 		t.Fatalf("escape grep = %+v, %v; want nil matches and permission error", matches, err)
 	}
 }
+
+func TestBackendHonorsCancellation(t *testing.T) {
+	root := t.TempDir()
+	b, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Write(context.Background(), "a.txt", []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := b.Read(ctx, "a.txt"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Read err = %v, want context.Canceled", err)
+	}
+	if _, err := b.Glob(ctx, "*.txt"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Glob err = %v, want context.Canceled", err)
+	}
+	if _, err := b.Grep(ctx, "x", "."); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Grep err = %v, want context.Canceled", err)
+	}
+}
+
