@@ -241,6 +241,12 @@ final class CoreTests: XCTestCase {
         XCTAssertThrowsError(try checker.check("any", "read"))
     }
 
+    func testPathCheckerRejectsExcessiveDepth() {
+        let checker = PathChecker([PathGrant(root: "/tmp", access: "read")])
+        let deep = "/tmp/" + Array(repeating: "x", count: 300).joined(separator: "/") + "/file"
+        XCTAssertThrowsError(try checker.check(deep, "read"))
+    }
+
     func testPathCheckerResolvesSymlinks() throws {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("praxo-path-\(UUID().uuidString)")
