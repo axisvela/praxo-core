@@ -25,6 +25,7 @@ import Praxo.ToolCall
 import Praxo.Wire
 import System.Directory (createDirectory, createDirectoryLink, createFileLink, getTemporaryDirectory, removeFile, removePathForcibly)
 import System.FilePath ((</>))
+import System.Info (os)
 import System.IO (hClose, openTempFile)
 
 main :: IO ()
