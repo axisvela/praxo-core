@@ -30,7 +30,7 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     c = repo / "language" / "c"
     objects = []
-    for name in ("plugin_process", "json", "json_equals"):
+    for name in ("plugin_process", "json", "json_parse", "json_equals"):
         obj = build / f"{name}.o"
         subprocess.run([gcc, "-std=c11", "-I", str(c / "include"),
                         "-I", str(c / "src"), "-c", str(c / "src" / f"{name}.c"),
