@@ -48,6 +48,7 @@ def compact
 def content_block
 def copy
 def decision
+def deep_copy
 def emit
 def emit_stream
 def equals
