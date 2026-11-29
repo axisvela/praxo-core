@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -65,7 +66,7 @@ func New(cfg Config) *Client {
 	if cfg.MaxBodyBytes == 0 {
 		cfg.MaxBodyBytes = DefaultMaxBodyBytes
 	}
-	return &Client{cfg: cfg, httpClient: &http.Client{Timeout: cfg.Timeout}}
+	return &Client{cfg: cfg, httpClient: &http.Client{Timeout: cfg.Timeout, CheckRedirect: rejectCrossOriginRedirect}}
 }
 
 // BaseURL returns the configured base URL so an SDK client can be built against
@@ -199,4 +200,42 @@ func sleep(ctx context.Context, d time.Duration) bool {
 	case <-time.After(d):
 		return true
 	}
+}
+
+// rejectCrossOriginRedirect refuses redirects that leave the original
+// request's origin. Go's default policy re-sends the request body on 307/308
+// and keeps caller-set headers such as API keys across hops, so following a
+// redirection to another scheme, host, or port could forward credentials or
+// prompt data to an endpoint the caller did not configure.
+func rejectCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) == 0 {
+		return nil
+	}
+	if !sameOrigin(via[0].URL, req.URL) {
+		return fmt.Errorf("httpclient: refusing cross-origin redirect to %s", req.URL.Redacted())
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	if !strings.EqualFold(a.Scheme, b.Scheme) {
+		return false
+	}
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && originPort(a) == originPort(b)
+}
+
+func originPort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return "443"
+	case "http":
+		return "80"
+	}
+	return ""
 }

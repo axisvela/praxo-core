@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -39,6 +40,16 @@ type Adapter struct {
 	IncludeUsage bool
 }
 
+// client returns the caller-supplied client when present, otherwise a default
+// client that refuses redirects leaving the configured origin so provider
+// credentials and request bodies are not forwarded to another endpoint.
+func (a Adapter) client() *http.Client {
+	if a.HTTP != nil {
+		return a.HTTP
+	}
+	return &http.Client{Timeout: 120 * time.Second, CheckRedirect: rejectCrossOriginRedirect}
+}
+
 // Generate sends one chat completion request.
 func (a Adapter) Generate(ctx context.Context, req model.Request) (model.Response, error) {
 	if a.BaseURL == "" {
@@ -61,10 +72,7 @@ func (a Adapter) Generate(ctx context.Context, req model.Request) (model.Respons
 	if a.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+a.APIKey)
 	}
-	client := a.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: 120 * time.Second}
-	}
+	client := a.client()
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return model.Response{}, err
@@ -137,10 +145,7 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	if a.APIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+a.APIKey)
 	}
-	client := a.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: 120 * time.Second}
-	}
+	client := a.client()
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return model.Response{}, err
@@ -502,4 +507,37 @@ func apiTools(specs []model.ToolSpec) []apiTool {
 		})
 	}
 	return out
+}
+
+func rejectCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) == 0 {
+		return nil
+	}
+	if !sameOrigin(via[0].URL, req.URL) {
+		return fmt.Errorf("openaicompat: refusing cross-origin redirect to %s", req.URL.Redacted())
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	if !strings.EqualFold(a.Scheme, b.Scheme) {
+		return false
+	}
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && originPort(a) == originPort(b)
+}
+
+func originPort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return "443"
+	case "http":
+		return "80"
+	}
+	return ""
 }
