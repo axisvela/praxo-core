@@ -111,16 +111,11 @@ func TestSchedulerEnableDisable(t *testing.T) {
 	}
 }
 
-func TestSchedulerDisableWaitsForInflightDispatch(t *testing.T) {
+func TestSchedulerDisableDoesNotBlockInflightDispatch(t *testing.T) {
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
-	var mu sync.Mutex
-	fired := 0
 
 	eng := NewEngine(func(*Schedule) {
-		mu.Lock()
-		fired++
-		mu.Unlock()
 		select {
 		case started <- struct{}{}:
 		default:
@@ -141,27 +136,35 @@ func TestSchedulerDisableWaitsForInflightDispatch(t *testing.T) {
 		_ = eng.SetEnabled("s1", false)
 		close(done)
 	}()
-	select {
-	case <-done:
-		t.Fatal("disable returned before inflight dispatch completed")
-	case <-time.After(20 * time.Millisecond):
-	}
-	close(release)
+	// Disabling removes the entry so no new dispatch starts; it must not block
+	// on an unrelated in-flight dispatch.
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
-		t.Fatal("disable did not return")
+		t.Fatal("disable blocked on an inflight dispatch")
 	}
+	close(release)
+}
 
-	mu.Lock()
-	before := fired
-	mu.Unlock()
-	time.Sleep(50 * time.Millisecond)
-	mu.Lock()
-	after := fired
-	mu.Unlock()
-	if after != before {
-		t.Fatalf("dispatch continued after disable: %d -> %d", before, after)
+// TestSchedulerDisableFromDispatchDoesNotDeadlock pins the run-once-then-disable
+// pattern: a dispatch callback that disables its own schedule must return instead
+// of waiting on itself.
+func TestSchedulerDisableFromDispatchDoesNotDeadlock(t *testing.T) {
+	var eng *Engine
+	done := make(chan struct{})
+	var once sync.Once
+	eng = NewEngine(func(s *Schedule) {
+		_ = eng.SetEnabled(s.ID, false)
+		once.Do(func() { close(done) })
+	})
+	eng.Start()
+	defer eng.Stop()
+	eng.Add(&Schedule{ID: "s1", CronExpr: "@every 5ms", Enabled: true})
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("SetEnabled from within dispatch deadlocked")
 	}
 }
 

@@ -32,7 +32,6 @@ type Engine struct {
 	schedules  map[string]*Schedule
 	entries    map[string]cron.EntryID
 	dispatch   DispatchFunc
-	dispatchWG sync.WaitGroup
 }
 
 // NewEngine creates a scheduler engine. dispatch is called when a schedule fires.
@@ -106,12 +105,8 @@ func (e *Engine) addCronEntry(s *Schedule) (cron.EntryID, error) {
 			sch.NextRun = entry.Next
 		}
 		snapshot := *sch
-		if e.dispatch != nil {
-			e.dispatchWG.Add(1)
-		}
 		e.mu.Unlock()
 		if e.dispatch != nil {
-			defer e.dispatchWG.Done()
 			e.dispatch(&snapshot)
 		}
 	})
@@ -187,7 +182,6 @@ func (e *Engine) SetEnabled(id string, enabled bool) error {
 		delete(e.entries, id)
 	}
 	e.mu.Unlock()
-	e.dispatchWG.Wait()
 	return nil
 }
 
