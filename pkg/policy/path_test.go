@@ -211,7 +211,10 @@ func TestPathCheckerSymlinkParentEscape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := c.Check(filepath.Join(link, "..", "secret.txt"), AccessRead)
+	d, err := c.Check(
+		link+string(filepath.Separator)+".."+string(filepath.Separator)+"secret.txt",
+		AccessRead,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
