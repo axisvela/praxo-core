@@ -30,6 +30,8 @@ jobs:
         working-directory: language/erlang
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           otp-version: "29"
@@ -53,15 +55,22 @@ jobs:
           python language/erlang/run-tests.py
       - name: Build Hex package
         run: rebar3 hex build
+      - name: Seal Hex package
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p dist/erlang
+          cp language/erlang/_build/default/lib/praxo_core/hex/praxo_core_erlang-*.tar dist/erlang/
+          python3 -m scripts.release.check_hex_payload erlang language/erlang "dist/erlang/praxo_core_erlang-$(cat language/erlang/VERSION).tar"
+          python3 -m scripts.release.artifact_digest seal dist/erlang
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: erlang-hex
-          path: language/erlang/_build/default/lib/praxo_core/hex/praxo_core_erlang-*.tar
+          path: dist/erlang/
           if-no-files-found: error
 
   publish:
     needs: build
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
+    if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')) && github.repository == 'axisvela/praxo-core' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/erlang/v') && github.ref_protected
     runs-on: ubuntu-latest
     environment: hex
     permissions:
@@ -71,13 +80,14 @@ jobs:
         working-directory: language/erlang
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
-          otp-version: "29"
-          rebar3-version: "3.28.0"
-      - name: Publish to Hex
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: erlang-hex
+          path: dist/erlang
+      - name: Publish exact validated Hex payload
+        working-directory: ${{ github.workspace }}
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
-        run: |
-          test -n "${HEX_API_KEY}"
-          rebar3 hex publish --yes
+        run: python3 -m scripts.release.publish_payload hex dist/erlang --package praxo_core_erlang --version "$(cat language/erlang/VERSION)"

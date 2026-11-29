@@ -53,6 +53,9 @@ class ReleaseChecksTests(unittest.TestCase):
             }
             self.responses[f"repos/{REPO}/actions/workflows/{workflow_id}/runs"] = pages_fixture(run)
             self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
+            self.responses[f"repos/{REPO}/actions/runs/{run['id']}/attempts/1/jobs"] = [
+                {"total_count": 1, "jobs": [{"name": "changes" if name == "ci" else "build",
+                                            "status": "completed", "conclusion": "success"}]}]
         self.environment = patch.dict(os.environ, {"GH_TOKEN": "fixture-token"}, clear=True)
         self.environment.start()
         self.addCleanup(self.environment.stop)
@@ -72,14 +75,14 @@ class ReleaseChecksTests(unittest.TestCase):
                 "-f", f"head_sha={SHA}", "-f", "branch=main", "-f", "event=push",
                 "-f", "per_page=100", "--paginate", "--slurp",
             ])
-        elif endpoint.endswith("/jobs"):
+        elif endpoint.endswith("/jobs") or "/commits/" in endpoint:
             self.assertEqual(command[5:], [
                 "-f", "per_page=100", "--paginate", "--slurp",
             ])
         else:
             self.assertEqual(command[5:], [])
         if endpoint not in self.responses:
-            raise subprocess.CalledProcessError(1, command, "", "")
+            raise subprocess.CalledProcessError(1, command, "", "HTTP 404")
         response = self.responses[endpoint]
         if isinstance(response, Exception):
             raise response
@@ -89,6 +92,8 @@ class ReleaseChecksTests(unittest.TestCase):
         self.responses[f"repos/{REPO}/actions/workflows/10/runs"] = pages_fixture(*runs, total=total)
         for run in runs:
             self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
+            self.responses[f"repos/{REPO}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs"] = [
+                {"total_count": 1, "jobs": [{"name": "changes", "status": "completed", "conclusion": "success"}]}]
 
     def set_workflow(self, name, workflow_id, run, jobs=None):
         self.responses[f"repos/{REPO}/actions/workflows/{name}.yml"] = {
@@ -100,7 +105,7 @@ class ReleaseChecksTests(unittest.TestCase):
         self.responses[f"repos/{REPO}/actions/workflows/{workflow_id}/runs"] = pages_fixture(run)
         self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
         if jobs is not None:
-            self.responses[f"repos/{REPO}/actions/runs/{run['id']}/jobs"] = [
+            self.responses[f"repos/{REPO}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs"] = [
                 {"total_count": len(jobs), "jobs": jobs}
             ]
 
@@ -109,13 +114,13 @@ class ReleaseChecksTests(unittest.TestCase):
 
     def test_success_queries_required_and_optional_workflows(self):
         self.assertEqual(self.verify(), [
-            "ci: run 101 attempt 1",
-            "docs: run 201 attempt 1",
+            "ci: run 101 attempt 1; ci: 1 jobs verified",
+            "docs: run 201 attempt 1; docs: 1 jobs verified",
             "ci-core: no same-commit run",
             "ci-security: no same-commit run",
             "ci-adapters: no same-commit run",
         ])
-        self.assertEqual(self.mock_process.call_count, 9)
+        self.assertEqual(self.mock_process.call_count, 11)
 
     def test_scoped_run_verifies_successful_jobs(self):
         name = "ci-core"
@@ -129,15 +134,14 @@ class ReleaseChecksTests(unittest.TestCase):
             self.verify(),
         )
 
-    def test_scoped_run_rejects_all_skipped_jobs(self):
+    def test_scoped_run_reports_routed_skips_without_claiming_runtime_acceptance(self):
         name = "ci-core"
         run = run_fixture(name, id=301, workflow_id=30)
         self.set_workflow(name, 30, run, [
             {"name": "changes", "status": "completed", "conclusion": "success"},
             {"name": "test", "status": "completed", "conclusion": "skipped"},
         ])
-        with self.assertRaisesRegex(gate.GateError, "no non-changes job succeeded"):
-            self.verify()
+        self.assertIn("ci-core: run 301 attempt 1; ci-core: 2 jobs verified; 1 skipped (not runtime acceptance)", self.verify())
 
     def test_scoped_run_rejects_failed_job(self):
         name = "ci-core"
@@ -155,7 +159,7 @@ class ReleaseChecksTests(unittest.TestCase):
         self.set_workflow(name, 30, run, [
             {"name": "changes", "status": "completed", "conclusion": "success"},
         ])
-        self.responses[f"repos/{REPO}/actions/runs/301/jobs"] = [
+        self.responses[f"repos/{REPO}/actions/runs/301/attempts/1/jobs"] = [
             {"total_count": 2, "jobs": [
                 {"name": "changes", "status": "completed", "conclusion": "success"},
             ]}
@@ -246,7 +250,7 @@ class ReleaseChecksTests(unittest.TestCase):
         older["conclusion"] = "failure"
         newer["conclusion"] = "success"
         self.set_runs(newer, older)
-        self.assertIn("ci: run 102 attempt 1", self.verify())
+        self.assertIn("ci: run 102 attempt 1; ci: 1 jobs verified", self.verify())
 
     def test_latest_rerun_attempt_wins_independent_of_order(self):
         old = run_fixture()
@@ -260,7 +264,7 @@ class ReleaseChecksTests(unittest.TestCase):
         old["conclusion"] = "failure"
         rerun["conclusion"] = "success"
         self.set_runs(old, rerun)
-        self.assertIn("ci: run 101 attempt 2", self.verify())
+        self.assertIn("ci: run 101 attempt 2; ci: 1 jobs verified", self.verify())
 
     def test_fresh_detail_prevents_stale_success_masking_rerun(self):
         for changes in ({"run_attempt": 2, "conclusion": "failure"},
@@ -296,7 +300,7 @@ class ReleaseChecksTests(unittest.TestCase):
         with self.assertRaisesRegex(gate.GateError, "run 102"):
             self.verify()
         last["conclusion"] = "success"
-        self.assertIn("ci: run 102 attempt 1", self.verify())
+        self.assertIn("ci: run 102 attempt 1; ci: 1 jobs verified", self.verify())
 
     def test_incomplete_malformed_or_capped_pages_block(self):
         cases = [None, {}, [], [None], [{}],
@@ -471,6 +475,14 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertIn("branches: [main]", push)
         self.assertNotIn("paths:", push)
         self.assertNotIn("paths-ignore:", push)
+
+
+def load_tests(loader, tests, pattern):
+    if pattern in (None, "test_release_checks.py"):
+        for module in ("scripts.release.test_candidate_evidence", "scripts.release.test_release_payload",
+                       "scripts.release.test_publication_transport"):
+            tests.addTests(loader.loadTestsFromName(module))
+    return tests
 
 
 if __name__ == "__main__":

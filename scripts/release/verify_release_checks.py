@@ -5,9 +5,15 @@ import re
 import subprocess
 import sys
 
-
 WORKFLOWS = ("ci", "docs")
 OPTIONAL_WORKFLOWS = ("ci-core", "ci-security", "ci-adapters")
+REQUIRED_JOBS = {
+    "ci": ("changes",),
+    "docs": ("build",),
+    "ci-core": ("changes",),
+    "ci-security": ("changes",),
+    "ci-adapters": ("changes",),
+}
 
 
 class GateError(Exception):
@@ -51,9 +57,9 @@ def validate_run(run, repo, sha, name, workflow_id):
             raise GateError(f"{name}: missing or invalid {key}")
 
 
-def verify_run_jobs(repo, run_id, name):
+def verify_run_jobs(repo, run_id, name, attempt=1, required_jobs=()):
     pages = gh_api(
-        f"repos/{repo}/actions/runs/{run_id}/jobs",
+        f"repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs",
         (("per_page", "100"),),
         paginate=True,
     )
@@ -89,21 +95,24 @@ def verify_run_jobs(repo, run_id, name):
             jobs.append(job)
     if len(jobs) != total:
         raise GateError(f"{name}: absent or incomplete jobs")
-    if not any(
-        job["name"] != "changes" and job["conclusion"] == "success"
-        for job in jobs
-    ):
-        raise GateError(f"{name}: no non-changes job succeeded")
-    return f"{name}: {len(jobs)} jobs verified"
+    for required in required_jobs:
+        matching = [job for job in jobs if job["name"] == required]
+        if len(matching) != 1 or matching[0]["conclusion"] != "success":
+            raise GateError(f"{name}: required job {required} missing, duplicated or not successful")
+    message = f"{name}: {len(jobs)} jobs verified"
+    skipped = sum(job["conclusion"] == "skipped" for job in jobs)
+    if skipped:
+        message += f"; {skipped} skipped (not runtime acceptance)"
+    return message
 
 
-def verify_workflow(repo, sha, name, required, verify_jobs=False):
+def verify_workflow(repo, sha, name, required, verify_jobs=False, required_jobs=()):
     try:
         workflow = gh_api(f"repos/{repo}/actions/workflows/{name}.yml")
-    except subprocess.CalledProcessError:
-        if required:
-            raise GateError(f"{name}: workflow is missing")
-        return f"{name}: no same-commit run"
+    except subprocess.CalledProcessError as error:
+        if not required and "HTTP 404" in (error.stderr or ""):
+            return f"{name}: no same-commit run"
+        raise GateError(f"{name}: workflow is missing or unavailable") from error
     if (
         not isinstance(workflow, dict)
         or not positive_integer(workflow.get("id"))
@@ -118,9 +127,7 @@ def verify_workflow(repo, sha, name, required, verify_jobs=False):
         paginate=True,
     )
     if not isinstance(pages, list) or not pages:
-        if required:
-            raise GateError(f"{name}: missing run pages")
-        return f"{name}: no same-commit run"
+        raise GateError(f"{name}: missing run pages")
     runs = {}
     total = None
     for page in pages:
@@ -145,7 +152,9 @@ def verify_workflow(repo, sha, name, required, verify_jobs=False):
                 if previous["run_attempt"] > run["run_attempt"]:
                     continue
             runs[run["id"]] = run
-    if not runs or len(runs) != total:
+    if len(runs) != total:
+        raise GateError(f"{name}: incomplete same-commit runs")
+    if not runs:
         if required:
             raise GateError(f"{name}: absent or incomplete same-commit runs")
         return f"{name}: no same-commit run"
@@ -165,7 +174,7 @@ def verify_workflow(repo, sha, name, required, verify_jobs=False):
         )
     message = f"{name}: run {current['id']} attempt {current['run_attempt']}"
     if verify_jobs:
-        message += "; " + verify_run_jobs(repo, current["id"], name)
+        message += "; " + verify_run_jobs(repo, current["id"], name, current["run_attempt"], required_jobs)
     return message
 
 
@@ -176,9 +185,12 @@ def verify_release_checks(repo, sha):
         raise GateError("tag commit must be a full lowercase 40-character SHA")
     if not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
         raise GateError("GH_TOKEN or GITHUB_TOKEN is required with actions:read")
-    verified = [verify_workflow(repo, sha, name, True) for name in WORKFLOWS]
+    verified = [verify_workflow(repo, sha, name, True, verify_jobs=True,
+                               required_jobs=REQUIRED_JOBS[name])
+                for name in WORKFLOWS]
     verified.extend(
-        verify_workflow(repo, sha, name, False, verify_jobs=True)
+        verify_workflow(repo, sha, name, False, verify_jobs=True,
+                        required_jobs=REQUIRED_JOBS[name])
         for name in OPTIONAL_WORKFLOWS
     )
     return verified
@@ -193,7 +205,8 @@ def main(argv=None):
     except (GateError, OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Release checks blocked: {error}", file=sys.stderr)
         return 1
-    print(f"Release checks passed for {args.repo}@{args.sha}: " + "; ".join(verified))
+    print(f"Same-commit status checks passed for {args.repo}@{args.sha}: " + "; ".join(verified))
+    print("No release-range baseline supplied; these statuses do not establish release-range runtime acceptance.")
     return 0
 
 

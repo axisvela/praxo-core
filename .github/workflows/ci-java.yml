@@ -187,6 +187,7 @@ jobs:
           java --add-modules jdk.httpserver -cp build/classes:../../target/classes service.ServiceExample --test
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.middleware.PiiMiddlewareSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostBackpressureSelfTest
       - run: javac -cp target/classes -d build/representative-chain examples/representative-chain/src/main/java/representativechain/RepresentativeChain.java
       - run: java -cp target/classes:build/representative-chain representativechain.RepresentativeChain
 
