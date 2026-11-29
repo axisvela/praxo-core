@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 int main(void) {
     const char *python = getenv("PYTHON");
@@ -82,6 +83,32 @@ int main(void) {
         &response, &response_length, &error);
     assert(!ok && error != NULL && strcmp(error, "NOT_ACTIVE") == 0);
     px_plugin_process_free(host);
+
+    /* A plugin that stops reading must not block the request write forever. */
+    host = px_plugin_process_start(&config, &error);
+    assert(host != NULL);
+    response = NULL;
+    response_length = 0;
+    error = NULL;
+    ok = px_plugin_process_invoke(host, "tool.provider", "stall", NULL, 0,
+        &response, &response_length, &error);
+    assert(ok);
+    free(response);
+    response = NULL;
+    error = NULL;
+    size_t blocked_len = 180000;
+    unsigned char *blocked = malloc(blocked_len);
+    assert(blocked != NULL);
+    memset(blocked, 'a', blocked_len);
+    time_t blocked_start = time(NULL);
+    ok = px_plugin_process_invoke(host, "tool.provider", "echo", blocked,
+        blocked_len, &response, &response_length, &error);
+    long blocked_seconds = (long)(time(NULL) - blocked_start);
+    free(blocked);
+    assert(!ok && error != NULL);
+    assert(blocked_seconds < 10);
+    px_plugin_process_free(host);
+
     const char *exit_args[] = {"-c", "raise SystemExit(0)"};
     config.args = exit_args;
     config.arg_count = 2;

@@ -213,6 +213,53 @@ static void px_terminate(PxPluginProcess *host) {
     }
 }
 
+typedef struct {
+    HANDLE input;
+    const char *data;
+    DWORD length;
+    DWORD written;
+    BOOL ok;
+    HANDLE done;
+} PxWriteJob;
+
+static DWORD WINAPI px_write_job(LPVOID argument) {
+    PxWriteJob *job = (PxWriteJob *)argument;
+    job->ok = WriteFile(job->input, job->data, job->length, &job->written, NULL);
+    SetEvent(job->done);
+    return 0;
+}
+
+// px_write_bounded bounds a request write by the invocation deadline. It
+// returns 1 on success, 0 on a write error, and -1 on timeout. On timeout the
+// child is terminated so the blocked WriteFile fails, then the worker is joined
+// before the caller's frame buffer leaves scope.
+static int px_write_bounded(PxPluginProcess *host, const char *data,
+        size_t length, int timeout_ms) {
+    PxWriteJob job;
+    job.input = host->input;
+    job.data = data;
+    job.length = (DWORD)length;
+    job.written = 0;
+    job.ok = FALSE;
+    job.done = CreateEvent(NULL, TRUE, FALSE, NULL);
+    if (job.done == NULL) return 0;
+    HANDLE thread = CreateThread(NULL, 0, px_write_job, &job, 0, NULL);
+    if (thread == NULL) { CloseHandle(job.done); return 0; }
+    DWORD wait = WaitForSingleObject(job.done,
+        timeout_ms > 0 ? (DWORD)timeout_ms : INFINITE);
+    if (wait == WAIT_OBJECT_0) {
+        int ok = (job.ok && job.written == job.length) ? 1 : 0;
+        CloseHandle(thread);
+        CloseHandle(job.done);
+        return ok;
+    }
+    if (host->process != NULL) TerminateProcess(host->process, 1);
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    CloseHandle(job.done);
+    return -1;
+}
+
 #else
 #include "plugin_process_posix.h"
 #endif
@@ -265,9 +312,13 @@ static int px_call(PxPluginProcess *host, const char *service,
         goto invalid;
     free(encoded);
 #ifdef _WIN32
-    DWORD written = 0;
-    if (!WriteFile(host->input, frame, (DWORD)strlen(frame), &written, NULL) ||
-        written != (DWORD)strlen(frame)) {
+    int write_result = px_write_bounded(host, frame, strlen(frame), timeout_ms);
+    if (write_result < 0) {
+        px_terminate(host);
+        px_error(error, "TIMEOUT");
+        return 0;
+    }
+    if (write_result == 0) {
         px_error(error, "INTERNAL");
         return 0;
     }

@@ -43,6 +43,9 @@ for raw in sys.stdin.buffer:
             "code": "CAPABILITY_DENIED",
             "message": "denied",
         })
+    elif method == "stall":
+        respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": ""})
+        time.sleep(30)
     elif method == "block":
         time.sleep(30)
     elif method == "shutdown":
