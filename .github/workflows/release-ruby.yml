@@ -52,17 +52,35 @@ jobs:
         run: |
           rm -f praxo-core-*.gem
           gem build praxo-core.gemspec
-      - name: Verify isolated Bundler consumer
+      - name: Verify isolated gem consumer
         shell: bash
+        working-directory: ${{ github.workspace }}
         run: |
           tmp="$(mktemp -d)"
-          cat > "${tmp}/Gemfile" <<EOF
-          source "https://rubygems.org"
-          gem "praxo-core", path: "${GITHUB_WORKSPACE}/language/ruby"
-          EOF
+          export GEM_HOME="${tmp}/gem"
+          export GEM_PATH="${GEM_HOME}"
+          gem install --local --no-document language/ruby/praxo-core-*.gem
           cd "${tmp}"
-          bundle install
-          bundle exec ruby -e 'require "praxo"'
+          ruby -e '
+            require "praxo"
+            loaded = $LOADED_FEATURES.grep(%r{/praxo(/|\.rb)}).first
+            home = ENV.fetch("GEM_HOME").tr("\\", "/")
+            unless loaded && loaded.tr("\\", "/").start_with?(home)
+              abort("loaded from outside GEM_HOME: #{loaded.inspect}")
+            end
+            root = File.join(Dir.pwd, "allowed")
+            Dir.mkdir(root)
+            inside = File.join(root, "file.txt")
+            outside = File.join(Dir.pwd, "outside.txt")
+            File.write(inside, "x")
+            File.write(outside, "x")
+            checker = Praxo::Runtime::PathChecker.new([
+              Praxo::Models::PathGrant.new(root: root, access: "readwrite")
+            ])
+            abort("inside path denied") unless checker.check(inside, "read").allowed
+            abort("outside path allowed") if checker.check(outside, "read").allowed
+            puts "isolated gem loaded from #{loaded}; allow/deny ok"
+          '
       - uses: actions/upload-artifact@v4
         with:
           name: ruby-gem
