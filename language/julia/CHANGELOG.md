@@ -1,5 +1,14 @@
 # Julia Core Release Notes
 
+## 0.10.0 - 2026-11-29
+
+Source tag `julia/v0.10.0`.
+
+### Security
+
+- Use unique run ids and finalize entered middleware when startup is rejected.
+- Clean entered middleware when startup events fail.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `julia/v0.9.0`.
