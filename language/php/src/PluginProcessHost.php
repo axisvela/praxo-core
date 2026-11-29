@@ -196,6 +196,9 @@ final class PluginProcessHost
             throw new PluginCallException('TIMEOUT', 'plugin: invocation timed out');
         }
         $response = Json::decode($responseLine);
+        if ((Json::string($response, 'id') ?? '') !== 'req-' . $this->seq) {
+            throw new PluginCallException('INTERNAL', 'plugin: mismatched response id');
+        }
         if (Json::get($response, 'ok') !== true) {
             $code = Json::string($response, 'code') ?? 'INTERNAL';
             $message = Json::string($response, 'message') ?? 'plugin: call failed';
