@@ -38,8 +38,11 @@
 
 ## 已知限制
 
-- **治理需要显式配置。** `Policy` 为 nil 时允许操作，`AllowedTools` 为空时允许
-  所有已注册工具。最小权限应用应显式配置两者；框架不是授权服务。
+- **治理默认需显式配置。** `Policy` 为 nil 时允许操作，`AllowedTools` 为空时允许
+  所有已注册工具。`agent.New` 的 `RequirePolicy` 和 `RequireToolScope` 选项会在
+  缺少策略或非空工具范围时于构造阶段失败关闭。受治理应用应通过强制装配入口
+  （并提供显式退出选项）同时要求两者，而非依赖宽松默认值；框架本身不是授权
+  服务。
 - **2.3.3 起的最终工具检查。** 原始策略拒绝仍提前拦截。准备阶段变更的工具名
   或 JSON 参数会在整个批次执行前重新检查；未变更调用仍仅请求一次工具授权。
   此修复不属于旧的 2.3.2 tag。启用策略时，回调参数必须保持
@@ -55,11 +58,13 @@
   进程组仍是建议性的：调用 `setsid` 的后代可脱离，且 `RLIMIT_NPROC` 按 UID
   统计而非按进程树。它不提供 Windows Job Object 的硬性每树保证；参见
   `pkg/plugin/host/process/launcher_linux.go` 和 `limits_linux.go`。
-- **v1 中没有 WASM CPU fuel。** CPU 密集型 guest 依赖上下文取消和强制
-  终止，而不是确定性的 fuel 计量。
-- **HTTP 重定向。** `pkg/httpclient` 使用 Go 的默认重定向策略。响应体默认
-  有界（32 MiB），可通过 `Config.MaxBodyBytes` 覆盖；调用方仍应使用可信的
-  基础 URL。
+- **没有 WASM CPU fuel。** CPU 密集型 guest 依赖上下文取消和强制终止，
+  而不是确定性的 fuel 计量。
+- **HTTP 重定向。** `pkg/httpclient` 和内置 OpenAI 兼容适配器默认拒绝跨源及
+  HTTPS 到 HTTP 的重定向，因此凭据与请求体不会被转发到其他 scheme、host 或
+  端口。调用方自行设置 `CheckRedirect` 的 `*http.Client` 由其自行负责该策略。
+  响应体默认有界（32 MiB），可通过 `Config.MaxBodyBytes` 覆盖；调用方仍应
+  使用可信的基础 URL。
 - **虚拟文件系统约束。** `pkg/vfs/localfs` 通过 `policy.PathChecker` 拒绝
   绝对路径、遍历、同级前缀和符号链接逃逸。与 PathChecker 本身一样，它是
   检查后使用；高风险调用方应增加操作系统级约束。
@@ -70,9 +75,9 @@
   的标准库修复。使用较旧工具链的使用方应在部署 HTTP 客户端之前升级。
 - **提示词注入本身不是框架漏洞。** 执行边界是策略加工具允许列表，而不是
   模型文本。
-- **v1 中不支持插件到插件调用，也不支持动态能力升级。**
+- **当前插件宿主不支持插件到插件调用，也不支持动态能力升级。**
 
-## 1.0 审查清单
+## 发布审查清单
 
 - [x] 导出 API 文档注释审计
 - [x] 增加模糊测试：Manifest 解析器、工具调用解析器、JSON Schema、路径检查器
@@ -82,7 +87,8 @@
 - [x] SBOM/校验和工具已在本地验证
 - [x] 已发布带 SBOM/校验和的版本（附注标签）
 - [ ] 宿主约束和路径约束的独立审查
-- [x] 已添加外部集成方示例；最小权限策略配置仍待完成
+- [x] 已添加外部集成方示例；最小权限装配已通过失败关闭的 `RequirePolicy` 和
+  `RequireToolScope` 选项演示
 
 ## 报告
 

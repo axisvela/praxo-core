@@ -44,9 +44,13 @@ not independent security sign-off.
 
 ## Known Limitations
 
-- **Governance is opt-in.** A nil `Policy` permits actions, and an empty
-  `AllowedTools` permits all registered tools. Configure both explicitly for a
-  least-privilege application; the framework is not an authorization service.
+- **Governance is opt-in by default.** A nil `Policy` permits actions, and an
+  empty `AllowedTools` permits all registered tools. The `agent.New` options
+  `RequirePolicy` and `RequireToolScope` fail closed at construction when a
+  policy or a non-empty tool scope is missing. A governed application should
+  enforce both through a mandatory assembly entry with an explicit opt-out
+  rather than rely on the permissive default; the framework is not an
+  authorization service.
 - **Final tool-call checks since 2.3.3.** Original policy denials still stop
   preparation. Changes to a tool name or JSON arguments during preparation are
   rechecked before the batch executes; unchanged calls keep one policy request.
@@ -68,11 +72,15 @@ not independent security sign-off.
   `RLIMIT_NPROC` is UID-wide rather than per tree. This is not the same hard
   per-tree guarantee as a Windows Job Object; see
   `pkg/plugin/host/process/launcher_linux.go` and `limits_linux.go`.
-- **No WASM CPU fuel in v1.** A CPU-bound guest relies on context cancellation
-  and forced termination, not deterministic fuel accounting.
-- **HTTP redirects.** `pkg/httpclient` uses Go's default redirect policy.
-  Response bodies are bounded by default (32 MiB) and can be overridden with
-  `Config.MaxBodyBytes`; callers should still use trusted base URLs.
+- **No WASM CPU fuel.** A CPU-bound guest relies on context cancellation and
+  forced termination, not deterministic fuel accounting.
+- **HTTP redirects.** `pkg/httpclient` and the built-in OpenAI-compatible
+  adapter reject cross-origin and HTTPS-to-HTTP redirects by default, so
+  credentials and request bodies are not forwarded to another scheme, host, or
+  port. A caller-supplied `*http.Client` that sets its own `CheckRedirect` owns
+  that policy. Response bodies are bounded by default (32 MiB) and can be
+  overridden with `Config.MaxBodyBytes`; callers should still use trusted base
+  URLs.
 - **Virtual filesystem confinement.** `pkg/vfs/localfs` rejects absolute paths, traversal, sibling prefixes, and symlink escapes via `policy.PathChecker`. It also rejects NUL bytes and, on Windows, drive-relative paths, reserved device names, alternate data streams, and trailing dots or spaces. Actual VFS operations use an `os.Root` rooted handle, so a symlink swapped after the check cannot escape the workspace root; absolute symlinks are rejected. High-risk callers should still add OS-level confinement.
 - **Offloaded tool results.** The `Offloader` is caller-owned; stored bytes may
   contain sensitive data. The framework only replaces prompt content and does
@@ -83,9 +91,10 @@ not independent security sign-off.
   HTTP client.
 - **Prompt injection is not a framework vulnerability by itself.** The
   enforcement boundary is policy plus tool allowlisting, not model text.
-- **No plugin-to-plugin calls and no dynamic capability escalation** in v1.
+- **No plugin-to-plugin calls and no dynamic capability escalation** in the
+  current plugin hosts.
 
-## 1.0 Review Checklist
+## Release Review Checklist
 
 - [x] exported API doc-comment audit
 - [x] fuzz tests added: manifest parser, tool-call parser, JSON Schema, path checker
@@ -95,7 +104,8 @@ not independent security sign-off.
 - [x] SBOM/checksum tooling verified locally
 - [x] release published with SBOM/checksums (annotated tag)
 - [ ] independent review of host containment and path containment
-- [x] external integrator example added; least-privilege policy profile remains
+- [x] external integrator example added; least-privilege assembly demonstrated
+  with the fail-closed `RequirePolicy` and `RequireToolScope` options
 
 ## Reporting
 
