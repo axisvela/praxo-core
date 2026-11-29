@@ -2,6 +2,7 @@ package policy
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -189,6 +190,81 @@ func TestPathCheckerSymlinkCycleFailsClosed(t *testing.T) {
 	d, err := c.Check(a, AccessWrite)
 	if err == nil && d.Allowed {
 		t.Fatal("symlink cycle was allowed")
+	}
+}
+
+func TestPathCheckerSymlinkParentEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	subdir := filepath.Join(outside, "subdir")
+	if err := os.MkdirAll(subdir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(subdir, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	c, err := NewPathChecker([]PathGrant{{Root: root, Access: AccessReadWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(filepath.Join(link, "..", "secret.txt"), AccessRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Allowed {
+		t.Fatal("link parent escape was allowed")
+	}
+}
+
+func TestPathCheckerDanglingAncestorEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	link := filepath.Join(root, "dangling")
+	if err := os.Symlink(filepath.Join(outside, "missing"), link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	c, err := NewPathChecker([]PathGrant{{Root: root, Access: AccessReadWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(filepath.Join(link, "child.txt"), AccessWrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Allowed {
+		t.Fatal("dangling ancestor escape was allowed")
+	}
+}
+
+func TestPathCheckerJunctionMissingTargetEscape(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("windows junction test")
+	}
+	root := t.TempDir()
+	outside := t.TempDir()
+	subdir := filepath.Join(outside, "subdir")
+	if err := os.MkdirAll(subdir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := exec.Command("cmd", "/c", "mklink", "/J", link, subdir).Run(); err != nil {
+		t.Skipf("junction unavailable: %v", err)
+	}
+	t.Cleanup(func() { _ = exec.Command("cmd", "/c", "rmdir", link).Run() })
+	c, err := NewPathChecker([]PathGrant{{Root: root, Access: AccessReadWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(filepath.Join(link, "new.txt"), AccessWrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Allowed {
+		t.Fatal("junction missing-target escape was allowed")
 	}
 }
 

@@ -125,53 +125,130 @@ func within(root, target string) bool {
 	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }
 
-// resolvePath makes p absolute, then resolves symlinks on the path or, when
-// the target does not exist yet, on its nearest existing ancestor. A resolution
-// failure other than not-exist is returned so callers fail closed.
 func resolvePath(p string) (string, error) {
-	abs, err := filepath.Abs(p)
+	abs, err := absoluteRaw(p)
 	if err != nil {
 		return "", fmt.Errorf("policy: resolve %s: %w", p, err)
 	}
-	return resolvePathDepth(filepath.Clean(abs), 0)
+	return resolveComponents(abs, 0)
 }
 
-const maxSymlinkDepth = 40
+const maxResolveSteps = 256
 
-func resolvePathDepth(abs string, depth int) (string, error) {
-	if depth > maxSymlinkDepth {
-		return "", fmt.Errorf("policy: resolve %s: too many symlinks", abs)
+func absoluteRaw(p string) (string, error) {
+	if filepath.IsAbs(p) {
+		return p, nil
 	}
-	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
-		return filepath.Clean(resolved), nil
-	} else if !os.IsNotExist(err) {
-		return "", fmt.Errorf("policy: resolve %s: %w", abs, err)
+	cwd, err := os.Getwd()
+	if err != nil {
+		return "", err
 	}
-	tail := ""
-	cur := abs
-	for {
-		parent := filepath.Dir(cur)
-		if parent == cur {
-			return abs, nil
+	return cwd + string(filepath.Separator) + p, nil
+}
+
+func resolveComponents(raw string, steps int) (string, error) {
+	if steps > maxResolveSteps {
+		return "", fmt.Errorf("policy: resolve %s: too many components", raw)
+	}
+	slash := filepath.ToSlash(raw)
+	prefix, rest := splitPrefix(slash)
+	if prefix == "" {
+		return "", fmt.Errorf("policy: resolve %s: path is not absolute", raw)
+	}
+	parts := strings.Split(rest, "/")
+	resolved := prefix
+	for i, part := range parts {
+		switch part {
+		case "", ".":
+			continue
+		case "..":
+			resolved = parentOf(resolved)
+			continue
 		}
-		if info, lerr := os.Lstat(cur); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
-			target, rerr := os.Readlink(cur)
-			if rerr != nil {
-				return "", fmt.Errorf("policy: resolve %s: %w", cur, rerr)
+		candidate := joinSlash(resolved, part)
+		info, err := os.Lstat(filepath.FromSlash(candidate))
+		if err != nil {
+			if os.IsNotExist(err) {
+				resolved = candidate
+				continue
 			}
-			if !filepath.IsAbs(target) {
-				target = filepath.Join(filepath.Dir(cur), target)
+			return "", fmt.Errorf("policy: resolve %s: %w", candidate, err)
+		}
+		target, linkErr := os.Readlink(filepath.FromSlash(candidate))
+		isLink := info.Mode()&os.ModeSymlink != 0
+		if isLink && linkErr != nil {
+			return "", fmt.Errorf("policy: resolve %s: %w", candidate, linkErr)
+		}
+		if isLink || linkErr == nil {
+			targetSlash := filepath.ToSlash(target)
+			if !filepath.IsAbs(filepath.FromSlash(targetSlash)) && !strings.HasPrefix(targetSlash, "//") {
+				targetSlash = joinSlash(parentOf(candidate), targetSlash)
 			}
-			return resolvePathDepth(filepath.Clean(filepath.Join(target, tail)), depth+1)
+			return resolveComponents(joinTail(targetSlash, parts[i+1:]), steps+1)
 		}
-		tail = filepath.Join(filepath.Base(cur), tail)
-		cur = parent
-		resolved, err := filepath.EvalSymlinks(cur)
-		if err == nil {
-			return filepath.Clean(filepath.Join(resolved, tail)), nil
+		real, err := filepath.EvalSymlinks(filepath.FromSlash(candidate))
+		if err != nil {
+			return "", fmt.Errorf("policy: resolve %s: %w", candidate, err)
 		}
-		if !os.IsNotExist(err) {
-			return "", fmt.Errorf("policy: resolve %s: %w", cur, err)
-		}
+		resolved = filepath.ToSlash(real)
 	}
+	return filepath.FromSlash(resolved), nil
+}
+
+func splitPrefix(path string) (string, string) {
+	if len(path) >= 2 && path[1] == ':' {
+		prefix := path[:2]
+		rest := path[2:]
+		if strings.HasPrefix(rest, "/") {
+			prefix += "/"
+			rest = rest[1:]
+		}
+		return prefix, rest
+	}
+	if runtime.GOOS == "windows" && strings.HasPrefix(path, "//") {
+		parts := strings.SplitN(path[2:], "/", 3)
+		if len(parts) >= 2 {
+			prefix := "//" + parts[0] + "/" + parts[1]
+			if len(parts) == 3 {
+				return prefix, parts[2]
+			}
+			return prefix, ""
+		}
+		return path, ""
+	}
+	if strings.HasPrefix(path, "/") {
+		return "/", path[1:]
+	}
+	return "", path
+}
+
+func parentOf(path string) string {
+	prefix, rest := splitPrefix(path)
+	if rest == "" {
+		return prefix
+	}
+	if index := strings.LastIndex(rest, "/"); index >= 0 {
+		return prefix + rest[:index]
+	}
+	return prefix
+}
+
+func joinSlash(base, child string) string {
+	if base == "" {
+		return child
+	}
+	if strings.HasSuffix(base, "/") {
+		return base + child
+	}
+	return base + "/" + child
+}
+
+func joinTail(base string, tail []string) string {
+	for _, part := range tail {
+		if part == "" {
+			continue
+		}
+		base = joinSlash(base, part)
+	}
+	return base
 }
