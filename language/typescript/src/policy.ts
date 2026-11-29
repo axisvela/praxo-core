@@ -91,33 +91,112 @@ export class PathChecker {
   }
 }
 
+const MAX_RESOLVE_STEPS = 256;
+
+// resolvePath resolves a target the way the filesystem would: components are
+// walked left to right, a symlink is followed before any later ".." is applied,
+// and a missing leaf is kept as-is. Resolving ".." lexically first (path.resolve
+// / path.normalize) would collapse "link/.." using the link's name rather than
+// its target and let a path escape an allowed root.
 function resolvePath(value: string): string {
-  const absolute = path.resolve(value);
-  try {
-    return fs.realpathSync.native(absolute);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw new PolicyError(`policy: resolve ${value}: ${String(error)}`);
-    }
+  return resolveComponents(absoluteRaw(value), 0);
+}
+
+function absoluteRaw(value: string): string {
+  if (path.isAbsolute(value)) {
+    return value;
   }
-  const suffix: string[] = [];
-  let current = absolute;
-  while (true) {
-    const parent = path.dirname(current);
-    if (parent === current) {
-      return absolute;
+  return process.cwd() + path.sep + value;
+}
+
+function resolveComponents(raw: string, steps: number): string {
+  if (steps > MAX_RESOLVE_STEPS) {
+    throw new PolicyError(`policy: resolve ${raw}: too many components`);
+  }
+  const { prefix, rest } = splitRoot(raw);
+  const parts = rest.split(/[\\/]+/).filter((part) => part.length > 0);
+  let resolved = prefix;
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (part === ".") {
+      continue;
     }
-    suffix.unshift(path.basename(current));
-    current = parent;
+    if (part === "..") {
+      resolved = parentOf(resolved);
+      continue;
+    }
+    const candidate = joinRaw(resolved, part);
+    let stat: fs.Stats;
     try {
-      const real = fs.realpathSync.native(current);
-      return path.join(real, ...suffix);
+      stat = fs.lstatSync(candidate);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw new PolicyError(`policy: resolve ${value}: ${String(error)}`);
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        resolved = candidate;
+        continue;
       }
+      throw new PolicyError(`policy: resolve ${candidate}: ${String(error)}`);
+    }
+    if (stat.isSymbolicLink()) {
+      const link = stripNamespace(fs.readlinkSync(candidate));
+      const base = path.isAbsolute(link)
+        ? link
+        : joinRaw(parentOf(candidate), link);
+      const tail = parts.slice(i + 1);
+      const combined = tail.length > 0 ? joinRaw(base, tail.join("/")) : base;
+      return resolveComponents(combined, steps + 1);
+    }
+    resolved = fs.realpathSync.native(candidate);
+  }
+  return resolved;
+}
+
+function splitRoot(raw: string): { prefix: string; rest: string } {
+  if (process.platform === "win32") {
+    const unc = /^[\\/]{2}([^\\/]+)[\\/]([^\\/]+)(.*)$/.exec(raw);
+    if (unc) {
+      return { prefix: `\\\\${unc[1]}\\${unc[2]}`, rest: unc[3] ?? "" };
+    }
+    if (/^[A-Za-z]:[\\/]/.test(raw)) {
+      return { prefix: raw.slice(0, 3), rest: raw.slice(3) };
     }
   }
+  if (raw.startsWith("/")) {
+    return { prefix: "/", rest: raw.slice(1) };
+  }
+  return { prefix: "", rest: raw };
+}
+
+function parentOf(value: string): string {
+  const { prefix, rest } = splitRoot(value);
+  const parts = rest.split(/[\\/]+/).filter((part) => part.length > 0);
+  if (parts.length === 0) {
+    return prefix;
+  }
+  parts.pop();
+  return parts.length === 0 ? prefix : joinRaw(prefix, parts.join("/"));
+}
+
+function joinRaw(dir: string, child: string): string {
+  if (dir === "") {
+    return child;
+  }
+  if (dir.endsWith("/") || dir.endsWith(path.sep)) {
+    return dir + child;
+  }
+  return dir + path.sep + child;
+}
+
+function stripNamespace(value: string): string {
+  if (process.platform !== "win32") {
+    return value;
+  }
+  if (/^\\\\\?\\UNC\\/i.test(value)) {
+    return "\\\\" + value.slice(8);
+  }
+  if (/^\\\\\?\\/.test(value)) {
+    return value.slice(4);
+  }
+  return value;
 }
 
 function within(root: string, target: string): boolean {

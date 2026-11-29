@@ -169,6 +169,37 @@ test("path checker denies traversal", () => {
   }
 });
 
+test("path checker follows symlinks before applying '..'", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "praxo-link-"));
+  try {
+    const allowed = path.join(base, "allowed");
+    const outside = path.join(base, "outside");
+    fs.mkdirSync(allowed, { recursive: true });
+    fs.mkdirSync(path.join(outside, "subdir"), { recursive: true });
+    fs.writeFileSync(path.join(allowed, "file"), "inside");
+    fs.writeFileSync(path.join(outside, "file"), "outside");
+    const link = path.join(allowed, "link");
+    try {
+      fs.symlinkSync(path.join(outside, "subdir"), link, "junction");
+    } catch (error) {
+      const code = (error && error.code) || "";
+      if (code === "EPERM" || code === "EACCES" || code === "ENOTSUP") {
+        t.skip("symlink creation is not permitted here");
+        return;
+      }
+      throw error;
+    }
+    const checker = new praxo.PathChecker([{ root: allowed, access: "readwrite" }]);
+    assert.equal(checker.allowed(path.join(allowed, "file"), "read"), true);
+    // "allowed/link/../file" resolves through the link to "outside/file" on the
+    // filesystem; a lexical collapse would wrongly report "allowed/file".
+    const escaping = [allowed, "link", "..", "file"].join(path.sep);
+    assert.equal(checker.allowed(escaping, "read"), false);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test("checkpoint allowlist round-trips", () => {
   const allow = new praxo.Allowlist();
   allow.register("spec.payload", () => ({}));
