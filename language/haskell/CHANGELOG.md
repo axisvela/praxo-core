@@ -4,6 +4,9 @@
 
 ### Security
 
+- Resolve links component-by-component and reject empty roots or exhausted
+  resolution budgets.
+
 - Resolve policy roots and targets through `canonicalizePath` so symlinks cannot
   escape an allowed root.
 

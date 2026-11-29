@@ -15,7 +15,8 @@ import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 import Data.Ord (comparing)
 import Praxo.Json (Json(..), asString, encodeJson, field, parseJson)
-import System.Directory (canonicalizePath)
+import System.Directory (canonicalizePath, doesPathExist, getCurrentDirectory, getSymbolicLinkTarget, pathIsSymbolicLink)
+import System.FilePath (isAbsolute, takeDirectory, takeFileName, (</>))
 import System.Info (os)
 
 data MemoryRecord = MemoryRecord
@@ -193,10 +194,46 @@ pathAllowed checker target need = do
 
 canonicalize :: String -> IO (Either String String)
 canonicalize value = do
-    result <- try (canonicalizePath value) :: IO (Either IOException FilePath)
-    pure $ case result of
-        Left _ -> Left "POLICY_ERROR"
-        Right path -> Right (normalizePath path)
+    current <- getCurrentDirectory
+    let anchored = if isAbsolute value then value else current </> value
+    resolved <- resolveSteps 0 anchored
+    pure (fmap normalizePath resolved)
+  where
+    resolveSteps steps path
+        | steps > 256 = pure (Left "POLICY_ERROR")
+        | otherwise = do
+            exists <- doesPathExist path
+            if exists
+                then do
+                    result <- try (canonicalizePath path) :: IO (Either IOException FilePath)
+                    pure $ case result of
+                        Left _ -> Left "POLICY_ERROR"
+                        Right resolved -> Right (normalizePath resolved)
+                else do
+                    linkResult <- try (pathIsSymbolicLink path) :: IO (Either IOException Bool)
+                    let isLink = either (const False) id linkResult
+                    if isLink
+                        then do
+                            targetResult <- try (getSymbolicLinkTarget path) :: IO (Either IOException FilePath)
+                            case targetResult of
+                                Left _ -> pure (Left "POLICY_ERROR")
+                                Right target -> do
+                                    let combined = if isAbsolute target then target else takeDirectory path </> target
+                                    resolveSteps (steps + 1) combined
+                        else do
+                            let parent = takeDirectory path
+                            if parent == path
+                                then pure (Right path)
+                                else do
+                                    parentResult <- resolveSteps (steps + 1) parent
+                                    pure $ case parentResult of
+                                        Left code -> Left code
+                                        Right resolvedParent ->
+                                            case takeFileName path of
+                                                ".." -> Right (takeDirectory resolvedParent)
+                                                "." -> Right resolvedParent
+                                                "" -> Right resolvedParent
+                                                name -> Right (resolvedParent </> name)
 
 isPrefixOf :: String -> String -> Bool
 isPrefixOf prefix value = take (length prefix) value == prefix
