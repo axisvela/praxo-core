@@ -1,5 +1,6 @@
 use std::path::PathBuf;
-use std::time::Duration;
+use std::process::Command;
+use std::time::{Duration, Instant};
 
 use praxo_core::plugin_process::{ProcessConfig, ProcessHost};
 
@@ -61,4 +62,71 @@ fn process_host_times_out() {
     host.start().unwrap();
     let error = host.invoke("tool.provider", "block", &[]).unwrap_err();
     assert_eq!(error.code, "TIMEOUT");
+}
+
+#[test]
+fn process_host_backpressure_is_bounded() {
+    if let Ok(case) = std::env::var("RUST_PROCESS_BACKPRESSURE_CASE") {
+        let mut config = config();
+        config.invoke_timeout = Duration::from_millis(200);
+        config.grace_period = Duration::from_millis(200);
+        if case == "inherited-stdin" {
+            config.args.push(case.clone());
+        } else if case == "request" {
+            config.args.push("no-read".to_string());
+        } else {
+            config.plugin_id = "p".repeat(128 * 1024);
+        }
+        let mut host = ProcessHost::new(config).unwrap();
+        host.start().unwrap();
+        let start = Instant::now();
+        let error = if case != "cancel" {
+            host.invoke("tool.provider", "echo", &vec![b'x'; 2 * 1024 * 1024])
+        } else {
+            host.invoke("tool.provider", "block", &[])
+        }
+        .unwrap_err();
+        assert_eq!(error.code, "TIMEOUT");
+        assert!(!host.is_active());
+        if case == "inherited-stdin" {
+            let error = host.start().unwrap_err();
+            assert_eq!(error.code, "INTERNAL");
+            assert_eq!(error.message, "plugin: request writer is still stopping");
+        }
+        assert_eq!(
+            host.invoke("tool.provider", "echo", &[]).unwrap_err().code,
+            "NOT_ACTIVE"
+        );
+        host.stop();
+        drop(host);
+        assert!(start.elapsed() < Duration::from_secs(2));
+        return;
+    }
+    for case in ["request", "cancel", "inherited-stdin"] {
+        let mut worker = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "process_host_backpressure_is_bounded",
+                "--nocapture",
+            ])
+            .env("RUST_PROCESS_BACKPRESSURE_CASE", case)
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = worker.try_wait().unwrap() {
+                assert!(
+                    status.success(),
+                    "{case} regression worker failed: {status}"
+                );
+                break;
+            }
+            if Instant::now() >= deadline {
+                let _ = worker.kill();
+                let _ = worker.wait();
+                panic!("{case} regression worker exceeded watchdog deadline");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
 }

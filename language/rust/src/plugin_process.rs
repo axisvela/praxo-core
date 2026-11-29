@@ -1,12 +1,16 @@
 use std::fmt;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::io::{BufRead, BufReader, Read};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
+
+#[path = "plugin_process_writer.rs"]
+mod writer;
+use writer::ProcessWriter;
 
 pub const PROTOCOL_VERSION: i64 = 1;
 pub const CONTROL_SERVICE: &str = "host.control";
@@ -75,7 +79,7 @@ pub struct ProcessHost {
     config: ProcessConfig,
     token: String,
     child: Option<Child>,
-    stdin: Option<ChildStdin>,
+    writer: Option<ProcessWriter>,
     responses: Option<Receiver<Option<String>>>,
     stderr: Arc<Mutex<String>>,
     sequence: u64,
@@ -105,7 +109,7 @@ impl ProcessHost {
             config,
             token,
             child: None,
-            stdin: None,
+            writer: None,
             responses: None,
             stderr: Arc::new(Mutex::new(String::new())),
             sequence: 0,
@@ -135,6 +139,17 @@ impl ProcessHost {
                 "plugin: host already started",
             ));
         }
+        if self
+            .writer
+            .as_ref()
+            .is_some_and(|writer| !writer.is_finished())
+        {
+            return Err(ProcessError::new(
+                "INTERNAL",
+                "plugin: request writer is still stopping",
+            ));
+        }
+        self.writer = None;
         let mut command = Command::new(&self.config.path);
         command
             .args(&self.config.args)
@@ -175,7 +190,11 @@ impl ProcessHost {
             let mut reader = BufReader::new(stdout);
             loop {
                 let mut line = String::new();
-                match reader.by_ref().take(max_frame as u64 + 2).read_line(&mut line) {
+                match reader
+                    .by_ref()
+                    .take(max_frame as u64 + 2)
+                    .read_line(&mut line)
+                {
                     Ok(0) => break,
                     Ok(_) => {
                         if line.len() > max_frame + 1 {
@@ -214,7 +233,7 @@ impl ProcessHost {
             }
         });
         self.child = Some(child);
-        self.stdin = Some(stdin);
+        self.writer = Some(ProcessWriter::new(stdin));
         self.responses = Some(receiver);
         let timeout = self.config.start_timeout;
         self.call(CONTROL_SERVICE, HEALTH_METHOD, &[], timeout)?;
@@ -266,6 +285,7 @@ impl ProcessHost {
         payload: &[u8],
         timeout: Duration,
     ) -> Result<Vec<u8>, ProcessError> {
+        let deadline = Instant::now() + timeout;
         self.sequence += 1;
         let id = format!("req-{}", self.sequence);
         let frame = json!({
@@ -285,20 +305,18 @@ impl ProcessHost {
                 "plugin: request frame too large",
             ));
         }
-        let stdin = self
-            .stdin
-            .as_mut()
+        let writer = self
+            .writer
+            .as_ref()
             .ok_or_else(|| ProcessError::new("INTERNAL", "plugin: process is closed"))?;
-        stdin
-            .write_all(&encoded)
-            .and_then(|_| stdin.write_all(b"\n"))
-            .and_then(|_| stdin.flush())
-            .map_err(|error| ProcessError::new("INTERNAL", error.to_string()))?;
+        if let Err(error) = writer.write(encoded, deadline) {
+            self.terminate_child();
+            return Err(error);
+        }
         let receiver = self
             .responses
             .as_ref()
             .ok_or_else(|| ProcessError::new("INTERNAL", "plugin: process is closed"))?;
-        let deadline = Instant::now() + timeout;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
@@ -372,10 +390,8 @@ impl ProcessHost {
             "method": CANCEL_METHOD,
             "token": self.token,
         });
-        if let (Some(stdin), Ok(encoded)) = (self.stdin.as_mut(), serde_json::to_vec(&frame)) {
-            let _ = stdin.write_all(&encoded);
-            let _ = stdin.write_all(b"\n");
-            let _ = stdin.flush();
+        if let (Some(writer), Ok(encoded)) = (self.writer.as_ref(), serde_json::to_vec(&frame)) {
+            writer.try_write(encoded);
         }
     }
 
@@ -385,7 +401,9 @@ impl ProcessHost {
             let _ = child.kill();
             let _ = child.wait();
         }
-        self.stdin = None;
+        if let Some(writer) = self.writer.as_mut() {
+            writer.close();
+        }
         self.responses = None;
     }
 }

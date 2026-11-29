@@ -1,0 +1,130 @@
+use std::sync::{Arc, Mutex};
+
+use praxo_core::agent::{Agent, AgentOptions, Session};
+use praxo_core::checkpoint::Allowlist;
+use praxo_core::errors::{PraxoError, Result};
+use praxo_core::middleware::{Middleware, MiddlewareToolCall, ToolResult};
+use praxo_core::model::{Message, Model, Request, Response, ToolCall};
+use praxo_core::tool::{FuncTool, Registry};
+use serde_json::{json, Map, Value};
+
+#[test]
+fn checkpoint_requires_data_but_accepts_explicit_null() {
+    let allowlist = Allowlist::new();
+    allowlist
+        .register("state", || json!({"default": true}))
+        .unwrap();
+    let error = allowlist.unmarshal(r#"{"type":"state"}"#).unwrap_err();
+    assert_eq!(error.code, "CHECKPOINT_ERROR");
+    assert_eq!(
+        allowlist
+            .unmarshal(r#"{"type":"state","data":null}"#)
+            .unwrap(),
+        Value::Null
+    );
+    assert_eq!(
+        allowlist
+            .unmarshal(r#"{"type":"state","data":{}}"#)
+            .unwrap(),
+        json!({"default": true})
+    );
+}
+
+struct ToolModel;
+
+impl Model for ToolModel {
+    fn generate(&self, _: &Request) -> Result<Response> {
+        Ok(Response {
+            message: Message::assistant(
+                "",
+                ["a", "b"]
+                    .into_iter()
+                    .map(|name| ToolCall {
+                        id: name.to_string(),
+                        name: name.to_string(),
+                        arguments: Map::new(),
+                    })
+                    .collect(),
+            ),
+            ..Response::default()
+        })
+    }
+}
+
+struct Outcomes {
+    seen: Arc<Mutex<Vec<(String, Option<String>)>>>,
+    fail_hook: bool,
+}
+
+impl Middleware for Outcomes {
+    fn after_tool(&self, call: &MiddlewareToolCall, result: &mut ToolResult) -> Result<()> {
+        self.seen.lock().unwrap().push((
+            call.call.name.clone(),
+            result.error.as_ref().map(|e| e.code.to_string()),
+        ));
+        if self.fail_hook {
+            return Err(PraxoError::new(
+                if call.call.name == "a" {
+                    "HOOK_a"
+                } else {
+                    "HOOK_b"
+                },
+                "hook failed",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn parallel_tool_outcomes_are_all_reported_after_execution_failure() {
+    check_parallel_outcomes(false);
+}
+
+#[test]
+fn parallel_tool_outcomes_are_all_reported_after_hook_failure() {
+    check_parallel_outcomes(true);
+}
+
+fn check_parallel_outcomes(fail_hook: bool) {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut tools = Registry::new();
+    for name in ["a", "b"] {
+        tools.register(Arc::new(FuncTool::new(name, "test", move |_| {
+            if name == "a" || fail_hook {
+                Err(PraxoError::new(
+                    if name == "a" { "TOOL_a" } else { "TOOL_b" },
+                    "tool failed",
+                ))
+            } else {
+                Ok(json!("completed"))
+            }
+        })));
+    }
+    let mut options = AgentOptions::new(Arc::new(ToolModel));
+    options.tools = Some(Arc::new(tools));
+    options.max_parallel_tools = 2;
+    options.middleware.push(Box::new(Outcomes {
+        seen: seen.clone(),
+        fail_hook,
+    }));
+    let error = Agent::new(options)
+        .unwrap()
+        .run(&Session::new("test"), "go")
+        .unwrap_err();
+    assert_eq!(error.code, if fail_hook { "HOOK_a" } else { "TOOL_a" });
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec![
+            ("a".to_string(), Some("TOOL_a".to_string())),
+            (
+                "b".to_string(),
+                if fail_hook {
+                    Some("TOOL_b".to_string())
+                } else {
+                    None
+                }
+            ),
+        ]
+    );
+}

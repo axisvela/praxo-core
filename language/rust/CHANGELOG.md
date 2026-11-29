@@ -1,6 +1,15 @@
 # Rust Core Release Notes
 
-## Unreleased
+## 0.12.0 - Unreleased
+
+Source version only; crates.io still publishes `0.11.1`. No `rust/v0.12.0`
+tag or publication is claimed.
+
+### Compatibility
+
+- Next minor for runtime hardening. Review checkpoint validation, cancellation,
+  and bounded process-plugin I/O when upgrading from `0.11.1`; unsafe inputs
+  may now be rejected. The shared wire contract remains `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

@@ -410,6 +410,7 @@ impl Agent {
             }
         });
         let mut out = Vec::new();
+        let mut first_error = None;
         for (index, item) in prepared.iter().enumerate() {
             let result = results
                 .lock()
@@ -417,9 +418,14 @@ impl Agent {
                 .get_mut(index)
                 .and_then(Option::take)
                 .expect("tool result");
-            out.push(self.finish_tool(item, result)?);
+            match self.finish_tool(item, result) {
+                Ok(message) => out.push(message),
+                Err(error) => {
+                    first_error.get_or_insert(error);
+                }
+            }
         }
-        Ok(out)
+        first_error.map_or(Ok(out), Err)
     }
 
     fn invoke_tool(&self, call: &ToolCall, run_id: &str, session_id: &str) -> Result<Message> {

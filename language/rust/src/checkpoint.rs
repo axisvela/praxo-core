@@ -76,7 +76,10 @@ impl Allowlist {
                     "checkpoint: payload type not allowed: {name}"
                 ))
             })?;
-        let payload = envelope.get("data").cloned().unwrap_or(Value::Null);
+        let payload = envelope
+            .get("data")
+            .cloned()
+            .ok_or_else(|| PraxoError::checkpoint("checkpoint: data is required"))?;
         match (factory, payload) {
             (Value::Object(mut target), Value::Object(values)) => {
                 target.extend(values);

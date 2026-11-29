@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -27,7 +28,19 @@ for raw in sys.stdin.buffer:
         continue
     method = request.get("method", "")
     if method in ("health", "cancel"):
+        if method == "health" and "inherited-stdin" in sys.argv[1:]:
+            subprocess.Popen(
+                [sys.executable, "-c", "import time; time.sleep(3)"],
+                stdin=sys.stdin,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
         respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": ""})
+        if method == "health" and any(
+            mode in sys.argv[1:] for mode in ("no-read", "inherited-stdin")
+        ):
+            time.sleep(10)
+            raise SystemExit(0)
     elif method == "echo":
         respond({
             "id": request.get("id", ""),

@@ -16,7 +16,8 @@ included. A streaming SSE parser is always available. An HTTP
 OpenAI-compatible client is available behind the optional `http-ureq` feature;
 VFS and plugin hosts are not yet implemented.
 
-The latest source tag is `rust/v0.11.1`; the published crates.io package is
+Source version `0.12.0` is unreleased and untagged; see [CHANGELOG.md](CHANGELOG.md)
+for upgrade notes. The latest source release is `rust/v0.11.1`; the published crates.io package remains
 `praxo-core@0.11.1`. Supported contract:
 `SPEC_VERSION` `0.2.0` (`praxo_core::SPEC_VERSION`).
 
