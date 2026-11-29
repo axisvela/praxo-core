@@ -15,8 +15,12 @@ end
 
 function result = resolve_impl(path, depth)
 path = strrep(path, '\', '/');
-if depth > 40
+if depth > 64
     error('praxo:policy', 'POLICY_ERROR');
+end
+if path_exists(path)
+    result = canonical_existing(path);
+    return;
 end
 target = symlink_target(path);
 if ~isempty(target)
@@ -25,11 +29,6 @@ if ~isempty(target)
         target = [parent_path(path) '/' target];
     end
     result = resolve_impl(target, depth + 1);
-    return;
-end
-candidate = canonical_once(path);
-if ~isempty(candidate)
-    result = candidate;
     return;
 end
 parent = parent_path(path);
@@ -43,15 +42,20 @@ if numel(path) <= numel(parent)
 end
 base = path(numel(parent) + 2:end);
 resolved_parent = resolve_impl(parent, depth + 1);
-if isempty(resolved_parent)
-    result = path;
-else
-    result = [resolved_parent '/' base];
-end
+result = [resolved_parent '/' base];
 end
 
-function result = canonical_once(path)
+function result = canonical_existing(path)
 result = '';
+try
+    file = javaObject('java.io.File', path);
+    return_value = char(file.getCanonicalPath());
+    if ~isempty(return_value)
+        result = return_value;
+        return;
+    end
+catch
+end
 try
     candidate = canonicalize_file_name(path);
     if ~isempty(candidate)
@@ -60,20 +64,30 @@ try
     end
 catch
 end
+error('praxo:policy', 'POLICY_ERROR');
+end
+
+function result = path_exists(path)
+result = false;
 try
     file = javaObject('java.io.File', path);
-    result = char(file.getCanonicalPath());
+    result = logical(file.exists());
+    return;
 catch
-    result = '';
+end
+if exist('OCTAVE_VERSION', 'builtin')
+    result = exist(path, 'file') ~= 0;
 end
 end
 
 function result = symlink_target(path)
 result = '';
 try
-    link = java.nio.file.Paths.get(path);
-    if java.nio.file.Files.isSymbolicLink(link)
-        result = char(java.nio.file.Files.readSymbolicLink(link));
+    file = javaObject('java.io.File', path);
+    link = file.toPath();
+    if logical(javaMethod('isSymbolicLink', 'java.nio.file.Files', link))
+        target = javaMethod('readSymbolicLink', 'java.nio.file.Files', link);
+        result = char(target.toString());
         return;
     end
 catch

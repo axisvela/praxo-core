@@ -57,23 +57,51 @@ tmp = tempname();
 mkdir(tmp);
 mkdir(fullfile(tmp, 'root'));
 mkdir(fullfile(tmp, 'outside'));
+mkdir(fullfile(tmp, 'outside', 'subdir'));
 fid = fopen(fullfile(tmp, 'outside', 'secret.txt'), 'w');
 fputs(fid, 'secret');
 fclose(fid);
-linked = false;
-try
-    symlink(fullfile(tmp, 'outside'), fullfile(tmp, 'root', 'link'));
-    linked = true;
-catch
+link_path = fullfile(tmp, 'root', 'link');
+outside_path = fullfile(tmp, 'outside', 'subdir');
+made = false;
+if ispc
+    command = ['cmd /c mklink /J "' strrep(link_path, '/', '\') '" "' strrep(outside_path, '/', '\') '" >NUL'];
+    [status, ~] = system(command);
+    made = (status == 0);
+else
+    [status, ~] = system(['ln -s "' outside_path '" "' link_path '"']);
+    made = (status == 0);
 end
-if linked
+if made
     linked_checker = praxo.path_checker(struct('root', fullfile(tmp, 'root'), 'access', 'readwrite'));
-    assert(~praxo.path_allowed(linked_checker, fullfile(tmp, 'root', 'link', 'secret.txt'), 'read'));
-    try
-        symlink(fullfile(tmp, 'outside', 'new.txt'), fullfile(tmp, 'root', 'dangling'));
-        assert(~praxo.path_allowed(linked_checker, fullfile(tmp, 'root', 'dangling'), 'write'));
-    catch
+    if ~ispc
+        decision = praxo.path_check(linked_checker, fullfile(link_path, '..', 'secret.txt'), 'read');
+        assert(~decision.allowed, 'policy link parent escape was allowed');
     end
+    decision = praxo.path_check(linked_checker, fullfile(link_path, 'new.txt'), 'write');
+    assert(~decision.allowed, 'policy missing target through link was allowed');
+    if ~ispc
+        dangling = fullfile(tmp, 'root', 'dangling');
+        [status, ~] = system(['ln -s "' fullfile(tmp, 'outside', 'new.txt') '" "' dangling '"']);
+        if status == 0
+            decision = praxo.path_check(linked_checker, dangling, 'write');
+            assert(~decision.allowed, 'policy dangling link escape was allowed');
+        else
+            fprintf('dangling link test skipped: link creation unavailable\n');
+        end
+    end
+else
+    fprintf('policy link test skipped: link creation unavailable\n');
+end
+if made
+    if ispc
+        system(['cmd /c rmdir "' strrep(link_path, '/', '\') '" >NUL']);
+    else
+        system(['rm -f "' link_path '"']);
+    end
+end
+if exist('dangling', 'var')
+    system(['rm -f "' dangling '"']);
 end
 rmdir(tmp, 's');
 disp('test_policy passed');

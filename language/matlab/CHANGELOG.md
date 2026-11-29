@@ -4,6 +4,9 @@
 
 ### Security
 
+- Resolve existing junctions and dangling links through their real locations
+  before containment, including missing-target descendants.
+
 - Resolve policy paths to their real filesystem location, including symlinks
   and dangling links, before containment checks.
 
