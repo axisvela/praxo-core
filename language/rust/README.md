@@ -16,9 +16,8 @@ included. A streaming SSE parser is always available. An HTTP
 OpenAI-compatible client is available behind the optional `http-ureq` feature;
 VFS and plugin hosts are not yet implemented.
 
-Source version `0.12.0` is unreleased and untagged; see [CHANGELOG.md](CHANGELOG.md)
-for upgrade notes. The latest source release is `rust/v0.11.1`; the published crates.io package remains
-`praxo-core@0.11.1`. Supported contract:
+Source tag `rust/v0.12.0` is published on crates.io as `praxo-core@0.12.0`; see
+[CHANGELOG.md](CHANGELOG.md) for upgrade notes. Supported contract:
 `SPEC_VERSION` `0.2.0` (`praxo_core::SPEC_VERSION`).
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Rust, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -32,7 +31,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [crates.io](https://crates.io/crates/praxo-core/0.11.1)
+- Registry: [crates.io](https://crates.io/crates/praxo-core/0.12.0)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started

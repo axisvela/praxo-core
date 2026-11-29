@@ -90,11 +90,11 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
-| Go | 2.11.3 | Go proxy `v2.11.3` | version matches; README updated |
-| Python | `python/v0.11.2` | PyPI `praxo-core==0.11.2` published | CI consumer install for `0.11.2` passed on 2026-11-28 (run `46139709448`) |
-| TypeScript | `typescript/v0.10.1` | npm `@axisvela/praxo-core@0.10.1` published as `latest` | CI consumer install for `0.10.1` passed on 2026-11-28 (run `46139709525`) |
-| Java | `java/v0.12.3` | Maven Central `com.axisvela:praxo-core:0.12.3` published | CI consumer install for `0.12.3` passed on 2026-11-28 (run `46139709481`); the local Windows JVM launcher remains blocked |
-| Rust | `rust/v0.11.1` | crates.io `praxo-core==0.11.1` published | README now includes scenario tutorials, reference-application status, and community links |
+| Go | 2.12.0 | Go proxy `v2.12.0` | version matches; GitHub release published |
+| Python | `python/v0.12.0` | PyPI `praxo-core==0.12.0` published | Release workflow `publish-pypi` succeeded on 2026-11-29 (run `46269651593`); fresh consumer smoke not rerun |
+| TypeScript | `typescript/v0.11.0` | npm `@axisvela/praxo-core@0.11.0` published as `latest` | Release workflow publish succeeded on 2026-11-29 (run `46269884763`) |
+| Java | `java/v0.13.0` | Maven Central `com.axisvela:praxo-core:0.13.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
+| Rust | `rust/v0.12.0` | crates.io `praxo-core==0.12.0` published | Release workflow publish succeeded on 2026-11-29 (run `46269885082`) |
 | C# | `csharp/v0.11.1` | NuGet `Praxo.Core==0.11.1` published | Published-package install for `0.9.1` is historical; `0.11.1` smoke not recorded |
 | Elixir | `elixir/v0.11.1` | Hex `praxo_core==0.11.1` published | CI consumer install for `0.11.1` passed on 2026-11-28 (run `46139709471`) |
 | Erlang | `erlang/v0.10.1` | Hex `praxo_core_erlang==0.10.1` published | README includes scenario tutorials, reference-application status, and community |
@@ -105,14 +105,14 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | D | `d/v0.8.0` | DUB `praxo-core==0.8.0` published | Consumer smoke not recorded for `0.8.0` |
 | Swift | `swift/v0.9.0` | SPI split package `0.9.0` indexed with streaming scope | Local Windows full test blocked; typecheck passed; consumer smoke not recorded |
 | Julia | `julia/v0.9.0` | General Registry PR #176393 updated to 0.9.0; merge pending | Not recorded |
-| MATLAB | `matlab/v0.9.0` | MATLAB File Exchange `185166` published (`0.9.1`) | Citation still `0.2.1`; broad compatibility and native MATLAB execution unverified |
-| Octave | `octave/v0.9.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
+| MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.9.1`); source tag `matlab/v0.10.0` | Citation still `0.2.1`; broad compatibility and native MATLAB execution unverified |
+| Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.12.0` | r-universe `praxocore==0.12.0` published; CRAN not published | Actual build HEAD `9b417e3`; checks include warnings, not all clean. Post-publication consumer install not recorded; CRAN requires `R CMD check --as-cran` |
 | Perl | `perl/v0.8.1` | CPAN `Praxo-Core==0.8.1` published | README.pod includes examples, tutorials, reference-application status, and community |
 | PowerShell | `powershell/v0.9.1` | PowerShell Gallery `praxo-core-ps==0.9.1` published | Release workflow run `45922472866` published 0.9.1 with example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.8.0` | Git index entry merged; split repository `v0.8.0` tagged; nimpkgs recrawl pending | Not recorded |
 | OCaml | `ocaml/v0.11.1` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
-| Haskell | `haskell/v0.9.0` | Hackage `praxo-core==0.9.0` published | Consumer install not recorded for `0.9.0` |
+| Haskell | `haskell/v0.10.0` | Hackage `praxo-core==0.10.0` published | Release workflow publish succeeded on 2026-11-29 |
 | Delphi / Free Pascal | `delphi/v0.9.0` | OPM `0.9.0`; 0.9.0 OPM assets published; OPM listing pending | Not recorded; commercial Delphi unverified |
 
 ### Registry freshness against code
@@ -122,11 +122,11 @@ its latest version matches the manifest at the release tag.
 
 | Language | Code/manifest version | Registry latest | Status |
 | --- | --- | --- | --- |
-| Go | 2.12.0 | Go proxy `v2.11.3` | source is unreleased and untagged; registry unchanged |
-| Python | 0.12.0 | PyPI `0.11.2` | source is unreleased and untagged; registry unchanged |
-| TypeScript | 0.11.0 | npm `0.10.1` | source is unreleased and untagged; registry unchanged |
-| Java | 0.13.0 | Maven Central `0.12.3` | source is unreleased and untagged; registry unchanged |
-| Rust | 0.12.0 | crates.io `0.11.1` | source is unreleased and untagged; registry unchanged |
+| Go | 2.12.0 | Go proxy `v2.12.0` | version matches; GitHub release published |
+| Python | 0.12.0 | PyPI `0.12.0` | version matches; published 2026-11-29 |
+| TypeScript | 0.11.0 | npm `0.11.0` | version matches; published 2026-11-29 |
+| Java | 0.13.0 | Maven Central `0.13.0` | version matches; published 2026-11-29 |
+| Rust | 0.12.0 | crates.io `0.12.0` | version matches; published 2026-11-29 |
 | C# | 0.11.1 | NuGet `0.11.1` | version matches; README updated |
 | Elixir | 0.11.1 | Hex `0.11.1` | version matches |
 | Erlang | 0.10.1 | Hex `0.10.1` | version matches |
@@ -135,11 +135,11 @@ its latest version matches the manifest at the release tag.
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | version matches |
 | Dart | 0.8.2 | pub.dev `0.8.2` | version matches; docs coverage added |
 | Julia | 0.9.0 | General Registry PR #176393 updated; merge pending | PR targets 0.9.0; pending |
-| MATLAB | 0.10.0 | File Exchange `185166` (`0.9.1`) | source unreleased and untagged; shared policy hardening; MATLAB runtime unverified |
-| Octave | 0.10.0 | Octave Packages `0.9.0` | source unreleased and untagged; shared policy hardening; Octave-only verification |
+| MATLAB | 0.10.0 | File Exchange `185166` (`0.9.1`) | source tag `matlab/v0.10.0`; registry remains `0.9.1`; MATLAB runtime unverified |
+| Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.8.1 | CPAN `0.8.1` | version matches |
 | PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | version matches |
-| Haskell | 0.10.0 | Hackage `0.9.0` | source is unreleased and untagged; path-policy calls now require `IO` |
+| Haskell | 0.10.0 | Hackage `0.10.0` | version matches; path-policy calls now require `IO` |
 | R | 0.12.0 | r-universe `0.12.0` | version matches; check warnings; CRAN not published |
 | Nim | 0.8.0 | git index entry merged; split source tagged | nimpkgs recrawl and consumer smoke pending |
 | OCaml | 0.11.1 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |

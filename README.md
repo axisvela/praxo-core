@@ -25,7 +25,7 @@ This repository's root Go module is the reference implementation:
 `github.com/axisvela/praxo-core/v2`.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.11.3
+go get github.com/axisvela/praxo-core/v2@v2.12.0
 ```
 
 The Go Core provides the agent loop, policy hooks, tool contracts, memory,
@@ -93,7 +93,7 @@ Go is the reference implementation; use the language table above for other
 runtimes.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.11.3
+go get github.com/axisvela/praxo-core/v2@v2.12.0
 ```
 
 First verify the [independent Go consumer](docs/getting-started/consumer-go.md):
@@ -277,16 +277,11 @@ or [optional AxisVela integrations](docs/integrations/ecosystem.md). See the
 
 ## Releases and Contributing
 
-Core `2.11.3` is the current release. It adds scenario-tutorial and
-reference-application lists to this README and refreshes the public registry and
-release documentation for the current published versions. It does not change the
-exported `pkg/...` API or wire contract.
-
-The working source is `2.12.0`, unreleased and untagged. Its runtime hardening
-and additive API work are recorded in [CHANGELOG.md](CHANGELOG.md); installing
-published `v2.11.3` does not include those unreleased changes. Once the release
-tag is published, the install target is
-`go get github.com/axisvela/praxo-core/v2@v2.12.0`.
+Core `2.12.0` is the current release. Source tag `v2.12.0` adds opt-in local VFS
+limits, callback-safe scheduler control, and middleware replacement and retry
+cancellation fixes. The Go module path remains
+`github.com/axisvela/praxo-core/v2`. The GitHub release includes the source
+archive, SBOM, release manifest, and checksums.
 
 The earlier `2.9.0` fixed the Go memory recall role: recalled content is injected
 as untrusted user data with frame/source labels instead of a system message, and
@@ -294,8 +289,8 @@ assistant-written memory records carry `source` and `trust` metadata. That relea
 added two-run regressions without changing the exported `pkg/...` API or wire
 shape. Optional adapters and Core implementations are versioned independently.
 
-- [Prepared release notes](docs/releases/2.12.0.md)
-- [Latest published release notes](docs/releases/2.11.3.md)
+- [Current release notes](docs/releases/2.12.0.md)
+- [Previous release notes](docs/releases/2.11.3.md)
 - [Release history](docs/releases/index.md)
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

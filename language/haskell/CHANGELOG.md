@@ -1,10 +1,9 @@
 # Haskell Core Release Notes
 
-## 0.10.0 - Unreleased
+## 0.10.0 - 2026-11-29
 
-Source version only; Hackage still publishes `0.9.0`. No `haskell/v0.10.0`
-tag or publication is claimed. The shared wire contract remains `SPEC_VERSION`
-`0.2.0`.
+Source tag `haskell/v0.10.0`; Hackage publishes `0.10.0`. The shared wire
+contract remains `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

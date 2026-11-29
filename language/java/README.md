@@ -9,9 +9,9 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Source version `0.13.0` is unreleased and untagged; see [CHANGELOG.md](CHANGELOG.md)
-for upgrade notes. The latest source release is `java/v0.12.3`; the earlier `java/v0.2.3` tag retains
-`io.axisvela.praxo`. Maven Central publishes `0.12.3`.
+Source tag `java/v0.13.0` is published on Maven Central as
+`com.axisvela:praxo-core:0.13.0`; see [CHANGELOG.md](CHANGELOG.md) for upgrade
+notes. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
 Supported contract:
 `SPEC_VERSION` `0.2.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
@@ -29,7 +29,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/java/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/)
+- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started

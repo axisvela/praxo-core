@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed agent framework. This is shared MATLAB/Octave implementation source, not a standalone package.
 
-**Status:** shared implementation; source 0.10.0 is unreleased and untagged; use MATLAB or Octave package. Source version `0.10.0`, source
+**Status:** shared implementation released through matlab/v0.10.0 and octave/v0.10.0; use MATLAB or Octave package. Source version `0.10.0`, source
 tag `not tagged`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 

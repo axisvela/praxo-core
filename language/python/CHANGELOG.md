@@ -1,9 +1,8 @@
 # Python Core Release Notes
 
-## 0.12.0 - Unreleased
+## 0.12.0 - 2026-11-29
 
-Source version only; PyPI still publishes `0.11.2`. No `python/v0.12.0` tag
-or publication is claimed.
+Source tag `python/v0.12.0`; PyPI publishes `0.12.0`.
 
 ### Fixed
 

@@ -1,9 +1,8 @@
 # Rust Core Release Notes
 
-## 0.12.0 - Unreleased
+## 0.12.0 - 2026-11-29
 
-Source version only; crates.io still publishes `0.11.1`. No `rust/v0.12.0`
-tag or publication is claimed.
+Source tag `rust/v0.12.0`; crates.io publishes `0.12.0`.
 
 ### Compatibility
 

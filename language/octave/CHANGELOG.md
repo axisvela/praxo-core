@@ -1,10 +1,9 @@
 # Changelog
 
-## 0.10.0 - Unreleased
+## 0.10.0 - 2026-11-29
 
-Source version only; Octave Packages remains `0.9.0`. No `octave/v0.10.0`
-tag or publication is claimed. GNU Octave verification does not establish
-native MATLAB compatibility.
+Source tag `octave/v0.10.0`; Octave Packages remains `0.9.0`. GNU Octave
+verification does not establish native MATLAB compatibility.
 
 ### Compatibility
 

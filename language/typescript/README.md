@@ -112,7 +112,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1)
+- Registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Install
@@ -225,11 +225,10 @@ output remains untrusted content.
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation. This package supports `SPEC_VERSION` `0.2.0` and
-passes the TypeScript conformance and parity checks. Source version `0.11.0` is
-unreleased and untagged; see [CHANGELOG.md](CHANGELOG.md) for upgrade notes.
-The latest source release is `typescript/v0.10.1`; the published npm package remains
-`@axisvela/praxo-core@0.10.1`. VFS and plugin hosts are
-not yet implemented.
+passes the TypeScript conformance and parity checks. Source tag
+`typescript/v0.11.0` is published on npm as `@axisvela/praxo-core@0.11.0`; see
+[CHANGELOG.md](CHANGELOG.md) for upgrade notes. VFS and plugin hosts are not yet
+implemented.
 
 ## Requirements
 

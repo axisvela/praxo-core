@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for TypeScript, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.10.1; source 0.11.0 is unreleased and untagged. Source version `0.11.0`, source
-tag `not tagged`. Published registry version: `0.10.1`. Registry
+**Status:** published 0.11.0; source tag typescript/v0.11.0. Source version `0.11.0`, source
+tag `typescript/v0.11.0`. Published registry version: `0.11.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,12 +13,12 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `@axisvela/praxo-core` |
-| Registry | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1) |
+| Registry | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0) |
 | Source version | `0.11.0` |
-| Published registry version | `0.10.1` |
-| Install (published) | `npm install @axisvela/praxo-core@0.10.1` |
+| Published registry version | `0.11.0` |
+| Install (published) | `npm install @axisvela/praxo-core@0.11.0` |
 | Install (source/release prepared) | `npm install ./language/typescript` |
-| Source tag | `not tagged` |
+| Source tag | `typescript/v0.11.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/typescript/ |

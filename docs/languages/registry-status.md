@@ -1,11 +1,10 @@
 # Registry Publication Status
 
-Public audit: 2026-11-27. The versioned registry URLs below record published
+Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Go `v2.11.3` is the reference release dated 2026-11-27 in the release docs;
-the [Go proxy metadata](https://proxy.golang.org/github.com/axisvela/praxo-core/v2/@v/v2.11.3.info)
-records publication on 2026-11-27 UTC. These are different dates, not a
-2026-11-20 release. Unchanged pending rows retain their earlier evidence.
+Go `v2.12.0` is the reference release dated 2026-11-29 in the release docs and
+published as a GitHub release. Unchanged pending rows retain their earlier
+evidence.
 
 This page summarizes where each language implementation is published. Source
 tags, package-registry versions, conformance, and production verification are
@@ -22,15 +21,14 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Current working source versions are Go `2.12.0`, Python `0.12.0`, TypeScript
-`0.11.0`, Java `0.13.0`, Rust `0.12.0`, and Haskell `0.10.0`. All six are
-unreleased and untagged; the published versions below remain unchanged. Source
-hardening and Haskell's path-policy `IO` migration are not claims about the
-existing registry artifacts. See each implementation's changelog.
+Go `2.12.0`, Python `0.12.0`, TypeScript `0.11.0`, Java `0.13.0`, Rust
+`0.12.0`, and Haskell `0.10.0` are released source tags with published registry
+artifacts. Haskell's path-policy `IO` migration is part of this release; see each
+implementation's changelog.
 
-MATLAB and Octave source `0.10.0` is also unreleased and untagged after shared
-path-policy hardening. File Exchange remains `0.9.1` and Octave Packages remains
-`0.9.0`. Runtime verification uses GNU Octave only, not native MATLAB.
+MATLAB and Octave source tags `matlab/v0.10.0` and `octave/v0.10.0` are
+published. File Exchange remains `0.9.1` and Octave Packages remains `0.9.0`.
+Runtime verification uses GNU Octave only, not native MATLAB.
 
 ## Tutorials, candidate scenarios, and reference applications
 
@@ -48,11 +46,11 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.11.3` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.11.3 | published; rendered README installs and calls current `v2.11.3` |
-| Python | PyPI | `0.11.2` | https://pypi.org/project/praxo-core/0.11.2/ | published; README updated; rendered-page re-audit pending |
-| TypeScript | npm | `0.10.1` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1 | published; latest; README updated; rendered-page re-audit pending |
-| Java | Maven Central | `0.12.3` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/ | published; SDK version corrected; SCM tag `java/v0.12.3` |
-| Rust | crates.io | `0.11.1` | https://crates.io/crates/praxo-core/0.11.1 | published; README includes scenario tutorials, reference-application status, and community links |
+| Go | Go module proxy / pkg.go.dev | `v2.12.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.12.0 | published; GitHub release published 2026-11-29 |
+| Python | PyPI | `0.12.0` | https://pypi.org/project/praxo-core/0.12.0/ | published 2026-11-29; rendered-page re-audit pending |
+| TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | published 2026-11-29; latest; rendered-page re-audit pending |
+| Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | published 2026-11-29; SCM tag `java/v0.13.0` |
+| Rust | crates.io | `0.12.0` | https://crates.io/crates/praxo-core/0.12.0 | published 2026-11-29 |
 | C# | NuGet | `0.11.1` | https://www.nuget.org/packages/Praxo.Core/0.11.1 | published; README updated; rendered-page re-audit pending |
 | C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source `c/v0.14.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake; source `cpp/v0.10.0`; vcpkg and Conan pending |
@@ -64,12 +62,12 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
 | D | DUB | `0.8.0` | https://code.dlang.org/packages/praxo-core/versions/0.8.0 | published; matches source `d/v0.8.0` |
 | Swift | Swift Package Index | `0.9.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPI indexes split `0.9.0` with streaming scope; consumer smoke not recorded |
-| MATLAB | MATLAB File Exchange | `0.9.1` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published; source `matlab/v0.9.0`; citation still `0.2.1`; MATLAB compatibility unverified |
-| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; consumer install smoke not recorded |
+| MATLAB | MATLAB File Exchange | `0.9.1` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published; source tag `matlab/v0.10.0`; citation still `0.2.1`; MATLAB compatibility unverified |
+| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.9.1` | https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1 | published; release workflow 45922472866 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
-| Haskell | Hackage | `0.9.0` | https://hackage.haskell.org/package/praxo-core-0.9.0 | published; README defect recorded in page audit |
+| Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | published 2026-11-29; source tag `haskell/v0.10.0` |
 | R | r-universe | `0.12.0` | https://axisvela.r-universe.dev/praxocore | actual build HEAD `9b417e3`; checks have warnings, not all clean; CRAN not published |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | git index entry merged; split repo `v0.8.0` tagged; nimpkgs recrawl and consumer install smoke unverified |
 

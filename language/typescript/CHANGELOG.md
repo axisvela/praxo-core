@@ -1,9 +1,8 @@
 # TypeScript Core Release Notes
 
-## 0.11.0 - Unreleased
+## 0.11.0 - 2026-11-29
 
-Source version only; npm still publishes `0.10.1`. No `typescript/v0.11.0`
-tag or publication is claimed.
+Source tag `typescript/v0.11.0`; npm publishes `0.11.0`.
 
 ### Compatibility
 

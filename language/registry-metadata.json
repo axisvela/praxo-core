@@ -423,8 +423,8 @@
     "registry": "Octave Packages",
     "source_install": "Source checkout: language/octave and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "published 0.9.0; source 0.10.0 is unreleased and untagged; indexed 2026-11-26; consumer install smoke not recorded",
-    "tag": "",
+    "status": "source release tagged octave/v0.10.0; Octave Packages remains 0.9.0; Octave 11.3.0 verification",
+    "tag": "octave/v0.10.0",
     "tier": "Core",
     "url": "https://gnu-octave.github.io/packages/praxo-core/"
   },
@@ -455,14 +455,14 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/",
-    "install": "go get github.com/axisvela/praxo-core/v2@v2.11.3",
+    "install": "go get github.com/axisvela/praxo-core/v2@v2.12.0",
     "package": "github.com/axisvela/praxo-core/v2",
-    "published_version": "v2.11.3",
+    "published_version": "v2.12.0",
     "registry": "Go module proxy / pkg.go.dev",
     "source_install": "Source checkout: . (see README)",
     "source_version": "v2.12.0",
-    "status": "published v2.11.3; source v2.12.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published v2.12.0; source tag v2.12.0",
+    "tag": "v2.12.0",
     "tier": "Core (reference)",
     "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2"
   },
@@ -494,16 +494,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/haskell/",
-    "install": "cabal install --lib praxo-core-0.9.0",
+    "install": "cabal install --lib praxo-core-0.10.0",
     "package": "praxo-core",
-    "published_version": "0.9.0",
+    "published_version": "0.10.0",
     "registry": "Hackage",
     "source_install": "cabal build --project-dir=language/haskell",
     "source_version": "0.10.0",
-    "status": "published 0.9.0; source 0.10.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published 0.10.0; source tag haskell/v0.10.0",
+    "tag": "haskell/v0.10.0",
     "tier": "Core",
-    "url": "https://hackage.haskell.org/package/praxo-core-0.9.0"
+    "url": "https://hackage.haskell.org/package/praxo-core-0.10.0"
   },
   "Java": {
     "dir": "language/java",
@@ -534,16 +534,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/java/",
-    "install": "Maven: com.axisvela:praxo-core:0.12.3",
+    "install": "Maven: com.axisvela:praxo-core:0.13.0",
     "package": "com.axisvela:praxo-core",
-    "published_version": "0.12.3",
+    "published_version": "0.13.0",
     "registry": "Maven Central",
     "source_install": "Maven source build (see README)",
     "source_version": "0.13.0",
-    "status": "published 0.12.3; source 0.13.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published 0.13.0; source tag java/v0.13.0",
+    "tag": "java/v0.13.0",
     "tier": "Core",
-    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/"
+    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/"
   },
   "Julia": {
     "dir": "language/julia",
@@ -655,8 +655,8 @@
     "registry": "MATLAB File Exchange",
     "source_install": "Source checkout: language/matlab and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "published 0.9.1; source 0.10.0 is unreleased and untagged; MATLAB runtime unverified",
-    "tag": "",
+    "status": "source release tagged matlab/v0.10.0; File Exchange remains 0.9.1; MATLAB runtime unverified",
+    "tag": "matlab/v0.10.0",
     "tier": "Core",
     "url": "https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core"
   },
@@ -678,7 +678,7 @@
     "registry": "shared source",
     "source_install": "Not a standalone package",
     "source_version": "0.10.0",
-    "status": "shared implementation; source 0.10.0 is unreleased and untagged; use MATLAB or Octave package",
+    "status": "shared implementation released through matlab/v0.10.0 and octave/v0.10.0; use MATLAB or Octave package",
     "tag": "",
     "tier": "Shared",
     "url": ""
@@ -944,16 +944,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/python/",
-    "install": "pip install praxo-core==0.11.2",
+    "install": "pip install praxo-core==0.12.0",
     "package": "praxo-core",
-    "published_version": "0.11.2",
+    "published_version": "0.12.0",
     "registry": "PyPI",
     "source_install": "pip install ./language/python",
     "source_version": "0.12.0",
-    "status": "published 0.11.2; source 0.12.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published 0.12.0; source tag python/v0.12.0",
+    "tag": "python/v0.12.0",
     "tier": "Core",
-    "url": "https://pypi.org/project/praxo-core/0.11.2/"
+    "url": "https://pypi.org/project/praxo-core/0.12.0/"
   },
   "R": {
     "dir": "language/r",
@@ -1061,16 +1061,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/rust/",
-    "install": "cargo add praxo-core@0.11.1",
+    "install": "cargo add praxo-core@0.12.0",
     "package": "praxo-core",
-    "published_version": "0.11.1",
+    "published_version": "0.12.0",
     "registry": "crates.io",
     "source_install": "cargo add --path language/rust",
     "source_version": "0.12.0",
-    "status": "published 0.11.1; source 0.12.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published 0.12.0; source tag rust/v0.12.0",
+    "tag": "rust/v0.12.0",
     "tier": "Core",
-    "url": "https://crates.io/crates/praxo-core/0.11.1"
+    "url": "https://crates.io/crates/praxo-core/0.12.0"
   },
   "Swift": {
     "dir": "language/swift",
@@ -1141,16 +1141,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/typescript/",
-    "install": "npm install @axisvela/praxo-core@0.10.1",
+    "install": "npm install @axisvela/praxo-core@0.11.0",
     "package": "@axisvela/praxo-core",
-    "published_version": "0.10.1",
+    "published_version": "0.11.0",
     "registry": "npm",
     "source_install": "npm install ./language/typescript",
     "source_version": "0.11.0",
-    "status": "published 0.10.1; source 0.11.0 is unreleased and untagged",
-    "tag": "",
+    "status": "published 0.11.0; source tag typescript/v0.11.0",
+    "tag": "typescript/v0.11.0",
     "tier": "Core",
-    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1"
+    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0"
   },
   "V": {
     "dir": "language/v",

@@ -1,9 +1,8 @@
 # Java Core Release Notes
 
-## 0.13.0 - Unreleased
+## 0.13.0 - 2026-11-29
 
-Source version only; Maven Central still publishes `0.12.3`. No `java/v0.13.0`
-tag or publication is claimed.
+Source tag `java/v0.13.0`; Maven Central publishes `0.13.0`.
 
 ### Compatibility
 

@@ -1,10 +1,10 @@
 # MATLAB Core Release Notes
 
-## 0.10.0 - Unreleased
+## 0.10.0 - 2026-11-29
 
-Source version only; MATLAB File Exchange remains `0.9.1`. No `matlab/v0.10.0`
-tag or publication is claimed. Native MATLAB execution remains unverified;
-shared-runtime verification uses GNU Octave only.
+Source tag `matlab/v0.10.0`; MATLAB File Exchange remains `0.9.1`. Native
+MATLAB execution remains unverified; shared-runtime verification uses GNU
+Octave only.
 
 ### Compatibility
 

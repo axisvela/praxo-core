@@ -1,9 +1,9 @@
 # Changelog
 
-## [2.12.0] - Unreleased
+## [2.12.0] - 2026-11-29
 
-Source version only; the published Go module remains `v2.11.3`. No `v2.12.0`
-tag or registry publication is claimed.
+Source tag `v2.12.0`; GitHub release published with source archive, SBOM,
+manifest, and checksums.
 
 ### Added
 
