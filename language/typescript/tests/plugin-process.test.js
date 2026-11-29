@@ -68,3 +68,16 @@ test("process host times out and terminates", async () => {
     await host.stop();
   }
 });
+
+test("process host rejects oversized frames", async () => {
+  const host = new ProcessHost(config({ maxFrameBytes: 200, invokeTimeoutMs: 2000 }));
+  await host.start();
+  try {
+    await assert.rejects(
+      host.invoke("tool.provider", "huge"),
+      (error) => error instanceof PluginCallError && error.callCode === "INTERNAL",
+    );
+  } finally {
+    await host.stop();
+  }
+});

@@ -49,6 +49,10 @@ rl.on("line", (line) => {
     case "block":
       setTimeout(() => {}, 30_000);
       break;
+    case "huge":
+      process.stdout.write("x".repeat(500));
+      setTimeout(() => {}, 30_000);
+      break;
     case "shutdown":
       respond({ id: request.id, version: 1, ok: true, payload: "" });
       process.exit(0);
