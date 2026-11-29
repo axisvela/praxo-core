@@ -395,6 +395,32 @@ test("OIDC unknown key id is rejected", async () => {
   });
 });
 
+test("OIDC unknown key refresh is throttled", async () => {
+  const verifier = new OidcVerifier({
+    issuer: OIDC_ISSUER,
+    audience: OIDC_AUDIENCE,
+    jwksUrl: "https://issuer.example.com/jwks",
+  });
+  verifier.keys = [
+    { kid: "known", kty: "RSA", n: "AQAB", e: "AQAB" },
+  ];
+  verifier.fetchedAt = Date.now();
+  let calls = 0;
+  verifier.fetchKeys = async () => {
+    calls += 1;
+    return verifier.keys;
+  };
+  assert.equal(await verifier.findKey("missing", "RS256", false), null);
+  assert.equal(calls, 0);
+  assert.equal(await verifier.findKey("missing", "RS256", true), null);
+  assert.equal(calls, 1);
+  assert.equal(await verifier.findKey("missing", "RS256", true), null);
+  assert.equal(calls, 1);
+  verifier.forcedAt -= 31000;
+  assert.equal(await verifier.findKey("missing", "RS256", true), null);
+  assert.equal(calls, 2);
+});
+
 test("OIDC JWKS unavailable fails closed", async () => {
   const url = await unavailableUrl();
   await withService(async ({ base }) => {

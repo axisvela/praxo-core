@@ -69,6 +69,18 @@ test("process host times out and terminates", async () => {
   }
 });
 
+test("process host ignores non-object response frames", async () => {
+  const host = new ProcessHost(config());
+  await host.start();
+  try {
+    const payload = Buffer.from('{"text":"ok"}');
+    assert.deepEqual(await host.invoke("tool.provider", "null_frame", payload), payload);
+    assert.equal(host.isActive, true);
+  } finally {
+    await host.stop();
+  }
+});
+
 test("process host rejects oversized frames", async () => {
   const host = new ProcessHost(config({ maxFrameBytes: 200, invokeTimeoutMs: 2000 }));
   await host.start();

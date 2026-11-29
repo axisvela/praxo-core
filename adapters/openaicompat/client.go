@@ -21,6 +21,15 @@ import (
 // ErrBaseURLRequired is returned when the adapter has no endpoint.
 var ErrBaseURLRequired = errors.New("openaicompat: base URL is required")
 
+const (
+	// Stream budgets bound retained output so many small valid frames cannot
+	// exhaust host memory.
+	maxStreamTextBytes = 32 << 20
+	maxStreamArgBytes  = 8 << 20
+	maxStreamToolCalls = 1024
+	maxToolNameBytes   = 4096
+)
+
 // Adapter implements model.Model for OpenAI-compatible endpoints.
 type Adapter struct {
 	BaseURL      string
@@ -151,6 +160,7 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	var content strings.Builder
 	var usage apiUsage
 	finishReason := ""
+	argBytes := 0
 	done := false
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 64*1024), 1<<20)
@@ -176,6 +186,9 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 		}
 		for _, choice := range chunk.Choices {
 			if choice.Delta.Content != "" {
+				if content.Len()+len(choice.Delta.Content) > maxStreamTextBytes {
+					return model.Response{}, fmt.Errorf("openaicompat: stream text exceeds %d bytes", maxStreamTextBytes)
+				}
 				content.WriteString(choice.Delta.Content)
 				if onDelta != nil {
 					onDelta(choice.Delta.Content)
@@ -184,15 +197,28 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 			for _, call := range choice.Delta.ToolCalls {
 				state := calls[call.Index]
 				if state == nil {
+					if len(calls) >= maxStreamToolCalls {
+						return model.Response{}, fmt.Errorf("openaicompat: stream exceeds %d tool calls", maxStreamToolCalls)
+					}
 					state = &callState{}
 					calls[call.Index] = state
 				}
 				if call.ID != "" {
+					if len(call.ID) > maxToolNameBytes {
+						return model.Response{}, fmt.Errorf("openaicompat: tool id exceeds %d bytes", maxToolNameBytes)
+					}
 					state.id = call.ID
 				}
 				if call.Function.Name != "" {
+					if len(state.name)+len(call.Function.Name) > maxToolNameBytes {
+						return model.Response{}, fmt.Errorf("openaicompat: tool name exceeds %d bytes", maxToolNameBytes)
+					}
 					state.name += call.Function.Name
 				}
+				if argBytes+len(call.Function.Arguments) > maxStreamArgBytes {
+					return model.Response{}, fmt.Errorf("openaicompat: tool arguments exceed %d bytes", maxStreamArgBytes)
+				}
+				argBytes += len(call.Function.Arguments)
 				state.args.WriteString(call.Function.Arguments)
 			}
 			if choice.FinishReason != "" {

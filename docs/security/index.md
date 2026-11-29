@@ -95,4 +95,7 @@ not independent security sign-off.
 
 ## Reporting
 
+See the proposed [boundary hardening design](boundary-hardening.md) for future
+acceptance criteria. It does not change the current baseline or close review items.
+
 See [SECURITY.md](https://github.com/axisvela/praxo-core/blob/main/SECURITY.md).

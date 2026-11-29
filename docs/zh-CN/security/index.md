@@ -84,4 +84,7 @@
 
 ## 报告
 
+后续验收标准见拟议的[边界加固设计](boundary-hardening.md)。该提案不改变当前
+基线，也不表示审查事项已经关闭。
+
 参见 [SECURITY.md](https://github.com/axisvela/praxo-core/blob/main/SECURITY.md)。

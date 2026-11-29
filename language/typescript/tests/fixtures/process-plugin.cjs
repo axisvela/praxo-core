@@ -53,6 +53,15 @@ rl.on("line", (line) => {
       process.stdout.write("x".repeat(500));
       setTimeout(() => {}, 30_000);
       break;
+    case "null_frame":
+      process.stdout.write("null\n[]\n\"text\"\n");
+      respond({
+        id: request.id,
+        version: 1,
+        ok: true,
+        payload: request.payload,
+      });
+      break;
     case "shutdown":
       respond({ id: request.id, version: 1, ok: true, payload: "" });
       process.exit(0);

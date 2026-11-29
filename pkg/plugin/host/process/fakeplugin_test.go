@@ -2,6 +2,7 @@ package process
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"net"
@@ -168,6 +169,18 @@ func runFakePlugin() {
 				resp.Message = "spawn: " + err.Error()
 			}
 			write(resp)
+		case req.Method == "close_stdout":
+			_ = os.Stdout.Close()
+			for {
+				time.Sleep(time.Hour)
+			}
+		case req.Method == "oversized":
+			writeMu.Lock()
+			_, _ = os.Stdout.Write(append(bytes.Repeat([]byte("x"), 1<<20), '\n'))
+			writeMu.Unlock()
+			for {
+				time.Sleep(time.Hour)
+			}
 		case req.Method == "crash":
 			os.Exit(2)
 		default:

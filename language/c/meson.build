@@ -15,6 +15,7 @@ m_dep = cc.find_library('m', required: false)
 sources = files(
   'src/files.c',
   'src/json.c',
+  'src/json_parse.c',
   'src/json_equals.c',
   'src/toolcall.c',
   'src/jsonschema.c',

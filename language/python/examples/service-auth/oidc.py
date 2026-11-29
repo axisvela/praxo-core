@@ -134,6 +134,7 @@ class OidcVerifier:
         tenant_claim: str = "tenant",
         timeout: float = 2.0,
         cache_seconds: float = 300.0,
+        refresh_cooldown: float = 30.0,
     ) -> None:
         self.issuer = issuer.rstrip("/")
         self.audience = audience
@@ -141,6 +142,7 @@ class OidcVerifier:
         self.tenant_claim = tenant_claim
         self.timeout = timeout
         self.cache_seconds = cache_seconds
+        self.refresh_cooldown = refresh_cooldown
         self.discovery = (
             ProviderDiscovery(
                 issuer=issuer,
@@ -153,6 +155,7 @@ class OidcVerifier:
         )
         self._keys: dict[str, dict] = {}
         self._fetched = 0.0
+        self._last_forced = 0.0
         self._lock = Lock()
 
     def verify(self, header: str, now: int | None = None) -> Principal:
@@ -207,14 +210,21 @@ class OidcVerifier:
         return Principal(subject, tenant, expires)
 
     def _key(self, key_id: str, algorithm: str, refresh: bool) -> dict | None:
+        now = time.time()
         with self._lock:
+            forced = False
+            if refresh:
+                if now - self._last_forced < self.refresh_cooldown:
+                    return None
+                self._last_forced = now
+                forced = True
             if (
-                refresh
+                forced
                 or not self._keys
-                or time.time() - self._fetched > self.cache_seconds
+                or now - self._fetched > self.cache_seconds
             ):
                 self._keys = self._fetch_keys()
-                self._fetched = time.time()
+                self._fetched = now
             key = self._keys.get(key_id)
             if not isinstance(key, dict):
                 return None

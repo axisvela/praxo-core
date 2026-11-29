@@ -33,6 +33,7 @@ const (
 	defaultTimeout     = 300 * time.Second
 	maxProcessFrame    = 4 << 20
 	maxProcessOutput   = 16 << 20
+	maxDownloadBytes   = 64 << 20
 )
 
 // Config configures the E2B adapter.
@@ -80,7 +81,41 @@ func New(cfg Config) (*Provider, error) {
 	if cfg.APIKey == "" {
 		return nil, errors.New("e2b: API key is required")
 	}
+	cfg.HTTP = sameOriginHTTP(cfg.HTTP)
 	return &Provider{cfg: cfg, http: cfg.HTTP}, nil
+}
+
+// sameOriginHTTP returns a copy of client whose redirects stay on the original
+// scheme and host. Credentials travel in custom headers (X-API-Key,
+// X-Access-Token), which the standard library does not strip on cross-origin
+// redirects the way it strips Authorization.
+func sameOriginHTTP(client *http.Client) *http.Client {
+	copy := *client
+	previous := client.CheckRedirect
+	copy.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if previous != nil {
+			if err := previous(req, via); err != nil {
+				return err
+			}
+		}
+		return sameOriginRedirect(req, via)
+	}
+	return &copy
+}
+
+func sameOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("e2b: stopped after 10 redirects")
+	}
+	if len(via) == 0 {
+		return nil
+	}
+	previous := via[len(via)-1]
+	if req.URL.Scheme != previous.URL.Scheme ||
+		req.URL.Host != previous.URL.Host {
+		return errors.New("e2b: refusing cross-origin redirect")
+	}
+	return nil
 }
 
 // Create implements contract.Provider.
@@ -363,7 +398,18 @@ func (s *Session) Read(ctx context.Context, target string) ([]byte, error) {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 		return nil, fmt.Errorf("e2b: download: %s: %s", response.Status, strings.TrimSpace(string(body)))
 	}
-	return io.ReadAll(response.Body)
+	return readBounded(response.Body, maxDownloadBytes)
+}
+
+func readBounded(reader io.Reader, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("e2b: download exceeds %d bytes", limit)
+	}
+	return data, nil
 }
 
 // Write implements vfs.Backend.

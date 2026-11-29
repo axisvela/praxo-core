@@ -4,6 +4,9 @@
 
 ### Security
 
+- Ignore non-object plugin response frames so a valid JSON `null`, array, or
+  scalar cannot escape the stdout handler and terminate the host.
+- Throttle unknown-key JWKS refreshes in the service-auth example.
 - Bind execution to the final authorized argument snapshot and refuse
   cross-origin provider redirects.
 - Bound incoming plugin frames before buffering a complete line.

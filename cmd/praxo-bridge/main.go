@@ -10,10 +10,29 @@ import (
 	"github.com/axisvela/praxo-core/v2/cmd/praxo-bridge/internal/bridge"
 )
 
-func main() {
-	input, err := io.ReadAll(os.Stdin)
+const maxInputBytes = 16 << 20
+
+// readInput bounds stdin before dispatch so a hostile or stuck stream cannot
+// force unbounded allocation on input-free commands.
+func readInput(reader io.Reader) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, maxInputBytes+1))
 	if err != nil {
-		fail("BRIDGE_IO", err)
+		return nil, err
+	}
+	if len(data) > maxInputBytes {
+		return nil, fmt.Errorf("bridge: input exceeds %d bytes", maxInputBytes)
+	}
+	return data, nil
+}
+
+func main() {
+	var input []byte
+	var err error
+	if len(os.Args) > 1 && os.Args[1] != "version" {
+		input, err = readInput(os.Stdin)
+		if err != nil {
+			fail("BRIDGE_IO", err)
+		}
 	}
 	emit := func(value any) {
 		encoder := json.NewEncoder(os.Stdout)

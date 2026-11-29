@@ -20,6 +20,11 @@ import (
 const (
 	// DefaultBaseURL is the Gemini API endpoint.
 	DefaultBaseURL = "https://generativelanguage.googleapis.com"
+	// Stream budgets bound retained output so many small valid frames cannot
+	// exhaust host memory.
+	maxStreamTextBytes = 32 << 20
+	maxStreamArgBytes  = 8 << 20
+	maxStreamToolCalls = 1024
 )
 
 var (
@@ -117,6 +122,8 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	var content strings.Builder
 	var calls []model.ToolCall
 	finishReason := ""
+	finished := false
+	argBytes := 0
 	var usage apiUsage
 
 	scanner := bufio.NewScanner(resp.Body)
@@ -148,15 +155,30 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 		candidate := chunk.Candidates[0]
 		if candidate.FinishReason != "" {
 			finishReason = candidate.FinishReason
+			finished = true
 		}
 		for _, part := range candidate.Content.Parts {
 			if part.Text != "" {
+				if content.Len()+len(part.Text) > maxStreamTextBytes {
+					return model.Response{}, fmt.Errorf("gemini: stream text exceeds %d bytes", maxStreamTextBytes)
+				}
 				content.WriteString(part.Text)
 				if onDelta != nil {
 					onDelta(part.Text)
 				}
 			}
 			if part.FunctionCall != nil {
+				if len(calls) >= maxStreamToolCalls {
+					return model.Response{}, fmt.Errorf("gemini: stream exceeds %d tool calls", maxStreamToolCalls)
+				}
+				raw, err := json.Marshal(part.FunctionCall.Args)
+				if err != nil {
+					return model.Response{}, fmt.Errorf("gemini: tool arguments: %w", err)
+				}
+				if argBytes+len(raw) > maxStreamArgBytes {
+					return model.Response{}, fmt.Errorf("gemini: tool arguments exceed %d bytes", maxStreamArgBytes)
+				}
+				argBytes += len(raw)
 				calls = append(calls, model.ToolCall{
 					ID:        fmt.Sprintf("call-%d", len(calls)+1),
 					Name:      part.FunctionCall.Name,
@@ -167,6 +189,9 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	}
 	if err := scanner.Err(); err != nil {
 		return model.Response{}, err
+	}
+	if !finished {
+		return model.Response{}, errors.New("gemini: stream ended before a finish reason")
 	}
 	return model.Response{
 		Message: model.Message{

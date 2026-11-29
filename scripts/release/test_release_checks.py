@@ -301,7 +301,11 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", text)
         self.assertNotIn("always()", text)
         for command in ('test "v${version}" = "${GITHUB_REF_NAME}"', "go test ./...",
-                        "go vet ./...", "go build ./...", "cyclonedx-gomod mod",
+                        "go test -race ./...", "go vet ./...", "go build ./...",
+                        "golang.org/x/vuln/cmd/govulncheck@v1.10.0",
+                        "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
+                        "cyclonedx-gomod@v1.12.0",
+                        "cyclonedx-gomod mod",
                         "git archive", "scripts.release.release_manifest", "gh release create"):
             self.assertIn(command, release)
 
@@ -325,6 +329,10 @@ class ReleaseChecksTests(unittest.TestCase):
             "repository-url: https://test.pypi.org/legacy/",
             "pypa/gh-action-pypi-publish@release/v1",
             "python -m twine check dist/*",
+            "python conformance/run.py",
+            "python api-snapshot.py --check",
+            "python api-signatures.py --check",
+            "python -m unittest discover -s tests -v",
             "installed_smoke.py",
             "test \"python/v${version}\" = \"${GITHUB_REF_NAME}\"",
         ):

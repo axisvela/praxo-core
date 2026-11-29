@@ -13,9 +13,11 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/axisvela/praxo-core/adapters/workspace/conformance"
+	"github.com/axisvela/praxo-core/adapters/workspace/contract"
 )
 
 func TestProviderConformance(t *testing.T) {
@@ -259,6 +261,48 @@ func decodeBody(r *http.Request, out any) {
 func writeJSON(w http.ResponseWriter, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func TestProviderDoesNotFollowCrossOriginRedirect(t *testing.T) {
+	var hits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if r.Header.Get("X-API-Key") != "" || r.Header.Get("X-Access-Token") != "" {
+			t.Errorf("cross-origin target received E2B credentials")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer target.Close()
+	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer redirect.Close()
+
+	provider, err := New(Config{APIKey: "secret", PlatformURL: redirect.URL, EnvdURL: redirect.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Create(context.Background(), contract.Spec{}); err == nil {
+		t.Fatal("cross-origin platform redirect was followed")
+	}
+
+	session := &Session{id: "sbx-1", token: "token", cfg: provider.cfg, http: provider.http}
+	if _, err := session.Stat(context.Background(), "/x"); err == nil {
+		t.Fatal("cross-origin envd redirect was followed")
+	}
+	if got := hits.Load(); got != 0 {
+		t.Fatalf("cross-origin target reached %d times", got)
+	}
+}
+
+func TestReadBounded(t *testing.T) {
+	data, err := readBounded(strings.NewReader("abcd"), 4)
+	if err != nil || string(data) != "abcd" {
+		t.Fatalf("readBounded exact = %q, %v", data, err)
+	}
+	if _, err := readBounded(strings.NewReader("abcde"), 4); err == nil {
+		t.Fatal("oversized download was accepted")
+	}
 }
 
 func TestDecodeProcessRejectsOversizedFrame(t *testing.T) {

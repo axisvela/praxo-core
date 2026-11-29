@@ -195,6 +195,58 @@ func TestAdapterGenerateStream(t *testing.T) {
 	}
 }
 
+func TestAdapterGenerateStreamRejectsMissingStop(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = fmt.Fprint(w, "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"partial\"}}\n\n")
+	}))
+	defer server.Close()
+
+	adapter := Adapter{
+		BaseURL: server.URL,
+		APIKey:  "secret",
+		Model:   "claude-test",
+		HTTP:    server.Client(),
+	}
+	_, err := adapter.GenerateStream(context.Background(), model.Request{
+		Messages: []model.Message{{Role: model.RoleUser, Content: "go"}},
+	}, nil)
+	if err == nil {
+		t.Fatal("stream without message_stop was accepted")
+	}
+}
+
+func TestAdapterGenerateStreamRejectsCumulativeArgumentBudget(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		_, _ = fmt.Fprint(w, "data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"f\",\"input\":{}}}\n\n")
+		chunk := strings.Repeat("a", 900*1024)
+		for index := 0; index < 10; index++ {
+			_, _ = fmt.Fprintf(w,
+				"data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":%q}}\n\n",
+				chunk)
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+	}))
+	defer server.Close()
+
+	adapter := Adapter{
+		BaseURL: server.URL,
+		APIKey:  "secret",
+		Model:   "claude-test",
+		HTTP:    server.Client(),
+	}
+	_, err := adapter.GenerateStream(context.Background(), model.Request{
+		Messages: []model.Message{{Role: model.RoleUser, Content: "go"}},
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "tool arguments exceed") {
+		t.Fatalf("cumulative argument budget error = %v", err)
+	}
+}
+
 func TestAdapterDoesNotFollowCrossOriginRedirect(t *testing.T) {
 	for _, name := range []string{"default", "custom-permissive"} {
 		t.Run(name, func(t *testing.T) {

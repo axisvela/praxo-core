@@ -440,6 +440,33 @@ class ServiceTests(unittest.TestCase):
             token=sign_jwt(oidc_claims(), kid="other-key"),
         )
 
+    def test_oidc_unknown_key_refresh_is_throttled(self):
+        verifier = OidcVerifier(
+            OIDC_ISSUER,
+            OIDC_AUDIENCE,
+            jwks_url="https://issuer.example.com/jwks",
+        )
+        verifier._keys = {
+            "known": {"kty": "RSA", "kid": "known", "n": "AQAB", "e": "AQAB"}
+        }
+        verifier._fetched = time.time()
+        calls = []
+
+        def fetch():
+            calls.append(1)
+            return dict(verifier._keys)
+
+        verifier._fetch_keys = fetch
+        self.assertIsNone(verifier._key("missing", "RS256", False))
+        self.assertEqual(calls, [])
+        self.assertIsNone(verifier._key("missing", "RS256", True))
+        self.assertEqual(len(calls), 1)
+        self.assertIsNone(verifier._key("missing", "RS256", True))
+        self.assertEqual(len(calls), 1)
+        verifier._last_forced -= 31
+        self.assertIsNone(verifier._key("missing", "RS256", True))
+        self.assertEqual(len(calls), 2)
+
     def test_oidc_provider_unavailable_fails_closed(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
         discovery = (

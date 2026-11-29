@@ -11,6 +11,7 @@ include(CMakePackageConfigHelpers)
 add_library(praxo_core STATIC
     src/files.c
     src/json.c
+    src/json_parse.c
     src/json_equals.c
     src/toolcall.c
     src/jsonschema.c
@@ -83,6 +84,9 @@ target_link_libraries(praxo-c-live-model-example PRIVATE praxo_core)
 add_executable(praxo-c-tests tests/test_core.c)
 target_link_libraries(praxo-c-tests PRIVATE praxo_core)
 
+add_executable(praxo-c-json-bounds-tests tests/test_json_bounds.c)
+target_link_libraries(praxo-c-json-bounds-tests PRIVATE praxo_core)
+
 add_executable(praxo-c-core-tests tests/test_core_api.c)
 target_link_libraries(praxo-c-core-tests PRIVATE praxo_core)
 
@@ -126,6 +130,7 @@ target_link_libraries(praxo-c-device-diagnostics-tutorial PRIVATE praxo_core)
 
 if(MSVC)
     target_compile_options(praxo-c-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-json-bounds-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-core-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE /UNDEBUG)
@@ -141,6 +146,7 @@ if(MSVC)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE /UNDEBUG)
 else()
     target_compile_options(praxo-c-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-json-bounds-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-core-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE -UNDEBUG)
@@ -158,6 +164,7 @@ endif()
 
 add_test(NAME praxo-conformance COMMAND praxo-conformance)
 add_test(NAME praxo-c-tests COMMAND praxo-c-tests)
+add_test(NAME praxo-c-json-bounds-tests COMMAND praxo-c-json-bounds-tests)
 add_test(NAME praxo-c-core-tests COMMAND praxo-c-core-tests)
 add_test(NAME praxo-c-adapter-tests COMMAND praxo-c-adapter-tests)
 add_test(NAME praxo-c-openai-tests COMMAND praxo-c-openai-tests)

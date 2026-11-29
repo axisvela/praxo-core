@@ -170,6 +170,32 @@ func TestAdapterGenerateStream(t *testing.T) {
 	}
 }
 
+func TestAdapterGenerateStreamRejectsCumulativeArgumentBudget(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		chunk := strings.Repeat("a", 900*1024)
+		for index := 0; index < 10; index++ {
+			_, _ = fmt.Fprintf(w,
+				"data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":%q}}]}}]}\n\n",
+				chunk)
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+		_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	adapter := Adapter{BaseURL: server.URL, Model: "test", HTTP: server.Client()}
+	_, err := adapter.GenerateStream(context.Background(), model.Request{
+		Messages: []model.Message{{Role: model.RoleUser, Content: "go"}},
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "tool arguments exceed") {
+		t.Fatalf("cumulative argument budget error = %v", err)
+	}
+}
+
 func TestAdapterGenerateStreamRejectsTruncatedStream(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")

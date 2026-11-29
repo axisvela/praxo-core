@@ -8,7 +8,7 @@ if (Test-Path $gobin) {
     $env:PATH = "$gobin;$env:PATH"
 }
 if (-not (Get-Command cyclonedx-gomod -ErrorAction SilentlyContinue)) {
-    throw 'cyclonedx-gomod is not installed: go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@latest'
+    throw 'cyclonedx-gomod is not installed: go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0'
 }
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 Push-Location $root

@@ -4,6 +4,16 @@
 
 ### Security
 
+- Require same-origin redirects in the E2B workspace adapter so custom API keys
+  and access tokens are not forwarded to another origin, and bound file
+  downloads before allocating the full response.
+- Validate Anthropic `message_stop` and Gemini finish reasons, and bound
+  cumulative streamed text and tool arguments, retained content blocks, and
+  tool-call counts.
+- Mark a process plugin host unhealthy and stop admitting calls when its
+  response channel closes or a frame exceeds `MaxFrame`; bound bridge stdin
+  before command dispatch. A clean exit whose channel closes is still recorded
+  as a stop, not a termination.
 - Accumulate E2B process output linearly and reject malformed base64 instead of silently dropping output.
 
 - Resolve policy paths without collapsing parent segments before following
@@ -18,6 +28,13 @@
 - Refuse cross-origin redirects in the Anthropic and Gemini adapters so custom
   API-key headers are never forwarded to another host.
 - Cap E2B process frames and cumulative output before allocation.
+
+### Changed
+
+- The `release` workflow now runs race, staticcheck, and govulncheck on the tag
+  commit. staticcheck, govulncheck, and cyclonedx-gomod are pinned in release
+  and CI workflows. The Python release workflow runs conformance and API checks
+  and its installed smoke test verifies an allowed tool effect and a denied call.
 
 ## [2.11.3] - 2026-11-27
 

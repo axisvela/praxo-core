@@ -67,6 +67,40 @@ from .policy import Action, Hook
 from .tool import Registry
 
 
+def _json_equal(left: Any, right: Any) -> bool:
+    """Compare JSON values without collapsing distinct JSON types.
+
+    Python considers ``1 == True`` and ``0 == False``. Tool arguments are JSON,
+    where booleans and numbers are different types, so a bool/number change must
+    count as a change and trigger final reauthorization.
+    """
+    if isinstance(left, bool) or isinstance(right, bool):
+        return (
+            isinstance(left, bool)
+            and isinstance(right, bool)
+            and left == right
+        )
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return type(left) is type(right) and left == right
+    if isinstance(left, str) or isinstance(right, str):
+        return isinstance(left, str) and isinstance(right, str) and left == right
+    if left is None or right is None:
+        return left is None and right is None
+    if isinstance(left, dict) or isinstance(right, dict):
+        if not (isinstance(left, dict) and isinstance(right, dict)):
+            return False
+        if left.keys() != right.keys():
+            return False
+        return all(_json_equal(left[key], right[key]) for key in left)
+    if isinstance(left, list) or isinstance(right, list):
+        if not (isinstance(left, list) and isinstance(right, list)):
+            return False
+        return len(left) == len(right) and all(
+            _json_equal(a, b) for a, b in zip(left, right)
+        )
+    return type(left) is type(right) and left == right
+
+
 @dataclass
 class _PreparedTool:
     middleware_call: MiddlewareToolCall
@@ -377,7 +411,7 @@ class Agent:
             raise ValueError(f"agent: tool {active.name} is not allowed")
         if (
             active.name != original_name
-            or active.arguments != original_arguments
+            or not _json_equal(active.arguments, original_arguments)
         ):
             await self._authorize(
                 Action(

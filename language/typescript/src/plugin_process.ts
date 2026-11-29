@@ -265,12 +265,16 @@ export class ProcessHost {
   }
 
   private onLine(line: string): void {
-    let response: WireResponse;
+    let parsed: unknown;
     try {
-      response = JSON.parse(line) as WireResponse;
+      parsed = JSON.parse(line);
     } catch {
       return;
     }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return;
+    }
+    const response = parsed as WireResponse;
     const id = typeof response.id === "string" ? response.id : "";
     const pending = this.pending.get(id);
     if (!pending) return;

@@ -50,6 +50,9 @@ class OidcVerifier {
     this.keys = null;
     this.fetchedAt = 0;
     this.cacheMs = 300000;
+    this.forcedAt = 0;
+    this.refreshCooldownMs = 30000;
+    this.refreshing = null;
   }
 
   async resolveJwksUrl() {
@@ -154,9 +157,20 @@ class OidcVerifier {
 
   async findKey(kid, algorithm, refresh) {
     const now = Date.now();
+    if (refresh) {
+      if (now - this.forcedAt < this.refreshCooldownMs) {
+        return null;
+      }
+      this.forcedAt = now;
+    }
     if (!this.keys || refresh || now - this.fetchedAt > this.cacheMs) {
-      this.keys = await this.fetchKeys();
-      this.fetchedAt = now;
+      if (!this.refreshing) {
+        this.refreshing = this.fetchKeys().finally(() => {
+          this.refreshing = null;
+        });
+      }
+      this.keys = await this.refreshing;
+      this.fetchedAt = Date.now();
     }
     return (
       this.keys.find(

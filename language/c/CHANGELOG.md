@@ -1,5 +1,16 @@
 # C Core Release Notes
 
+## Unreleased
+
+### Security
+
+- Bound JSON parser string allocation to the literal span, grow arrays and
+  objects geometrically, reject truncated Unicode escapes without reading past
+  the input, and reject nesting deeper than 256 containers.
+- Keep the public `px_arr_push` and `px_obj_set` builders safe for callers that
+  supply their own `items`/`pairs` storage; only the parser uses the private
+  geometric growth path.
+
 ## 0.14.0 - 2026-11-26
 
 Source tag `c/v0.14.0`.

@@ -4,6 +4,7 @@
 
 ### Security
 
+- Throttle unknown-key JWKS refreshes in the service-auth example.
 - Bound the plugin response queue and fail pending calls when it overflows.
 
 - Reject plugin response frames above the configured byte limit.

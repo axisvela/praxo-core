@@ -127,6 +127,7 @@ plugins:
             Embodied Integration: 具身集成
             Security: 安全
             Security Model: 安全模型
+            Boundary Hardening: 边界加固设计
             Containment: 路径隔离
             Plugin Trust: 插件信任
             Project: 项目信息
@@ -296,6 +297,7 @@ nav:
       - Embodied Integration: reference/embodied-integration.md
   - Security:
       - Security Model: security/index.md
+      - Boundary Hardening: security/boundary-hardening.md
       - Containment: security/containment.md
       - Plugin Trust: security/plugin-trust.md
   - Project:

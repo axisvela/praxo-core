@@ -22,6 +22,7 @@ import java.util.Map;
 
 final class OidcAuthenticator implements RequestAuthenticator {
     private static final long CACHE_TTL_MILLIS = Duration.ofMinutes(5).toMillis();
+    private static final long REFRESH_COOLDOWN_MILLIS = Duration.ofSeconds(30).toMillis();
 
     private final HttpClient client;
     private final String issuer;
@@ -32,6 +33,7 @@ final class OidcAuthenticator implements RequestAuthenticator {
 
     private Map<String, JwkKey> keys;
     private long keysFetched;
+    private long forcedFetched;
     private Map<String, Object> metadata;
     private long metadataFetched;
 
@@ -125,6 +127,13 @@ final class OidcAuthenticator implements RequestAuthenticator {
 
     private synchronized JwkKey findKey(String kid, String algorithm, boolean refresh)
             throws Exception {
+        if (refresh) {
+            long now = System.currentTimeMillis();
+            if (now - forcedFetched < REFRESH_COOLDOWN_MILLIS) {
+                return null;
+            }
+            forcedFetched = now;
+        }
         if (keys == null || refresh || System.currentTimeMillis() - keysFetched > CACHE_TTL_MILLIS) {
             String url = jwksUrl;
             if (url.isEmpty()) {

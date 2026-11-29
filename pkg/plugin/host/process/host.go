@@ -210,13 +210,14 @@ type Host struct {
 	termOnce   sync.Once
 	termReason string
 
-	mu          sync.Mutex
-	pending     map[string]chan Response
-	started     bool
-	stopped     bool
-	terminating bool
-	done        bool
-	exitErr     error
+	mu              sync.Mutex
+	pending         map[string]chan Response
+	started         bool
+	stopped         bool
+	terminating     bool
+	done            bool
+	transportFailed bool
+	exitErr         error
 
 	seq    atomic.Uint64
 	exited chan struct{}
@@ -390,7 +391,8 @@ func (h *Host) applyLimits(pid int) (resourceHandle, error) {
 func (h *Host) active() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.started && !h.stopped && !h.terminating && !h.done
+	return h.started && !h.stopped && !h.terminating && !h.done &&
+		!h.transportFailed
 }
 
 func (h *Host) isTerminating() bool {
@@ -462,7 +464,7 @@ func (h *Host) roundtrip(ctx context.Context, service, method string, payload []
 
 	ch := make(chan Response, 1)
 	h.mu.Lock()
-	if h.exitErr != nil {
+	if h.exitErr != nil || h.transportFailed {
 		h.mu.Unlock()
 		return Response{}, plugin.NewCallError(plugin.CodeNotActive, h.cfg.PluginID, service, method, "plugin process not running")
 	}
@@ -533,14 +535,23 @@ func (h *Host) Stop(ctx context.Context) error {
 	// The terminal stop/crash lifecycle event is emitted exactly once by
 	// waitLoop (carrying exit and resource evidence). Stop must not emit a
 	// duplicate stop event.
-	graceCtx, cancel := context.WithTimeout(ctx, h.cfg.GracePeriod)
-	defer cancel()
-	_, _ = h.roundtrip(graceCtx, ControlService, MethodShutdown, nil)
+	h.mu.Lock()
+	transportFailed := h.transportFailed
+	h.mu.Unlock()
+	if transportFailed {
+		// The reader is gone, so a graceful shutdown round-trip can never be
+		// answered. Go straight to bounded termination.
+		h.forceTerminate("response_channel_closed")
+	} else {
+		graceCtx, cancel := context.WithTimeout(ctx, h.cfg.GracePeriod)
+		defer cancel()
+		_, _ = h.roundtrip(graceCtx, ControlService, MethodShutdown, nil)
 
-	select {
-	case <-h.exited:
-	case <-graceCtx.Done():
-		h.forceTerminate("shutdown_timeout")
+		select {
+		case <-h.exited:
+		case <-graceCtx.Done():
+			h.forceTerminate("shutdown_timeout")
+		}
 	}
 
 	// Ensure no descendant survives Stop (POSIX process group; the Windows Job
@@ -746,6 +757,8 @@ func (h *Host) waitLoop() {
 		kind = plugin.EventCanceled
 	case reason == "invoke_timeout":
 		kind = plugin.EventResourceLimit
+	case err == nil && reason == "response_channel_closed":
+		kind = plugin.EventStop
 	case err != nil || reason != "":
 		kind = plugin.EventTerminated
 	}
@@ -805,10 +818,24 @@ func (h *Host) readLoop(stdout io.Reader) {
 			ch <- resp
 		}
 	}
-	// Channel closed without delivery - emit failure
-	_ = h.emit(context.Background(), plugin.EventFailure,
-		"", "", "channel_closed", map[string]interface{}{"reason": "plugin channel closed"}, traceTier)
+	// The response channel is permanently unusable. Stop admitting calls, fail
+	// everything pending, and force a bounded shutdown if the child is still
+	// alive. A host must never report healthy after losing its reader.
+	h.mu.Lock()
+	if !h.stopped {
+		h.transportFailed = true
+	}
+	wasActive := h.started && !h.stopped && !h.terminating && !h.done
+	stopping := h.stopped || h.done
+	h.mu.Unlock()
+	if !stopping {
+		_ = h.emit(context.Background(), plugin.EventFailure,
+			"", "", "channel_closed", map[string]interface{}{"reason": "plugin channel closed"}, traceTier)
+	}
 	h.failPending("plugin channel closed")
+	if wasActive {
+		h.forceTerminate("response_channel_closed")
+	}
 }
 
 // failPending terminates every outstanding call with an internal error.

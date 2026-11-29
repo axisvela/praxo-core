@@ -137,6 +137,98 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(tool_actions), 1)
         self.assertEqual(tool.calls, [{"text": "ok"}])
 
+    async def test_boolean_change_is_reauthorized(self) -> None:
+        tool = RecordingTool("echo")
+        registry = Registry()
+        registry.register(tool)
+        hook = RecordingHook(
+            deny=lambda action: action.arguments.get("enabled") is True
+        )
+        middleware = Middleware(
+            before_tool=lambda item: setattr(
+                item.call, "arguments", {"enabled": True}
+            )
+        )
+        agent = Agent(
+            AgentOptions(
+                model=ScriptModel(
+                    [response(calls=[call("echo", {"enabled": 1})])]
+                ),
+                tools=registry,
+                policy=hook,
+                middleware=[middleware],
+            )
+        )
+        with self.assertRaises(PolicyDeniedError):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(tool.calls, [])
+        tool_actions = [item for item in hook.actions if item.kind == "tool.invoke"]
+        self.assertEqual(
+            [item.arguments for item in tool_actions],
+            [{"enabled": 1}, {"enabled": True}],
+        )
+
+    async def test_numeric_representation_change_is_reauthorized(self) -> None:
+        tool = RecordingTool("echo")
+        registry = Registry()
+        registry.register(tool)
+        hook = RecordingHook(
+            deny=lambda action: (
+                action.kind == "tool.invoke"
+                and isinstance(action.arguments.get("n"), float)
+            )
+        )
+        middleware = Middleware(
+            before_tool=lambda item: setattr(item.call, "arguments", {"n": 1.0})
+        )
+        agent = Agent(
+            AgentOptions(
+                model=ScriptModel(
+                    [response(calls=[call("echo", {"n": 1})])]
+                ),
+                tools=registry,
+                policy=hook,
+                middleware=[middleware],
+            )
+        )
+        with self.assertRaises(PolicyDeniedError):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(tool.calls, [])
+        tool_actions = [item for item in hook.actions if item.kind == "tool.invoke"]
+        self.assertEqual(
+            [item.arguments for item in tool_actions],
+            [{"n": 1}, {"n": 1.0}],
+        )
+
+    async def test_nested_type_change_is_reauthorized(self) -> None:
+        tool = RecordingTool("echo")
+        registry = Registry()
+        registry.register(tool)
+        hook = RecordingHook(
+            deny=lambda action: (
+                action.kind == "tool.invoke"
+                and action.arguments["items"][0]["flag"] is True
+            )
+        )
+        middleware = Middleware(
+            before_tool=lambda item: setattr(
+                item.call, "arguments", {"items": [{"flag": True}]}
+            )
+        )
+        agent = Agent(
+            AgentOptions(
+                model=ScriptModel(
+                    [response(calls=[call("echo", {"items": [{"flag": 0}]})])]
+                ),
+                tools=registry,
+                policy=hook,
+                middleware=[middleware],
+            )
+        )
+        with self.assertRaises(PolicyDeniedError):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(tool.calls, [])
+
     async def test_initial_denial_prevents_middleware_and_effect(self) -> None:
         tool = RecordingTool("echo")
         registry = Registry()
