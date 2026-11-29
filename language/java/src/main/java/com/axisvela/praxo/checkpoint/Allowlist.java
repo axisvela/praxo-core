@@ -41,6 +41,9 @@ public final class Allowlist {
             throw PraxoException.typeNotAllowed(
                     "checkpoint: payload type not allowed: " + type);
         }
+        if (!envelope.containsKey("data")) {
+            throw PraxoException.checkpoint("checkpoint: payload data is required");
+        }
         Object target = factory.get();
         if (target == null) {
             throw PraxoException.checkpoint(

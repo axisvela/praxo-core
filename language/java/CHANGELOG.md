@@ -1,6 +1,16 @@
 # Java Core Release Notes
 
-## Unreleased
+## 0.13.0 - Unreleased
+
+Source version only; Maven Central still publishes `0.12.3`. No `java/v0.13.0`
+tag or publication is claimed.
+
+### Compatibility
+
+- Next minor for runtime hardening and API signature coverage. Review cancellation,
+  checkpoint allowlists, and bounded process-plugin I/O when upgrading from
+  `0.12.3`; unsafe inputs may now be rejected. The shared wire contract remains
+  `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

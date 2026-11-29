@@ -25,6 +25,15 @@ public final class CheckpointSelfTest {
                 (Map<String, Object>) restored.get("nested");
         check("nested-value".equals(restoredNested.get("value")),
                 "nested content changed");
+        check(allow.unmarshal(allow.marshal("spec.payload", null)) == null,
+                "explicit null must remain valid");
+        try {
+            allow.unmarshal("{\"type\":\"spec.payload\"}");
+            throw new AssertionError("missing data accepted");
+        } catch (com.axisvela.praxo.PraxoException error) {
+            check(error.code.equals(com.axisvela.praxo.PraxoException.checkpoint("").code),
+                    "missing data error code: " + error.code);
+        }
         System.out.println("checkpoint ok");
     }
 

@@ -260,6 +260,10 @@ public final class ProcessHost implements AutoCloseable {
     }
 
     private void sendCancel(String requestId) {
+        OutputStream stream = stdin;
+        if (stream == null) {
+            return;
+        }
         Map<String, Object> frame = new LinkedHashMap<>();
         frame.put("id", requestId);
         frame.put("version", PROTOCOL_VERSION);
@@ -267,12 +271,17 @@ public final class ProcessHost implements AutoCloseable {
         frame.put("service", CONTROL_SERVICE);
         frame.put("method", CANCEL_METHOD);
         frame.put("token", token);
-        try {
-            stdin.write((Json.stringify(frame) + "\n").getBytes(StandardCharsets.UTF_8));
-            stdin.flush();
-        } catch (IOException ignored) {
-            // best effort
-        }
+        byte[] encoded = (Json.stringify(frame) + "\n").getBytes(StandardCharsets.UTF_8);
+        Thread sender = new Thread(() -> {
+            try {
+                stream.write(encoded);
+                stream.flush();
+            } catch (IOException ignored) {
+                // best effort
+            }
+        }, "praxo-plugin-cancel");
+        sender.setDaemon(true);
+        sender.start();
     }
 
     private void startReader(InputStream stream) {

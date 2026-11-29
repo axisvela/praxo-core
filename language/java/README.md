@@ -9,7 +9,8 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-The latest source tag is `java/v0.12.3`; the earlier `java/v0.2.3` tag retains
+Source version `0.13.0` is unreleased and untagged; see [CHANGELOG.md](CHANGELOG.md)
+for upgrade notes. The latest source release is `java/v0.12.3`; the earlier `java/v0.2.3` tag retains
 `io.axisvela.praxo`. Maven Central publishes `0.12.3`.
 Supported contract:
 `SPEC_VERSION` `0.2.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).

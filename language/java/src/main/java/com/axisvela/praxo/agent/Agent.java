@@ -21,7 +21,6 @@ import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.Response;
-import com.axisvela.praxo.model.StreamingModel;
 import com.axisvela.praxo.model.ToolCall;
 import com.axisvela.praxo.model.ToolSpec;
 import com.axisvela.praxo.model.Usage;
@@ -37,14 +36,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class Agent {
@@ -160,7 +153,8 @@ public final class Agent {
                     }
                     response = call.response;
                 } else {
-                    response = generate(call.request, executor);
+                    response = AgentTasks.generate(
+                            call.request, executor, options, modelMiddleware);
                 }
                 afterModel(call, response);
                 usage = usage.plus(response.usage());
@@ -204,45 +198,7 @@ public final class Agent {
             }
             throw error;
         } finally {
-            executor.close();
-        }
-    }
-
-    private <T> T runCall(ExecutorService executor, Callable<T> task)
-            throws Exception {
-        return awaitFuture(executor.submit(task));
-    }
-
-    private <T> T awaitFuture(Future<T> future) throws Exception {
-        CancellationToken token = options.cancellation;
-        if (token != null && token.isCancelled()) {
-            future.cancel(true);
-            throw PraxoException.aborted();
-        }
-        try {
-            while (true) {
-                try {
-                    return future.get(10, TimeUnit.MILLISECONDS);
-                } catch (TimeoutException ignored) {
-                    if (token != null && token.isCancelled()) {
-                        future.cancel(true);
-                        throw PraxoException.aborted();
-                    }
-                }
-            }
-        } catch (InterruptedException error) {
-            future.cancel(true);
-            Thread.currentThread().interrupt();
-            throw PraxoException.aborted();
-        } catch (ExecutionException error) {
-            Throwable cause = error.getCause();
-            if (cause instanceof Exception exception) {
-                throw exception;
-            }
-            if (cause instanceof Error fatal) {
-                throw fatal;
-            }
-            throw new RuntimeException(cause);
+            AgentTasks.close(executor);
         }
     }
 
@@ -286,23 +242,6 @@ public final class Agent {
                 || options.allowedTools.contains(name);
     }
 
-    private Response generate(Request request, ExecutorService executor)
-            throws Exception {
-        Middleware.ModelHandler base = req -> {
-            if (options.onDelta != null
-                    && options.model instanceof StreamingModel streaming) {
-                return streaming.generateStream(req, options.onDelta);
-            }
-            return options.model.generate(req);
-        };
-        Middleware.ModelHandler handler = base;
-        for (int index = modelMiddleware.size() - 1; index >= 0; index--) {
-            handler = modelMiddleware.get(index).apply(handler);
-        }
-        Middleware.ModelHandler finalHandler = handler;
-        return runCall(executor, () -> finalHandler.handle(request));
-    }
-
     private static Map<String, Object> copyArguments(Map<String, Object> arguments) {
         return Json.asObject(Json.parse(Json.stringify(arguments)));
     }
@@ -321,33 +260,16 @@ public final class Agent {
         for (ToolCall call : calls) {
             prepared.add(prepareTool(call, runId, sessionId));
         }
-        Semaphore permits = new Semaphore(
-                Math.min(options.maxParallelTools, prepared.size()));
-        List<Future<ToolResult>> futures = new ArrayList<>();
-        for (PreparedTool item : prepared) {
-            futures.add(executor.submit(() -> {
-                permits.acquire();
-                try {
-                    return executePrepared(item);
-                } finally {
-                    permits.release();
-                }
-            }));
-        }
-        List<Message> out = new ArrayList<>();
-        for (int index = 0; index < prepared.size(); index++) {
-            out.add(finishTool(prepared.get(index),
-                    awaitFuture(futures.get(index))));
-        }
-        return out;
+        return AgentTasks.parallel(prepared, options.maxParallelTools, executor,
+                options.cancellation, this::executePrepared, this::finishTool);
     }
 
     private Message invokeTool(
             ToolCall call, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         PreparedTool prepared = prepareTool(call, runId, sessionId);
-        ToolResult result = runCall(executor,
-                () -> executePrepared(prepared));
+        ToolResult result = AgentTasks.await(executor.submit(
+                () -> executePrepared(prepared)), options.cancellation);
         return finishTool(prepared, result);
     }
 

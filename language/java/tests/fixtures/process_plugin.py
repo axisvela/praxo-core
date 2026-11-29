@@ -4,6 +4,11 @@ import sys
 import time
 
 TOKEN = os.environ.get("PRAXOVELA_PLUGIN_TOKEN", "")
+MODE = sys.argv[1] if len(sys.argv) > 1 else ""
+
+if MODE == "startup":
+    time.sleep(30)
+    raise SystemExit(0)
 
 
 def respond(frame):
@@ -28,6 +33,9 @@ for raw in sys.stdin.buffer:
     method = request.get("method", "")
     if method in ("health", "cancel"):
         respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": ""})
+        if method == "health" and MODE == "unread":
+            time.sleep(30)
+            raise SystemExit(0)
     elif method == "echo":
         respond({
             "id": request.get("id", ""),
