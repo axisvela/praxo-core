@@ -2,9 +2,31 @@ function test_policy()
 root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 document = praxo.parse_json(fileread(fullfile(root, 'spec', 'vectors', 'policy.json')));
 vectors = praxo.json_field(document, 'vectors');
+original_directory = pwd;
+vector_directory = tempname();
+mkdir(vector_directory);
+cleanup = onCleanup(@() cleanup_vectors(original_directory, vector_directory));
+cd(vector_directory);
+missing = fullfile(vector_directory, 'missing');
+assert(strcmp(praxo.resolve_path([missing '/./child']), praxo.resolve_path([missing '/child'])), ...
+    'policy missing path dot component was not normalized');
+assert(strcmp(praxo.resolve_path([missing '/nested/../child']), praxo.resolve_path([missing '/child'])), ...
+    'policy missing path parent component was not normalized');
+missing_checker = praxo.path_checker(struct('root', [missing '/./child'], 'access', 'readwrite'));
+assert(praxo.path_allowed(missing_checker, [missing '/child/new.txt'], 'write'), ...
+    'policy equivalent missing grant root was denied');
+missing_checker = praxo.path_checker(struct('root', missing, 'access', 'readwrite'));
+assert(~praxo.path_allowed(missing_checker, [missing '/../outside/new.txt'], 'write'), ...
+    'policy missing root parent escape was allowed');
 for i = 1:numel(vectors.value)
+    id = field_value(vectors.value{i}, 'id', 'unknown');
     input = praxo.json_field(vectors.value{i}, 'input');
     expect = praxo.json_field(vectors.value{i}, 'expect');
+    directories = praxo.json_field(input, 'makeDirs');
+    for j = 1:numel(directories.value)
+        directory = directories.value{j}.value;
+        if exist(directory, 'dir') ~= 7, mkdir(directory); end
+    end
     raw_grants = praxo.json_field(input, 'grants');
     grants = [];
     for j = 1:numel(raw_grants.value)
@@ -24,12 +46,14 @@ for i = 1:numel(vectors.value)
         catch
             failed = true;
         end
-        assert(failed);
+        assert(failed, sprintf('%s: expected POLICY_ERROR (target=%s, need=%s)', id, target, need));
     else
         checker = praxo.path_checker(grants);
         decision = praxo.path_check(checker, target, need);
         allowed = field_value(expect, 'allowed', false);
-        assert(decision.allowed == allowed);
+        assert(decision.allowed == allowed, ...
+            sprintf('%s: target=%s, resolved=%s, need=%s, expected allowed=%d, actual=%d (%s)', ...
+            id, target, praxo.resolve_path(target), need, allowed, decision.allowed, decision.reason));
     end
 end
 checker = praxo.path_checker(struct('root', 'allowed', 'access', 'read'));
@@ -105,6 +129,11 @@ if exist('dangling', 'var')
 end
 rmdir(tmp, 's');
 disp('test_policy passed');
+end
+
+function cleanup_vectors(original_directory, vector_directory)
+cd(original_directory);
+rmdir(vector_directory, 's');
 end
 
 function value = field_value(node, key, fallback)

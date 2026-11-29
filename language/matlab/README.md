@@ -12,8 +12,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` (MATLAB toolbox) |
-| Source tag | `matlab/v0.9.0` |
-| Published File Exchange version | `0.9.1` (source remains `0.9.0`) |
+| Source version | `0.10.0` (unreleased, untagged) |
+| Latest source release | `matlab/v0.9.0` |
+| Published File Exchange version | `0.9.1` (unchanged) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Install | File Exchange Add-On, or the release ZIP / source path |
 | License | MIT |
@@ -80,8 +81,9 @@ under GNU Octave; native MATLAB execution remains unverified.
 | Subagent delegation | synchronous seam |
 | Memory, checkpoint, policy, HITL | native Core-local |
 
-Native MATLAB Core implementation with source tag `matlab/v0.9.0`. It is
-published on
+Native MATLAB Core source version `0.10.0` is unreleased and untagged; see
+[CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. The latest source
+release remains `matlab/v0.9.0`; version `0.9.1` is published on
 [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core).
 The shared implementation passes all eleven vector groups under GNU Octave
 11.3.0 and includes the native agent loop, memory store, checkpoint allowlist,
@@ -90,8 +92,9 @@ selection, an OpenTelemetry sink, a retriever seam, and synchronous subagent
 delegation. It does not delegate its behavior to Go or another language Core.
 
 MATLAB and Octave share the implementation in
-`language/matlab-octave-core/+praxo`. The Octave package root and source tag
-live in `language/octave` (`octave/v0.9.0`). Local validation uses GNU Octave
+`language/matlab-octave-core/+praxo`. The Octave package root lives in
+`language/octave`, also at unreleased source `0.10.0`; its latest source release
+remains `octave/v0.9.0`. Local validation uses GNU Octave
 11.3.0, including the shared service-auth test; native MATLAB compatibility is a
 target, not yet independently verified. The source tag does not imply production
 readiness or a delivery date.

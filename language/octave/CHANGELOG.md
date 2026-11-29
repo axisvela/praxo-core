@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - Unreleased
+
+Source version only; Octave Packages remains `0.9.0`. No `octave/v0.10.0`
+tag or publication is claimed. GNU Octave verification does not establish
+native MATLAB compatibility.
+
+### Compatibility
+
+- Next minor for shared path-policy hardening. When upgrading from `0.9.0`,
+  review grants involving junctions, symlinks, or missing descendants: paths
+  escaping the allowed root are rejected after filesystem resolution.
+  The shared wire contract remains `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

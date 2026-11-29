@@ -1,6 +1,17 @@
 # MATLAB Core Release Notes
 
-## Unreleased
+## 0.10.0 - Unreleased
+
+Source version only; MATLAB File Exchange remains `0.9.1`. No `matlab/v0.10.0`
+tag or publication is claimed. Native MATLAB execution remains unverified;
+shared-runtime verification uses GNU Octave only.
+
+### Compatibility
+
+- Next minor for shared path-policy hardening. When upgrading from source
+  `0.9.0`, review grants involving junctions, symlinks, or missing descendants:
+  paths escaping the allowed root are rejected after filesystem resolution.
+  The shared wire contract remains `SPEC_VERSION` `0.2.0`.
 
 ### Security
 

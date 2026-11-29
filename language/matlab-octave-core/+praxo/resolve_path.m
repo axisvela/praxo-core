@@ -7,10 +7,7 @@ if ~is_absolute(path)
     path = [strrep(pwd, '\', '/') '/' path];
 end
 result = resolve_impl(path, 0);
-result = strrep(result, '\', '/');
-if ispc
-    result = lower(result);
-end
+result = praxo.normalize_path(result);
 end
 
 function result = resolve_impl(path, depth)
