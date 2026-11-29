@@ -512,10 +512,14 @@ int px_plugin_process_invoke_simple(void *handle, const char *service,
         return 0;
     }
     if (response != NULL && response_size > 0) {
-        size_t length = result_length;
-        if (length >= response_size) length = response_size - 1;
-        if (length > 0) memcpy(response, result, length);
-        response[length] = '\0';
+        if (result_length >= response_size) {
+            // Do not report success with a silently truncated payload.
+            free(result);
+            px_copy_text(error, error_size, "plugin: response exceeds buffer");
+            return 0;
+        }
+        if (result_length > 0) memcpy(response, result, result_length);
+        response[result_length] = '\0';
     }
     free(result);
     return 1;

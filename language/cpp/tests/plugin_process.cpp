@@ -36,6 +36,16 @@ int main() {
         if (!malformed_rejected) {
             throw std::runtime_error("truncated JSON response was accepted");
         }
+        bool oversized_rejected = false;
+        try {
+            const std::string large = "{\"text\":\"" + std::string(9000, 'a') + "\"}";
+            host.invoke("tool.provider", "echo", large);
+        } catch (const std::exception &) {
+            oversized_rejected = true;
+        }
+        if (!oversized_rejected) {
+            throw std::runtime_error("oversized response was silently truncated");
+        }
         std::cout << "cpp plugin process tests passed\n";
     } catch (...) {
         host.stop();
