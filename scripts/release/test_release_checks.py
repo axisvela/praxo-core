@@ -74,6 +74,8 @@ class ReleaseChecksTests(unittest.TestCase):
             ])
         else:
             self.assertEqual(command[5:], [])
+        if endpoint not in self.responses:
+            raise subprocess.CalledProcessError(1, command, "", "")
         response = self.responses[endpoint]
         if isinstance(response, Exception):
             raise response
@@ -87,9 +89,30 @@ class ReleaseChecksTests(unittest.TestCase):
     def verify(self):
         return gate.verify_release_checks(REPO, SHA)
 
-    def test_success_queries_both_workflows_and_latest_attempts(self):
-        self.assertEqual(self.verify(), ["ci: run 101 attempt 1", "docs: run 201 attempt 1"])
-        self.assertEqual(self.mock_process.call_count, 6)
+    def test_success_queries_required_and_optional_workflows(self):
+        self.assertEqual(self.verify(), [
+            "ci: run 101 attempt 1",
+            "docs: run 201 attempt 1",
+            "ci-core: no same-commit run",
+            "ci-security: no same-commit run",
+            "ci-adapters: no same-commit run",
+        ])
+        self.assertEqual(self.mock_process.call_count, 9)
+
+    def test_optional_runtime_workflow_failure_blocks(self):
+        name = "ci-core"
+        workflow_id = 30
+        run = run_fixture(name, id=301, workflow_id=workflow_id, conclusion="failure")
+        self.responses[f"repos/{REPO}/actions/workflows/{name}.yml"] = {
+            "id": workflow_id,
+            "name": name,
+            "path": f".github/workflows/{name}.yml",
+            "state": "active",
+        }
+        self.responses[f"repos/{REPO}/actions/workflows/{workflow_id}/runs"] = pages_fixture(run)
+        self.responses[f"repos/{REPO}/actions/runs/{run['id']}"] = run
+        with self.assertRaisesRegex(gate.GateError, "ci-core:.*blocks release"):
+            self.verify()
 
     def test_identity_negative_fixtures(self):
         cases = [

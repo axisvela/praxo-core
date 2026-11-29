@@ -7,6 +7,7 @@ import sys
 
 
 WORKFLOWS = ("ci", "docs")
+OPTIONAL_WORKFLOWS = ("ci-core", "ci-security", "ci-adapters")
 
 
 class GateError(Exception):
@@ -50,6 +51,75 @@ def validate_run(run, repo, sha, name, workflow_id):
             raise GateError(f"{name}: missing or invalid {key}")
 
 
+def verify_workflow(repo, sha, name, required):
+    try:
+        workflow = gh_api(f"repos/{repo}/actions/workflows/{name}.yml")
+    except subprocess.CalledProcessError:
+        if required:
+            raise GateError(f"{name}: workflow is missing")
+        return f"{name}: no same-commit run"
+    if (
+        not isinstance(workflow, dict)
+        or not positive_integer(workflow.get("id"))
+        or workflow.get("name") != name
+        or workflow.get("path") != f".github/workflows/{name}.yml"
+        or workflow.get("state") != "active"
+    ):
+        raise GateError(f"{name}: unexpected workflow identity or state")
+    pages = gh_api(
+        f"repos/{repo}/actions/workflows/{workflow['id']}/runs",
+        (("head_sha", sha), ("branch", "main"), ("event", "push"), ("per_page", "100")),
+        paginate=True,
+    )
+    if not isinstance(pages, list) or not pages:
+        if required:
+            raise GateError(f"{name}: missing run pages")
+        return f"{name}: no same-commit run"
+    runs = {}
+    total = None
+    for page in pages:
+        if not isinstance(page, dict):
+            raise GateError(f"{name}: malformed run page")
+        count = page.get("total_count")
+        if type(count) is not int or not 0 <= count <= 1000:
+            raise GateError(f"{name}: invalid or truncated run count")
+        if total is not None and total != count:
+            raise GateError(f"{name}: run count changed during pagination")
+        total = count
+        if not isinstance(page.get("workflow_runs"), list):
+            raise GateError(f"{name}: missing workflow_runs")
+        for run in page["workflow_runs"]:
+            validate_run(run, repo, sha, name, workflow["id"])
+            previous = runs.get(run["id"])
+            if previous is not None:
+                if previous["run_number"] != run["run_number"]:
+                    raise GateError(f"{name}: conflicting run number")
+                if previous["run_attempt"] == run["run_attempt"] and previous != run:
+                    raise GateError(f"{name}: conflicting duplicate attempt")
+                if previous["run_attempt"] > run["run_attempt"]:
+                    continue
+            runs[run["id"]] = run
+    if not runs or len(runs) != total:
+        if required:
+            raise GateError(f"{name}: absent or incomplete same-commit runs")
+        return f"{name}: no same-commit run"
+    latest = max(runs.values(), key=lambda run: (run["run_number"], run["id"]))
+    current = gh_api(f"repos/{repo}/actions/runs/{latest['id']}")
+    validate_run(current, repo, sha, name, workflow["id"])
+    if (
+        current["id"] != latest["id"]
+        or current["run_number"] != latest["run_number"]
+        or current["run_attempt"] < latest["run_attempt"]
+    ):
+        raise GateError(f"{name}: inconsistent latest attempt")
+    if current.get("status") != "completed" or current.get("conclusion") != "success":
+        raise GateError(
+            f"{name}: run {current['id']} attempt {current['run_attempt']} blocks release: "
+            f"{current.get('status')}/{current.get('conclusion')}"
+        )
+    return f"{name}: run {current['id']} attempt {current['run_attempt']}"
+
+
 def verify_release_checks(repo, sha):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise GateError("repository must be owner/name")
@@ -57,67 +127,9 @@ def verify_release_checks(repo, sha):
         raise GateError("tag commit must be a full lowercase 40-character SHA")
     if not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
         raise GateError("GH_TOKEN or GITHUB_TOKEN is required with actions:read")
-    verified = []
-    for name in WORKFLOWS:
-        workflow = gh_api(f"repos/{repo}/actions/workflows/{name}.yml")
-        if (
-            not isinstance(workflow, dict)
-            or not positive_integer(workflow.get("id"))
-            or workflow.get("name") != name
-            or workflow.get("path") != f".github/workflows/{name}.yml"
-            or workflow.get("state") != "active"
-        ):
-            raise GateError(f"{name}: unexpected workflow identity or state")
-        pages = gh_api(
-            f"repos/{repo}/actions/workflows/{workflow['id']}/runs",
-            (("head_sha", sha), ("branch", "main"), ("event", "push"), ("per_page", "100")),
-            paginate=True,
-        )
-        if not isinstance(pages, list) or not pages:
-            raise GateError(f"{name}: missing run pages")
-        runs = {}
-        total = None
-        for page in pages:
-            if not isinstance(page, dict):
-                raise GateError(f"{name}: malformed run page")
-            count = page.get("total_count")
-            if type(count) is not int or not 0 <= count <= 1000:
-                raise GateError(f"{name}: invalid or truncated run count")
-            if total is not None and total != count:
-                raise GateError(f"{name}: run count changed during pagination")
-            total = count
-            if not isinstance(page.get("workflow_runs"), list):
-                raise GateError(f"{name}: missing workflow_runs")
-            for run in page["workflow_runs"]:
-                validate_run(run, repo, sha, name, workflow["id"])
-                previous = runs.get(run["id"])
-                if previous is not None:
-                    if previous["run_number"] != run["run_number"]:
-                        raise GateError(f"{name}: conflicting run number")
-                    if previous["run_attempt"] == run["run_attempt"] and previous != run:
-                        raise GateError(f"{name}: conflicting duplicate attempt")
-                    if previous["run_attempt"] > run["run_attempt"]:
-                        continue
-                runs[run["id"]] = run
-        if not runs or len(runs) != total:
-            raise GateError(f"{name}: absent or incomplete same-commit runs")
-        latest = max(runs.values(), key=lambda run: (run["run_number"], run["id"]))
-        current = gh_api(f"repos/{repo}/actions/runs/{latest['id']}")
-        validate_run(current, repo, sha, name, workflow["id"])
-        if (
-            current["id"] != latest["id"]
-            or current["run_number"] != latest["run_number"]
-            or current["run_attempt"] < latest["run_attempt"]
-        ):
-            raise GateError(f"{name}: inconsistent latest attempt")
-        if current.get("status") != "completed" or current.get("conclusion") != "success":
-            raise GateError(
-                f"{name}: run {current['id']} attempt {current['run_attempt']} blocks release: "
-                f"{current.get('status')}/{current.get('conclusion')}"
-            )
-        verified.append(f"{name}: run {current['id']} attempt {current['run_attempt']}")
+    verified = [verify_workflow(repo, sha, name, True) for name in WORKFLOWS]
+    verified.extend(verify_workflow(repo, sha, name, False) for name in OPTIONAL_WORKFLOWS)
     return verified
-
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Require same-commit main push release checks")
