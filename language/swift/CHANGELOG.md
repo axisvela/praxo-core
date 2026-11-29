@@ -1,6 +1,8 @@
 # Swift Core Release Notes
 
-## Unreleased
+## 0.10.0 - 2026-11-29
+
+Source tag `swift/v0.10.0`.
 
 ### Security
 

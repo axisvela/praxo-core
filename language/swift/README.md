@@ -25,14 +25,14 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   application-owned.
 - MCP uses caller-supplied transports; no remote MCP service is bundled.
 - The split package `0.9.0` includes the streaming scope; use the versioned split repository for SPM consumption.
-  streaming is available in source tag `swift/v0.9.0`, not in the split package.
+  streaming is available in source tag `swift/v0.10.0`, not in the split package.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.9.0`
+- Core version: `0.10.0`
 - Tier: core
 - License: MIT
 
