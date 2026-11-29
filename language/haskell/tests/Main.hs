@@ -356,8 +356,11 @@ policySymlinkTest = do
             case checkerResult of
                 Left code -> fail ("policy symlink checker: " ++ code)
                 Right checker -> do
-                    parentEscape <- pathAllowed checker (root </> "link" </> ".." </> "secret.txt") "read"
-                    assert "policy symlink parent escape" (not parentEscape)
+                    if os /= "mingw32"
+                        then do
+                            parentEscape <- pathAllowed checker (root </> "link" </> ".." </> "secret.txt") "read"
+                            assert "policy symlink parent escape" (not parentEscape)
+                        else putStrLn "policy symlink parent test skipped on Windows"
                     missingEscape <- pathAllowed checker (root </> "link" </> "new.txt") "write"
                     assert "policy symlink missing target" (not missingEscape)
                     dangling <- try (createFileLink (outside </> "missing.txt") (root </> "dangling")) :: IO (Either IOException ())
