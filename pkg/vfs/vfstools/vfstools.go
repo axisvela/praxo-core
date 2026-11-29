@@ -36,14 +36,43 @@ func boolean(desc string) map[string]any {
 	return map[string]any{"type": "boolean", "description": desc}
 }
 
-func stringArg(args map[string]any, key string) string {
-	s, _ := args[key].(string)
-	return s
+// requireString returns args[key] as a string or an error when it is missing or
+// not a string. Silent coercion to "" would let a malformed model argument turn
+// into a destructive write or edit.
+func requireString(args map[string]any, key string) (string, error) {
+	value, ok := args[key]
+	if !ok {
+		return "", fmt.Errorf("vfstools: %s is required", key)
+	}
+	s, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("vfstools: %s must be a string", key)
+	}
+	return s, nil
 }
 
-func boolArg(args map[string]any, key string) bool {
-	b, _ := args[key].(bool)
-	return b
+func optionalString(args map[string]any, key string) (string, error) {
+	value, ok := args[key]
+	if !ok || value == nil {
+		return "", nil
+	}
+	s, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("vfstools: %s must be a string", key)
+	}
+	return s, nil
+}
+
+func optionalBool(args map[string]any, key string) (bool, error) {
+	value, ok := args[key]
+	if !ok || value == nil {
+		return false, nil
+	}
+	b, ok := value.(bool)
+	if !ok {
+		return false, fmt.Errorf("vfstools: %s must be a boolean", key)
+	}
+	return b, nil
 }
 
 // Tools returns the filesystem tool set backed by b. If b also implements
@@ -57,14 +86,22 @@ func Tools(b vfs.Backend) []tool.Tool {
 			name: "fs.list", desc: "List files and directories",
 			params: object(map[string]any{"path": str("virtual directory path")}),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				return b.List(ctx, stringArg(args, "path"))
+				path, err := optionalString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				return b.List(ctx, path)
 			},
 		},
 		&baseTool{
 			name: "fs.read", desc: "Read a file",
 			params: object(map[string]any{"path": str("virtual file path")}, "path"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				data, err := b.Read(ctx, stringArg(args, "path"))
+				path, err := requireString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				data, err := b.Read(ctx, path)
 				if err != nil {
 					return nil, err
 				}
@@ -75,8 +112,15 @@ func Tools(b vfs.Backend) []tool.Tool {
 			name: "fs.write", desc: "Write a file",
 			params: object(map[string]any{"path": str("virtual file path"), "content": str("file content")}, "path", "content"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				path := stringArg(args, "path")
-				if err := b.Write(ctx, path, []byte(stringArg(args, "content"))); err != nil {
+				path, err := requireString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				content, err := requireString(args, "content")
+				if err != nil {
+					return nil, err
+				}
+				if err := b.Write(ctx, path, []byte(content)); err != nil {
 					return nil, err
 				}
 				return map[string]any{"path": path, "status": "written"}, nil
@@ -89,17 +133,31 @@ func Tools(b vfs.Backend) []tool.Tool {
 				"global": boolean("replace all occurrences"),
 			}, "path", "old", "new"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				path := stringArg(args, "path")
+				path, err := requireString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				old, err := requireString(args, "old")
+				if err != nil {
+					return nil, err
+				}
+				replacement, err := requireString(args, "new")
+				if err != nil {
+					return nil, err
+				}
+				global, err := optionalBool(args, "global")
+				if err != nil {
+					return nil, err
+				}
+				if old == "" {
+					return nil, fmt.Errorf("vfstools: old text is required")
+				}
 				data, err := b.Read(ctx, path)
 				if err != nil {
 					return nil, err
 				}
-				old, replacement := stringArg(args, "old"), stringArg(args, "new")
-				if old == "" {
-					return nil, fmt.Errorf("vfstools: old text is required")
-				}
 				updated := string(data)
-				if boolArg(args, "global") {
+				if global {
 					updated = strings.ReplaceAll(updated, old, replacement)
 				} else {
 					updated = strings.Replace(updated, old, replacement, 1)
@@ -117,8 +175,15 @@ func Tools(b vfs.Backend) []tool.Tool {
 			name: "fs.delete", desc: "Delete a file or directory",
 			params: object(map[string]any{"path": str("virtual path"), "recursive": boolean("delete recursively")}, "path"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				path := stringArg(args, "path")
-				if err := b.Delete(ctx, path, boolArg(args, "recursive")); err != nil {
+				path, err := requireString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				recursive, err := optionalBool(args, "recursive")
+				if err != nil {
+					return nil, err
+				}
+				if err := b.Delete(ctx, path, recursive); err != nil {
 					return nil, err
 				}
 				return map[string]any{"path": path, "status": "deleted"}, nil
@@ -128,14 +193,26 @@ func Tools(b vfs.Backend) []tool.Tool {
 			name: "fs.glob", desc: "Find files by glob pattern (supports **)",
 			params: object(map[string]any{"pattern": str("glob pattern")}, "pattern"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				return b.Glob(ctx, stringArg(args, "pattern"))
+				pattern, err := requireString(args, "pattern")
+				if err != nil {
+					return nil, err
+				}
+				return b.Glob(ctx, pattern)
 			},
 		},
 		&baseTool{
 			name: "fs.grep", desc: "Search file contents with a regular expression",
 			params: object(map[string]any{"pattern": str("regular expression"), "path": str("virtual file or directory")}, "pattern"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				return b.Grep(ctx, stringArg(args, "pattern"), stringArg(args, "path"))
+				pattern, err := requireString(args, "pattern")
+				if err != nil {
+					return nil, err
+				}
+				path, err := optionalString(args, "path")
+				if err != nil {
+					return nil, err
+				}
+				return b.Grep(ctx, pattern, path)
 			},
 		},
 	}
@@ -147,7 +224,10 @@ func Tools(b vfs.Backend) []tool.Tool {
 				"dir":     str("working directory"),
 			}, "command"),
 			invoke: func(ctx context.Context, args map[string]any) (any, error) {
-				raw, _ := args["command"].([]any)
+				raw, ok := args["command"].([]any)
+				if !ok {
+					return nil, fmt.Errorf("vfstools: command must be a string array")
+				}
 				command := make([]string, 0, len(raw))
 				for _, item := range raw {
 					s, ok := item.(string)
@@ -156,7 +236,11 @@ func Tools(b vfs.Backend) []tool.Tool {
 					}
 					command = append(command, s)
 				}
-				return ex.Execute(ctx, command, stringArg(args, "dir"))
+				dir, err := optionalString(args, "dir")
+				if err != nil {
+					return nil, err
+				}
+				return ex.Execute(ctx, command, dir)
 			},
 		})
 	}

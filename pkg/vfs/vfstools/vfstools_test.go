@@ -61,3 +61,46 @@ func TestFilesystemToolsRoundTrip(t *testing.T) {
 		t.Fatal("localfs unexpectedly exposed fs.execute")
 	}
 }
+
+func TestFilesystemToolsRejectInvalidArguments(t *testing.T) {
+	backend, err := localfs.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := toolMap(t, backend)
+	ctx := context.Background()
+
+	if _, err := tools["fs.write"].Invoke(ctx, map[string]any{"path": "keep.txt", "content": "original"}); err != nil {
+		t.Fatal(err)
+	}
+	unchanged := func() {
+		t.Helper()
+		got, _ := tools["fs.read"].Invoke(ctx, map[string]any{"path": "keep.txt"})
+		if got != "original" {
+			t.Fatalf("file content changed after rejected call: %v", got)
+		}
+	}
+
+	if _, err := tools["fs.write"].Invoke(ctx, map[string]any{"path": "keep.txt", "content": 123}); err == nil {
+		t.Fatal("fs.write accepted numeric content")
+	}
+	unchanged()
+
+	if _, err := tools["fs.write"].Invoke(ctx, map[string]any{"path": "keep.txt"}); err == nil {
+		t.Fatal("fs.write accepted missing content")
+	}
+	unchanged()
+
+	if _, err := tools["fs.edit"].Invoke(ctx, map[string]any{"path": "keep.txt", "old": "original", "new": 5}); err == nil {
+		t.Fatal("fs.edit accepted numeric replacement")
+	}
+	unchanged()
+
+	if _, err := tools["fs.read"].Invoke(ctx, map[string]any{"path": 7}); err == nil {
+		t.Fatal("fs.read accepted numeric path")
+	}
+	if _, err := tools["fs.delete"].Invoke(ctx, map[string]any{"path": "keep.txt", "recursive": "yes"}); err == nil {
+		t.Fatal("fs.delete accepted non-boolean recursive")
+	}
+	unchanged()
+}
