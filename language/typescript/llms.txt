@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `@axisvela/praxo-core`
 - registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1)
-- source_version: `0.10.1`
+- source_version: `0.11.0`
 - published_version: `0.10.1`
 - install_published: `npm install @axisvela/praxo-core@0.10.1`
 - install_source: `npm install ./language/typescript`
-- source_tag: `typescript/v0.10.1`
+- source_tag: `not tagged`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/typescript/

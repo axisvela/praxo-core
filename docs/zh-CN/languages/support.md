@@ -94,11 +94,11 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 
 | 语言 | 代码/manifest 版本 | 注册表 latest | 状态 |
 | --- | --- | --- | --- |
-| Go | 2.11.3 | Go proxy `v2.11.3` | 版本一致；README 已更新 |
-| Python | 0.11.2 | PyPI `0.11.2` | 版本一致；README 已更新 |
-| TypeScript | 0.10.1 | npm `0.10.1` | 版本一致；README 已更新 |
-| Java | 0.12.3 | Maven Central `0.12.3` | 版本一致；SDK 版本已更正 |
-| Rust | 0.11.1 | crates.io `0.11.1` | 版本一致；README 已更新 |
+| Go | 2.12.0 | Go proxy `v2.11.3` | 源码尚未发布或打 tag；注册表版本未变 |
+| Python | 0.12.0 | PyPI `0.11.2` | 源码尚未发布或打 tag；注册表版本未变 |
+| TypeScript | 0.11.0 | npm `0.10.1` | 源码尚未发布或打 tag；注册表版本未变 |
+| Java | 0.13.0 | Maven Central `0.12.3` | 源码尚未发布或打 tag；注册表版本未变 |
+| Rust | 0.12.0 | crates.io `0.11.1` | 源码尚未发布或打 tag；注册表版本未变 |
 | C# | 0.11.1 | NuGet `0.11.1` | 版本一致；README 已更新 |
 | Elixir | 0.11.1 | Hex `0.11.1` | 版本一致 |
 | Erlang | 0.10.1 | Hex `0.10.1` | 版本一致 |
@@ -107,11 +107,11 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | 版本一致 |
 | Dart | 0.8.2 | pub.dev `0.8.2` | 版本一致；文档覆盖已增加 |
 | Julia | 0.9.0 | General Registry PR #176393 已更新为 0.9.0，待合并 | 待完成 |
-| MATLAB | 0.9.0 | File Exchange `185166`（`0.9.1`） | 源码与 registry 版本不同；引用陈旧；MATLAB 未验证 |
-| Octave | 0.9.0 | Octave Packages `0.9.0` | 已索引；未记录消费者 smoke |
+| MATLAB | 0.10.0 | File Exchange `185166`（`0.9.1`） | 源码尚未发布或打 tag；共享路径策略加固；MATLAB 运行时未验证 |
+| Octave | 0.10.0 | Octave Packages `0.9.0` | 源码尚未发布或打 tag；共享路径策略加固；仅验证 Octave |
 | Perl | 0.8.1 | CPAN `0.8.1` | 版本一致 |
 | PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | 版本一致 |
-| Haskell | 0.9.0 | Hackage `0.9.0` | 版本一致；README 陈旧 |
+| Haskell | 0.10.0 | Hackage `0.9.0` | 源码尚未发布或打 tag；路径策略调用现在需要 `IO` |
 | R | 0.12.0 | r-universe `0.12.0` | 版本一致；检查有 warnings；未发布 CRAN |
 | Nim | 0.8.0 | git 索引条目已合并；split 源码已打 tag | nimpkgs 重新抓取与消费者 smoke 待完成 |
 | OCaml | 0.11.1 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |

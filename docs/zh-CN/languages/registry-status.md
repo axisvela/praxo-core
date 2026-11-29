@@ -16,6 +16,15 @@ Go `v2.11.3` 的发布文档日期为 2026-11-27；
 [语言 Registry 与编程 Agent 入口](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，
 不是 Registry 页面已刷新的证据。
 
+当前工作源码版本为 Go `2.12.0`、Python `0.12.0`、TypeScript `0.11.0`、Java
+`0.13.0`、Rust `0.12.0` 和 Haskell `0.10.0`。这六个版本均尚未发布或打 tag，
+下表的已发布版本保持不变。源码加固与 Haskell 路径策略的 `IO` 迁移不代表现有
+注册表包已包含这些行为，迁移说明见各实现的 changelog。
+
+MATLAB 与 Octave 共享路径策略加固后的源码版本均为 `0.10.0`，尚未发布或打 tag。
+File Exchange 保持 `0.9.1`，Octave Packages 保持 `0.9.0`。运行时仅使用 GNU Octave
+验证，不代表原生 MATLAB 验证。
+
 ## 教程、候选场景与参考应用
 
 - [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/)：交付标准与参考应用组合。

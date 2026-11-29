@@ -122,11 +122,11 @@ its latest version matches the manifest at the release tag.
 
 | Language | Code/manifest version | Registry latest | Status |
 | --- | --- | --- | --- |
-| Go | 2.11.3 | Go proxy `v2.11.3` | version matches; README updated |
-| Python | 0.11.2 | PyPI `0.11.2` | version matches; README updated |
-| TypeScript | 0.10.1 | npm `0.10.1` | version matches; README updated |
-| Java | 0.12.3 | Maven Central `0.12.3` | version matches; SDK version corrected |
-| Rust | 0.11.1 | crates.io `0.11.1` | version matches; README updated |
+| Go | 2.12.0 | Go proxy `v2.11.3` | source is unreleased and untagged; registry unchanged |
+| Python | 0.12.0 | PyPI `0.11.2` | source is unreleased and untagged; registry unchanged |
+| TypeScript | 0.11.0 | npm `0.10.1` | source is unreleased and untagged; registry unchanged |
+| Java | 0.13.0 | Maven Central `0.12.3` | source is unreleased and untagged; registry unchanged |
+| Rust | 0.12.0 | crates.io `0.11.1` | source is unreleased and untagged; registry unchanged |
 | C# | 0.11.1 | NuGet `0.11.1` | version matches; README updated |
 | Elixir | 0.11.1 | Hex `0.11.1` | version matches |
 | Erlang | 0.10.1 | Hex `0.10.1` | version matches |
@@ -135,11 +135,11 @@ its latest version matches the manifest at the release tag.
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | version matches |
 | Dart | 0.8.2 | pub.dev `0.8.2` | version matches; docs coverage added |
 | Julia | 0.9.0 | General Registry PR #176393 updated; merge pending | PR targets 0.9.0; pending |
-| MATLAB | 0.9.0 | File Exchange `185166` (`0.9.1`) | different source/registry versions; citation stale; MATLAB unverified |
-| Octave | 0.9.0 | Octave Packages `0.9.0` | indexed; consumer smoke not recorded |
+| MATLAB | 0.10.0 | File Exchange `185166` (`0.9.1`) | source unreleased and untagged; shared policy hardening; MATLAB runtime unverified |
+| Octave | 0.10.0 | Octave Packages `0.9.0` | source unreleased and untagged; shared policy hardening; Octave-only verification |
 | Perl | 0.8.1 | CPAN `0.8.1` | version matches |
 | PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | version matches |
-| Haskell | 0.9.0 | Hackage `0.9.0` | version matches; README stale |
+| Haskell | 0.10.0 | Hackage `0.9.0` | source is unreleased and untagged; path-policy calls now require `IO` |
 | R | 0.12.0 | r-universe `0.12.0` | version matches; check warnings; CRAN not published |
 | Nim | 0.8.0 | git index entry merged; split source tagged | nimpkgs recrawl and consumer smoke pending |
 | OCaml | 0.11.1 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |

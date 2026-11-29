@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [PyPI](https://pypi.org/project/praxo-core/0.11.2/)
-- source_version: `0.11.2`
+- source_version: `0.12.0`
 - published_version: `0.11.2`
 - install_published: `pip install praxo-core==0.11.2`
 - install_source: `pip install ./language/python`
-- source_tag: `python/v0.11.2`
+- source_tag: `not tagged`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/python/

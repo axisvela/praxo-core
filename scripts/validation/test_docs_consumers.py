@@ -96,7 +96,8 @@ class ConsumerDocumentationTests(unittest.TestCase):
             self.assertNotIn("python-consumer-source:", html)
 
     def test_consumer_version_matches_recommended_release(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        version = registry["Go"]["published_version"].removeprefix("v")
         module = (ROOT / "language/go/examples/consumer-go/go.mod").read_text(encoding="utf-8")
         self.assertIn("require github.com/axisvela/praxo-core/v2 v" + version + "\n", module)
         for prefix in ("", "zh-CN/"):
@@ -123,4 +124,3 @@ class ConsumerDocumentationTests(unittest.TestCase):
             self.assertIn("func runScenario(", text)
             self.assertIn("func TestDeniedToolHasNoEffect(", text)
             self.assertNotIn("go-consumer-source:", html)
-

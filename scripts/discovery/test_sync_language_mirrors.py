@@ -104,15 +104,18 @@ class MirrorSyncTests(unittest.TestCase):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["go"]
         readme = sync.mirror_readme(entry, has_examples=True)
         self.assertIn("PRAXO-CORE for Go", readme)
-        version = (sync.ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertIn(f"go get github.com/axisvela/praxo-core/v2@v{version}", readme)
+        self.assertIn(f"go get github.com/axisvela/praxo-core/v2@{entry['published_version']}", readme)
+        self.assertIn(f"| Source version | `{entry['source_version']}` |", readme)
         self.assertIn("language/go/examples/consumer-go", readme)
         self.assertIn("language/go/examples/live-model", readme)
         self.assertIn("language/go/Tutorial", readme)
         self.assertNotIn("](examples)", readme)
         self.assertNotIn("Complete AI-native reference applications", readme)
-        self.assertIn("Canonical source tag", readme)
-        self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", readme)
+        if entry["tag"]:
+            self.assertIn("Canonical source tag", readme)
+            self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", readme)
+        else:
+            self.assertNotIn("Canonical source tag", readme)
         self.assertIn("not necessarily present in this mirror", readme)
         self.assertIn("does not publish mirror tags or registry packages", readme)
 

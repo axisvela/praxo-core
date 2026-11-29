@@ -46,7 +46,26 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.9.0")
+        self.assertEqual(matlab["source_version"], "0.10.0")
+
+    def test_unreleased_minor_versions_keep_published_install_pins(self):
+        expected = {
+            "Go": "v2.12.0", "Python": "0.12.0", "TypeScript": "0.11.0",
+            "Java": "0.13.0", "Rust": "0.12.0", "Haskell": "0.10.0",
+        }
+        for entry in SYNC.LANGUAGES:
+            if entry["name"] not in expected:
+                continue
+            with self.subTest(language=entry["name"]):
+                self.assertEqual(entry["source_version"], expected[entry["name"]])
+                self.assertNotEqual(entry["source_version"], entry["published_version"])
+                self.assertEqual(entry["tag"], "")
+                self.assertIn("unreleased and untagged", entry["status"])
+                self.assertIn(entry["published_version"], entry["install"])
+                self.assertNotIn(entry["source_version"], entry["install"])
+                if entry["dir"] != ".":
+                    text = SYNC.render_registry(entry, ROOT / entry["dir"])
+                    self.assertIn("| Source tag | `not tagged` |", text)
 
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")

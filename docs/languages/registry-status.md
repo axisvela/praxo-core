@@ -22,6 +22,16 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
+Current working source versions are Go `2.12.0`, Python `0.12.0`, TypeScript
+`0.11.0`, Java `0.13.0`, Rust `0.12.0`, and Haskell `0.10.0`. All six are
+unreleased and untagged; the published versions below remain unchanged. Source
+hardening and Haskell's path-policy `IO` migration are not claims about the
+existing registry artifacts. See each implementation's changelog.
+
+MATLAB and Octave source `0.10.0` is also unreleased and untagged after shared
+path-policy hardening. File Exchange remains `0.9.1` and Octave Packages remains
+`0.9.0`. Runtime verification uses GNU Octave only, not native MATLAB.
+
 ## Tutorials, candidate scenarios, and reference applications
 
 - [Tutorial plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/): delivery standards and the reference-application portfolio.
