@@ -220,11 +220,11 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-当前核心版本为 `2.12.0`。源码标签 `v2.12.0` 新增可选本地 VFS 限制、可在回调内安全使用的调度控制，并修正中间件替换与重试取消。Go 模块路径仍为
+当前核心源码版本为 `2.13.0`。源码标签 `v2.13.0` 将人工审批绑定到实际执行的工具参数，收紧 provider 重定向与插件帧边界，并加固发布镜像。Go 模块路径仍为
 `github.com/axisvela/praxo-core/v2`。GitHub Release 包含源码包、SBOM、发布清单与校验和。适配器和 Core 实现独立版本化。
 
-- [当前发布说明](docs/zh-CN/releases/2.12.0.md)
-- [上一版本说明](docs/zh-CN/releases/2.11.3.md)
+- [当前发布说明](docs/zh-CN/releases/2.13.0.md)
+- [上一版本说明](docs/zh-CN/releases/2.12.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)
 - [v2 迁移](docs/zh-CN/project/release/migration-v2.md)

@@ -1,6 +1,6 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.12.0`.
+Current core release: `2.13.0`.
 
 The [public roadmap](docs/project/planning/roadmap.md) organizes current work around
 developer outcomes. It is not a delivery schedule.

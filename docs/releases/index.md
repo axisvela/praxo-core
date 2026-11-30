@@ -1,6 +1,6 @@
 # Release Overview
 
-Core `2.12.0` is the current framework release. Review the notes for the version
+Core `2.13.0` is the current framework release. Review the notes for the version
 you are adopting and follow the [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
@@ -13,6 +13,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.13.0 | [Approval-bound execution, redirects, and plugin boundaries](2.13.0.md) |
 | 2.12.0 | [VFS limits, scheduler async control, and middleware fixes](2.12.0.md) |
 | 2.11.3 | [Scenario tutorial and reference-application README](2.11.3.md) |
 | 2.11.2 | [Registry evidence and release metadata refresh](2.11.2.md) |
