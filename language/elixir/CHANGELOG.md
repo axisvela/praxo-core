@@ -1,5 +1,12 @@
 # Elixir Core Release Notes
 
+## 0.12.0 - 2026-11-30
+
+Source tag `elixir/v0.12.0`; Hex publication pending.
+
+- Authorize `model.generate` before each step and spawn MCP processes without a
+  shell.
+
 ## 0.11.1 - 2026-11-27
 
 Source tag `elixir/v0.11.1`.
