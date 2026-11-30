@@ -1,15 +1,25 @@
 use std::io::BufRead;
 
 use crate::errors::{PraxoError, Result};
-use crate::model::{Message, Response, Usage};
+use crate::model::{Message, Response, ToolCall, Usage};
 
 pub fn parse_stream<R: BufRead>(
     reader: R,
     on_delta: &mut dyn FnMut(&str) -> Result<()>,
 ) -> Result<Response> {
+    use serde_json::{Map, Value};
+
+    struct CallState {
+        id: String,
+        name: String,
+        arguments: String,
+    }
+
     let mut content = String::new();
     let mut finish_reason = None;
     let mut done = false;
+    let mut calls: Vec<CallState> = Vec::new();
+    let mut usage = Usage::default();
     for line in reader.lines() {
         let line = line.map_err(|error| PraxoError::new("MODEL_STREAM", error.to_string()))?;
         let Some(data) = line.trim().strip_prefix("data:") else {
@@ -20,9 +30,22 @@ pub fn parse_stream<R: BufRead>(
             done = true;
             break;
         }
-        let chunk: serde_json::Value = serde_json::from_str(data).map_err(|_| {
+        let chunk: Value = serde_json::from_str(data).map_err(|_| {
             PraxoError::new("MODEL_STREAM", "openai-compatible: invalid stream chunk")
         })?;
+        if let Some(parsed) = chunk.get("usage").filter(|value| !value.is_null()) {
+            usage = Usage {
+                input_tokens: parsed["prompt_tokens"]
+                    .as_i64()
+                    .unwrap_or(usage.input_tokens),
+                output_tokens: parsed["completion_tokens"]
+                    .as_i64()
+                    .unwrap_or(usage.output_tokens),
+                cached_tokens: parsed["prompt_tokens_details"]["cached_tokens"]
+                    .as_i64()
+                    .unwrap_or(usage.cached_tokens),
+            };
+        }
         let choice = &chunk["choices"][0];
         if let Some(reason) = choice["finish_reason"].as_str() {
             finish_reason = Some(reason.to_string());
@@ -33,6 +56,36 @@ pub fn parse_stream<R: BufRead>(
                 on_delta(delta)?;
             }
         }
+        if let Some(entries) = choice["delta"]["tool_calls"].as_array() {
+            for entry in entries {
+                let index = entry["index"].as_u64().unwrap_or(calls.len() as u64) as usize;
+                while calls.len() <= index {
+                    calls.push(CallState {
+                        id: String::new(),
+                        name: String::new(),
+                        arguments: String::new(),
+                    });
+                }
+                let state = &mut calls[index];
+                if state.id.is_empty() {
+                    if let Some(id) = entry["id"].as_str() {
+                        if !id.is_empty() {
+                            state.id = id.to_string();
+                        }
+                    }
+                }
+                if state.name.is_empty() {
+                    if let Some(name) = entry["function"]["name"].as_str() {
+                        if !name.is_empty() {
+                            state.name = name.to_string();
+                        }
+                    }
+                }
+                if let Some(args) = entry["function"]["arguments"].as_str() {
+                    state.arguments.push_str(args);
+                }
+            }
+        }
     }
     if !done && finish_reason.is_none() {
         return Err(PraxoError::new(
@@ -40,9 +93,30 @@ pub fn parse_stream<R: BufRead>(
             "openai-compatible: stream ended before completion",
         ));
     }
+    let mut tool_calls = Vec::new();
+    for state in calls {
+        if state.name.is_empty() {
+            continue;
+        }
+        let arguments = if state.arguments.trim().is_empty() {
+            Map::new()
+        } else {
+            serde_json::from_str::<Map<String, Value>>(&state.arguments).map_err(|error| {
+                PraxoError::new(
+                    "MODEL_STREAM",
+                    format!("openai-compatible: invalid tool arguments: {error}"),
+                )
+            })?
+        };
+        tool_calls.push(ToolCall {
+            id: state.id,
+            name: state.name,
+            arguments,
+        });
+    }
     Ok(Response {
-        message: Message::assistant(content, Vec::new()),
-        usage: Usage::default(),
+        message: Message::assistant(content, tool_calls),
+        usage,
         finish_reason,
     })
 }
@@ -579,6 +653,38 @@ mod http {
 
             assert_eq!(deltas, vec!["hel", "lo"]);
             assert_eq!(response.message.content.as_deref(), Some("hello"));
+        }
+
+        #[test]
+        fn generate_stream_accumulates_tool_calls() {
+            let chunks = vec![
+                json!({"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"get_time","arguments":"{\"zone\":"}}]}}]}),
+                json!({"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"utc\"}"}}]},"finish_reason":"tool_calls"}]}),
+                json!({"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2}}),
+            ];
+            let mut stream = String::new();
+            for chunk in chunks {
+                stream.push_str("data: ");
+                stream.push_str(&chunk.to_string());
+                stream.push('\n');
+            }
+            stream.push_str("data: [DONE]\n");
+            let transport = FakeTransport {
+                response: json!({}),
+                payloads: Arc::new(Mutex::new(Vec::new())),
+                stream: Some(stream),
+            };
+            let model = OpenAICompatible::new(config(), transport);
+            let response = model
+                .generate_stream(&Request::default(), &mut |_| Ok(()))
+                .expect("stream");
+
+            assert_eq!(response.message.tool_calls.len(), 1);
+            assert_eq!(response.message.tool_calls[0].id, "call-1");
+            assert_eq!(response.message.tool_calls[0].name, "get_time");
+            assert_eq!(response.message.tool_calls[0].arguments["zone"], "utc");
+            assert_eq!(response.usage.input_tokens, 5);
+            assert_eq!(response.usage.output_tokens, 2);
         }
     }
 }
