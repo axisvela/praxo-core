@@ -1,5 +1,12 @@
 # Rust Core Release Notes
 
+## 0.13.0 - 2026-11-30
+
+Source tag `rust/v0.13.0`; crates.io publication pending.
+
+- Accumulate streamed OpenAI-compatible tool calls, usage, and finish reason
+  instead of returning only text deltas.
+
 ## 0.12.0 - 2026-11-29
 
 Source tag `rust/v0.12.0`; crates.io publishes `0.12.0`.
