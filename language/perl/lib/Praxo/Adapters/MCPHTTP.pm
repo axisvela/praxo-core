@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use HTTP::Tiny;
 use JSON::PP ();
+use Socket qw(AF_INET AF_INET6 inet_pton);
 use Praxo::Errors qw(praxo_error);
 
 sub new {
@@ -185,12 +186,21 @@ sub _decode_message {
 sub _loopback {
     my ($host) = @_;
     return 0 unless defined $host;
-    $host = lc $host;
-    return 1 if $host eq 'localhost'
-        || $host eq '127.0.0.1'
-        || $host eq '::1'
-        || $host eq '[::1]';
-    return 1 if $host =~ /^127\./;
+    my $value = lc $host;
+    return 1 if $value eq 'localhost';
+    $value =~ s/^\[//;
+    $value =~ s/\]$//;
+    my $packed = inet_pton(AF_INET, $value);
+    if (defined $packed) {
+        my @octets = unpack('C4', $packed);
+        return $octets[0] == 127 ? 1 : 0;
+    }
+    $packed = inet_pton(AF_INET6, $value);
+    if (defined $packed) {
+        return 1 if $packed eq inet_pton(AF_INET6, '::1');
+        my @bytes = unpack('C16', $packed);
+        return 1 if $bytes[10] == 0xff && $bytes[11] == 0xff && $bytes[12] == 127;
+    }
     return 0;
 }
 
