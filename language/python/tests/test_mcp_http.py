@@ -216,6 +216,62 @@ class StreamableHTTPTransportTest(unittest.IsolatedAsyncioTestCase):
             result = await self.client.call_tool("echo", {"text": "hi"})
         self.assertEqual(result, "sse-ok")
 
+    async def test_cross_origin_redirect_is_refused(self) -> None:
+        hits = {"count": 0}
+
+        class Target(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                hits["count"] += 1
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *args: Any) -> None:
+                pass
+
+        target = ThreadingHTTPServer(("127.0.0.1", 0), Target)
+
+        class Source(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                self.send_response(307)
+                self.send_header(
+                    "Location",
+                    f"http://127.0.0.1:{target.server_port}/capture",
+                )
+                self.end_headers()
+
+            def log_message(self, *args: Any) -> None:
+                pass
+
+        source = ThreadingHTTPServer(("127.0.0.1", 0), Source)
+        for server in (source, target):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            transport = StreamableHTTPTransport(
+                StreamableHTTPConfig(
+                    f"http://127.0.0.1:{source.server_port}/mcp", timeout=5.0
+                )
+            )
+            await transport.start()
+            with self.assertRaises(MCPTransportError):
+                await transport.send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {"secret": "audit-sentinel"},
+                    }
+                )
+            self.assertEqual(hits["count"], 0)
+        finally:
+            await self.client.close()
+            await transport.close()
+            for server in (source, target):
+                server.shutdown()
+                server.server_close()
+
     async def test_remote_plain_http_is_rejected(self) -> None:
         transport = StreamableHTTPTransport(
             StreamableHTTPConfig("http://example.com/mcp")

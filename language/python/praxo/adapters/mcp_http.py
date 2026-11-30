@@ -16,6 +16,7 @@ from urllib import request as urlrequest
 from urllib.parse import urlsplit
 
 from ..errors import MCPProtocolError, MCPTransportError
+from ._http import origin_bound_opener
 from .mcp import DEFAULT_PROTOCOL_VERSION
 
 HTTP_PROTOCOL_VERSION = "2025-03-26"
@@ -125,7 +126,7 @@ class StreamableHTTPTransport:
             method="POST",
         )
         try:
-            with urlrequest.urlopen(
+            with origin_bound_opener(self.config.endpoint).open(
                 request,
                 timeout=self.config.timeout,
             ) as response:
@@ -151,7 +152,7 @@ class StreamableHTTPTransport:
             method="DELETE",
         )
         try:
-            with urlrequest.urlopen(
+            with origin_bound_opener(self.config.endpoint).open(
                 request,
                 timeout=self.config.timeout,
             ):
