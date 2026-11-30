@@ -486,7 +486,10 @@ func (h *Host) roundtrip(ctx context.Context, service, method string, payload []
 	case <-h.exited:
 		return Response{}, plugin.NewCallError(plugin.CodeInternal, h.cfg.PluginID, service, method, "plugin exited")
 	case <-ctx.Done():
-		return Response{}, contextCallError(ctx, h.cfg.PluginID, service, method)
+		// The guest accepted the frame but produced no response before the
+		// deadline. A missing response violates the ABI, so treat the guest as
+		// terminal rather than re-admitting it for later calls.
+		return Response{}, h.classifyGuestError(ctx, service, method, ctx.Err())
 	}
 }
 

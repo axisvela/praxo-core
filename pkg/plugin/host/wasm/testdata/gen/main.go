@@ -339,6 +339,17 @@ func growRequest(c *codeBuf) {
 
 // slowRequest burns a fixed instruction budget before answering, giving
 // concurrent callers a deterministic window to contend for the host.
+// silentRequest answers the first request (health) then returns from every
+// subsequent call without invoking prax_respond, violating the one-response ABI.
+func silentRequest(c *codeBuf) {
+	c.globalGet(1)
+	c.if_(0x40)
+	c.raw(0x05) // else: first call, record and answer health
+	c.i32(1).globalSet(1)
+	echoBody(c)
+	c.end() // if
+}
+
 func slowRequest(c *codeBuf) {
 	c.i32(spinIterations).localSet(5)
 	c.block(0x40)
@@ -365,7 +376,8 @@ func main() {
 		"hang.wasm": buildModule(hangRequest),
 		"spin.wasm": buildModule(spinRequest),
 		"grow.wasm": buildModule(growRequest),
-		"slow.wasm": buildModule(slowRequest),
+		"silent.wasm": buildModule(silentRequest),
+		"slow.wasm":   buildModule(slowRequest),
 	}
 	for name, bin := range modules {
 		path := filepath.Join(dir, name)

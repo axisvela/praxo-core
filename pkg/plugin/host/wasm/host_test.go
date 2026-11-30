@@ -27,6 +27,9 @@ var spinWasm []byte
 //go:embed testdata/grow.wasm
 var growWasm []byte
 
+//go:embed testdata/silent.wasm
+var silentWasm []byte
+
 //go:embed testdata/slow.wasm
 var slowWasm []byte
 
@@ -210,6 +213,30 @@ func TestInvokeTimeoutTerminatesGuest(t *testing.T) {
 		t.Fatalf("timeout took %v; the guest must be terminated and the call returned", elapsed)
 	}
 	assertTerminal(t, h)
+}
+
+func TestMissingResponseTimeoutTerminatesGuest(t *testing.T) {
+	h := startHost(t, silentWasm, Config{
+		StartTimeout:  5 * time.Second,
+		InvokeTimeout: 100 * time.Millisecond,
+	})
+
+	start := time.Now()
+	_, err := h.Invoke(context.Background(), testService, testMethod, nil)
+	if err == nil {
+		t.Fatal("expected a timeout error when the guest never responds")
+	}
+	var ce *plugin.CallError
+	if !errors.As(err, &ce) || ce.Code() != plugin.CodeTimeout {
+		t.Fatalf("want TIMEOUT CallError, got %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("timeout took %v; the guest must be terminated and the call returned", elapsed)
+	}
+	assertTerminal(t, h)
+
+	_, err = h.Invoke(context.Background(), testService, testMethod, nil)
+	assertNotActive(t, err)
 }
 
 func TestMemoryGrowthBeyondLimitFailsClosed(t *testing.T) {
