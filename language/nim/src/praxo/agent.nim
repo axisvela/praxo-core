@@ -288,7 +288,7 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
         limits.toolCall()
         var data = newJObject()
         data["name"] = %active.name
-        data["arguments"] = if active.arguments.isNil: newJObject() else: active.arguments
+        data["arguments"] = if active.arguments.isNil: newJObject() else: copyJson(active.arguments)
         emitEvent(options.events, "tool.call", session.id, runId, data)
         let value = options.tools[index].call(active.arguments)
         messages.add(newMessageTool(encodeJson(if options.pii: redactValue(value) else: value), active.id))
