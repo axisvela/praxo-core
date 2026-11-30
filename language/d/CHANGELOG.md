@@ -1,5 +1,11 @@
 # D Core Release Notes
 
+## 0.9.0 - 2026-11-30
+
+Source tag `d/v0.9.0`.
+
+- Use an OS CSPRNG for plugin tokens and reject mismatched response ids.
+
 ## 0.8.0 - 2026-11-26
 
 Source tag `d/v0.8.0`.
