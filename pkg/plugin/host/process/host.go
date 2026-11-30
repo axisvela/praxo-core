@@ -861,8 +861,12 @@ func (h *Host) markExited(err error) bool {
 // readLoop decodes response frames and dispatches by request ID.
 func (h *Host) readLoop(stdout io.Reader) {
 	defer h.wg.Done()
+	initial := 64 << 10
+	if h.cfg.MaxFrame < initial {
+		initial = h.cfg.MaxFrame
+	}
 	scanner := bufio.NewScanner(stdout)
-	scanner.Buffer(make([]byte, 64<<10), h.cfg.MaxFrame)
+	scanner.Buffer(make([]byte, initial), h.cfg.MaxFrame)
 	for scanner.Scan() {
 		var resp Response
 		if json.Unmarshal(scanner.Bytes(), &resp) != nil {

@@ -184,6 +184,12 @@ func runFakePlugin() {
 			for {
 				time.Sleep(time.Hour)
 			}
+		case req.Method == "medium":
+			resp.Payload = bytes.Repeat([]byte("y"), 2048)
+			write(resp)
+			for {
+				time.Sleep(time.Hour)
+			}
 		case req.Method == "crash":
 			os.Exit(2)
 		default:

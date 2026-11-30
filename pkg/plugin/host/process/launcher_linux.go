@@ -36,6 +36,22 @@ func preExecCommand(path string, args []string, limits plugin.ResourceLimits,
 	return shell, argv, true, nil
 }
 
+// nprocLimitScript defines set_nproc, which applies RLIMIT_NPROC across shell
+// dialects. dash uses a different ulimit flag than bash for the process count;
+// the POSIX /proc readback confirms the process limit actually changed so an
+// unsupported flag cannot masquerade as a successful limit.
+const nprocLimitScript = `set_nproc() {
+  n=$1
+  if ulimit -u "$n" 2>/dev/null; then
+    return 0
+  fi
+  if ulimit -p "$n" 2>/dev/null && [ "$(awk '/^Max processes/{print $3; exit}' /proc/self/limits 2>/dev/null)" = "$n" ]; then
+    return 0
+  fi
+  return 1
+}
+`
+
 func limitScript(limits plugin.ResourceLimits) (string, error) {
 	var script strings.Builder
 	if limits.MemoryMB > 0 {
@@ -46,7 +62,8 @@ func limitScript(limits plugin.ResourceLimits) (string, error) {
 		fmt.Fprintf(&script, "ulimit -v %d || exit 125\n", mb*1024)
 	}
 	if limits.MaxProcesses > 0 {
-		fmt.Fprintf(&script, "ulimit -u %d || exit 125\n", limits.MaxProcesses)
+		script.WriteString(nprocLimitScript)
+		fmt.Fprintf(&script, "set_nproc %d || exit 125\n", limits.MaxProcesses)
 	}
 	if limits.CPUSeconds > 0 {
 		fmt.Fprintf(&script, "ulimit -t %d || exit 125\n", limits.CPUSeconds)

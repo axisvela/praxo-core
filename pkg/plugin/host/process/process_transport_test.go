@@ -9,6 +9,27 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/plugin"
 )
 
+func TestResponseFrameBoundedBelowInitialBuffer(t *testing.T) {
+	cfg := fakeConfig(t)
+	cfg.MaxFrame = 512
+	cfg.InvokeTimeout = 10 * time.Second
+	h := startFakeConfig(t, cfg)
+
+	start := time.Now()
+	_, err := h.Invoke(context.Background(), "tool.provider", "medium", nil)
+	elapsed := time.Since(start)
+	var callErr *plugin.CallError
+	if !errors.As(err, &callErr) {
+		t.Fatalf("Invoke(medium) error = %v, want CallError", err)
+	}
+	if callErr.Code() != plugin.CodeInternal {
+		t.Fatalf("Invoke(medium) code = %s, want INTERNAL", callErr.Code())
+	}
+	if elapsed > 2*time.Second {
+		t.Fatalf("Invoke(medium) took %v; oversized frame was not rejected promptly", elapsed)
+	}
+}
+
 func TestResponseChannelFailureStopsAdmission(t *testing.T) {
 	for _, method := range []string{"close_stdout", "oversized"} {
 		t.Run(method, func(t *testing.T) {
