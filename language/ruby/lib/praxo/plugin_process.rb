@@ -171,9 +171,8 @@ module Praxo
       encoded = "#{JSON.generate(frame)}\n"
       raise PluginCallError.new('INVALID_REQUEST', 'plugin: request frame too large') if encoded.bytesize > config.max_frame
 
-      @stdin.write(encoded)
-      @stdin.flush
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      write_frame(encoded, deadline)
       loop do
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
         if remaining <= 0
@@ -211,6 +210,26 @@ module Praxo
       end
     end
 
+    def write_frame(data, deadline)
+      writer = Thread.new do
+        begin
+          @stdin.write(data)
+          @stdin.flush
+          nil
+        rescue StandardError => error
+          error
+        end
+      end
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if writer.join([remaining, 0].max).nil?
+        terminate
+        writer.kill
+        raise PluginCallError.new('TIMEOUT', 'plugin: request write timed out')
+      end
+      error = writer.value
+      raise PluginCallError.new('INTERNAL', 'plugin: write failed') if error
+    end
+
     def send_cancel(id)
       frame = {
         'id' => id,
@@ -220,8 +239,17 @@ module Praxo
         'method' => CANCEL_METHOD,
         'token' => @token
       }
-      @stdin&.write("#{JSON.generate(frame)}\n")
-      @stdin&.flush
+      data = "#{JSON.generate(frame)}\n"
+      writer = Thread.new do
+        begin
+          @stdin&.write(data)
+          @stdin&.flush
+        rescue StandardError
+          nil
+        end
+      end
+      writer.join(0.05)
+      writer.kill
     rescue StandardError
       nil
     end

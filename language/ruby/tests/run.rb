@@ -1415,4 +1415,59 @@ ensure
   FileUtils.rm_f(no_gems_script)
 end
 
+blocked_script = <<~'RUBY'
+  require 'json'
+  line = STDIN.gets
+  req = JSON.parse(line)
+  STDOUT.write(JSON.generate({'id' => req['id'], 'version' => 1, 'ok' => true, 'payload' => ''}) + "\n")
+  STDOUT.flush
+  sleep 60
+RUBY
+blocked_host = Praxo::PluginProcessHost.new(Praxo::PluginProcessConfig.new(
+  plugin_id: 'audit.blocked',
+  path: RbConfig.ruby,
+  args: ['-e', blocked_script],
+  invoke_timeout: 0.2,
+  grace_period: 0.2
+))
+blocked_host.start
+blocked_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+blocked_code = nil
+begin
+  blocked_host.invoke('audit', 'blocked', 'x' * (2 << 20))
+rescue Praxo::PluginCallError => error
+  blocked_code = error.code
+ensure
+  blocked_host.stop
+end
+blocked_elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - blocked_started
+check(blocked_code == 'TIMEOUT', "plugin blocked write code=#{blocked_code.inspect}")
+check(blocked_elapsed < 2.0, "plugin blocked write took #{blocked_elapsed}")
+
+empty_root_rejected = false
+begin
+  Praxo::Runtime::PathChecker.new([M::PathGrant.new(root: '', access: 'read')])
+rescue Praxo::Error
+  empty_root_rejected = true
+end
+check(empty_root_rejected, 'empty path root rejected')
+
+Dir.mktmpdir('praxo-ruby-symlink-') do |base|
+  safe = File.join(base, 'safe')
+  outside = File.join(base, 'outside')
+  FileUtils.mkdir_p(safe)
+  FileUtils.mkdir_p(outside)
+  File.write(File.join(outside, 'secret.txt'), 'secret')
+  begin
+    File.symlink(outside, File.join(safe, 'link'))
+  rescue NotImplementedError, Errno::EPERM, Errno::EACCES
+    next
+  end
+  checker = Praxo::Runtime::PathChecker.new([
+    M::PathGrant.new(root: safe, access: 'readwrite')
+  ])
+  escaped = checker.check(File.join(safe, 'link', '..', 'outside', 'secret.txt'), 'read')
+  check(!escaped.allowed, 'symlink dot-dot traversal denied')
+end
+
 puts 'ruby core tests passed'

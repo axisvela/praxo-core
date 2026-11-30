@@ -86,6 +86,9 @@ module Praxo
     class PathChecker
       def initialize(grants)
         @grants = grants.map do |grant|
+          if grant.root.nil? || grant.root.to_s.empty?
+            Praxo.error('POLICY_ERROR', 'policy: path grant root is required')
+          end
           Models::PathGrant.new(root: resolve_path(grant.root), access: grant.access || 'read')
         end
       end
@@ -114,13 +117,52 @@ module Praxo
       private
 
       def resolve_path(value)
-        absolute = File.expand_path(value.to_s)
-        return File.realpath(absolute) if File.exist?(absolute)
-        parent = File.dirname(absolute)
-        return absolute if parent == absolute
-        File.join(resolve_path(parent), File.basename(absolute))
-      rescue StandardError
-        absolute
+        raw = value.to_s
+        Praxo.error('POLICY_ERROR', 'policy: path is required') if raw.empty?
+        normalized = raw.tr('\\', '/')
+        if normalized =~ %r{\A([A-Za-z]:)/}
+          resolve_from("#{Regexp.last_match(1)}/", normalized[3..] || '')
+        elsif normalized.start_with?('//')
+          parts = normalized.sub(%r{\A//}, '').split('/')
+          return normalized if parts.length < 2
+          resolve_from("//#{parts[0]}/#{parts[1]}", parts[2..].join('/'))
+        elsif normalized.start_with?('/')
+          resolve_from('/', normalized[1..] || '')
+        else
+          resolve_from(File.expand_path(Dir.pwd).tr('\\', '/'), normalized)
+        end
+      end
+
+      def resolve_from(resolved, rest)
+        rest.split('/').each do |part|
+          next if part.empty? || part == '.'
+          if part == '..'
+            resolved = parent_path(resolved)
+            next
+          end
+          candidate = resolved.end_with?('/') ? "#{resolved}#{part}" : "#{resolved}/#{part}"
+          resolved = begin
+            if File.exist?(candidate) || File.symlink?(candidate)
+              File.realpath(candidate).tr('\\', '/')
+            else
+              candidate
+            end
+          rescue StandardError
+            candidate
+          end
+        end
+        resolved
+      end
+
+      def parent_path(path)
+        trimmed = path.sub(%r{/+\z}, '')
+        return path if trimmed.empty?
+        return '/' if trimmed == '/'
+        return "#{trimmed}/" if trimmed =~ %r{\A[A-Za-z]:\z}
+        index = trimmed.rindex('/')
+        return trimmed if index.nil?
+        return '/' if index.zero?
+        trimmed[0...index]
       end
 
       def within?(root, target)
