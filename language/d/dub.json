@@ -26,6 +26,7 @@
     "source/praxo/models.d",
     "source/praxo/otel.d",
     "source/praxo/plugin.d",
+    "source/praxo/plugin_process.d",
     "source/praxo/retriever.d",
     "source/praxo/runtime.d",
     "source/praxo/toolcall.d"

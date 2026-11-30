@@ -180,6 +180,63 @@ void runHitlTests() {
     }
     check(approvalCode == "AGENT_APPROVAL_DENIED", "hitl approval denial code");
     check(approvalTool.calls.length == 0, "hitl approval denial no effects");
+
+    auto mutateRegistry = new Registry();
+    auto mutateTool = new HitlRecordingTool();
+    mutateRegistry.register(mutateTool);
+    Action[] mutateActions;
+    auto mutateOptions = new AgentOptions(new HitlToolCallModel());
+    mutateOptions.tools = mutateRegistry;
+    mutateOptions.interruptOn = ["echo"];
+    mutateOptions.policy = delegate Decision(Action action) {
+        if (action.kind == "model.generate") return Decision(true);
+        mutateActions ~= action;
+        return Decision(getString(action.arguments, "value") == "original",
+            "only original arguments are permitted");
+    };
+    mutateOptions.beforeToolMiddleware = [
+        delegate void(ToolCall call, string runId, string sessionId) {
+            call.arguments.object["value"] = JSONValue("edited");
+        },
+    ];
+    mutateOptions.onInterruptDecision = delegate InterruptDecision(Interrupt interrupt) {
+        return InterruptDecision(INTERRUPT_APPROVE);
+    };
+    string mutateCode;
+    try {
+        runAgent(mutateOptions, Session("hitl-mutate"), "go");
+    } catch (PraxoError error) {
+        mutateCode = error.code;
+    }
+    check(mutateCode == "POLICY_ERROR", "hitl in-place mutation reauthorization denied");
+    check(mutateTool.calls.length == 0, "hitl in-place mutation no effects");
+    check(mutateActions.length == 2, "hitl in-place mutation authorizes twice");
+    check(getString(mutateActions[0].arguments, "value") == "original",
+        "hitl in-place mutation initial arguments");
+    check(getString(mutateActions[1].arguments, "value") == "edited",
+        "hitl in-place mutation final arguments");
+
+    auto unchangedRegistry = new Registry();
+    auto unchangedTool = new HitlRecordingTool();
+    unchangedRegistry.register(unchangedTool);
+    Action[] unchangedActions;
+    auto unchangedOptions = new AgentOptions(new HitlToolCallModel());
+    unchangedOptions.tools = unchangedRegistry;
+    unchangedOptions.interruptOn = ["echo"];
+    unchangedOptions.policy = delegate Decision(Action action) {
+        if (action.kind == "model.generate") return Decision(true);
+        unchangedActions ~= action;
+        return Decision(true);
+    };
+    unchangedOptions.onInterruptDecision = delegate InterruptDecision(Interrupt interrupt) {
+        return InterruptDecision(INTERRUPT_APPROVE);
+    };
+    auto unchangedResult = runAgent(unchangedOptions, Session("hitl-unchanged"), "go");
+    check(unchangedResult.output == "final" && unchangedTool.calls.length == 1,
+        "hitl unchanged approve");
+    check(unchangedActions.length == 1, "hitl unchanged authorizes once");
+    check(getString(unchangedTool.calls[0], "value") == "original",
+        "hitl unchanged original arguments");
 }
 
 private class TestSink : EventSink {

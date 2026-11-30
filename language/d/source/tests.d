@@ -300,6 +300,22 @@ void main() {
     check(geminiStreamResponse.usage.outputTokens == 2, "gemini stream output");
     check(geminiStreamResponse.finishReason == "STOP", "gemini stream finish");
 
+    ProviderStreamTransport geminiIncomplete = delegate string(string path, JSONValue payload) {
+        return `data: {"candidates":[{"content":{"parts":[{"text":"he"}]}}]}`
+            ~ "\n\n"
+            ~ `data: {"candidates":[{"content":{"parts":[{"text":"llo"}]}}],"usageMetadata":{"promptTokenCount":4,"candidatesTokenCount":2}}`;
+    };
+    auto geminiIncompleteModel = new GeminiModel(
+        "gemini-test", "gk", "http://example.test", 0, null, geminiIncomplete);
+    string geminiIncompleteCode;
+    try {
+        geminiIncompleteModel.generateStream(providerRequest,
+            delegate void(string delta) { });
+    } catch (PraxoError error) {
+        geminiIncompleteCode = error.code;
+    }
+    check(geminiIncompleteCode == "MODEL_STREAM", "gemini incomplete stream rejected");
+
     string harmovelaPath = "";
     JSONValue harmovelaBody = JSONValue.init;
     HarmovelaTransport harmovelaTransport = delegate HarmovelaResponse(string baseUrl,

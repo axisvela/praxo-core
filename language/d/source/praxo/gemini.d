@@ -73,6 +73,7 @@ class GeminiModel : Model, StreamingModel {
         long outputTokens;
         long cachedTokens;
         string finishReason;
+        bool finished;
         foreach (raw; text.split("\n")) {
             auto line = raw.strip;
             if (!line.startsWith("data:")) continue;
@@ -98,7 +99,10 @@ class GeminiModel : Model, StreamingModel {
             if (candidates.length == 0) continue;
             auto candidate = candidates[0];
             auto reason = getString(candidate, "finishReason");
-            if (reason !is null) finishReason = reason;
+            if (reason !is null && reason.length > 0) {
+                finishReason = reason;
+                finished = true;
+            }
             foreach (part; getArray(get(candidate, "content"), "parts")) {
                 auto piece = getString(part, "text");
                 if (piece !is null && piece.length > 0) {
@@ -116,6 +120,7 @@ class GeminiModel : Model, StreamingModel {
                 }
             }
         }
+        if (!finished) throw new PraxoError("MODEL_STREAM", "gemini: stream ended before a finish reason");
         return Response(
             Message.assistant(content, calls),
             Usage(inputTokens, outputTokens, cachedTokens),
