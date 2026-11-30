@@ -91,7 +91,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.12.0` | source 2.13.0 prepared; registry 2.12.0 |
-| Python | `python/v0.12.0` | PyPI `praxo-core==0.12.0` published | Release workflow `publish-pypi` succeeded on 2026-11-29 (run `46269651593`); fresh consumer smoke not rerun |
+| Python | `python/v0.13.0` | PyPI `praxo-core==0.12.0` published | Source 0.13.0 prepared; publish workflow pending |
 | TypeScript | `typescript/v0.11.0` | npm `@axisvela/praxo-core@0.11.0` published as `latest` | Release workflow publish succeeded on 2026-11-29 (run `46269884763`) |
 | Java | `java/v0.13.0` | Maven Central `com.axisvela:praxo-core:0.13.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
 | Rust | `rust/v0.12.0` | crates.io `praxo-core==0.12.0` published | Release workflow publish succeeded on 2026-11-29 (run `46269885082`) |
@@ -123,7 +123,7 @@ its latest version matches the manifest at the release tag.
 | Language | Code/manifest version | Registry latest | Status |
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.12.0` | source 2.13.0 prepared; registry 2.12.0 |
-| Python | 0.12.0 | PyPI `0.12.0` | version matches; published 2026-11-29 |
+| Python | 0.13.0 | PyPI `0.12.0` | source 0.13.0; registry 0.12.0 published 2026-11-29 |
 | TypeScript | 0.11.0 | npm `0.11.0` | version matches; published 2026-11-29 |
 | Java | 0.13.0 | Maven Central `0.13.0` | version matches; published 2026-11-29 |
 | Rust | 0.12.0 | crates.io `0.12.0` | version matches; published 2026-11-29 |

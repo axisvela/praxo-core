@@ -1,5 +1,12 @@
 # Python Core Release Notes
 
+## 0.13.0 - 2026-11-30
+
+Source tag `python/v0.13.0`; PyPI publication pending.
+
+- Refuse cross-origin redirects in the Streamable HTTP MCP transport by reusing
+  the provider origin-bound opener.
+
 ## 0.12.0 - 2026-11-29
 
 Source tag `python/v0.12.0`; PyPI publishes `0.12.0`.

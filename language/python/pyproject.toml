@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "praxo-core"
-version = "0.12.0"
+version = "0.13.0"
 description = "PRAXO-CORE (praxocore): embeddable Python AI agent framework with policy, human-in-the-loop approvals, checkpoints, and tool calling."
 readme = "README.md"
 requires-python = ">=3.11"

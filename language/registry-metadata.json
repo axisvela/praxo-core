@@ -949,9 +949,9 @@
     "published_version": "0.12.0",
     "registry": "PyPI",
     "source_install": "pip install ./language/python",
-    "source_version": "0.12.0",
-    "status": "published 0.12.0; source tag python/v0.12.0",
-    "tag": "python/v0.12.0",
+    "source_version": "0.13.0",
+    "status": "published 0.12.0; source tag python/v0.13.0",
+    "tag": "python/v0.13.0",
     "tier": "Core",
     "url": "https://pypi.org/project/praxo-core/0.12.0/"
   },
