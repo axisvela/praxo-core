@@ -142,10 +142,20 @@ json_encode <- function(value) {
   if (is.logical(value)) return(if (value) "true" else "false")
   if (is.numeric(value)) return(format(value, scientific = FALSE, trim = TRUE))
   if (is.character(value) && length(value) == 1L) {
-    escaped <- gsub("\\\\", "\\\\\\\\", value)
-    escaped <- gsub("\"", "\\\\\"", escaped)
-    escaped <- gsub("\n", "\\\\n", escaped)
-    return(paste0("\"", escaped, "\""))
+    chars <- strsplit(value, "", fixed = TRUE)[[1]]
+    escaped <- vapply(chars, function(ch) {
+      if (identical(ch, "\\")) return("\\\\")
+      if (identical(ch, "\"")) return("\\\"")
+      code <- utf8ToInt(ch)
+      if (length(code) != 1L || code > 31L) return(ch)
+      if (identical(ch, "\b")) return("\\b")
+      if (identical(ch, "\f")) return("\\f")
+      if (identical(ch, "\n")) return("\\n")
+      if (identical(ch, "\r")) return("\\r")
+      if (identical(ch, "\t")) return("\\t")
+      sprintf("\\u%04x", code)
+    }, character(1))
+    return(paste0("\"", paste(escaped, collapse = ""), "\""))
   }
   if (is.list(value)) {
     if (!is.null(names(value))) {

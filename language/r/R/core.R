@@ -159,10 +159,10 @@ path_within <- function(root, target) {
     sysname <- tryCatch(Sys.info()[["sysname"]], error = function(error) "")
     if (identical(sysname, "Darwin")) tolower(value) else value
   }
-  root_value <- fold(root)
-  target_value <- fold(target)
+  root_value <- fold(gsub("\\\\", "/", root))
+  target_value <- fold(gsub("\\\\", "/", target))
   if (identical(root_value, target_value)) return(TRUE)
-  startsWith(target_value, paste0(root_value, .Platform$file.sep))
+  startsWith(target_value, paste0(root_value, "/"))
 }
 
 path_check <- function(checker, target, need) {

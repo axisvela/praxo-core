@@ -1,0 +1,26 @@
+local({
+  root <- tempfile("praxo-path-")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE))
+  child <- file.path(root, "existing.txt")
+  stopifnot(file.create(child))
+  checker <- path_checker(list(list(root = root, access = "read")))
+  stopifnot(isTRUE(path_check(checker, child, "read")$allowed))
+  stopifnot(isTRUE(path_check(checker, root, "read")$allowed))
+  stopifnot(isTRUE(path_check(checker, file.path(root, "new.txt"), "read")$allowed))
+  stopifnot(!path_check(checker, paste0(root, "-sibling/file.txt"), "read")$allowed)
+  stopifnot(!path_check(checker, child, "write")$allowed)
+
+  for (code in 1:31) {
+    value <- paste0("before", intToUtf8(code), "after\\\"")
+    encoded <- json_encode(value)
+    stopifnot(!any(utf8ToInt(encoded) < 32L))
+    stopifnot(identical(json_parse(encoded), value))
+    object <- setNames(list(value), value)
+    stopifnot(identical(json_parse(json_encode(object)), object))
+  }
+  controls <- intToUtf8(1:31)
+  stopifnot(identical(json_parse(json_encode(controls)), controls))
+  stopifnot(identical(json_encode(""), '""'))
+  cat("R path and JSON control regressions passed\n")
+})
