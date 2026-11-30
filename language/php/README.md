@@ -10,7 +10,7 @@ adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.11.0`
+- Core version: `0.12.0`
 - Published package: `axisvela/praxo-core@0.10.2` on Packagist.
 - License: MIT
 - Dependencies: none beyond the PHP standard library

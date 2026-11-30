@@ -125,7 +125,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.11.0`
+- Core version: `0.12.0`
 - Tier: core
 - License: MIT
 - Dependencies: Ruby standard library only
