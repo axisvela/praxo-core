@@ -91,15 +91,19 @@ public enum Json {
             }
             return true
         }
-        if let left = left as? Bool, let right = right as? Bool {
-            return left == right
-        }
         if let left = left as? NSNumber, let right = right as? NSNumber {
+            if isBoolNumber(left) != isBoolNumber(right) {
+                return false
+            }
             return left.doubleValue == right.doubleValue
         }
         if let left = left as? String, let right = right as? String {
             return left == right
         }
         return String(describing: left) == String(describing: right)
+    }
+
+    private static func isBoolNumber(_ number: NSNumber) -> Bool {
+        String(cString: number.objCType) == "c"
     }
 }
