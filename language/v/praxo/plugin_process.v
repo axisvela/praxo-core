@@ -1,5 +1,6 @@
 module praxo
 
+import crypto.rand
 import encoding.base64
 import os
 import time
@@ -176,13 +177,12 @@ fn normalize_code(code string) string {
 }
 
 fn random_token() string {
+	bytes := rand.bytes(32) or { panic('praxo: plugin token entropy unavailable: ${err}') }
+	digits := '0123456789abcdef'
 	mut out := ''
-	for _ in 0 .. 64 {
-		out += '0123456789abcdef'[rand_u8() % 16].ascii_str()
+	for b in bytes {
+		out += digits[b >> 4].ascii_str()
+		out += digits[b & 0xf].ascii_str()
 	}
 	return out
-}
-
-fn rand_u8() u8 {
-	return u8((time.now().unix_nano() >> 8) & 0xff)
 }
