@@ -10,6 +10,13 @@
 - Resolve policy paths against the real filesystem, including dangling
   symlinks and Windows drive-relative rejection, before containment checks.
 
+## 0.9.0 - 2026-11-30
+
+Source tag `dart/v0.9.0`; pub.dev publication pending.
+
+- Snapshot approved tool arguments before policy checks and event emission so a
+  sink cannot change the arguments that execute.
+
 ## 0.8.2 - 2026-11-27
 
 Source tag `dart/v0.8.2`.
