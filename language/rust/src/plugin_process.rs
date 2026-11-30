@@ -429,20 +429,45 @@ fn normalize_code(code: &str) -> &'static str {
 }
 
 fn random_token() -> String {
-    let mut seed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|value| value.as_nanos())
-        .unwrap_or(0) as u64;
-    seed ^= std::process::id() as u64;
-    let mut out = String::new();
-    for _ in 0..32 {
-        seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        let value = (seed >> 33) & 0xf;
-        out.push(char::from_digit(value as u32, 16).unwrap_or('0'));
+    let mut buffer = [0u8; 32];
+    if let Err(error) = fill_os_random(&mut buffer) {
+        panic!("praxo: plugin token entropy unavailable: {error}");
+    }
+    let mut out = String::with_capacity(buffer.len() * 2);
+    for byte in buffer {
+        out.push(char::from_digit((byte >> 4) as u32, 16).unwrap_or('0'));
+        out.push(char::from_digit((byte & 0xf) as u32, 16).unwrap_or('0'));
     }
     out
+}
+
+#[cfg(unix)]
+fn fill_os_random(buffer: &mut [u8]) -> std::io::Result<()> {
+    use std::io::Read;
+    let mut file = std::fs::File::open("/dev/urandom")?;
+    file.read_exact(buffer)
+}
+
+#[cfg(windows)]
+fn fill_os_random(buffer: &mut [u8]) -> std::io::Result<()> {
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn SystemFunction036(buffer: *mut u8, length: u32) -> u8;
+    }
+    let length = u32::try_from(buffer.len())
+        .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+    // SAFETY: buffer and length describe a valid writable region owned by the caller.
+    let ok = unsafe { SystemFunction036(buffer.as_mut_ptr(), length) };
+    if ok != 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+fn fill_os_random(_buffer: &mut [u8]) -> std::io::Result<()> {
+    Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
 }
 
 const BASE64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

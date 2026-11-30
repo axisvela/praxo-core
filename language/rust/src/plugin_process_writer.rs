@@ -36,16 +36,15 @@ impl ProcessWriter {
     }
 
     pub(super) fn write(&self, frame: Vec<u8>, deadline: Instant) -> Result<(), ProcessError> {
-        self.sender
-            .as_ref()
-            .unwrap()
-            .try_send(frame)
-            .map_err(|error| {
-                ProcessError::new(
-                    "INTERNAL",
-                    format!("plugin: request writer unavailable: {error}"),
-                )
-            })?;
+        let sender = self.sender.as_ref().ok_or_else(|| {
+            ProcessError::new("INTERNAL", "plugin: request writer unavailable")
+        })?;
+        sender.try_send(frame).map_err(|error| {
+            ProcessError::new(
+                "INTERNAL",
+                format!("plugin: request writer unavailable: {error}"),
+            )
+        })?;
         match self
             .results
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
@@ -62,7 +61,9 @@ impl ProcessWriter {
     }
 
     pub(super) fn try_write(&self, frame: Vec<u8>) {
-        let _ = self.sender.as_ref().unwrap().try_send(frame);
+        if let Some(sender) = self.sender.as_ref() {
+            let _ = sender.try_send(frame);
+        }
     }
 
     pub(super) fn close(&mut self) {
@@ -70,7 +71,10 @@ impl ProcessWriter {
     }
 
     pub(super) fn is_finished(&self) -> bool {
-        self.worker.as_ref().unwrap().is_finished()
+        match self.worker.as_ref() {
+            Some(worker) => worker.is_finished(),
+            None => true,
+        }
     }
 }
 
