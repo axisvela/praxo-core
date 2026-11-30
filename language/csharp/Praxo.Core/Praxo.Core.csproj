@@ -7,7 +7,7 @@
     <RootNamespace>Praxo.Core</RootNamespace>
     <AssemblyName>Praxo.Core</AssemblyName>
     <PackageId>Praxo.Core</PackageId>
-    <Version>0.12.0</Version>
+    <Version>0.13.0</Version>
     <Authors>AxisVela</Authors>
     <Description>PRAXO-CORE (praxocore): embeddable MIT-licensed AI agent framework for C# and .NET with tool calling, policy hooks, human-in-the-loop approvals, checkpoints, streaming, and events</Description>
     <PackageTags>praxo-core;praxocore;csharp;dotnet;ai-agents;llm;agent-framework;tool-calling;tool-authorization;human-in-the-loop;checkpoints;streaming;mcp;opentelemetry;embeddable</PackageTags>

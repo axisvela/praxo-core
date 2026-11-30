@@ -1,5 +1,11 @@
 # C# Core Release Notes
 
+## 0.13.0 - 2026-11-30
+
+Source tag `csharp/v0.13.0`.
+
+- Accumulate streamed tool calls and spawn MCP commands without a shell.
+
 ## 0.12.0 - 2026-11-29
 
 Source tag `csharp/v0.12.0`.
