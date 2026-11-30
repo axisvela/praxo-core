@@ -43,6 +43,7 @@ export const CALL_ERROR_CODES = [
   "INVALID_REQUEST",
   "TIMEOUT",
   "INTERNAL",
+  "CANCELED",
 ] as const;
 
 const REVERSE_DNS =

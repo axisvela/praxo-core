@@ -105,7 +105,7 @@ stablePrefix?: number | undefined
 ttl?: string | undefined
 
 ## CALL_ERROR_CODES
-const CALL_ERROR_CODES: readonly ["CAPABILITY_DENIED", "NOT_ACTIVE", "NOT_FOUND", "INVALID_REQUEST", "TIMEOUT", "INTERNAL"]
+const CALL_ERROR_CODES: readonly ["CAPABILITY_DENIED", "NOT_ACTIVE", "NOT_FOUND", "INVALID_REQUEST", "TIMEOUT", "INTERNAL", "CANCELED"]
 
 ## callLimitMiddleware
 function callLimitMiddleware
@@ -1123,6 +1123,7 @@ updatedAt: string
 ## SubagentUpdateUnsupported
 class SubagentUpdateUnsupported
 constructor(): SubagentUpdateUnsupported
+code: string
 name: string
 message: string
 stack?: string | undefined

@@ -1,5 +1,6 @@
-export type SubagentMode = "isolated" | "fork";
+import { PraxoError } from "./errors";
 
+export type SubagentMode = "isolated" | "fork";
 export type SubagentStatus =
   | "queued"
   | "running"
@@ -43,9 +44,10 @@ export interface SubagentTask {
   updatedAt: string;
 }
 
-export class SubagentUpdateUnsupported extends Error {
+export class SubagentUpdateUnsupported extends PraxoError {
   constructor() {
-    super("agent: subagent update unsupported");
+    super("agent: subagent update unsupported", "AGENT_SUBAGENT_UPDATE_UNSUPPORTED");
+    this.name = "SubagentUpdateUnsupported";
   }
 }
 
