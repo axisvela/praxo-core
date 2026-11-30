@@ -44,10 +44,20 @@ type Adapter struct {
 // client that refuses redirects leaving the configured origin so provider
 // credentials and request bodies are not forwarded to another endpoint.
 func (a Adapter) client() *http.Client {
-	if a.HTTP != nil {
-		return a.HTTP
+	if a.HTTP == nil {
+		return &http.Client{Timeout: 120 * time.Second, CheckRedirect: rejectCrossOriginRedirect}
 	}
-	return &http.Client{Timeout: 120 * time.Second, CheckRedirect: rejectCrossOriginRedirect}
+	clone := *a.HTTP
+	previous := a.HTTP.CheckRedirect
+	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if previous != nil {
+			if err := previous(req, via); err != nil {
+				return err
+			}
+		}
+		return rejectCrossOriginRedirect(req, via)
+	}
+	return &clone
 }
 
 // Generate sends one chat completion request.
@@ -510,6 +520,9 @@ func apiTools(specs []model.ToolSpec) []apiTool {
 }
 
 func rejectCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("openaicompat: stopped after 10 redirects")
+	}
 	if len(via) == 0 {
 		return nil
 	}

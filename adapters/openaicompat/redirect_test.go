@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 )
@@ -49,5 +50,58 @@ func TestDefaultClientFollowsSameOriginRedirect(t *testing.T) {
 	}
 	if resp.Message.Content != "ok" {
 		t.Fatalf("content = %q", resp.Message.Content)
+	}
+}
+
+func TestSuppliedClientStillRejectsCrossOriginRedirect(t *testing.T) {
+	var targetHits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		targetHits.Add(1)
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"secret"}}]}`))
+	}))
+	defer target.Close()
+
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
+	}))
+	defer source.Close()
+
+	adapter := Adapter{
+		BaseURL: source.URL, APIKey: "secret", Model: "m",
+		HTTP: &http.Client{Timeout: 5 * time.Second},
+	}
+	if _, err := adapter.Generate(context.Background(), model.Request{Model: "m"}); err == nil {
+		t.Fatal("expected cross-origin redirect to be refused for supplied client")
+	}
+	if targetHits.Load() != 0 {
+		t.Fatalf("redirect target received %d requests", targetHits.Load())
+	}
+}
+
+func TestSuppliedPermissiveClientCannotDisableOriginGuard(t *testing.T) {
+	var targetHits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		targetHits.Add(1)
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"secret"}}]}`))
+	}))
+	defer target.Close()
+
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
+	}))
+	defer source.Close()
+
+	adapter := Adapter{
+		BaseURL: source.URL, APIKey: "secret", Model: "m",
+		HTTP: &http.Client{
+			Timeout:       5 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return nil },
+		},
+	}
+	if _, err := adapter.Generate(context.Background(), model.Request{Model: "m"}); err == nil {
+		t.Fatal("expected permissive supplied client to retain origin guard")
+	}
+	if targetHits.Load() != 0 {
+		t.Fatalf("redirect target received %d requests", targetHits.Load())
 	}
 }
