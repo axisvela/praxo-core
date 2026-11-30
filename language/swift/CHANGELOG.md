@@ -1,5 +1,12 @@
 # Swift Core Release Notes
 
+## 0.11.0 - 2026-11-30
+
+Source tag `swift/v0.11.0`.
+
+- Bound plugin-process writes by the invocation deadline and drain stderr
+  continuously with a fixed retention cap.
+
 ## 0.10.0 - 2026-11-29
 
 Source tag `swift/v0.10.0`.
