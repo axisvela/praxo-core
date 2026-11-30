@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as HTTPRequest
-from urllib.request import urlopen
 
 from ..errors import PraxoError
 from ..event import Event
+from ._http import origin_bound_opener
 
 Transport = Callable[[str, dict[str, str], bytes], tuple[int, bytes]]
 
@@ -46,7 +46,9 @@ class OtelSink:
             self.endpoint, data=body, headers=headers, method="POST"
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with origin_bound_opener(self.endpoint).open(
+                request, timeout=self.timeout
+            ) as response:
                 return response.status, response.read(512)
         except HTTPError as exc:
             return exc.code, exc.read(512)
