@@ -443,6 +443,12 @@ defmodule Praxo.Tests do
     options = %{Agent.new_agent_options(Agent.static_model("bad")) | structured_output: config}
     {:error, ^error, returned} = Agent.run_agent(options, Models.session("s1"), "x")
     check(returned.events == nil, "repair exception without event sink")
+    parent = self()
+    cleanup_options = %{Agent.new_agent_options(Agent.static_model("bad")) |
+      structured_output: config,
+      middleware: [%{after_run: fn _, _ -> send(parent, :cleaned) end}]}
+    {:error, ^error, _} = Agent.run_agent(cleanup_options, Models.session("s1"), "x")
+    check(receive_messages() == [:cleaned], "repair exception runs after_run")
     config = Middleware.structured_output(schema, 0)
     options = %{Agent.new_agent_options(Agent.static_model(~s({"name":"ok"}))) | structured_output: config}
     {:ok, result, _} = Agent.run_agent(options, Models.session("s1"), "x")

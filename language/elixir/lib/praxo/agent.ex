@@ -314,6 +314,7 @@ defmodule Praxo.Agent do
                     fail(options, run_id, code)
 
                   {:error, error} ->
+                    _ = after_run(options, nil, error)
                     options = emit(options, "run.failed", run_id, %{"error" => "AGENT_STRUCTURED_OUTPUT"})
                     {:error, error, options}
                 end
