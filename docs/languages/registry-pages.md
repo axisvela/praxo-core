@@ -119,7 +119,7 @@ do not repair them. A new publication and a fresh audit are still required.
 
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0) | `v2.13.0` | README installs `@v2.13.0` and calls `v2.13.0` current | Rendered-page re-audit pending |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.12.0) | `v2.12.0` | README installs `@v2.12.0` and calls `v2.12.0` current | Rendered-page re-audit pending |
 | Python | [PyPI](https://pypi.org/project/praxo-core/0.12.0/) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0) | `0.11.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/praxo-core-0.13.0.pom) | `0.13.0` | SCM tag is `java/v0.13.0`; published 2026-11-29 | Rendered-page re-audit pending |

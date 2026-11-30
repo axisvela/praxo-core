@@ -46,7 +46,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | published; GitHub release published 2026-11-30 |
+| Go | Go module proxy / pkg.go.dev | `v2.12.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.12.0 | published; source tag v2.13.0 pending release |
 | Python | PyPI | `0.12.0` | https://pypi.org/project/praxo-core/0.12.0/ | published 2026-11-29; rendered-page re-audit pending |
 | TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | published 2026-11-29; latest; rendered-page re-audit pending |
 | Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | published 2026-11-29; SCM tag `java/v0.13.0` |
