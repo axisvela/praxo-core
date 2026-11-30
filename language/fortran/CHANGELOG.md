@@ -1,5 +1,12 @@
 # Fortran Core Release Notes
 
+## 0.13.0 - 2026-11-30
+
+Source tag `fortran/v0.13.0`.
+
+- Bound plugin bridge buffer reads by the C-provided length and free error
+  buffers; agent runtime fixes from the SDK audit.
+
 ## 0.12.0 - 2026-11-26
 
 Source tag `fortran/v0.12.0`.
