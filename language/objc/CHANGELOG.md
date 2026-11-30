@@ -1,5 +1,11 @@
 # Objective-C Core Release Notes
 
+## 0.9.0 - 2026-11-30
+
+Source tag `objc/v0.9.0`.
+
+- Merge surrogate pairs in JSON decoding and reject lone surrogates.
+
 ## 0.8.0 - 2026-11-26
 
 Source tag `objc/v0.8.0`.
