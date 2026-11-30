@@ -30,6 +30,18 @@ jobs:
         working-directory: language/perl
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1
         with:
           perl-version: "5.38"
@@ -69,6 +81,18 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1
         with:
           perl-version: "5.38"
@@ -83,9 +107,20 @@ jobs:
         shell: bash
         run: |
           version="$(cat language/perl/VERSION)"
-          if curl -fsSL "https://fastapi.metacpan.org/v1/release/Praxo-Core-${version}" >/dev/null; then
+          if release="$(curl -fsSL "https://fastapi.metacpan.org/v1/release/Praxo-Core-${version}")"; then
+            download="$(printf '%s' "$release" | jq -r '.download_url')"
+            if [ -z "${download}" ] || [ "${download}" = "null" ]; then
+              echo "::error::cannot resolve download_url for existing Praxo-Core@${version}"
+              exit 1
+            fi
+            published="$(curl -fsSL "${download}" | sha256sum | awk '{print $1}')"
+            artifact="$(sha256sum dist/Praxo-Core-${version}.tar.gz | awk '{print $1}')"
+            if [ "${published}" != "${artifact}" ]; then
+              echo "::error::Praxo-Core@${version} is already published with sha ${published}, but the built dist is ${artifact}; refusing to treat the build as published"
+              exit 1
+            fi
             echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "Praxo-Core@${version} is already published; skipping upload"
+            echo "Praxo-Core@${version} is already published and matches the build (${published})"
           else
             echo "already_published=false" >> "$GITHUB_OUTPUT"
           fi
