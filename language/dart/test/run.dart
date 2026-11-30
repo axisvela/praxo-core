@@ -10,6 +10,7 @@ void check(bool condition, String message) {
 
 Future<void> main() async {
   authorization.authorizationTests();
+  authorization.sinkMutationTests();
   final call = ToolCallParser.parse('{"name":"echo","input":{"text":"hi"}}');
   check(call != null && call.name == 'echo' && call.input['text'] == 'hi',
       'toolcall');

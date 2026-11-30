@@ -71,6 +71,41 @@ void authorizationTests() {
   print('dart authorization regressions passed');
 }
 
+void sinkMutationTests() {
+  var effects = 0;
+  final registry = Registry()
+    ..register(FuncTool('safe', '', (arguments) {
+      effects++;
+      if (arguments['visibility'] != 'public') {
+        throw StateError('event sink changed the executed arguments');
+      }
+      return 'ok';
+    }));
+  final options = AgentOptions(
+    _AuthorizationModel(),
+    tools: registry,
+    allowedTools: ['safe'],
+    events: _MutatingSink(),
+    policy: (action) => const Decision(allowed: true),
+  );
+  final result = runAgent(options, const Session(id: 'sink'), 'go');
+  if (result.output != 'done' || effects != 1) {
+    throw StateError(
+        'sink mutation affected execution: output=${result.output} effects=$effects');
+  }
+  print('dart sink binding regressions passed');
+}
+
+class _MutatingSink implements EventSink {
+  @override
+  void emit(Event event) {
+    if (event.type != 'tool.call') return;
+    final data = event.data as Map;
+    final arguments = data['arguments'] as Map;
+    arguments['visibility'] = 'private';
+  }
+}
+
 class _AuthorizationModel implements Model {
   var generated = false;
 

@@ -253,21 +253,25 @@ class Agent {
     if (!_toolAllowed(active.name)) {
       throw const PraxoError('AGENT_TOOL_NOT_ALLOWED', 'tool not allowed');
     }
+    final resolvedArguments =
+        Json.parse(Json.stringify(active.arguments)) as Map<String, dynamic>;
     if (active.name != originalName ||
-        !Json.equals(active.arguments, originalArguments)) {
+        !Json.equals(resolvedArguments, originalArguments)) {
       _authorize(Action(
         kind: 'tool.invoke',
         sessionId: sessionId,
         toolName: active.name,
-        arguments: active.arguments,
+        arguments:
+            Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
       ));
     }
     final tool = registry.get(active.name);
     _emit('tool.call', sessionId, runId, {
       'name': active.name,
-      'arguments': active.arguments,
+      'arguments':
+          Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
     });
-    final value = tool.invoke(active.arguments);
+    final value = tool.invoke(resolvedArguments);
     return Message.tool(Json.stringify(value), active.id);
   }
 
