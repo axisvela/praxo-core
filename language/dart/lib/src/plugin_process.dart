@@ -3,6 +3,36 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+Stream<String> _boundedLines(Stream<List<int>> source, int maxBytes) async* {
+  final iterator = StreamIterator(source);
+  var buffer = <int>[];
+  try {
+    while (await iterator.moveNext()) {
+      for (final byte in iterator.current) {
+        if (byte == 0x0a) {
+          var text = utf8.decode(buffer);
+          buffer = <int>[];
+          if (text.endsWith('\r')) {
+            text = text.substring(0, text.length - 1);
+          }
+          yield text;
+        } else {
+          if (buffer.length >= maxBytes) {
+            throw PluginCallException(
+                'INTERNAL', 'plugin: response exceeds maximum frame size');
+          }
+          buffer.add(byte);
+        }
+      }
+    }
+  } finally {
+    await iterator.cancel();
+  }
+  if (buffer.isNotEmpty) {
+    yield utf8.decode(buffer);
+  }
+}
+
 /// The pluginProtocolVersion value.
 const pluginProtocolVersion = 1;
 /// The pluginControlService value.
@@ -131,7 +161,7 @@ class PluginProcessHost {
     );
     _process = process;
     _lines = StreamIterator(
-      process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
+      _boundedLines(process.stdout, config.maxFrameBytes),
     );
     process.stderr
         .transform(utf8.decoder)

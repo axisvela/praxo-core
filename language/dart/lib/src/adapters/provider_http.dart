@@ -37,6 +37,10 @@ dynamic postSync({
       final chunk = socket.readSync(65536);
       if (chunk == null || chunk.isEmpty) break;
       bytes.addAll(chunk);
+      if (bytes.length > 32 << 20) {
+        throw const PraxoError(
+            'PROVIDER_RESPONSE', 'provider response too large');
+      }
     }
     return _decode(bytes);
   } finally {
@@ -75,6 +79,10 @@ String postTextSync({
       final chunk = socket.readSync(65536);
       if (chunk == null || chunk.isEmpty) break;
       bytes.addAll(chunk);
+      if (bytes.length > 32 << 20) {
+        throw const PraxoError(
+            'PROVIDER_RESPONSE', 'provider response too large');
+      }
     }
     return _decodeText(bytes);
   } finally {
@@ -92,6 +100,7 @@ Future<dynamic> postAsync({
   final client = HttpClient()..connectionTimeout = timeout;
   try {
     final request = await client.postUrl(uri);
+    request.followRedirects = false;
     request.headers.contentType = ContentType.json;
     for (final entry in headers.entries) {
       request.headers.set(entry.key, entry.value);

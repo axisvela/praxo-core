@@ -249,6 +249,10 @@ class OpenAICompatibleModel implements StreamingModel {
         final chunk = socket.readSync(65536);
         if (chunk == null || chunk.isEmpty) break;
         bytes.addAll(chunk);
+        if (bytes.length > 32 << 20) {
+          throw const PraxoError(
+              'PROVIDER_RESPONSE', 'provider response too large');
+        }
       }
       return _decodeHttp(bytes);
     } finally {
@@ -283,6 +287,10 @@ class OpenAICompatibleModel implements StreamingModel {
         final chunk = socket.readSync(65536);
         if (chunk == null || chunk.isEmpty) break;
         bytes.addAll(chunk);
+        if (bytes.length > 32 << 20) {
+          throw const PraxoError(
+              'PROVIDER_RESPONSE', 'provider response too large');
+        }
       }
       final (_, body) = _decodeHttpBody(bytes);
       return body;
@@ -295,6 +303,7 @@ class OpenAICompatibleModel implements StreamingModel {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       final request = await client.postUrl(Uri.parse(_endpoint(path)));
+      request.followRedirects = false;
       request.headers.contentType = ContentType.json;
       request.headers.set('Accept', 'application/json');
       if (apiKey != null) {

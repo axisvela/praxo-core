@@ -126,6 +126,7 @@ class McpStreamableHttpTransport implements McpTransport {
   }
 
   void _applyHeaders(HttpClientRequest request) {
+    request.followRedirects = false;
     request.headers.set('content-type', 'application/json');
     request.headers.set('accept', 'application/json, text/event-stream');
     request.headers.set('mcp-protocol-version', protocolVersion);

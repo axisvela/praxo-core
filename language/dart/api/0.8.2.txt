@@ -89,6 +89,7 @@ function _asObject
 function _asString
 function _attribute
 function _baseName
+function _boundedLines
 function _buildContents
 function _buildMessages
 function _clean
