@@ -1,6 +1,7 @@
 local json = require("praxo.json")
 local models = require("praxo.models")
 local errors = require("praxo.errors")
+local http = require("praxo.adapters.http")
 
 local M = {}
 
@@ -94,22 +95,19 @@ local function build_payload(request, config, stream)
 end
 
 local function default_stream_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
-  local headers = string.format(
-    '-H "Content-Type: application/json" -H "Accept: text/event-stream" -H "x-api-key: %s" -H "anthropic-version: %s"',
-    config.api_key, config.version
-  )
-  local command = string.format(
-    'curl -sS -N -f -X POST %q %s --data-binary @%q',
-    config.base_url .. "/v1/messages", headers, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local headers = {
+    { "Content-Type", "application/json" },
+    { "Accept", "text/event-stream" },
+    { "x-api-key", config.api_key },
+    { "anthropic-version", config.version },
+  }
+  local body, ok = http.request({
+    url = config.base_url .. "/v1/messages",
+    headers = headers,
+    body = json.encode(payload),
+    stream = true,
+    fail = true,
+  })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   return body
 end
@@ -230,22 +228,17 @@ local function parse_response(data)
 end
 
 local function default_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
-  local headers = string.format(
-    '-H "Content-Type: application/json" -H "x-api-key: %s" -H "anthropic-version: %s"',
-    config.api_key, config.version
-  )
-  local command = string.format(
-    'curl -sS -f -X POST %q %s --data-binary @%q',
-    config.base_url .. "/v1/messages", headers, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local headers = {
+    { "Content-Type", "application/json" },
+    { "x-api-key", config.api_key },
+    { "anthropic-version", config.version },
+  }
+  local body, ok = http.request({
+    url = config.base_url .. "/v1/messages",
+    headers = headers,
+    body = json.encode(payload),
+    fail = true,
+  })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   local data = json.parse(body)
   if data == nil then errors.raise("PROVIDER_JSON", "provider returned invalid JSON") end

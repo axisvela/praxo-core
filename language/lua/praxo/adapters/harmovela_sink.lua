@@ -1,5 +1,6 @@
 local errors = require("praxo.errors")
 local json = require("praxo.json")
+local http = require("praxo.adapters.http")
 
 local M = {}
 
@@ -14,30 +15,16 @@ local function default_clock()
 end
 
 local function post(url, body)
-  local body_path = os.tmpname()
-  local out_path = os.tmpname()
-  local handle = assert(io.open(body_path, "wb"))
-  handle:write(body)
-  handle:close()
-  local command = string.format(
-    'curl -sS -o %q -w "%%{http_code}" -X POST -H "content-type: application/json" --data-binary @%q %q',
-    out_path, body_path, url
-  )
-  local pipe = io.popen(command, "r")
-  local status_text = pipe:read("*a")
-  local ok = pipe:close()
-  local response_body = ""
-  local out = io.open(out_path, "rb")
-  if out then
-    response_body = out:read("*a") or ""
-    out:close()
-  end
-  os.remove(body_path)
-  os.remove(out_path)
+  local response_body, ok, status = http.request({
+    url = url,
+    headers = { { "content-type", "application/json" } },
+    body = body,
+    capture_status = true,
+  })
   if not ok then
     return { status = 0, body = "request failed" }
   end
-  return { status = tonumber(status_text) or 0, body = response_body }
+  return { status = status or 0, body = response_body or "" }
 end
 
 function M.new(opts)

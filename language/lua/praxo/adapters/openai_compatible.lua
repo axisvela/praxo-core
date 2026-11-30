@@ -2,6 +2,7 @@ local json = require("praxo.json")
 local models = require("praxo.models")
 local errors = require("praxo.errors")
 local sse = require("praxo.sse")
+local http = require("praxo.adapters.http")
 
 local M = {}
 
@@ -60,23 +61,20 @@ local function build_payload(request, config)
 end
 
 local function default_stream_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
-
-  local headers = '-H "Content-Type: application/json" -H "Accept: text/event-stream"'
+  local headers = {
+    { "Content-Type", "application/json" },
+    { "Accept", "text/event-stream" },
+  }
   if config.api_key then
-    headers = headers .. string.format(' -H "Authorization: Bearer %s"', config.api_key)
+    headers[#headers + 1] = { "Authorization", "Bearer " .. config.api_key }
   end
-  local command = string.format(
-    'curl -sS -N -f -X POST %q %s --data-binary @%q',
-    config.base_url .. "/chat/completions", headers, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local body, ok = http.request({
+    url = config.base_url .. "/chat/completions",
+    headers = headers,
+    body = json.encode(payload),
+    stream = true,
+    fail = true,
+  })
   if not ok then
     errors.raise("PROVIDER_HTTP", "provider request failed")
   end
@@ -84,23 +82,16 @@ local function default_stream_transport(payload, config)
 end
 
 local function default_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
-
-  local headers = '-H "Content-Type: application/json"'
+  local headers = { { "Content-Type", "application/json" } }
   if config.api_key then
-    headers = headers .. string.format(' -H "Authorization: Bearer %s"', config.api_key)
+    headers[#headers + 1] = { "Authorization", "Bearer " .. config.api_key }
   end
-  local command = string.format(
-    'curl -sS -f -X POST %q %s --data-binary @%q',
-    config.base_url .. "/chat/completions", headers, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local body, ok = http.request({
+    url = config.base_url .. "/chat/completions",
+    headers = headers,
+    body = json.encode(payload),
+    fail = true,
+  })
   if not ok then
     errors.raise("PROVIDER_HTTP", "provider request failed")
   end

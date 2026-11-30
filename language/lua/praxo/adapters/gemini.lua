@@ -1,6 +1,7 @@
 local json = require("praxo.json")
 local models = require("praxo.models")
 local errors = require("praxo.errors")
+local http = require("praxo.adapters.http")
 
 local M = {}
 
@@ -140,20 +141,19 @@ local function parse_response(data)
 end
 
 local function default_stream_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
   local path = "/v1beta/models/" .. config.model
     .. ":streamGenerateContent?alt=sse"
-  local command = string.format(
-    'curl -sS -N -f -X POST %q -H "Content-Type: application/json" -H "Accept: text/event-stream" -H "x-goog-api-key: %s" --data-binary @%q',
-    config.base_url .. path, config.api_key, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local body, ok = http.request({
+    url = config.base_url .. path,
+    headers = {
+      { "Content-Type", "application/json" },
+      { "Accept", "text/event-stream" },
+      { "x-goog-api-key", config.api_key },
+    },
+    body = json.encode(payload),
+    stream = true,
+    fail = true,
+  })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   return body
 end
@@ -213,19 +213,16 @@ local function parse_sse(text, on_delta)
 end
 
 local function default_transport(payload, config)
-  local tmp = os.tmpname()
-  local handle = assert(io.open(tmp, "wb"))
-  handle:write(json.encode(payload))
-  handle:close()
   local path = "/v1beta/models/" .. config.model .. ":generateContent"
-  local command = string.format(
-    'curl -sS -f -X POST %q -H "Content-Type: application/json" -H "x-goog-api-key: %s" --data-binary @%q',
-    config.base_url .. path, config.api_key, tmp
-  )
-  local pipe = io.popen(command, "r")
-  local body = pipe:read("*a")
-  local ok = pipe:close()
-  os.remove(tmp)
+  local body, ok = http.request({
+    url = config.base_url .. path,
+    headers = {
+      { "Content-Type", "application/json" },
+      { "x-goog-api-key", config.api_key },
+    },
+    body = json.encode(payload),
+    fail = true,
+  })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   local data = json.parse(body)
   if data == nil then errors.raise("PROVIDER_JSON", "provider returned invalid JSON") end
