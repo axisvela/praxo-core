@@ -1,5 +1,12 @@
 # Nim Core Release Notes
 
+## 0.10.0 - 2026-11-30
+
+Source tag `nim/v0.10.0`.
+
+- Copy tool arguments into `tool.call` events so an event sink cannot change the
+  arguments that execute.
+
 ## 0.9.0 - 2026-11-29
 
 Source tag `nim/v0.9.0`.
