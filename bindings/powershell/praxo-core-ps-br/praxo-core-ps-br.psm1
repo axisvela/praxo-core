@@ -13,6 +13,9 @@ function Get-PraxoBridgeBinary {
     $name = if ($IsWindows) { 'praxo-bridge.exe' } else { 'praxo-bridge' }
     $candidate = Join-Path $PSScriptRoot "bin/$rid/$name"
     if (Test-Path $candidate) {
+        if (-not $IsWindows) {
+            & /bin/chmod +x $candidate 2>$null
+        }
         return $candidate
     }
     return $null
