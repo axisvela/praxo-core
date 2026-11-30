@@ -338,6 +338,46 @@ let test_agent_loop root =
     check (Praxo_core.json_equal events expected) "agent events") (group root "agent-loop");
   print_endline "test_agent_loop passed"
 
+let test_pii_tool_args () =
+  let live_args = ref None in
+  let request = ref None in
+  let count = ref 0 in
+  let model = { Praxo_core.generate = (fun req ->
+    request := Some req;
+    incr count;
+    if !count = 1 then
+      Praxo_core.response_make
+        (Praxo_core.assistant_message "" [
+          Praxo_core.tool_invocation_make "c1" "pii"
+            (Praxo_core.Object [("email", Praxo_core.String "a@b.com")])])
+        (Praxo_core.usage_make 0 0)
+    else
+      Praxo_core.response_make (Praxo_core.assistant_message "done" []) (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let tool = Praxo_core.tool_make "pii" "Pii" (fun arguments ->
+    live_args := Some arguments;
+    arguments) in
+  let options = { (Praxo_core.agent_options model) with
+    Praxo_core.agent_pii = true;
+    Praxo_core.agent_tools = [tool];
+  } in
+  let result = Praxo_core.run_agent options (Praxo_core.session_make "s1" []) "x" in
+  check (result.Praxo_core.result_output = "done") "pii tool output";
+  check (!live_args = Some (Praxo_core.Object [("email", Praxo_core.String "a@b.com")]))
+    "pii live tool args intact";
+  (match !request with
+   | Some req ->
+       let assistant = List.nth req.Praxo_core.request_messages 1 in
+       (match assistant.Praxo_core.message_calls with
+        | [call] ->
+            check (call.Praxo_core.invocation_arguments =
+              Praxo_core.Object [("email", Praxo_core.String "[REDACTED:email]")])
+              "pii historical tool call args redacted"
+        | _ -> check false "pii historical tool call present")
+   | None -> check false "pii tool request captured");
+  print_endline "test_pii_tool_args passed"
+
 let test_agent_failures () =
   Printexc.record_backtrace true;
   let run_case source fail_failure_sink =
@@ -904,6 +944,7 @@ let () =
   test_context root;
   test_middleware root;
   test_agent_loop root;
+  test_pii_tool_args ();
   test_agent_middleware ();
   test_agent_failures ();
   test_agent_hitl ();

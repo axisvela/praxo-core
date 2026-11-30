@@ -44,6 +44,8 @@ let redact_message message = {
   message_content = pii_redact message.message_content;
   message_blocks = List.map (fun block ->
     { block with block_text = Option.map pii_redact block.block_text }) message.message_blocks;
+  message_calls = List.map (fun call ->
+    { call with invocation_arguments = redact_value call.invocation_arguments }) message.message_calls;
 }
 
 let run_agent options session prompt =
