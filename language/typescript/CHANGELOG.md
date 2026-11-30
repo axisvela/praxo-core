@@ -1,5 +1,12 @@
 # TypeScript Core Release Notes
 
+## 0.12.0 - 2026-11-30
+
+Source tag `typescript/v0.12.0`; npm publication pending.
+
+- Refuse cross-origin redirects in the MCP streamable HTTP transport and the
+  Harmovela sink, and validate loopback endpoints by IP.
+
 ## 0.11.0 - 2026-11-29
 
 Source tag `typescript/v0.11.0`; npm publishes `0.11.0`.
