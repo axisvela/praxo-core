@@ -26,13 +26,7 @@ defmodule Praxo.Mcp.Transport do
         {:ok, port}
       rescue
         _ ->
-          try do
-            {:ok, Port.open({:spawn, command_line(command, args)}, port_options)}
-          rescue
-            _ ->
-              {:error,
-               error("MCP_TRANSPORT", "mcp: failed to start server #{command}")}
-          end
+          {:error, error("MCP_TRANSPORT", "mcp: failed to start server #{command}")}
       end
     end
   end
@@ -96,7 +90,7 @@ defmodule Praxo.Mcp.Transport do
   end
 
   defp quote_arg(value) do
-    "\"" <> String.replace(to_string(value), "\"", "\\\"") <> "\""
+    "\"" <> String.replace(to_string(value), "\"", "\"\"") <> "\""
   end
 
   defp kill_process(nil), do: :ok
