@@ -139,7 +139,12 @@ begin
     if FProcess.Output.Read(Ch, 1) <> 1 then
       raise EPraxoPluginProcess.Create('plugin: process closed the stream');
     if Ch <> #10 then
+    begin
+      if Length(Line) >= 8 * 1024 * 1024 then
+        raise EPraxoPluginProcess.Create(
+          'plugin: response exceeds maximum frame size');
       Line := Line + Ch;
+    end;
   until Ch = #10;
   Data := GetJSON(Line);
   try

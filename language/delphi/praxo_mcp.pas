@@ -330,6 +330,9 @@ begin
     if B = 10 then Break;
     if B <> 13 then
     begin
+      if Length(Data) >= 8 * 1024 * 1024 then
+        raise EPraxoMcp.CreateCode('MCP_FRAME',
+          'mcp: response exceeds maximum frame size');
       SetLength(Data, Length(Data) + 1);
       Data[High(Data)] := B;
     end;
