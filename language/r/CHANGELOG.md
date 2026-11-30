@@ -1,5 +1,12 @@
 # R Core Release Notes
 
+## 0.13.0 - 2026-11-30
+
+Source tag `r/v0.13.0`; r-universe publication pending.
+
+- Authorize `model.generate` before each step, tighten JSON literal parsing, and
+  bound curl transports with connect and total timeouts.
+
 ## 0.12.0 - 2026-11-26
 
 Source tag `r/v0.12.0`.
