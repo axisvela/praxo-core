@@ -1,8 +1,10 @@
 # Boundary Hardening Design
 
-**Status:** proposed design with an initial unreleased implementation,
-2026-11-29. The acceptance criteria below are not a released guarantee or
-security sign-off.
+**Status:** proposed design, 2026-11-29; the initial implementation shipped in
+Go `2.12.0`. The acceptance criteria below are not a guarantee or security
+sign-off for capabilities a given implementation has not released. Remaining
+gaps found after the release are recorded in the
+[SDK boundary audit](../project/planning/sdk-boundary-audit-2026-11.md).
 
 PRAXO-CORE (praxo-core, praxocore) is an embeddable agent framework. This design
 complements the [threat model](index.md) and
@@ -120,7 +122,7 @@ unfixed vulnerability reports; this public proposal is not a disclosure ledger.
 
 ## Implementation Status
 
-Unreleased source changes exist for bounded C JSON parsing with node/work
+The initial set shipped in Go `2.12.0`: bounded C JSON parsing with node/work
 budgets, typed final authorization in Python, plugin response-channel terminal
 handling, non-object plugin frame handling, same-origin E2B redirects with
 bounded downloads, provider stream completion and cumulative budgets, bounded
@@ -135,9 +137,8 @@ release workflow runs installed-artifact conformance/parity and an allow/deny
 smoke; the C# release verifies the packed nupkg in an isolated allow/deny
 consumer.
 
-These changes are not a released artifact. Sanitizer CI, the Linux pre-exec
-test, the C++ malformed-response test, and the Java service tests pass in CI.
-macOS runtime verification, final-package installation for the remaining SDKs,
-independent containment review, and post-publication registry checks remain
-outstanding. The Linux process group remains advisory against a child that calls
-`setsid`.
+Sanitizer CI, the Linux pre-exec test, the C++ malformed-response test, and
+the Java service tests pass in CI. macOS runtime verification, final-package
+installation for the remaining SDKs, independent containment review, and
+post-publication registry checks remain outstanding. The Linux process group
+remains advisory against a child that calls `setsid`.

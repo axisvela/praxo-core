@@ -9,3 +9,4 @@ schedules or evidence records.
 | [AI-Native Reference Applications](ai-native-reference-applications.md) | Reference-application design and acceptance targets |
 | [Embodied Pilot Plan](embodied-pilot.md) | Embodied integration pilot design |
 | [Execution Correctness Model](execution-correctness-model.md) | Correctness model and requirements |
+| [SDK Boundary Audit Findings](sdk-boundary-audit-2026-11.md) | Recorded boundary defects and the remediation plan |

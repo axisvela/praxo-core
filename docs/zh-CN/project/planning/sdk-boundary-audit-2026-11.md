@@ -1,0 +1,197 @@
+# SDK 边界审计发现
+
+**状态：** 审计发现与修复计划，记录于 2026-11-30，对应源码修订 `6661ab9e`
+（Go 参考实现 `v2.12.0`）。这是内部工程评审，不是渗透测试或独立安全签署。
+独立 containment 评审仍在 issue #8 跟踪。
+
+## 方法与证据级别
+
+- 对 Go、Python、TypeScript、R、Fortran、Zig、Dart、PowerShell、OCaml、C# 实现
+  做静态审查，重点为授权绑定、路径 containment、解析边界、流完成条件与发布门禁。
+- 对全部其余已声明实现做 `model.generate` 与 `tool.invoke` 调用点表面扫描；
+  覆盖表说明该扫描能支持与不能支持的结论。
+- 对 Python、TypeScript、R、Dart、Zig 做本地运行探针。每项已确认发现均记录
+  观察到的行为。
+- PowerShell（pwsh 7）运行原生测试，OCaml 运行 API 快照；OCaml 字节码套件被
+  本机 DkML 环境阻断，依赖托管 CI。
+- 检查托管 CI 中应用组合与原生语言 conformance 的实际 job 结果；被跳过的 job
+  不记为通过。
+- Fortran 仅做静态审查；本机限制本地可执行文件验证，未为其生成任何二进制。
+
+## 发现
+
+### P0：Zig 审批参数别名绕过重授权
+
+`language/zig/src/agent.zig:263`。`Interrupt` 按值复制 `ToolCall` 结构，但共享
+底层参数表；审批处理器原地修改参数会同时改动原始快照，随后 `json.equals`
+比较判定“未变化”，跳过第二次策略检查。探针记录到一次授权、一次副作用，
+且被拒绝的目标在原地编辑后被执行。Interrupt 必须携带深拷贝，或由处理器返回
+与原始快照比较的新参数。
+
+### P0：Zig provider 数值转换导致 panic
+
+`language/zig/src/json.zig:46`。对超出范围的浮点数（如 provider usage 值
+`1e100`）执行 `@intFromFloat` 会使宿主进程 panic，而不是返回受控错误。
+畸形或恶意的 provider 响应可终止嵌入应用。转换必须失败为
+`ProviderError.ProviderJson` 或等价的类型化错误。
+
+### P0：R agent 循环从不授权 `model.generate`
+
+`language/r/R/core.R`（`agent_run`）。策略钩子只对 `tool.invoke` 生效，
+不检查 `model.generate`，与 Go、Python、TypeScript、Fortran 循环不一致。
+使用全拒绝策略的探针记录到一次模型调用、零次策略调用：意在管控全部模型
+调用的策略被静默放行。
+
+### P0：R JSON 解析与判等接受错误或畸形值
+
+`language/r/R/json.R`。`json_parse` 对截断字面量（`truX`、`falsX`、`nulX`）、
+未闭合字符串、非法转义与前导零数字均不报错。`json_equals` 对未命名列表只比较
+名称和长度，导致 `list(1)` 与 `list(2)` 判等为真。必须实现并测试字面量/字符串
+严格校验与数组逐元素比较。
+
+### P1：TypeScript 发布包 smoke 未覆盖工具授权链
+
+`language/typescript/tests/installed-smoke.js:7`、
+`.github/workflows/release-typescript.yml:57`。smoke 注册了工具，但静态模型
+直接返回、未发起工具调用，也未配置 policy 或验证拒绝路径。包安装、导入和普通
+模型调用通过，不能证明发布 tarball 中的工具执行与授权路径可用。源码树测试不能
+替代制品验证；PHP 0.10.1 拆包遗漏是前车之鉴。最终 `.tgz` 的消费者必须运行
+一次允许调用产生预期效果、一次拒绝调用零效果，并断言加载路径位于消费者目录。
+
+### P1：Zig 相对路径授权丢失开头的 `..`
+
+`language/zig/src/runtime.zig:205`。归一化仅在组件栈非空时弹出父级，因此
+`../allowed/secret` 被归一化为 `allowed/secret` 并在相对 `allowed` 授权下被放行。
+探针确认契约预期的拒绝未发生。开头的 `..` 段必须保留并判为越权。
+
+### P1：R 路径 containment 在所有平台上大小写不敏感
+
+`language/r/R/core.R:157`（`path_within`）。两侧均被转小写，在大小写敏感
+文件系统上，`/tmp/allowed` 的授权会放行 `/tmp/ALLOWED/secret`。探针已确认。
+大小写折叠必须仅限于大小写不敏感的文件系统。同文件的 `openai_compatible`
+存储了 `timeout` 字段但从未传给 curl（`R/openaicompat.R:121-126`），请求可能
+无限挂起；该选项必须接到 curl 的时间限制上。
+
+### P1：Elixir 与 Erlang 从不授权 `model.generate`
+
+`language/elixir/lib/praxo/agent.ex` 与
+`language/erlang/src/praxo_agent.erl`。两者循环只对 `tool.invoke` 调用
+`authorize`，不存在 `model.generate` 调用点。意在管控推理、成本或 provider
+选择的策略不会被查询，与上述 R 缺陷同类。`language/elixir/application` 的
+应用级策略自行处理 `model.generate`，恰好掩盖了该消费方的 Core 缺口。
+
+### P2：Dart 数值表示变化不会触发重授权
+
+`language/dart/lib/src/json.dart:48`。`Json.equals` 用 `==` 比较数值，而 Dart
+认为 `1` 与 `1.0` 相等，`jsonDecode` 却保留 `int`/`double` 区别。中间件把 `1`
+改成 `1.0` 后，“未变化”判定成立，跳过重授权。探针已确认判等折叠。应按解码后的
+数值表示比较，或明确记录该限制。OCaml 与 JavaScript 在解析阶段完全无法区分两种
+表示，属于固有局限，记为限制而非缺陷。
+
+### P2：Python 根目录授权错误拒绝合法子路径
+
+`language/python/praxo/policy.py:103`。`_within` 向授权根追加 `os.sep`，当
+根目录本身以分隔符结尾时会形成重复分隔符。已复现：授权根 `D:\` 拒绝了
+`D:\profile\code\axis-vela\praxo-core\language\python`。这是错误拒绝而非越权，
+但说明向量套件与原生测试未覆盖基础路径根。包含关系应按路径组件判断，并补充
+盘符根、POSIX 根、UNC 根及 sibling-prefix 回归。对应的 TypeScript 探针在本环境
+两次超时，不记为已确认的 TypeScript 缺陷。
+
+### P2：TypeScript 测试清单持续漏跑
+
+`language/typescript/package.json:57`、
+`.github/workflows/ci-typescript.yml:161`、
+`.github/workflows/release-typescript.yml:53`。`npm test` 缺少
+`behavior.test.js` 与 `tool-schema.test.js`；SDK CI 与发布流程包含前者但仍缺
+后者，后者校验工具参数与风险信息进入模型工具声明，属于实际契约行为。本次以
+通配符运行全部文件，101 项全部通过；风险在于未来回归不会阻断发布。应统一为
+自动发现目标文件的单一测试入口，而不是维护多份手写清单。
+
+### P2：共享 Go HTTP 客户端丢失默认重定向跳数限制
+
+`pkg/httpclient/client.go:69` 与 `client.go:210`。自定义 `CheckRedirect` 正确
+拒绝跨源跳转，但从不检查 `len(via)`，Go 内置跳数限制随之失效。同源重定向循环
+只能等待总超时；调用者关闭超时后则完全无界。这是资源消耗与失败边界缺口，而非
+凭证泄露，且与[边界加固设计](../../security/boundary-hardening.md)
+中的跳数约束不一致。保留同源检查，增加有限跳数，并覆盖重定向循环回归。
+
+### P2：安全支持与 roadmap 记录已偏离发布事实
+
+`SECURITY.md:9`、`ROADMAP.md:3`、`docs/project/planning/roadmap.md:3`、
+`docs/security/boundary-hardening.md:121`。`VERSION` 与 GitHub Release 已是 Go
+`2.12.0`，而安全策略仍把 `2.11.x` 标为当前支持线，roadmap 仍写 `2.11.3`，
+加固状态仍把已发布变更描述为未发布。审计期间 roadmap、元数据与门禁检查全部
+通过，说明一致性检查本身存在覆盖缺口。当前版本与支持线应自动校验；安全修复按
+实现、版本、源码 SHA、制品与验证范围记录。历史记录保持只增不改，新状态以
+追加方式呈现。
+
+## Fortran 验证限制
+
+Fortran agent 循环的静态审查显示：`model.generate` 授权
+（`praxo_agent.f90:190`）与中间件/审批编辑后的最终重授权
+（`praxo_agent.f90:469-471`）与参考语义一致；`governance.f90` 覆盖
+deny-before-effect、委托深度、预算与范围收缩。路径策略已文档化为词法归一化、
+不解析符号链接（`language/fortran/README.md:264`），属于声明过的限制而非隐藏
+缺陷。JSON 解析有界（262144 字节、4096 节点、64 深度），RE2 桥接 `max_mem`
+上限 8 MiB。托管 `fortran-conformance` 在 `8497dc48` 通过。本次审计未做本地
+运行时验证，因为本机限制本地可执行文件生成；托管 CI 是唯一执行证据，本地
+独立复跑仍未完成。
+
+## 实现覆盖
+
+本轮未对全部已声明实现做认证。下表记录实际审查范围。“已审查”指逐行检查
+agent 循环、授权绑定及对应解析或路径接口；“表面扫描”指仅自动检索
+`model.generate` 与 `tool.invoke` 调用点；“未审计”指本轮未审查，也不作任何
+方向的结论。
+
+| 实现 | 本轮状态 | 证据 |
+| --- | --- | --- |
+| Go | 已审查（前次） | 本地测试、vet、发布门禁 |
+| Python | 已审查 | 本地探针、115 项原生测试 |
+| TypeScript | 已审查 | 构建加 101 项测试，发布 smoke 缺口 |
+| R | 已审查 | 原生测试、向量、探针 |
+| Fortran | 静态审查 | 托管 `fortran-conformance` 通过；无本地产物 |
+| Zig | 已审查 | 11 项 agent 测试、向量、探针 |
+| Dart | 已审查 | 向量通过；数值重授权缺口 |
+| PowerShell | 已审查 | pwsh 7 wrapper 测试通过；委托 C# Core |
+| OCaml | 已审查 | API 快照通过；本地运行被 DkML 环境阻断 |
+| C# | 已审查共享不变量 | model 授权、深拷贝快照、托管测试 |
+| Elixir | 表面扫描，有发现 | 循环缺少 model 授权 |
+| Erlang | 表面扫描，有发现 | 循环缺少 model 授权 |
+| Java | 仅表面扫描 | 存在 `model.generate` 与 `tool.invoke` |
+| Rust | 仅表面扫描 | 存在 `model.generate` 与 `tool.invoke` |
+| C、C++ | 仅表面扫描 | 存在授权调用点 |
+| PHP、Ruby | 仅表面扫描 | 存在授权调用点 |
+| Swift、Julia | 仅表面扫描 | 存在授权调用点 |
+| Haskell | 仅表面扫描 | 存在 `model.generate` |
+| Lua、Perl、Nim、V、D | 仅表面扫描 | 存在授权调用点 |
+| Delphi、COBOL、Objective-C | 仅表面扫描 | 存在授权调用点 |
+| MATLAB / Octave | 仅表面扫描 | 共享模块存在调用点 |
+| Kotlin、Scala、Groovy、Clojure、F#、OpenCL | 未审计 | 基于 JVM/.NET/Core 的示例 |
+| Lisp、Tcl、Prolog | 未审计 | bridge 包装层 |
+| Ada、Mojo、Solidity、VBScript、FoxPro、Classic VB、Q、Assembly、Scratch、ABAP | 未审计 | 计划或受门禁，无运行时 |
+
+表面扫描发现调用点不能证明顺序正确、最终重授权或零副作用；这些实现在完成逐行
+审查前，其 `complete` 标签不应被视为安全结论。
+
+
+
+1. **P0，在下一个 R 与 Zig 版本之前：** Zig interrupt 参数深拷贝或改为返回值；
+   Zig 浮点转换改为受控错误；R 补上 `model.generate` 授权；R JSON 字面量/字符串
+   严格校验；R 的 `json_equals` 支持数组比较。
+2. **P1：** Zig 相对授权保留并拒绝开头的 `..`；R 按平台区分路径大小写并接通
+   curl 超时；Elixir 与 Erlang 补 `model.generate` 授权；TypeScript 发布包
+   allow/deny 消费者 smoke。
+3. **P1 发布门禁：** 为上述每项发现向所属语言的 conformance 与发布流程补回归
+   测试，使 R、Zig、Elixir、Erlang、Dart 的 `complete` 成熟度标签重新具备含义。
+4. **P2：** Dart 数值表示重授权；Python 根路径按组件比较并补根/sibling-prefix
+   向量；TypeScript 统一测试入口；Go 共享客户端有限重定向跳数；版本/支持线
+   一致性自动校验。
+5. **覆盖跟进：** 对仅表面扫描与未审计的实现做逐行审查，之后才能作为安全边界
+   引用。
+
+## 范围外
+
+- 全部 31 个实现的运行时复验。
+- 真实 provider、工作区 provider、负载或生产测试。
+- 声称修复上述事项即完成 issue #8 跟踪的独立 containment 评审。

@@ -1,6 +1,6 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.11.3`.
+Current core release: `2.12.0`.
 
 The [public roadmap](docs/project/planning/roadmap.md) organizes current work around
 developer outcomes. It is not a delivery schedule.
@@ -44,5 +44,6 @@ target language instead of assuming Go.
 - [Standard Embedding and execution profiles](docs/reference/execution-profiles.md)
 - [Embodied integration design](docs/reference/embodied-integration.md)
 - [Verification and hardening status](docs/project/evaluation/verification-evidence.md)
+- [SDK boundary audit findings](docs/project/planning/sdk-boundary-audit-2026-11.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)
 - [Ecosystem boundaries](docs/project/planning/roadmap.md#ecosystem-boundaries)

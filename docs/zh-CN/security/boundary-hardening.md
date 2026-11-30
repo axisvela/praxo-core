@@ -1,7 +1,8 @@
 # 边界加固设计
 
-**状态：** 2026-11-29 拟议设计，已有未发布的初步实现。本文的验收标准不代表
-当前已经具备相应保证，也不构成安全签署。
+**状态：** 2026-11-29 拟议设计；初步实现已随 Go `2.12.0` 发布。本文的验收
+标准不代表某个实现已经具备其未发布能力的保证，也不构成安全签署。发布后
+新发现的缺口记录在 [SDK 边界审计](../project/planning/sdk-boundary-audit-2026-11.md)。
 
 PRAXO-CORE (praxo-core, praxocore) 是可嵌入的 Agent 框架。本文补充
 [威胁模型](index.md)和[兼容政策](../project/status/compatibility-policy.md)，
@@ -94,7 +95,7 @@ Core 身份认证服务。
 
 ## 实现状态
 
-未发布源码已包含以下初步变更：带节点/工作量预算的 C JSON 有界解析、Python
+首批变更已随 Go `2.12.0` 发布：带节点/工作量预算的 C JSON 有界解析、Python
 类型保真的最终授权、插件响应通道终态处理、非对象插件帧处理、E2B 同源重定向与
 有界下载、提供商流完成校验与累计预算、bridge 输入上限、Linux exec 前 rlimit，
 以及 JWKS 刷新节流。C 公共构建函数的分配失败行为已记录；checked builder 需要
@@ -105,7 +106,7 @@ Core 身份认证服务。
 Python 发布工作流运行安装制品 conformance/parity 与 allow/deny smoke；C# 发布
 在隔离 consumer 中验证打包的 nupkg。
 
-这些变更尚未形成发布制品。sanitizer CI、Linux exec 前测试、C++ 截断响应测试
+sanitizer CI、Linux exec 前测试、C++ 截断响应测试
 和 Java service 测试已在 CI 通过。macOS runtime 验证、其余 SDK 的最终包安装、
 独立 containment 评审及发布后 registry 复验仍未完成。Linux 进程组对调用
 `setsid` 的子进程仍只是建议性约束。

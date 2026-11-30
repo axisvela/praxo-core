@@ -138,6 +138,7 @@ plugins:
             Evaluation: 评估
             Version Compatibility: 版本兼容性
             Execution Correctness Model: 执行正确性模型
+            SDK Boundary Audit: SDK 边界审计发现
             Compatibility: 兼容性
             Compatibility Policy: 兼容政策
             Contract Status: 契约状态
@@ -315,6 +316,7 @@ nav:
       - AI-Native Reference Applications: project/planning/ai-native-reference-applications.md
       - Embodied Pilot Plan: project/planning/embodied-pilot.md
       - Execution Correctness Model: project/planning/execution-correctness-model.md
+      - SDK Boundary Audit: project/planning/sdk-boundary-audit-2026-11.md
       - Release: project/release/index.md
       - Release Process: project/release/releasing.md
       - v2 Migration: project/release/migration-v2.md
@@ -335,5 +337,5 @@ nav:
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.11.3.md
+      - Latest Release: releases/2.12.0.md
       - Release Process: project/release/releasing.md
