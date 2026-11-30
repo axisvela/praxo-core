@@ -1,5 +1,12 @@
 # Zig Core Release Notes
 
+## 0.10.0 - 2026-11-30
+
+Source tag `zig/v0.10.0`.
+
+- Snapshot tool arguments before approval, use checked provider numeric
+  conversion, and preserve leading parent segments in relative path checks.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `zig/v0.9.0`.
