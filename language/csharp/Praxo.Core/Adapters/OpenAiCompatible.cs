@@ -28,12 +28,17 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
 
     public Response Generate(Request request)
     {
+        Validate();
         var body = BuildBody(request, false);
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint());
-        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        if (!string.IsNullOrEmpty(_options.ApiKey))
+        {
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        }
         message.Content = new StringContent(Json.Stringify(body), Encoding.UTF8, "application/json");
-        using var response = _client.Send(message);
-        var raw = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+        using var timeout = new CancellationTokenSource(_options.Timeout);
+        using var response = _client.Send(message, HttpCompletionOption.ResponseContentRead, timeout.Token);
+        var raw = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
         if (!response.IsSuccessStatusCode)
         {
             throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {raw}");
@@ -43,11 +48,16 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
 
     public Response GenerateStream(Request request, Action<string> onDelta)
     {
+        Validate();
         var body = BuildBody(request, true);
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint());
-        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        if (!string.IsNullOrEmpty(_options.ApiKey))
+        {
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        }
         message.Content = new StringContent(Json.Stringify(body), Encoding.UTF8, "application/json");
-        using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead);
+        using var timeout = new CancellationTokenSource(_options.Timeout);
+        using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
             var error = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -56,6 +66,7 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         using var stream = response.Content.ReadAsStream();
         using var reader = new StreamReader(stream);
         var content = new StringBuilder();
+        var pendingCalls = new SortedDictionary<int, (string? Id, string? Name, StringBuilder Args)>();
         string? finishReason = null;
         var done = false;
         while (reader.ReadLine() is { } line)
@@ -83,11 +94,26 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             }
             var choice = Json.Get(chunk, "choices")?[0];
             finishReason = Json.GetString(choice, "finish_reason") ?? finishReason;
-            var delta = Json.GetString(Json.Get(choice, "delta"), "content");
+            var deltaNode = Json.Get(choice, "delta");
+            var delta = Json.GetString(deltaNode, "content");
             if (!string.IsNullOrEmpty(delta))
             {
                 content.Append(delta);
                 onDelta(delta);
+            }
+            foreach (var toolDelta in Json.Array(Json.Get(deltaNode, "tool_calls")))
+            {
+                var index = Json.GetInt(toolDelta, "index");
+                if (!pendingCalls.TryGetValue(index, out var acc))
+                {
+                    acc = (null, null, new StringBuilder());
+                }
+                var function = Json.Get(toolDelta, "function");
+                acc = (
+                    Json.GetString(toolDelta, "id") ?? acc.Id,
+                    Json.GetString(function, "name") ?? acc.Name,
+                    acc.Args.Append(Json.GetString(function, "arguments") ?? ""));
+                pendingCalls[index] = acc;
             }
         }
         if (!done && finishReason == null)
@@ -96,9 +122,22 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
                 "MODEL_STREAM",
                 "openai-compatible: stream ended before completion");
         }
+        var calls = new List<ToolCall>();
+        foreach (var acc in pendingCalls.Values)
+        {
+            var arguments = acc.Args.ToString();
+            calls.Add(new ToolCall
+            {
+                Id = acc.Id ?? "",
+                Name = acc.Name ?? "",
+                Arguments = arguments.Length > 0 && Json.TryParseObject(arguments, out var parsed)
+                    ? parsed
+                    : new JsonObject(),
+            });
+        }
         return new Response
         {
-            Message = Message.Assistant(content.ToString()),
+            Message = Message.Assistant(content.ToString(), calls),
             FinishReason = finishReason,
         };
     }
@@ -181,6 +220,14 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             };
         }
         return body;
+    }
+
+    private void Validate()
+    {
+        if (string.IsNullOrEmpty(_options.Model))
+        {
+            throw new PraxoException("MODEL_CONFIG", "openai-compatible: model is required");
+        }
     }
 
     private static Response ParseResponse(JsonNode? root)

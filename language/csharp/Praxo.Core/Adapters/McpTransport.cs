@@ -293,7 +293,7 @@ public sealed class McpStdioTransport : IMcpTransport
     }
 
     private static string Quote(string value)
-        => "\"" + value.Replace("\"", "\\\"") + "\"";
+        => "\"" + value.Replace("\"", "\"\"") + "\"";
 
     private void ReadLoop()
     {
