@@ -30,6 +30,18 @@ jobs:
         working-directory: language/ruby
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           ruby-version: "3.4"
@@ -99,6 +111,18 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           ruby-version: "3.4"
@@ -112,10 +136,14 @@ jobs:
         shell: bash
         run: |
           version="$(cat language/ruby/VERSION)"
-          if curl -fsSL https://rubygems.org/api/v1/versions/praxo-core.json |
-            grep -q "\"number\":\"${version}\""; then
+          artifact="$(sha256sum dist/praxo-core-${version}.gem | awk '{print $1}')"
+          if published="$(curl -fsSL "https://rubygems.org/api/v2/rubygems/praxo-core/versions/${version}.json" | jq -r '.sha')"; then
+            if [ "${published}" != "${artifact}" ]; then
+              echo "::error::praxo-core@${version} is already published with sha ${published}, but the built gem is ${artifact}; refusing to treat the build as published"
+              exit 1
+            fi
             echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "praxo-core@${version} is already published; skipping push"
+            echo "praxo-core@${version} is already published and matches the build (${published})"
           else
             echo "already_published=false" >> "$GITHUB_OUTPUT"
           fi
