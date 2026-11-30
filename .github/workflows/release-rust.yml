@@ -30,6 +30,18 @@ jobs:
         working-directory: language/rust
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
@@ -51,6 +63,11 @@ jobs:
       - run: python api-snapshot.py --check
       - name: Package dry run
         run: cargo publish --locked --dry-run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-crate
+          path: language/rust/target/package/*.crate
+          if-no-files-found: error
 
   publish:
     needs: build
@@ -67,17 +84,39 @@ jobs:
         working-directory: language/rust
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Require tag for publish
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::publish requires a tag ref (got ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "axisvela/praxo-core" ]; then
+            echo "::error::publish must run from axisvela/praxo-core"
+            exit 1
+          fi
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rust-crate
+          path: language/rust/crate
       - name: Check published version
         id: registry
         shell: bash
         run: |
           version="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"])')"
-          if curl -fsSL "https://crates.io/api/v1/crates/praxo-core/${version}" >/dev/null; then
+          if body="$(curl -fsSL "https://crates.io/api/v1/crates/praxo-core/${version}")"; then
+            published="$(printf '%s' "$body" | jq -r '.version.checksum')"
+            artifact="$(sha256sum crate/*.crate | awk '{print $1}')"
+            if [ "${published}" != "${artifact}" ]; then
+              echo "::error::praxo-core@${version} is already published with checksum ${published}, but the built crate is ${artifact}; refusing to treat the build as published"
+              exit 1
+            fi
             echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "praxo-core@${version} is already published; skipping publish"
+            echo "praxo-core@${version} is already published and matches the build (${published})"
           else
             echo "already_published=false" >> "$GITHUB_OUTPUT"
           fi
