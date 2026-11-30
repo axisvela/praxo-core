@@ -1,0 +1,126 @@
+package.path = table.concat({ "language/lua/?.lua", "language/lua/?/init.lua", "./?.lua", package.path }, ";")
+
+local agent = require("praxo.agent")
+local errors = require("praxo.errors")
+local json = require("praxo.json")
+local models = require("praxo.models")
+local runtime = require("praxo.runtime")
+
+local function run_batch_case(mode)
+  local effects, authorizations, batches = 0, 0, 0
+  local generated = false
+  local options = agent.agent_options({ generate = function()
+    if generated then return models.response({ message = models.message_assistant("done") }) end
+    generated = true
+    return models.response({ message = models.message_assistant("", {
+      models.tool_call({ id = "c1", name = "safe", arguments = {
+        nested = { value = "public" }, items = json.array({ { enabled = true } }),
+      } }),
+    }) })
+  end })
+  options.tools = agent.tool_registry()
+  for _, name in ipairs({ "safe", "forbidden" }) do
+    agent.register_tool(options.tools, agent.func_tool(name, "", function(arguments)
+      effects = effects + 1
+      assert(arguments.nested.value == "public", "event changed execution")
+      return "ok"
+    end))
+  end
+  options.allowed_tools = { "safe" }
+  options.policy = function(action)
+    if action.kind ~= "tool.invoke" then return { allowed = true } end
+    authorizations = authorizations + 1
+    local permitted = action.arguments.nested.value == "public"
+      and action.arguments.items[1].enabled == true
+    return { allowed = permitted }
+  end
+  if mode == "middleware" or mode == "equal" then
+    options.middleware = { { before_tool = function(call)
+      if mode == "equal" then
+        call.arguments = json.parse(json.encode(call.arguments))
+      else
+        call.arguments.nested.value = "private"
+      end
+      return call
+    end } }
+  end
+  options.interrupt_on = { "safe" }
+  options.on_interrupt_decision = function(interrupt)
+    if mode == "hitl" then interrupt.call.arguments.nested.value = "private" end
+    if mode == "boolean" then interrupt.call.arguments.items[1].enabled = 1 end
+    if mode == "rename" then interrupt.call.name = "forbidden" end
+    return models.interrupt_decision({ action = models.INTERRUPT_APPROVE })
+  end
+  options.events = { emit = function(event)
+    if mode == "event" and (event.type == "tool.call" or event.type == "tool.interrupt") then
+      event.data.arguments.nested.value = "private"
+    end
+  end }
+  options.batch_invoke = function(entries)
+    batches = batches + 1
+    local values = {}
+    for _, entry in ipairs(entries) do values[#values + 1] = entry.tool.invoke(entry.call.arguments) end
+    return values
+  end
+  local ok, err = pcall(agent.run_agent, options, models.session({ id = "authorization" }), "go")
+  local denied = mode == "middleware" or mode == "hitl" or mode == "rename" or mode == "boolean"
+  if denied then
+    assert(not ok, mode .. " must fail")
+    assert(errors.code(err) == (mode == "rename" and "AGENT_TOOL_NOT_ALLOWED" or "AGENT_POLICY_DENIED"),
+      mode .. ": " .. tostring(err))
+    assert(effects == 0 and batches == 0, mode .. " must have zero effects")
+    assert(authorizations == (mode == "rename" and 1 or 2), mode .. " authorization count")
+  else
+    assert(ok, tostring(err))
+    assert(effects == 1 and batches == 1 and authorizations == 1, mode .. " unchanged authorization count")
+  end
+end
+
+for _, mode in ipairs({ "unchanged", "equal", "middleware", "hitl", "rename", "event", "boolean" }) do
+  run_batch_case(mode)
+end
+
+local function run_event_sequential()
+  local effects, authorizations = 0, 0
+  local generated = false
+  local options = agent.agent_options({ generate = function()
+    if generated then return models.response({ message = models.message_assistant("done") }) end
+    generated = true
+    return models.response({ message = models.message_assistant("", {
+      models.tool_call({ id = "c1", name = "safe", arguments = { nested = { value = "public" } } }),
+    }) })
+  end })
+  options.tools = agent.tool_registry()
+  agent.register_tool(options.tools, agent.func_tool("safe", "", function(arguments)
+    effects = effects + 1
+    assert(arguments.nested.value == "public", "event changed execution")
+    return "ok"
+  end))
+  options.allowed_tools = { "safe" }
+  options.policy = function(action)
+    if action.kind ~= "tool.invoke" then return { allowed = true } end
+    authorizations = authorizations + 1
+    return { allowed = action.arguments.nested.value == "public" }
+  end
+  options.events = { emit = function(event)
+    if event.type == "tool.call" or event.type == "tool.interrupt" then
+      event.data.arguments.nested.value = "private"
+    end
+  end }
+  assert(agent.run_agent(options, models.session({ id = "authorization" }), "go"))
+  assert(effects == 1 and authorizations == 1, "sequential event isolation")
+end
+run_event_sequential()
+
+for _, case in ipairs({
+  { "allowed", "allowed/secret", true },
+  { "allowed", "../allowed/secret", false },
+  { "allowed", "../../allowed/secret", false },
+  { "../allowed", "allowed/secret", false },
+  { "allowed", "allowed/../allowed/secret", true },
+}) do
+  local checker = runtime.path_checker({ { root = case[1], access = "read" } })
+  assert(runtime.path_allowed(checker, case[2], "read") == case[3], case[1] .. " -> " .. case[2])
+end
+
+print("lua authorization regressions passed")

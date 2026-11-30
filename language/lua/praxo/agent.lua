@@ -108,6 +108,25 @@ local function allowed(options, name)
   return false
 end
 
+local function deep_copy(value)
+  if type(value) ~= "table" then return value end
+  local out = {}
+  for key, item in pairs(value) do out[key] = deep_copy(item) end
+  return out
+end
+
+local function deep_equal(left, right)
+  if left == right then return true end
+  if type(left) ~= "table" or type(right) ~= "table" then return false end
+  for key, value in pairs(left) do
+    if not deep_equal(value, right[key]) then return false end
+  end
+  for key, _ in pairs(right) do
+    if left[key] == nil then return false end
+  end
+  return true
+end
+
 local invoke_tool
 
 local function apply_interrupt(options, call, run_id, session_id)
@@ -120,7 +139,7 @@ local function apply_interrupt(options, call, run_id, session_id)
     errors.raise("AGENT_INTERRUPT_UNHANDLED", "agent: approval handler not configured")
   end
   emit(options, "tool.interrupt", session_id, run_id, {
-    name = call.name, arguments = call.arguments or {},
+    name = call.name, arguments = deep_copy(call.arguments or {}),
   })
   local interrupt = models.interrupt({
     run_id = run_id, session_id = session_id, call = call,
@@ -175,13 +194,13 @@ local function prepare_batch(options, calls, run_id, session_id)
   local prepared = {}
   for _, call in ipairs(calls) do
     local original_name = call.name
-    local original_arguments = call.arguments
+    local original_arguments = deep_copy(call.arguments)
     if not allowed(options, original_name) then
       errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. original_name .. " is not allowed")
     end
     authorize(options, models.action({
       kind = "tool.invoke", session_id = session_id,
-      tool_name = original_name, arguments = original_arguments,
+      tool_name = original_name, arguments = deep_copy(original_arguments),
     }))
     for _, middleware in ipairs(options.middleware or {}) do
       if middleware.before_tool then call = middleware.before_tool(call) or call end
@@ -196,18 +215,26 @@ local function prepare_batch(options, calls, run_id, session_id)
         call = call, skip = true, value = interrupt.value,
       }
     else
-      if call.name ~= original_name or call.arguments ~= original_arguments then
+      if not allowed(options, call.name) then
+        errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. call.name .. " is not allowed")
+      end
+      if call.name ~= original_name or not deep_equal(call.arguments, original_arguments) then
         authorize(options, models.action({
           kind = "tool.invoke", session_id = session_id,
-          tool_name = call.name, arguments = call.arguments,
+          tool_name = call.name, arguments = deep_copy(call.arguments),
         }))
       end
       if not options.tools then errors.raise("TOOL_NOT_FOUND", "tool is not registered") end
       local tool = M.get_tool(options.tools, call.name)
+      local execution = {
+        id = call.id,
+        name = call.name,
+        arguments = deep_copy(call.arguments),
+      }
       emit(options, "tool.call", session_id, run_id, {
-        name = call.name, arguments = call.arguments or {},
+        name = execution.name, arguments = deep_copy(execution.arguments),
       })
-      prepared[#prepared + 1] = { tool = tool, call = call }
+      prepared[#prepared + 1] = { tool = tool, call = execution }
     end
   end
   return prepared
@@ -244,25 +271,6 @@ local function invoke_tools(options, calls, run_id, session_id)
     check_cancelled(options)
   end
   return messages_out
-end
-
-local function deep_copy(value)
-  if type(value) ~= "table" then return value end
-  local out = {}
-  for key, item in pairs(value) do out[key] = deep_copy(item) end
-  return out
-end
-
-local function deep_equal(left, right)
-  if left == right then return true end
-  if type(left) ~= "table" or type(right) ~= "table" then return false end
-  for key, value in pairs(left) do
-    if not deep_equal(value, right[key]) then return false end
-  end
-  for key, _ in pairs(right) do
-    if left[key] == nil then return false end
-  end
-  return true
 end
 
 invoke_tool = function(options, call, run_id, session_id)

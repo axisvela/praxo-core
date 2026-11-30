@@ -101,7 +101,11 @@ local function normalize(path)
   local parts = {}
   for part in path:gmatch("[^/]+") do
     if part == ".." then
-      if #parts > 0 then table.remove(parts) end
+      if #parts > 0 and parts[#parts] ~= ".." then
+        table.remove(parts)
+      else
+        parts[#parts + 1] = part
+      end
     elseif part ~= "." and part ~= "" then
       parts[#parts + 1] = part
     end

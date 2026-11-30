@@ -1003,5 +1003,6 @@ local function securityAuthorizationTests()
     and #approval_invoked == 0, "lua approval rename allowlist")
 end
 securityAuthorizationTests()
+require("tests.authorization")
 
 print("lua core tests passed")
