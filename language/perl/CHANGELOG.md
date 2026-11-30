@@ -1,5 +1,11 @@
 # Perl Core Release Notes
 
+## 0.9.0 - 2026-11-30
+
+Source tag `perl/v0.9.0`.
+
+- Bound MCP HTTP responses and sanitize provider key headers.
+
 ## 0.8.1 - 2026-11-27
 
 Source tag `perl/v0.8.1`.
