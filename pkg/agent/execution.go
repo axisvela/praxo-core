@@ -16,6 +16,8 @@ import (
 
 type preparedTool struct {
 	authorizedCall []byte
+	approvedCall   []byte
+	approved       bool
 	call           model.ToolCall
 	tool           tool.Tool
 	skip           bool
@@ -147,6 +149,49 @@ func (a *Agent) authorize(ctx context.Context, action policy.Action) error {
 		return fmt.Errorf("agent: %s denied: %s", action.Kind, decision.Reason)
 	}
 	return nil
+}
+
+func (a *Agent) handleInterrupt(ctx context.Context, sessionID, runID string, call *model.ToolCall) (skip bool, response any, err error) {
+	if a.OnInterruptDecision == nil && a.OnInterrupt == nil {
+		return false, nil, fmt.Errorf("%w: %s", ErrInterruptUnhandled, call.Name)
+	}
+	if err := a.emit(ctx, event.Event{
+		Type: "tool.interrupt", SessionID: sessionID, RunID: runID,
+		Data: map[string]any{"name": call.Name, "arguments": call.Arguments},
+	}); err != nil {
+		return false, nil, err
+	}
+	interrupt := Interrupt{RunID: runID, SessionID: sessionID, Call: *call}
+	if a.OnInterruptDecision != nil {
+		decision, err := a.OnInterruptDecision(ctx, interrupt)
+		if err != nil {
+			return false, nil, err
+		}
+		switch decision.Action {
+		case InterruptApprove:
+			return false, nil, nil
+		case InterruptEdit:
+			if decision.Arguments == nil {
+				return false, nil, fmt.Errorf("%w: edit requires arguments", ErrInterruptDecisionInvalid)
+			}
+			call.Arguments = decision.Arguments
+			return false, nil, nil
+		case InterruptReject:
+			return false, nil, fmt.Errorf("%w: %s: %s", ErrApprovalDenied, call.Name, decision.Reason)
+		case InterruptRespond:
+			return true, decision.Response, nil
+		default:
+			return false, nil, fmt.Errorf("%w: %q", ErrInterruptDecisionInvalid, decision.Action)
+		}
+	}
+	approved, err := a.OnInterrupt(ctx, Interrupt{RunID: runID, SessionID: sessionID, Call: *call})
+	if err != nil {
+		return false, nil, err
+	}
+	if !approved {
+		return false, nil, fmt.Errorf("%w: %s", ErrApprovalDenied, call.Name)
+	}
+	return false, nil, nil
 }
 
 func (a *Agent) emit(ctx context.Context, e event.Event) error {

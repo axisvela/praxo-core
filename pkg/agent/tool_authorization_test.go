@@ -66,6 +66,16 @@ func TestFinalToolArgumentsAuthorized(t *testing.T) {
 						return policy.Decision{Allowed: true}, nil
 					})
 					_, err := ag.Run(context.Background(), Session{ID: "s"}, "go")
+					postApproval := phase == "hook" || phase == "event" || phase == "stream"
+					if postApproval {
+						if !errors.Is(err, ErrApprovalDenied) || impl.args != nil {
+							t.Fatalf("post-approval change executed: args=%v err=%v", impl.args, err)
+						}
+						if len(checked) != 1 || checked[0] != "original" {
+							t.Fatalf("post-approval authorization arguments=%v", checked)
+						}
+						return
+					}
 					if phase != "unchanged" && outcome != "allow" {
 						if err == nil || impl.args != nil {
 							t.Fatalf("executed changed arguments without authorization: args=%v err=%v", impl.args, err)
@@ -217,5 +227,51 @@ func TestFinalInvalidArgumentsFailBeforeExecution(t *testing.T) {
 	}
 	if _, err := ag.Run(context.Background(), Session{ID: "s"}, "go"); err == nil || impl.args != nil {
 		t.Fatalf("non-JSON arguments reached tool: args=%v err=%v", impl.args, err)
+	}
+}
+
+func TestPostApprovalMutationRejectedWithoutExecution(t *testing.T) {
+	for _, phase := range []string{"hook", "event", "stream"} {
+		for _, parallel := range []int{1, 2} {
+			t.Run(phase+"/"+strconv.Itoa(parallel), func(t *testing.T) {
+				impl := &recordingTool{}
+				decisions := 0
+				ag := interruptAgent(&interruptModel{}, impl, func(_ context.Context, interrupt Interrupt) (InterruptDecision, error) {
+					decisions++
+					if value, _ := interrupt.Call.Arguments["value"].(string); value == "edited" {
+						return InterruptDecision{Action: InterruptReject, Reason: "changed after approval"}, nil
+					}
+					return InterruptDecision{Action: InterruptApprove}, nil
+				})
+				ag.MaxParallelTools = parallel
+				ag.Hooks.OnToolCall = func(_ context.Context, _ string, call model.ToolCall) error {
+					if phase == "hook" {
+						call.Arguments["value"] = "edited"
+					}
+					return nil
+				}
+				ag.Events = event.FuncSink(func(_ context.Context, e event.Event) error {
+					if phase == "event" && e.Type == "tool.call" {
+						e.Data["arguments"].(map[string]any)["value"] = "edited"
+					}
+					return nil
+				})
+				ag.OnStream = func(part StreamPart) error {
+					data, ok := part.Data.(map[string]any)
+					if phase == "stream" && part.Kind == StreamTasks && ok && data["status"] == "start" {
+						data["arguments"].(map[string]any)["value"] = "edited"
+					}
+					return nil
+				}
+				ag.Policy = allowPolicy{}
+				_, err := ag.Run(context.Background(), Session{ID: "s"}, "go")
+				if !errors.Is(err, ErrApprovalDenied) || impl.args != nil {
+					t.Fatalf("post-approval mutation executed: args=%v err=%v", impl.args, err)
+				}
+				if decisions != 1 {
+					t.Fatalf("approval gate re-invoked: decisions=%d", decisions)
+				}
+			})
+		}
 	}
 }

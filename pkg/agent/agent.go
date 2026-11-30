@@ -325,45 +325,21 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				prepared = append(prepared, preparedTool{call: call, skip: true, result: tc.Result, err: tc.Err})
 				continue
 			}
+			var approved bool
+			var approvedCall []byte
 			if a.InterruptOn[call.Name] {
-				if a.OnInterruptDecision == nil && a.OnInterrupt == nil {
-					return nil, fmt.Errorf("%w: %s", ErrInterruptUnhandled, call.Name)
-				}
-				if err := a.emit(ctx, event.Event{
-					Type: "tool.interrupt", SessionID: session.ID, RunID: runID,
-					Data: map[string]any{"name": call.Name, "arguments": call.Arguments},
-				}); err != nil {
+				skip, response, err := a.handleInterrupt(ctx, session.ID, runID, &call)
+				if err != nil {
 					return nil, err
 				}
-				interrupt := Interrupt{RunID: runID, SessionID: session.ID, Call: call}
-				if a.OnInterruptDecision != nil {
-					decision, err := a.OnInterruptDecision(ctx, interrupt)
-					if err != nil {
-						return nil, err
-					}
-					switch decision.Action {
-					case InterruptApprove:
-					case InterruptEdit:
-						if decision.Arguments == nil {
-							return nil, fmt.Errorf("%w: edit requires arguments", ErrInterruptDecisionInvalid)
-						}
-						call.Arguments = decision.Arguments
-					case InterruptReject:
-						return nil, fmt.Errorf("%w: %s: %s", ErrApprovalDenied, call.Name, decision.Reason)
-					case InterruptRespond:
-						prepared = append(prepared, preparedTool{call: call, skip: true, result: decision.Response})
-						continue
-					default:
-						return nil, fmt.Errorf("%w: %q", ErrInterruptDecisionInvalid, decision.Action)
-					}
-				} else {
-					approved, err := a.OnInterrupt(ctx, interrupt)
-					if err != nil {
-						return nil, err
-					}
-					if !approved {
-						return nil, fmt.Errorf("%w: %s", ErrApprovalDenied, call.Name)
-					}
+				if skip {
+					prepared = append(prepared, preparedTool{call: call, skip: true, result: response})
+					continue
+				}
+				approved = true
+				approvedCall, err = json.Marshal(call)
+				if err != nil {
+					return nil, err
 				}
 			}
 			if a.Tools == nil {
@@ -393,15 +369,28 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			}); err != nil {
 				return nil, err
 			}
-			prepared = append(prepared, preparedTool{call: call, tool: t, authorizedCall: authorizedCall})
+			prepared = append(prepared, preparedTool{
+				call: call, tool: t, authorizedCall: authorizedCall,
+				approved: approved, approvedCall: approvedCall,
+			})
 		}
 
-		for _, item := range prepared {
+		for i := range prepared {
+			item := &prepared[i]
 			if item.skip {
 				continue
 			}
 			if !a.toolAllowed(item.call.Name) {
 				return nil, fmt.Errorf("agent: tool %s is not allowed", item.call.Name)
+			}
+			if item.approved {
+				finalCall, err := json.Marshal(item.call)
+				if err != nil {
+					return nil, err
+				}
+				if !bytes.Equal(item.approvedCall, finalCall) {
+					return nil, fmt.Errorf("%w: %s: arguments changed after approval", ErrApprovalDenied, item.call.Name)
+				}
 			}
 			if a.Policy != nil {
 				finalCall, err := json.Marshal(item.call)

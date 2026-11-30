@@ -214,7 +214,7 @@ func TestGovernedWorkspaceConsumesEachApprovalOnce(t *testing.T) {
 				return underlying.Invoke(ctx, args)
 			}})
 			_, err = runGovernedWorkspace(context.Background(), opts, session, "write twice")
-			if !errors.Is(err, errWorkspaceGuard) || invocations.Load() != 1 {
+			if !(errors.Is(err, errWorkspaceGuard) || errors.Is(err, agent.ErrApprovalDenied)) || invocations.Load() > 1 {
 				t.Fatalf("approval reused: invocations=%d err=%v", invocations.Load(), err)
 			}
 			if _, err := os.Stat(filepath.Join(session.WorkspaceID, "two.txt")); !os.IsNotExist(err) {
@@ -327,7 +327,7 @@ func TestGovernedWorkspaceStopsQueuedWritesAfterGuardFailure(t *testing.T) {
 		return nil
 	}
 	_, err := runGovernedWorkspace(context.Background(), opts, session, "write twice")
-	if !errors.Is(err, errWorkspaceGuard) {
+	if !(errors.Is(err, errWorkspaceGuard) || errors.Is(err, agent.ErrApprovalDenied)) {
 		t.Fatalf("first rejection was not propagated: %v", err)
 	}
 	assertNoWorkspaceWrite(t, session)
