@@ -1,7 +1,7 @@
 program openai_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_openai;
+uses SysUtils, fpjson, praxo, praxo_openai, praxo_agent;
 
 type
   TFakeTransport = class
@@ -17,9 +17,50 @@ type
     procedure Add(const Delta: UTF8String);
   end;
 
+  TAgentAdapterHost = class(TPraxoAgentHost)
+    Steps: Integer;
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+    function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
+    procedure Emit(const EventType: UTF8String); override;
+  end;
+
 procedure TDeltaCollector.Add(const Delta: UTF8String);
 begin
   Total := Total + Delta;
+end;
+
+function TAgentAdapterHost.Generate(Messages: TJSONArray): TJSONObject;
+var
+  Calls: TJSONArray;
+  Call: TJSONObject;
+begin
+  Inc(Steps);
+  Result := TJSONObject.Create;
+  if Steps = 1 then
+  begin
+    Result.Add('content', '');
+    Calls := TJSONArray.Create;
+    Call := TJSONObject.Create;
+    Call.Add('id', 'call-9');
+    Call.Add('name', 'echo');
+    Call.Add('arguments', TJSONObject.Create);
+    Calls.Add(Call);
+    Result.Add('toolCalls', Calls);
+  end
+  else
+    Result.Add('content', 'done');
+  Result.Add('inputTokens', 0);
+  Result.Add('outputTokens', 0);
+end;
+
+function TAgentAdapterHost.Invoke(const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+begin
+  Result := Arguments.Clone;
+end;
+
+procedure TAgentAdapterHost.Emit(const EventType: UTF8String);
+begin
 end;
 
 function TFakeTransport.Send(const APath, ABody: UTF8String;
@@ -308,10 +349,56 @@ begin
   end;
 end;
 
+procedure TestAgentToolHistoryMapping;
+var
+  Host: TAgentAdapterHost;
+  Adapter: TPraxoOpenAIAdapter;
+  Fake: TFakeTransport;
+  Options: TPraxoAgentOptions;
+  R: TPraxoAgentResult;
+  Payload, ToolMessage: TJSONObject;
+  EncodedMessages: TJSONArray;
+begin
+  Fake := TFakeTransport.Create;
+  Fake.Status := 200;
+  Fake.Response := '{"choices":[{"message":{"content":"ok"}}]}';
+  Adapter := TPraxoOpenAIAdapter.Create('http://example.test/v1', 'test-model');
+  Adapter.Transport := @Fake.Send;
+  Host := TAgentAdapterHost.Create;
+  Options := PraxoAgentOptionsNew;
+  Options.MaxSteps := 2;
+  R := PraxoRunAgentSession(Host, nil, 'record', Options);
+  try
+    Check(R.Messages <> nil, 'agent produced messages');
+    Check(R.Messages.Count = 4, 'agent message history length');
+    try
+      Adapter.Generate(R.Messages);
+      Payload := TJSONObject(PraxoParseJSON(Fake.Body));
+      try
+        EncodedMessages := TJSONArray(Field(Payload, 'messages'));
+        Check(EncodedMessages.Count = 4, 'adapter encodes agent history');
+        ToolMessage := TJSONObject(EncodedMessages.Items[2]);
+        Check(Str(ToolMessage, 'role') = 'tool', 'tool message role');
+        Check(Str(ToolMessage, 'tool_call_id') = 'call-9',
+          'tool_call_id preserved from agent toolId');
+      finally
+        Payload.Free;
+      end;
+    finally
+      Adapter.Free;
+    end;
+  finally
+    R.Messages.Free;
+    Host.Free;
+    Fake.Free;
+  end;
+end;
+
 begin
   TestGenerateAndMapping;
   TestAssistantAndToolMapping;
   TestErrors;
   TestStreamMapping;
+  TestAgentToolHistoryMapping;
   writeln('openai adapter tests passed');
 end.

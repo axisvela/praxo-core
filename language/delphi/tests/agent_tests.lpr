@@ -34,7 +34,7 @@ begin
   if (Next > 0) and (Messages.Count < 3) then raise Exception.Create('missing history');
   if (Next > 0) and ((TJSONObject(Messages.Items[1]).Get('role', '') <> 'assistant') or
     (TJSONObject(Messages.Items[2]).Get('role', '') <> 'tool') or
-    (TJSONObject(Messages.Items[2]).Get('toolCallId', '') <> 'c1') or
+    (TJSONObject(Messages.Items[2]).Get('toolId', '') <> 'c1') or
     (TJSONObject(Messages.Items[2]).Get('content', '') = '')) then
     raise Exception.Create('invalid tool history');
   Result := TJSONObject(Script.Items[Next].Clone);

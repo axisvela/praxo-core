@@ -377,7 +377,7 @@ begin
               end;
               Message := TJSONObject.Create;
               Message.Add('role', 'tool');
-              Message.Add('toolCallId', ID);
+              Message.Add('toolId', ID);
               Message.Add('content', Encoded);
               Messages.Add(Message);
             finally
