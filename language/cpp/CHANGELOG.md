@@ -1,5 +1,11 @@
 # C++ Core Release Notes
 
+## 0.12.0 - 2026-11-30
+
+Source tag `cpp/v0.12.0`.
+
+- Reject out-of-range JSON numbers without crashing and merge UTF-16 surrogate pairs.
+
 ## 0.11.0 - 2026-11-29
 
 Source tag `cpp/v0.11.0`.
