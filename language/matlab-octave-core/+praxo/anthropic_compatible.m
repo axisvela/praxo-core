@@ -115,11 +115,14 @@ if ~isempty(tools)
     encoded_tools = cell(1, numel(tools));
     for i = 1:numel(tools)
         tool = tools{i};
+        schema = praxo.json_make_object({'type', praxo.json_make_string('object')});
+        if isfield(tool, 'parameters') && isstruct(tool.parameters) && isfield(tool.parameters, 'kind')
+            schema = tool.parameters;
+        end
         encoded_tools{i} = praxo.json_make_object({ ...
             'name', praxo.json_make_string(tool.name); ...
             'description', praxo.json_make_string(option(tool, 'description', '')); ...
-            'input_schema', praxo.json_make_object({ ...
-                'type', praxo.json_make_string('object')})});
+            'input_schema', schema});
     end
     pairs(end + 1, :) = {'tools', praxo.json_make_array(encoded_tools)};
     if strcmp(tool_choice, 'auto')

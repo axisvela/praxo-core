@@ -131,11 +131,14 @@ if ~isempty(tools)
     declarations = cell(1, numel(tools));
     for i = 1:numel(tools)
         tool = tools{i};
+        schema = praxo.json_make_object({'type', praxo.json_make_string('object')});
+        if isfield(tool, 'parameters') && isstruct(tool.parameters) && isfield(tool.parameters, 'kind')
+            schema = tool.parameters;
+        end
         declarations{i} = praxo.json_make_object({ ...
             'name', praxo.json_make_string(tool.name); ...
             'description', praxo.json_make_string(option(tool, 'description', '')); ...
-            'parameters', praxo.json_make_object({ ...
-                'type', praxo.json_make_string('object')})});
+            'parameters', schema});
     end
     tool_groups = {praxo.json_make_object({ ...
         'functionDeclarations', praxo.json_make_array(declarations)})};

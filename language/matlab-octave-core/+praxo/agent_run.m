@@ -59,7 +59,11 @@ for i = 1:numel(tools)
         error('praxo:agent', 'Invalid or duplicate tool');
     end
     names{i} = tool.name;
-    specs{i} = struct('name', tool.name, 'description', option(tool, 'description', ''));
+    spec = struct('name', tool.name, 'description', option(tool, 'description', ''));
+    if isfield(tool, 'parameters') && isstruct(tool.parameters) && isfield(tool.parameters, 'kind')
+        spec.parameters = tool.parameters;
+    end
+    specs{i} = spec;
 end
 messages = option(options, 'messages', {});
 if isempty(messages) && isfield(options, 'history'), messages = options.history; end
