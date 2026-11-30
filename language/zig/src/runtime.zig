@@ -255,6 +255,9 @@ fn len(value: ?[]const u8) usize {
 }
 
 pub fn estimateTokens(messages: []const models.Message) i64 {
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    defer arena.deinit();
+    const scratch = arena.allocator();
     var total: i64 = 0;
     for (messages) |message| {
         total += 4 + @as(i64, @intCast(len(message.content) / 4));
@@ -266,7 +269,7 @@ pub fn estimateTokens(messages: []const models.Message) i64 {
         }
         for (message.tool_calls) |call| {
             total += 4 + @as(i64, @intCast(call.name.len / 4));
-            const encoded = json.stringify(std.heap.page_allocator, call.arguments) catch "";
+            const encoded = json.stringify(scratch, call.arguments) catch "";
             total += @as(i64, @intCast(encoded.len / 4));
         }
     }
@@ -275,6 +278,7 @@ pub fn estimateTokens(messages: []const models.Message) i64 {
 
 pub fn truncateToTokens(allocator: Allocator, value: []const u8, tokens: i64) ![]u8 {
     if (tokens <= 0) return "";
+    if (tokens > @divTrunc(std.math.maxInt(i64), 4)) return allocator.dupe(u8, value);
     const limit: usize = @intCast(tokens * 4);
     if (value.len <= limit) return allocator.dupe(u8, value);
     if (limit <= 16) return allocator.dupe(u8, value[0..limit]);
