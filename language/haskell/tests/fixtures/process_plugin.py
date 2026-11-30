@@ -45,6 +45,9 @@ for raw in sys.stdin.buffer:
         })
     elif method == "block":
         time.sleep(30)
+    elif method == "slow":
+        time.sleep(1)
+        respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": "slow"})
     elif method == "shutdown":
         respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": ""})
         raise SystemExit(0)

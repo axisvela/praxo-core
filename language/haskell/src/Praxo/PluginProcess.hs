@@ -121,7 +121,7 @@ callHost config host service method payload timeoutMs = do
 
 readResponse :: Handle -> String -> Int -> IO (Either PluginProcessError String)
 readResponse output requestId timeoutMs = do
-    line <- timeout timeoutMs (hGetLine output)
+    line <- timeout (timeoutMs * 1000) (hGetLine output)
     case line of
         Nothing -> pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
         Just raw -> case parseJson raw of

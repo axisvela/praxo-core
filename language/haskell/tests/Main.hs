@@ -2,7 +2,7 @@ module Main (main) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (forM_, unless)
-import Data.Either (isLeft)
+import Data.Either (isLeft, isRight)
 import Data.List (isInfixOf)
 import Data.Ratio ((%))
 import Data.IORef
@@ -20,10 +20,11 @@ import qualified Praxo.Retriever as R
 import qualified Praxo.Delegation as D
 import Praxo.Pattern
 import Praxo.Plugin
+import qualified Praxo.PluginProcess as PP
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
-import System.Directory (createDirectory, createDirectoryLink, createFileLink, getTemporaryDirectory, removeFile, removePathForcibly)
+import System.Directory (createDirectory, createDirectoryLink, createFileLink, findExecutable, getTemporaryDirectory, removeFile, removePathForcibly)
 import System.FilePath ((</>))
 import System.Info (os)
 import System.IO (hClose, openTempFile)
@@ -40,6 +41,7 @@ main = do
     harmovelaTests
     mcpTests
     seamTests
+    pluginProcessTests
     assert "contract version" (specVersion == "0.2.0" && sdkVersion == "0.10.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
@@ -830,6 +832,32 @@ seamTests = do
 
 assert :: String -> Bool -> IO ()
 assert label condition = unless condition (fail label)
+
+pluginProcessTests :: IO ()
+pluginProcessTests = do
+    python <- findExecutable "python"
+    case python of
+        Nothing -> putStrLn "plugin process: python not found, skipping"
+        Just interpreter -> do
+            let config = PP.PluginProcessConfig
+                    { PP.pluginId = "com.example.echo"
+                    , PP.pluginPath = interpreter
+                    , PP.pluginArgs = ["tests/fixtures/process_plugin.py"]
+                    , PP.pluginDir = Nothing
+                    , PP.pluginEnv = Nothing
+                    , PP.pluginToken = ""
+                    , PP.pluginTokenEnvVar = ""
+                    , PP.pluginStartTimeout = 2000
+                    , PP.pluginInvokeTimeout = 5000
+                    , PP.pluginGracePeriod = 1000
+                    }
+            started <- PP.startPluginProcess config
+            case started of
+                Left err -> fail ("plugin process start: " ++ PP.processMessage err)
+                Right host -> do
+                    slow <- PP.invokePluginProcess config host "tool.provider" "slow" ""
+                    assert "plugin slow completes within millisecond timeout" (isRight slow)
+                    PP.stopPluginProcess config host
 
 json :: String -> Json
 json = either error id . parseJson
