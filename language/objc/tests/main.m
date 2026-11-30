@@ -463,6 +463,16 @@ int main(int argc, const char *argv[]) {
         if (version == nil) return 1;
         version = [version stringByTrimmingCharactersInSet:
             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        {
+            id decoded = nil;
+            NSError *jsonError = nil;
+            BOOL ok = PXRParseJSONText(@"\"\\ud83d\\ude00\"", &decoded, &jsonError);
+            check(ok && [decoded isKindOfClass:[NSString class]] &&
+                  PXRCodePointCount(decoded) == 1, @"json surrogate pair");
+            id lone = nil;
+            BOOL loneOk = PXRParseJSONText(@"\"\\ud83d\"", &lone, &jsonError);
+            check(!loneOk, @"json lone surrogate rejected");
+        }
         NSArray<NSString *> *groups = @[
             @"toolcall", @"jsonschema", @"plugin", @"memory", @"event",
             @"stream", @"checkpoint", @"policy", @"context", @"middleware",

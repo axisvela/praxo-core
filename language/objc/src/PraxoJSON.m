@@ -78,6 +78,7 @@ static BOOL PXRScanString(PXRScan *scan, NSMutableString * _Nullable output,
         }
         unichar escaped = [scan->text characterAtIndex:scan->index++];
         unichar decoded = 0;
+        BOOL emitted = NO;
         switch (escaped) {
             case '"': decoded = '"'; break;
             case '\\': decoded = '\\'; break;
@@ -97,13 +98,40 @@ static BOOL PXRScanString(PXRScan *scan, NSMutableString * _Nullable output,
                 if (![[NSScanner scannerWithString:digits] scanHexInt:&value]) {
                     return PXRFail(error, PXRWireErrorInvalidJSON, @"invalid unicode escape");
                 }
+                if (value >= 0xD800 && value <= 0xDBFF) {
+                    if (scan->index + 2 > scan->length ||
+                        [scan->text characterAtIndex:scan->index] != '\\' ||
+                        [scan->text characterAtIndex:scan->index + 1] != 'u') {
+                        return PXRFail(error, PXRWireErrorInvalidJSON, @"unpaired surrogate");
+                    }
+                    scan->index += 2;
+                    if (!PXRScanHex4(scan, error)) {
+                        return NO;
+                    }
+                    NSString *lowDigits = [scan->text substringWithRange:
+                        NSMakeRange(scan->index - 4, 4)];
+                    unsigned int low = 0;
+                    if (![[NSScanner scannerWithString:lowDigits] scanHexInt:&low] ||
+                        low < 0xDC00 || low > 0xDFFF) {
+                        return PXRFail(error, PXRWireErrorInvalidJSON, @"unpaired surrogate");
+                    }
+                    if (output != nil) {
+                        unichar pair[2] = { (unichar)value, (unichar)low };
+                        [output appendString:[NSString stringWithCharacters:pair length:2]];
+                    }
+                    emitted = YES;
+                    break;
+                }
+                if (value >= 0xDC00 && value <= 0xDFFF) {
+                    return PXRFail(error, PXRWireErrorInvalidJSON, @"unpaired surrogate");
+                }
                 decoded = (unichar)value;
                 break;
             }
             default:
                 return PXRFail(error, PXRWireErrorInvalidJSON, @"invalid escape");
         }
-        if (output != nil) {
+        if (!emitted && output != nil) {
             [output appendString:[NSString stringWithCharacters:&decoded length:1]];
         }
     }
