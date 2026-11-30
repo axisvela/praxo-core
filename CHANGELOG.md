@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.13.0] - 2026-11-30
+
+Source tag `v2.13.0`.
+
+### Security
+
+- Reject tool name or argument changes that occur after a human approval instead
+  of executing observer-mutated arguments.
+- Refuse cross-origin redirects when a caller supplies an ordinary HTTP client
+  to the OpenAI-compatible adapter, and in the Harmovela event sink.
+- Bound process-plugin response frames by `MaxFrame` below the 64 KiB scanner
+  buffer, and terminate a WASM host that times out without responding.
+- Apply Linux process-count limits through a shell-compatible path with
+  `/proc/self/limits` verification.
+
+### Changed
+
+- Build language mirrors from tracked files, excluding secret-bearing names and
+  refusing symlinks.
+
 ## [2.12.0] - 2026-11-29
 
 Source tag `v2.12.0`; GitHub release published with source archive, SBOM,
