@@ -1,5 +1,12 @@
 # PHP Core Release Notes
 
+## 0.12.0 - 2026-11-30
+
+Source tag `php/v0.12.0`; Packagist publication follows the split repository.
+
+- Stop following redirects in the Harmovela and OpenTelemetry sinks so event
+  bodies are not forwarded to another origin.
+
 ## 0.11.0 - 2026-11-29
 
 Source tag `php/v0.11.0`.
