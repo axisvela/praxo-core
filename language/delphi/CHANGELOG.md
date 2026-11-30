@@ -1,5 +1,11 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.10.0 - 2026-11-30
+
+Source tag `delphi/v0.10.0`.
+
+- Bound MCP and plugin reads by a maximum frame size.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `delphi/v0.9.0`.
