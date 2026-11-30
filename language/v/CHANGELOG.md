@@ -1,5 +1,11 @@
 # V Core Release Notes
 
+## 0.9.0 - 2026-11-30
+
+Source tag `v/v0.9.0`.
+
+- Use crypto.rand for plugin tokens and bound plugin reads.
+
 ## 0.8.0 - 2026-11-26
 
 Source tag `v/v0.8.0`.
