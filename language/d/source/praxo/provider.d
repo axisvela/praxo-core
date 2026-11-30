@@ -1,7 +1,8 @@
 module praxo.provider;
 
+import core.atomic : atomicOp;
 import std.conv : to;
-import std.file : remove, tempDir, write;
+import std.file : exists, remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
@@ -15,9 +16,20 @@ import praxo.json : parse, stringify;
 alias ProviderTransport = JSONValue delegate(string path, JSONValue payload);
 alias ProviderStreamTransport = string delegate(string path, JSONValue payload);
 
+private shared size_t tempCounter;
+
+package string secureTempPath(string prefix) {
+    foreach (_; 0 .. 16) {
+        auto candidate = buildPath(tempDir(),
+            prefix ~ "-" ~ uniform(0, 2_000_000_000).to!string
+            ~ "-" ~ atomicOp!"+="(tempCounter, 1).to!string ~ ".json");
+        if (!exists(candidate)) return candidate;
+    }
+    throw new PraxoError("INTERNAL", "could not allocate a temporary file");
+}
+
 JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string] headers) {
-    auto input = buildPath(tempDir(),
-        "praxo-provider-" ~ uniform(0, 2_000_000_000).to!string ~ ".json");
+    auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
     string[] command = ["curl", "-sS", "-X", "POST"];
@@ -50,8 +62,7 @@ JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string
 }
 
 string postText(string baseUrl, string path, JSONValue payload, string[string] headers) {
-    auto input = buildPath(tempDir(),
-        "praxo-provider-" ~ uniform(0, 2_000_000_000).to!string ~ ".json");
+    auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
     string[] command = ["curl", "-sS", "-N", "-X", "POST"];

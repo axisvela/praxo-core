@@ -1,6 +1,7 @@
-﻿module praxo.mcp;
+module praxo.mcp;
 
 import core.time : Duration, seconds;
+import std.array : appender;
 import std.conv : to;
 import std.file : exists, readText, remove, tempDir, write;
 import std.format : format;
@@ -14,6 +15,23 @@ import std.string : indexOf, join, lastIndexOf, replace, split, startsWith, stri
 
 import praxo.errors : PraxoError;
 import praxo.json : get, getArray, getBool, getInt, getString, hasKey, parse, stringify;
+
+private string readBoundedLine(File source, size_t maxBytes) {
+    ubyte[1] one;
+    auto buffer = appender!(ubyte[])();
+    while (true) {
+        auto got = source.rawRead(one);
+        if (got.length == 0) break;
+        if (one[0] == '\n') break;
+        if (buffer.data.length >= maxBytes)
+            throw new PraxoError("MCP_FRAME", "mcp: response exceeds maximum frame size");
+        buffer.put(one[0]);
+    }
+    auto line = cast(string) buffer.data.idup;
+    if (line.length > 0 && line[$ - 1] == '\r')
+        line = line[0 .. $ - 1];
+    return line;
+}
 
 interface McpTransport {
     JSONValue request(string method, JSONValue params, Duration timeout);
@@ -176,7 +194,7 @@ class StdioMcpTransport : McpTransport {
         pipes.stdin.writeln(stringify(JSONValue(message)));
         pipes.stdin.flush();
         while (true) {
-            auto line = pipes.stdout.readln();
+            auto line = readBoundedLine(pipes.stdout, 8 * 1024 * 1024);
             if (line.length == 0) {
                 throw new PraxoError("MCP_CLOSED", "mcp: connection closed");
             }

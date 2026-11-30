@@ -13,6 +13,7 @@ import std.string : lastIndexOf, strip;
 import praxo.errors : PraxoError;
 import praxo.json : hasKey, stringify;
 import praxo.models : Event;
+import praxo.provider : secureTempPath;
 import praxo.runtime : EventSink;
 
 struct OtelResponse {
@@ -68,8 +69,7 @@ private ulong fnv1a(string text, ulong seed) {
 }
 
 private OtelResponse post(string endpoint, string body, string[string] headers) {
-    auto input = buildPath(tempDir(),
-        "praxo-otel-" ~ uniform(0, 2_000_000_000).to!string ~ ".json");
+    auto input = secureTempPath("praxo-otel");
     write(input, body);
     scope(exit) remove(input);
     string[] command = ["curl", "-sS", "-X", "POST"];

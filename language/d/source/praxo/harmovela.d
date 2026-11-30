@@ -12,6 +12,7 @@ import std.string : lastIndexOf, strip, stripRight;
 import praxo.errors : PraxoError;
 import praxo.json : stringify;
 import praxo.models : Event;
+import praxo.provider : secureTempPath;
 import praxo.runtime : EventSink;
 
 struct HarmovelaResponse {
@@ -55,8 +56,7 @@ string bounded(string body) {
 }
 
 HarmovelaResponse post(string baseUrl, string path, string body, string[string] headers) {
-    auto input = buildPath(tempDir(),
-        "praxo-harmovela-" ~ uniform(0, 2_000_000_000).to!string ~ ".json");
+    auto input = secureTempPath("praxo-harmovela");
     write(input, body);
     scope(exit) remove(input);
     auto result = execute([
