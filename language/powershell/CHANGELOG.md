@@ -1,5 +1,11 @@
 # PowerShell Core Release Notes
 
+## 0.10.0 - 2026-11-30
+
+Source tag `powershell/v0.10.0`.
+
+- Fix delegation adapter behavior on the shared C# runtime.
+
 ## 0.9.1 - 2026-11-27
 
 Source tag `powershell/v0.9.1`.

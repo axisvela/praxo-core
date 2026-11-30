@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for PowerShell, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published; shared C# runtime. Source version `0.9.1`, source
-tag `powershell/v0.9.1`. Published registry version: `0.9.1`. Registry
+**Status:** published 0.9.1; source tag powershell/v0.10.0. Source version `0.10.0`, source
+tag `powershell/v0.10.0`. Published registry version: `0.9.1`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core-ps` |
 | Registry | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1) |
-| Source version | `0.9.1` |
+| Source version | `0.10.0` |
 | Published registry version | `0.9.1` |
 | Install (published) | `Install-Module praxo-core-ps` |
 | Install (source/release prepared) | `Install-Module praxo-core-ps` |
-| Source tag | `powershell/v0.9.1` |
+| Source tag | `powershell/v0.10.0` |
 | Tier | Core (.NET) |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/powershell/ |

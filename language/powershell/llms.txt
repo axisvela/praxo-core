@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-ps`
 - registry: [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1)
-- source_version: `0.9.1`
+- source_version: `0.10.0`
 - published_version: `0.9.1`
 - install_published: `Install-Module praxo-core-ps`
 - install_source: `Install-Module praxo-core-ps`
-- source_tag: `powershell/v0.9.1`
+- source_tag: `powershell/v0.10.0`
 - tier: Core (.NET)
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/powershell/
