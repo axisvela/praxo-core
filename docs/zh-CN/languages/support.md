@@ -68,8 +68,8 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | `java/v0.13.0` | Maven Central `com.axisvela:praxo-core:0.13.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
 | Rust | `rust/v0.13.0` | crates.io `praxo-core==0.12.0` 已发布 | 2026-11-29 发布工作流成功（run `46269885082`） |
 | C# | `csharp/v0.11.1` | NuGet `Praxo.Core==0.11.1` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.11.1` smoke |
-| Elixir | `elixir/v0.11.1` | Hex `praxo_core==0.11.1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.11.1` 通过（run `46139709471`） |
-| Erlang | `erlang/v0.10.1` | Hex `praxo_core_erlang==0.10.1` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
+| Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.11.1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.11.1` 通过（run `46139709471`） |
+| Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.10.1` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | `ruby/v0.10.2` | RubyGems `praxo-core==0.10.2` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`） |
 | Lua | `lua/v0.9.1` | LuaRocks `praxo-core==0.9.1-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.9.1-1` 通过（run `46139709699`） |
 | PHP | `php/v0.10.2` | Packagist `axisvela/praxo-core==0.10.2` 已发布 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）；`0.10.1` 损坏 |
@@ -79,12 +79,12 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Julia | `julia/v0.9.0` | General Registry PR #176393 已更新为 0.9.0，待合并 | 未记录 |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.9.1`）；源码标签 `matlab/v0.10.0` | 引用仍为 `0.2.1`；广泛兼容性和原生 MATLAB 执行未验证 |
 | Octave | `octave/v0.10.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
-| R | `r/v0.12.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
+| R | `r/v0.13.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.8.1` | CPAN `Praxo-Core==0.8.1` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息 |
 | PowerShell | `powershell/v0.9.1` | PowerShell Gallery `praxo-core-ps==0.9.1` 已发布 | 发布工作流 run `45922472866` 发布了 0.9.1，Gallery 描述包含示例、教程和参考应用列表 |
 | Nim | `nim/v0.8.0` | git 索引条目已合并；split 仓库 `v0.8.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.11.1` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
-| Haskell | `haskell/v0.10.0` | Hackage `praxo-core==0.10.0` 已发布 | 2026-11-29 发布工作流成功 |
+| Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.10.0` 已发布 | 2026-11-29 发布工作流成功 |
 | Delphi / Free Pascal | `delphi/v0.9.0` | OPM `0.9.0`；0.9.0 OPM 资产已发布；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
 
 ### 注册表相对代码的新旧状态
@@ -100,8 +100,8 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | 0.13.0 | Maven Central `0.13.0` | 版本一致；2026-11-29 发布 |
 | Rust | 0.13.0 | crates.io `0.12.0` | 版本一致；2026-11-29 发布 |
 | C# | 0.11.1 | NuGet `0.11.1` | 版本一致；README 已更新 |
-| Elixir | 0.11.1 | Hex `0.11.1` | 版本一致 |
-| Erlang | 0.10.1 | Hex `0.10.1` | 版本一致 |
+| Elixir | 0.12.0 | Hex `0.11.1` | 版本一致 |
+| Erlang | 0.11.0 | Hex `0.10.1` | 版本一致 |
 | Ruby | 0.10.2 | RubyGems `0.10.2` | 版本一致 |
 | PHP | 0.10.2 | Packagist `0.10.2` | 版本一致；全新 dist 安装已验证 |
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | 版本一致 |
@@ -111,8 +111,8 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.8.1 | CPAN `0.8.1` | 版本一致 |
 | PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | 版本一致 |
-| Haskell | 0.10.0 | Hackage `0.10.0` | 版本一致；路径策略调用现在需要 `IO` |
-| R | 0.12.0 | r-universe `0.12.0` | 版本一致；检查有 warnings；未发布 CRAN |
+| Haskell | 0.11.0 | Hackage `0.10.0` | 版本一致；路径策略调用现在需要 `IO` |
+| R | 0.13.0 | r-universe `0.12.0` | 版本一致；检查有 warnings；未发布 CRAN |
 | Nim | 0.8.0 | git 索引条目已合并；split 源码已打 tag | nimpkgs 重新抓取与消费者 smoke 待完成 |
 | OCaml | 0.11.1 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
 | Swift | 0.9.0 | SPI `0.9.0` | 流式范围已索引；消费者 smoke 待记录 |

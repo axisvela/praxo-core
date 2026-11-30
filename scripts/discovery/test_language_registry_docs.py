@@ -55,7 +55,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "TypeScript": ("0.12.0", "0.11.0"),
             "Java": ("0.13.0", "0.13.0"),
             "Rust": ("0.13.0", "0.12.0"),
-            "Haskell": ("0.10.0", "0.10.0"),
+            "Haskell": ("0.11.0", "0.10.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
