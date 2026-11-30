@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -62,11 +63,7 @@ func (s Sink) Emit(ctx context.Context, ev event.Event) error {
 		return err
 	}
 	httpReq.Header.Set("content-type", "application/json")
-	client := s.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: 30 * time.Second}
-	}
-	resp, err := client.Do(httpReq)
+	resp, err := s.client().Do(httpReq)
 	if err != nil {
 		return err
 	}
@@ -76,6 +73,59 @@ func (s Sink) Emit(ctx context.Context, ev event.Event) error {
 		return fmt.Errorf("harmovela: %s: %s", resp.Status, strings.TrimSpace(string(body)))
 	}
 	return nil
+}
+
+func (s Sink) client() *http.Client {
+	if s.HTTP == nil {
+		return &http.Client{Timeout: 30 * time.Second, CheckRedirect: rejectCrossOriginRedirect}
+	}
+	clone := *s.HTTP
+	previous := s.HTTP.CheckRedirect
+	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if previous != nil {
+			if err := previous(req, via); err != nil {
+				return err
+			}
+		}
+		return rejectCrossOriginRedirect(req, via)
+	}
+	return &clone
+}
+
+func rejectCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("harmovela: stopped after 10 redirects")
+	}
+	if len(via) == 0 {
+		return nil
+	}
+	if !sameOrigin(via[0].URL, req.URL) {
+		return fmt.Errorf("harmovela: refusing cross-origin redirect to %s", req.URL.Redacted())
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	if !strings.EqualFold(a.Scheme, b.Scheme) {
+		return false
+	}
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && originPort(a) == originPort(b)
+}
+
+func originPort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return "443"
+	case "http":
+		return "80"
+	}
+	return ""
 }
 
 func (s Sink) source() string {
