@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 import { McpProtocolError, McpTransportError } from "../errors";
 import type { McpTransport } from "./mcp-transport";
 
@@ -61,6 +63,7 @@ export class McpStreamableHTTPTransport implements McpTransport {
         await this.fetchImpl(this.endpoint, {
           method: "DELETE",
           headers: this.requestHeaders(),
+          redirect: "manual",
         });
       } catch {
         // Session termination is best-effort.
@@ -76,12 +79,24 @@ export class McpStreamableHTTPTransport implements McpTransport {
         method: "POST",
         headers: this.requestHeaders(),
         body: line,
+        redirect: "manual",
       });
     } catch (error) {
       throw new McpTransportError(
         `mcp: HTTP transport failed: ${
           error instanceof Error ? error.message : String(error)
         }`
+      );
+    }
+    if (
+      response.status === 301 ||
+      response.status === 302 ||
+      response.status === 303 ||
+      response.status === 307 ||
+      response.status === 308
+    ) {
+      throw new McpTransportError(
+        `mcp: refusing redirect to ${response.headers.get("location") ?? "another endpoint"}`
       );
     }
     const session = response.headers.get("mcp-session-id");
@@ -212,12 +227,11 @@ function validateEndpoint(endpoint: string): string {
 
 function isLoopback(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  return (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "::1" ||
-    host.startsWith("127.")
-  );
+  if (host === "localhost") return true;
+  const family = isIP(host);
+  if (family === 4) return host.startsWith("127.");
+  if (family === 6) return host === "::1";
+  return false;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

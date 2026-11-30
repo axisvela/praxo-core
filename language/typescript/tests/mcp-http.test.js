@@ -8,6 +8,57 @@ const {
   McpTransportError,
 } = require("../dist");
 
+test("MCP HTTP rejects hostnames that only look like loopback", () => {
+  assert.throws(
+    () =>
+      new McpStreamableHTTPTransport({
+        endpoint: "http://127.audit-example.com/mcp",
+      }),
+    (error) => error instanceof McpTransportError
+  );
+});
+
+test("MCP HTTP refuses cross-origin redirects", async (t) => {
+  let targetHits = 0;
+  const target = http.createServer((req, res) => {
+    targetHits += 1;
+    req.resume();
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end("{}");
+  });
+  await new Promise((resolve) => target.listen(0, "127.0.0.1", resolve));
+  t.after(() => target.close());
+  const targetUrl = `http://127.0.0.1:${target.address().port}/capture`;
+
+  const source = http.createServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(307, { location: targetUrl });
+      res.end();
+    });
+  });
+  await new Promise((resolve) => source.listen(0, "127.0.0.1", resolve));
+  t.after(() => source.close());
+
+  const transport = new McpStreamableHTTPTransport({
+    endpoint: `http://127.0.0.1:${source.address().port}/mcp`,
+    headers: { "x-api-key": "audit-key" },
+  });
+  await assert.rejects(
+    () =>
+      transport.send(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {},
+        })
+      ),
+    (error) => error instanceof McpTransportError
+  );
+  assert.equal(targetHits, 0);
+});
+
 async function startServer() {
   const state = { requests: [], deleted: false, sse: false };
   const server = http.createServer((req, res) => {

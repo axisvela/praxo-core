@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const http = require("node:http");
 const test = require("node:test");
 
 const { HarmovelaSink } = require("../dist");
@@ -94,4 +95,35 @@ test("Harmovela sink reports status and bounded body on non-2xx", async () => {
     assert.ok(error.message.length <= 600);
     return true;
   });
+});
+
+test("Harmovela sink refuses cross-origin redirects", async (t) => {
+  let targetHits = 0;
+  const target = http.createServer((req, res) => {
+    targetHits += 1;
+    req.resume();
+    res.writeHead(202);
+    res.end();
+  });
+  await new Promise((resolve) => target.listen(0, "127.0.0.1", resolve));
+  t.after(() => target.close());
+  const targetUrl = `http://127.0.0.1:${target.address().port}/capture`;
+
+  const source = http.createServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(307, { location: targetUrl });
+      res.end();
+    });
+  });
+  await new Promise((resolve) => source.listen(0, "127.0.0.1", resolve));
+  t.after(() => source.close());
+
+  const sink = new HarmovelaSink({
+    baseUrl: `http://127.0.0.1:${source.address().port}`,
+  });
+  await assert.rejects(
+    sink.emit(event({ data: { secret: "audit-sentinel" } }))
+  );
+  assert.equal(targetHits, 0);
 });

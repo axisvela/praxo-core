@@ -80,6 +80,7 @@ export class HarmovelaSink implements Sink {
         headers: request.headers,
         body: request.body,
         signal: controller.signal,
+        redirect: "manual",
       });
       return { status: response.status, body: await response.text() };
     } finally {
