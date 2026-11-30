@@ -21,12 +21,20 @@ class PrologBridgeTests(unittest.TestCase):
         subprocess.run(["go", "build", "-o", str(cls.binary), "./cmd/praxo-bridge"],
                        cwd=ROOT, check=True, timeout=120)
 
-    def invoke(self, arguments, payload):
+    def invoke(self, arguments, payload, source=False):
         env = os.environ.copy()
-        env["PRAXO_BRIDGE_BIN"] = str(self.binary)
+        if source:
+            env.pop("PRAXO_BRIDGE_BIN", None)
+        else:
+            env["PRAXO_BRIDGE_BIN"] = str(self.binary)
         return subprocess.run([self.swipl, "-q", "-s", str(SCRIPT), "--", *arguments],
                               input=json.dumps(payload).encode("utf-8"),
-                              capture_output=True, env=env, timeout=60)
+                              capture_output=True, cwd=ROOT, env=env, timeout=60)
+
+    def test_source_fallback_version(self):
+        result = self.invoke(["version"], {}, source=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["specVersion"], "0.2.0")
 
     def test_version(self):
         result = self.invoke(["version"], {})

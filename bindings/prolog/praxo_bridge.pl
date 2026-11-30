@@ -22,7 +22,7 @@ command(Command, Arguments) :-
         Command = Binary,
         Arguments = []
     ;
-        Command = go,
+        Command = path(go),
         Arguments = ['run', './cmd/praxo-bridge']
     ).
 
