@@ -1,5 +1,11 @@
 # Haskell Core Release Notes
 
+## 0.11.0 - 2026-11-30
+
+Source tag `haskell/v0.11.0`; Hackage publication pending.
+
+- Use an OS CSPRNG for plugin tokens and bound plugin process reads.
+
 ## 0.10.0 - 2026-11-29
 
 Source tag `haskell/v0.10.0`; Hackage publishes `0.10.0`. The shared wire
