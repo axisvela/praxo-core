@@ -182,11 +182,11 @@ sites only. "Not audited" means no review this pass and no claim either way.
 | Implementation | Status this pass | Evidence |
 | --- | --- | --- |
 | Go | Reviewed (prior audit) | local tests, vet, release gate |
-| Python | Reviewed | local probes, 115 native tests |
+| Python | Reviewed | local probes, 120 native tests |
 | TypeScript | Reviewed | build plus 101 tests, publish smoke gap |
 | R | Reviewed | native tests, vectors, probes |
 | Fortran | Static review | hosted `fortran-conformance` pass; no local binary |
-| Zig | Reviewed | 11 agent tests, vectors, probes |
+| Zig | Reviewed | 13 agent tests, vectors, probes |
 | Dart | Reviewed | vectors pass; numeric reauth gap |
 | PowerShell | Reviewed | pwsh 7 wrapper tests pass; delegates to C# Core |
 | OCaml | Reviewed | API snapshot pass; local run blocked by DkML env |
@@ -210,7 +210,36 @@ Surface-scan presence is not proof of correct ordering, final reauthorization,
 or zero effects; those implementations still need a line-level review before
 their `complete` label is treated as a security statement.
 
+## Remediation Status (2026-11-30)
 
+Source fixes are committed but not yet released; versions are unchanged and the
+language release workflows still need to run the new tests. Verification below
+is local runtime evidence unless stated otherwise. Zig conformance was not
+rebuilt locally because executable generation is restricted on this
+workstation; hosted CI remains the release gate.
+
+| Item | Status | Local verification |
+| --- | --- | --- |
+| P0 Zig interrupt aliasing | fixed in source, unreleased | `zig test src/agent_test.zig` 13/13 |
+| P0 Zig provider numeric panic | fixed in source, unreleased | `zig test src/openaicompat_test.zig` 7/7 |
+| P0 R `model.generate` authorization | fixed in source, unreleased | `Rscript language/r/tests/run_tests.R` |
+| P0 R JSON strictness and array equality | fixed in source, unreleased | R test suite plus vectors |
+| P1 Zig leading `..` | fixed in source, unreleased | `zig test src/agent_test.zig` |
+| P1 R path case and curl timeout | fixed in source, unreleased | R test suite |
+| P1 Elixir `model.generate` authorization | fixed in source, unreleased | Elixir test suite |
+| P1 Erlang `model.generate` authorization | fixed in source, unreleased | `python language/erlang/run-tests.py` |
+| P1 TypeScript publish smoke | fixed in source, unreleased | installed-smoke against a consumer install |
+| P2 Dart numeric reauthorization | fixed in source, unreleased | `dart run test/run.dart`, vectors |
+| P2 Python root containment | fixed in source, unreleased | 120 Python tests, `test_path_policy.py` |
+| P2 Go redirect hop limit | fixed in source, unreleased | `go test ./pkg/httpclient/` |
+| P2 TypeScript test entry | fixed in source, unreleased | `node --test tests/all.test.js` 101/101 |
+| P2 version consistency | fixed in source, unreleased | `test_roadmap.py` 11/11 |
+
+Remaining before closure: bump and release the affected SDKs, run each new test
+in its release workflow, and record artifact/registry evidence. The independent
+containment review (issue #8) is still open.
+
+## Remediation Plan
 
 1. **P0, before the next R and Zig releases:** deep-copy or return-based Zig
    interrupt arguments; controlled Zig float conversion; R `model.generate`

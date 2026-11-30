@@ -122,9 +122,9 @@ pub const Adapter = struct {
                 .tool_calls = try calls.toOwnedSlice(),
             },
             .usage = .{
-                .input_tokens = json.integer(usage, "input_tokens", 0),
-                .output_tokens = json.integer(usage, "output_tokens", 0),
-                .cached_tokens = json.integer(usage, "cache_read_input_tokens", 0),
+                .input_tokens = json.integerStrict(usage, "input_tokens", 0) catch return compat.ProviderError.ProviderJson,
+                .output_tokens = json.integerStrict(usage, "output_tokens", 0) catch return compat.ProviderError.ProviderJson,
+                .cached_tokens = json.integerStrict(usage, "cache_read_input_tokens", 0) catch return compat.ProviderError.ProviderJson,
             },
             .finish_reason = json.string(data, "stop_reason"),
         };
@@ -209,11 +209,11 @@ pub const Adapter = struct {
             if (std.mem.eql(u8, kind, "message_start")) {
                 if (json.object(json.get(event, "message") orelse json.Json{ .null = {} }, "usage")) |usage| {
                     const usage_value = json.Json{ .object = usage };
-                    input_tokens = json.integer(usage_value, "input_tokens", input_tokens);
-                    cached_tokens = json.integer(usage_value, "cache_read_input_tokens", cached_tokens);
+                    input_tokens = json.integerStrict(usage_value, "input_tokens", input_tokens) catch return compat.ProviderError.ProviderJson;
+                    cached_tokens = json.integerStrict(usage_value, "cache_read_input_tokens", cached_tokens) catch return compat.ProviderError.ProviderJson;
                 }
             } else if (std.mem.eql(u8, kind, "content_block_start")) {
-                const raw_index = json.integer(event, "index", @as(i64, @intCast(slots.len)));
+                const raw_index = json.integerStrict(event, "index", @as(i64, @intCast(slots.len))) catch return compat.ProviderError.ProviderJson;
                 if (raw_index < 0 or raw_index >= slots.len) return compat.ProviderError.ProviderJson;
                 const block = json.get(event, "content_block") orelse json.Json{ .null = {} };
                 if (std.mem.eql(u8, json.string(block, "type") orelse "", "tool_use")) {
@@ -224,7 +224,7 @@ pub const Adapter = struct {
                     if (json.string(block, "name")) |name| try slot.name.appendSlice(name);
                 }
             } else if (std.mem.eql(u8, kind, "content_block_delta")) {
-                const raw_index = json.integer(event, "index", 0);
+                const raw_index = json.integerStrict(event, "index", 0) catch return compat.ProviderError.ProviderJson;
                 if (raw_index < 0 or raw_index >= slots.len) return compat.ProviderError.ProviderJson;
                 const index: usize = @intCast(raw_index);
                 const delta = json.get(event, "delta") orelse json.Json{ .null = {} };
@@ -245,7 +245,7 @@ pub const Adapter = struct {
                 const delta = json.get(event, "delta") orelse json.Json{ .null = {} };
                 if (json.string(delta, "stop_reason")) |reason| stop_reason = reason;
                 if (json.get(event, "usage")) |usage| {
-                    output_tokens = json.integer(usage, "output_tokens", output_tokens);
+                    output_tokens = json.integerStrict(usage, "output_tokens", output_tokens) catch return compat.ProviderError.ProviderJson;
                 }
             } else if (std.mem.eql(u8, kind, "message_stop")) {
                 done = true;

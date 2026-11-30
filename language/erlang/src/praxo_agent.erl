@@ -252,23 +252,28 @@ loop(Options, Messages, RunId, Step, MaxSteps, Total, Limit) ->
                 true ->
                     fail(Options, RunId, <<"AGENT_MAX_STEPS">>);
                 false ->
-                    Specs0 = tool_specs(maps:get(tools, Options)),
-                    Specs =
-                        case maps:get(tool_selection, Options) of
-                            undefined -> Specs0;
-                            Selection -> praxo_middleware:select_tools(Selection, Specs0)
-                        end,
-                    RequestMessages =
-                        case maps:get(pii, Options) of
-                            true -> [redact_message(Message) || Message <- Messages];
-                            false -> Messages
-                        end,
-                    Request = praxo_models:request(RequestMessages, Specs),
-                    case check_model_limit(Limit) of
-                        {error, Code, _} ->
-                            fail(Options, RunId, Code);
-                        {ok, NextLimit} ->
-                            run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, NextLimit)
+                    case authorize(Options, praxo_models:action(<<"model.generate">>, maps:get(session_id, Options))) of
+                        ok ->
+                            Specs0 = tool_specs(maps:get(tools, Options)),
+                            Specs =
+                                case maps:get(tool_selection, Options) of
+                                    undefined -> Specs0;
+                                    Selection -> praxo_middleware:select_tools(Selection, Specs0)
+                                end,
+                            RequestMessages =
+                                case maps:get(pii, Options) of
+                                    true -> [redact_message(Message) || Message <- Messages];
+                                    false -> Messages
+                                end,
+                            Request = praxo_models:request(RequestMessages, Specs),
+                            case check_model_limit(Limit) of
+                                {error, Code, _} ->
+                                    fail(Options, RunId, Code);
+                                {ok, NextLimit} ->
+                                    run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, NextLimit)
+                            end;
+                        {error, Code} ->
+                            fail(Options, RunId, Code)
                     end
             end
     end.

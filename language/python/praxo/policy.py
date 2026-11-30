@@ -103,9 +103,10 @@ def _resolve(value: str) -> str:
 def _within(root: str, target: str) -> bool:
     root_value = os.path.normcase(os.path.normpath(root))
     target_value = os.path.normcase(os.path.normpath(target))
-    if root_value == target_value:
-        return True
-    return target_value.startswith(root_value + os.sep)
+    try:
+        return os.path.commonpath([root_value, target_value]) == root_value
+    except ValueError:
+        return False
 
 
 def _allows(grant: str, need: str) -> bool:

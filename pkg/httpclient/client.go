@@ -207,7 +207,15 @@ func sleep(ctx context.Context, d time.Duration) bool {
 // and keeps caller-set headers such as API keys across hops, so following a
 // redirection to another scheme, host, or port could forward credentials or
 // prompt data to an endpoint the caller did not configure.
+// maxRedirects bounds same-origin redirect chains. Go's default policy is not
+// applied when this package installs CheckRedirect, so the hop limit must be
+// enforced here as well.
+const maxRedirects = 10
+
 func rejectCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) > maxRedirects {
+		return fmt.Errorf("httpclient: stopped after %d redirects", len(via))
+	}
 	if len(via) == 0 {
 		return nil
 	}

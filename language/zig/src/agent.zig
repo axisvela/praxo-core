@@ -288,7 +288,15 @@ pub const Agent = struct {
         try data.put(allocator, "name", .{ .string = call.name });
         try data.put(allocator, "arguments", call.arguments);
         self.emit(.{ .type = "tool.interrupt", .session_id = session_id, .run_id = run_id, .data = .{ .object = data } });
-        const interrupt = Interrupt{ .run_id = run_id, .session_id = session_id, .call = call.* };
+        const interrupt = Interrupt{
+            .run_id = run_id,
+            .session_id = session_id,
+            .call = .{
+                .id = call.id,
+                .name = call.name,
+                .arguments = try json.clone(allocator, call.arguments),
+            },
+        };
         if (self.options.on_interrupt_decision) |handler| {
             const decision = handler.decide(interrupt);
             if (std.mem.eql(u8, decision.action, INTERRUPT_APPROVE)) return null;

@@ -158,7 +158,7 @@ jobs:
       - run: npm run build
       - run: npm run api:check
       - run: npm run conformance
-      - run: node --test tests/sdk.test.js tests/hitl.test.js tests/behavior.test.js tests/openaicompat.test.js tests/providers.test.js tests/harmovela.test.js tests/mcp.test.js tests/mcp-http.test.js tests/otel.test.js tests/delegation.test.js tests/retriever.test.js tests/api-signatures.test.js tests/safe-defaults.test.js tests/plugin-process.test.js
+      - run: node --test tests/all.test.js
       - name: Run installed package smoke
         run: |
           npm pack --pack-destination "$RUNNER_TEMP"

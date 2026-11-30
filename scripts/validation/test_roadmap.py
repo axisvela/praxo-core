@@ -141,6 +141,23 @@ class RoadmapTests(unittest.TestCase):
                 self.assertIn(f"`{version}`", published)
                 self.assertNotIn("publication pending", row)
 
+    def test_current_version_matches_security_support_and_navigation(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        major_minor = ".".join(version.split(".")[:2]) + ".x"
+        security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertIn(f"| `{major_minor}` | current release line", security)
+        for page in (
+            "ROADMAP.md",
+            "docs/project/planning/roadmap.md",
+            "docs/zh-CN/project/planning/roadmap.md",
+        ):
+            with self.subTest(page=page):
+                text = (ROOT / page).read_text(encoding="utf-8")
+                self.assertIn(f"`{version}`", text)
+        self.assertTrue((ROOT / "docs" / "releases" / f"{version}.md").is_file())
+        mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        self.assertIn(f"releases/{version}.md", mkdocs)
+
 
 if __name__ == "__main__":
     unittest.main()

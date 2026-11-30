@@ -29,6 +29,7 @@ run() ->
     test_run_state_isolation(),
     test_agent_capacity(),
     test_agent_authorization(),
+    test_agent_model_authorization(),
     test_agent_lifecycle(),
     test_agent_cancellation(),
     test_agent_stream(),
@@ -1803,3 +1804,23 @@ test_agent_capacity() ->
             [<<"run.started">>, <<"run.failed">>],
         <<"capacity fail-closed events">>
     ).
+
+test_agent_model_authorization() ->
+    erase(model_called),
+    Model = fun(_Request) ->
+        put(model_called, true),
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"done">>)), undefined}
+    end,
+    Policy = fun(Action) ->
+        case maps:get(kind, Action) of
+            <<"model.generate">> -> #{allowed => false};
+            _ -> #{allowed => true}
+        end
+    end,
+    Options = (praxo_agent:new_agent_options(Model))#{policy => Policy},
+    {error, <<"AGENT_POLICY_DENIED">>, _} = praxo_agent:run_agent(
+        Options,
+        praxo_models:session(<<"s1">>),
+        <<"go">>
+    ),
+    check(get(model_called) =:= undefined, <<"denied model is not called">>).

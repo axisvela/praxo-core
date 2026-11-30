@@ -110,6 +110,13 @@ openai_compatible_parse_response <- function(data) {
   result
 }
 
+.curl_timeout_args <- function(adapter) {
+  if (is.null(adapter$timeout)) return(character())
+  if (!is.finite(adapter$timeout) || adapter$timeout <= 0) return(character())
+  c("--max-time", as.character(adapter$timeout),
+    "--connect-timeout", as.character(min(adapter$timeout, 10)))
+}
+
 openai_compatible_post <- function(adapter, path, payload) {
   if (!nzchar(adapter$baseUrl)) {
     praxo_error("PROVIDER_HTTP", "provider base URL is required")
@@ -122,7 +129,7 @@ openai_compatible_post <- function(adapter, path, payload) {
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", adapter$apiKey))
   }
-  args <- c(args, "--data-binary", paste0("@", input), "-o", output,
+  args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
   status_text <- tryCatch(
     suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
@@ -154,7 +161,7 @@ openai_compatible_post_stream <- function(adapter, path, payload) {
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", adapter$apiKey))
   }
-  args <- c(args, "--data-binary", paste0("@", input), "-o", output,
+  args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
   status_text <- tryCatch(
     suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),

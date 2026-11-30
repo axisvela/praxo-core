@@ -147,11 +147,11 @@ agent 循环、授权绑定及对应解析或路径接口；“表面扫描”�
 | 实现 | 本轮状态 | 证据 |
 | --- | --- | --- |
 | Go | 已审查（前次） | 本地测试、vet、发布门禁 |
-| Python | 已审查 | 本地探针、115 项原生测试 |
+| Python | 已审查 | 本地探针、120 项原生测试 |
 | TypeScript | 已审查 | 构建加 101 项测试，发布 smoke 缺口 |
 | R | 已审查 | 原生测试、向量、探针 |
 | Fortran | 静态审查 | 托管 `fortran-conformance` 通过；无本地产物 |
-| Zig | 已审查 | 11 项 agent 测试、向量、探针 |
+| Zig | 已审查 | 13 项 agent 测试、向量、探针 |
 | Dart | 已审查 | 向量通过；数值重授权缺口 |
 | PowerShell | 已审查 | pwsh 7 wrapper 测试通过；委托 C# Core |
 | OCaml | 已审查 | API 快照通过；本地运行被 DkML 环境阻断 |
@@ -175,6 +175,33 @@ agent 循环、授权绑定及对应解析或路径接口；“表面扫描”�
 审查前，其 `complete` 标签不应被视为安全结论。
 
 
+## 修复状态（2026-11-30）
+
+源码修复已合入但尚未发布；版本号未变，各语言发布流程仍需运行新增测试。下列验证
+除特别说明外均为本地运行时证据。Zig conformance 未在本地重建，因为本机限制可执行
+文件生成；托管 CI 仍是发布门禁。
+
+| 项目 | 状态 | 本地验证 |
+| --- | --- | --- |
+| P0 Zig 审批参数别名 | 源码已修复，未发布 | \zig test src/agent_test.zig\ 13/13 |
+| P0 Zig provider 数值 panic | 源码已修复，未发布 | \zig test src/openaicompat_test.zig\ 7/7 |
+| P0 R \model.generate\ 授权 | 源码已修复，未发布 | R 测试套件 |
+| P0 R JSON 严格性与数组判等 | 源码已修复，未发布 | R 测试套件与向量 |
+| P1 Zig 开头 \..\ | 源码已修复，未发布 | \zig test src/agent_test.zig\ |
+| P1 R 路径大小写与 curl 超时 | 源码已修复，未发布 | R 测试套件 |
+| P1 Elixir \model.generate\ 授权 | 源码已修复，未发布 | Elixir 测试套件 |
+| P1 Erlang \model.generate\ 授权 | 源码已修复，未发布 | \python language/erlang/run-tests.py\ |
+| P1 TypeScript 发布 smoke | 源码已修复，未发布 | 对消费者安装运行 installed-smoke |
+| P2 Dart 数值重授权 | 源码已修复，未发布 | \dart run test/run.dart\、向量 |
+| P2 Python 根路径 containment | 源码已修复，未发布 | 120 项 Python 测试、\	est_path_policy.py\ |
+| P2 Go 重定向跳数 | 源码已修复，未发布 | \go test ./pkg/httpclient/\ |
+| P2 TypeScript 测试入口 | 源码已修复，未发布 | ode --test tests/all.test.js\ 101/101 |
+| P2 版本一致性 | 源码已修复，未发布 | \	est_roadmap.py\ 11/11 |
+
+关闭前仍需：提升并发布受影响 SDK、在各发布流程运行新增测试、记录制品与 registry
+证据。独立 containment 评审（issue #8）仍未关闭。
+
+## 修复计划
 
 1. **P0，在下一个 R 与 Zig 版本之前：** Zig interrupt 参数深拷贝或改为返回值；
    Zig 浮点转换改为受控错误；R 补上 `model.generate` 授权；R JSON 字面量/字符串

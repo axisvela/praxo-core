@@ -154,8 +154,15 @@ path_checker <- function(grants) {
 path_within <- function(root, target) {
   root <- sub("[/\\\\]+$", "", root)
   target <- sub("[/\\\\]+$", "", target)
-  if (identical(tolower(root), tolower(target))) return(TRUE)
-  startsWith(tolower(target), paste0(tolower(root), .Platform$file.sep))
+  fold <- function(value) {
+    if (.Platform$OS.type == "windows") return(tolower(value))
+    sysname <- tryCatch(Sys.info()[["sysname"]], error = function(error) "")
+    if (identical(sysname, "Darwin")) tolower(value) else value
+  }
+  root_value <- fold(root)
+  target_value <- fold(target)
+  if (identical(root_value, target_value)) return(TRUE)
+  startsWith(target_value, paste0(root_value, .Platform$file.sep))
 }
 
 path_check <- function(checker, target, need) {
@@ -461,6 +468,7 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     emit("run.started")
     for (step in seq_len(max_steps)) {
       check_cancel()
+      authorize(list(kind = "model.generate", sessionId = session_id))
       specs <- lapply(tools, function(tool) {
         tool_spec(tool$name, tool$description %||% "", tool$parameters %||% NULL)
       })

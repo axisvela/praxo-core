@@ -31,6 +31,7 @@ INTERRUPT_APPROVE
 INTERRUPT_EDIT
 INTERRUPT_REJECT
 INTERRUPT_RESPOND
+IntegerError
 Interrupt
 InterruptApproval
 InterruptDecision
@@ -98,6 +99,7 @@ boolean
 call
 callTool
 check
+clone
 close
 compact
 decide
@@ -117,6 +119,7 @@ harmovela
 has
 init
 integer
+integerStrict
 invoke
 json
 jsonschema

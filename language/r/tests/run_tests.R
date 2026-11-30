@@ -948,5 +948,6 @@ stopifnot(identical(allowed$output, "done"))
 
 source(file.path(test_dir, "helpers", "mcp_tests.R"))
 source(file.path(test_dir, "helpers", "provider_tests.R"))
+source(file.path(test_dir, "helpers", "boundary_tests.R"))
 
 cat("R core tests passed\n")

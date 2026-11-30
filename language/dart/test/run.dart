@@ -1134,7 +1134,48 @@ Future<void> main() async {
       'plugin process timeout');
   await slowHost.stop();
 
+  var reauthCalls = 0;
+  var reauthStep = 0;
+  final reauthModel = _ScriptedModel(() {
+    reauthStep += 1;
+    if (reauthStep == 1) {
+      return Response(
+        message: Message.assistant('', [
+          ToolCall(id: 'c1', name: 'record', arguments: {'value': 1}),
+        ]),
+      );
+    }
+    return Response(message: Message.assistant('done'));
+  });
+  final reauthTools = Registry()
+    ..register(FuncTool('record', 'Record', (arguments) => arguments));
+  final reauthAgent = Agent(AgentOptions(
+    reauthModel,
+    tools: reauthTools,
+    policy: (action) {
+      if (action.kind == 'tool.invoke') reauthCalls += 1;
+      return const Decision(allowed: true);
+    },
+    interruptOn: const ['record'],
+    onInterruptDecision: (interrupt) => const InterruptDecision(
+      action: interruptEdit,
+      arguments: {'value': 1.0},
+    ),
+  ));
+  final reauthResult = reauthAgent.run(const Session(id: 'reauth'), 'go');
+  check(reauthResult.output == 'done', 'numeric reauth output');
+  check(reauthCalls == 2, 'numeric representation reauthorized');
+
   stdout.writeln('dart core tests passed');
+}
+
+class _ScriptedModel implements Model {
+  final Response Function() next;
+
+  _ScriptedModel(this.next);
+
+  @override
+  Response generate(Request request) => next();
 }
 
 class RecordingSink implements EventSink {

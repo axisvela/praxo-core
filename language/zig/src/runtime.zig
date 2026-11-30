@@ -200,13 +200,19 @@ fn normalize(allocator: Allocator, value: []const u8) ![]u8 {
         prefix = "/";
     }
     var parts = std.array_list.Managed([]const u8).init(allocator);
+    const absolute = prefix.len > 0;
     var iterator = std.mem.tokenizeAny(u8, path, "/\\");
     while (iterator.next()) |part| {
+        if (std.mem.eql(u8, part, ".")) continue;
         if (std.mem.eql(u8, part, "..")) {
-            if (parts.items.len > 0) _ = parts.pop();
-        } else if (!std.mem.eql(u8, part, ".")) {
-            try parts.append(part);
+            if (parts.items.len > 0 and !std.mem.eql(u8, parts.items[parts.items.len - 1], "..")) {
+                _ = parts.pop();
+            } else if (!absolute) {
+                try parts.append("..");
+            }
+            continue;
         }
+        try parts.append(part);
     }
     var out = std.array_list.Managed(u8).init(allocator);
     try out.appendSlice(prefix);

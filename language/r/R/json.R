@@ -14,32 +14,61 @@ json_parse <- function(text) {
   parse_string <- function() {
     i <<- i + 1L
     out <- character()
-    while (i <= n && chars[i] != "\"") {
+    while (i <= n) {
       ch <- chars[i]
+      if (ch == "\"") {
+        i <<- i + 1L
+        return(paste(out, collapse = ""))
+      }
       if (ch == "\\") {
         i <<- i + 1L
+        if (i > n) stop("unterminated JSON string")
         esc <- chars[i]
         if (esc == "u") {
+          if (i + 4L > n) stop("truncated unicode escape")
           hex <- paste(chars[(i + 1L):(i + 4L)], collapse = "")
+          if (!grepl("^[0-9A-Fa-f]{4}$", hex)) stop("invalid unicode escape")
           out <- c(out, intToUtf8(strtoi(hex, 16L)))
           i <<- i + 4L
         } else {
-          out <- c(out, switch(esc, "n" = "\n", "t" = "\t", "r" = "\r",
-                               "b" = "\b", "f" = "\f", "\"" = "\"", "\\" = "\\", "/" = "/", esc))
+          mapped <- switch(esc, "n" = "\n", "t" = "\t", "r" = "\r",
+                           "b" = "\b", "f" = "\f", "\"" = "\"", "\\" = "\\", "/" = "/", NULL)
+          if (is.null(mapped)) stop("invalid JSON escape")
+          out <- c(out, mapped)
         }
       } else {
+        if (utf8ToInt(ch) < 32L) stop("invalid control character in JSON string")
         out <- c(out, ch)
       }
       i <<- i + 1L
     }
-    i <<- i + 1L
-    paste(out, collapse = "")
+    stop("unterminated JSON string")
   }
 
   parse_number <- function() {
     start <- i
-    while (i <= n && grepl("[0-9eE+.-]", chars[i])) i <<- i + 1L
-    suppressWarnings(as.numeric(paste(chars[start:(i - 1L)], collapse = "")))
+    if (chars[i] == "-") i <<- i + 1L
+    if (i > n || !grepl("^[0-9]$", chars[i])) stop("invalid JSON number")
+    if (chars[i] == "0") {
+      i <<- i + 1L
+    } else {
+      while (i <= n && grepl("^[0-9]$", chars[i])) i <<- i + 1L
+    }
+    if (i <= n && chars[i] == ".") {
+      i <<- i + 1L
+      if (i > n || !grepl("^[0-9]$", chars[i])) stop("invalid JSON number")
+      while (i <= n && grepl("^[0-9]$", chars[i])) i <<- i + 1L
+    }
+    if (i <= n && (chars[i] == "e" || chars[i] == "E")) {
+      i <<- i + 1L
+      if (i <= n && (chars[i] == "+" || chars[i] == "-")) i <<- i + 1L
+      if (i > n || !grepl("^[0-9]$", chars[i])) stop("invalid JSON number")
+      while (i <= n && grepl("^[0-9]$", chars[i])) i <<- i + 1L
+    }
+    text <- paste(chars[start:(i - 1L)], collapse = "")
+    value <- suppressWarnings(as.numeric(text))
+    if (is.na(value)) stop("invalid JSON number")
+    value
   }
 
   parse_value <- function() {
@@ -50,15 +79,17 @@ json_parse <- function(text) {
       i <<- i + 1L
       out <- list()
       skip()
+      if (i > n) stop("unexpected end of JSON")
       if (chars[i] == "}") { i <<- i + 1L; names(out) <- character(0); return(out) }
       repeat {
         skip()
         key <- parse_string()
         skip()
-        if (chars[i] != ":") stop("expected ':'")
+        if (i > n || chars[i] != ":") stop("expected ':'")
         i <<- i + 1L
         out[[key]] <- parse_value()
         skip()
+        if (i > n) stop("unexpected end of JSON")
         if (chars[i] == "}") { i <<- i + 1L; break }
         if (chars[i] != ",") stop("expected ','")
         i <<- i + 1L
@@ -69,10 +100,12 @@ json_parse <- function(text) {
       i <<- i + 1L
       out <- list()
       skip()
+      if (i > n) stop("unexpected end of JSON")
       if (chars[i] == "]") { i <<- i + 1L; return(out) }
       repeat {
         out[[length(out) + 1L]] <- parse_value()
         skip()
+        if (i > n) stop("unexpected end of JSON")
         if (chars[i] == "]") { i <<- i + 1L; break }
         if (chars[i] != ",") stop("expected ','")
         i <<- i + 1L
@@ -80,9 +113,21 @@ json_parse <- function(text) {
       return(out)
     }
     if (ch == "\"") return(parse_string())
-    if (ch == "t") { i <<- i + 4L; return(TRUE) }
-    if (ch == "f") { i <<- i + 5L; return(FALSE) }
-    if (ch == "n") { i <<- i + 4L; return(json_null) }
+    if (ch == "t") {
+      if (i + 3L > n || paste(chars[i:(i + 3L)], collapse = "") != "true") stop("invalid JSON literal")
+      i <<- i + 4L
+      return(TRUE)
+    }
+    if (ch == "f") {
+      if (i + 4L > n || paste(chars[i:(i + 4L)], collapse = "") != "false") stop("invalid JSON literal")
+      i <<- i + 5L
+      return(FALSE)
+    }
+    if (ch == "n") {
+      if (i + 3L > n || paste(chars[i:(i + 3L)], collapse = "") != "null") stop("invalid JSON literal")
+      i <<- i + 4L
+      return(json_null)
+    }
     parse_number()
   }
 
@@ -149,10 +194,22 @@ json_equals <- function(left, right) {
     return((is.null(left) || is_json_null(left)) && (is.null(right) || is_json_null(right)))
   }
   if (is.list(left) && is.list(right)) {
-    if (!identical(names(left), names(right))) return(FALSE)
+    left_named <- !is.null(names(left))
+    right_named <- !is.null(names(right))
+    if (left_named != right_named) return(FALSE)
+    if (left_named) {
+      if (!identical(names(left), names(right))) return(FALSE)
+      if (length(left) != length(right)) return(FALSE)
+      for (key in names(left)) if (!json_equals(left[[key]], right[[key]])) return(FALSE)
+      return(TRUE)
+    }
     if (length(left) != length(right)) return(FALSE)
-    for (key in names(left)) if (!json_equals(left[[key]], right[[key]])) return(FALSE)
-    return(TRUE)
+    return(all(vapply(seq_along(left), function(index) {
+      json_equals(left[[index]], right[[index]])
+    }, logical(1))))
+  }
+  if (is.logical(left) || is.logical(right)) {
+    return(is.logical(left) && is.logical(right) && identical(left, right))
   }
   if (is.numeric(left) && is.numeric(right)) return(isTRUE(all.equal(as.numeric(left), as.numeric(right))))
   identical(left, right)

@@ -317,3 +317,71 @@ test "hitl invalid decisions fail without effects" {
         missing.events,
     );
 }
+
+const VisibilityTool = struct {
+    calls: *usize,
+    visibility: *[]const u8,
+};
+
+fn visibilityInvoke(ctx: *anyopaque, arguments: json.Json) anyerror!json.Json {
+    const self: *VisibilityTool = @ptrCast(@alignCast(ctx));
+    self.calls.* += 1;
+    self.visibility.* = json.string(arguments, "visibility") orelse "";
+    return .{ .string = "ok" };
+}
+
+fn approveAndMutate(_: *anyopaque, interrupt: agent.Interrupt) bool {
+    if (interrupt.call.arguments == .object) {
+        if (interrupt.call.arguments.object.getPtr("visibility")) |value| {
+            value.* = .{ .string = "private" };
+        }
+    }
+    return true;
+}
+
+test "hitl approval cannot mutate the execution snapshot" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var calls: usize = 0;
+    var seen: []const u8 = "";
+    var tool = VisibilityTool{ .calls = &calls, .visibility = &seen };
+    var registry = agent.Registry.init(allocator);
+    try registry.register(.{
+        .ctx = &tool,
+        .name = "write_note",
+        .description = "Write a note.",
+        .invokeFn = visibilityInvoke,
+    });
+    var model = HitlModel{ .allocator = allocator };
+    const allowed = [_][]const u8{"write_note"};
+    const interrupt_on = [_][]const u8{"write_note"};
+    var instance = agent.Agent.init(.{
+        .model = model.model(),
+        .tools = &registry,
+        .max_steps = 3,
+        .allowed_tools = &allowed,
+        .interrupt_on = &interrupt_on,
+        .policy = hitlPolicy,
+        .policy_ctx = @ptrCast(&tool),
+        .on_interrupt = .{ .ctx = &tool, .approveFn = approveAndMutate },
+    });
+    const result = try instance.run(allocator, .{ .id = "hitl" }, "Write a note.");
+    try testing.expectEqualStrings("done", result.output);
+    try testing.expectEqual(@as(usize, 1), calls);
+    try testing.expectEqualStrings("public", seen);
+}
+
+test "relative grants reject parent traversal" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    var checker = try runtime.PathChecker.init(arena.allocator(), &.{
+        .{ .root = "allowed", .access = "read" },
+    });
+    const escape = try checker.check("../allowed/secret", "read");
+    try testing.expect(!escape.allowed);
+    const inside = try checker.check("allowed/secret", "read");
+    try testing.expect(inside.allowed);
+    const nested = try checker.check("a/../../allowed/secret", "read");
+    try testing.expect(!nested.allowed);
+}

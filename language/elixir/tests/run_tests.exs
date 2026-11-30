@@ -37,6 +37,7 @@ defmodule Praxo.Tests do
     test_agent_limits()
     test_agent_capacity()
     test_agent_authorization()
+    test_agent_model_authorization()
     test_agent_lifecycle()
     test_agent_cancellation()
     test_agent_stream()
@@ -1611,6 +1612,39 @@ defmodule Praxo.Tests do
         Process.sleep(10)
         wait_status(manager, task_id, status, attempts - 1)
     end
+  end
+
+  defp test_agent_model_authorization do
+    parent = self()
+
+    model = fn _request ->
+      send(parent, :model_called)
+      {:ok, Models.response(Models.message_assistant("done"))}
+    end
+
+    deny_model = fn action ->
+      if action.kind == "model.generate" do
+        %{allowed: false, reason: "model denied"}
+      else
+        %{allowed: true}
+      end
+    end
+
+    options = %{Agent.new_agent_options(model) | policy: deny_model, require_policy: true}
+
+    check(
+      match?({:error, "AGENT_POLICY_DENIED", _}, Agent.run_agent(options, Models.session("s1"), "go")),
+      "model.generate authorization"
+    )
+
+    called =
+      receive do
+        :model_called -> true
+      after
+        0 -> false
+      end
+
+    check(not called, "denied model is not called")
   end
 
 end

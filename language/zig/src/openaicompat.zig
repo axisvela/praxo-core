@@ -92,8 +92,8 @@ pub const Adapter = struct {
                 .tool_calls = try tool_calls.toOwnedSlice(),
             },
             .usage = .{
-                .input_tokens = json.integer(usage, "prompt_tokens", 0),
-                .output_tokens = json.integer(usage, "completion_tokens", 0),
+                .input_tokens = json.integerStrict(usage, "prompt_tokens", 0) catch return ProviderError.ProviderJson,
+                .output_tokens = json.integerStrict(usage, "completion_tokens", 0) catch return ProviderError.ProviderJson,
             },
             .finish_reason = json.string(choice, "finish_reason"),
         };
@@ -179,8 +179,8 @@ pub const Adapter = struct {
             const event = json.parse(self.allocator, chunk) catch return ProviderError.ModelStream;
             if (event != .object) continue;
             if (json.object(event, "usage")) |usage| {
-                input_tokens = json.integer(.{ .object = usage }, "prompt_tokens", input_tokens);
-                output_tokens = json.integer(.{ .object = usage }, "completion_tokens", output_tokens);
+                input_tokens = json.integerStrict(.{ .object = usage }, "prompt_tokens", input_tokens) catch return ProviderError.ProviderJson;
+                output_tokens = json.integerStrict(.{ .object = usage }, "completion_tokens", output_tokens) catch return ProviderError.ProviderJson;
             }
             for (json.array(event, "choices")) |choice| {
                 if (json.object(choice, "delta")) |delta| {
@@ -192,7 +192,7 @@ pub const Adapter = struct {
                         }
                     }
                     for (json.array(delta_value, "tool_calls")) |item| {
-                        const raw_index = json.integer(item, "index", @as(i64, @intCast(slots.len)));
+                        const raw_index = json.integerStrict(item, "index", @as(i64, @intCast(slots.len))) catch return ProviderError.ProviderJson;
                         if (raw_index < 0 or raw_index >= slots.len) return ProviderError.ProviderJson;
                         const index: usize = @intCast(raw_index);
                         const slot = &slots[index];

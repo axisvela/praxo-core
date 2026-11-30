@@ -1,6 +1,7 @@
 # PRAXO-CORE R API 0.12.0
 # SPEC_VERSION 0.2.0
 
+.curl_timeout_args
 agent_run
 anthropic
 anthropic_generate

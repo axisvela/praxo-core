@@ -49,3 +49,20 @@ func TestSameOriginRedirectFollowed(t *testing.T) {
 		t.Fatalf("body = %q", resp.Body)
 	}
 }
+
+func TestSameOriginRedirectLoopIsBounded(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		http.Redirect(w, r, "/loop", http.StatusFound)
+	}))
+	defer srv.Close()
+
+	c := New(Config{BaseURL: srv.URL, MaxAttempts: 1})
+	if _, err := c.Do(context.Background(), Request{Method: http.MethodGet, Path: "/loop"}); err == nil {
+		t.Fatal("expected redirect loop to fail")
+	}
+	if got := hits.Load(); got > int32(maxRedirects)+2 {
+		t.Fatalf("followed %d redirects, want a bounded chain", got)
+	}
+}

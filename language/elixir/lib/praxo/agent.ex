@@ -250,18 +250,24 @@ defmodule Praxo.Agent do
         fail(options, run_id, code)
 
       :ok ->
-        if step > max_steps do
-          fail(options, run_id, "AGENT_MAX_STEPS")
-        else
-          specs = tool_specs(options.tools)
-          specs = if options.tool_selection == nil, do: specs, else: Middleware.select_tools(options.tool_selection, specs)
-          request_messages = if options.pii, do: Enum.map(messages, &redact_message/1), else: messages
-          request = Models.request(request_messages, specs)
+        case authorize(options, Models.action("model.generate", options.session_id)) do
+          :ok ->
+            if step > max_steps do
+              fail(options, run_id, "AGENT_MAX_STEPS")
+            else
+              specs = tool_specs(options.tools)
+              specs = if options.tool_selection == nil, do: specs, else: Middleware.select_tools(options.tool_selection, specs)
+              request_messages = if options.pii, do: Enum.map(messages, &redact_message/1), else: messages
+              request = Models.request(request_messages, specs)
 
-          case check_model_limit(limit) do
-            {:error, code, _limit} -> fail(options, run_id, code)
-            {:ok, limit} -> run_model(options, messages, request, run_id, step, max_steps, total, limit)
-          end
+              case check_model_limit(limit) do
+                {:error, code, _limit} -> fail(options, run_id, code)
+                {:ok, limit} -> run_model(options, messages, request, run_id, step, max_steps, total, limit)
+              end
+            end
+
+          :error ->
+            fail(options, run_id, "AGENT_POLICY_DENIED")
         end
     end
   end

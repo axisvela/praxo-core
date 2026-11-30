@@ -48,6 +48,48 @@ pub fn integer(node: Json, key: []const u8, fallback: i64) i64 {
     };
 }
 
+pub const IntegerError = error{InvalidInteger};
+
+pub fn integerStrict(node: Json, key: []const u8, fallback: i64) IntegerError!i64 {
+    const value = get(node, key) orelse return fallback;
+    return switch (value) {
+        .integer => |number| number,
+        .float => |number| blk: {
+            if (!std.math.isFinite(number)) return error.InvalidInteger;
+            const truncated = @trunc(number);
+            const lower = @as(f64, @floatFromInt(std.math.minInt(i64)));
+            const upper = -lower;
+            if (truncated < lower or truncated >= upper) return error.InvalidInteger;
+            break :blk @intFromFloat(truncated);
+        },
+        else => fallback,
+    };
+}
+
+pub fn clone(allocator: Allocator, value: Json) !Json {
+    return switch (value) {
+        .null => .{ .null = {} },
+        .bool => |flag| .{ .bool = flag },
+        .integer => |number| .{ .integer = number },
+        .float => |number| .{ .float = number },
+        .number_string => |text| .{ .number_string = try allocator.dupe(u8, text) },
+        .string => |text| .{ .string = try allocator.dupe(u8, text) },
+        .array => |items| blk: {
+            var out = std.json.Array.init(allocator);
+            for (items.items) |item| try out.append(try clone(allocator, item));
+            break :blk .{ .array = out };
+        },
+        .object => |map| blk: {
+            var out = std.json.ObjectMap.empty;
+            var iterator = map.iterator();
+            while (iterator.next()) |entry| {
+                try out.put(allocator, entry.key_ptr.*, try clone(allocator, entry.value_ptr.*));
+            }
+            break :blk .{ .object = out };
+        },
+    };
+}
+
 pub fn array(node: Json, key: []const u8) []const Json {
     const value = get(node, key) orelse return &.{};
     return switch (value) {

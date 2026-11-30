@@ -173,3 +173,25 @@ test "openai compatible model callback" {
     });
     try std.testing.expectEqualStrings("ok", response.message.content.?);
 }
+
+test "provider usage overflow is a controlled error" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const data = try json.parse(allocator,
+        "{\"choices\":[{\"message\":{\"content\":\"done\"}}],\"usage\":{\"prompt_tokens\":1e100}}");
+    var adapter = openai.Adapter.init(allocator, "https://example.com", "test");
+    try std.testing.expectError(openai.ProviderError.ProviderJson, adapter.parseResponse(data));
+}
+
+test "provider usage overflow spelling stays bounded" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const data = try json.parse(allocator,
+        "{\"choices\":[{\"message\":{\"content\":\"done\"}}],\"usage\":{\"completion_tokens\":1e309}}");
+    var adapter = openai.Adapter.init(allocator, "https://example.com", "test");
+    const response = try adapter.parseResponse(data);
+    try std.testing.expectEqualStrings("done", response.message.content.?);
+    try std.testing.expectEqual(@as(i64, 0), response.usage.output_tokens);
+}

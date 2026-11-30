@@ -145,9 +145,9 @@ pub const Adapter = struct {
                 .tool_calls = try calls.toOwnedSlice(),
             },
             .usage = .{
-                .input_tokens = json.integer(usage, "promptTokenCount", 0),
-                .output_tokens = json.integer(usage, "candidatesTokenCount", 0),
-                .cached_tokens = json.integer(usage, "cachedContentTokenCount", 0),
+                .input_tokens = json.integerStrict(usage, "promptTokenCount", 0) catch return compat.ProviderError.ProviderJson,
+                .output_tokens = json.integerStrict(usage, "candidatesTokenCount", 0) catch return compat.ProviderError.ProviderJson,
+                .cached_tokens = json.integerStrict(usage, "cachedContentTokenCount", 0) catch return compat.ProviderError.ProviderJson,
             },
             .finish_reason = json.string(candidate, "finishReason"),
         };
