@@ -1,4 +1,6 @@
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE CPP #-}
+{-# LANGUAGE ForeignFunctionInterface #-}
 module Praxo.PluginProcess
     ( PluginProcessConfig(..)
     , PluginProcessError(..)
@@ -10,9 +12,15 @@ module Praxo.PluginProcess
 
 import Control.Concurrent (forkIO)
 import Control.Exception (SomeException, try)
+import Control.Monad (when)
 import Data.Char (chr, digitToInt, intToDigit, isSpace)
 import Data.IORef
 import Data.List (dropWhileEnd)
+import Data.Word (Word8)
+import Foreign.C.Types (CInt(..))
+import Foreign.Marshal.Alloc (allocaBytes)
+import Foreign.Marshal.Array (peekArray)
+import Foreign.Ptr (Ptr, plusPtr)
 import System.Environment (getEnvironment)
 import System.IO
 import System.Process
@@ -20,6 +28,41 @@ import System.Timeout (timeout)
 
 import Praxo.Agent (AgentError(..))
 import Praxo.Json (Json(..), asString, encodeJson, field, parseJson)
+
+#ifdef mingw32_HOST_OS
+foreign import stdcall unsafe "SystemFunction036"
+    c_SystemFunction036 :: Ptr Word8 -> CInt -> IO Word8
+#endif
+
+randomToken :: IO String
+randomToken = allocaBytes tokenBytes $ \buffer -> do
+    fillRandom buffer
+    bytes <- peekArray tokenBytes buffer
+    pure (concatMap hexPair (bytes :: [Word8]))
+  where
+    tokenBytes = 32
+    fillRandom buffer =
+#ifdef mingw32_HOST_OS
+        do
+            ok <- c_SystemFunction036 buffer (fromIntegral tokenBytes)
+            when (ok == 0) $ ioError (userError "plugin: secure random unavailable")
+#else
+        do
+            handle <- openBinaryFile "/dev/urandom" ReadMode
+            let loop offset
+                    | offset >= tokenBytes = pure ()
+                    | otherwise = do
+                        got <- hGetBuf handle (buffer `plusPtr` offset) (tokenBytes - offset)
+                        if got <= 0
+                            then ioError (userError "plugin: secure random unavailable")
+                            else loop (offset + got)
+            loop 0
+            hClose handle
+#endif
+    hexPair byte = [hexDigit (fromIntegral byte `div` 16), hexDigit (fromIntegral byte `mod` 16)]
+    hexDigit value
+        | value < 10 = chr (fromEnum '0' + value)
+        | otherwise = chr (fromEnum 'a' + value - 10)
 
 data PluginProcessConfig = PluginProcessConfig
     { pluginId :: String
@@ -55,8 +98,8 @@ startPluginProcess config
     | null (pluginPath config) = pure (Left (err "INVALID_REQUEST" "plugin: path is required"))
     | otherwise = do
         env0 <- maybe getEnvironment pure (pluginEnv config)
+        token <- if null (pluginToken config) then randomToken else pure (pluginToken config)
         let tokenEnv = if null (pluginTokenEnvVar config) then "PRAXOVELA_PLUGIN_TOKEN" else pluginTokenEnvVar config
-            token = if null (pluginToken config) then "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" else pluginToken config
             env = (tokenEnv, token) : filter ((/= tokenEnv) . fst) env0
         result <- try $ createProcess (proc (pluginPath config) (pluginArgs config))
             { cwd = pluginDir config

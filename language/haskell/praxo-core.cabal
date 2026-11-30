@@ -26,6 +26,8 @@ library
   build-depends: base >=4.14 && <5, containers >=0.6 && <0.9, directory >=1.3 && <2, filepath >=1.4 && <2, process >=1.6, process >=1.6
   default-language: Haskell2010
   ghc-options: -Wall
+  if os(windows)
+    extra-libraries: advapi32
 
 executable praxo-haskell-conformance
   hs-source-dirs: conformance
