@@ -466,6 +466,10 @@ contains
           end select
         end if
       end if
+      if (associated(options%selection)) then
+        call options%selection%check(item%name, error)
+        if (error%failed()) return
+      end if
       if (item%name /= original_name .or. item%arguments /= original_arguments) then
         if (.not. authorize('tool.invoke', item%name, string_value(item%arguments))) return
       end if
