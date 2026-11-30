@@ -13,6 +13,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <bcrypt.h>
 #else
 #include <errno.h>
 #include <poll.h>
@@ -45,8 +46,19 @@ struct PxPluginProcess {
 #endif
 };
 
+static _Thread_local char px_error_buffer[4096];
+
 static void px_error(const char **error, const char *code) {
-    if (error != NULL) *error = code;
+    if (error == NULL) return;
+    if (code == NULL) {
+        *error = NULL;
+        return;
+    }
+    size_t length = strlen(code);
+    if (length >= sizeof(px_error_buffer)) length = sizeof(px_error_buffer) - 1;
+    if (length > 0) memcpy(px_error_buffer, code, length);
+    px_error_buffer[length] = '\0';
+    *error = px_error_buffer;
 }
 
 static char *px_copy(const char *value) {
@@ -57,6 +69,41 @@ static char *px_copy(const char *value) {
         copy[length] = '\0';
     }
     return copy;
+}
+
+static int px_fill_random(unsigned char *buffer, size_t length) {
+#ifdef _WIN32
+    return BCryptGenRandom(NULL, buffer, (ULONG)length,
+        BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? 0 : -1;
+#else
+    FILE *source = fopen("/dev/urandom", "rb");
+    if (source == NULL) return -1;
+    size_t total = 0;
+    while (total < length) {
+        size_t got = fread(buffer + total, 1, length - total, source);
+        if (got == 0) {
+            fclose(source);
+            return -1;
+        }
+        total += got;
+    }
+    fclose(source);
+    return 0;
+#endif
+}
+
+static char *px_random_token(void) {
+    unsigned char bytes[32];
+    if (px_fill_random(bytes, sizeof(bytes)) != 0) return NULL;
+    static const char digits[] = "0123456789abcdef";
+    char *token = malloc(sizeof(bytes) * 2 + 1);
+    if (token == NULL) return NULL;
+    for (size_t index = 0; index < sizeof(bytes); index++) {
+        token[index * 2] = digits[bytes[index] >> 4];
+        token[index * 2 + 1] = digits[bytes[index] & 0x0f];
+    }
+    token[sizeof(bytes) * 2] = '\0';
+    return token;
 }
 
 static char *px_b64_encode(const unsigned char *data, size_t length) {
@@ -402,8 +449,8 @@ PxPluginProcess *px_plugin_process_start(const PxPluginProcessConfig *config,
 #endif
     host->plugin_id = px_copy(config->plugin_id);
     host->buffer = calloc(1, PX_PLUGIN_FRAME_MAX);
-    host->token = px_copy(config->token != NULL && config->token[0] != '\0'
-        ? config->token : "0123456789abcdef0123456789abcdef");
+    host->token = config->token != NULL && config->token[0] != '\0'
+        ? px_copy(config->token) : px_random_token();
     if (host->plugin_id == NULL || host->buffer == NULL || host->token == NULL)
         goto fail;
 #ifdef _WIN32

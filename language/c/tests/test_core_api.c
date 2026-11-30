@@ -1,6 +1,7 @@
 #include "praxo_core.h"
 
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdatomic.h>
@@ -565,6 +566,22 @@ int main(void) {
     assert(boundary_result.steps == 0);
     assert(invalid_usage.event_count == 2);
     assert(strcmp(invalid_usage.events[1], "run.failed") == 0);
+
+    AgentBoundary overflow_usage = {0};
+    overflow_usage.input_tokens = 1e300;
+    PxAgentOptions overflow_usage_options = {boundary_model, boundary_invoke,
+        boundary_emit, &overflow_usage, 2, 0};
+    assert(strcmp(px_agent_run(&arena, &overflow_usage_options, NULL, "hello",
+        &boundary_result), "AGENT_INVALID_USAGE") == 0);
+    assert(boundary_result.steps == 0);
+
+    AgentBoundary infinite_usage = {0};
+    infinite_usage.input_tokens = (double)INFINITY;
+    PxAgentOptions infinite_usage_options = {boundary_model, boundary_invoke,
+        boundary_emit, &infinite_usage, 2, 0};
+    assert(strcmp(px_agent_run(&arena, &infinite_usage_options, NULL, "hello",
+        &boundary_result), "AGENT_INVALID_USAGE") == 0);
+    assert(boundary_result.steps == 0);
 
     PxCallLimit unlimited_calls;
     px_call_limit_init(&unlimited_calls, 0, -1);

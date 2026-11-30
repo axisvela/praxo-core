@@ -1,6 +1,8 @@
 #include "praxo_core.h"
 
 #include <ctype.h>
+#include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -672,7 +674,11 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         }
         double input = px_get_num(response, "inputTokens", 0);
         double output = px_get_num(response, "outputTokens", 0);
-        if (input < 0 || output < 0) {
+        /* Reject non-finite or out-of-range counts before the integer cast
+         * (casting NaN/inf/overflow to long is undefined behavior). */
+        if (!isfinite(input) || !isfinite(output) || input < 0 || output < 0
+                || input > (double)(LONG_MAX / 2)
+                || output > (double)(LONG_MAX / 2)) {
             return agent_fail_run(options, entered, "AGENT_INVALID_USAGE");
         }
         result->input_tokens += (long)input;

@@ -38,6 +38,8 @@ target_include_directories(praxo_core PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 if(NOT WIN32)
     target_link_libraries(praxo_core PUBLIC m)
+else()
+    target_link_libraries(praxo_core PUBLIC bcrypt)
 endif()
 install(TARGETS praxo_core
     EXPORT praxo-core-targets

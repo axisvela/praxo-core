@@ -22,6 +22,38 @@ int main(void) {
     assert(strcmp(call->name, "echo.echo") == 0);
     assert(strcmp(px_get_str(call->input, "text"), "hi") == 0);
 
+    PxToolCall *dsml = px_parse_toolcall(
+        &arena,
+        "<\xEF\xBD\x9C\xEF\xBD\x9C" "DSML" "\xEF\xBD\x9C\xEF\xBD\x9C"
+        "tool_call name=\"echo.echo\">{\"text\":\"hi\"}</"
+        "\xEF\xBD\x9C\xEF\xBD\x9C" "DSML" "\xEF\xBD\x9C\xEF\xBD\x9C" "tool_call>");
+    assert(dsml != NULL);
+    assert(strcmp(dsml->name, "echo.echo") == 0);
+    assert(strcmp(px_get_str(dsml->input, "text"), "hi") == 0);
+
+    PxToolCall *invoke = px_parse_toolcall(
+        &arena,
+        "<tool_call_invoke><tool_name>echo.echo</tool_name>"
+        "<parameters>{\"text\":\"hi\"}</parameters></tool_call_invoke>");
+    assert(invoke != NULL);
+    assert(strcmp(invoke->name, "echo.echo") == 0);
+    assert(strcmp(px_get_str(invoke->input, "text"), "hi") == 0);
+
+    PxToolCall *todo = px_parse_toolcall(
+        &arena, "<todo_write>{\"content\":\"ship\"}</todo_write>");
+    assert(todo != NULL);
+    assert(strcmp(todo->name, "todo.write") == 0);
+    assert(strcmp(px_get_str(todo->input, "content"), "ship") == 0);
+
+    PxToolCall *skill = px_parse_toolcall(
+        &arena,
+        "<skill.install url=\"https://example.com/skill.tar.gz\">demo"
+        "</skill.install>");
+    assert(skill != NULL);
+    assert(strcmp(skill->name, "skill.install") == 0);
+    assert(strcmp(px_get_str(skill->input, "url"),
+                  "https://example.com/skill.tar.gz") == 0);
+
     PxValue *schema = px_parse(
         &arena,
         "{\"type\":\"object\",\"required\":[\"name\"]}");
