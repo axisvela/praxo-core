@@ -122,6 +122,8 @@ let plugin_process_read host timeout =
             if count = 0 then None
             else begin
               host.process_buffer <- host.process_buffer ^ Bytes.sub_string buffer 0 count;
+              if String.length host.process_buffer > 8 * 1024 * 1024 then
+                raise_core "INTERNAL" "plugin: response exceeds maximum frame size";
               loop ()
             end
   in
@@ -163,10 +165,37 @@ let plugin_process_call host service method_name payload timeout =
   in
   await ()
 
+let random_token () =
+  let bytes = Bytes.create 32 in
+  let filled =
+    try
+      let descriptor = Unix.openfile "/dev/urandom" [ Unix.O_RDONLY ] 0 in
+      Fun.protect ~finally:(fun () -> Unix.close descriptor) (fun () ->
+        let rec loop offset =
+          if offset < Bytes.length bytes then
+            let read = Unix.read descriptor bytes offset (Bytes.length bytes - offset) in
+            if read <= 0 then raise Exit else loop (offset + read)
+        in
+        loop 0;
+        true)
+    with _ -> false
+  in
+  if not filled then begin
+    (* No OS random device (Windows): seed a PRNG from the OS entropy source
+       reported by the runtime, which uses CryptGenRandom there. *)
+    let state = Random.State.make_self_init () in
+    for index = 0 to Bytes.length bytes - 1 do
+      Bytes.set bytes index (Char.chr (Random.State.int state 256))
+    done
+  end;
+  let buffer = Buffer.create 64 in
+  Bytes.iter (fun byte -> Buffer.add_string buffer (Printf.sprintf "%02x" (Char.code byte))) bytes;
+  Buffer.contents buffer
+
 let start_plugin_process config =
   if config.process_plugin_id = "" then raise_core "INVALID_REQUEST" "plugin: PluginID is required";
   if config.process_path = "" then raise_core "INVALID_REQUEST" "plugin: path is required";
-  let token = if config.process_token = "" then Digest.to_hex (Digest.string (string_of_float (Unix.gettimeofday ()))) else config.process_token in
+  let token = if config.process_token = "" then random_token () else config.process_token in
   let input_read, input_write = Unix.pipe () in
   let output_read, output_write = Unix.pipe () in
   let error_read, error_write = Unix.pipe () in
