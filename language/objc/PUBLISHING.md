@@ -28,6 +28,17 @@ The podspec uses the main repository tag and includes `Praxo*.{h,m}` from
 pod spec lint language/objc/PraxoCore.podspec
 ```
 
+## Process Host
+
+`PraxoPluginProcess` wraps the C process host
+(`px_plugin_process_start_simple`, `px_plugin_process_invoke_simple`,
+`px_plugin_process_stop_simple`) which lives in `language/c/src/plugin_process.c`
+and is not part of the Objective-C pod. To keep the pod self-consistent, the
+podspec excludes `PraxoPluginProcess.{h,m}` from `source_files`. Consumers that
+want the process host must supply the PRAXO-CORE C library
+(`libpraxo_core`) separately and add `PraxoPluginProcess.m` to their own build;
+it is not shipped by the `PraxoCore` pod.
+
 CI publication uses `.github/workflows/release-cocoapods.yml`. Configure the
 GitHub environment `cocoapods` and repository secret
 `COCOAPODS_TRUNK_TOKEN`. Do not commit the token.

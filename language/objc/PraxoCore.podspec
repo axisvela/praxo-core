@@ -5,6 +5,9 @@ Pod::Spec.new do |s|
   s.description      = <<-DESC
 Native Objective-C Core for PRAXO-CORE: tools, policy, events, memory,
 context, middleware, checkpoints, JSON Schema, plugin manifests, and an agent loop.
+The optional process-host wrapper (PraxoPluginProcess) is excluded from this pod
+and supplied separately because it depends on the PRAXO-CORE C library
+(px_plugin_process_*_simple).
                        DESC
   s.homepage         = "https://axisvela.github.io/praxo-core/"
   s.license          = { :type => "MIT", :file => "LICENSE" }
@@ -14,6 +17,7 @@ context, middleware, checkpoints, JSON Schema, plugin manifests, and an agent lo
     :tag => "objc/v#{s.version}"
   }
   s.source_files     = "language/objc/src/Praxo*.{h,m}"
+  s.exclude_files    = "language/objc/src/PraxoPluginProcess.{h,m}"
   s.public_header_files = "language/objc/src/Praxo*.h"
   s.requires_arc     = true
   s.frameworks       = "Foundation"
