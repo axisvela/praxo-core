@@ -13,4 +13,5 @@ Encoding: UTF-8
 URL: https://github.com/axisvela/praxo-core, https://axisvela.github.io/praxo-core/
 BugReports: https://github.com/axisvela/praxo-core/issues
 NeedsCompilation: no
+SystemRequirements: curl
 RoxygenNote: 7.3.2

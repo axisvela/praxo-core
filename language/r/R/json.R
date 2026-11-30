@@ -28,8 +28,22 @@ json_parse <- function(text) {
           if (i + 4L > n) stop("truncated unicode escape")
           hex <- paste(chars[(i + 1L):(i + 4L)], collapse = "")
           if (!grepl("^[0-9A-Fa-f]{4}$", hex)) stop("invalid unicode escape")
-          out <- c(out, intToUtf8(strtoi(hex, 16L)))
+          code <- strtoi(hex, 16L)
           i <<- i + 4L
+          if (code >= 0xD800L && code <= 0xDBFFL) {
+            if (i + 6L > n || chars[i + 1L] != "\\" || chars[i + 2L] != "u") {
+              stop("unpaired surrogate")
+            }
+            hex_low <- paste(chars[(i + 3L):(i + 6L)], collapse = "")
+            if (!grepl("^[0-9A-Fa-f]{4}$", hex_low)) stop("invalid unicode escape")
+            low <- strtoi(hex_low, 16L)
+            if (low < 0xDC00L || low > 0xDFFFL) stop("unpaired surrogate")
+            code <- 0x10000L + (code - 0xD800L) * 1024L + (low - 0xDC00L)
+            i <<- i + 6L
+          } else if (code >= 0xDC00L && code <= 0xDFFFL) {
+            stop("unpaired surrogate")
+          }
+          out <- c(out, intToUtf8(code))
         } else {
           mapped <- switch(esc, "n" = "\n", "t" = "\t", "r" = "\r",
                            "b" = "\b", "f" = "\f", "\"" = "\"", "\\" = "\\", "/" = "/", NULL)
@@ -189,7 +203,10 @@ json_bool <- function(node, key, default = FALSE) {
 
 json_int <- function(node, key, default = 0L) {
   value <- json_get(node, key, default)
-  if (is.numeric(value) && length(value) == 1L) return(as.integer(value))
+  if (is.numeric(value) && length(value) == 1L && is.finite(value) &&
+      value <= .Machine$integer.max && value >= (-.Machine$integer.max - 1)) {
+    return(as.integer(round(value)))
+  }
   as.integer(default)
 }
 

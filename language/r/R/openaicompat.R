@@ -127,7 +127,7 @@ openai_compatible_post <- function(adapter, path, payload) {
   writeLines(json_encode(payload), input, useBytes = TRUE)
   args <- c("-sS", "-X", "POST", "-H", "Content-Type: application/json")
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
-    args <- c(args, "-H", paste0("Authorization: Bearer ", adapter$apiKey))
+    args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
   args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
@@ -159,7 +159,7 @@ openai_compatible_post_stream <- function(adapter, path, payload) {
   args <- c("-sS", "-N", "-X", "POST", "-H", "Content-Type: application/json",
             "-H", "Accept: text/event-stream")
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
-    args <- c(args, "-H", paste0("Authorization: Bearer ", adapter$apiKey))
+    args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
   args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
