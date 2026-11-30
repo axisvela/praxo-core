@@ -161,6 +161,8 @@ class HttpMCPTransport implements MCPTransport
                 'content' => $body ?? '',
                 'timeout' => $timeout,
                 'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
         $raw = @file_get_contents($this->endpoint, false, $context);
@@ -255,7 +257,18 @@ class HttpMCPTransport implements MCPTransport
 
     private static function isLoopback(string $host): bool
     {
-        return in_array(strtolower($host), ['localhost', '127.0.0.1', '::1', '[::1]'], true)
-            || str_starts_with($host, '127.');
+        $value = strtolower($host);
+        if ($value === 'localhost') {
+            return true;
+        }
+        $value = trim($value, '[]');
+        $ip = filter_var($value, FILTER_VALIDATE_IP);
+        if ($ip === false) {
+            return false;
+        }
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            return str_starts_with($ip, '127.');
+        }
+        return $ip === '::1' || str_starts_with($ip, '::ffff:127.');
     }
 }

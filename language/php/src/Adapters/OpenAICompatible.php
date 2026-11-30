@@ -159,7 +159,8 @@ final class OpenAICompatible implements StreamingModel
         $url = rtrim($this->baseUrl, '/') . $path;
         $headers = "Content-Type: application/json\r\nAccept: text/event-stream\r\n";
         if ($this->apiKey !== null) {
-            $headers .= "Authorization: Bearer {$this->apiKey}\r\n";
+            $key = str_replace(["\r", "\n"], '', $this->apiKey);
+            $headers .= "Authorization: Bearer {$key}\r\n";
         }
         $context = stream_context_create([
             'http' => [
@@ -187,7 +188,8 @@ final class OpenAICompatible implements StreamingModel
         $url = rtrim($this->baseUrl, '/') . $path;
         $headers = "Content-Type: application/json\r\n";
         if ($this->apiKey !== null) {
-            $headers .= "Authorization: Bearer {$this->apiKey}\r\n";
+            $key = str_replace(["\r", "\n"], '', $this->apiKey);
+            $headers .= "Authorization: Bearer {$key}\r\n";
         }
         $context = stream_context_create([
             'http' => [
