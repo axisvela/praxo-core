@@ -231,7 +231,8 @@ class Agent {
 
   Message _invokeTool(ToolCall call, String runId, String sessionId) {
     final originalName = call.name;
-    final originalArguments = call.arguments;
+    final originalArguments =
+        Json.parse(Json.stringify(call.arguments)) as Map<String, dynamic>;
     if (!_toolAllowed(originalName)) {
       throw const PraxoError('AGENT_TOOL_NOT_ALLOWED', 'tool not allowed');
     }

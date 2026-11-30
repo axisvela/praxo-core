@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../lib/praxo_core.dart';
+import 'authorization.dart' as authorization;
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
 Future<void> main() async {
+  authorization.authorizationTests();
   final call = ToolCallParser.parse('{"name":"echo","input":{"text":"hi"}}');
   check(call != null && call.name == 'echo' && call.input['text'] == 'hi',
       'toolcall');
