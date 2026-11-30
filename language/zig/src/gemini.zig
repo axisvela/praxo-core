@@ -215,7 +215,9 @@ pub const Adapter = struct {
             const candidates = json.array(event, "candidates");
             if (candidates.len == 0) continue;
             const candidate = candidates[0];
-            if (json.string(candidate, "finishReason")) |reason| finish_reason = reason;
+            if (json.string(candidate, "finishReason")) |reason| {
+                if (reason.len > 0) finish_reason = reason;
+            }
             const candidate_content = json.get(candidate, "content") orelse json.Json{ .null = {} };
             for (json.array(candidate_content, "parts")) |part| {
                 if (json.string(part, "text")) |piece| {
@@ -238,6 +240,7 @@ pub const Adapter = struct {
                 }
             }
         }
+        if (finish_reason == null) return compat.ProviderError.ModelStream;
         return .{
             .message = .{
                 .role = models.ASSISTANT,
@@ -392,4 +395,32 @@ test "gemini reassembles stream" {
     try std.testing.expectEqualStrings("STOP", response.finish_reason.?);
     try std.testing.expectEqualStrings("echo", response.message.tool_calls[0].name);
     try std.testing.expectEqualStrings("hi", response.message.tool_calls[0].arguments.object.get("text").?.string);
+}
+
+test "gemini rejects stream without terminal finish reason" {
+    const allocator = std.heap.page_allocator;
+    const Context = struct {
+        fn send(ctx: *anyopaque, allocator_value: Allocator, path: []const u8, payload: json.Json) anyerror!compat.TransportResult {
+            _ = ctx;
+            _ = allocator_value;
+            _ = payload;
+            _ = path;
+            return .{ .status = 200, .body =
+                "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n" ++
+                "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"llo\"}]}}],\"usageMetadata\":{\"promptTokenCount\":4,\"candidatesTokenCount\":2}}" };
+        }
+    };
+    var context: u8 = 0;
+    var adapter = Adapter.init(allocator, "https://example.test", "gemini-test");
+    adapter.api_key = "gk";
+    adapter.transport = .{ .ctx = &context, .sendFn = Context.send };
+    try std.testing.expectError(compat.ProviderError.ModelStream, adapter.generateStream(
+        .{ .messages = &.{.{ .role = models.USER, .content = "hi" }} },
+        .{ .ctx = undefined, .emitFn = struct {
+            fn emit(ctx: *anyopaque, delta: []const u8) void {
+                _ = ctx;
+                _ = delta;
+            }
+        }.emit },
+    ));
 }
