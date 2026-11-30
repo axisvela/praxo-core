@@ -164,8 +164,16 @@ public final class StdioMcpTransport: McpTransport {
         if process != nil { return }
         let process = Process()
         #if os(Windows)
-        process.executableURL = URL(fileURLWithPath: "cmd.exe")
-        process.arguments = ["/c", command] + args
+        let isBatch = ["bat", "cmd"].contains(
+            URL(fileURLWithPath: command).pathExtension.lowercased())
+        if isBatch {
+            let comspec = ProcessInfo.processInfo.environment["ComSpec"] ?? "cmd.exe"
+            process.executableURL = URL(fileURLWithPath: comspec)
+            process.arguments = ["/d", "/s", "/c", command] + args
+        } else {
+            process.executableURL = URL(fileURLWithPath: command)
+            process.arguments = args
+        }
         #else
         process.executableURL = URL(fileURLWithPath: command)
         process.arguments = args

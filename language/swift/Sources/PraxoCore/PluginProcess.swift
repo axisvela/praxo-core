@@ -49,6 +49,7 @@ public struct PluginProcessError: Error, CustomStringConvertible {
 public final class PluginProcessHost {
     public static let protocolVersion = 1
     public static let controlService = "host.control"
+    private static let maxFrameBytes = 8 * 1024 * 1024
 
     public let config: PluginProcessConfig
     private let token: String
@@ -181,6 +182,7 @@ public final class PluginProcessHost {
         let semaphore = DispatchSemaphore(value: 0)
         var chunk = Data()
         var done = false
+        var overflow = false
         DispatchQueue.global().async { [weak self] in
             guard let self, let output = self.output else {
                 semaphore.signal()
@@ -192,6 +194,10 @@ public final class PluginProcessHost {
                     break
                 }
                 chunk.append(data)
+                if chunk.count > PluginProcess.maxFrameBytes {
+                    overflow = true
+                    break
+                }
                 if data.contains(0x0A) {
                     break
                 }
@@ -203,7 +209,13 @@ public final class PluginProcessHost {
             throw PluginProcessError("TIMEOUT", "plugin: invocation timed out")
         }
         done = true
+        if overflow {
+            throw PluginProcessError("INTERNAL", "plugin: response exceeds maximum frame size")
+        }
         buffer += String(data: chunk, encoding: .utf8) ?? ""
+        if buffer.utf8.count > PluginProcess.maxFrameBytes {
+            throw PluginProcessError("INTERNAL", "plugin: response exceeds maximum frame size")
+        }
         if let index = buffer.firstIndex(of: "\n") {
             let line = String(buffer[..<index])
             buffer = String(buffer[buffer.index(after: index)...])
