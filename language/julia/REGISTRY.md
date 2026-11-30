@@ -13,7 +13,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `PraxoCore` |
-| Registry | [Julia General (pending)](https://github.com/axisvela/praxo-core-Julia) |
+| Registry | [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) |
 | Source version | `0.11.0` |
 | Published registry version | not published |
 | Install (published) | not published |

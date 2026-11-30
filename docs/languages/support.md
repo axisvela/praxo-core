@@ -103,7 +103,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | PHP | `php/v0.12.0` | Packagist `axisvela/praxo-core==0.10.2` published; split tag `v0.11.0` pushed | Source 0.12.0 prepared; publish pending |
 | Dart | `dart/v0.9.0` | pub.dev `praxo_core==0.8.2` published | Source 0.9.0 prepared; publish pending |
 | D | `d/v0.9.0` | DUB `praxo-core==0.8.0` published | Consumer smoke not recorded for `0.8.0` |
-| Swift | `swift/v0.11.0` | SPM split tag `0.10.0` published; SPI re-indexing pending | Source 0.11.0 prepared; publish pending |
+| Swift | `swift/v0.11.0` | SPM split tag `0.11.0` published; SPI re-indexing pending | Source 0.11.0 published; SPM tag 0.11.0 |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.9.1`); source tag `matlab/v0.10.0` | Citation still `0.2.1`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
@@ -143,7 +143,7 @@ its latest version matches the manifest at the release tag.
 | R | 0.13.0 | r-universe `0.12.0` | source 0.13.0; registry 0.12.0 |
 | Nim | 0.10.0 | split repository tagged | source 0.10.0; registry 0.9.0 |
 | OCaml | 0.12.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
-| Swift | 0.11.0 | SPM split `0.10.0` | source 0.11.0; registry 0.10.0 |
+| Swift | 0.11.0 | SPM split `0.11.0` | version matches; SPI re-indexing pending |
 | V | 0.9.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
 | Delphi / Free Pascal | 0.10.0 | GitHub release assets `0.9.0` | OPM listing unverified |
 | D | 0.9.0 | DUB `0.8.0` | version matches |

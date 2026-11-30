@@ -25,7 +25,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(sum(item["kind"] == "discovery-mirror" for item in proposal.values()), 22)
         self.assertEqual(sum(item["kind"] == "publication-source" for item in proposal.values()), 9)
         self.assertEqual(set(CONFIG["language_topics"]), set(mirrors.MIRROR_KEYS) | set(CONFIG["split_sources"]))
-        self.assertIn("axisvela/praxo-core-Julia", proposal)
+        self.assertIn("axisvela/PraxoCore.jl", proposal)
         self.assertNotIn("axisvela/praxo-core-matlab-octave-core", proposal)
         for entry in registry.LANGUAGES:
             data = discovery(entry)

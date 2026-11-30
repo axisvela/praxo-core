@@ -31,7 +31,7 @@ def proposal(manifest: dict) -> dict:
     if not set(CONFIG["split_sources"]) <= seen or not set(CONFIG["repository_overrides"]) <= seen:
         raise ValueError("unknown split source or repository override")
     for repository, entry in repositories.items():
-        if not re.fullmatch(r"axisvela/praxo-core(?:-[A-Za-z0-9-]+)?", repository):
+        if not re.fullmatch(r"axisvela/(?:praxo-core(?:-[A-Za-z0-9-]+)?|PraxoCore\.jl)", repository):
             raise ValueError(f"invalid repository: {repository}")
         topics = entry["topics"]
         if not 1 <= len(topics) <= 20 or len(set(topics)) != len(topics):
@@ -62,3 +62,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

@@ -3,7 +3,7 @@
   "topics": ["praxo-core", "praxocore", "ai-agents", "agent-framework", "agent-runtime", "llm", "tool-calling", "tool-authorization", "policy", "human-in-the-loop", "checkpoints", "embeddable", "mit"],
   "canonical_topics": ["praxo-core", "praxocore", "agent-framework", "agent-loop", "ai-agents", "llm", "llm-agents", "policy", "tool-calling", "mcp", "ai-governance", "ai-governance-framework", "ai-governance-layer", "agent-governance", "embeddable", "human-in-the-loop", "policy-engine", "checkpoint"],
   "split_sources": ["ruby", "php", "lua", "swift", "julia", "v", "ocaml", "nim", "d"],
-  "repository_overrides": {"julia": "axisvela/praxo-core-Julia"},
+  "repository_overrides": {"julia": "axisvela/PraxoCore.jl"},
   "language_topics": {
     "go": ["golang"], "python": ["python", "pypi"],
     "typescript": ["typescript", "javascript", "nodejs", "npm"],

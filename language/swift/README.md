@@ -15,20 +15,6 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - XCTest coverage, an API snapshot, and a conformance runner.
 - MIT-licensed and dependency-free.
 
-## Limits
-
-- Core is an execution framework, not a model provider, hosted agent service,
-  crawler, workflow engine, or production sandbox.
-- Checkpoints are recovery hints, not transactions. Core does not provide
-  durable execution, exactly-once effects, or an effect ledger.
-- Provider credentials, authentication, retries, and durable state remain
-  application-owned.
-- MCP uses caller-supplied transports; no remote MCP service is bundled.
-- The split package `0.9.0` includes the streaming scope; use the versioned split repository for SPM consumption.
-  streaming is available in source tag `swift/v0.10.0`, not in the split package.
-- Go remains the reference implementation; full Go feature parity is not
-  claimed.
-
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
@@ -50,32 +36,14 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Examples
 
-Fifteen runnable examples ship under [`language/go/examples/`](examples):
-
-| Example | What it shows |
-| --- | --- |
-| [consumer](language/go/examples/consumer) | Deterministic model, one tool, and allow/deny policy |
-| [live-model](language/go/examples/live-model) | OpenAI-compatible endpoint and a `get_time` tool |
-| [structured-output](language/go/examples/structured-output) | Final JSON answer validation and rejection |
-| [identity-policy](language/go/examples/identity-policy) | Trusted principal, role/tenant denial |
-| [service](language/go/examples/service) | Transport-neutral HTTP request handler |
-| [checkpoint](language/go/examples/checkpoint) | Allowlisted checkpoint payload round trip |
-| [session-checkpoint](language/go/examples/session-checkpoint) | Multi-turn history continuation |
-| [event-sink](language/go/examples/event-sink) | Sink fan-out and tool-only filtering |
-| [retry](language/go/examples/retry) | Bounded retry and exhausted failure |
-| [provider-fallback](language/go/examples/provider-fallback) | Primary/fallback model selection |
-| [streaming](language/go/examples/streaming) | Streamed chunk accumulation |
-| [mcp](language/go/examples/mcp) | Caller-owned in-process MCP transport |
-| [hitl](language/go/examples/hitl) | Approval, edit, and final-argument reauthorization |
-| [representative-chain](language/go/examples/representative-chain) | MCP, policy, delegation, OTel/Harmovela, and denied-edit chain |
-| [advanced-delegation](language/go/examples/advanced-delegation) | Six application-level delegation governance checks |
+Runnable Swift examples live under [`language/swift/examples`](https://github.com/axisvela/praxo-core/tree/main/language/swift/examples).
 
 Each example has its own README with the exact `swift run` command. They are
 deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-`0.8.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+`0.11.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, HITL interrupt decisions, and the
 agent loop. It also includes
@@ -86,7 +54,7 @@ seams.
 ## Install
 
 ```swift
-.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.10.0")
+.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.11.0")
 ```
 
 ## Build and test
@@ -171,6 +139,19 @@ durable queue, or cross-process worker.
 
 `PluginProcessHost` speaks the framework JSON-Lines process plugin protocol with
 token authentication, health handshake, invocation timeout, and typed errors.
+## Limits
+
+- Core is an execution framework, not a model provider, hosted agent service,
+  crawler, workflow engine, or production sandbox.
+- Checkpoints are recovery hints, not transactions. Core does not provide
+  durable execution, exactly-once effects, or an effect ledger.
+- Provider credentials, authentication, retries, and durable state remain
+  application-owned.
+- MCP uses caller-supplied transports; no remote MCP service is bundled.
+- The split package `0.11.0` includes the streaming scope; use the versioned split repository for SPM consumption.
+- Go remains the reference implementation; full Go feature parity is not
+  claimed.
+
 ## Layout
 
 - `Sources/PraxoCore/` library.
@@ -180,7 +161,7 @@ token authentication, health handshake, invocation timeout, and typed errors.
 
 ## Release
 
-Tag shape: `swift/v0.8.0`. The tag targets `SPEC_VERSION` `0.2.0`. SPM and
+Tag shape: `swift/v0.11.0`. The tag targets `SPEC_VERSION` `0.2.0`. SPM and
 Swift Package Index consumption require a split repository with root
 `Package.swift` and plain semver tags; see [PUBLISHING.md](PUBLISHING.md).
 

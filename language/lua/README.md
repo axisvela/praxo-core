@@ -62,7 +62,7 @@ reference implementation.
 Install the published package:
 
 ```bash
-luarocks install praxo-core 0.10.0-1
+luarocks install praxo-core 0.9.1-1
 ```
 
 Then run the smallest deterministic example:
@@ -97,7 +97,7 @@ Runnable examples live under [`language/lua/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-luarocks install praxo-core 0.10.0-1
+luarocks install praxo-core 0.9.1-1
 ```
 
 ## Scope

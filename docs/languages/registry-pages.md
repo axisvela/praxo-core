@@ -50,7 +50,7 @@ R's existing package name `praxocore` is unchanged.
 
 `language/discovery.json` configures the product aliases, shared and
 language/ecosystem-specific GitHub topics, publication-source split keys, and
-repository-name overrides (including `praxo-core-Julia`). The registry generator
+repository-name overrides (including `PraxoCore.jl`). The registry generator
 embeds this discovery metadata in `language/registry-metadata.json`. The shared
 MATLAB/Octave implementation is not a standalone package or mirror.
 
