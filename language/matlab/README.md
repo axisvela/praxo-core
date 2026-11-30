@@ -178,7 +178,7 @@ Each call has character-vector `id` and `name`, and `arguments` as a typed JSON
 object node. Each tool has a unique `name`, optional `description`, and an
 `invoke` function handle receiving the arguments node and returning a JSON node.
 The tool result is JSON-encoded and added to subsequent model messages with its
-`toolCallId`. Calls run sequentially. Callback exceptions fail the run.
+`toolId`. Calls run sequentially. Callback exceptions fail the run.
 
 Set `options.messages` (or `options.history`) to a cell array of prior messages
 to continue a session; `result.messages` always contains the full updated

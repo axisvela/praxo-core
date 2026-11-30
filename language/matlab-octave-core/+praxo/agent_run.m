@@ -262,7 +262,7 @@ for step = 1:max_steps
                 return;
             end
         end
-        messages{end+1} = struct('role', 'tool', 'content', content, 'toolCallId', call.id);
+        messages{end+1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
         result.messages = messages;
     end
 end

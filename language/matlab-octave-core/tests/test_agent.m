@@ -46,7 +46,7 @@ response = struct('content', '', 'toolCalls', {{call}});
 tool = struct('name', 'echo', 'invoke', @(value) value);
 result = praxo.agent_run('x', scripted({response, struct('content', 'ok')}), {tool});
 assert(strcmp(result.messages{3}.content, '{"text":"hi"}'));
-assert(strcmp(result.messages{3}.toolCallId, 'c1'));
+assert(strcmp(result.messages{3}.toolId, 'c1'));
 result = praxo.agent_run('x', scripted({response}), {});
 assert(strcmp(result.errorCode, 'TOOL_NOT_FOUND') && isequal(result.events, {'run.started', 'run.failed'}));
 result = praxo.agent_run('x', @broken, {});
