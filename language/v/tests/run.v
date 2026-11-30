@@ -706,6 +706,25 @@ fn test_gemini_compatible() {
 	assert stream_result.usage.input_tokens == 4
 	assert stream_result.usage.output_tokens == 2
 
+	incomplete_events := [
+		'data: {"candidates":[{"content":{"parts":[{"text":"he"}]}}]}',
+		'data: {"candidates":[{"content":{"parts":[{"text":"llo"}]}}],"usageMetadata":{"promptTokenCount":4,"candidatesTokenCount":2}}',
+	]
+	incomplete_text := incomplete_events.join('\n\n')
+	incomplete_transport := fn [incomplete_text] (_base_url string, _api_key string, path string, _payload map[string]json2.Any) !string {
+		return incomplete_text
+	}
+	incomplete_adapter := praxo.gemini_compatible_with_options('https://generativelanguage.googleapis.com', 'test-model', praxo.GeminiOptions{
+		api_key: 'secret'
+		stream_transport: incomplete_transport
+	})
+	mut incomplete_code := ''
+	incomplete_adapter.generate_stream(request, fn (delta string) {}) or {
+		incomplete_code = praxo.error_code(err)
+		praxo.Response{}
+	}
+	assert incomplete_code == 'MODEL_STREAM'
+
 	missing := praxo.gemini_compatible('https://generativelanguage.googleapis.com', 'test-model')
 	mut missing_code := ''
 	missing.generate(request) or {

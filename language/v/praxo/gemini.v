@@ -221,7 +221,7 @@ fn gemini_parse_sse(text string, on_delta DeltaHandler) !Response {
 	mut calls := []ToolCall{}
 	mut input_tokens := 0
 	mut output_tokens := 0
-	mut finish_reason := ''
+	mut finished := false
 	for raw in text.split_into_lines() {
 		line := raw.trim_space()
 		if !line.starts_with('data:') {
@@ -251,7 +251,10 @@ fn gemini_parse_sse(text string, on_delta DeltaHandler) !Response {
 			continue
 		}
 		candidate := as_object(candidates[0])
-		finish_reason = get_string(candidate, 'finishReason') or { finish_reason }
+		reason := get_string(candidate, 'finishReason') or { '' }
+		if reason != '' {
+			finished = true
+		}
 		for item in get_array(get_object(candidate, 'content'), 'parts') {
 			part := as_object(item)
 			piece := get_string(part, 'text') or { '' }
@@ -268,6 +271,9 @@ fn gemini_parse_sse(text string, on_delta DeltaHandler) !Response {
 				)
 			}
 		}
+	}
+	if !finished {
+		return praxo_error('MODEL_STREAM', 'gemini: stream ended before a finish reason')
 	}
 	return response(message_assistant(content, calls), usage(input_tokens, output_tokens))
 }
