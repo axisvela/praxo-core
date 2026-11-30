@@ -1,4 +1,5 @@
 require 'json'
+require 'ipaddr'
 require 'net/http'
 require 'uri'
 
@@ -73,7 +74,16 @@ module Praxo
 
       def self.loopback?(host)
         value = host.to_s.downcase
-        ['localhost', '127.0.0.1', '::1', '[::1]'].include?(value) || value.start_with?('127.')
+        return true if value == 'localhost'
+
+        value = value.delete_prefix('[').delete_suffix(']')
+        ip = IPAddr.new(value)
+        return true if ip.loopback?
+        return ip.native.loopback? if ip.ipv4_mapped?
+
+        false
+      rescue IPAddr::InvalidAddressError
+        false
       end
 
       private
@@ -117,6 +127,13 @@ module Praxo
 
       def parse_json(body, id)
         decoded = JSON.parse(body)
+        if decoded.is_a?(Array)
+          match = decoded.find { |item| item.is_a?(Hash) && item['id'] == id } ||
+                  decoded.find { |item| item.is_a?(Hash) }
+          raise Praxo::Error.new('MCP_PROTOCOL', 'mcp: server sent invalid JSON') unless match
+
+          return match
+        end
         raise Praxo::Error.new('MCP_PROTOCOL', 'mcp: server sent invalid JSON') unless decoded.is_a?(Hash)
 
         decoded
