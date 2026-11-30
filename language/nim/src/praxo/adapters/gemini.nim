@@ -160,6 +160,7 @@ proc parseSseResponse(text: string,
   var calls: seq[ToolCall] = @[]
   var inputTokens = 0
   var outputTokens = 0
+  var finished = false
   for raw in text.splitLines():
     let line = raw.strip()
     if not line.startsWith("data:"):
@@ -181,6 +182,8 @@ proc parseSseResponse(text: string,
         event["candidates"].len == 0:
       continue
     let candidate = event["candidates"][0]
+    if getString(candidate, "finishReason").len > 0:
+      finished = true
     if candidate.hasKey("content") and candidate["content"].kind == JObject and
         candidate["content"].hasKey("parts"):
       for part in candidate["content"]["parts"]:
@@ -199,6 +202,8 @@ proc parseSseResponse(text: string,
             arguments = if call.hasKey("args") and call["args"].kind == JObject:
                 call["args"] else: newJObject(),
           ))
+  if not finished:
+    raisePraxo("MODEL_STREAM", "gemini: stream ended before a finish reason")
   return newResponse(newMessageAssistant(content, calls),
                      newUsage(inputTokens, outputTokens))
 

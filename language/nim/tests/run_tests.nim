@@ -780,6 +780,32 @@ proc testGeminiCompatible() =
   assert streamResponse.usage.inputTokens == 4
   assert streamResponse.usage.outputTokens == 2
 
+  let incompleteEvents = @[
+    parseJsonText("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}"),
+    parseJsonText("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"llo\"}]}}],\"usageMetadata\":{\"promptTokenCount\":4,\"candidatesTokenCount\":2}}"),
+  ]
+  var incompleteText = ""
+  for event in incompleteEvents:
+    if incompleteText.len > 0:
+      incompleteText.add("\n\n")
+    incompleteText.add("data: " & encodeJson(event))
+  let incompleteAdapter = newGeminiCompatible(
+    baseUrl = "http://example.test",
+    model = "gemini-test",
+    apiKey = "gk",
+    streamTransport = proc(path: string, payload: JsonNode): string =
+      return incompleteText,
+  )
+  var incompleteCaught = ""
+  try:
+    discard incompleteAdapter.generateStream(
+      request,
+      proc(delta: string) = discard,
+    )
+  except PraxoError as error:
+    incompleteCaught = errorCode(error)
+  assert incompleteCaught == "MODEL_STREAM"
+
 proc testHarmovelaSink() =
   var capturedPath = ""
   var capturedBody = ""
