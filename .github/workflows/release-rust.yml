@@ -63,6 +63,8 @@ jobs:
       - run: python api-snapshot.py --check
       - name: Package dry run
         run: cargo publish --locked --dry-run
+      - name: Package crate artifact
+        run: cargo package --locked --no-verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-crate
