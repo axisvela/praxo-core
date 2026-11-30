@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for OCaml, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** not published; replacement submission pending. Source version `0.11.1`, source
-tag `ocaml/v0.11.1`. Published registry version: not published. Registry
+**Status:** not published; source tag ocaml/v0.12.0. Source version `0.12.0`, source
+tag `ocaml/v0.12.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) |
-| Source version | `0.11.1` |
+| Source version | `0.12.0` |
 | Published registry version | not published |
 | Install (published) | not published |
 | Install (source/release prepared) | `Source checkout: language/ocaml (see README build instructions)` |
-| Source tag | `ocaml/v0.11.1` |
+| Source tag | `ocaml/v0.12.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/ocaml/ |

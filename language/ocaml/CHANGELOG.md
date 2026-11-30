@@ -1,5 +1,11 @@
 # OCaml Core Release Notes
 
+## 0.12.0 - 2026-11-30
+
+Source tag `ocaml/v0.12.0`.
+
+- Use an OS CSPRNG for plugin tokens and bound plugin process reads.
+
 ## 0.11.1 - 2026-11-26
 
 Source tag `ocaml/v0.11.1`.
