@@ -103,6 +103,8 @@ final class HarmovelaSink implements EventSink
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
         $url = rtrim($this->baseUrl, '/') . $path;

@@ -247,6 +247,63 @@ function check(bool $condition, string $message): void
     $passed++;
 }
 
+/**
+ * @return array{0: resource, 1: int, 2: string, 3: string, 4: string}
+ */
+function startRedirectServer(?int $targetPort): array
+{
+    $portFile = tempnam(sys_get_temp_dir(), 'praxo-port-');
+    $hitsFile = tempnam(sys_get_temp_dir(), 'praxo-hits-');
+    $logFile = tempnam(sys_get_temp_dir(), 'praxo-log-');
+    if ($portFile === false || $hitsFile === false || $logFile === false) {
+        throw new \RuntimeException('redirect fixture: temp files unavailable');
+    }
+    $command = [PHP_BINARY, __DIR__ . '/fixtures/redirect_server.php', $portFile, $hitsFile];
+    if ($targetPort !== null) {
+        $command[] = (string) $targetPort;
+    }
+    $descriptors = [
+        0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'],
+        1 => ['file', $logFile, 'a'],
+        2 => ['file', $logFile, 'a'],
+    ];
+    $process = proc_open($command, $descriptors, $pipes);
+    if (!is_resource($process)) {
+        throw new \RuntimeException('redirect fixture: start failed');
+    }
+    $deadline = microtime(true) + 10.0;
+    $port = 0;
+    while (microtime(true) < $deadline) {
+        $raw = trim((string) @file_get_contents($portFile));
+        if ($raw !== '' && ctype_digit($raw)) {
+            $port = (int) $raw;
+            break;
+        }
+        usleep(20000);
+    }
+    if ($port === 0) {
+        proc_terminate($process);
+        proc_close($process);
+        throw new \RuntimeException('redirect fixture: port not ready: ' . (string) @file_get_contents($logFile));
+    }
+    return [$process, $port, $hitsFile, $portFile, $logFile];
+}
+
+/**
+ * @param array{0: resource, 1: int, 2: string, 3: string, 4: string} $server
+ */
+function stopRedirectServer(array $server): void
+{
+    [$process, , $hitsFile, $portFile, $logFile] = $server;
+    proc_terminate($process);
+    proc_close($process);
+    foreach ([$hitsFile, $portFile, $logFile] as $path) {
+        if ($path !== '') {
+            @unlink($path);
+        }
+    }
+}
+
 $call = ToolCallParser::parse('{"name":"echo","input":{"text":"hi"}}');
 check($call !== null && $call->name === 'echo' && $call->input['text'] === 'hi', 'toolcall json');
 check(
@@ -1050,6 +1107,54 @@ check(
         && str_contains($harmovelaError->getMessage(), 'boom'),
     'harmovela non-2xx body',
 );
+
+$redirectTarget = startRedirectServer(null);
+$redirectSource = null;
+$redirectError = null;
+$redirectHits = 'pending';
+try {
+    $redirectSource = startRedirectServer($redirectTarget[1]);
+    $redirectSink = new \Praxo\Core\Adapters\HarmovelaSink(
+        'http://127.0.0.1:' . $redirectSource[1],
+    );
+    try {
+        $redirectSink->emit($harmovelaEvent);
+    } catch (PraxoException $error) {
+        $redirectError = $error;
+    }
+    $redirectHits = trim((string) @file_get_contents($redirectTarget[2]));
+} finally {
+    if ($redirectSource !== null) {
+        stopRedirectServer($redirectSource);
+    }
+    stopRedirectServer($redirectTarget);
+}
+check($redirectError !== null, 'harmovela cross-origin redirect refused');
+check($redirectHits === '', 'harmovela redirect target received request');
+
+$otelTarget = startRedirectServer(null);
+$otelSource = null;
+$otelError = null;
+$otelHits = 'pending';
+try {
+    $otelSource = startRedirectServer($otelTarget[1]);
+    $otel = new \Praxo\Core\Adapters\OtelSink(
+        'http://127.0.0.1:' . $otelSource[1] . '/v1/traces',
+    );
+    try {
+        $otel->emit($harmovelaEvent);
+    } catch (PraxoException $error) {
+        $otelError = $error;
+    }
+    $otelHits = trim((string) @file_get_contents($otelTarget[2]));
+} finally {
+    if ($otelSource !== null) {
+        stopRedirectServer($otelSource);
+    }
+    stopRedirectServer($otelTarget);
+}
+check($otelError !== null, 'otel cross-origin redirect refused');
+check($otelHits === '', 'otel redirect target received request');
 
 $anthropicPayload = null;
 $anthropic = new \Praxo\Core\Adapters\Anthropic(
