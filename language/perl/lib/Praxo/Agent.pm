@@ -224,6 +224,10 @@ sub _invoke_tool {
             $call->{id} // '',
         );
     }
+    Praxo::Errors::praxo_error(
+        'AGENT_INVALID_OPTIONS',
+        "agent: tool $call->{name} is not allowed",
+    ) unless _tool_allowed($options, $call->{name});
     if ($call->{name} ne $original_name
         || !Praxo::Json::equals($call->{arguments} // {}, $original_arguments)) {
         _authorize($options, Praxo::Models::action(
@@ -233,7 +237,7 @@ sub _invoke_tool {
     }
     my $tool = $options->{tools}->get($call->{name});
     _emit($options, 'tool.call', $session_id, $run_id, {
-        name => $call->{name}, arguments => $call->{arguments} // {},
+        name => $call->{name}, arguments => _deep_copy($call->{arguments} // {}),
     });
     my $value = $tool->invoke($call->{arguments} // {});
     return Praxo::Models::message_tool(

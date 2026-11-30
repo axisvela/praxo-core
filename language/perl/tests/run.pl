@@ -1079,4 +1079,6 @@ is(
     'hitl legacy denial code',
 );
 
+require "$FindBin::Bin/authorization.pl";
+authorization_tests();
 done_testing();
