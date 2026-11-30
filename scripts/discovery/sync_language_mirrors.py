@@ -79,6 +79,16 @@ IGNORED_DIRECTORIES = {
 }
 IGNORED_SUFFIXES = (".pyc", ".pyo", ".exe")
 IGNORED_FILES = {"pubspec.lock", ".DS_Store", "Thumbs.db"}
+SENSITIVE_FILES = {"credentials.json", "id_rsa", "id_ed25519"}
+SENSITIVE_SUFFIXES = (
+    ".key",
+    ".pem",
+    ".p12",
+    ".pfx",
+    ".jks",
+    ".keystore",
+    ".env",
+)
 GIT_IDENTITY = ("hanhuiwen", "hanhuiwen@axisvela.com")
 GO_SOURCE_DIRS = [
     "pkg",
@@ -166,19 +176,104 @@ def mirror_gitignore() -> str:
         "__pycache__/\n"
         "*.pyc\n"
         "*.pyo\n"
+        ".env\n"
+        ".env.*\n"
+        "*.key\n"
+        "*.pem\n"
+        "*.p12\n"
+        "*.pfx\n"
+        "*.jks\n"
+        "*.keystore\n"
+        "credentials.json\n"
+        "id_rsa\n"
+        "id_ed25519\n"
+    )
+
+
+def _sensitive(name: str) -> bool:
+    return (
+        name in SENSITIVE_FILES
+        or name.startswith(".env")
+        or name.endswith(SENSITIVE_SUFFIXES)
     )
 
 
 def _ignore(directory: str, names: list[str]) -> set[str]:
     ignored = set()
     for name in names:
-        if name in IGNORED_DIRECTORIES or name in IGNORED_FILES:
-            ignored.add(name)
-        elif name.endswith(IGNORED_SUFFIXES):
-            ignored.add(name)
-        elif name.endswith(".egg-info"):
+        if (
+            name in IGNORED_DIRECTORIES
+            or name in IGNORED_FILES
+            or _sensitive(name)
+            or name.endswith(IGNORED_SUFFIXES)
+            or name.endswith(".egg-info")
+        ):
             ignored.add(name)
     return ignored
+
+
+def _ignored(relative: str) -> bool:
+    parts = Path(relative).parts
+    if any(part in IGNORED_DIRECTORIES for part in parts):
+        return True
+    if not parts:
+        return True
+    name = parts[-1]
+    return (
+        name in IGNORED_FILES
+        or _sensitive(name)
+        or name.endswith(IGNORED_SUFFIXES)
+        or name.endswith(".egg-info")
+    )
+
+
+def _tracked_files(root: Path, relative: str) -> list[str] | None:
+    if not (root / ".git").exists():
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-s", "-z", "--", relative],
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        return None
+    tracked: list[str] = []
+    for record in result.stdout.decode("utf-8", "surrogateescape").split("\0"):
+        if not record:
+            continue
+        meta, _, path = record.partition("\t")
+        if meta.startswith("160000 "):
+            return None
+        tracked.append(path)
+    return tracked
+
+
+def _reject_symlinks(source: Path) -> None:
+    for path in source.rglob("*"):
+        if path.is_symlink():
+            raise SystemExit(f"mirror: refusing to follow symlink {path}")
+
+
+def _copy_source(root: Path, relative: str, source: Path, target: Path) -> None:
+    tracked = _tracked_files(root, relative)
+    if tracked is None:
+        _reject_symlinks(source)
+        shutil.copytree(source, target, ignore=_ignore)
+        return
+    prefix = Path(relative)
+    for item in tracked:
+        if _ignored(item):
+            continue
+        path = Path(item)
+        try:
+            within = path.relative_to(prefix)
+        except ValueError:
+            continue
+        origin = root / path
+        if origin.is_symlink():
+            raise SystemExit(f"mirror: refusing to follow symlink {origin}")
+        destination = target / within
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origin, destination)
 
 
 def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool = True) -> None:
@@ -191,15 +286,19 @@ def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool 
             raise SystemExit(f"missing source directory: {source}")
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source, target, ignore=_ignore)
+        _copy_source(root, relative, source, target)
     for relative in entry.get("source_files", []):
+        if _ignored(relative):
+            continue
         source = root / relative
+        if not source.is_file() or source.is_symlink():
+            raise SystemExit(f"mirror: refusing source file {source}")
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     spec_source = root / "spec"
     if spec_source.is_dir():
-        shutil.copytree(spec_source, destination / "spec", ignore=_ignore)
+        _copy_source(root, "spec", spec_source, destination / "spec")
     shutil.copy2(root / "LICENSE", destination / "LICENSE")
     has_examples = (root / "language" / entry["key"] / "examples").is_dir()
     (destination / "README.md").write_text(

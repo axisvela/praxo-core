@@ -1,4 +1,5 @@
 import fnmatch
+import os
 import re
 import tempfile
 import unittest
@@ -276,6 +277,48 @@ class MirrorSyncTests(unittest.TestCase):
             sync.build_mirror(entry, target, root)
             self.assertTrue((target / "language/dart/pubspec.yaml").is_file())
             self.assertFalse((target / "language/dart/pubspec.lock").exists())
+
+    def test_build_mirror_excludes_sensitive_files(self):
+        entry = {entry["key"]: entry for entry in sync.mirror_entries()}["python"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "language/python/praxo").mkdir(parents=True)
+            (root / "language/python/praxo/__init__.py").write_text("x\n", encoding="utf-8")
+            for name in (".env", ".env.production", "server.key", "client.pem"):
+                (root / "language/python" / name).write_text("secret\n", encoding="utf-8")
+            (root / "spec").mkdir()
+            (root / "spec/SPEC_VERSION").write_text("0.2.0\n", encoding="utf-8")
+            (root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+
+            target = root / "mirror"
+            sync.build_mirror(entry, target, root)
+            self.assertTrue((target / "language/python/praxo/__init__.py").is_file())
+            for name in (".env", ".env.production", "server.key", "client.pem"):
+                self.assertFalse((target / "language/python" / name).exists(), name)
+            self.assertIn(".env", (target / ".gitignore").read_text(encoding="utf-8"))
+
+    def test_build_mirror_rejects_symlink(self):
+        entry = {entry["key"]: entry for entry in sync.mirror_entries()}["python"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "language/python").mkdir(parents=True)
+            (root / "language/python/README.md").write_text("python\n", encoding="utf-8")
+            (root / "outside").mkdir()
+            (root / "outside/secret.txt").write_text("secret\n", encoding="utf-8")
+            try:
+                os.symlink(
+                    root / "outside",
+                    root / "language/python/link",
+                    target_is_directory=True,
+                )
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation is not permitted")
+            (root / "spec").mkdir()
+            (root / "spec/SPEC_VERSION").write_text("0.2.0\n", encoding="utf-8")
+            (root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+
+            with self.assertRaises(SystemExit):
+                sync.build_mirror(entry, root / "mirror", root)
 
     def test_build_mirror_includes_shared_matlab_octave_core(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["octave"]
