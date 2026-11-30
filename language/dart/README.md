@@ -219,7 +219,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.1.0`. The tag targets `SPEC_VERSION` `0.2.0`.
+Tag shape: `dart/v0.9.0`. The tag targets `SPEC_VERSION` `0.2.0`.
 
 ## Community
 

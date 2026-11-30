@@ -8,7 +8,7 @@ middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Package version: `0.10.1`; supported `SPEC_VERSION`: `0.2.0`.
+- Package version: `0.11.0`; supported `SPEC_VERSION`: `0.2.0`.
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
 - The Hex package is `praxo_core_erlang@0.10.1`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.

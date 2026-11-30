@@ -353,7 +353,7 @@ cancellation, streaming, SSE, and batch-dispatch declarations. The
 SSE, JSON, contract, model-adapter, telemetry, retriever, and delegation
 programs.
 
-`cobol/v0.8.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
+`cobol/v0.9.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
 `api/0.2.0.txt` remain immutable previous declaration snapshots;
 `api/0.4.0.txt` adds the cancellation, stream, SSE, and batch records;
 `api/0.5.0.txt` adds the MCP, Harmovela, and OpenAI-compatible records;

@@ -192,7 +192,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.8.0`. The tag targets `SPEC_VERSION` `0.2.0`.
+Tag shape: `d/v0.9.0`. The tag targets `SPEC_VERSION` `0.2.0`.
 
 
 ## Tutorials and Reference Applications

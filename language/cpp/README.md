@@ -206,7 +206,7 @@ errors. Callers provide the HTTP transport.
 
 ## Release
 
-Tag shape: `cpp/v0.4.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `cpp/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

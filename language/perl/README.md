@@ -217,7 +217,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.6.0`. The tag targets `SPEC_VERSION` `0.2.0`. CPAN
+Tag shape: `perl/v0.9.0`. The tag targets `SPEC_VERSION` `0.2.0`. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 

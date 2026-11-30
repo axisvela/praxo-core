@@ -187,7 +187,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ## Release
 
-Tag shape: `julia/v0.8.0`. The tag targets `SPEC_VERSION` `0.2.0`. The mirror `axisvela/PraxoCore.jl` registers the package through
+Tag shape: `julia/v0.11.0`. The tag targets `SPEC_VERSION` `0.2.0`. The mirror `axisvela/PraxoCore.jl` registers the package through
 JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
 
 
