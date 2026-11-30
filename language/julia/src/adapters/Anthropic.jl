@@ -61,7 +61,7 @@ function build_messages(messages)
     pending = Any[]
     flush() = begin
         if !isempty(pending)
-            push!(out, Dict{String,Any}("role" => "user", "content" => pending))
+            push!(out, Dict{String,Any}("role" => "user", "content" => copy(pending)))
             empty!(pending)
         end
     end

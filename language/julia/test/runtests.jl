@@ -1,6 +1,8 @@
 using Test
 using PraxoCore
 
+include("provider_results.jl")
+
 @testset "PraxoCore wire" begin
     @testset "toolcall" begin
         call = ToolCallParser.parse_toolcall("{\"name\":\"echo\",\"input\":{\"text\":\"hi\"}}")

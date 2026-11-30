@@ -59,7 +59,7 @@ function build_contents(messages)
     names = Dict{String,String}()
     flush() = begin
         if !isempty(pending)
-            push!(contents, Dict{String,Any}("role" => "user", "parts" => pending))
+            push!(contents, Dict{String,Any}("role" => "user", "parts" => copy(pending)))
             empty!(pending)
         end
     end
