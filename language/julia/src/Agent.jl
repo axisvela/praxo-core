@@ -30,10 +30,16 @@ struct FuncTool <: AbstractTool
     name::String
     description::String
     func::Function
+    parameters::Union{Nothing,Dict{String,Any}}
 end
+
+FuncTool(name::String, description::String, func::Function) =
+    FuncTool(name, description, func, nothing)
 
 tool_name(tool::FuncTool) = tool.name
 tool_description(tool::FuncTool) = tool.description
+tool_parameters(::AbstractTool) = nothing
+tool_parameters(tool::FuncTool) = tool.parameters
 invoke(tool::FuncTool, arguments::Dict{String,Any}) = tool.func(arguments)
 
 mutable struct ToolRegistry
@@ -48,7 +54,8 @@ get(registry::ToolRegistry, name::String) =
     throw(PraxoError("TOOL_NOT_FOUND", "tool not found: $(name)"))
 
 function specs(registry::ToolRegistry)
-    specs_list = [ToolSpec(tool_name(tool), tool_description(tool)) for tool in Base.values(registry.tools)]
+    specs_list = [ToolSpec(tool_name(tool), tool_description(tool), tool_parameters(tool), nothing)
+                  for tool in Base.values(registry.tools)]
     sort!(specs_list, by = tool -> tool.name)
     specs_list
 end

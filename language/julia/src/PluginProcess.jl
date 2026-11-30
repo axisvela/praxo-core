@@ -50,7 +50,7 @@ function _read_frame(io::IO, timeout::Float64)
     result = Ref{Any}(nothing)
     task = @async begin
         try
-            result[] = readline(io)
+            result[] = _read_bounded_line(io)
         catch error
             result[] = error
         end
@@ -66,6 +66,28 @@ function _read_frame(io::IO, timeout::Float64)
     value = result[]
     value isa Exception && throw(value)
     return String(value)
+end
+
+const MAX_FRAME_BYTES = 8 * 1024 * 1024
+
+function _read_bounded_line(io::IO)
+    buffer = IOBuffer()
+    while true
+        byte = try
+            read(io, UInt8)
+        catch read_error
+            read_error isa EOFError || rethrow()
+            break
+        end
+        if byte == UInt8(0x0a)
+            return String(take!(buffer))
+        end
+        if position(buffer) >= MAX_FRAME_BYTES
+            error("plugin: response exceeds maximum frame size")
+        end
+        write(buffer, byte)
+    end
+    return String(take!(buffer))
 end
 
 function _call(host::ProcessHost, service::String, method::String,
