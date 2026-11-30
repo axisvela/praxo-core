@@ -210,6 +210,62 @@ final class ProviderAdaptersTests: XCTestCase {
         XCTAssertFalse(host.isActive)
     }
 
+    func testProcessPluginWriteHonorsDeadline() throws {
+        let script = """
+        import json, sys, time
+        request = json.loads(sys.stdin.readline())
+        sys.stdout.write(json.dumps({"id": request["id"], "version": 1, "ok": True, "payload": ""}) + "\\n")
+        sys.stdout.flush()
+        time.sleep(60)
+        """
+        let config = PluginProcessConfig(
+            pluginId: "com.example.blocked",
+            path: "/usr/bin/env",
+            args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+            invokeTimeout: 0.2,
+            gracePeriod: 0.2
+        )
+        let host = try PluginProcessHost(config)
+        try host.start()
+        defer { host.stop() }
+        let started = Date()
+        XCTAssertThrowsError(
+            try host.invoke(
+                "tool.provider", "echo",
+                payload: String(repeating: "x", count: 2 << 20)
+            )
+        ) { error in
+            XCTAssertEqual((error as? PluginProcessError)?.code, "TIMEOUT")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2.0)
+        XCTAssertFalse(host.isActive)
+    }
+
+    func testProcessPluginDrainsStderr() throws {
+        let script = """
+        import json, sys
+        def respond(request):
+            sys.stdout.write(json.dumps({"id": request["id"], "version": 1, "ok": True, "payload": request.get("payload", "")}) + "\\n")
+            sys.stdout.flush()
+        respond(json.loads(sys.stdin.readline()))
+        sys.stderr.write("e" * (1 << 20))
+        sys.stderr.flush()
+        respond(json.loads(sys.stdin.readline()))
+        """
+        let config = PluginProcessConfig(
+            pluginId: "com.example.stderr",
+            path: "/usr/bin/env",
+            args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+            invokeTimeout: 5,
+            gracePeriod: 1
+        )
+        let host = try PluginProcessHost(config)
+        try host.start()
+        defer { host.stop() }
+        let echoed = try host.invoke("tool.provider", "echo", payload: "hi")
+        XCTAssertEqual(echoed, "hi")
+    }
+
     func testMissingCredentialsFailBeforeTransport() {
         let transport = ProviderRecordingTransport(ProviderHTTPResponse(statusCode: 200, body: "{}"))
         let anthropic = AnthropicModel(AnthropicConfig(model: "m"), transport: transport)
