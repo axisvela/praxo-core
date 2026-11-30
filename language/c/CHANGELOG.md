@@ -1,5 +1,11 @@
 # C Core Release Notes
 
+## 0.16.0 - 2026-11-30
+
+Source tag `c/v0.16.0`.
+
+- Bound process-plugin frames and tool-call parsing, and reject non-finite usage before casting.
+
 ## 0.15.0 - 2026-11-29
 
 Source tag `c/v0.15.0`.
