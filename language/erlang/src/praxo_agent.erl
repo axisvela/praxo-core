@@ -353,6 +353,7 @@ finish(Options, Message, RunId, Step, Total) ->
         {error, Code} when is_binary(Code) ->
             fail(Options, RunId, Code);
         {error, Error} ->
+            _ = after_run(Options, undefined, Error),
             Options1 = emit(
                 Options,
                 <<"run.failed">>,
@@ -629,55 +630,77 @@ execute_batch(Options, Prepared, Messages, 1) ->
     );
 execute_batch(Options, Prepared, Messages, _Parallel) ->
     Parent = self(),
-    Refs = [
-        begin
+    Workers = lists:map(
+        fun({Index, Tool, Call}) ->
             Ref = make_ref(),
             {Pid, Mon} = spawn_monitor(fun() ->
                 Parent ! {Ref, call(Tool, maps:get(arguments, Call))}
             end),
             {Ref, Pid, Mon, Call, Index}
-        end
-     || {Index, Tool, Call} <- Prepared
-    ],
-    lists:foldl(
-        fun({Ref, _Pid, Mon, Call, Index}, {ok, OptionsAcc, MessagesAcc}) ->
+        end,
+        Prepared
+    ),
+    collect_workers(Workers, Options, Messages, undefined).
+
+collect_workers([], Options, Messages, undefined) ->
+    {ok, Options, Messages};
+collect_workers([], Options, _Messages, FirstError) ->
+    {error, FirstError, Options};
+collect_workers([{Ref, Pid, Mon, Call, Index} | Rest], Options, Messages, FirstError) ->
+    case FirstError of
+        undefined ->
             receive
                 {Ref, {Tool1, Value0}} ->
-                    receive
-                        {'DOWN', Mon, process, _, _} -> ok
-                    after
-                        0 -> ok
-                    end,
-                    UpdatedTools =
-                        case Index of
-                            -1 -> maps:get(tools, OptionsAcc);
-                            _ -> replace_at(
-                                maps:get(tools, OptionsAcc), Index, Tool1
-                            )
-                        end,
-                    OptionsAcc1 = OptionsAcc#{tools => UpdatedTools},
-                    Value =
-                        case maps:get(pii, OptionsAcc1) of
-                            true -> praxo_middleware:redact_value(Value0);
-                            false -> Value0
-                        end,
-                    MessagesAcc1 = MessagesAcc ++ [
-                        praxo_models:message_tool(
-                            praxo_json:encode(Value),
-                            maps:get(id, Call)
-                        )
-                    ],
-                    {ok, OptionsAcc1, MessagesAcc1};
+                    drain_monitor(Mon),
+                    {Options1, Messages1} =
+                        apply_worker_result(Index, Tool1, Value0, Call, Options, Messages),
+                    collect_workers(Rest, Options1, Messages1, undefined);
                 {'DOWN', Mon, process, _, Reason} ->
-                    {error, to_code(Reason), OptionsAcc}
+                    collect_workers(Rest, Options, Messages, to_code(Reason))
             after
                 30000 ->
-                    {error, <<"TOOL_TIMEOUT">>, OptionsAcc}
-            end
+                    kill_worker(Pid, Mon),
+                    collect_workers(Rest, Options, Messages, <<"TOOL_TIMEOUT">>)
+            end;
+        _ ->
+            kill_worker(Pid, Mon),
+            collect_workers(Rest, Options, Messages, FirstError)
+    end.
+
+apply_worker_result(Index, Tool1, Value0, Call, Options, Messages) ->
+    UpdatedTools =
+        case Index of
+            -1 -> maps:get(tools, Options);
+            _ -> replace_at(maps:get(tools, Options), Index, Tool1)
         end,
-        {ok, Options, Messages},
-        Refs
-    ).
+    Options1 = Options#{tools => UpdatedTools},
+    Value =
+        case maps:get(pii, Options1) of
+            true -> praxo_middleware:redact_value(Value0);
+            false -> Value0
+        end,
+    Messages1 = Messages ++ [
+        praxo_models:message_tool(
+            praxo_json:encode(Value),
+            maps:get(id, Call)
+        )
+    ],
+    {Options1, Messages1}.
+
+drain_monitor(Mon) ->
+    receive
+        {'DOWN', Mon, process, _, _} -> ok
+    after
+        0 -> ok
+    end.
+
+kill_worker(Pid, Mon) ->
+    exit(Pid, kill),
+    receive
+        {'DOWN', Mon, process, _, _} -> ok
+    after
+        5000 -> ok
+    end.
 
 replace_at(List, Index, Value) ->
     lists:sublist(List, Index) ++ [Value] ++ lists:nthtail(Index + 1, List).

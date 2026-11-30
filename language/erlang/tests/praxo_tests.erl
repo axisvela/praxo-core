@@ -25,6 +25,7 @@ run() ->
     test_custom_model_error(),
     test_agent_pii(),
     test_agent_structured(),
+    test_agent_structured_repair_cleanup(),
     test_agent_limits(),
     test_run_state_isolation(),
     test_agent_capacity(),
@@ -34,6 +35,7 @@ run() ->
     test_agent_cancellation(),
     test_agent_stream(),
     test_agent_parallel(),
+    test_agent_parallel_error(),
     test_agent_hitl(),
     test_sse(),
     test_openai_compatible(),
@@ -214,6 +216,48 @@ wait_release(Ref, Attempts) ->
             timer:sleep(10),
             wait_release(Ref, Attempts - 1)
     end.
+
+test_agent_parallel_error() ->
+    Parent = self(),
+    Release = atomics:new(1, []),
+    CrashTool = praxo_agent:new_tool(<<"crash">>, <<"crash">>, fun(_) ->
+        exit(worker_failed)
+    end),
+    BlockTool = praxo_agent:new_tool(<<"block">>, <<"block">>, fun(_) ->
+        wait_release(Release),
+        Parent ! {finished, block},
+        <<"ok">>
+    end),
+    Model = fun Loop(_Request) ->
+        {ok, praxo_models:response(
+            praxo_models:message_assistant(<<>>, [
+                praxo_models:tool_call(<<"c1">>, <<"crash">>, #{}),
+                praxo_models:tool_call(<<"c2">>, <<"block">>, #{})
+            ])
+        ), Loop}
+    end,
+    Options = (praxo_agent:new_agent_options(Model))#{
+        tools => [CrashTool, BlockTool],
+        max_parallel_tools => 2
+    },
+    Result =
+        try
+            praxo_agent:run_agent(Options, praxo_models:session(<<"s1">>), <<"go">>)
+        catch
+            Class:Reason:Stack -> {crashed, Class, Reason, Stack}
+        end,
+    case Result of
+        {error, <<"worker_failed">>, _} -> ok;
+        {crashed, _, _, _} -> erlang:error({parallel_error_crashed, Result});
+        _ -> erlang:error({parallel_error_unexpected, Result})
+    end,
+    atomics:put(Release, 1, 1),
+    receive
+        {finished, block} -> erlang:error(parallel_error_orphan_survived)
+    after
+        300 -> ok
+    end,
+    flush_mailbox().
 
 test_sse() ->
     check(
@@ -1739,6 +1783,42 @@ test_agent_structured() ->
         Options0#{structured_output => NoRepair},
         praxo_models:session(<<"s1">>),
         <<"x">>
+    ).
+
+test_agent_structured_repair_cleanup() ->
+    Parent = self(),
+    Schema = #{
+        <<"type">> => <<"object">>,
+        <<"required">> => [<<"name">>],
+        <<"properties">> => #{<<"name">> => #{<<"type">> => <<"string">>}}
+    },
+    Config = praxo_middleware:structured_output(
+        Schema,
+        1,
+        fun(_) -> erlang:error(repair_failed) end
+    ),
+    Options0 = praxo_agent:new_agent_options(praxo_agent:static_model(<<"bad">>)),
+    Options = Options0#{
+        structured_output => Config,
+        events => praxo_sink:new(),
+        middleware => [#{after_run => fun(_, Error) -> Parent ! {cleaned, Error} end}]
+    },
+    {error, Error, Returned} = praxo_agent:run_agent(
+        Options,
+        praxo_models:session(<<"s1">>),
+        <<"x">>
+    ),
+    check(is_tuple(Error), <<"erlang repair exception preserved">>),
+    receive
+        {cleaned, CleanError} ->
+            check(CleanError =:= Error, <<"erlang repair after_run sees error">>)
+    after
+        1000 -> erlang:error(repair_cleanup_timeout)
+    end,
+    check(
+        praxo_sink:kinds(maps:get(events, Returned)) ==
+            [<<"run.started">>, <<"run.failed">>],
+        <<"erlang repair failure events">>
     ).
 
 test_agent_limits() ->
