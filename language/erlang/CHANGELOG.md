@@ -1,5 +1,11 @@
 # Erlang Core Release Notes
 
+## 0.11.0 - 2026-11-30
+
+Source tag `erlang/v0.11.0`; Hex publication pending.
+
+- Authorize `model.generate` before each step.
+
 ## 0.10.1 - 2026-11-27
 
 Source tag `erlang/v0.10.1`.

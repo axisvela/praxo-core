@@ -40,7 +40,7 @@
     message_wire/1
 ]).
 
-sdk_version() -> <<"0.10.1">>.
+sdk_version() -> <<"0.11.0">>.
 
 spec_version() -> <<"0.2.0">>.
 
