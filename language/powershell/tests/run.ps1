@@ -514,4 +514,5 @@ try {
 }
 Assert-True $invalidThrown 'delegation rejects missing parent session'
 
+& (Join-Path $PSScriptRoot 'delegation.ps1')
 Write-Output 'PowerShell core tests passed'

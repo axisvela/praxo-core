@@ -1,3 +1,65 @@
+function New-PraxoFuncSubagentRunner {
+    param([Parameter(Mandatory = $true)][scriptblock]$Run)
+    Import-PraxoCoreAssembly
+    if (-not ('Praxo.Core.PowerShellSubagentRunner' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Threading.Tasks;
+using System.Management.Automation.Runspaces;
+using Praxo.Core.Delegation;
+
+namespace Praxo.Core
+{
+    public sealed class PowerShellSubagentRunner : SubagentRunner
+    {
+        private readonly Func<SubagentRequest, Task<SubagentResult>> _run;
+        private readonly Runspace _runspace;
+
+        public PowerShellSubagentRunner(Func<SubagentRequest, Task<SubagentResult>> run)
+        {
+            _run = run;
+            _runspace = Runspace.DefaultRunspace;
+        }
+
+        public Task<SubagentResult> RunAsync(SubagentRequest request)
+        {
+            var previous = Runspace.DefaultRunspace;
+            try
+            {
+                Runspace.DefaultRunspace = _runspace;
+                return _run(request);
+            }
+            finally
+            {
+                Runspace.DefaultRunspace = previous;
+            }
+        }
+    }
+}
+'@ -ReferencedAssemblies @($script:PraxoCoreDll, [System.Management.Automation.Runspaces.Runspace].Assembly.Location) -CompilerOptions "/nowarn:1701"
+    }
+    $wrapped = {
+        param($request)
+        $result = & $Run $request
+        if ($result -is [System.Threading.Tasks.Task[Praxo.Core.Delegation.SubagentResult]]) {
+            return $result
+        }
+        [System.Threading.Tasks.Task[Praxo.Core.Delegation.SubagentResult]]::FromResult(
+            [Praxo.Core.Delegation.SubagentResult]$result)
+    }.GetNewClosure()
+    $delegate = [System.Management.Automation.LanguagePrimitives]::ConvertTo(
+        $wrapped,
+        [System.Func[Praxo.Core.Delegation.SubagentRequest, System.Threading.Tasks.Task[Praxo.Core.Delegation.SubagentResult]]]
+    )
+    [Praxo.Core.PowerShellSubagentRunner]::new($delegate)
+}
+
+function New-PraxoSubagentManager {
+    param([Parameter(Mandatory = $true)]$Runner)
+    Import-PraxoCoreAssembly
+    [Praxo.Core.Delegation.SubagentManager]::new([Praxo.Core.Delegation.SubagentRunner]$Runner)
+}
+
 function New-PraxoSubagentRequest {
     param(
         [Parameter(Mandatory = $true)][string]$ParentSessionId,
@@ -63,6 +125,8 @@ function Invoke-PraxoSubagent {
 }
 
 $script:PraxoAdapterExports = @($script:PraxoAdapterExports) + @(
+    'New-PraxoFuncSubagentRunner',
+    'New-PraxoSubagentManager',
     'New-PraxoSubagentRequest',
     'Invoke-PraxoSubagent'
 )

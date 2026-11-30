@@ -6,7 +6,12 @@ $manifest = Import-PowerShellDataFile $modulePath
 
 $version = (Get-Content (Join-Path $PSScriptRoot 'VERSION') -Raw).Trim()
 $spec = (Get-Content (Join-Path $PSScriptRoot '../../spec/SPEC_VERSION') -Raw).Trim()
-$functions = [string[]]$manifest.FunctionsToExport
+$module = Import-Module $modulePath -Force -PassThru
+$functions = [string[]]@($module.ExportedFunctions.Keys)
+$differences = @(Compare-Object -ReferenceObject @($manifest.FunctionsToExport) -DifferenceObject $functions)
+if ($differences.Count -gt 0) {
+    throw "module exports differ from manifest: $($differences | Out-String)"
+}
 [Array]::Sort($functions, [System.StringComparer]::Ordinal)
 $content = (@(
     "# PRAXO-CORE PowerShell API $version",
