@@ -1,5 +1,11 @@
 # Julia Core Release Notes
 
+## 0.11.0 - 2026-11-30
+
+Source tag `julia/v0.11.0`.
+
+- Pass tool parameters through FuncTool and bound plugin process reads.
+
 ## 0.10.0 - 2026-11-29
 
 Source tag `julia/v0.10.0`.

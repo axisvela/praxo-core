@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Julia, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** mirror tag 0.10.0; General Registry PR #178224 pending. Source version `0.10.0`, source
-tag `julia/v0.10.0`. Published registry version: not published. Registry
+**Status:** source tag julia/v0.11.0; General Registry pending. Source version `0.11.0`, source
+tag `julia/v0.11.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `PraxoCore` |
 | Registry | [Julia General (pending)](https://github.com/axisvela/praxo-core-Julia) |
-| Source version | `0.10.0` |
+| Source version | `0.11.0` |
 | Published registry version | not published |
 | Install (published) | not published |
 | Install (source/release prepared) | `Pkg.develop(path="language/julia")` |
-| Source tag | `julia/v0.10.0` |
+| Source tag | `julia/v0.11.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/julia/ |
