@@ -190,7 +190,25 @@ private:
                 case 'n': out.push_back('\n'); break;
                 case 'r': out.push_back('\r'); break;
                 case 't': out.push_back('\t'); break;
-                case 'u': append_codepoint(out, parse_unicode()); break;
+                case 'u': {
+                    uint32_t cp = parse_unicode();
+                    if (cp >= 0xD800 && cp <= 0xDBFF) {
+                        if (pos_ + 2 > text_.size() || text_[pos_] != '\\'
+                            || text_[pos_ + 1] != 'u') {
+                            throw std::runtime_error("invalid JSON: unpaired surrogate");
+                        }
+                        pos_ += 2;
+                        uint32_t low = parse_unicode();
+                        if (low < 0xDC00 || low > 0xDFFF) {
+                            throw std::runtime_error("invalid JSON: unpaired surrogate");
+                        }
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                        throw std::runtime_error("invalid JSON: unpaired surrogate");
+                    }
+                    append_codepoint(out, cp);
+                    break;
+                }
                 default: throw std::runtime_error("invalid JSON: unknown escape");
             }
         }
@@ -215,8 +233,13 @@ private:
         } else if (cp <= 0x7FF) {
             out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
             out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
-        } else {
+        } else if (cp <= 0xFFFF) {
             out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else {
+            out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
             out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
             out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
         }
@@ -235,7 +258,18 @@ private:
             while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
         }
         if (start == pos_) throw std::runtime_error("invalid JSON: expected value");
-        return Json(std::stod(text_.substr(start, pos_ - start)));
+        double number;
+        try {
+            number = std::stod(text_.substr(start, pos_ - start));
+        } catch (const std::out_of_range&) {
+            throw std::runtime_error("invalid JSON: number out of range");
+        } catch (const std::invalid_argument&) {
+            throw std::runtime_error("invalid JSON: invalid number");
+        }
+        if (!std::isfinite(number)) {
+            throw std::runtime_error("invalid JSON: number out of range");
+        }
+        return Json(number);
     }
 
     const std::string& text_;
