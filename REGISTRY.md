@@ -41,7 +41,7 @@ require separately configured providers and credentials.
 | D | `praxo-core` | [DUB](https://code.dlang.org/packages/praxo-core) | `0.9.1` | https://axisvela.github.io/praxo-core/languages/d/ |
 | PowerShell | `praxo-core-ps` | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0) | `0.10.0` | https://axisvela.github.io/praxo-core/languages/powershell/ |
 | R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.12.0` | https://axisvela.github.io/praxo-core/languages/r/ |
-| MATLAB | `PRAXO-CORE` | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | `0.9.1` | https://axisvela.github.io/praxo-core/languages/matlab/ |
+| MATLAB | `PRAXO-CORE` | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | `0.10.0` | https://axisvela.github.io/praxo-core/languages/matlab/ |
 | GNU Octave | `praxo-core` | [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) | `0.9.0` | https://axisvela.github.io/praxo-core/languages/octave/ |
 | Delphi / Free Pascal | `PRAXO-CORE` | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0) | `0.9.0` | https://axisvela.github.io/praxo-core/languages/delphi/ |
 | Objective-C | `praxo-core-objc` | Source | not published | https://axisvela.github.io/praxo-core/languages/objc/ |
