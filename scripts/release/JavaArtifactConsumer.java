@@ -12,6 +12,7 @@ public final class JavaArtifactConsumer {
         for (boolean allow : List.of(true, false)) {
             AtomicInteger effects = new AtomicInteger();
             AtomicInteger steps = new AtomicInteger();
+            AtomicInteger attempts = new AtomicInteger();
             Registry tools = new Registry();
             tools.register(new Tool() {
                 public String name() { return "echo"; }
@@ -26,7 +27,14 @@ public final class JavaArtifactConsumer {
                     ? Message.assistant("", List.of(new ToolCall("call", "echo", Map.of())))
                     : Message.assistant("done", List.of())));
             options.tools = tools;
-            options.policy = action -> allow ? Decision.allow("consumer") : Decision.deny("consumer");
+            options.policy = action -> {
+                if ("model.generate".equals(action.kind())) return Decision.allow("consumer");
+                if (!"tool.invoke".equals(action.kind()) || !"echo".equals(action.toolName())) {
+                    throw new AssertionError("unexpected policy action");
+                }
+                attempts.incrementAndGet();
+                return allow ? Decision.allow("consumer") : Decision.deny("consumer");
+            };
             try {
                 Result result = new Agent(options).run(new Session("consumer"), "go");
                 if (!allow || !"done".equals(result.output)) throw new AssertionError("unexpected success");
@@ -34,6 +42,9 @@ public final class JavaArtifactConsumer {
                 if (allow || !"AGENT_POLICY_DENIED".equals(error.code)) throw error;
             }
             if (effects.get() != (allow ? 1 : 0)) throw new AssertionError("policy side effects");
+            if (attempts.get() != 1 || steps.get() != (allow ? 2 : 1)) {
+                throw new AssertionError("tool authorization was not exercised");
+            }
         }
         System.out.println("final JAR consumer allow/deny passed");
     }
