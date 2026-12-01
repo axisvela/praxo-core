@@ -1,5 +1,12 @@
 # D Core Release Notes
 
+## 0.9.2 - 2026-12-01
+
+Source tag `d/v0.9.2`.
+
+- Rename the plugin token buffer variable that used the D keyword `out`;
+  `source/plugin_process_tests.d` now compiles with DMD 2.113.
+
 ## 0.9.1 - 2026-12-01
 
 Source tag `d/v0.9.1`.

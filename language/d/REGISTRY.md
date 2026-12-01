@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for D, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.9.1 on DUB; source tag d/v0.9.1. Source version `0.9.1`, source
-tag `d/v0.9.1`. Published registry version: `0.9.1`. Registry
+**Status:** published 0.9.2 on DUB; source tag d/v0.9.2. Source version `0.9.2`, source
+tag `d/v0.9.2`. Published registry version: `0.9.2`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [DUB](https://code.dlang.org/packages/praxo-core) |
-| Source version | `0.9.1` |
-| Published registry version | `0.9.1` |
-| Install (published) | `dub add praxo-core@0.9.1` |
+| Source version | `0.9.2` |
+| Published registry version | `0.9.2` |
+| Install (published) | `dub add praxo-core@0.9.2` |
 | Install (source/release prepared) | `dub build --root=language/d` |
-| Source tag | `d/v0.9.1` |
+| Source tag | `d/v0.9.2` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/d/ |

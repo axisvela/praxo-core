@@ -102,14 +102,14 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.9.1-1` published | CI consumer install for `0.9.1-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.12.0` | Packagist `axisvela/praxo-core==0.10.2` published; split tag `v0.11.0` pushed | Source 0.12.0 prepared; publish pending |
 | Dart | `dart/v0.9.0` | pub.dev `praxo_core==0.8.2` published | Source 0.9.0 prepared; publish pending |
-| D | `d/v0.9.0` | DUB `praxo-core==0.8.0` published | Consumer smoke not recorded for `0.8.0` |
+| D | `d/v0.9.2` | DUB `praxo-core==0.9.2` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.11.0` | SPM split tag `0.11.0` published; SPI re-indexing pending | Source 0.11.0 published; SPM tag 0.11.0 |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.13.0` | r-universe `praxocore==0.12.0` published; CRAN not published | Source 0.13.0 prepared; publish pending |
 | Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.8.1` published | README.pod includes examples, tutorials, reference-application status, and community |
-| PowerShell | `powershell/v0.10.0` | PowerShell Gallery `praxo-core-ps==0.9.1` published | Release workflow run `45922472866` published 0.9.1 with example, tutorial, and reference-application lists in the Gallery description |
+| PowerShell | `powershell/v0.10.0` | PowerShell Gallery `praxo-core-ps==0.10.0` published | Release workflow published 0.10.0 with example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
 | OCaml | `ocaml/v0.12.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.10.0` published | Source 0.11.0 prepared; publish pending |
@@ -138,7 +138,7 @@ its latest version matches the manifest at the release tag.
 | MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.9.0 | CPAN `0.8.1` | version matches |
-| PowerShell | 0.10.0 | PowerShell Gallery `0.9.1` | version matches |
+| PowerShell | 0.10.0 | PowerShell Gallery `0.10.0` | version matches |
 | Haskell | 0.11.0 | Hackage `0.10.0` | source 0.11.0; registry 0.10.0 |
 | R | 0.13.0 | r-universe `0.12.0` | source 0.13.0; registry 0.12.0 |
 | Nim | 0.10.0 | split repository tagged | source 0.10.0; registry 0.9.0 |
@@ -146,7 +146,7 @@ its latest version matches the manifest at the release tag.
 | Swift | 0.11.0 | SPM split `0.11.0` | version matches; SPI re-indexing pending |
 | V | 0.9.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
 | Delphi / Free Pascal | 0.10.0 | GitHub release assets `0.9.0` | OPM listing unverified |
-| D | 0.9.0 | DUB `0.8.0` | version matches |
+| D | 0.9.2 | DUB `0.9.2` | version matches |
 
 Do not install a source-tag-only language from a registry, and do not assume a
 registry package contains the source tag's latest behavior. The language page is

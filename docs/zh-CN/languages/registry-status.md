@@ -51,11 +51,11 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | 已发布；split 仓库 `v0.9.1` 已打 tag |
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | 已发布；修复不完整的 `0.10.1` split 产物；全新 dist 安装和 allow/deny 已验证 |
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
-| D | DUB | `0.8.0` | https://code.dlang.org/packages/praxo-core/versions/0.8.0 | 已发布；与源码 `d/v0.8.0` 一致 |
+| D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | 已发布；源码标签 `d/v0.9.2`；DMD plugin-process 测试通过 |
 | Swift | Swift Package Index | `0.9.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPI 已索引 split `0.9.0`（含流式范围）；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.10.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.10.0`；未记录消费者安装 smoke |
-| PowerShell Core | PowerShell Gallery | `0.9.1` | https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1 | 已发布；发布工作流 45922472866 |
+| PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | 已发布 0.10.0 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | 已发布；README.pod 包含示例、教程、参考应用状态和社区信息 |
 | Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | 2026-11-29 已发布；源码标签 `haskell/v0.10.0` |

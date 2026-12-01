@@ -36,7 +36,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "R": "0.12.0", "Ruby": "0.11.0", "PHP": "0.10.2",
             "Dart": "0.8.2", "Elixir": "0.11.1", "Erlang": "0.10.1",
             "Lua": "0.9.1-1", "Perl": "0.8.1", "Haskell": "0.10.0",
-            "D": "0.9.1", "Swift": "0.11.0", "MATLAB": "0.10.0",
+            "D": "0.9.2", "Swift": "0.11.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.9.0",
         }
         for entry in SYNC.LANGUAGES:

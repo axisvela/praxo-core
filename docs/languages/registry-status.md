@@ -60,11 +60,11 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | published; split repository `v0.9.1` tagged |
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; split tag `v0.11.0` pushed; indexing pending |
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
-| D | DUB | `0.8.0` | https://code.dlang.org/packages/praxo-core/versions/0.8.0 | published; matches source `d/v0.8.0` |
+| D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | published; source tag `d/v0.9.2`; DMD plugin-process tests pass |
 | Swift | Swift Package Index | `0.10.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.10.0` published; SPI re-indexing pending |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
-| PowerShell Core | PowerShell Gallery | `0.9.1` | https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1 | published; release workflow 45922472866 |
+| PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | published 0.10.0 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
 | Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | published 2026-11-29; source tag `haskell/v0.10.0` |

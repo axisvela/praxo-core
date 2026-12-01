@@ -42,7 +42,7 @@
 - Swift: `praxo-core-swift` — [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) — `0.11.0` — https://axisvela.github.io/praxo-core/languages/swift/
 - Nim: `praxo_core` — [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim) — not published — https://axisvela.github.io/praxo-core/languages/nim/
 - V: `axisvela.praxocore` — [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) — `0.9.0` — https://axisvela.github.io/praxo-core/languages/v/
-- D: `praxo-core` — [DUB](https://code.dlang.org/packages/praxo-core) — `0.9.1` — https://axisvela.github.io/praxo-core/languages/d/
+- D: `praxo-core` — [DUB](https://code.dlang.org/packages/praxo-core) — `0.9.2` — https://axisvela.github.io/praxo-core/languages/d/
 - PowerShell: `praxo-core-ps` — [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0) — `0.10.0` — https://axisvela.github.io/praxo-core/languages/powershell/
 - R: `praxocore` — [r-universe](https://axisvela.r-universe.dev/praxocore) — `0.12.0` — https://axisvela.github.io/praxo-core/languages/r/
 - MATLAB: `PRAXO-CORE` — [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) — `0.10.0` — https://axisvela.github.io/praxo-core/languages/matlab/

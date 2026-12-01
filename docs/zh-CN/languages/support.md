@@ -74,14 +74,14 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Lua | `lua/v0.9.1` | LuaRocks `praxo-core==0.9.1-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.9.1-1` 通过（run `46139709699`） |
 | PHP | `php/v0.10.2` | Packagist `axisvela/praxo-core==0.10.2` 已发布 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）；`0.10.1` 损坏 |
 | Dart | `dart/v0.9.0` | pub.dev `praxo_core==0.8.2` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
-| D | `d/v0.8.0` | DUB `praxo-core==0.8.0` 已发布 | 未记录 `0.8.0` 消费者 smoke |
+| D | `d/v0.9.2` | DUB `praxo-core==0.9.2` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.9.0` | SPI split 包 `0.9.0` 已索引（含流式范围） | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke |
 | Julia | `julia/v0.9.0` | General Registry PR #176393 已更新为 0.9.0，待合并 | 未记录 |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`）；源码标签 `matlab/v0.10.0` | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
 | Octave | `octave/v0.10.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.13.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.8.1` | CPAN `Praxo-Core==0.8.1` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息 |
-| PowerShell | `powershell/v0.9.1` | PowerShell Gallery `praxo-core-ps==0.9.1` 已发布 | 发布工作流 run `45922472866` 发布了 0.9.1，Gallery 描述包含示例、教程和参考应用列表 |
+| PowerShell | `powershell/v0.10.0` | PowerShell Gallery `praxo-core-ps==0.10.0` 已发布 | 发布工作流发布了 0.10.0，Gallery 描述包含示例、教程和参考应用列表 |
 | Nim | `nim/v0.8.0` | git 索引条目已合并；split 仓库 `v0.8.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.11.1` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.10.0` 已发布 | 2026-11-29 发布工作流成功 |
@@ -110,7 +110,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.8.1 | CPAN `0.8.1` | 版本一致 |
-| PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | 版本一致 |
+| PowerShell | 0.10.0 | PowerShell Gallery `0.10.0` | 版本一致 |
 | Haskell | 0.11.0 | Hackage `0.10.0` | 版本一致；路径策略调用现在需要 `IO` |
 | R | 0.13.0 | r-universe `0.12.0` | 版本一致；检查有 warnings；未发布 CRAN |
 | Nim | 0.8.0 | git 索引条目已合并；split 源码已打 tag | nimpkgs 重新抓取与消费者 smoke 待完成 |
@@ -118,7 +118,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Swift | 0.9.0 | SPI `0.9.0` | 流式范围已索引；消费者 smoke 待记录 |
 | V | 0.8.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |
 | Delphi / Free Pascal | 0.9.0 | GitHub Release 资产 `0.9.0` | OPM 收录未验证 |
-| D | 0.8.0 | DUB `0.8.0` | 版本一致 |
+| D | 0.9.2 | DUB `0.9.2` | 版本一致 |
 
 不要从注册表安装只有源码标签的语言，也不要假设注册表包包含源码标签的最新行为。
 语言页面是安装信息的唯一来源。

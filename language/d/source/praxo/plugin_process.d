@@ -56,12 +56,12 @@ private string randomToken() {
     ubyte[] bytes = new ubyte[32];
     fillSecureRandom(bytes);
     static immutable char[] digits = "0123456789abcdef";
-    char[] out = new char[bytes.length * 2];
+    char[] encoded = new char[bytes.length * 2];
     foreach (i, b; bytes) {
-        out[i * 2] = digits[b >> 4];
-        out[i * 2 + 1] = digits[b & 0x0f];
+        encoded[i * 2] = digits[b >> 4];
+        encoded[i * 2 + 1] = digits[b & 0x0f];
     }
-    return out.idup;
+    return encoded.idup;
 }
 
 struct ProcessConfig {
