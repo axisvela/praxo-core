@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-Go `v2.12.0` 的发布文档日期为 2026-11-29，并已发布 GitHub Release。
+Go `v2.13.0` 的发布文档日期为 2026-11-29，并已发布 GitHub Release。
 未更新的待处理行保留较早证据。
 
 本页汇总各语言实现当前发布到哪里。源码标签、包注册表版本、一致性测试和生产验证是
@@ -14,7 +14,7 @@ Go `v2.12.0` 的发布文档日期为 2026-11-29，并已发布 GitHub Release�
 [语言 Registry 与编程 Agent 入口](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，
 不是 Registry 页面已刷新的证据。
 
-Go `2.12.0`、Python `0.12.0`、TypeScript `0.11.0`、Java `0.13.0`、Rust
+Go `2.13.0`、Python `0.12.0`、TypeScript `0.11.0`、Java `0.13.0`、Rust
 `0.12.0` 和 Haskell `0.10.0` 的源码标签与注册表制品均已发布。Haskell 路径策略
 的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
@@ -37,7 +37,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.12.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.12.0 | 已发布；source tag v2.13.0 待发布 |
+| Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | 已发布；源码标签 `v2.13.0` |
 | Python | PyPI | `0.12.0` | https://pypi.org/project/praxo-core/0.12.0/ | 2026-11-29 已发布；页面复审待完成 |
 | TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | 2026-11-29 已发布；latest；页面复审待完成 |
 | Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.13.0` |
