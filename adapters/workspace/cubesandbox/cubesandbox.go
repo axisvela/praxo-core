@@ -14,6 +14,7 @@ import (
 	cubesandboxsdk "github.com/tencentcloud/CubeSandbox/sdk/go"
 
 	"github.com/axisvela/praxo-core/adapters/workspace/contract"
+	"github.com/axisvela/praxo-core/adapters/workspace/internal/remotetree"
 	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
 	"github.com/axisvela/praxo-core/v2/pkg/vfs"
 )
@@ -182,13 +183,24 @@ func (s *Session) Delete(ctx context.Context, target string, recursive bool) err
 		return contract.ErrClosed
 	}
 	if recursive {
-		if entries, err := s.list(ctx, target); err == nil {
+		info, err := s.Stat(ctx, target)
+		if err != nil {
+			return err
+		}
+		if info.IsDir {
+			entries, err := remotetree.Walk(ctx, target, s.list, func(e cubesandboxsdk.FileEntry) string { return e.Path }, func(e cubesandboxsdk.FileEntry) bool { return e.IsDir() }, true)
+			if err != nil {
+				return err
+			}
 			for _, entry := range entries {
-				if err := s.Delete(ctx, entry.Path, true); err != nil && !errors.Is(err, vfs.ErrNotFound) {
+				if err := s.Delete(ctx, entry.Path, false); err != nil && !errors.Is(err, vfs.ErrNotFound) {
 					return err
 				}
 			}
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if err := s.box.Remove(ctx, target); err != nil {
 		if notFound(err) {
@@ -285,6 +297,12 @@ func (s *Session) Resume(ctx context.Context) error {
 }
 
 func (s *Session) list(ctx context.Context, target string) ([]cubesandboxsdk.FileEntry, error) {
+	if s.closed.Load() {
+		return nil, contract.ErrClosed
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	entries, err := s.box.List(ctx, target)
 	if err != nil {
 		if notFound(err) {
@@ -292,32 +310,29 @@ func (s *Session) list(ctx context.Context, target string) ([]cubesandboxsdk.Fil
 		}
 		return nil, err
 	}
+	if len(entries) > remotetree.MaxNodes {
+		return nil, errors.New("workspace: listing node budget exceeded")
+	}
+	seen := map[string]bool{}
 	for index := range entries {
-		if entries[index].Path == "" {
-			entries[index].Path = path.Join(target, entries[index].Name)
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
+		child, err := remotetree.Child(target, entries[index].Path, entries[index].Name)
+		if err != nil {
+			return nil, err
+		}
+		if seen[child] {
+			return nil, errors.New("workspace: duplicate listing entry")
+		}
+		seen[child] = true
+		entries[index].Path = child
 	}
 	return entries, nil
 }
 
 func (s *Session) walk(ctx context.Context, target string) ([]cubesandboxsdk.FileEntry, error) {
-	entries, err := s.list(ctx, target)
-	if err != nil {
-		return nil, err
-	}
-	var out []cubesandboxsdk.FileEntry
-	for _, entry := range entries {
-		if entry.IsDir() {
-			children, err := s.walk(ctx, entry.Path)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, children...)
-			continue
-		}
-		out = append(out, entry)
-	}
-	return out, nil
+	return remotetree.Walk(ctx, target, s.list, func(e cubesandboxsdk.FileEntry) string { return e.Path }, func(e cubesandboxsdk.FileEntry) bool { return e.IsDir() }, false)
 }
 
 func mapEntry(entry cubesandboxsdk.FileEntry) vfs.Entry {

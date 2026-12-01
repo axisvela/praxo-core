@@ -112,13 +112,7 @@ jobs:
         shell: bash
         run: |
           version="$(cat language/lua/VERSION)"
-          if luarocks search --porcelain praxo-core 2>/dev/null |
-            grep -Eq "^praxo-core[[:space:]]+${version}-1([[:space:]]|$)"; then
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "praxo-core@${version}-1 is already published; skipping upload"
-          else
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
+          python3 -m scripts.release.check_registry_content lua praxo-core "${version}-1" "dist/praxo-core-${version}-1.src.rock"
       - name: Publish to LuaRocks
         if: steps.registry.outputs.already_published != 'true'
         env:

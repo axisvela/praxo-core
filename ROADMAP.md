@@ -2,6 +2,10 @@
 
 Current core release: `2.13.0`.
 
+SDK source tags, registry availability, and consumer verification are separate;
+see [support and distribution](docs/languages/support.md) and the
+[current audit follow-up](docs/project/planning/sdk-boundary-audit-2026-11.md#current-source-tag-and-registry-status-2026-12-01).
+
 The [public roadmap](docs/project/planning/roadmap.md) organizes current work around
 developer outcomes. It is not a delivery schedule.
 

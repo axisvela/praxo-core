@@ -40,14 +40,12 @@ def text(path: Path) -> str:
 
 def main() -> int:
     paths = {path.name: text(path) for path in workflow_names()}
-    ci = paths.get("ci.yml", "")
-    ignored = set(re.findall(r'"language/([^/"]+)/\*\*"', ci))
     missing = []
     for language in language_paths():
-        if language not in ignored:
-            continue
         owned = any(
-            name != "ci.yml" and f'"language/{language}/**"' in body
+            name != "ci.yml" and not name.startswith(("ci-examples", "ci-tutorial"))
+            and f'"language/{language}/**"' in body
+            and re.search(rf"^  {re.escape(language)}(?:-windows)?-(?:conformance|core):", body, re.M)
             for name, body in paths.items()
         )
         if not owned:

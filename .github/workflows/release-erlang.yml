@@ -61,6 +61,7 @@ jobs:
           mkdir -p dist/erlang
           cp language/erlang/_build/default/lib/praxo_core/hex/praxo_core_erlang-*.tar dist/erlang/
           python3 -m scripts.release.check_hex_payload erlang language/erlang "dist/erlang/praxo_core_erlang-$(cat language/erlang/VERSION).tar"
+          python3 -m scripts.release.archive_consumer erlang "dist/erlang/praxo_core_erlang-$(cat language/erlang/VERSION).tar" --source language/erlang
           python3 -m scripts.release.artifact_digest seal dist/erlang
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

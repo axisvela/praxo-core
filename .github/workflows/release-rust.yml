@@ -64,7 +64,7 @@ jobs:
       - name: Package dry run
         run: cargo publish --locked --dry-run
       - name: Package crate artifact
-        run: cargo package --locked --no-verify
+        run: cargo package --locked
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-crate
@@ -130,4 +130,4 @@ jobs:
         if: steps.registry.outputs.already_published != 'true'
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --locked
+        run: python ../../scripts/release/rust_publish.py crate

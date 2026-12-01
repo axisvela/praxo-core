@@ -86,6 +86,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: powershell-bridge-module
@@ -109,13 +110,8 @@ jobs:
         run: |
           $manifest = Import-PowerShellDataFile ./module/praxo-core-ps-br/praxo-core-ps-br.psd1
           $version = $manifest.ModuleVersion
-          $published = Find-Module -Name praxo-core-ps-br -Repository PSGallery -ErrorAction SilentlyContinue
-          if ($published -and $published.Version.ToString() -eq $version) {
-            "already_published=true" >> $env:GITHUB_OUTPUT
-            "praxo-core-ps-br@$version is already published; skipping publish"
-          } else {
-            "already_published=false" >> $env:GITHUB_OUTPUT
-          }
+          python3 -m scripts.release.check_registry_content powershell praxo-core-ps-br $version ./module/praxo-core-ps-br
+          if ($LASTEXITCODE -ne 0) { throw "Published module content check failed" }
       - name: Publish to PowerShell Gallery
         if: steps.registry.outputs.already_published != 'true'
         shell: pwsh

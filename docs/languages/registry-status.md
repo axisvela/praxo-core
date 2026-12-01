@@ -2,6 +2,7 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
+Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
 Go `v2.13.0` is the reference release dated 2026-11-29 in the release docs and
 published as a GitHub release. Unchanged pending rows retain their earlier
 evidence.
@@ -27,7 +28,7 @@ artifacts. Haskell's path-policy `IO` migration is part of this release; see eac
 implementation's changelog.
 
 MATLAB and Octave source tags `matlab/v0.10.0` and `octave/v0.10.0` are
-published. File Exchange remains `0.9.1` and Octave Packages remains `0.9.0`.
+published. File Exchange records `0.10.0` (2026-12-01); Octave Packages remains `0.9.0`.
 Runtime verification uses GNU Octave only, not native MATLAB.
 
 ## Tutorials, candidate scenarios, and reference applications
@@ -61,7 +62,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; split tag `v0.11.0` pushed; indexing pending |
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
 | D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | published; source tag `d/v0.9.2`; DMD plugin-process tests pass |
-| Swift | Swift Package Index | `0.10.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.10.0` published; SPI re-indexing pending |
+| Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | published 0.10.0 |

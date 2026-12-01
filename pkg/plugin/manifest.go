@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Manifest is the v1 runtime plugin manifest. Parsing is strict: unknown
@@ -187,7 +189,7 @@ func (m Manifest) ValidateTrust(profile TrustProfile) error {
 func (l Limits) ResourceLimits() ResourceLimits {
 	cpu := 0
 	if l.CPUMillis > 0 {
-		cpu = (l.CPUMillis + 999) / 1000
+		cpu = 1 + (l.CPUMillis-1)/1000
 	}
 	return ResourceLimits{MemoryMB: l.MemoryMB, CPUSeconds: cpu}
 }
@@ -243,12 +245,24 @@ func (l Limits) validate() error {
 	if l.MemoryMB < 0 || l.CPUMillis < 0 || l.TimeoutMs < 0 || l.MaxInflight < 0 {
 		return errors.New("plugin: manifest: limits must not be negative")
 	}
+	if uint64(l.MemoryMB) > min(uint64(math.MaxInt64), uint64(^uintptr(0)))>>20 {
+		return errors.New("plugin: manifest: memoryMB overflows host byte limit")
+	}
+	if int64(l.ResourceLimits().CPUSeconds) > math.MaxInt64/10_000_000 {
+		return errors.New("plugin: manifest: cpuMillis overflows host CPU time limit")
+	}
+	if int64(l.TimeoutMs) > math.MaxInt64/int64(time.Millisecond) {
+		return errors.New("plugin: manifest: timeoutMs overflows duration")
+	}
 	return nil
 }
 
 func (h Health) validate() error {
 	if h.IntervalMs < 0 {
 		return errors.New("plugin: manifest: health interval must not be negative")
+	}
+	if int64(h.IntervalMs) > math.MaxInt64/int64(time.Millisecond) {
+		return errors.New("plugin: manifest: health interval overflows duration")
 	}
 	if h.IntervalMs > 0 && h.Method == "" {
 		return errors.New("plugin: manifest: health interval requires method")

@@ -1,8 +1,12 @@
 package plugin
 
 import (
+	"encoding/json"
+	"fmt"
+	"math"
 	"strings"
 	"testing"
+	"time"
 )
 
 const validProcessManifest = `{
@@ -130,5 +134,65 @@ func TestManifestValidateTrust(t *testing.T) {
 	}
 	if err := m.ValidateTrust(TrustProfile("other")); err == nil {
 		t.Fatal("unknown trust profile accepted")
+	}
+}
+
+func TestLimitsResourceLimitsCPUCeiling(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	for _, millis := range []int{-1, 0, 1, 999, 1000, 1001, maxInt - 999, maxInt - 1, maxInt} {
+		t.Run(fmt.Sprint(millis), func(t *testing.T) {
+			want := millis / 1000
+			if millis < 0 {
+				want = 0
+			} else if millis%1000 != 0 {
+				want++
+			}
+			got := (Limits{MemoryMB: 256, CPUMillis: millis}).ResourceLimits()
+			if got.CPUSeconds != want || got.MemoryMB != 256 {
+				t.Fatalf("ResourceLimits() = %+v, want memory 256 and CPU %d", got, want)
+			}
+		})
+	}
+}
+
+func TestManifestUpperConversionBounds(t *testing.T) {
+	maxInt := uint64(^uint(0) >> 1)
+	cases := []struct {
+		name string
+		max  uint64
+		set  func(*Manifest, int)
+	}{
+		{"memoryMB", min(uint64(math.MaxInt64), uint64(^uintptr(0))) >> 20, func(m *Manifest, v int) { m.Limits.MemoryMB = v }},
+		{"cpuMillis", uint64(math.MaxInt64/10_000_000) * 1000, func(m *Manifest, v int) { m.Limits.CPUMillis = v }},
+		{"timeoutMs", uint64(math.MaxInt64 / int64(time.Millisecond)), func(m *Manifest, v int) { m.Limits.TimeoutMs = v }},
+		{"intervalMs", uint64(math.MaxInt64 / int64(time.Millisecond)), func(m *Manifest, v int) { m.Health.IntervalMs = v }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m, err := ParseManifest([]byte(validProcessManifest))
+			if err != nil {
+				t.Fatal(err)
+			}
+			tc.set(&m, int(min(tc.max, maxInt)))
+			if err := m.Validate(); err != nil {
+				t.Fatalf("safe upper value rejected: %v", err)
+			}
+			if tc.max >= maxInt {
+				return
+			}
+			for _, value := range []uint64{tc.max + 1, maxInt - 1, maxInt} {
+				tc.set(&m, int(value))
+				if err := m.Validate(); err == nil {
+					t.Fatalf("unsafe value %d accepted", value)
+				}
+				raw, err := json.Marshal(m)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := ParseManifest(raw); err == nil {
+					t.Fatalf("ParseManifest accepted unsafe value %d", value)
+				}
+			}
+		})
 	}
 }

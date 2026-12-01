@@ -86,6 +86,7 @@ jobs:
           cp language/java/pom.xml dist/java/
           python3 -m scripts.release.artifact_digest seal dist/java
           python3 -m scripts.release.java_artifact_consumer "dist/java/praxo-core-${version}.jar"
+          PRAXO_RELEASE_JAR="dist/java/praxo-core-${version}.jar" python3 -m unittest scripts.release.test_release_correctness.JavaConsumerRegressionTests -v
           java -cp "dist/java/praxo-core-${version}.jar" com.axisvela.praxo.conformance.Run
           python3 -m scripts.release.artifact_digest verify dist/java
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -85,8 +85,15 @@ class ReleasePresentationTests(unittest.TestCase):
         for prefix in ('', 'zh-CN/'):
             page = (ROOT / 'docs' / prefix / 'languages/registry-pages.md').read_text(encoding='utf-8')
             self.assertRegex(page, r'2026-\d{2}-\d{2}')
-            self.assertIn('0.12.3', page)
-            self.assertIn('java/v0.12.3', page)
+            java_row = re.search(r'^\| Java \| .+$', page, re.MULTILINE)
+            self.assertIsNotNone(java_row)
+            row = java_row.group()
+            pom = re.search(r'https://repo1\.maven\.org/maven2/com/axisvela/praxo-core/'
+                            r'(\d+\.\d+\.\d+)/praxo-core-\1\.pom', row)
+            self.assertIsNotNone(pom)
+            version = pom.group(1)
+            self.assertIn(f'| `{version}` |', row)
+            self.assertIn(f'`java/v{version}`', row)
             self.assertIn('Maven', page)
             self.assertIn('MATLAB', page)
             release = (ROOT / 'docs' / prefix / 'project/release/releasing.md').read_text(encoding='utf-8')

@@ -77,6 +77,7 @@ func (s *fakeSandbox) RunCommand(context.Context, opensandboxsdk.RunCommandReque
 	return &opensandboxsdk.Execution{
 		Stdout:   []opensandboxsdk.OutputMessage{{Text: "echo ok"}},
 		ExitCode: &exit,
+		Complete: &opensandboxsdk.ExecutionComplete{},
 	}, nil
 }
 

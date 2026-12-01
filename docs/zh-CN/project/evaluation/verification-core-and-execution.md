@@ -35,6 +35,9 @@ HEAD 重新运行并通过完整综合 CI。
 
 ## Core、执行与真实模型 {#core-execution-and-live-model}
 
+下表保留 2026-11-27 摘要的版本背景（`v2.11.3`）与原始历史运行证据。
+当前 Go 版本为 `v2.13.0`；历史行中的“当前版本”不将其证据扩展到此版本。
+
 | 领域 | 已验证 | 级别 | 限制 |
 | --- | --- | --- | --- |
 | Go Core | Tests、vet、build、API snapshot、race、fuzz 和 module-security CI；绑定 revision 的 main 与发布工作流检查；当前版本为 `v2.11.3`，不自动继承早期证据。历史 `current-go-consumer` CI 任务从 Registry 安装推荐版本并运行确定性 allow/deny 检查；`v2.6.0` 可从公共 module proxy 在干净外部模块解析；另行记录的干净外部模块安装与最小 agent smoke 覆盖 `v2.5.2` | 契约/单元 + CI + 本地集成 | JSON Schema 和 plugin manifest fuzz 曾在 10s deadline 失败、rerun 通过；慢输入风险仍在调查；历史 docs CI 将不改源码的消费者从 `v2.5.0` 升级至 `v2.10.0`，确定性 allow/deny 通过；更早的 tag 提交 `current-go-consumer` 安装 `v2.9.0`，pkg.go.dev 于 2026-11-16 显示 `v2.9.0`；本页尚无 `v2.11.3` 直接页面核对记录；安装证据仍由 CI 驱动，不是独立非作者消费者 |

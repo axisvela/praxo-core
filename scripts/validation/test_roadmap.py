@@ -158,6 +158,74 @@ class RoadmapTests(unittest.TestCase):
         mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         self.assertIn(f"releases/{version}.md", mkdocs)
 
+    def test_current_status_headers_match_root_version(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        major_minor = ".".join(version.split(".")[:2]) + ".x"
+        for prefix in ("", "zh-CN/"):
+            for page in ("project/status/contract-status.md",
+                         "project/evaluation/verification-evidence.md", "security/index.md"):
+                with self.subTest(language=prefix, page=page):
+                    text = (ROOT / "docs" / prefix / page).read_text(encoding="utf-8")
+                    header = text.split("\n## ", 1)[0]
+                    self.assertIn(f"`{version}`", header)
+                    if page == "security/index.md":
+                        self.assertIn(f"`{major_minor}`", header)
+                    else:
+                        current = re.search(r"(?:Current core release:\s*|当前核心版本 )`([^`]+)`", header)
+                        self.assertIsNotNone(current)
+                        self.assertEqual(current[1], version)
+
+    def test_support_freshness_matches_recorded_versions(self):
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        for prefix, heading in (("", "### Registry freshness against code"),
+                                ("zh-CN/", "### 注册表相对代码的新旧状态")):
+            text = (ROOT / "docs" / prefix / "languages/support.md").read_text(encoding="utf-8")
+            block = re.search(r"(?m)^\| .+(?:\n\| .+)+", text.split(heading, 1)[1])[0]
+            rows = [line for line in block.splitlines() if line.startswith("| ")]
+            self.assertGreater(len(rows), 20)
+            for line in rows:
+                name, source, registry, status = [cell.strip() for cell in line.strip("|").split("|")]
+                if not re.fullmatch(r"\d+\.\d+\.\d+(?:-\d+)?", source):
+                    continue
+                with self.subTest(language=prefix, implementation=name):
+                    key = "GNU Octave" if name == "Octave" else name
+                    self.assertEqual(source, metadata[key]["source_version"].lstrip("v"))
+                    source_row = next((line for line in text.split(heading, 1)[0].splitlines()
+                                       if line.startswith(f"| {name} |")), None)
+                    if source_row is not None:
+                        self.assertIn(f"`{metadata[key]['tag']}`", source_row)
+                    published = re.search(r"`v?(\d+\.\d+\.\d+(?:-\d+)?)`", registry)
+                    if published and name not in ("Julia", "Nim", "V"):
+                        self.assertEqual(published[1], metadata[key]["published_version"].lstrip("v"))
+                    if re.search(r"version matches|版本一致", status):
+                        self.assertIsNotNone(published)
+                        self.assertEqual(source, published[1])
+                    if name == "PHP":
+                        self.assertIn("0.10.2", registry)
+                        self.assertIn("0.10.2", status)
+                        self.assertIn("split", status)
+
+    def test_registry_version_links_are_bilingual(self):
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        tables = []
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "languages/registry-status.md").read_text(encoding="utf-8")
+            rows = {}
+            for line in text.splitlines():
+                if not line.startswith("| "):
+                    continue
+                cells = [cell.strip() for cell in line.strip("|").split("|")]
+                if len(cells) == 5 and re.fullmatch(r"`[^`]+`", cells[2]):
+                    rows[cells[0]] = (cells[2], cells[3])
+                    key = {"Octave": "GNU Octave", "PowerShell Core": "PowerShell"}.get(cells[0], cells[0])
+                    if key in metadata and cells[2] != "`unversioned`":
+                        with self.subTest(language=prefix, implementation=key):
+                            self.assertEqual(cells[2].strip("`").lstrip("v"),
+                                             metadata[key]["published_version"].lstrip("v"))
+            self.assertGreater(len(rows), 20)
+            tables.append(rows)
+        self.assertEqual(*tables)
+
 
 if __name__ == "__main__":
     unittest.main()

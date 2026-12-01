@@ -40,6 +40,15 @@ LAB_LANGUAGES = {
     "behavior": ("go", "python", "typescript", "java", "rust", "fortran", "cobol", "ruby",
                  "elixir", "erlang", "cpp", "php", "csharp", "lua", "r", "c"),
 }
+APPLICATION_SOURCE_PREFIXES = {
+    "erlang": ("language/erlang/src/",),
+    "rust": ("language/rust/src/", "language/rust/Cargo.toml", "language/rust/Cargo.lock"),
+    "julia": ("language/julia/src/", "language/julia/Project.toml", "language/julia/Manifest.toml"),
+    "cpp": ("language/cpp/src/", "language/cpp/include/", "language/cpp/cmake/",
+            "language/cpp/CMakeLists.txt"),
+    "ruby": ("language/ruby/lib/",),
+    "cobol": ("language/cobol/src/", "language/cobol/copy/"),
+}
 
 
 def git_diff(base: str, head: str) -> list[str]:
@@ -89,9 +98,12 @@ def main() -> int:
     applications = set(LANGUAGES) if full else set()
     tutorials = set(LANGUAGES) if full else set()
     example_languages = set(LANGUAGES) if full else set()
+    release_powershell = full
 
     for name in files:
         parts = name.split("/")
+        if name.startswith("scripts/release/powershell/"):
+            release_powershell = True
         if name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
                 name.endswith(".md") and (parts[-1].startswith(("README", "CHANGELOG")) or "docs" in parts[2:-1])))
@@ -109,6 +121,9 @@ def main() -> int:
         if name.startswith(LAB_SCRIPT_PREFIXES):
             labs = True
             continue
+        for language, prefixes in APPLICATION_SOURCE_PREFIXES.items():
+            if name.startswith(prefixes):
+                applications.add(language)
         if name == "llms.txt":
             docs = True
         if len(parts) > 1 and parts[0] == "language":
@@ -175,6 +190,7 @@ def main() -> int:
         "consumers": str(consumers).lower(),
         "adapters": str(adapters).lower(),
         "labs": str(labs).lower(),
+        "release_powershell": str(release_powershell).lower(),
         "languages": json.dumps(sorted(languages), separators=(",", ":")),
         "applications": json.dumps(sorted(applications), separators=(",", ":")),
         "tutorials": json.dumps(sorted(tutorials), separators=(",", ":")),

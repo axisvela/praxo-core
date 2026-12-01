@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from scripts.ci.ci_changes import (
-    CI_SCRIPT_PREFIXES, DISCOVERY_INPUTS, DOC_MARKDOWN_PATTERNS,
+    APPLICATION_SOURCE_PREFIXES, CI_SCRIPT_PREFIXES, DISCOVERY_INPUTS, DOC_MARKDOWN_PATTERNS,
     DOCS_SCRIPT_PREFIXES, LAB_LANGUAGES, LAB_SCRIPT_PREFIXES,
     LANGUAGE_DOC_FILES, LANGUAGE_SCRIPT_PREFIXES,
 )
@@ -93,10 +93,14 @@ def render(path):
     tutorial_scope = path.name == "ci-tutorials.yml" or path.name.startswith("ci-tutorial-")
     targeted = {
         "ci-applications.yml": [
-            "language/*/application/**", "language/cpp/CMakeLists.txt",
-            "language/ruby/lib/**", "pkg/**", "internal/**", "cmd/**",
+            "language/*/application/**",
+            *[prefix + "**" if prefix.endswith("/") else prefix
+              for prefixes in APPLICATION_SOURCE_PREFIXES.values() for prefix in prefixes],
+            "pkg/**", "internal/**", "cmd/**",
             "bindings/**", "adapters/**", "go.mod", "go.sum", "VERSION",
             "Makefile", workflow,
+            *[f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)],
+            *[f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS],
         ],
         "ci-tutorials.yml": [
             "language/*/Tutorial/**", "docs/**/agent-scenarios.md",
@@ -133,6 +137,8 @@ def render(path):
             patterns.append("global.json")
         if path.name == "ci.yml":
             patterns += ["api/**", "benchmarks/**", "tests/**", "*.go", ".github/**"]
+        if path.name == "ci-core.yml":
+            patterns += ["api/**", "benchmarks/**", "tests/**", "*.go"]
         patterns.append(workflow)
         patterns += [f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES]
         if path.name != "ci.yml":
@@ -143,6 +149,8 @@ def render(path):
         patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]
         patterns += [f"!{prefix}**" for prefix, language in sorted(LANGUAGE_SCRIPT_PREFIXES.items())
                      if language not in owned]
+        if path.name == "ci-core.yml":
+            patterns.append("scripts/release/powershell/**")
     paths = "    paths:\n" + "".join(f'      - "{p}"\n' for p in dict.fromkeys(patterns))
     push_paths = "" if path.name == "ci.yml" else paths
     events = "on:\n  push:\n    branches: [main]\n" + push_paths + "  pull_request:\n" + paths
@@ -187,6 +195,8 @@ def render(path):
         changes += "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5\n        with:\n          python-version: '3.12'\n"
         changes += "      - run: python -m pip install PyYAML==6.0.3\n"
         changes += "      - run: python -m unittest discover -s scripts -t . -p test_ci_execution.py -v\n"
+    if path.name == "ci-core.yml":
+        changes = changes.replace("    outputs:\n", "    outputs:\n      release_powershell: ${{ steps.filter.outputs.release_powershell }}\n", 1)
     rendered = []
     for name, job in original_jobs:
         if name == "changes":
@@ -219,6 +229,8 @@ def render(path):
                 condition = "needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.examples == 'true' || needs.changes.outputs.languages != '[]'"
         if name in portfolio or name == "shared-service-integrations":
             condition = "needs.changes.outputs.full == 'true'"
+        if path.name == "ci-core.yml" and name == "test":
+            condition = "needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.release_powershell == 'true'"
         if path.name == "ci-labs.yml" and name.endswith("-lab"):
             output = name.removesuffix("-lab") + "_languages"
             condition = (f"needs.changes.outputs.full == 'true' || "
