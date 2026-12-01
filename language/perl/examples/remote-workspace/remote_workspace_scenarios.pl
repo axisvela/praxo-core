@@ -212,7 +212,7 @@ sub request {
         $headers{'Content-Type'} = 'application/json';
         $arguments{content} = $JSON->encode($body);
     }
-    my $response = eval { $self->{http}->request($method, $url, %arguments) };
+    my $response = eval { $self->{http}->request($method, $url, \%arguments) };
     die RemoteError->new('UNAVAILABLE', $@ || 'request failed') unless $response;
     my $status = $response->{status};
     die http_error($status, $response->{content} // '') if $status >= 300;
