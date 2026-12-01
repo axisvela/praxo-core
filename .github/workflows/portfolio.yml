@@ -675,6 +675,7 @@ jobs:
       - run: zig test src/plugin.zig
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
+      - run: zig test src/agent_test.zig
       - run: cmake -S ../../language/c -B ../../language/c/build
         working-directory: language/zig
       - run: cmake --build ../../language/c/build

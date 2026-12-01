@@ -382,7 +382,7 @@ class ReleaseChecksTests(unittest.TestCase):
     def test_docs_triggers_include_release_metadata_and_gate_files(self):
         text = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")
         for pattern in ("**/README*.md", "VERSION", "CHANGELOG*.md", "ROADMAP*.md",
-                        "scripts/release/**", ".github/workflows/release.yml"):
+                        "scripts/release/**", ".github/workflows/release*.yml"):
             self.assertEqual(text.count(f'- "{pattern}"'), 1, pattern)
 
     def test_python_release_uses_trusted_publishing(self):

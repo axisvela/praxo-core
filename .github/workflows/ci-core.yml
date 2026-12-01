@@ -16,6 +16,10 @@ on:
       - "VERSION"
       - "Makefile"
       - ".github/actions/**"
+      - "api/**"
+      - "benchmarks/**"
+      - "tests/**"
+      - "*.go"
       - ".github/workflows/ci-core.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -50,6 +54,7 @@ on:
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "scripts/release/powershell/**"
   pull_request:
     paths:
       - "spec/**"
@@ -64,6 +69,10 @@ on:
       - "VERSION"
       - "Makefile"
       - ".github/actions/**"
+      - "api/**"
+      - "benchmarks/**"
+      - "tests/**"
+      - "*.go"
       - ".github/workflows/ci-core.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -98,6 +107,7 @@ on:
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "scripts/release/powershell/**"
   workflow_dispatch:
 
 permissions:
@@ -111,6 +121,7 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      release_powershell: ${{ steps.filter.outputs.release_powershell }}
       full: ${{ steps.filter.outputs.full }}
       core: ${{ steps.filter.outputs.core }}
       docs: ${{ steps.filter.outputs.docs }}
@@ -159,7 +170,7 @@ jobs:
 
   test:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.release_powershell == 'true'
     strategy:
       fail-fast: false
       matrix:

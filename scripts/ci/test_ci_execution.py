@@ -1,12 +1,16 @@
+import contextlib
+import io
 import itertools
 import json
 import re
 import unittest
 from functools import lru_cache
+from unittest.mock import patch
 
 import yaml
 
 from scripts.ci import ci_changes
+from scripts.ci import check_ci_workflow_coverage as coverage
 from scripts.ci import sync_ci_routing
 from scripts.ci.test_ci_changes import classify, condition_matches, selected_jobs, workflow_triggered
 
@@ -129,6 +133,110 @@ class CiExecutionTests(unittest.TestCase):
                 commands = {step["run"].strip() for step in job["steps"] if "run" in step}
                 owned = {step["run"].strip() for owner in owners for step in owner["steps"] if "run" in step}
                 self.assertTrue(commands <= owned, (name, commands - owned))
+
+    def test_zig_agent_tests_run_in_owner_and_portfolio(self):
+        for name in ("ci-optional2.yml", "portfolio.yml"):
+            steps = workflow(name)["jobs"]["zig-conformance"]["steps"]
+            self.assertTrue(any(step.get("run") == "zig test src/agent_test.zig" for step in steps))
+
+    def test_core_event_paths_match_classifier(self):
+        for file in ("api/public-api.txt", "benchmarks/agent_test.go",
+                     "tests/consumer/main.go", "core_test.go"):
+            for event in ("push", "pull_request"):
+                with self.subTest(file=file, event=event):
+                    self.assertEqual(classify([file])["core"], "true")
+                    self.assertTrue({"test", "race", "published-consumer"} <=
+                                    selected_jobs([file], "ci-core.yml", event))
+
+    def test_representative_routing_boundaries(self):
+        cases = (
+            (["docs/getting-started/index.md"], "[]", "[]", "false"),
+            (["language/rust/src/agent.rs"], '["rust"]', '["rust"]', "false"),
+            (["language/rust/application/src/main.rs"], "[]", '["rust"]', "false"),
+            (["spec/vectors/agent.json"], json.dumps(ci_changes.LANGUAGES, separators=(",", ":")),
+             json.dumps(ci_changes.LANGUAGES, separators=(",", ":")), "true"),
+        )
+        for files, languages, applications, full in cases:
+            with self.subTest(files=files):
+                values = classify(files)
+                self.assertEqual(values["languages"], languages)
+                self.assertEqual(values["applications"], applications)
+                self.assertEqual(values["full"], full)
+        self.assertEqual(selected_jobs(["language/rust/application/src/main.rs"], "ci-rust.yml"), set())
+
+    def test_local_sdk_sources_select_only_dependent_applications(self):
+        cases = {
+            "erlang": ("src/praxo_agent.erl", "erlang-ai-ops"),
+            "rust": ("src/agent.rs", "rust-ai-ops"),
+            "julia": ("src/PraxoCore.jl", "julia-ai-science"),
+            "cpp": ("include/praxo/agent.hpp", "cpp-ai-edge-application"),
+            "ruby": ("lib/praxo_core.rb", "ruby-ai-commerce"),
+            "cobol": ("src/agent.cob", "cobol-batch-analyst"),
+        }
+        for language, (source, job) in cases.items():
+            for event in ("push", "pull_request"):
+                files = [f"language/{language}/{source}"]
+                with self.subTest(language=language, event=event):
+                    self.assertEqual(json.loads(classify(files)["applications"]), [language])
+                    self.assertEqual(selected_jobs(files, "ci-applications.yml", event), {job})
+                    self.assertEqual(selected_jobs(files, "ci-python.yml", event), set())
+            for source in ("README.md", "src/docs/guide.md", "examples/consumer/lockfile"):
+                self.assertEqual(selected_jobs([f"language/{language}/{source}"], "ci-applications.yml"), set())
+        for file in ("language/rust/Cargo.toml", "language/rust/Cargo.lock",
+                     "language/julia/Project.toml", "language/cpp/src/agent.cpp",
+                     "language/cpp/CMakeLists.txt", "language/cobol/copy/agent.cpy"):
+            self.assertTrue(selected_jobs([file], "ci-applications.yml"), file)
+        for language in ("java", "elixir", "php"):
+            self.assertEqual(selected_jobs([f"language/{language}/src/agent"], "ci-applications.yml"), set())
+
+    def test_release_workflow_pr_edits_run_existing_regressions(self):
+        steps = workflow("docs.yml")["jobs"]["build"]["steps"]
+        commands = "\n".join(step.get("run", "") for step in steps)
+        for module in ("scripts.release.test_release_checks", "scripts.release.test_release_manifest"):
+            self.assertIn(module, commands)
+        for path in sync_ci_routing.WORKFLOWS.glob("release*.yml"):
+            files = [f".github/workflows/{path.name}"]
+            with self.subTest(workflow=path.name):
+                self.assertTrue(workflow_triggered(files, "docs.yml"))
+                self.assertEqual(classify(files)["full"], "false")
+                for name in ("ci-core.yml", "ci-java.yml", "ci-applications.yml"):
+                    self.assertEqual(selected_jobs(files, name), set())
+
+    def test_powershell_release_scripts_run_existing_execution_tests_only(self):
+        for source in ("release-check.ps1", "api-snapshot.ps1", "api-snapshot.Tests.ps1", "sbom.ps1"):
+            files = [f"scripts/release/powershell/{source}"]
+            for event in ("push", "pull_request"):
+                with self.subTest(source=source, event=event):
+                    self.assertEqual(classify(files)["full"], "false")
+                    self.assertEqual(classify(files)["core"], "false")
+                    self.assertEqual(selected_jobs(files, "ci-core.yml", event), {"test"})
+                    commands = str(active_steps(files, "ci-core.yml", "test", event))
+                    self.assertIn("./scripts/release/powershell/release-check.Tests.ps1", commands)
+                    self.assertIn("./scripts/release/powershell/api-snapshot.Tests.ps1", commands)
+                    for name in ("ci-security.yml", "ci-java.yml", "ci-dotnet.yml", "ci-applications.yml"):
+                        self.assertEqual(selected_jobs(files, name, event), set())
+
+    def test_language_coverage_fails_when_all_sdk_owners_are_removed(self):
+        remaining = [path for path in coverage.workflow_names()
+                     if path.name == "ci.yml" or path.name.startswith(("ci-examples", "ci-tutorial"))]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(coverage, "workflow_names", return_value=remaining), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(coverage.main(), 1)
+        self.assertNotIn("coverage ok", stdout.getvalue())
+        for language in coverage.language_paths():
+            self.assertIn(language, stderr.getvalue())
+
+    def test_language_coverage_fails_for_one_missing_owner(self):
+        remaining = [path for path in coverage.workflow_names() if path.name != "ci-rust.yml"]
+        stderr = io.StringIO()
+        with patch.object(coverage, "workflow_names", return_value=remaining), contextlib.redirect_stderr(stderr):
+            self.assertEqual(coverage.main(), 1)
+        self.assertEqual(stderr.getvalue().strip(), "uncovered language workflows: rust")
+
+    def test_language_coverage_accepts_current_owners(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(coverage.main(), 0)
 
     def test_examples_execute_only_the_changed_sdk(self):
         for language, file in (("php", "examples/retry/retry.php"),
