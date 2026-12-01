@@ -16,6 +16,7 @@ import (
 	opensandboxsdk "github.com/alibaba/OpenSandbox/sdks/sandbox/go"
 
 	"github.com/axisvela/praxo-core/adapters/workspace/contract"
+	"github.com/axisvela/praxo-core/adapters/workspace/internal/remotetree"
 	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
 	"github.com/axisvela/praxo-core/v2/pkg/vfs"
 )
@@ -46,6 +47,7 @@ func New(cfg Config) *Provider {
 		AuthHeader:     cfg.AuthHeader,
 		UseServerProxy: cfg.UseServerProxy,
 		RequestTimeout: cfg.Timeout,
+		HTTPClient:     boundedHTTPClient(),
 	}
 	return newProvider(&realClient{config: connection}, cfg)
 }
@@ -129,15 +131,17 @@ func (s *Session) Run(ctx context.Context, spec sandbox.Spec, command []string) 
 	if err != nil {
 		return sandbox.Result{}, err
 	}
+	if execution == nil {
+		return sandbox.Result{}, errors.New("opensandbox: missing execution result")
+	}
 	if execution.Error != nil {
 		return sandbox.Result{}, fmt.Errorf("opensandbox: %s: %s", execution.Error.Name, execution.Error.Value)
 	}
-	exitCode := 0
-	if execution.ExitCode != nil {
-		exitCode = *execution.ExitCode
+	if execution.Complete == nil || execution.ExitCode == nil {
+		return sandbox.Result{}, errors.New("opensandbox: incomplete command result")
 	}
 	return sandbox.Result{
-		ExitCode: exitCode,
+		ExitCode: *execution.ExitCode,
 		Stdout:   joinMessages(execution.Stdout),
 		Stderr:   joinMessages(execution.Stderr),
 	}, nil
@@ -302,6 +306,12 @@ func (s *Session) Resume(ctx context.Context) error {
 }
 
 func (s *Session) list(ctx context.Context, target string) ([]opensandboxsdk.FileInfo, error) {
+	if s.closed.Load() {
+		return nil, contract.ErrClosed
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	entries, err := s.box.ListDirectory(ctx, target)
 	if err != nil {
 		if notFound(err) {
@@ -309,32 +319,29 @@ func (s *Session) list(ctx context.Context, target string) ([]opensandboxsdk.Fil
 		}
 		return nil, err
 	}
+	if len(entries) > remotetree.MaxNodes {
+		return nil, errors.New("workspace: listing node budget exceeded")
+	}
+	seen := map[string]bool{}
 	for index := range entries {
-		if entries[index].Path == "" {
-			entries[index].Path = target
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
+		child, err := remotetree.Child(target, entries[index].Path, "")
+		if err != nil {
+			return nil, err
+		}
+		if seen[child] {
+			return nil, errors.New("workspace: duplicate listing entry")
+		}
+		seen[child] = true
+		entries[index].Path = child
 	}
 	return entries, nil
 }
 
 func (s *Session) walk(ctx context.Context, target string) ([]opensandboxsdk.FileInfo, error) {
-	entries, err := s.list(ctx, target)
-	if err != nil {
-		return nil, err
-	}
-	var out []opensandboxsdk.FileInfo
-	for _, entry := range entries {
-		if isDir(entry) {
-			children, err := s.walk(ctx, entry.Path)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, children...)
-			continue
-		}
-		out = append(out, entry)
-	}
-	return out, nil
+	return remotetree.Walk(ctx, target, s.list, func(e opensandboxsdk.FileInfo) string { return e.Path }, isDir, false)
 }
 
 func mapEntry(info opensandboxsdk.FileInfo) vfs.Entry {
@@ -420,7 +427,7 @@ type realSandbox struct {
 func (s realSandbox) ID() string { return s.sandbox.ID() }
 
 func (s realSandbox) RunCommand(ctx context.Context, request opensandboxsdk.RunCommandRequest) (*opensandboxsdk.Execution, error) {
-	return s.sandbox.RunCommandWithOpts(ctx, request, nil)
+	return runBounded(ctx, s.sandbox, request)
 }
 
 func (s realSandbox) GetFileInfo(ctx context.Context, target string) (*opensandboxsdk.FileInfo, error) {
@@ -446,12 +453,13 @@ func (s realSandbox) UploadFile(ctx context.Context, source io.Reader, remotePat
 }
 
 func (s realSandbox) DownloadFile(ctx context.Context, remotePath string) ([]byte, error) {
+	ctx = context.WithValue(ctx, responseLimitKey{}, int64(maxDownloadBytes))
 	reader, err := s.sandbox.DownloadFile(ctx, remotePath, "", opensandboxsdk.DownloadFileOptions{})
 	if err != nil {
 		return nil, err
 	}
 	defer reader.Close()
-	return io.ReadAll(reader)
+	return readBounded(reader, maxDownloadBytes)
 }
 
 func (s realSandbox) Delete(ctx context.Context, target string, recursive bool) error {

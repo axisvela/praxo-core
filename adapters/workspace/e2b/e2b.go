@@ -5,9 +5,6 @@ package e2b
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
-	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +18,7 @@ import (
 	"time"
 
 	"github.com/axisvela/praxo-core/adapters/workspace/contract"
+	"github.com/axisvela/praxo-core/adapters/workspace/internal/remotetree"
 	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
 	"github.com/axisvela/praxo-core/v2/pkg/vfs"
 )
@@ -250,120 +248,6 @@ func (s *Session) Run(ctx context.Context, spec sandbox.Spec, command []string) 
 	return result, nil
 }
 
-func connectFrame(payload any) ([]byte, error) {
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return nil, err
-	}
-	frame := make([]byte, 5+len(raw))
-	frame[0] = 0
-	binary.BigEndian.PutUint32(frame[1:5], uint32(len(raw)))
-	copy(frame[5:], raw)
-	return frame, nil
-}
-
-func decodeProcess(reader io.Reader) (sandbox.Result, error) {
-	result := sandbox.Result{}
-	started := false
-	ended := false
-	var total int64
-	var stdout strings.Builder
-	var stderr strings.Builder
-	for {
-		header := make([]byte, 5)
-		if _, err := io.ReadFull(reader, header); err != nil {
-			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-				break
-			}
-			return sandbox.Result{}, err
-		}
-		flags := header[0]
-		length := int64(binary.BigEndian.Uint32(header[1:5]))
-		if length > maxProcessFrame {
-			return sandbox.Result{}, fmt.Errorf("e2b: process frame of %d bytes exceeds %d", length, maxProcessFrame)
-		}
-		if total+length > maxProcessOutput {
-			return sandbox.Result{}, fmt.Errorf("e2b: process output exceeds %d bytes", maxProcessOutput)
-		}
-		total += length
-		payload := make([]byte, length)
-		if _, err := io.ReadFull(reader, payload); err != nil {
-			return sandbox.Result{}, err
-		}
-		var message struct {
-			Event *struct {
-				Data *struct {
-					Stdout string `json:"stdout"`
-					Stderr string `json:"stderr"`
-				} `json:"data"`
-				End *struct {
-					ExitCode int     `json:"exitCode"`
-					Exited   bool    `json:"exited"`
-					Error    *string `json:"error"`
-				} `json:"end"`
-			} `json:"event"`
-			Error *struct {
-				Code    string `json:"code"`
-				Message string `json:"message"`
-			} `json:"error"`
-		}
-		if err := json.Unmarshal(payload, &message); err != nil {
-			return sandbox.Result{}, err
-		}
-		if message.Error != nil {
-			return sandbox.Result{}, fmt.Errorf("e2b: %s: %s", message.Error.Code, message.Error.Message)
-		}
-		if message.Event != nil {
-			if message.Event.Data != nil {
-				text, err := decodeText(message.Event.Data.Stdout)
-				if err != nil {
-					return sandbox.Result{}, err
-				}
-				if stdout.Len()+len(text) > maxProcessOutput {
-					return sandbox.Result{}, fmt.Errorf("e2b: stdout exceeds %d bytes", maxProcessOutput)
-				}
-				stdout.WriteString(text)
-				text, err = decodeText(message.Event.Data.Stderr)
-				if err != nil {
-					return sandbox.Result{}, err
-				}
-				if stderr.Len()+len(text) > maxProcessOutput {
-					return sandbox.Result{}, fmt.Errorf("e2b: stderr exceeds %d bytes", maxProcessOutput)
-				}
-				stderr.WriteString(text)
-			}
-			if message.Event.End != nil {
-				started = true
-				ended = true
-				result.ExitCode = message.Event.End.ExitCode
-				if message.Event.End.Error != nil {
-					return sandbox.Result{}, fmt.Errorf("e2b: %s", *message.Event.End.Error)
-				}
-			}
-		}
-		if flags&2 != 0 {
-			break
-		}
-	}
-	if !started && !ended {
-		return sandbox.Result{}, errors.New("e2b: process stream ended without a result")
-	}
-	result.Stdout = stdout.String()
-	result.Stderr = stderr.String()
-	return result, nil
-}
-
-func decodeText(value string) (string, error) {
-	if value == "" {
-		return "", nil
-	}
-	raw, err := base64.StdEncoding.DecodeString(value)
-	if err != nil {
-		return "", err
-	}
-	return string(raw), nil
-}
-
 // Stat implements vfs.Backend.
 func (s *Session) Stat(ctx context.Context, target string) (vfs.Entry, error) {
 	var response struct {
@@ -455,13 +339,24 @@ func (s *Session) Delete(ctx context.Context, target string, recursive bool) err
 		return contract.ErrClosed
 	}
 	if recursive {
-		if entries, err := s.listEntries(ctx, target); err == nil {
+		info, err := s.Stat(ctx, target)
+		if err != nil {
+			return err
+		}
+		if info.IsDir {
+			entries, err := remotetree.Walk(ctx, target, s.listEntries, func(e entryInfo) string { return e.Path }, func(e entryInfo) bool { return e.isDir() }, true)
+			if err != nil {
+				return err
+			}
 			for _, item := range entries {
-				if err := s.Delete(ctx, item.Path, true); err != nil && !errors.Is(err, vfs.ErrNotFound) {
+				if err := s.Delete(ctx, item.Path, false); err != nil && !errors.Is(err, vfs.ErrNotFound) {
 					return err
 				}
 			}
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	return s.envdJSON(ctx, "/filesystem.Filesystem/Remove", map[string]any{"path": target}, nil)
 }
@@ -552,110 +447,39 @@ func (s *Session) Resume(ctx context.Context) error {
 }
 
 func (s *Session) listEntries(ctx context.Context, target string) ([]entryInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	var response struct {
 		Entries []entryInfo `json:"entries"`
 	}
 	if err := s.envdJSON(ctx, "/filesystem.Filesystem/ListDir", map[string]any{"path": target, "depth": 1}, &response); err != nil {
 		return nil, err
 	}
+	if len(response.Entries) > remotetree.MaxNodes {
+		return nil, errors.New("workspace: listing node budget exceeded")
+	}
+	seen := map[string]bool{}
 	for index := range response.Entries {
-		response.Entries[index].Path = path.Join(target, response.Entries[index].Name)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		item := &response.Entries[index]
+		child, err := remotetree.Child(target, item.Path, item.Name)
+		if err != nil {
+			return nil, err
+		}
+		if seen[child] {
+			return nil, errors.New("workspace: duplicate listing entry")
+		}
+		seen[child] = true
+		item.Path = child
 	}
 	return response.Entries, nil
 }
 
 func (s *Session) walk(ctx context.Context, target string) ([]entryInfo, error) {
-	entries, err := s.listEntries(ctx, target)
-	if err != nil {
-		return nil, err
-	}
-	var out []entryInfo
-	for _, item := range entries {
-		if item.isDir() {
-			children, err := s.walk(ctx, item.Path)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, children...)
-			continue
-		}
-		out = append(out, item)
-	}
-	return out, nil
-}
-
-func (s *Session) platform(ctx context.Context, method, endpoint string, body, out any) error {
-	var reader io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		reader = bytes.NewReader(raw)
-	}
-	request, err := http.NewRequestWithContext(ctx, method, s.cfg.PlatformURL+endpoint, reader)
-	if err != nil {
-		return err
-	}
-	request.Header.Set("X-API-Key", s.cfg.APIKey)
-	if body != nil {
-		request.Header.Set("Content-Type", "application/json")
-	}
-	response, err := s.http.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if err != nil {
-		return err
-	}
-	if response.StatusCode == http.StatusNotFound {
-		return contract.ErrNotFound
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("e2b: %s: %s", response.Status, strings.TrimSpace(string(payload)))
-	}
-	if out == nil || len(payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(payload, out)
-}
-
-func (s *Session) envdJSON(ctx context.Context, endpoint string, body, out any) error {
-	if s.closed.Load() {
-		return contract.ErrClosed
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return err
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.EnvdURL+endpoint, bytes.NewReader(raw))
-	if err != nil {
-		return err
-	}
-	request.Header = s.envdHeaders()
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Connect-Protocol-Version", "1")
-	response, err := s.http.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if err != nil {
-		return err
-	}
-	if response.StatusCode == http.StatusNotFound {
-		return vfs.ErrNotFound
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("e2b: %s: %s", response.Status, strings.TrimSpace(string(payload)))
-	}
-	if out == nil || len(payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(payload, out)
+	return remotetree.Walk(ctx, target, s.listEntries, func(e entryInfo) string { return e.Path }, func(e entryInfo) bool { return e.isDir() }, false)
 }
 
 func (s *Session) envdHeaders() http.Header {
@@ -664,86 +488,4 @@ func (s *Session) envdHeaders() http.Header {
 	headers.Set("E2b-Sandbox-Port", strconv.Itoa(s.cfg.EnvdPort))
 	headers.Set("X-Access-Token", s.token)
 	return headers
-}
-
-func (p *Provider) platform(ctx context.Context, method, endpoint string, body, out any) error {
-	var reader io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		reader = bytes.NewReader(raw)
-	}
-	request, err := http.NewRequestWithContext(ctx, method, p.cfg.PlatformURL+endpoint, reader)
-	if err != nil {
-		return err
-	}
-	request.Header.Set("X-API-Key", p.cfg.APIKey)
-	if body != nil {
-		request.Header.Set("Content-Type", "application/json")
-	}
-	response, err := p.http.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if err != nil {
-		return err
-	}
-	if response.StatusCode == http.StatusNotFound {
-		return contract.ErrNotFound
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("e2b: %s: %s", response.Status, strings.TrimSpace(string(payload)))
-	}
-	if out == nil || len(payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(payload, out)
-}
-
-type entryInfo struct {
-	Name         string          `json:"name"`
-	Path         string          `json:"path"`
-	Type         string          `json:"type"`
-	Size         json.RawMessage `json:"size"`
-	ModifiedTime string          `json:"modifiedTime"`
-}
-
-func (e entryInfo) isDir() bool {
-	return e.Type == "FILE_TYPE_DIRECTORY" || e.Type == "directory"
-}
-
-func (e entryInfo) entry(target string) vfs.Entry {
-	if target == "" {
-		target = e.Path
-	}
-	if target == "" {
-		target = e.Name
-	}
-	size := int64(0)
-	if len(e.Size) > 0 {
-		var number json.Number
-		if err := json.Unmarshal(e.Size, &number); err == nil {
-			size, _ = number.Int64()
-		} else {
-			var text string
-			if err := json.Unmarshal(e.Size, &text); err == nil {
-				size, _ = strconv.ParseInt(text, 10, 64)
-			}
-		}
-	}
-	modTime := time.Time{}
-	if e.ModifiedTime != "" {
-		modTime, _ = time.Parse(time.RFC3339Nano, e.ModifiedTime)
-	}
-	return vfs.Entry{
-		Path:    target,
-		Name:    e.Name,
-		Size:    size,
-		IsDir:   e.isDir(),
-		ModTime: modTime,
-	}
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/daytona/clients/sdk-go/pkg/types"
 
 	"github.com/axisvela/praxo-core/adapters/workspace/contract"
+	"github.com/axisvela/praxo-core/adapters/workspace/internal/remotetree"
 	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
 	"github.com/axisvela/praxo-core/v2/pkg/vfs"
 )
@@ -297,6 +298,12 @@ func (s *Session) Resume(ctx context.Context) error {
 }
 
 func (s *Session) list(ctx context.Context, target string) ([]*types.FileInfo, error) {
+	if s.closed.Load() {
+		return nil, contract.ErrClosed
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	entries, err := s.box.ListFiles(ctx, target)
 	if err != nil {
 		if notFound(err) {
@@ -304,32 +311,32 @@ func (s *Session) list(ctx context.Context, target string) ([]*types.FileInfo, e
 		}
 		return nil, err
 	}
+	if len(entries) > remotetree.MaxNodes {
+		return nil, errors.New("workspace: listing node budget exceeded")
+	}
+	seen := map[string]bool{}
 	for _, item := range entries {
-		if item.Path == "" {
-			item.Path = path.Join(target, item.Name)
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
+		if item == nil {
+			return nil, errors.New("workspace: nil listing entry")
+		}
+		child, err := remotetree.Child(target, item.Path, item.Name)
+		if err != nil {
+			return nil, err
+		}
+		if seen[child] {
+			return nil, errors.New("workspace: duplicate listing entry")
+		}
+		seen[child] = true
+		item.Path = child
 	}
 	return entries, nil
 }
 
 func (s *Session) walk(ctx context.Context, target string) ([]*types.FileInfo, error) {
-	entries, err := s.list(ctx, target)
-	if err != nil {
-		return nil, err
-	}
-	var out []*types.FileInfo
-	for _, item := range entries {
-		if item.IsDirectory {
-			children, err := s.walk(ctx, item.Path)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, children...)
-			continue
-		}
-		out = append(out, item)
-	}
-	return out, nil
+	return remotetree.Walk(ctx, target, s.list, func(e *types.FileInfo) string { return e.Path }, func(e *types.FileInfo) bool { return e.IsDirectory }, false)
 }
 
 func entry(info *types.FileInfo) vfs.Entry {
@@ -443,6 +450,6 @@ func (s realSandbox) DeleteFile(ctx context.Context, target string, recursive bo
 	return s.sandbox.FileSystem.DeleteFile(ctx, target, recursive)
 }
 
-func (s realSandbox) Pause(ctx context.Context) error { return s.sandbox.Pause(ctx) }
-func (s realSandbox) Start(ctx context.Context) error { return s.sandbox.Start(ctx) }
+func (s realSandbox) Pause(ctx context.Context) error  { return s.sandbox.Pause(ctx) }
+func (s realSandbox) Start(ctx context.Context) error  { return s.sandbox.Start(ctx) }
 func (s realSandbox) Delete(ctx context.Context) error { return s.sandbox.Delete(ctx) }
