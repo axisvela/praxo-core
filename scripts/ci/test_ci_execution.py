@@ -291,6 +291,7 @@ class CiExecutionTests(unittest.TestCase):
             allowed_actions = {"actions/checkout", "actions/setup-python", "actions/upload-artifact"}
             if language == "php":
                 allowed_actions.add("shivammathur/setup-php")
+                allowed_actions.add("actions/setup-go")
             for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):
                 for job in selected_jobs(files, path.name):
                     for step in active_steps(files, path.name, job):
