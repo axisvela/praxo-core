@@ -227,6 +227,9 @@ def validate(root: Path) -> list[str]:
     csharp_version = registry.get("C#")
     if csharp_version:
         for path in sorted((root / "language/csharp/examples").glob("*/*.csproj")):
+            text = path.read_text(encoding="utf-8")
+            if "PackageReference" not in text:
+                continue
             _check_version(
                 path, CS_PACKAGE, csharp_version, path.relative_to(root).as_posix(), errors
             )
