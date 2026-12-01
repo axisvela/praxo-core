@@ -16,9 +16,13 @@ two provider adapters fit without provider-specific fields.
   host commands and is not an isolation boundary.
 - `conformance`: reusable checks for adapters and fakes.
 - `remote`: candidate HTTP/JSON remote workspace protocol with a deterministic
-  in-memory service, a Go client, and regression tests for idempotency,
-  ownership isolation, cancellation, and unknown outcomes. It is not a core API,
-  has no live provider binding, and does not replace provider isolation checks.
+  in-memory service, a Go client, session-scoped file read/write/list/delete
+  with POSIX relative path containment, a config-driven create/attach entrypoint,
+  and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox` adapter over a bound
+  session. Includes
+  regression tests for idempotency, ownership isolation, cancellation, unknown
+  outcomes, and `vfstools` integration. It is not a core API, has no live
+  provider binding, and does not replace provider isolation checks.
 
 ## Test
 

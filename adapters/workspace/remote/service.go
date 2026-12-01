@@ -69,6 +69,7 @@ type idemRecord struct {
 type Service struct {
 	mu         sync.Mutex
 	backend    ExecBackend
+	files      FileStore
 	sessions   map[string]*sessionRecord
 	operations map[string]*operationRecord
 	idem       map[string]idemRecord
@@ -79,6 +80,7 @@ type Service struct {
 func NewService(backend ExecBackend) *Service {
 	return &Service{
 		backend:    backend,
+		files:      NewMemoryFiles(),
 		sessions:   map[string]*sessionRecord{},
 		operations: map[string]*operationRecord{},
 		idem:       map[string]idemRecord{},
@@ -151,6 +153,20 @@ func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessio
 	return session, nil
 }
 
+func (s *Service) AttachSession(_ context.Context, p Principal, sessionID string) (Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return Session{}, err
+	}
+	s.expire(rec, s.now().UTC())
+	if rec.State != StateReady {
+		return Session{}, newError(CodeConflict, "session is %s", rec.State)
+	}
+	return rec.Session, nil
+}
+
 func (s *Service) GetSession(_ context.Context, p Principal, sessionID string) (Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,6 +186,7 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID string)
 		return Session{}, err
 	}
 	rec.State = StateClosed
+	s.files.DeleteSession(sessionID)
 	return rec.Session, nil
 }
 

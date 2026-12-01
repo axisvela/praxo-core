@@ -62,8 +62,13 @@ func NewHandler(service *Service, auth Authenticator) http.Handler {
 	mux.HandleFunc("GET "+basePath+"/info", h.info)
 	mux.HandleFunc("POST "+basePath+"/sessions", h.withAuth(h.createSession))
 	mux.HandleFunc("GET "+basePath+"/sessions/{id}", h.withAuth(h.getSession))
+	mux.HandleFunc("POST "+basePath+"/sessions/{id}/attach", h.withAuth(h.attachSession))
 	mux.HandleFunc("POST "+basePath+"/sessions/{id}/close", h.withAuth(h.closeSession))
 	mux.HandleFunc("POST "+basePath+"/sessions/{id}/operations", h.withAuth(h.submitCommand))
+	mux.HandleFunc("GET "+basePath+"/sessions/{id}/files", h.withAuth(h.readFile))
+	mux.HandleFunc("PUT "+basePath+"/sessions/{id}/files", h.withAuth(h.writeFile))
+	mux.HandleFunc("GET "+basePath+"/sessions/{id}/entries", h.withAuth(h.listEntries))
+	mux.HandleFunc("DELETE "+basePath+"/sessions/{id}/files", h.withAuth(h.deleteFile))
 	mux.HandleFunc("GET "+basePath+"/operations/{id}", h.withAuth(h.getOperation))
 	mux.HandleFunc("POST "+basePath+"/operations/{id}/cancel", h.withAuth(h.cancel))
 	return mux
@@ -112,6 +117,15 @@ func (h *handler) createSession(w http.ResponseWriter, r *http.Request, principa
 
 func (h *handler) getSession(w http.ResponseWriter, r *http.Request, principal Principal) {
 	session, err := h.service.GetSession(r.Context(), principal, r.PathValue("id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, session)
+}
+
+func (h *handler) attachSession(w http.ResponseWriter, r *http.Request, principal Principal) {
+	session, err := h.service.AttachSession(r.Context(), principal, r.PathValue("id"))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -273,7 +287,7 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 
 func (c *Client) Info(ctx context.Context) (Info, error) {
 	var info Info
-	err := c.do(ctx, http.MethodGet, "/info", nil, &info)
+	err := c.do(ctx, http.MethodGet, "/info", nil, nil, &info)
 	return info, err
 }
 
@@ -282,19 +296,19 @@ func (c *Client) CreateSession(ctx context.Context, req CreateSessionRequest) (S
 		return Session{}, newError(CodeInvalidArgument, "idempotency key is required")
 	}
 	var session Session
-	err := c.do(ctx, http.MethodPost, "/sessions", req, &session)
+	err := c.do(ctx, http.MethodPost, "/sessions", nil, req, &session)
 	return session, err
 }
 
 func (c *Client) GetSession(ctx context.Context, id string) (Session, error) {
 	var session Session
-	err := c.do(ctx, http.MethodGet, "/sessions/"+url.PathEscape(id), nil, &session)
+	err := c.do(ctx, http.MethodGet, "/sessions/"+url.PathEscape(id), nil, nil, &session)
 	return session, err
 }
 
 func (c *Client) CloseSession(ctx context.Context, id string) (Session, error) {
 	var session Session
-	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/close", nil, &session)
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/close", nil, nil, &session)
 	return session, err
 }
 
@@ -303,24 +317,27 @@ func (c *Client) SubmitCommand(ctx context.Context, sessionID string, req Submit
 		return Operation{}, newError(CodeInvalidArgument, "idempotency key is required")
 	}
 	var op Operation
-	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(sessionID)+"/operations", req, &op)
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(sessionID)+"/operations", nil, req, &op)
 	return op, err
 }
 
 func (c *Client) GetOperation(ctx context.Context, id string) (Operation, error) {
 	var op Operation
-	err := c.do(ctx, http.MethodGet, "/operations/"+url.PathEscape(id), nil, &op)
+	err := c.do(ctx, http.MethodGet, "/operations/"+url.PathEscape(id), nil, nil, &op)
 	return op, err
 }
 
 func (c *Client) Cancel(ctx context.Context, id string) (Operation, error) {
 	var op Operation
-	err := c.do(ctx, http.MethodPost, "/operations/"+url.PathEscape(id)+"/cancel", nil, &op)
+	err := c.do(ctx, http.MethodPost, "/operations/"+url.PathEscape(id)+"/cancel", nil, nil, &op)
 	return op, err
 }
 
-func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
+func (c *Client) do(ctx context.Context, method, path string, query url.Values, in, out any) error {
 	u := c.base.JoinPath(basePath + path)
+	if len(query) > 0 {
+		u.RawQuery = query.Encode()
+	}
 	var body io.Reader
 	if in != nil {
 		data, err := json.Marshal(in)
