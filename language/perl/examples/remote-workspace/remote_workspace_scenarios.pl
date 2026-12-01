@@ -138,7 +138,7 @@ sub read_file {
         '/sessions/' . url_escape($session_id) . '/files',
         { path => $path },
     );
-    return (decode_base64($payload->{contentBase64} // ''), $payload);
+    return (MIME::Base64::decode_base64($payload->{contentBase64} // ''), $payload);
 }
 
 sub write_file {
@@ -147,7 +147,7 @@ sub write_file {
         'PUT',
         '/sessions/' . url_escape($session_id) . '/files',
         { path => $path },
-        { contentBase64 => encode_base64($data, '') },
+        { contentBase64 => MIME::Base64::encode_base64($data, '') },
     );
 }
 
@@ -264,7 +264,7 @@ sub run_step {
     my $operation = $step->{op};
     my $expected_error = $step->{errorCode};
     if ($operation eq 'write') {
-        my $data = decode_base64($step->{contentBase64} // '');
+        my $data = MIME::Base64::decode_base64($step->{contentBase64} // '');
         if ($expected_error) {
             expect_error($expected_error, sub { $client->write_file($session, $step->{path}, $data) });
         } else {
@@ -275,7 +275,7 @@ sub run_step {
             expect_error($expected_error, sub { $client->read_file($session, $step->{path}) });
         } else {
             my ($actual) = $client->read_file($session, $step->{path});
-            my $expected = decode_base64($step->{contentBase64} // '');
+            my $expected = MIME::Base64::decode_base64($step->{contentBase64} // '');
             die "file content differs" unless $actual eq $expected;
         }
     } elsif ($operation eq 'list') {
