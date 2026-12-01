@@ -11,12 +11,12 @@ crawler, hosted agent service, or model provider. It includes native
 OpenAI-compatible, Anthropic, and Gemini model adapters, including Anthropic and Gemini
 SSE streaming, and a JSON-Lines process plugin host.
 
-Current source is `delphi/v0.9.0`. It passes all eleven vector groups.
+Current source is `delphi/v0.10.0`. It passes all eleven vector groups.
 
 Local validation uses Free Pascal 3.2.2 on Windows i386. It does not establish
 commercial Delphi compiler compatibility, Linux/macOS support, production
-readiness, or a delivery date. The `0.9.0` OPM descriptor and submission archive
-are available as [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0).
+readiness, or a delivery date. The `0.10.0` OPM descriptor and submission archive
+are available as [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.10.0).
 An OPM listing is not verified; GitHub assets do not establish OPM publication.
 The CI recipe targets Free Pascal on Ubuntu.
 
