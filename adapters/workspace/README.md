@@ -18,8 +18,9 @@ two provider adapters fit without provider-specific fields.
 - `remote`: candidate HTTP/JSON remote workspace protocol with a deterministic
   in-memory service, a Go client, session-scoped file read/write/list/delete
   with POSIX relative path containment, expected-version conditional writes,
-  a config-driven create/attach entrypoint, and a `vfs.Backend`, `vfs.Executor`,
-  and `sandbox.Sandbox` adapter over a bound session. Includes
+  a config-driven create/attach entrypoint, capability-filtered tool assembly
+  with run cleanup, and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
+  adapter over a bound session. Includes
   regression tests for idempotency, ownership isolation, cancellation, unknown
   outcomes, and `vfstools` integration. It is not a core API, has no live
   provider binding, and does not replace provider isolation checks.
