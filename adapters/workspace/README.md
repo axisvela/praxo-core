@@ -15,6 +15,10 @@ two provider adapters fit without provider-specific fields.
 - `fake`: in-memory provider and session for offline tests. It does not execute
   host commands and is not an isolation boundary.
 - `conformance`: reusable checks for adapters and fakes.
+- `remote`: candidate HTTP/JSON remote workspace protocol with a deterministic
+  in-memory service, a Go client, and regression tests for idempotency,
+  ownership isolation, cancellation, and unknown outcomes. It is not a core API,
+  has no live provider binding, and does not replace provider isolation checks.
 
 ## Test
 

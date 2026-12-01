@@ -1,0 +1,389 @@
+package remote
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Principal string
+
+type ExecRequest struct {
+	SessionID      string
+	Argv           []string
+	Dir            string
+	Timeout        time.Duration
+	MaxOutputBytes int64
+}
+
+type ExecResult struct {
+	ExitCode  int
+	Stdout    string
+	Stderr    string
+	Truncated bool
+}
+
+type ExecBackend interface {
+	Execute(ctx context.Context, req ExecRequest) (ExecResult, error)
+	Stop(ctx context.Context, sessionID, operationID string) (bool, error)
+}
+
+type CreateSessionRequest struct {
+	IdempotencyKey string   `json:"idempotencyKey"`
+	Template       string   `json:"template,omitempty"`
+	TTLMS          int64    `json:"ttlMs"`
+	Capabilities   []string `json:"capabilities,omitempty"`
+}
+
+type SubmitCommandRequest struct {
+	IdempotencyKey string   `json:"idempotencyKey"`
+	Argv           []string `json:"argv"`
+	Dir            string   `json:"dir,omitempty"`
+	TimeoutMS      int64    `json:"timeoutMs,omitempty"`
+	MaxOutputBytes int64    `json:"maxOutputBytes,omitempty"`
+}
+
+type sessionRecord struct {
+	Session
+	owner Principal
+}
+
+type operationRecord struct {
+	Operation
+	owner   Principal
+	request ExecRequest
+}
+
+type idemRecord struct {
+	digest string
+	target string
+}
+
+type Service struct {
+	mu         sync.Mutex
+	backend    ExecBackend
+	sessions   map[string]*sessionRecord
+	operations map[string]*operationRecord
+	idem       map[string]idemRecord
+	seq        atomic.Uint64
+	now        func() time.Time
+}
+
+func NewService(backend ExecBackend) *Service {
+	return &Service{
+		backend:    backend,
+		sessions:   map[string]*sessionRecord{},
+		operations: map[string]*operationRecord{},
+		idem:       map[string]idemRecord{},
+		now:        time.Now,
+	}
+}
+
+func (s *Service) Info() Info {
+	return Info{ProtocolVersion: ProtocolVersion, Capabilities: supportedCapabilities()}
+}
+
+func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessionRequest) (Session, error) {
+	if p == "" {
+		return Session{}, newError(CodeUnauthenticated, "principal is required")
+	}
+	if req.IdempotencyKey == "" {
+		return Session{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
+	if req.TTLMS <= 0 || time.Duration(req.TTLMS)*time.Millisecond > maxSessionTTL {
+		return Session{}, newError(CodeInvalidArgument, "ttl is out of range")
+	}
+	caps := req.Capabilities
+	if len(caps) == 0 {
+		caps = []string{CapabilityCommandsRun, CapabilityFilesRead, CapabilityFilesWrite}
+	}
+	caps = append([]string(nil), caps...)
+	sort.Strings(caps)
+	digest, err := digestOf(struct {
+		Template     string
+		TTLMS        int64
+		Capabilities []string
+	}{req.Template, req.TTLMS, caps})
+	if err != nil {
+		return Session{}, newError(CodeInvalidArgument, "cannot encode request")
+	}
+	key := "session:" + string(p) + "\x00" + req.IdempotencyKey
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if rec, ok := s.idem[key]; ok {
+		if rec.digest != digest {
+			return Session{}, newError(CodeConflict, "idempotency key reused with different request")
+		}
+		if existing, ok := s.sessions[rec.target]; ok {
+			return existing.Session, nil
+		}
+		return Session{}, newError(CodeConflict, "idempotent session is no longer available")
+	}
+	for _, capability := range caps {
+		if !allowedCapability(capability) {
+			return Session{}, newError(CodeCapabilityUnsupported, "capability %q is not supported", capability)
+		}
+	}
+	now := s.now().UTC()
+	id := fmt.Sprintf("ws-%d", s.seq.Add(1))
+	session := Session{
+		ID:           id,
+		State:        StateReady,
+		CreatedAt:    now,
+		ExpiresAt:    now.Add(time.Duration(req.TTLMS) * time.Millisecond),
+		Capabilities: caps,
+		Limits: Limits{
+			MaxFileBytes:     4 << 20,
+			MaxOutputBytes:   1 << 20,
+			CommandTimeoutMS: 30000,
+		},
+	}
+	s.sessions[id] = &sessionRecord{Session: session, owner: p}
+	s.idem[key] = idemRecord{digest: digest, target: id}
+	return session, nil
+}
+
+func (s *Service) GetSession(_ context.Context, p Principal, sessionID string) (Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return Session{}, err
+	}
+	s.expire(rec, s.now().UTC())
+	return rec.Session, nil
+}
+
+func (s *Service) CloseSession(_ context.Context, p Principal, sessionID string) (Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return Session{}, err
+	}
+	rec.State = StateClosed
+	return rec.Session, nil
+}
+
+func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string, req SubmitCommandRequest) (Operation, error) {
+	if p == "" {
+		return Operation{}, newError(CodeUnauthenticated, "principal is required")
+	}
+	if req.IdempotencyKey == "" {
+		return Operation{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
+	if len(req.Argv) == 0 {
+		return Operation{}, newError(CodeInvalidArgument, "argv is required")
+	}
+	if req.TimeoutMS < 0 || req.MaxOutputBytes < 0 {
+		return Operation{}, newError(CodeInvalidArgument, "limits must not be negative")
+	}
+	timeout := time.Duration(req.TimeoutMS) * time.Millisecond
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+	limitBytes := req.MaxOutputBytes
+	if limitBytes <= 0 {
+		limitBytes = 1 << 20
+	}
+	argv := append([]string(nil), req.Argv...)
+	digest, err := digestOf(struct {
+		Argv           []string
+		Dir            string
+		TimeoutMS      int64
+		MaxOutputBytes int64
+	}{argv, req.Dir, req.TimeoutMS, req.MaxOutputBytes})
+	if err != nil {
+		return Operation{}, newError(CodeInvalidArgument, "cannot encode request")
+	}
+	key := "operation:" + string(p) + "\x00" + req.IdempotencyKey
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return Operation{}, err
+	}
+	now := s.now().UTC()
+	s.expire(session, now)
+	if session.State != StateReady {
+		return Operation{}, newError(CodeConflict, "session is %s", session.State)
+	}
+	if rec, ok := s.idem[key]; ok {
+		if rec.digest != digest {
+			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
+		}
+		if existing, ok := s.operations[rec.target]; ok {
+			return existing.Operation, nil
+		}
+		return Operation{}, newError(CodeConflict, "idempotent operation is no longer available")
+	}
+	if s.backend == nil {
+		return Operation{}, newError(CodeCapabilityUnsupported, "command execution is not configured")
+	}
+	id := fmt.Sprintf("op-%d", s.seq.Add(1))
+	op := Operation{
+		ID:        id,
+		SessionID: sessionID,
+		Kind:      "command",
+		State:     OperationQueued,
+		Revision:  1,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	s.operations[id] = &operationRecord{
+		Operation: op,
+		owner:     p,
+		request: ExecRequest{
+			SessionID:      sessionID,
+			Argv:           argv,
+			Dir:            req.Dir,
+			Timeout:        timeout,
+			MaxOutputBytes: limitBytes,
+		},
+	}
+	s.idem[key] = idemRecord{digest: digest, target: id}
+	return op, nil
+}
+
+func (s *Service) GetOperation(_ context.Context, p Principal, operationID string) (Operation, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.operationFor(p, operationID)
+	if err != nil {
+		return Operation{}, err
+	}
+	return rec.Operation, nil
+}
+
+func (s *Service) Cancel(ctx context.Context, p Principal, operationID string) (Operation, error) {
+	s.mu.Lock()
+	rec, err := s.operationFor(p, operationID)
+	if err != nil {
+		s.mu.Unlock()
+		return Operation{}, err
+	}
+	switch rec.State {
+	case OperationQueued:
+		rec.State = OperationCanceled
+		rec.Revision++
+		rec.UpdatedAt = s.now().UTC()
+		op := rec.Operation
+		s.mu.Unlock()
+		return op, nil
+	case OperationRunning:
+		rec.State = OperationCancelRequested
+		rec.Revision++
+		rec.UpdatedAt = s.now().UTC()
+		sessionID := rec.SessionID
+		s.mu.Unlock()
+		confirmed, stopErr := s.backend.Stop(ctx, sessionID, operationID)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if rec.State.terminal() {
+			return rec.Operation, nil
+		}
+		if stopErr != nil || !confirmed {
+			rec.State = OperationOutcomeUnknown
+			rec.Error = newError(CodeOutcomeUnknown, "stop was not confirmed")
+		} else {
+			rec.State = OperationCanceled
+		}
+		rec.Revision++
+		rec.UpdatedAt = s.now().UTC()
+		return rec.Operation, nil
+	default:
+		op := rec.Operation
+		s.mu.Unlock()
+		return op, nil
+	}
+}
+
+func (s *Service) Start(operationID string) {
+	s.mu.Lock()
+	rec, ok := s.operations[operationID]
+	if !ok || rec.State.terminal() || rec.State != OperationQueued {
+		s.mu.Unlock()
+		return
+	}
+	rec.State = OperationRunning
+	rec.Revision++
+	rec.UpdatedAt = s.now().UTC()
+	req := rec.request
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), req.Timeout)
+	defer cancel()
+	result, execErr := s.backend.Execute(ctx, req)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if rec.State.terminal() || rec.State == OperationCancelRequested {
+		return
+	}
+	rec.Revision++
+	rec.UpdatedAt = s.now().UTC()
+	if execErr != nil {
+		rec.State = OperationFailed
+		code := CodeUnavailable
+		if errors.Is(execErr, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			code = CodeDeadlineExceeded
+		}
+		rec.Error = newError(code, "%s", execErr.Error())
+		return
+	}
+	rec.State = OperationSucceeded
+	exitCode := result.ExitCode
+	rec.ExitCode = &exitCode
+	rec.Stdout = result.Stdout
+	rec.Stderr = result.Stderr
+	rec.Truncated = result.Truncated
+}
+
+func (s *Service) sessionFor(p Principal, sessionID string) (*sessionRecord, error) {
+	rec, ok := s.sessions[sessionID]
+	if !ok || rec.owner != p {
+		return nil, newError(CodeNotFound, "session not found")
+	}
+	return rec, nil
+}
+
+func (s *Service) operationFor(p Principal, operationID string) (*operationRecord, error) {
+	rec, ok := s.operations[operationID]
+	if !ok || rec.owner != p {
+		return nil, newError(CodeNotFound, "operation not found")
+	}
+	return rec, nil
+}
+
+func (s *Service) expire(rec *sessionRecord, now time.Time) {
+	if rec.State == StateReady && !now.Before(rec.ExpiresAt) {
+		rec.State = StateExpired
+	}
+}
+
+func allowedCapability(capability string) bool {
+	for _, candidate := range supportedCapabilities() {
+		if candidate == capability {
+			return true
+		}
+	}
+	return false
+}
+
+func digestOf(value any) (string, error) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:]), nil
+}
