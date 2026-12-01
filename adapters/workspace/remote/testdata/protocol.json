@@ -1,0 +1,100 @@
+{
+  "candidate": {
+    "protocolVersion": "0.1.0",
+    "capabilities": [
+      "session.create",
+      "session.attach",
+      "session.close",
+      "operations.get",
+      "operations.cancel",
+      "files.read",
+      "files.write",
+      "commands.execute"
+    ],
+    "sessionStates": [
+      "creating",
+      "ready",
+      "closing",
+      "closed",
+      "expired",
+      "failed",
+      "cleanup_unknown"
+    ],
+    "operationStates": [
+      "queued",
+      "running",
+      "cancel_requested",
+      "succeeded",
+      "failed",
+      "canceled",
+      "outcome_unknown"
+    ],
+    "errorCodes": [
+      "INVALID_ARGUMENT",
+      "UNAUTHENTICATED",
+      "PERMISSION_DENIED",
+      "NOT_FOUND",
+      "CONFLICT",
+      "CAPABILITY_UNSUPPORTED",
+      "RESOURCE_EXHAUSTED",
+      "UNAVAILABLE",
+      "DEADLINE_EXCEEDED",
+      "OUTCOME_UNKNOWN"
+    ]
+  },
+  "examples": {
+    "createSessionRequest": {
+      "idempotencyKey": "fixture-session",
+      "template": "restricted-tools",
+      "ttlMs": 60000,
+      "capabilities": [
+        "files.read",
+        "files.write",
+        "commands.execute"
+      ]
+    },
+    "session": {
+      "id": "ws-fixture",
+      "state": "ready",
+      "createdAt": "2026-12-01T00:00:00Z",
+      "expiresAt": "2026-12-01T00:01:00Z",
+      "capabilities": [
+        "files.read",
+        "files.write",
+        "commands.execute"
+      ],
+      "limits": {
+        "maxFileBytes": 4194304,
+        "maxOutputBytes": 1048576,
+        "commandTimeoutMs": 30000
+      }
+    },
+    "submitCommandRequest": {
+      "idempotencyKey": "fixture-command",
+      "argv": [
+        "echo",
+        "fixture"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 1048576
+    },
+    "operationSucceeded": {
+      "id": "op-fixture",
+      "sessionId": "ws-fixture",
+      "kind": "command",
+      "state": "succeeded",
+      "revision": 2,
+      "exitCode": 0,
+      "stdout": "echo fixture",
+      "createdAt": "2026-12-01T00:00:01Z",
+      "updatedAt": "2026-12-01T00:00:02Z"
+    },
+    "error": {
+      "error": {
+        "code": "OUTCOME_UNKNOWN",
+        "message": "stop was not confirmed",
+        "operationId": "op-fixture"
+      }
+    }
+  }
+}
