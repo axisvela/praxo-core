@@ -69,6 +69,7 @@ type idemRecord struct {
 type Service struct {
 	mu         sync.Mutex
 	backend    ExecBackend
+	files      FileStore
 	sessions   map[string]*sessionRecord
 	operations map[string]*operationRecord
 	idem       map[string]idemRecord
@@ -79,6 +80,7 @@ type Service struct {
 func NewService(backend ExecBackend) *Service {
 	return &Service{
 		backend:    backend,
+		files:      NewMemoryFiles(),
 		sessions:   map[string]*sessionRecord{},
 		operations: map[string]*operationRecord{},
 		idem:       map[string]idemRecord{},
@@ -170,6 +172,7 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID string)
 		return Session{}, err
 	}
 	rec.State = StateClosed
+	s.files.DeleteSession(sessionID)
 	return rec.Session, nil
 }
 

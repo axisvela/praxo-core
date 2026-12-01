@@ -1,0 +1,237 @@
+package remote
+
+import (
+	"context"
+	"path"
+	"sort"
+	"strings"
+	"sync"
+)
+
+const maxListEntries = 1000
+
+type FileEntry struct {
+	Path  string `json:"path"`
+	Name  string `json:"name"`
+	IsDir bool   `json:"isDir"`
+	Size  int64  `json:"size"`
+}
+
+type FileStore interface {
+	Read(sessionID, target string) ([]byte, bool)
+	Write(sessionID, target string, data []byte) FileEntry
+	List(sessionID, root string) ([]FileEntry, bool, error)
+	DeleteSession(sessionID string)
+}
+
+type MemoryFiles struct {
+	mu   sync.Mutex
+	data map[string]map[string][]byte
+}
+
+func NewMemoryFiles() *MemoryFiles {
+	return &MemoryFiles{data: map[string]map[string][]byte{}}
+}
+
+func (m *MemoryFiles) Read(sessionID, target string) ([]byte, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	files := m.data[sessionID]
+	if files == nil {
+		return nil, false
+	}
+	data, ok := files[target]
+	if !ok {
+		return nil, false
+	}
+	return append([]byte(nil), data...), true
+}
+
+func (m *MemoryFiles) Write(sessionID, target string, data []byte) FileEntry {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	files := m.data[sessionID]
+	if files == nil {
+		files = map[string][]byte{}
+		m.data[sessionID] = files
+	}
+	files[target] = append([]byte(nil), data...)
+	return FileEntry{Path: target, Name: path.Base(target), Size: int64(len(data))}
+}
+
+func (m *MemoryFiles) List(sessionID, root string) ([]FileEntry, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	files := m.data[sessionID]
+	if len(files) == 0 {
+		if root == "" {
+			return []FileEntry{}, true, nil
+		}
+		return nil, false, nil
+	}
+	if root != "" {
+		if _, ok := files[root]; ok {
+			return nil, false, nil
+		}
+	}
+	prefix := ""
+	if root != "" {
+		prefix = root + "/"
+	}
+	seen := map[string]FileEntry{}
+	for name := range files {
+		if root != "" && !strings.HasPrefix(name, prefix) {
+			continue
+		}
+		rest := name
+		if root != "" {
+			rest = strings.TrimPrefix(name, prefix)
+		}
+		if rest == "" {
+			continue
+		}
+		parts := strings.SplitN(rest, "/", 2)
+		child := parts[0]
+		if root != "" {
+			child = path.Join(root, child)
+		}
+		if len(parts) == 1 {
+			seen[child] = FileEntry{Path: child, Name: parts[0], Size: int64(len(files[name]))}
+		} else {
+			seen[child] = FileEntry{Path: child, Name: parts[0], IsDir: true}
+		}
+	}
+	if root != "" && len(seen) == 0 {
+		return nil, false, nil
+	}
+	out := make([]FileEntry, 0, len(seen))
+	for _, entry := range seen {
+		out = append(out, entry)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	if len(out) > maxListEntries {
+		return nil, false, newError(CodeResourceExhausted, "listing exceeds %d entries", maxListEntries)
+	}
+	return out, true, nil
+}
+
+func (m *MemoryFiles) DeleteSession(sessionID string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.data, sessionID)
+}
+
+func (s *Service) ReadFile(_ context.Context, p Principal, sessionID, target string) ([]byte, FileEntry, error) {
+	clean, err := cleanFilePath(target, false)
+	if err != nil {
+		return nil, FileEntry{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return nil, FileEntry{}, err
+	}
+	s.expire(session, s.now().UTC())
+	if session.State != StateReady {
+		return nil, FileEntry{}, newError(CodeConflict, "session is %s", session.State)
+	}
+	if err := requireCapability(session, CapabilityFilesRead); err != nil {
+		return nil, FileEntry{}, err
+	}
+	data, ok := s.files.Read(sessionID, clean)
+	if !ok {
+		return nil, FileEntry{}, newError(CodeNotFound, "file not found")
+	}
+	return data, FileEntry{Path: clean, Name: path.Base(clean), Size: int64(len(data))}, nil
+}
+
+func (s *Service) WriteFile(_ context.Context, p Principal, sessionID, target string, data []byte) (FileEntry, error) {
+	clean, err := cleanFilePath(target, false)
+	if err != nil {
+		return FileEntry{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return FileEntry{}, err
+	}
+	s.expire(session, s.now().UTC())
+	if session.State != StateReady {
+		return FileEntry{}, newError(CodeConflict, "session is %s", session.State)
+	}
+	if err := requireCapability(session, CapabilityFilesWrite); err != nil {
+		return FileEntry{}, err
+	}
+	if max := session.Limits.MaxFileBytes; max > 0 && int64(len(data)) > max {
+		return FileEntry{}, newError(CodeResourceExhausted, "file exceeds %d bytes", max)
+	}
+	return s.files.Write(sessionID, clean, data), nil
+}
+
+func (s *Service) ListEntries(_ context.Context, p Principal, sessionID, target string) ([]FileEntry, error) {
+	clean, err := cleanFilePath(target, true)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	s.expire(session, s.now().UTC())
+	if session.State != StateReady {
+		return nil, newError(CodeConflict, "session is %s", session.State)
+	}
+	if err := requireCapability(session, CapabilityFilesRead); err != nil {
+		return nil, err
+	}
+	entries, ok, listErr := s.files.List(sessionID, clean)
+	if listErr != nil {
+		return nil, listErr
+	}
+	if !ok {
+		return nil, newError(CodeNotFound, "directory not found")
+	}
+	return entries, nil
+}
+
+func cleanFilePath(target string, allowRoot bool) (string, error) {
+	if target == "" {
+		if allowRoot {
+			return "", nil
+		}
+		return "", newError(CodeInvalidArgument, "path is required")
+	}
+	if strings.ContainsAny(target, "\\\x00") {
+		return "", newError(CodeInvalidArgument, "path must be POSIX and must not contain NUL")
+	}
+	if strings.HasPrefix(target, "/") {
+		return "", newError(CodeInvalidArgument, "absolute paths are not allowed")
+	}
+	if len(target) >= 2 && target[1] == ':' {
+		return "", newError(CodeInvalidArgument, "drive-qualified paths are not allowed")
+	}
+	clean := path.Clean(target)
+	if clean == "." {
+		if allowRoot {
+			return "", nil
+		}
+		return "", newError(CodeInvalidArgument, "path is required")
+	}
+	if clean == ".." || strings.HasPrefix(clean, "../") {
+		return "", newError(CodeInvalidArgument, "path escapes the session root")
+	}
+	return clean, nil
+}
+
+func requireCapability(session *sessionRecord, capability string) error {
+	for _, candidate := range session.Capabilities {
+		if candidate == capability {
+			return nil
+		}
+	}
+	return newError(CodePermissionDenied, "session lacks capability %q", capability)
+}
