@@ -109,8 +109,13 @@ func (s *RemoteSession) Read(ctx context.Context, target string) ([]byte, error)
 }
 
 func (s *RemoteSession) Write(ctx context.Context, target string, data []byte) error {
-	_, err := s.client.WriteFile(ctx, s.id, target, data)
+	_, err := s.client.WriteFile(ctx, s.id, target, data, "")
 	return mapVfsError(err)
+}
+
+func (s *RemoteSession) WriteVersioned(ctx context.Context, target string, data []byte, expectedVersion string) (FileEntry, error) {
+	entry, err := s.client.WriteFile(ctx, s.id, target, data, expectedVersion)
+	return entry, mapVfsError(err)
 }
 
 func (s *RemoteSession) List(ctx context.Context, target string) ([]vfs.Entry, error) {

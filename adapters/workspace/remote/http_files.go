@@ -12,11 +12,13 @@ type fileContent struct {
 	Path          string `json:"path"`
 	Name          string `json:"name"`
 	Size          int64  `json:"size"`
+	Version       string `json:"version,omitempty"`
 	ContentBase64 string `json:"contentBase64"`
 }
 
 type fileWriteRequest struct {
-	ContentBase64 string `json:"contentBase64"`
+	ContentBase64   string `json:"contentBase64"`
+	ExpectedVersion string `json:"expectedVersion,omitempty"`
 }
 
 type fileListResponse struct {
@@ -34,6 +36,7 @@ func (h *handler) readFile(w http.ResponseWriter, r *http.Request, principal Pri
 		Path:          entry.Path,
 		Name:          entry.Name,
 		Size:          entry.Size,
+		Version:       entry.Version,
 		ContentBase64: base64.StdEncoding.EncodeToString(data),
 	})
 }
@@ -51,7 +54,7 @@ func (h *handler) writeFile(w http.ResponseWriter, r *http.Request, principal Pr
 		writeError(w, newError(CodeInvalidArgument, "contentBase64 is invalid"))
 		return
 	}
-	entry, err := h.service.WriteFile(r.Context(), principal, r.PathValue("id"), target, data)
+	entry, err := h.service.WriteFile(r.Context(), principal, r.PathValue("id"), target, data, req.ExpectedVersion)
 	if err != nil {
 		writeError(w, err)
 		return
