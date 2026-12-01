@@ -20,8 +20,10 @@ two provider adapters fit without provider-specific fields.
   with POSIX relative path containment, expected-version conditional writes,
   a config-driven create/attach entrypoint, capability-filtered tool assembly
   with run cleanup, and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
-  adapter over a bound session, plus a language-neutral candidate fixture in
-  `remote/testdata/protocol.json`. Includes
+  adapter over a bound session, an optional file-backed idempotency ledger for
+  restart-time duplicate rejection, plus a language-neutral candidate fixture in
+  `remote/testdata/protocol.json`. The ledger does not restore sessions or
+  operation results. Includes
   regression tests for idempotency, ownership isolation, cancellation, unknown
   outcomes, and `vfstools` integration. It is not a core API, has no live
   provider binding, and does not replace provider isolation checks.
