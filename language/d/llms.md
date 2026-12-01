@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [DUB](https://code.dlang.org/packages/praxo-core)
-- source_version: `0.9.0`
-- published_version: `0.8.0`
-- install_published: `dub add praxo-core@0.8.0`
+- source_version: `0.9.1`
+- published_version: `0.9.1`
+- install_published: `dub add praxo-core@0.9.1`
 - install_source: `dub build --root=language/d`
-- source_tag: `d/v0.9.0`
+- source_tag: `d/v0.9.1`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/d/

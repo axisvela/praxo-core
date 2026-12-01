@@ -1,5 +1,11 @@
 # D Core Release Notes
 
+## 0.9.1 - 2026-12-01
+
+Source tag `d/v0.9.1`.
+
+- Add DUB `tags` and `documentation` metadata; no runtime or API changes.
+
 ## 0.9.0 - 2026-11-30
 
 Source tag `d/v0.9.0`.
