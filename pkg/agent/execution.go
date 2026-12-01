@@ -161,7 +161,7 @@ func (a *Agent) handleInterrupt(ctx context.Context, sessionID, runID string, ca
 	}); err != nil {
 		return false, nil, err
 	}
-	interrupt := Interrupt{RunID: runID, SessionID: sessionID, Call: *call}
+	interrupt := Interrupt{RunID: runID, SessionID: sessionID, Call: cloneToolCall(*call)}
 	if a.OnInterruptDecision != nil {
 		decision, err := a.OnInterruptDecision(ctx, interrupt)
 		if err != nil {
@@ -184,7 +184,7 @@ func (a *Agent) handleInterrupt(ctx context.Context, sessionID, runID string, ca
 			return false, nil, fmt.Errorf("%w: %q", ErrInterruptDecisionInvalid, decision.Action)
 		}
 	}
-	approved, err := a.OnInterrupt(ctx, Interrupt{RunID: runID, SessionID: sessionID, Call: *call})
+	approved, err := a.OnInterrupt(ctx, Interrupt{RunID: runID, SessionID: sessionID, Call: cloneToolCall(*call)})
 	if err != nil {
 		return false, nil, err
 	}

@@ -312,7 +312,7 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				}
 			}
 			if err := a.authorize(ctx, policy.Action{
-				Kind: "tool.invoke", SessionID: session.ID, ToolName: call.Name, Arguments: call.Arguments,
+				Kind: "tool.invoke", SessionID: session.ID, ToolName: call.Name, Arguments: cloneArguments(call.Arguments),
 			}); err != nil {
 				return nil, err
 			}
@@ -383,6 +383,14 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			if !a.toolAllowed(item.call.Name) {
 				return nil, fmt.Errorf("agent: tool %s is not allowed", item.call.Name)
 			}
+			item.call = cloneToolCall(item.call)
+		}
+
+		for i := range prepared {
+			item := &prepared[i]
+			if item.skip {
+				continue
+			}
 			if item.approved {
 				finalCall, err := json.Marshal(item.call)
 				if err != nil {
@@ -399,9 +407,16 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				}
 				if !bytes.Equal(item.authorizedCall, finalCall) {
 					if err := a.authorize(ctx, policy.Action{
-						Kind: "tool.invoke", SessionID: session.ID, ToolName: item.call.Name, Arguments: item.call.Arguments,
+						Kind: "tool.invoke", SessionID: session.ID, ToolName: item.call.Name, Arguments: cloneArguments(item.call.Arguments),
 					}); err != nil {
 						return nil, err
+					}
+					afterCall, err := json.Marshal(item.call)
+					if err != nil {
+						return nil, err
+					}
+					if !bytes.Equal(finalCall, afterCall) {
+						return nil, fmt.Errorf("agent: %s: authorized arguments changed before execution", item.call.Name)
 					}
 				}
 			}
