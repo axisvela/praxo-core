@@ -61,31 +61,48 @@ type operationRecord struct {
 	request ExecRequest
 }
 
-type idemRecord struct {
-	digest string
-	target string
-}
-
 type Service struct {
 	mu         sync.Mutex
 	backend    ExecBackend
 	files      FileStore
+	ledger     Ledger
 	sessions   map[string]*sessionRecord
 	operations map[string]*operationRecord
-	idem       map[string]idemRecord
 	seq        atomic.Uint64
 	now        func() time.Time
 }
 
 func NewService(backend ExecBackend) *Service {
+	return NewServiceWithLedger(backend, NewMemoryLedger())
+}
+
+func NewServiceWithLedger(backend ExecBackend, ledger Ledger) *Service {
+	if ledger == nil {
+		ledger = NewMemoryLedger()
+	}
 	return &Service{
 		backend:    backend,
 		files:      NewMemoryFiles(),
+		ledger:     ledger,
 		sessions:   map[string]*sessionRecord{},
 		operations: map[string]*operationRecord{},
-		idem:       map[string]idemRecord{},
 		now:        time.Now,
 	}
+}
+
+func (s *Service) ledgerGet(scope, key string) (IdemRecord, bool, error) {
+	record, ok, err := s.ledger.Get(scope, key)
+	if err != nil {
+		return IdemRecord{}, false, newError(CodeUnavailable, "ledger lookup failed")
+	}
+	return record, ok, nil
+}
+
+func (s *Service) ledgerPut(scope, key string, record IdemRecord) error {
+	if err := s.ledger.Put(scope, key, record); err != nil {
+		return newError(CodeUnavailable, "ledger write failed")
+	}
+	return nil
 }
 
 func (s *Service) Info() Info {
@@ -116,15 +133,17 @@ func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessio
 	if err != nil {
 		return Session{}, newError(CodeInvalidArgument, "cannot encode request")
 	}
-	key := "session:" + string(p) + "\x00" + req.IdempotencyKey
+	key := string(p) + "\x00" + req.IdempotencyKey
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if rec, ok := s.idem[key]; ok {
-		if rec.digest != digest {
+	if stored, ok, err := s.ledgerGet("session", key); err != nil {
+		return Session{}, err
+	} else if ok {
+		if stored.Digest != digest {
 			return Session{}, newError(CodeConflict, "idempotency key reused with different request")
 		}
-		if existing, ok := s.sessions[rec.target]; ok {
+		if existing, ok := s.sessions[stored.Target]; ok {
 			return existing.Session, nil
 		}
 		return Session{}, newError(CodeConflict, "idempotent session is no longer available")
@@ -148,8 +167,10 @@ func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessio
 			CommandTimeoutMS: 30000,
 		},
 	}
+	if err := s.ledgerPut("session", key, IdemRecord{Digest: digest, Target: id}); err != nil {
+		return Session{}, err
+	}
 	s.sessions[id] = &sessionRecord{Session: session, owner: p}
-	s.idem[key] = idemRecord{digest: digest, target: id}
 	return session, nil
 }
 
@@ -186,16 +207,18 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempo
 	if err != nil {
 		return Session{}, newError(CodeInvalidArgument, "cannot encode request")
 	}
-	ledgerKey := "close:" + string(p) + "\x00" + idempotencyKey
+	ledgerKey := string(p) + "\x00" + idempotencyKey
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if stored, ok := s.idem[ledgerKey]; ok {
-		if stored.digest != digest {
+	if stored, ok, err := s.ledgerGet("close", ledgerKey); err != nil {
+		return Session{}, err
+	} else if ok {
+		if stored.Digest != digest {
 			return Session{}, newError(CodeConflict, "idempotency key reused with different request")
 		}
-		rec, err := s.sessionFor(p, stored.target)
+		rec, err := s.sessionFor(p, stored.Target)
 		if err != nil {
-			return Session{}, err
+			return Session{}, newError(CodeConflict, "idempotent session is no longer available")
 		}
 		return rec.Session, nil
 	}
@@ -203,7 +226,9 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempo
 	if err != nil {
 		return Session{}, err
 	}
-	s.idem[ledgerKey] = idemRecord{digest: digest, target: sessionID}
+	if err := s.ledgerPut("close", ledgerKey, IdemRecord{Digest: digest, Target: sessionID}); err != nil {
+		return Session{}, err
+	}
 	rec.State = StateClosed
 	s.files.DeleteSession(sessionID)
 	return rec.Session, nil
@@ -240,10 +265,21 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 	if err != nil {
 		return Operation{}, newError(CodeInvalidArgument, "cannot encode request")
 	}
-	key := "operation:" + string(p) + "\x00" + req.IdempotencyKey
+	key := string(p) + "\x00" + req.IdempotencyKey
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if stored, ok, err := s.ledgerGet("operation", key); err != nil {
+		return Operation{}, err
+	} else if ok {
+		if stored.Digest != digest {
+			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
+		}
+		if existing, ok := s.operations[stored.Target]; ok {
+			return existing.Operation, nil
+		}
+		return Operation{}, newError(CodeConflict, "idempotent operation is no longer available")
+	}
 	session, err := s.sessionFor(p, sessionID)
 	if err != nil {
 		return Operation{}, err
@@ -252,15 +288,6 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 	s.expire(session, now)
 	if session.State != StateReady {
 		return Operation{}, newError(CodeConflict, "session is %s", session.State)
-	}
-	if rec, ok := s.idem[key]; ok {
-		if rec.digest != digest {
-			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
-		}
-		if existing, ok := s.operations[rec.target]; ok {
-			return existing.Operation, nil
-		}
-		return Operation{}, newError(CodeConflict, "idempotent operation is no longer available")
 	}
 	if s.backend == nil {
 		return Operation{}, newError(CodeCapabilityUnsupported, "command execution is not configured")
@@ -275,6 +302,9 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
+	if err := s.ledgerPut("operation", key, IdemRecord{Digest: digest, Target: id}); err != nil {
+		return Operation{}, err
+	}
 	s.operations[id] = &operationRecord{
 		Operation: op,
 		owner:     p,
@@ -286,7 +316,6 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 			MaxOutputBytes: limitBytes,
 		},
 	}
-	s.idem[key] = idemRecord{digest: digest, target: id}
 	return op, nil
 }
 
@@ -308,17 +337,22 @@ func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempote
 	if err != nil {
 		return Operation{}, newError(CodeInvalidArgument, "cannot encode request")
 	}
-	ledgerKey := "cancel:" + string(p) + "\x00" + idempotencyKey
+	ledgerKey := string(p) + "\x00" + idempotencyKey
 	s.mu.Lock()
-	if stored, ok := s.idem[ledgerKey]; ok {
-		if stored.digest != digest {
+	stored, ok, err := s.ledgerGet("cancel", ledgerKey)
+	if err != nil {
+		s.mu.Unlock()
+		return Operation{}, err
+	}
+	if ok {
+		if stored.Digest != digest {
 			s.mu.Unlock()
 			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
 		}
-		rec, err := s.operationFor(p, stored.target)
+		rec, err := s.operationFor(p, stored.Target)
 		if err != nil {
 			s.mu.Unlock()
-			return Operation{}, err
+			return Operation{}, newError(CodeConflict, "idempotent operation is no longer available")
 		}
 		op := rec.Operation
 		s.mu.Unlock()
@@ -329,7 +363,10 @@ func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempote
 		s.mu.Unlock()
 		return Operation{}, err
 	}
-	s.idem[ledgerKey] = idemRecord{digest: digest, target: operationID}
+	if err := s.ledgerPut("cancel", ledgerKey, IdemRecord{Digest: digest, Target: operationID}); err != nil {
+		s.mu.Unlock()
+		return Operation{}, err
+	}
 	switch rec.State {
 	case OperationQueued:
 		rec.State = OperationCanceled
