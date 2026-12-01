@@ -24,14 +24,20 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/v/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [VPM (pending)](https://github.com/axisvela/praxo-core-v)
+- Registry: [VPM](https://vpm.vlang.io/packages/axisvela.praxocore)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Install
 
-VPM submission is pending; no VPM package is published. Use the source checkout
-at `language/v`; the compiler resolves `import praxo` from that tree. Follow the
-build instructions below rather than `v install praxo-core`.
+Install the published package:
+
+```bash
+v install axisvela.praxocore
+```
+
+The installed module is imported as `import praxo`. To work from the source
+checkout instead, use `language/v`; the compiler resolves `import praxo` from
+that tree.
 
 ## Build And Test
 
@@ -277,9 +283,9 @@ separate projects, not vendored code.
 
 ## Distribution
 
-The VPM mirror is `axisvela/praxo-core-v` with package name `praxo-core` and
-plain tag `0.1.2`. Imports still use `import praxo`. VPM submission is pending;
-see [PUBLISHING.md](PUBLISHING.md).
+The VPM package is `axisvela.praxocore`, published from the split mirror
+`axisvela/praxo-core-v`. The mirror carries both `v0.9.0` and plain `0.9.0`
+tags. Imports still use `import praxo`. See [PUBLISHING.md](PUBLISHING.md).
 
 See [language policy](../../docs/contributing/language-policy.md),
 [parity inventory](../../spec/parity/v.md), and

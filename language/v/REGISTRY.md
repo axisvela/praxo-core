@@ -4,19 +4,19 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for V, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source tag v/v0.9.0; VPM pending. Source version `0.9.0`, source
-tag `v/v0.9.0`. Published registry version: not published. Registry
+**Status:** published 0.9.0 on VPM; source tag v/v0.9.0. Source version `0.9.0`, source
+tag `v/v0.9.0`. Published registry version: `0.9.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
 
 | Field | Value |
 | --- | --- |
-| Package | `praxo-core` |
-| Registry | [VPM (pending)](https://github.com/axisvela/praxo-core-v) |
+| Package | `axisvela.praxocore` |
+| Registry | [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) |
 | Source version | `0.9.0` |
-| Published registry version | not published |
-| Install (published) | not published |
+| Published registry version | `0.9.0` |
+| Install (published) | `v install axisvela.praxocore` |
 | Install (source/release prepared) | `Source checkout: language/v (see README build instructions)` |
 | Source tag | `v/v0.9.0` |
 | Tier | Core |

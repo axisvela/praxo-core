@@ -117,7 +117,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     self.assertEqual(row[3], "not published")
 
     def test_pending_entries_use_checkout_paths(self):
-        for name in ("OCaml", "Julia", "V"):
+        for name in ("OCaml", "Julia"):
             entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == name)
             with self.subTest(language=name):
                 self.assertIn("pending", entry["status"])
