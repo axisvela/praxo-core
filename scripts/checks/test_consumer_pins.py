@@ -234,6 +234,12 @@ class ConsumerPinTests(unittest.TestCase):
             any("language/csharp/examples" in error for error in self.errors())
         )
 
+    def test_rust_standalone_example_is_ignored(self):
+        self.build()
+        path = self.root / "language/rust/examples/foo/Cargo.toml"
+        path.write_text('[package]\nname = "standalone"\n', encoding="utf-8")
+        self.assertEqual([], self.errors())
+
     def test_rust_example_mismatch_is_rejected(self):
         self.build()
         path = self.root / "language/rust/examples/foo/Cargo.toml"
