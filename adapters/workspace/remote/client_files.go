@@ -17,13 +17,16 @@ func (c *Client) ReadFile(ctx context.Context, sessionID, target string) ([]byte
 	if err != nil {
 		return nil, FileEntry{}, newError(CodeInvalidArgument, "contentBase64 is invalid")
 	}
-	entry := FileEntry{Path: response.Path, Name: response.Name, Size: response.Size}
+	entry := FileEntry{Path: response.Path, Name: response.Name, Size: response.Size, Version: response.Version}
 	return data, entry, nil
 }
 
-func (c *Client) WriteFile(ctx context.Context, sessionID, target string, data []byte) (FileEntry, error) {
+func (c *Client) WriteFile(ctx context.Context, sessionID, target string, data []byte, expectedVersion string) (FileEntry, error) {
 	query := url.Values{"path": {target}}
-	body := fileWriteRequest{ContentBase64: base64.StdEncoding.EncodeToString(data)}
+	body := fileWriteRequest{
+		ContentBase64:   base64.StdEncoding.EncodeToString(data),
+		ExpectedVersion: expectedVersion,
+	}
 	var entry FileEntry
 	err := c.do(ctx, http.MethodPut, "/sessions/"+url.PathEscape(sessionID)+"/files", query, body, &entry)
 	return entry, err

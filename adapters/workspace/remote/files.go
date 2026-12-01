@@ -4,6 +4,7 @@ import (
 	"context"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -11,53 +12,71 @@ import (
 const maxListEntries = 1000
 
 type FileEntry struct {
-	Path  string `json:"path"`
-	Name  string `json:"name"`
-	IsDir bool   `json:"isDir"`
-	Size  int64  `json:"size"`
+	Path    string `json:"path"`
+	Name    string `json:"name"`
+	IsDir   bool   `json:"isDir"`
+	Size    int64  `json:"size"`
+	Version string `json:"version,omitempty"`
 }
 
 type FileStore interface {
-	Read(sessionID, target string) ([]byte, bool)
-	Write(sessionID, target string, data []byte) FileEntry
+	Read(sessionID, target string) ([]byte, string, bool)
+	Write(sessionID, target string, data []byte, expectedVersion string) (FileEntry, error)
 	List(sessionID, root string) ([]FileEntry, bool, error)
 	Delete(sessionID, target string, recursive bool) (bool, error)
 	DeleteSession(sessionID string)
 }
 
+type storedFile struct {
+	data    []byte
+	version uint64
+}
+
 type MemoryFiles struct {
-	mu   sync.Mutex
-	data map[string]map[string][]byte
+	mu      sync.Mutex
+	data    map[string]map[string]storedFile
+	counter map[string]uint64
 }
 
 func NewMemoryFiles() *MemoryFiles {
-	return &MemoryFiles{data: map[string]map[string][]byte{}}
+	return &MemoryFiles{
+		data:    map[string]map[string]storedFile{},
+		counter: map[string]uint64{},
+	}
 }
 
-func (m *MemoryFiles) Read(sessionID, target string) ([]byte, bool) {
+func (m *MemoryFiles) Read(sessionID, target string) ([]byte, string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	files := m.data[sessionID]
 	if files == nil {
-		return nil, false
+		return nil, "", false
 	}
-	data, ok := files[target]
+	file, ok := files[target]
 	if !ok {
-		return nil, false
+		return nil, "", false
 	}
-	return append([]byte(nil), data...), true
+	return append([]byte(nil), file.data...), formatVersion(file.version), true
 }
 
-func (m *MemoryFiles) Write(sessionID, target string, data []byte) FileEntry {
+func (m *MemoryFiles) Write(sessionID, target string, data []byte, expectedVersion string) (FileEntry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	files := m.data[sessionID]
 	if files == nil {
-		files = map[string][]byte{}
+		files = map[string]storedFile{}
 		m.data[sessionID] = files
 	}
-	files[target] = append([]byte(nil), data...)
-	return FileEntry{Path: target, Name: path.Base(target), Size: int64(len(data))}
+	if expectedVersion != "" {
+		current, ok := files[target]
+		if !ok || formatVersion(current.version) != expectedVersion {
+			return FileEntry{}, newError(CodeConflict, "file version conflict")
+		}
+	}
+	m.counter[sessionID]++
+	version := m.counter[sessionID]
+	files[target] = storedFile{data: append([]byte(nil), data...), version: version}
+	return FileEntry{Path: target, Name: path.Base(target), Size: int64(len(data)), Version: formatVersion(version)}, nil
 }
 
 func (m *MemoryFiles) List(sessionID, root string) ([]FileEntry, bool, error) {
@@ -97,7 +116,8 @@ func (m *MemoryFiles) List(sessionID, root string) ([]FileEntry, bool, error) {
 			child = path.Join(root, child)
 		}
 		if len(parts) == 1 {
-			seen[child] = FileEntry{Path: child, Name: parts[0], Size: int64(len(files[name]))}
+			file := files[name]
+			seen[child] = FileEntry{Path: child, Name: parts[0], Size: int64(len(file.data)), Version: formatVersion(file.version)}
 		} else {
 			seen[child] = FileEntry{Path: child, Name: parts[0], IsDir: true}
 		}
@@ -173,14 +193,14 @@ func (s *Service) ReadFile(_ context.Context, p Principal, sessionID, target str
 	if err := requireCapability(session, CapabilityFilesRead); err != nil {
 		return nil, FileEntry{}, err
 	}
-	data, ok := s.files.Read(sessionID, clean)
+	data, version, ok := s.files.Read(sessionID, clean)
 	if !ok {
 		return nil, FileEntry{}, newError(CodeNotFound, "file not found")
 	}
-	return data, FileEntry{Path: clean, Name: path.Base(clean), Size: int64(len(data))}, nil
+	return data, FileEntry{Path: clean, Name: path.Base(clean), Size: int64(len(data)), Version: version}, nil
 }
 
-func (s *Service) WriteFile(_ context.Context, p Principal, sessionID, target string, data []byte) (FileEntry, error) {
+func (s *Service) WriteFile(_ context.Context, p Principal, sessionID, target string, data []byte, expectedVersion string) (FileEntry, error) {
 	clean, err := cleanFilePath(target, false)
 	if err != nil {
 		return FileEntry{}, err
@@ -201,7 +221,11 @@ func (s *Service) WriteFile(_ context.Context, p Principal, sessionID, target st
 	if max := session.Limits.MaxFileBytes; max > 0 && int64(len(data)) > max {
 		return FileEntry{}, newError(CodeResourceExhausted, "file exceeds %d bytes", max)
 	}
-	return s.files.Write(sessionID, clean, data), nil
+	return s.files.Write(sessionID, clean, data, expectedVersion)
+}
+
+func formatVersion(version uint64) string {
+	return strconv.FormatUint(version, 10)
 }
 
 func (s *Service) DeleteFile(_ context.Context, p Principal, sessionID, target string, recursive bool) error {
