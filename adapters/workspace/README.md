@@ -20,7 +20,8 @@ two provider adapters fit without provider-specific fields.
   with POSIX relative path containment, expected-version conditional writes,
   a config-driven create/attach entrypoint, capability-filtered tool assembly
   with run cleanup, and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
-  adapter over a bound session. Includes
+  adapter over a bound session, plus a language-neutral candidate fixture in
+  `remote/testdata/protocol.json`. Includes
   regression tests for idempotency, ownership isolation, cancellation, unknown
   outcomes, and `vfstools` integration. It is not a core API, has no live
   provider binding, and does not replace provider isolation checks.
