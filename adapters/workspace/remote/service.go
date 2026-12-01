@@ -153,6 +153,20 @@ func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessio
 	return session, nil
 }
 
+func (s *Service) AttachSession(_ context.Context, p Principal, sessionID string) (Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return Session{}, err
+	}
+	s.expire(rec, s.now().UTC())
+	if rec.State != StateReady {
+		return Session{}, newError(CodeConflict, "session is %s", rec.State)
+	}
+	return rec.Session, nil
+}
+
 func (s *Service) GetSession(_ context.Context, p Principal, sessionID string) (Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

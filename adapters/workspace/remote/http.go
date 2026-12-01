@@ -62,6 +62,7 @@ func NewHandler(service *Service, auth Authenticator) http.Handler {
 	mux.HandleFunc("GET "+basePath+"/info", h.info)
 	mux.HandleFunc("POST "+basePath+"/sessions", h.withAuth(h.createSession))
 	mux.HandleFunc("GET "+basePath+"/sessions/{id}", h.withAuth(h.getSession))
+	mux.HandleFunc("POST "+basePath+"/sessions/{id}/attach", h.withAuth(h.attachSession))
 	mux.HandleFunc("POST "+basePath+"/sessions/{id}/close", h.withAuth(h.closeSession))
 	mux.HandleFunc("POST "+basePath+"/sessions/{id}/operations", h.withAuth(h.submitCommand))
 	mux.HandleFunc("GET "+basePath+"/sessions/{id}/files", h.withAuth(h.readFile))
@@ -116,6 +117,15 @@ func (h *handler) createSession(w http.ResponseWriter, r *http.Request, principa
 
 func (h *handler) getSession(w http.ResponseWriter, r *http.Request, principal Principal) {
 	session, err := h.service.GetSession(r.Context(), principal, r.PathValue("id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, session)
+}
+
+func (h *handler) attachSession(w http.ResponseWriter, r *http.Request, principal Principal) {
+	session, err := h.service.AttachSession(r.Context(), principal, r.PathValue("id"))
 	if err != nil {
 		writeError(w, err)
 		return
