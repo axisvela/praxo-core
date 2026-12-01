@@ -1,0 +1,126 @@
+{
+  "group": "governance-candidate",
+  "vectors": [
+    {
+      "id": "final-reauthorization-denied",
+      "tools": ["write"],
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "beforeToolPatch": {"value": "blocked"},
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "approval-binding-denied",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "approve",
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original", "blocked"]
+      },
+      "afterApprovalPatch": {"value": "blocked"},
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "arguments changed after approval",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "hitl-edit-reauthorization-denied",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "edit",
+      "interruptArguments": {"value": "blocked"},
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "hitl-reject-zero-effect",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "reject",
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied by approval",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "unmodified-approval-executes-once",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "approve",
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "output": "final",
+        "toolInvocations": 1,
+        "events": ["run.started", "tool.interrupt", "tool.call", "run.completed"]
+      }
+    }
+  ]
+}
