@@ -161,6 +161,24 @@ jobs:
       - run: dotnet run --project language/csharp/Praxo.Tests -c Release
       - run: dotnet run --project language/csharp/samples/VbSample -c Release
       - run: dotnet run --project language/fsharp/examples/Praxo.FSharp.Sample.fsproj -c Release
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.26.11"
+      - name: Remote workspace example
+        run: |
+          mkdir -p language/csharp/build
+          (cd adapters/workspace && GOWORK=off go build -o "$GITHUB_WORKSPACE/language/csharp/build/workspace-fake" ./remote/cmd/workspace-fake)
+          "$GITHUB_WORKSPACE/language/csharp/build/workspace-fake" -addr 127.0.0.1:8787 &
+          workspace_pid=$!
+          trap 'kill $workspace_pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/workspace/v1/info >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          dotnet run --project language/csharp/examples/remote-workspace -c Release -- \
+            http://127.0.0.1:8787 test-token "$GITHUB_WORKSPACE/adapters/workspace/remote/testdata/client-scenarios.json"
 
   powershell-core:
     needs: changes
