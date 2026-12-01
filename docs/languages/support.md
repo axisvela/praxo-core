@@ -142,7 +142,7 @@ its latest version matches the manifest at the release tag.
 | PowerShell | 0.10.0 | PowerShell Gallery `0.10.0` | version matches |
 | Haskell | 0.11.0 | Hackage `0.10.0` | source 0.11.0; registry 0.10.0 |
 | R | 0.13.0 | r-universe `0.12.0` | source 0.13.0; registry 0.12.0 |
-| Nim | 0.10.0 | unversioned Nimble entry; split `0.9.0` tagged | source 0.10.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
+| Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | 0.12.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
 | Swift | 0.11.0 | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source/split versions match; SPI re-indexing pending; no consumer smoke |
 | V | 0.9.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |

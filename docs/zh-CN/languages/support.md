@@ -113,7 +113,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | PowerShell | 0.10.0 | PowerShell Gallery `0.10.0` | 版本一致 |
 | Haskell | 0.11.0 | Hackage `0.10.0` | 源码 0.11.0；注册表 0.10.0；路径策略调用现在需要 `IO` |
 | R | 0.13.0 | r-universe `0.12.0` | 源码 0.13.0；注册表 0.12.0；检查有 warnings；未发布 CRAN |
-| Nim | 0.10.0 | 未版本化 Nimble 条目；split `0.9.0` 已打 tag | 源码 0.10.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
+| Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
 | OCaml | 0.12.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
 | Swift | 0.11.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码/split 版本一致；SPI 待重新索引；未记录消费者 smoke |
 | V | 0.9.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |
