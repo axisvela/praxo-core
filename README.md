@@ -25,7 +25,7 @@ This repository's root Go module is the reference implementation:
 `github.com/axisvela/praxo-core/v2`.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.12.0
+go get github.com/axisvela/praxo-core/v2@v2.13.0
 ```
 
 The Go Core provides the agent loop, policy hooks, tool contracts, memory,
@@ -93,7 +93,7 @@ Go is the reference implementation; use the language table above for other
 runtimes.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.12.0
+go get github.com/axisvela/praxo-core/v2@v2.13.0
 ```
 
 First verify the [independent Go consumer](docs/getting-started/consumer-go.md):

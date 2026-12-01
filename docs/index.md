@@ -47,7 +47,7 @@ and the [dedicated repository index](languages/repositories.md).
 ## Go Reference Quickstart
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.12.0
+go get github.com/axisvela/praxo-core/v2@v2.13.0
 ```
 
 Follow the [quickstart](getting-started/quickstart.md) to run an agent against
@@ -67,12 +67,12 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Core `2.12.0` is the current release. It adds opt-in local VFS limits, a
-callback-safe scheduler control, and middleware replacement and retry
-cancellation fixes. Source tag `v2.12.0` is published with a GitHub release and
-the module is available as `go get github.com/axisvela/praxo-core/v2@v2.12.0`.
-See the [release notes](releases/2.12.0.md) for changes and limitations, the
-[previous notes](releases/2.11.3.md), or the
+Core `2.13.0` is the current release. It adds approval-bound execution,
+redirects, and plugin boundaries. Source tag `v2.13.0` is published with a
+GitHub release and the module is available as
+`go get github.com/axisvela/praxo-core/v2@v2.13.0`.
+See the [release notes](releases/2.13.0.md) for changes and limitations, the
+[previous notes](releases/2.12.0.md), or the
 [release overview](releases/index.md) for older versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.
