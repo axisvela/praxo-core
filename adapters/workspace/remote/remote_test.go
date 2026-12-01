@@ -128,7 +128,7 @@ func TestQueuedCancelPreventsBackendExecution(t *testing.T) {
 	session := mustCreateSession(t, svc, "alice", "s1")
 	op := mustSubmit(t, svc, "alice", session.ID, "c1", "echo", "hi")
 
-	canceled, err := svc.Cancel(testContext, "alice", op.ID)
+	canceled, err := svc.Cancel(testContext, "alice", op.ID, "cancel-key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestRunningCancelWaitsForConfirmedStop(t *testing.T) {
 	go svc.Start(op.ID)
 	<-backend.started
 
-	canceled, err := svc.Cancel(testContext, "alice", op.ID)
+	canceled, err := svc.Cancel(testContext, "alice", op.ID, "cancel-key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestUnconfirmedStopIsNotReportedAsCanceled(t *testing.T) {
 	go svc.Start(op.ID)
 	<-backend.started
 
-	unknown, err := svc.Cancel(testContext, "alice", op.ID)
+	unknown, err := svc.Cancel(testContext, "alice", op.ID, "cancel-key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestOwnershipIsolation(t *testing.T) {
 	requireCode(t, err, CodeNotFound)
 	_, err = svc.GetOperation(testContext, "bob", op.ID)
 	requireCode(t, err, CodeNotFound)
-	_, err = svc.Cancel(testContext, "bob", op.ID)
+	_, err = svc.Cancel(testContext, "bob", op.ID, "cancel-bob")
 	requireCode(t, err, CodeNotFound)
 }
 

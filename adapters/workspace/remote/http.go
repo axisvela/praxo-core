@@ -134,7 +134,12 @@ func (h *handler) attachSession(w http.ResponseWriter, r *http.Request, principa
 }
 
 func (h *handler) closeSession(w http.ResponseWriter, r *http.Request, principal Principal) {
-	session, err := h.service.CloseSession(r.Context(), principal, r.PathValue("id"))
+	key, err := requestIdempotencyKey(r, "")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	session, err := h.service.CloseSession(r.Context(), principal, r.PathValue("id"), key)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -173,7 +178,12 @@ func (h *handler) getOperation(w http.ResponseWriter, r *http.Request, principal
 }
 
 func (h *handler) cancel(w http.ResponseWriter, r *http.Request, principal Principal) {
-	op, err := h.service.Cancel(r.Context(), principal, r.PathValue("id"))
+	key, err := requestIdempotencyKey(r, "")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	op, err := h.service.Cancel(r.Context(), principal, r.PathValue("id"), key)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -306,9 +316,12 @@ func (c *Client) GetSession(ctx context.Context, id string) (Session, error) {
 	return session, err
 }
 
-func (c *Client) CloseSession(ctx context.Context, id string) (Session, error) {
+func (c *Client) CloseSession(ctx context.Context, id, idempotencyKey string) (Session, error) {
+	if idempotencyKey == "" {
+		return Session{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
 	var session Session
-	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/close", nil, nil, &session)
+	err := c.doKey(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/close", nil, idempotencyKey, nil, &session)
 	return session, err
 }
 
@@ -327,13 +340,20 @@ func (c *Client) GetOperation(ctx context.Context, id string) (Operation, error)
 	return op, err
 }
 
-func (c *Client) Cancel(ctx context.Context, id string) (Operation, error) {
+func (c *Client) Cancel(ctx context.Context, id, idempotencyKey string) (Operation, error) {
+	if idempotencyKey == "" {
+		return Operation{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
 	var op Operation
-	err := c.do(ctx, http.MethodPost, "/operations/"+url.PathEscape(id)+"/cancel", nil, nil, &op)
+	err := c.doKey(ctx, http.MethodPost, "/operations/"+url.PathEscape(id)+"/cancel", nil, idempotencyKey, nil, &op)
 	return op, err
 }
 
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, in, out any) error {
+	return c.doKey(ctx, method, path, query, "", in, out)
+}
+
+func (c *Client) doKey(ctx context.Context, method, path string, query url.Values, idempotencyKey string, in, out any) error {
 	u := c.base.JoinPath(basePath + path)
 	if len(query) > 0 {
 		u.RawQuery = query.Encode()
@@ -351,6 +371,9 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
+	if idempotencyKey != "" {
+		req.Header.Set("Idempotency-Key", idempotencyKey)
+	}
 	if in != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
