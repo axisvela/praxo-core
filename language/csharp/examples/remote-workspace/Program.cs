@@ -55,7 +55,6 @@ public static class Program
         }
         return failures == 0 ? 0 : 1;
     }
-
     private static async Task RunStepAsync(
         string scenarioId,
         JsonObject step,
@@ -144,7 +143,6 @@ public static class Program
                 throw new InvalidOperationException($"unknown scenario operation {operation}");
         }
     }
-
     private static async Task ExpectErrorAsync(Func<Task> action, string code)
     {
         try
