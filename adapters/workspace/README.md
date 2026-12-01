@@ -24,7 +24,8 @@ two provider adapters fit without provider-specific fields.
   with run cleanup, and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
   adapter over a bound session, optional file-backed idempotency and operation
   stores, plus a language-neutral candidate fixture in
-  `remote/testdata/protocol.json`. Terminal operation results survive restart;
+  `remote/testdata/protocol.json` and shared client scenarios in
+  `remote/testdata/client-scenarios.json`. Terminal operation results survive restart;
   interrupted running operations become `outcome_unknown` and queued operations
   become `canceled`. Closing refuses while an operation is non-terminal.
   Sessions and files are not restored. Includes

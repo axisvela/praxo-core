@@ -1,0 +1,40 @@
+{
+  "group": "remote-workspace-client",
+  "scenarios": [
+    {
+      "id": "files-round-trip",
+      "steps": [
+        {"op": "write", "path": "note.txt", "contentBase64": "aGVsbG8="},
+        {"op": "read", "path": "note.txt", "contentBase64": "aGVsbG8="},
+        {"op": "list", "path": "", "paths": ["note.txt"]},
+        {"op": "delete", "path": "note.txt"},
+        {"op": "read", "path": "note.txt", "errorCode": "NOT_FOUND"}
+      ]
+    },
+    {
+      "id": "command-run",
+      "steps": [
+        {
+          "op": "run",
+          "argv": ["echo", "ok"],
+          "stdout": "echo ok",
+          "exitCode": 0,
+          "state": "succeeded"
+        }
+      ]
+    },
+    {
+      "id": "idempotent-command",
+      "steps": [
+        {"op": "idempotent", "argv": ["echo", "one"]}
+      ]
+    },
+    {
+      "id": "path-escape",
+      "steps": [
+        {"op": "write", "path": "../escape", "contentBase64": "eA==", "errorCode": "INVALID_ARGUMENT"},
+        {"op": "read", "path": "/absolute", "errorCode": "INVALID_ARGUMENT"}
+      ]
+    }
+  ]
+}
