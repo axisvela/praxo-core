@@ -16,5 +16,8 @@
 - [`session-checkpoint/`](session-checkpoint/): multi-turn history recovery.
 - [`streaming/`](streaming/): streamed chunk reconstruction.
 - [`structured-output/`](structured-output/): JSON Schema output validation.
+- [`remote-workspace/`](remote-workspace/): core-module client for the candidate
+  remote workspace protocol, with shared client scenarios and a
+  reference-service conformance run.
 
 Each directory has its own README with the exact run command.
