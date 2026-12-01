@@ -1,8 +1,8 @@
 # Publishing the MATLAB/Octave Core
 
-Source tag `matlab/v0.9.0`. The package is published on MATLAB File Exchange:
-<https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core>. It is
-not published to Octave Packages.
+Source tag `matlab/v0.10.0`. File Exchange currently lists `0.9.1`; the
+`0.10.0` upload ZIP is prepared and waiting for a MathWorks submission update.
+It is not published to Octave Packages.
 
 Octave verification is not MATLAB verification. The currently published
 compatibility metadata is not an independently verified MATLAB support matrix.
@@ -23,7 +23,7 @@ MATLAB release and enables only the host platform, not MATLAB Online or all OSes
 This is source execution evidence, not an installed-artifact test. The packager
 has not yet been independently executed in MATLAB.
 
-This creates `praxo-core-0.9.0.mltbx` containing `+praxo`, `examples/`, `Tutorial/`, `README.md`,
+This creates `praxo-core-0.10.0.mltbx` containing `+praxo`, `examples/`, `Tutorial/`, `README.md`,
 `LICENSE`, and `toolbox-image.png`. The image is
 `language/matlab/toolbox-image.png`; use it as the File Exchange thumbnail.
 
@@ -31,20 +31,22 @@ MATLAB package names must be identifiers matching `[A-Za-z][A-Za-z0-9_]*`.
 Use `praxo_core` as the package name; keep `PRAXO-CORE` only as the display
 name. `package_toolbox.m` sets both accordingly.
 
-## Generated Upload ZIP (2026-11-26)
+## Generated Upload ZIP (2026-12-01)
 
 MATLAB is not installed on the local workstation, so `package_toolbox.m` was
 not executed. A File Exchange ZIP upload package was generated from the same
 file set the packager uses:
 
-- `language/matlab/build/praxo-core-0.9.0.zip`
-- GitHub release asset: <https://github.com/axisvela/praxo-core/releases/download/matlab/v0.9.0/praxo-core-0.9.0.zip>
+- `language/matlab/build/praxo-core-0.10.0.zip`
+- GitHub release asset: <https://github.com/axisvela/praxo-core/releases/download/matlab/v0.10.0/praxo-core-0.10.0.zip>
 - Contents: `+praxo/`, `examples/`, `Tutorial/`, `README.md`, `LICENSE`, `toolbox-image.png`
-- Size: 165,853 bytes
-- SHA-256: `7356B31955AF3EA3338BF185539E6681DA77C6405C7F2FCCE67EDC856CF8A63D`
+- Size: 167,096 bytes
+- SHA-256: `30A5CAFE270FFC655675245BCAE795B25371F50A47FB1D250474F6DBB35B0B34`
 
 The ZIP is the upload artifact. Generate a `.mltbx` in MATLAB when a MATLAB
 runtime is available; do not claim MATLAB execution evidence from this ZIP.
+The File Exchange submission still lists `0.9.1` until the `0.10.0` ZIP and
+Description are uploaded.
 
 ## File Exchange Submission Text
 
@@ -62,7 +64,7 @@ sinks, retrieval, and synchronous subagent delegation.
 
 Install from File Exchange, or download the source release ZIP and add the
 installed toolbox to the MATLAB path:
-https://github.com/axisvela/praxo-core/releases/download/matlab/v0.9.0/praxo-core-0.9.0.zip
+https://github.com/axisvela/praxo-core/releases/download/matlab/v0.10.0/praxo-core-0.10.0.zip
 
 Quickstart:
   result = praxo.agent_run('Hi', @(request) struct('content', 'hello'), {}, struct());
@@ -158,7 +160,7 @@ Published entry: <https://www.mathworks.com/matlabcentral/fileexchange/185166-pr
 Citation:
 
 ```text
-AxisVela (2026). PRAXO-CORE (Version 0.3.0) [Computer software].
+AxisVela (2026). PRAXO-CORE (Version 0.10.0) [Computer software].
 MATLAB Central File Exchange.
 https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core
 ```

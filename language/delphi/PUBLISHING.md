@@ -23,14 +23,15 @@ The 0.10.0 zip is 50,381 bytes with MD5
 locally with Free Pascal 3.2.2.
 
 The OPM Submit endpoint (`lazarusopm.org`) no longer resolves; OPM now uses the
-manual path. The remaining step is to publish the two stable links and contact
-the OPM maintainer through the OPM forum thread:
+manual path. The 0.10.0 package was submitted to the OPM maintainer through the OPM forum
+thread on 2026-12-01:
 <https://forum.lazarus.freepascal.org/index.php/topic,34297.0.html>.
-The OPM wiki is <https://wiki.lazarus.freepascal.org/Online_Package_Manager>.
+The listing is pending. The OPM wiki is
+<https://wiki.lazarus.freepascal.org/Online_Package_Manager>.
 Both Lazarus sites are currently behind bot/availability protection; a normal
 browser session is required.
 
-Suggested forum message:
+Submitted forum message:
 
 ```text
 Package: PRAXO-CORE 0.10.0.0

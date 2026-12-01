@@ -18,7 +18,8 @@ commercial Delphi compiler compatibility, Linux/macOS support, production
 readiness, or a delivery date. The `0.10.0` OPM descriptor and submission archive
 are available as [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.10.0).
 An OPM listing is not verified; GitHub assets do not establish OPM publication.
-The CI recipe targets Free Pascal on Ubuntu.
+The `0.10.0` submission was posted to the Lazarus OPM forum on 2026-12-01;
+the listing is pending. The CI recipe targets Free Pascal on Ubuntu.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 

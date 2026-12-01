@@ -266,7 +266,7 @@
     "registry": "GitHub release (OPM listing unverified)",
     "source_install": "Source checkout: language/delphi (see README)",
     "source_version": "0.10.0",
-    "status": "published 0.9.0 GitHub assets; OPM listing unverified; source tag delphi/v0.10.0",
+    "status": "published 0.9.0 GitHub assets; 0.10.0 Lazarus OPM submission posted 2026-12-01; listing pending; OPM listing unverified; source tag delphi/v0.10.0",
     "tag": "delphi/v0.10.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0"
@@ -655,7 +655,7 @@
     "registry": "MATLAB File Exchange",
     "source_install": "Source checkout: language/matlab and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "published 0.9.1 on MATLAB File Exchange; source tag matlab/v0.10.0; MATLAB runtime unverified",
+    "status": "published 0.9.1 on MATLAB File Exchange; 0.10.0 upload ZIP prepared; File Exchange upload pending; source tag matlab/v0.10.0; MATLAB runtime unverified",
     "tag": "matlab/v0.10.0",
     "tier": "Core",
     "url": "https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core"

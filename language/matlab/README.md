@@ -15,6 +15,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | Source version | `0.10.0` |
 | Latest source release | `matlab/v0.10.0` |
 | Published File Exchange version | `0.9.1` (unchanged) |
+| Prepared File Exchange upload | `0.10.0` ZIP (pending review) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Install | File Exchange Add-On, or the release ZIP / source path |
 | License | MIT |

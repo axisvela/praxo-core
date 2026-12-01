@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for MATLAB, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.9.1 on MATLAB File Exchange; source tag matlab/v0.10.0; MATLAB runtime unverified. Source version `0.10.0`, source
+**Status:** published 0.9.1 on MATLAB File Exchange; 0.10.0 upload ZIP prepared; File Exchange upload pending; source tag matlab/v0.10.0; MATLAB runtime unverified. Source version `0.10.0`, source
 tag `matlab/v0.10.0`. Published registry version: `0.9.1`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
