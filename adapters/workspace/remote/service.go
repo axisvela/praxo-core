@@ -178,13 +178,32 @@ func (s *Service) GetSession(_ context.Context, p Principal, sessionID string) (
 	return rec.Session, nil
 }
 
-func (s *Service) CloseSession(_ context.Context, p Principal, sessionID string) (Session, error) {
+func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempotencyKey string) (Session, error) {
+	if idempotencyKey == "" {
+		return Session{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
+	digest, err := digestOf(sessionID)
+	if err != nil {
+		return Session{}, newError(CodeInvalidArgument, "cannot encode request")
+	}
+	ledgerKey := "close:" + string(p) + "\x00" + idempotencyKey
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if stored, ok := s.idem[ledgerKey]; ok {
+		if stored.digest != digest {
+			return Session{}, newError(CodeConflict, "idempotency key reused with different request")
+		}
+		rec, err := s.sessionFor(p, stored.target)
+		if err != nil {
+			return Session{}, err
+		}
+		return rec.Session, nil
+	}
 	rec, err := s.sessionFor(p, sessionID)
 	if err != nil {
 		return Session{}, err
 	}
+	s.idem[ledgerKey] = idemRecord{digest: digest, target: sessionID}
 	rec.State = StateClosed
 	s.files.DeleteSession(sessionID)
 	return rec.Session, nil
@@ -281,13 +300,36 @@ func (s *Service) GetOperation(_ context.Context, p Principal, operationID strin
 	return rec.Operation, nil
 }
 
-func (s *Service) Cancel(ctx context.Context, p Principal, operationID string) (Operation, error) {
+func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempotencyKey string) (Operation, error) {
+	if idempotencyKey == "" {
+		return Operation{}, newError(CodeInvalidArgument, "idempotency key is required")
+	}
+	digest, err := digestOf(operationID)
+	if err != nil {
+		return Operation{}, newError(CodeInvalidArgument, "cannot encode request")
+	}
+	ledgerKey := "cancel:" + string(p) + "\x00" + idempotencyKey
 	s.mu.Lock()
+	if stored, ok := s.idem[ledgerKey]; ok {
+		if stored.digest != digest {
+			s.mu.Unlock()
+			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
+		}
+		rec, err := s.operationFor(p, stored.target)
+		if err != nil {
+			s.mu.Unlock()
+			return Operation{}, err
+		}
+		op := rec.Operation
+		s.mu.Unlock()
+		return op, nil
+	}
 	rec, err := s.operationFor(p, operationID)
 	if err != nil {
 		s.mu.Unlock()
 		return Operation{}, err
 	}
+	s.idem[ledgerKey] = idemRecord{digest: digest, target: operationID}
 	switch rec.State {
 	case OperationQueued:
 		rec.State = OperationCanceled

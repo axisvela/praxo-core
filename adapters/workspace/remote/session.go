@@ -66,7 +66,7 @@ func (s *RemoteSession) Run(ctx context.Context, spec sandbox.Spec, command []st
 	final, err := s.awaitOperation(ctx, op.ID)
 	if err != nil {
 		cleanup, cancel := context.WithTimeout(context.Background(), cleanupDeadline)
-		_, _ = s.client.Cancel(cleanup, op.ID)
+		_, _ = s.client.Cancel(cleanup, op.ID, newOperationKey())
 		cancel()
 		return sandbox.Result{}, fmt.Errorf("remote workspace: operation %s: %w", op.ID, err)
 	}
