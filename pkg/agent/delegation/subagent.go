@@ -80,17 +80,20 @@ type SubagentTask struct {
 var ErrSubagentUpdateUnsupported = errors.New("agent: subagent update unsupported")
 
 type subagentState struct {
-	task   SubagentTask
-	cancel context.CancelFunc
-	done   chan struct{}
+	task            SubagentTask
+	cancel          context.CancelFunc
+	done            chan struct{}
+	cancelRequested bool
 }
 
 // SubagentManager owns asynchronous delegated tasks over a SubagentRunner.
 type SubagentManager struct {
-	runner SubagentRunner
-	mu     sync.Mutex
-	tasks  map[string]*subagentState
-	seq    atomic.Uint64
+	runner      SubagentRunner
+	mu          sync.Mutex
+	tasks       map[string]*subagentState
+	seq         atomic.Uint64
+	wg          sync.WaitGroup
+	beforeClaim func()
 }
 
 // NewSubagentManager returns a manager over runner.
@@ -120,10 +123,31 @@ func (m *SubagentManager) Launch(ctx context.Context, req SubagentRequest) (Suba
 	m.tasks[id] = &subagentState{task: task, cancel: cancel, done: make(chan struct{})}
 	m.mu.Unlock()
 
+	m.wg.Add(1)
 	go func() {
-		m.setStatus(id, SubagentRunning, "", "")
+		defer m.wg.Done()
+		if m.beforeClaim != nil {
+			m.beforeClaim()
+		}
+		m.mu.Lock()
+		current, ok := m.tasks[id]
+		if !ok || terminal(current.task.Status) {
+			m.mu.Unlock()
+			return
+		}
+		current.task.Status = SubagentRunning
+		current.task.UpdatedAt = time.Now().UTC()
+		m.mu.Unlock()
+
 		res, err := m.runner.Run(runCtx, req)
-		if runCtx.Err() != nil {
+
+		m.mu.Lock()
+		requested := false
+		if latest, ok := m.tasks[id]; ok {
+			requested = latest.cancelRequested
+		}
+		m.mu.Unlock()
+		if runCtx.Err() != nil || requested {
 			m.setStatus(id, SubagentCanceled, "", "")
 			return
 		}
@@ -186,8 +210,11 @@ func (m *SubagentManager) Update(ctx context.Context, taskID, prompt string) err
 		m.mu.Unlock()
 		return fmt.Errorf("agent: unknown subagent task %q", taskID)
 	}
-	if st.task.Status != SubagentRunning {
-		status := st.task.Status
+	if st.task.Status != SubagentRunning || st.cancelRequested {
+		status := string(st.task.Status)
+		if st.cancelRequested {
+			status = "canceling"
+		}
 		m.mu.Unlock()
 		return fmt.Errorf("agent: subagent task %q is not running (%s)", taskID, status)
 	}
@@ -195,7 +222,8 @@ func (m *SubagentManager) Update(ctx context.Context, taskID, prompt string) err
 	return runner.Update(ctx, taskID, prompt)
 }
 
-// Cancel stops a queued or running task. Terminal tasks are unchanged.
+// Cancel requests cancellation. A queued task is canceled before the runner
+// starts. A running task is reported canceled only after the runner returns.
 func (m *SubagentManager) Cancel(taskID string) error {
 	m.mu.Lock()
 	st, ok := m.tasks[taskID]
@@ -208,9 +236,14 @@ func (m *SubagentManager) Cancel(taskID string) error {
 		return nil
 	}
 	st.cancel()
-	st.task.Status = SubagentCanceled
 	st.task.UpdatedAt = time.Now().UTC()
-	closeDone(st)
+	if st.task.Status == SubagentQueued {
+		st.task.Status = SubagentCanceled
+		closeDone(st)
+		m.mu.Unlock()
+		return nil
+	}
+	st.cancelRequested = true
 	m.mu.Unlock()
 	return nil
 }
