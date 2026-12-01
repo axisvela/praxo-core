@@ -194,6 +194,11 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempo
 	if err != nil {
 		return Session{}, err
 	}
+	for _, op := range s.operations {
+		if op.SessionID == sessionID && !op.State.terminal() {
+			return Session{}, newError(CodeConflict, "session has pending operations")
+		}
+	}
 	if err := s.ledgerPut("close", ledgerKey, IdemRecord{Digest: digest, Target: sessionID}); err != nil {
 		return Session{}, err
 	}

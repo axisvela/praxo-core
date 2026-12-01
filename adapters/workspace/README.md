@@ -24,7 +24,8 @@ two provider adapters fit without provider-specific fields.
   stores, plus a language-neutral candidate fixture in
   `remote/testdata/protocol.json`. Terminal operation results survive restart;
   interrupted running operations become `outcome_unknown` and queued operations
-  become `canceled`. Sessions and files are not restored. Includes
+  become `canceled`. Closing refuses while an operation is non-terminal.
+  Sessions and files are not restored. Includes
   regression tests for idempotency, ownership isolation, cancellation, unknown
   outcomes, and `vfstools` integration. It is not a core API, has no live
   provider binding, and does not replace provider isolation checks.
