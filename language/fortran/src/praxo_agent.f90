@@ -17,7 +17,6 @@ module praxo_agent
       character(*), intent(in) :: run_id, prompt
       type(sdk_error), intent(inout) :: error
     end subroutine
-
     subroutine agent_after_run_hook(ctx, result, error, hook_error)
       import :: sdk_error, run_result
       class(*), pointer, intent(in) :: ctx
@@ -25,7 +24,6 @@ module praxo_agent
       type(sdk_error), intent(in) :: error
       type(sdk_error), intent(inout) :: hook_error
     end subroutine
-
     subroutine agent_before_tool_hook(ctx, name, arguments, error)
       import :: sdk_error
       class(*), pointer, intent(in) :: ctx
@@ -36,14 +34,12 @@ module praxo_agent
     logical function agent_cancel_hook(ctx)
       class(*), pointer, intent(in) :: ctx
     end function
-
     subroutine agent_stream_hook(ctx, part, error)
       import :: sdk_error, stream_part
       class(*), pointer, intent(in) :: ctx
       type(stream_part), intent(in) :: part
       type(sdk_error), intent(inout) :: error
     end subroutine
-
     subroutine agent_interrupt_hook(ctx, name, arguments, decision_action, &
         new_arguments, response, error)
       import :: sdk_error
