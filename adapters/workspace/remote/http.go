@@ -67,6 +67,7 @@ func NewHandler(service *Service, auth Authenticator) http.Handler {
 	mux.HandleFunc("GET "+basePath+"/sessions/{id}/files", h.withAuth(h.readFile))
 	mux.HandleFunc("PUT "+basePath+"/sessions/{id}/files", h.withAuth(h.writeFile))
 	mux.HandleFunc("GET "+basePath+"/sessions/{id}/entries", h.withAuth(h.listEntries))
+	mux.HandleFunc("DELETE "+basePath+"/sessions/{id}/files", h.withAuth(h.deleteFile))
 	mux.HandleFunc("GET "+basePath+"/operations/{id}", h.withAuth(h.getOperation))
 	mux.HandleFunc("POST "+basePath+"/operations/{id}/cancel", h.withAuth(h.cancel))
 	return mux

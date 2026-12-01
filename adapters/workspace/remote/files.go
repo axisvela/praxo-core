@@ -21,6 +21,7 @@ type FileStore interface {
 	Read(sessionID, target string) ([]byte, bool)
 	Write(sessionID, target string, data []byte) FileEntry
 	List(sessionID, root string) ([]FileEntry, bool, error)
+	Delete(sessionID, target string, recursive bool) (bool, error)
 	DeleteSession(sessionID string)
 }
 
@@ -115,6 +116,39 @@ func (m *MemoryFiles) List(sessionID, root string) ([]FileEntry, bool, error) {
 	return out, true, nil
 }
 
+func (m *MemoryFiles) Delete(sessionID, target string, recursive bool) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	files := m.data[sessionID]
+	if files == nil {
+		return false, nil
+	}
+	if _, ok := files[target]; ok {
+		delete(files, target)
+		return true, nil
+	}
+	prefix := target + "/"
+	found := false
+	for name := range files {
+		if strings.HasPrefix(name, prefix) {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return false, nil
+	}
+	if !recursive {
+		return false, newError(CodeConflict, "directory is not empty")
+	}
+	for name := range files {
+		if strings.HasPrefix(name, prefix) {
+			delete(files, name)
+		}
+	}
+	return true, nil
+}
+
 func (m *MemoryFiles) DeleteSession(sessionID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -168,6 +202,34 @@ func (s *Service) WriteFile(_ context.Context, p Principal, sessionID, target st
 		return FileEntry{}, newError(CodeResourceExhausted, "file exceeds %d bytes", max)
 	}
 	return s.files.Write(sessionID, clean, data), nil
+}
+
+func (s *Service) DeleteFile(_ context.Context, p Principal, sessionID, target string, recursive bool) error {
+	clean, err := cleanFilePath(target, false)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, err := s.sessionFor(p, sessionID)
+	if err != nil {
+		return err
+	}
+	s.expire(session, s.now().UTC())
+	if session.State != StateReady {
+		return newError(CodeConflict, "session is %s", session.State)
+	}
+	if err := requireCapability(session, CapabilityFilesWrite); err != nil {
+		return err
+	}
+	deleted, err := s.files.Delete(sessionID, clean, recursive)
+	if err != nil {
+		return err
+	}
+	if !deleted {
+		return newError(CodeNotFound, "path not found")
+	}
+	return nil
 }
 
 func (s *Service) ListEntries(_ context.Context, p Principal, sessionID, target string) ([]FileEntry, error) {

@@ -59,6 +59,15 @@ func (h *handler) writeFile(w http.ResponseWriter, r *http.Request, principal Pr
 	writeJSON(w, http.StatusOK, entry)
 }
 
+func (h *handler) deleteFile(w http.ResponseWriter, r *http.Request, principal Principal) {
+	recursive := r.URL.Query().Get("recursive") == "true"
+	if err := h.service.DeleteFile(r.Context(), principal, r.PathValue("id"), r.URL.Query().Get("path"), recursive); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *handler) listEntries(w http.ResponseWriter, r *http.Request, principal Principal) {
 	target := r.URL.Query().Get("path")
 	entries, err := h.service.ListEntries(r.Context(), principal, r.PathValue("id"), target)

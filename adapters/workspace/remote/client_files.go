@@ -29,6 +29,14 @@ func (c *Client) WriteFile(ctx context.Context, sessionID, target string, data [
 	return entry, err
 }
 
+func (c *Client) DeleteFile(ctx context.Context, sessionID, target string, recursive bool) error {
+	query := url.Values{"path": {target}}
+	if recursive {
+		query.Set("recursive", "true")
+	}
+	return c.do(ctx, http.MethodDelete, "/sessions/"+url.PathEscape(sessionID)+"/files", query, nil, nil)
+}
+
 func (c *Client) ListEntries(ctx context.Context, sessionID, target string) ([]FileEntry, error) {
 	query := url.Values{"path": {target}}
 	var response fileListResponse
