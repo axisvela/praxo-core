@@ -66,43 +66,11 @@ type Service struct {
 	backend    ExecBackend
 	files      FileStore
 	ledger     Ledger
+	opStore    OperationStore
 	sessions   map[string]*sessionRecord
 	operations map[string]*operationRecord
 	seq        atomic.Uint64
 	now        func() time.Time
-}
-
-func NewService(backend ExecBackend) *Service {
-	return NewServiceWithLedger(backend, NewMemoryLedger())
-}
-
-func NewServiceWithLedger(backend ExecBackend, ledger Ledger) *Service {
-	if ledger == nil {
-		ledger = NewMemoryLedger()
-	}
-	return &Service{
-		backend:    backend,
-		files:      NewMemoryFiles(),
-		ledger:     ledger,
-		sessions:   map[string]*sessionRecord{},
-		operations: map[string]*operationRecord{},
-		now:        time.Now,
-	}
-}
-
-func (s *Service) ledgerGet(scope, key string) (IdemRecord, bool, error) {
-	record, ok, err := s.ledger.Get(scope, key)
-	if err != nil {
-		return IdemRecord{}, false, newError(CodeUnavailable, "ledger lookup failed")
-	}
-	return record, ok, nil
-}
-
-func (s *Service) ledgerPut(scope, key string, record IdemRecord) error {
-	if err := s.ledger.Put(scope, key, record); err != nil {
-		return newError(CodeUnavailable, "ledger write failed")
-	}
-	return nil
 }
 
 func (s *Service) Info() Info {
@@ -316,6 +284,9 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 			MaxOutputBytes: limitBytes,
 		},
 	}
+	if err := s.persistOperation(s.operations[id]); err != nil {
+		return Operation{}, err
+	}
 	return op, nil
 }
 
@@ -372,6 +343,10 @@ func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempote
 		rec.State = OperationCanceled
 		rec.Revision++
 		rec.UpdatedAt = s.now().UTC()
+		if err := s.persistOperation(rec); err != nil {
+			s.mu.Unlock()
+			return Operation{}, err
+		}
 		op := rec.Operation
 		s.mu.Unlock()
 		return op, nil
@@ -379,6 +354,10 @@ func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempote
 		rec.State = OperationCancelRequested
 		rec.Revision++
 		rec.UpdatedAt = s.now().UTC()
+		if err := s.persistOperation(rec); err != nil {
+			s.mu.Unlock()
+			return Operation{}, err
+		}
 		sessionID := rec.SessionID
 		s.mu.Unlock()
 		confirmed, stopErr := s.backend.Stop(ctx, sessionID, operationID)
@@ -395,6 +374,9 @@ func (s *Service) Cancel(ctx context.Context, p Principal, operationID, idempote
 		}
 		rec.Revision++
 		rec.UpdatedAt = s.now().UTC()
+		if err := s.persistOperation(rec); err != nil {
+			return rec.Operation, err
+		}
 		return rec.Operation, nil
 	default:
 		op := rec.Operation
@@ -413,6 +395,14 @@ func (s *Service) Start(operationID string) {
 	rec.State = OperationRunning
 	rec.Revision++
 	rec.UpdatedAt = s.now().UTC()
+	if err := s.persistOperation(rec); err != nil {
+		rec.State = OperationFailed
+		rec.Error = newError(CodeUnavailable, "cannot persist running state")
+		rec.Revision++
+		rec.UpdatedAt = s.now().UTC()
+		s.mu.Unlock()
+		return
+	}
 	req := rec.request
 	s.mu.Unlock()
 
@@ -434,6 +424,7 @@ func (s *Service) Start(operationID string) {
 			code = CodeDeadlineExceeded
 		}
 		rec.Error = newError(code, "%s", execErr.Error())
+		_ = s.persistOperation(rec)
 		return
 	}
 	rec.State = OperationSucceeded
@@ -442,6 +433,7 @@ func (s *Service) Start(operationID string) {
 	rec.Stdout = result.Stdout
 	rec.Stderr = result.Stderr
 	rec.Truncated = result.Truncated
+	_ = s.persistOperation(rec)
 }
 
 func (s *Service) sessionFor(p Principal, sessionID string) (*sessionRecord, error) {
