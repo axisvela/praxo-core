@@ -31,7 +31,7 @@ CI is split by path so a language-only change does not run the full matrix.
 | `ci-labs.yml` | Behavior and compatibility labs | Lab/core changes, schedule, manual dispatch |
 | `ci-bridge.yml` | Go bridge and shared-runtime bindings | Bridge and Go/core dependencies |
 
-Release workflows use `release-<language>.yml`. `portfolio.yml` is outside the `ci*.yml` generator and runs only on schedule or manual dispatch. `ci.yml` is the small release gate; language and tutorial workflows own their ordinary checks, so a PHP tutorial change does not materialize unrelated tutorial checks. Workflow names encode the layer and subject; job names retain the language/topic prefix.
+Release workflows use `release-<language>.yml`; registry-specific manual publishers may add a suffix, such as `release-delphi-dpm.yml`. That DPM (delphi.dev) workflow requires a licensed self-hosted Windows Delphi runner and a Delphi `.dspec`. `portfolio.yml` is outside the `ci*.yml` generator and runs only on schedule or manual dispatch. `ci.yml` is the small release gate; language and tutorial workflows own their ordinary checks, so a PHP tutorial change does not materialize unrelated tutorial checks. Workflow names encode the layer and subject; job names retain the language/topic prefix.
 
 Shared changes under `spec/` and `.github/actions/`, plus scripts without an
 explicit docs-only scope, still trigger full test matrices. Known documentation,

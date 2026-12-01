@@ -1,0 +1,53 @@
+name: release-delphi-dpm
+
+on:
+  workflow_dispatch:
+    inputs:
+      dspec:
+        description: Path to the DPM .dspec file
+        required: true
+        default: language/delphi/PRAXO-CORE.dspec
+      version:
+        description: Optional package version override
+        required: false
+        default: ""
+      source:
+        description: DPM source name
+        required: true
+        default: dpm
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-delphi-dpm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: [self-hosted, windows, x64, delphi]
+    env:
+      DPM_APIKEY: ${{ secrets.DPM_APIKEY }}
+      DPM_DSPEC: ${{ inputs.dspec }}
+      DPM_VERSION: ${{ inputs.version }}
+      DPM_SOURCE: ${{ inputs.source }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Preflight
+        shell: pwsh
+        run: |
+          if (-not $env:DPM_APIKEY) { throw "DPM_APIKEY secret is not set" }
+          if (-not (Get-Command dpm -ErrorAction SilentlyContinue)) { throw "dpm is not on PATH" }
+          if (-not (Test-Path $env:DPM_DSPEC)) { throw "DPM spec not found: $env:DPM_DSPEC. Complete the Delphi port and add the .dspec first." }
+      - name: Pack
+        shell: cmd
+        run: |
+          if not exist artifacts mkdir artifacts
+          set VERSION_ARG=
+          if not "%DPM_VERSION%"=="" set VERSION_ARG=-version=%DPM_VERSION%
+          dpm --nobanner pack "%DPM_DSPEC%" -outputfolder=.\artifacts %VERSION_ARG%
+      - name: Push
+        shell: cmd
+        run: |
+          dir /b artifacts\*.dpkg >nul 2>&1 || (echo No .dpkg files were produced.& exit /b 1)
+          for %%f in (.\artifacts\*.dpkg) do dpm push "%%f" -source=%DPM_SOURCE% -apiKey=%DPM_APIKEY% -skipDuplicate

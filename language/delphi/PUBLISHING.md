@@ -44,3 +44,22 @@ License: MIT
 After the maintainer adds the package to `packagelist.json`, verify
 installation from OPM in a clean Lazarus/Free Pascal environment. Commercial
 Delphi and other targets remain unverified.
+
+## DPM (delphi.dev)
+
+The current package is Free Pascal/Lazarus and cannot be published to DPM until
+it is ported to the Delphi RTL and a `.dspec` exists. DPM produces Delphi
+`.dpkg` files for Delphi 11, 12, and 13; those builds need a licensed RAD Studio
+installation on the runner.
+
+- Create an API key on <https://delphi.dev> and store it as the GitHub Actions
+  secret `DPM_APIKEY`; never commit it or pass it on a committed command line.
+- The manual workflow is `.github/workflows/release-delphi-dpm.yml`. It expects a
+  self-hosted Windows runner with the `delphi` label, `dpm.exe` on `PATH`, and
+  the target RAD Studio command-line compiler installed.
+- DPM's `setapikey` command is not implemented; pass `-apiKey` from the secret.
+- The workflow packs the `.dspec` and pushes each `.dpkg` with
+  `dpm push ... -source=dpm -apiKey=... -skipDuplicate`.
+- DPM CI and publishing references:
+  <https://docs.delphi.dev/getting-started/continuous-integration.html> and
+  <https://docs.delphi.dev/getting-started/publishing-packages.html>.
