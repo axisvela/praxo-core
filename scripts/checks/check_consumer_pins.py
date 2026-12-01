@@ -243,6 +243,9 @@ def validate(root: Path) -> list[str]:
         for path in sorted((root / "language/rust/examples").glob("*/Cargo.toml")):
             if path.parent.name == "live-model":
                 continue
+            text = path.read_text(encoding="utf-8")
+            if "praxo-core" not in text:
+                continue
             _check_version(
                 path, RUST_CARGO, rust_version, path.relative_to(root).as_posix(), errors
             )

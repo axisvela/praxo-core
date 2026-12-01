@@ -162,3 +162,21 @@ jobs:
       - run: python -m unittest discover -s tests -p "test_*.py" -v
       - run: cargo run --quiet
         working-directory: language/rust/examples/representative-chain
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.26.11"
+      - name: Remote workspace example
+        run: |
+          mkdir -p build
+          (cd ../../adapters/workspace && GOWORK=off go build -o "$GITHUB_WORKSPACE/language/rust/build/workspace-fake" ./remote/cmd/workspace-fake)
+          "$GITHUB_WORKSPACE/language/rust/build/workspace-fake" -addr 127.0.0.1:8787 &
+          workspace_pid=$!
+          trap 'kill $workspace_pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/workspace/v1/info >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          cargo run --quiet --manifest-path examples/remote-workspace/Cargo.toml -- \
+            http://127.0.0.1:8787 test-token "$GITHUB_WORKSPACE/adapters/workspace/remote/testdata/client-scenarios.json"
