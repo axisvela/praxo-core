@@ -11,6 +11,11 @@ my @TERMINAL = qw(succeeded failed canceled outcome_unknown);
 
 package RemoteError;
 
+use overload '""' => sub {
+    my ($self) = @_;
+    return 'remote workspace: ' . $self->{code} . ': ' . $self->{message};
+}, fallback => 1;
+
 sub new {
     my ($class, $code, $message) = @_;
     return bless { code => $code, message => $message }, $class;
