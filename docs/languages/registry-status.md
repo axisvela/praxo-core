@@ -62,7 +62,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
 | D | DUB | `0.8.0` | https://code.dlang.org/packages/praxo-core/versions/0.8.0 | published; matches source `d/v0.8.0` |
 | Swift | Swift Package Index | `0.10.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.10.0` published; SPI re-indexing pending |
-| MATLAB | MATLAB File Exchange | `0.9.1` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published; source tag `matlab/v0.10.0`; citation still `0.2.1`; MATLAB compatibility unverified |
+| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.9.1` | https://www.powershellgallery.com/packages/praxo-core-ps/0.9.1 | published; release workflow 45922472866 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |

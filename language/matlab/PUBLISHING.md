@@ -1,8 +1,8 @@
 # Publishing the MATLAB/Octave Core
 
-Source tag `matlab/v0.10.0`. File Exchange currently lists `0.9.1`; the
-`0.10.0` upload ZIP is prepared and waiting for a MathWorks submission update.
-It is not published to Octave Packages.
+Source tag `matlab/v0.10.0`. File Exchange lists `0.10.0` (published
+2026-12-01); the upload ZIP is recorded below. It is not published to Octave
+Packages.
 
 Octave verification is not MATLAB verification. The currently published
 compatibility metadata is not an independently verified MATLAB support matrix.
@@ -45,8 +45,7 @@ file set the packager uses:
 
 The ZIP is the upload artifact. Generate a `.mltbx` in MATLAB when a MATLAB
 runtime is available; do not claim MATLAB execution evidence from this ZIP.
-The File Exchange submission still lists `0.9.1` until the `0.10.0` ZIP and
-Description are uploaded.
+File Exchange now lists `0.10.0`.
 
 ## File Exchange Submission Text
 
@@ -137,9 +136,12 @@ with the text above, then save or resubmit for review.
 
 ## MATLAB File Exchange
 
-The live submission's release/platform labels remain unverified; source changes
-do not edit that page. Compatibility must not be broadened from an Octave pass
-or packaging alone. See the [registry page evidence requirements](../../docs/languages/registry-pages.md).
+The live submission currently displays "Compatible with any release" and
+Windows/macOS/Linux; those labels exceed the verified boundary. Edit the
+submission compatibility metadata to the narrowest available range and keep the
+unverified caveat in the Description. Compatibility must not be broadened from
+an Octave pass or packaging alone. See the
+[registry page evidence requirements](../../docs/languages/registry-pages.md).
 
 1. Sign in at https://www.mathworks.com/matlabcentral/fileexchange/submit
 2. Create or edit the submission with:

@@ -2,7 +2,7 @@
 
 ## 0.10.0 - 2026-11-29
 
-Source tag `matlab/v0.10.0`; MATLAB File Exchange remains `0.9.1`. Native
+Source tag `matlab/v0.10.0`; MATLAB File Exchange publishes `0.10.0`. Native
 MATLAB execution remains unverified; shared-runtime verification uses GNU
 Octave only.
 

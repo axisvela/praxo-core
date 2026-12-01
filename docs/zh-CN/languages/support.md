@@ -77,7 +77,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | D | `d/v0.8.0` | DUB `praxo-core==0.8.0` 已发布 | 未记录 `0.8.0` 消费者 smoke |
 | Swift | `swift/v0.9.0` | SPI split 包 `0.9.0` 已索引（含流式范围） | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke |
 | Julia | `julia/v0.9.0` | General Registry PR #176393 已更新为 0.9.0，待合并 | 未记录 |
-| MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.9.1`）；源码标签 `matlab/v0.10.0` | 引用仍为 `0.2.1`；广泛兼容性和原生 MATLAB 执行未验证 |
+| MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`）；源码标签 `matlab/v0.10.0` | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
 | Octave | `octave/v0.10.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.13.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.8.1` | CPAN `Praxo-Core==0.8.1` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息 |
@@ -107,7 +107,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Lua | 0.9.1-1 | LuaRocks `0.9.1-1` | 版本一致 |
 | Dart | 0.9.0 | pub.dev `0.8.2` | 版本一致；文档覆盖已增加 |
 | Julia | 0.9.0 | General Registry PR #176393 已更新为 0.9.0，待合并 | 待完成 |
-| MATLAB | 0.10.0 | File Exchange `185166`（`0.9.1`） | 源码标签 `matlab/v0.10.0`；注册表保持 `0.9.1`；MATLAB 运行时未验证 |
+| MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.8.1 | CPAN `0.8.1` | 版本一致 |
 | PowerShell | 0.9.1 | PowerShell Gallery `0.9.1` | 版本一致 |

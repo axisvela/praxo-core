@@ -105,7 +105,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | D | `d/v0.9.0` | DUB `praxo-core==0.8.0` published | Consumer smoke not recorded for `0.8.0` |
 | Swift | `swift/v0.11.0` | SPM split tag `0.11.0` published; SPI re-indexing pending | Source 0.11.0 published; SPM tag 0.11.0 |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
-| MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.9.1`); source tag `matlab/v0.10.0` | Citation still `0.2.1`; broad compatibility and native MATLAB execution unverified |
+| MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.13.0` | r-universe `praxocore==0.12.0` published; CRAN not published | Source 0.13.0 prepared; publish pending |
 | Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.8.1` published | README.pod includes examples, tutorials, reference-application status, and community |
@@ -135,7 +135,7 @@ its latest version matches the manifest at the release tag.
 | Lua | 0.10.0-1 | LuaRocks `0.9.1-1` | version matches |
 | Dart | 0.9.0 | pub.dev `0.8.2` | source 0.9.0; registry 0.8.2 |
 | Julia | 0.11.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
-| MATLAB | 0.10.0 | File Exchange `185166` (`0.9.1`) | source tag `matlab/v0.10.0`; registry remains `0.9.1`; MATLAB runtime unverified |
+| MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.9.0 | CPAN `0.8.1` | version matches |
 | PowerShell | 0.10.0 | PowerShell Gallery `0.9.1` | version matches |

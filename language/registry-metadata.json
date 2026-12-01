@@ -649,13 +649,13 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/matlab/",
-    "install": "File Exchange entry 185166 (0.9.1)",
+    "install": "File Exchange entry 185166 (0.10.0)",
     "package": "PRAXO-CORE",
-    "published_version": "0.9.1",
+    "published_version": "0.10.0",
     "registry": "MATLAB File Exchange",
     "source_install": "Source checkout: language/matlab and language/matlab-octave-core (see README)",
     "source_version": "0.10.0",
-    "status": "published 0.9.1 on MATLAB File Exchange; 0.10.0 upload ZIP prepared; File Exchange upload pending; source tag matlab/v0.10.0; MATLAB runtime unverified",
+    "status": "published 0.10.0 on MATLAB File Exchange; source tag matlab/v0.10.0; MATLAB runtime unverified",
     "tag": "matlab/v0.10.0",
     "tier": "Core",
     "url": "https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core"
