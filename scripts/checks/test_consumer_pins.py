@@ -217,6 +217,12 @@ class ConsumerPinTests(unittest.TestCase):
             any("consumer-java/AppTest.java SDK version" in error for error in self.errors())
         )
 
+    def test_csharp_standalone_example_is_ignored(self):
+        self.build()
+        path = self.root / "language/csharp/examples/foo/Foo.csproj"
+        path.write_text('<Project Sdk="Microsoft.NET.Sdk"></Project>\n', encoding="utf-8")
+        self.assertEqual([], self.errors())
+
     def test_csharp_example_mismatch_is_rejected(self):
         self.build()
         path = self.root / "language/csharp/examples/foo/Foo.csproj"
