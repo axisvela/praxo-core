@@ -71,6 +71,7 @@ jobs:
           cp language/elixir/praxo_core-*.tar dist/elixir/
           tar -czf dist/elixir/docs.tar.gz -C language/elixir/doc .
           python3 -m scripts.release.check_hex_payload elixir language/elixir "dist/elixir/praxo_core-$(cat language/elixir/VERSION).tar"
+          python3 -m scripts.release.archive_consumer elixir "dist/elixir/praxo_core-$(cat language/elixir/VERSION).tar" --source language/elixir
           python3 -m scripts.release.artifact_digest seal dist/elixir
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

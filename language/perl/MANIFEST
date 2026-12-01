@@ -14,10 +14,12 @@ api/0.8.1.txt
 api-snapshot.pl
 conformance/run.pl
 tests/run.pl
+tests/authorization.pl
 t/load.t
 lib/Praxo/Adapters/Anthropic.pm
 lib/Praxo/Adapters/Gemini.pm
 lib/Praxo/Adapters/MCP.pm
+lib/Praxo/Adapters/MCPHTTP.pm
 lib/Praxo/Adapters/Harmovela.pm
 lib/Praxo/Adapters/Otel.pm
 lib/Praxo/Adapters/Retriever.pm
