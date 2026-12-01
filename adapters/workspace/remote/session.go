@@ -63,21 +63,33 @@ func (s *RemoteSession) Run(ctx context.Context, spec sandbox.Spec, command []st
 	if err != nil {
 		return sandbox.Result{}, err
 	}
-	final, err := s.awaitOperation(ctx, op.ID)
-	if err != nil {
+	final, waitErr := s.awaitOperation(ctx, op.ID)
+	if waitErr != nil {
 		cleanup, cancel := context.WithTimeout(context.Background(), cleanupDeadline)
-		_, _ = s.client.Cancel(cleanup, op.ID, newOperationKey())
+		cancelled, cancelErr := s.client.Cancel(cleanup, op.ID, newOperationKey())
 		cancel()
-		return sandbox.Result{}, fmt.Errorf("remote workspace: operation %s: %w", op.ID, err)
+		if cancelErr == nil {
+			switch cancelled.State {
+			case OperationSucceeded:
+				return resultFromOperation(cancelled), nil
+			case OperationOutcomeUnknown:
+				return sandbox.Result{}, operationError(cancelled)
+			}
+		}
+		return sandbox.Result{}, fmt.Errorf("remote workspace: operation %s: %w", op.ID, waitErr)
 	}
 	if final.State != OperationSucceeded {
 		return sandbox.Result{}, operationError(final)
 	}
+	return resultFromOperation(final), nil
+}
+
+func resultFromOperation(op Operation) sandbox.Result {
 	exitCode := 0
-	if final.ExitCode != nil {
-		exitCode = *final.ExitCode
+	if op.ExitCode != nil {
+		exitCode = *op.ExitCode
 	}
-	return sandbox.Result{ExitCode: exitCode, Stdout: final.Stdout, Stderr: final.Stderr}, nil
+	return sandbox.Result{ExitCode: exitCode, Stdout: op.Stdout, Stderr: op.Stderr}
 }
 
 func (s *RemoteSession) Execute(ctx context.Context, command []string, dir string) (vfs.Result, error) {

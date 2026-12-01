@@ -1,9 +1,11 @@
 package remote
 
 import (
+	"context"
 	"errors"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
@@ -145,5 +147,35 @@ func TestRemoteSessionVFSTools(t *testing.T) {
 	}
 	if _, err := byName["fs.delete"].Invoke(testContext, map[string]any{"path": "notes/b.txt"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRunReportsUnknownOutcomeWhenStopUnconfirmed(t *testing.T) {
+	backend := newBlockingBackend(false)
+	svc := NewService(backend)
+	server := httptest.NewServer(NewHandler(svc, NewBearerAuthenticator(map[string]Principal{"token": "alice"})))
+	defer server.Close()
+	client := newTestClient(t, server.URL, "token")
+	session, err := client.CreateSession(testContext, CreateSessionRequest{IdempotencyKey: "s1", TTLMS: 60000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	remote := client.Session(session.ID)
+	ctx, cancel := context.WithTimeout(testContext, 250*time.Millisecond)
+	defer cancel()
+	_, err = remote.Run(ctx, sandbox.Spec{}, []string{"sleep"})
+	requireCode(t, err, CodeOutcomeUnknown)
+	var failure *Error
+	if !errors.As(err, &failure) || failure.OperationID == "" {
+		t.Fatalf("error = %v, want operation id", err)
+	}
+	close(backend.release)
+	<-backend.done
+	final, err := client.GetOperation(testContext, failure.OperationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final.State != OperationOutcomeUnknown {
+		t.Fatalf("state = %s, want outcome_unknown", final.State)
 	}
 }
