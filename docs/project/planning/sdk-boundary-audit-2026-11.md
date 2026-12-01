@@ -7,6 +7,10 @@ Independent containment review remains tracked in issue #8.
 
 ## Method and Evidence Level
 
+The findings, remediation status, and plan below are the historical 2026-11-30
+snapshot. For subsequent source-tag and registry state, see the
+[2026-12-01 follow-up](#current-source-tag-and-registry-status-2026-12-01).
+
 - Static review of the Go, Python, TypeScript, R, Fortran, Zig, Dart,
   PowerShell, OCaml, and C# implementations, focused on authorization binding,
   path containment, parsing bounds, streaming completion, and release gates.
@@ -266,3 +270,29 @@ containment review (issue #8) is still open.
 - Live provider, workspace-provider, load, or production testing.
 - A claim that fixing these items completes the independent containment
   review tracked in issue #8.
+
+## Current Source-Tag and Registry Status (2026-12-01)
+
+The historical "unreleased" rows above describe the audit date, not today's
+source tags. `git merge-base --is-ancestor 3e35f58d <tag>` succeeds for every
+source tag below. This establishes inclusion of that remediation commit, not
+new runtime, release-workflow, artifact, or independent acceptance evidence.
+Registry state comes from the existing [publication records](../../languages/registry-status.md),
+not a new live registry audit.
+
+| Implementation | Source tag containing `3e35f58d` | Recorded registry state |
+| --- | --- | --- |
+| Go | `v2.13.0` | Go proxy `v2.13.0`; version matches the source tag; no new consumer smoke claimed here |
+| Python | `python/v0.13.0` | PyPI `0.12.0`; predates the remediation commit |
+| TypeScript | `typescript/v0.12.0` | npm `0.11.0`; predates the remediation commit |
+| R | `r/v0.13.0` | r-universe `0.12.0`, recorded build HEAD `9b417e3`; newer source-tag fixes are not established for that artifact |
+| Zig | `zig/v0.10.0` | No central registry; source-tag inclusion only |
+| Dart | `dart/v0.9.0` | pub.dev `0.8.2`; no publication of the newer source version recorded |
+| Elixir | `elixir/v0.12.0` | Hex `0.11.1`; predates the remediation commit |
+| Erlang | `erlang/v0.11.0` | Hex `0.10.1`; predates the remediation commit |
+
+Source inclusion does not close the historical findings as independently
+accepted. Release/artifact checks and consumer smoke remain scoped to the exact
+versions and runs already recorded. Split tags and index entries are separate
+from registry artifacts; none inherits the source tag's verification. Issue #8
+remains open. Later source-only changes are not claimed as released by this update.

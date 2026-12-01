@@ -1,7 +1,7 @@
 # Verification Evidence
 
-**Status:** public evidence summary, updated 2026-11-27. Current core release:
-`2.11.3`. Earlier records retain
+**Status:** public evidence summary, current-state reconciliation 2026-12-01. Current core release:
+`2.13.0`. Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -36,6 +36,10 @@ A source tag, `complete` matrix label, or passing vector suite is not production
 evidence.
 
 ## Current Evidence
+
+Package versions and registry observations in run records are historical snapshots,
+not the current release index. Use [Registry Publication Status](../../languages/registry-status.md)
+for recorded current versions. Updating this summary adds no consumer run or security acceptance.
 
 Detailed evidence is grouped into [core and execution](verification-core-and-execution.md) and [applications](verification-applications.md).
 

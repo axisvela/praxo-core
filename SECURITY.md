@@ -12,6 +12,11 @@ credential storage, and plugin materialization belong to the embedding product
 | older `2.x` | upgrade to the current patch line |
 | `1.x` and `0.x` | legacy; migrate to v2 for current fixes |
 
+This table covers the Go reference Core. Independent SDK versions and recorded
+registry availability are listed in [language support](docs/languages/support.md).
+A newer source tag does not establish that a registry artifact contains its fixes
+or that independent security acceptance is complete.
+
 ## PHP Runtime Advisory
 
 PRAXO-CORE does not bundle PHP or Brotli. On Windows, use PHP `8.2.35-1`,

@@ -42,6 +42,10 @@ and date it names.
 
 ## Core, Execution, and Live Model {#core-execution-and-live-model}
 
+The table retains the 2026-11-27 summary's release context (`v2.11.3`) and exact
+historical run evidence. The current Go release is `v2.13.0`; references to
+"current" inside that historical row do not extend its evidence to this release.
+
 | Area | Verified | Level | Limits |
 | --- | --- | --- | --- |
 | Go Core | Tests, vet, build, API snapshot, race, fuzz and module-security CI; revision-scoped main and release workflow checks; `v2.11.3` is the current release, not a blanket extension of earlier evidence. The historical `current-go-consumer` CI job installs the recommended version from the registry and runs deterministic allow/deny checks; `v2.6.0` resolves from the public module proxy in a clean external module; a separately recorded clean external-module install and minimal-agent smoke cover `v2.5.2` | Contract/unit + CI + local integration | JSON Schema and plugin manifest fuzz runs have hit a 10s deadline and passed on rerun; slow-input risk remains under investigation; the historical docs CI published-upgrade check moved an unchanged consumer from `v2.5.0` to `v2.10.0` and passed deterministic allow/deny checks; a direct pkg.go.dev page check for `v2.11.3` is not recorded here; the install evidence is still CI-driven, not an independent non-author consumer |

@@ -1,6 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
+2026-12-01 依据已有记录核对当前状态，不是新一轮在线审计。
 Go `v2.13.0` 的发布文档日期为 2026-11-29，并已发布 GitHub Release。
 未更新的待处理行保留较早证据。
 
@@ -19,7 +20,7 @@ Go `2.13.0`、Python `0.12.0`、TypeScript `0.11.0`、Java `0.13.0`、Rust
 的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的源码标签 `matlab/v0.10.0` 与 `octave/v0.10.0` 已发布。
-File Exchange 保持 `0.9.1`，Octave Packages 保持 `0.9.0`。运行时仅使用 GNU
+File Exchange 记录 `0.10.0`（2026-12-01），Octave Packages 保持 `0.9.0`。运行时仅使用 GNU
 Octave 验证，不代表原生 MATLAB 验证。
 
 ## 教程、候选场景与参考应用
@@ -42,17 +43,17 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | 2026-11-29 已发布；latest；页面复审待完成 |
 | Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.13.0` |
 | Rust | crates.io | `0.12.0` | https://crates.io/crates/praxo-core/0.12.0 | 2026-11-29 已发布 |
-| C# | NuGet | `0.11.1` | https://www.nuget.org/packages/Praxo.Core/0.11.1 | 已发布；README 已更新；页面复审待完成 |
-| C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码 `c/v0.14.0`；vcpkg 与 Conan 待完成 |
-| C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 已发布；源码 `cpp/v0.10.0`；vcpkg 与 Conan 待完成 |
+| C# | NuGet | `0.12.0` | https://www.nuget.org/packages/Praxo.Core/0.12.0 | 2026-11-29 已发布；源码标签 `csharp/v0.12.0` |
+| C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码 `c/v0.15.0`；vcpkg 与 Conan 待完成 |
+| C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 已发布；源码 `cpp/v0.11.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.11.1` | https://hex.pm/packages/praxo_core/0.11.1; https://praxo-core.hexdocs.pm/0.11.1/ | 已发布；README 已重排并包含教程、参考应用状态和社区信息 |
 | Erlang | Hex | `0.10.1` | https://hex.pm/packages/praxo_core_erlang/0.10.1 | 已发布；README 包含场景教程、参考应用状态和社区信息 |
-| Ruby | RubyGems | `0.10.2` | https://rubygems.org/gems/praxo-core/versions/0.10.2 | 已发布；split 源码仓库 `axisvela/praxo-core-ruby` 已打 tag `v0.10.2` |
+| Ruby | RubyGems | `0.11.0` | https://rubygems.org/gems/praxo-core/versions/0.11.0 | 2026-11-29 已发布；源码标签 `ruby/v0.11.0` |
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | 已发布；split 仓库 `v0.9.1` 已打 tag |
-| PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | 已发布；修复不完整的 `0.10.1` split 产物；全新 dist 安装和 allow/deny 已验证 |
+| PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | 已发布；split 标签 `v0.11.0` 已推送，等待索引；`0.10.2` 全新 dist 安装和 allow/deny 已验证 |
 | Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
 | D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | 已发布；源码标签 `d/v0.9.2`；DMD plugin-process 测试通过 |
-| Swift | Swift Package Index | `0.9.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPI 已索引 split `0.9.0`（含流式范围）；未记录消费者 smoke |
+| Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.10.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.10.0`；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | 已发布 0.10.0 |
@@ -60,7 +61,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | 已发布；README.pod 包含示例、教程、参考应用状态和社区信息 |
 | Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | 2026-11-29 已发布；源码标签 `haskell/v0.10.0` |
 | R | r-universe | `0.12.0` | https://axisvela.r-universe.dev/praxocore | 实际构建 HEAD `9b417e3`；检查有 warnings，非全部通过且无警告；未发布 CRAN |
-| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | git 索引条目已合并；split 仓库 `v0.8.0` 已打 tag；nimpkgs 重新抓取与消费者安装 smoke 未验证 |
+| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取与消费者安装 smoke 未验证 |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）
 
@@ -78,7 +79,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | 未注册 | https://github.com/JuliaRegistries/General/pull/176393 | PR 已更新为 `0.9.0`，待审核；mirror 已打 `0.9.0`；mirror tag 不等于 General 可用 |
+| Julia | Julia General Registry | 未注册 | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
 | V | VPM | 未验证 | https://github.com/axisvela/praxo-core-v | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
 | Delphi / Free Pascal | OPM / GitHub release | `0.9.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0 | 0.9.0 OPM 资产已发布；OPM 收录待完成 |
 
@@ -86,11 +87,11 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 源码标签 | 注册表状态 |
 | --- | --- | --- |
-| Fortran | `fortran/v0.12.0` | fpm registry 上游暂停 |
+| Fortran | `fortran/v0.13.0` | fpm registry 上游暂停 |
 | COBOL | `cobol/v0.9.0` | 无主流注册表 |
-| OCaml | `ocaml/v0.11.1` | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | `objc/v0.8.0` | CocoaPods 发布暂缓；需要 macOS/Xcode 与 Trunk token |
-| Zig | `zig/v0.9.0` | 无中央注册表 |
+| OCaml | `ocaml/v0.12.0` | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
+| Objective-C | `objc/v0.9.0` | CocoaPods 发布暂缓；需要 macOS/Xcode 与 Trunk token |
+| Zig | `zig/v0.10.0` | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |
 
 成熟度、行为证据和 consumer smoke 的区别见[支持政策](support.md)。
