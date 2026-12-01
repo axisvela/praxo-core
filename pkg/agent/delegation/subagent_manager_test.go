@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -14,6 +15,7 @@ type fakeSubRunner struct {
 	release chan struct{}
 	mu      sync.Mutex
 	updates []string
+	calls   atomic.Int32
 }
 
 func newFakeSubRunner() *fakeSubRunner {
@@ -21,6 +23,7 @@ func newFakeSubRunner() *fakeSubRunner {
 }
 
 func (r *fakeSubRunner) Run(ctx context.Context, req SubagentRequest) (SubagentResult, error) {
+	r.calls.Add(1)
 	r.once.Do(func() { close(r.started) })
 	select {
 	case <-r.release:
@@ -34,6 +37,28 @@ func (r *fakeSubRunner) Update(_ context.Context, taskID, prompt string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.updates = append(r.updates, taskID+":"+prompt)
+	return nil
+}
+
+type stubbornSubRunner struct {
+	once    sync.Once
+	started chan struct{}
+	release chan struct{}
+	calls   atomic.Int32
+}
+
+func newStubbornSubRunner() *stubbornSubRunner {
+	return &stubbornSubRunner{started: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (r *stubbornSubRunner) Run(_ context.Context, req SubagentRequest) (SubagentResult, error) {
+	r.calls.Add(1)
+	r.once.Do(func() { close(r.started) })
+	<-r.release
+	return SubagentResult{TaskID: "task", AgentID: req.AgentID, Output: "completed despite cancel"}, nil
+}
+
+func (r *stubbornSubRunner) Update(context.Context, string, string) error {
 	return nil
 }
 
@@ -82,6 +107,90 @@ func TestSubagentManagerCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitStatus(t, m, task.ID, SubagentCanceled)
+}
+
+func TestSubagentManagerCancelQueuedNeverRuns(t *testing.T) {
+	r := newFakeSubRunner()
+	m := NewSubagentManager(r)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	m.beforeClaim = func() {
+		close(entered)
+		<-release
+	}
+	task, err := m.Launch(context.Background(), SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-entered
+	if err := m.Cancel(task.ID); err != nil {
+		t.Fatal(err)
+	}
+	queued, ok := m.Check(task.ID)
+	if !ok || queued.Status != SubagentCanceled {
+		t.Fatalf("task = %#v", queued)
+	}
+	close(release)
+	m.wg.Wait()
+	if r.calls.Load() != 0 {
+		t.Fatalf("runner calls = %d, want 0", r.calls.Load())
+	}
+	done, err := m.Wait(context.Background(), task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done.Status != SubagentCanceled {
+		t.Fatalf("status = %s, want canceled", done.Status)
+	}
+}
+
+func TestSubagentManagerCancelRunningWaitsForRunnerExit(t *testing.T) {
+	r := newStubbornSubRunner()
+	m := NewSubagentManager(r)
+	task, err := m.Launch(context.Background(), SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.started
+	if err := m.Cancel(task.ID); err != nil {
+		t.Fatal(err)
+	}
+	running, ok := m.Check(task.ID)
+	if !ok || running.Status != SubagentRunning {
+		t.Fatalf("task = %#v, want running", running)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := m.Wait(ctx, task.ID); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("wait error = %v, want deadline exceeded", err)
+	}
+	close(r.release)
+	m.wg.Wait()
+	done, err := m.Wait(context.Background(), task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done.Status != SubagentCanceled {
+		t.Fatalf("status = %s, want canceled", done.Status)
+	}
+}
+
+func TestSubagentManagerUpdateAfterCancelFails(t *testing.T) {
+	r := newStubbornSubRunner()
+	m := NewSubagentManager(r)
+	task, err := m.Launch(context.Background(), SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.started
+	if err := m.Cancel(task.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Update(context.Background(), task.ID, "late"); err == nil {
+		t.Fatal("expected an error updating a canceling task")
+	}
+	close(r.release)
+	m.wg.Wait()
 }
 
 func TestSubagentManagerUpdate(t *testing.T) {
