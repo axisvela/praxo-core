@@ -197,12 +197,6 @@ jobs:
         working-directory: adapters/workspace
       - run: go build ./...
         working-directory: adapters/workspace
-      - run: go test ./...
-        working-directory: adapters/workspace/e2b
-      - run: go vet ./...
-        working-directory: adapters/workspace/e2b
-      - run: go build ./...
-        working-directory: adapters/workspace/e2b
 
   module-security-adapters:
     needs: changes
@@ -219,7 +213,6 @@ jobs:
           - adapters/a2a
           - adapters/multiagent
           - adapters/workspace
-          - adapters/workspace/e2b
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
