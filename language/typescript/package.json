@@ -59,6 +59,14 @@
   "engines": {
     "node": ">=20"
   },
+  "peerDependencies": {
+    "@axisvela/kelivela-open": ">=0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@axisvela/kelivela-open": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0"

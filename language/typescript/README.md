@@ -271,6 +271,7 @@ the published file set and installed import path, not npm registry availability.
 | `src/adapters/gemini.ts` | Native Gemini generateContent adapter |
 | `src/adapters/harmovela.ts` | Harmovela HTTP event sink |
 | `src/adapters/mcp.ts` | Native stdio MCP client and tool registration helper |
+| `src/adapters/kelivela.ts` | Optional KELIVELA sandbox session and `fs.*` tools; requires `@axisvela/kelivela-open` |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. The checked-in export-name snapshot is `api/<version>.txt`; the
