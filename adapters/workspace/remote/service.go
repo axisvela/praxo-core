@@ -201,7 +201,7 @@ func (s *Service) CloseSession(ctx context.Context, p Principal, sessionID, idem
 		return Session{}, err
 	}
 	for _, op := range s.operations {
-		if op.SessionID == sessionID && !op.State.terminal() {
+		if op.SessionID == sessionID && (!op.State.terminal() || op.State == OperationOutcomeUnknown) {
 			return Session{}, newError(CodeConflict, "session has pending operations")
 		}
 	}
@@ -260,6 +260,9 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 			return Operation{}, newError(CodeConflict, "idempotency key reused with different request")
 		}
 		if existing, ok := s.operations[stored.Target]; ok {
+			if existing.SessionID != sessionID {
+				return Operation{}, newError(CodeConflict, "idempotency key reused for a different session")
+			}
 			return existing.Operation, nil
 		}
 		return Operation{}, newError(CodeConflict, "idempotent operation is no longer available")
@@ -272,6 +275,9 @@ func (s *Service) SubmitCommand(_ context.Context, p Principal, sessionID string
 	s.expire(session, now)
 	if session.State != StateReady {
 		return Operation{}, newError(CodeConflict, "session is %s", session.State)
+	}
+	if err := requireCapability(session, CapabilityCommandsRun); err != nil {
+		return Operation{}, err
 	}
 	if s.backend == nil {
 		return Operation{}, newError(CodeCapabilityUnsupported, "command execution is not configured")

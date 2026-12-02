@@ -85,6 +85,8 @@ func TestOperationStoreRestoresCompletedResult(t *testing.T) {
 	if again.ID != op.ID {
 		t.Fatalf("id = %s, want %s", again.ID, op.ID)
 	}
+	_, err = second.SubmitCommand(testContext, "alice", "different-session", request)
+	requireCode(t, err, CodeConflict)
 }
 
 func TestOperationStoreMarksInterruptedRunningUnknown(t *testing.T) {

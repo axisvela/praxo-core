@@ -197,6 +197,18 @@ CubeSandbox profile。
 6. 只有完成上述步骤后，才提议加法式 `pkg/` 契约。现有 `pkg/vfs` 和
    `pkg/sandbox` 声明保持不变。
 
+## 远程原型安全行为
+
+评估模块 `adapters/workspace/remote` 在会话缺少 `commands.execute` 能力时拒绝命令提交。
+命令幂等重试必须指向原会话；同一 key 用于其他会话返回 `CONFLICT`，操作存储恢复后
+也执行该检查。现有 ledger 摘要格式与 wire 字段不变。
+
+存在 `outcome_unknown` 操作时拒绝关闭会话：客户端结束等待不表示后端已经停止。
+原型尚未实现这些操作的对账，因此拒绝关闭也不等于已经完成资源回收。
+
+文件型 ledger 和 operation store 只有在写入并替换文件成功后才发布新的内存快照。
+失败的 `Put` 保留旧记录；这不提供跨存储事务、多进程安全或断电持久性保证。
+
 ## 提升标准
 
 只有满足以下条件，workspace/session 契约才可进入 `pkg/`：
