@@ -159,9 +159,6 @@ jobs:
       - run: npm run api:check
       - run: npm run conformance
       - run: node --test tests/all.test.js
-      - name: Run remote workspace example tests
-        working-directory: language/typescript/examples/remote-workspace
-        run: node --test client.test.mjs test_agent.mjs scenario.test.mjs
       - name: Run installed package smoke
         run: |
           npm pack --pack-destination "$RUNNER_TEMP"

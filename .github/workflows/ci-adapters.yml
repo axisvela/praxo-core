@@ -197,6 +197,12 @@ jobs:
         working-directory: adapters/workspace
       - run: go build ./...
         working-directory: adapters/workspace
+      - run: go test ./...
+        working-directory: adapters/kelivela
+      - run: go vet ./...
+        working-directory: adapters/kelivela
+      - run: go build ./...
+        working-directory: adapters/kelivela
 
   module-security-adapters:
     needs: changes
@@ -213,6 +219,7 @@ jobs:
           - adapters/a2a
           - adapters/multiagent
           - adapters/workspace
+          - adapters/kelivela
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"

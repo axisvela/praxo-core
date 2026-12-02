@@ -186,8 +186,8 @@ CubeSandbox profile。
 
 ## 原型计划
 
-1. 在核心之外增加两个适配器模块：`adapters/workspace/e2b` 和
-   `adapters/workspace/daytona`。各自独立 `go.mod` 和 tag。
+1. 在核心之外维护客户端模块：提供商适配器位于 KELIVELA Core，wire SDK 位于
+   KELIVELA Open，本仓库只保留可选的客户端适配器。各制品独立打 tag。
 2. 使用调用方提供的凭据实现 create/attach、execute、upload/download 和 close。
    不把提供商 Core 加入核心模块。
 3. 增加一个实现相同契约的内存 fake，用于离线测试。
@@ -197,17 +197,12 @@ CubeSandbox profile。
 6. 只有完成上述步骤后，才提议加法式 `pkg/` 契约。现有 `pkg/vfs` 和
    `pkg/sandbox` 声明保持不变。
 
-## 远程原型安全行为
+## KELIVELA 适配器
 
-评估模块 `adapters/workspace/remote` 在会话缺少 `commands.execute` 能力时拒绝命令提交。
-命令幂等重试必须指向原会话；同一 key 用于其他会话返回 `CONFLICT`，操作存储恢复后
-也执行该检查。现有 ledger 摘要格式与 wire 字段不变。
-
-存在 `outcome_unknown` 操作时拒绝关闭会话：客户端结束等待不表示后端已经停止。
-原型尚未实现这些操作的对账，因此拒绝关闭也不等于已经完成资源回收。
-
-文件型 ledger 和 operation store 只有在写入并替换文件成功后才发布新的内存快照。
-失败的 `Put` 保留旧记录；这不提供跨存储事务、多进程安全或断电持久性保证。
+远程会话使用可选的 `adapters/kelivela` 模块，它把 KELIVELA Go SDK 包装为
+`vfs.Backend`、`vfs.Executor` 和 `sandbox.Sandbox`。提供商凭据、幂等、持久化和
+隔离由服务负责；框架适配器只做契约映射。该适配器不证明隔离，也不代表已完成
+真实提供商验证。
 
 ## 提升标准
 

@@ -26,9 +26,6 @@
 - [`service/`](service/): standard-library HTTP service with principal, tenant,
   policy, introspection, revocation, OIDC/JWKS, and a deterministic `--test`
   mode.
-- [`remote-workspace/`](remote-workspace/): standard-library client for the
-  candidate remote workspace protocol, with shared client scenarios and a
-  reference-service conformance run.
 
 The example installs a published package. It does not require a repository
 checkout or a project reference replacement.
