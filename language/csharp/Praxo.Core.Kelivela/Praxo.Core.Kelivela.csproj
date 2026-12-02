@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Praxo.Core.Kelivela</AssemblyName>
+    <RootNamespace>Praxo.Core.Adapters</RootNamespace>
+    <PackageId>Praxo.Core.Kelivela</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>AxisVela</Authors>
+    <Description>Optional KELIVELA sandbox tools for PRAXO-CORE</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Praxo.Core/Praxo.Core.csproj" />
+    <PackageReference Include="Kelivela.Open" Version="0.1.0" />
+  </ItemGroup>
+</Project>
