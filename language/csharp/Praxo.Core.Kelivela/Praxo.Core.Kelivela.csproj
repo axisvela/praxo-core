@@ -14,6 +14,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Praxo.Core/Praxo.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../../../../kelivela-open/sdk/csharp/Kelivela.Open/Kelivela.Open.csproj')">
+    <ProjectReference Include="../../../../kelivela-open/sdk/csharp/Kelivela.Open/Kelivela.Open.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('../../../../kelivela-open/sdk/csharp/Kelivela.Open/Kelivela.Open.csproj')">
     <PackageReference Include="Kelivela.Open" Version="0.1.0" />
   </ItemGroup>
 </Project>

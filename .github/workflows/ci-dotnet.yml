@@ -155,7 +155,12 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "8.0.x"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
       - run: dotnet build language/csharp/Praxo.Core/Praxo.Core.csproj -c Release
+      - run: dotnet run --project language/csharp/Praxo.Kelivela.Tests -c Release
       - run: dotnet run --project language/csharp/Praxo.Conformance -c Release
       - run: dotnet run --project language/csharp/Praxo.Conformance -c Release -- --check-api
       - run: dotnet run --project language/csharp/Praxo.Tests -c Release
