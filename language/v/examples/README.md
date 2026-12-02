@@ -24,6 +24,8 @@
   and continue.
 - [`hitl/`](hitl/): approve a write tool, then edit the arguments and observe
   reauthorization denial before any effect.
+- [`remote-workspace/`](remote-workspace/): `net.http` client for the candidate
+  remote workspace protocol, with shared client scenarios.
 
 The examples run from the repository source with
 `v -path "language/v|@vlib|@vmodules"`.
