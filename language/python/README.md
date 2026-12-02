@@ -273,6 +273,7 @@ VFS is not yet implemented; see the support policy for current scope.
 | `praxo.adapters.gemini` | Gemini generateContent adapter |
 | `praxo.adapters.harmovela` | Harmovela HTTP event sink |
 | `praxo.adapters.mcp` | stdio MCP client, tool listing, and registry registration |
+| `praxo.adapters.kelivela` | Optional KELIVELA sandbox session and `fs.*` tools; requires the official `kelivela-open` Python SDK |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`,
 `contentBlocks`, and plugin `plugin_id`.
