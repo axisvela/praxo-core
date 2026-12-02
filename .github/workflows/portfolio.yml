@@ -408,7 +408,17 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: language/typescript/package-lock.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
       - run: npm ci
+      - name: Install KELIVELA Open SDK
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
+          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
       - run: npm run build
       - run: npm run api:check
       - run: npm run conformance
@@ -708,7 +718,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
       - run: npm ci
+      - name: Install KELIVELA Open SDK
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
+          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
       - run: npm run build
       - run: node ../../language/javascript/examples/sample.mjs
 
