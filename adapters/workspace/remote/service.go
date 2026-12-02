@@ -67,6 +67,7 @@ type Service struct {
 	files      FileStore
 	ledger     Ledger
 	opStore    OperationStore
+	lifecycle  SessionLifecycle
 	sessions   map[string]*sessionRecord
 	operations map[string]*operationRecord
 	seq        atomic.Uint64
@@ -77,7 +78,7 @@ func (s *Service) Info() Info {
 	return Info{ProtocolVersion: ProtocolVersion, Capabilities: supportedCapabilities()}
 }
 
-func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessionRequest) (Session, error) {
+func (s *Service) CreateSession(ctx context.Context, p Principal, req CreateSessionRequest) (Session, error) {
 	if p == "" {
 		return Session{}, newError(CodeUnauthenticated, "principal is required")
 	}
@@ -138,6 +139,11 @@ func (s *Service) CreateSession(_ context.Context, p Principal, req CreateSessio
 	if err := s.ledgerPut("session", key, IdemRecord{Digest: digest, Target: id}); err != nil {
 		return Session{}, err
 	}
+	if s.lifecycle != nil {
+		if err := s.lifecycle.Create(ctx, id, req.Template); err != nil {
+			return Session{}, err
+		}
+	}
 	s.sessions[id] = &sessionRecord{Session: session, owner: p}
 	return session, nil
 }
@@ -167,7 +173,7 @@ func (s *Service) GetSession(_ context.Context, p Principal, sessionID string) (
 	return rec.Session, nil
 }
 
-func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempotencyKey string) (Session, error) {
+func (s *Service) CloseSession(ctx context.Context, p Principal, sessionID, idempotencyKey string) (Session, error) {
 	if idempotencyKey == "" {
 		return Session{}, newError(CodeInvalidArgument, "idempotency key is required")
 	}
@@ -197,6 +203,11 @@ func (s *Service) CloseSession(_ context.Context, p Principal, sessionID, idempo
 	for _, op := range s.operations {
 		if op.SessionID == sessionID && !op.State.terminal() {
 			return Session{}, newError(CodeConflict, "session has pending operations")
+		}
+	}
+	if s.lifecycle != nil {
+		if err := s.lifecycle.Close(ctx, sessionID); err != nil {
+			return Session{}, err
 		}
 	}
 	if err := s.ledgerPut("close", ledgerKey, IdemRecord{Digest: digest, Target: sessionID}); err != nil {
