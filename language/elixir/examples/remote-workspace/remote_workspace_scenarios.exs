@@ -262,7 +262,7 @@ defmodule Client do
 
   defp operation_key(prefix), do: prefix <> "-" <> Integer.to_string(System.unique_integer([:positive]))
 
-  def encode(value), do: URI.encode_www_form_component(value)
+  def encode(value), do: URI.encode_www_form(value)
 end
 
 defmodule Scenario do
