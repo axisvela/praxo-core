@@ -203,12 +203,6 @@ jobs:
         working-directory: adapters/workspace/e2b
       - run: go build ./...
         working-directory: adapters/workspace/e2b
-      - run: go test ./...
-        working-directory: adapters/workspace/daytona
-      - run: go vet ./...
-        working-directory: adapters/workspace/daytona
-      - run: go build ./...
-        working-directory: adapters/workspace/daytona
 
   module-security-adapters:
     needs: changes
@@ -226,7 +220,6 @@ jobs:
           - adapters/multiagent
           - adapters/workspace
           - adapters/workspace/e2b
-          - adapters/workspace/daytona
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"

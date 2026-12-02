@@ -48,14 +48,12 @@ GOWORK=off go build ./...
 ## Adapters
 
 - `e2b`: E2B platform REST and envd adapter, with an in-process fake server test.
-- `daytona`: Daytona Go SDK adapter, with an in-process fake client test.
 
 ## Status
 
-The shared contract, fake, conformance checks, and offline E2B and Daytona
-adapters exist. OpenSandbox and CubeSandbox have moved to the KELIVELA service.
-None has been run against a live provider in this environment. CubeSandbox is
-E2B-compatible, so the E2B adapter
-may still be evaluated as a compatibility profile before keeping a separate
-implementation. Provider SDKs stay in their own adapter modules, and live tests
-must be opt-in.
+The shared contract, fake, conformance checks, and offline E2B adapter remain.
+OpenSandbox, CubeSandbox, and Daytona have moved to the KELIVELA service. None
+has been run against a live provider in this environment. CubeSandbox is
+E2B-compatible, so the E2B adapter may still be evaluated as a compatibility
+profile. Provider SDKs stay in their own adapter modules, and live tests must be
+opt-in.

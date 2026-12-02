@@ -123,9 +123,9 @@ Do not collapse state, local filesystem, and sandbox into one core `Backend`
 interface. Their authorization, lifecycle, failure, and isolation semantics are
 different.
 
-Offline profile tests now cover E2B, Daytona, OpenSandbox, and CubeSandbox with
-fake providers. They do not verify live providers, product wiring, or isolation
-strength.
+Offline tests cover E2B in this repository. OpenSandbox, CubeSandbox, and
+Daytona provider adapters have moved to the KELIVELA service. No live provider,
+product wiring, or isolation strength is verified here.
 
 ## Provider Evaluation
 
@@ -255,12 +255,11 @@ Until then, the contract stays in an adapter or evaluation module. The current
 spike lives in
 [`adapters/workspace`](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)
 and provides the candidate contract, an in-memory fake, conformance checks, and
-offline E2B and Daytona adapters. Neither adapter has been verified against a
-live provider in this environment.
+an offline E2B adapter. KELIVELA owns the migrated remote provider adapters.
+Neither path has been verified against a live provider in this environment.
 
-The live checks are opt-in and skip unless provider credentials are present:
-`E2B_API_KEY` for E2B, and `DAYTONA_API_KEY` plus `DAYTONA_IMAGE` for Daytona.
-Run them from each adapter module with `go test -run TestLiveConformance`.
+The E2B live check is opt-in and skips unless `E2B_API_KEY` is present. Run it
+from the E2B adapter module with `go test -run TestLiveConformance`.
 
 ## Non-Goals
 
