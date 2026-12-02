@@ -25,7 +25,10 @@ two provider adapters fit without provider-specific fields.
   adapter over a bound session, optional file-backed idempotency and operation
   stores, plus a language-neutral candidate fixture in
   `remote/testdata/protocol.json` and shared client scenarios in
-  `remote/testdata/client-scenarios.json`. Terminal operation results survive restart;
+  `remote/testdata/client-scenarios.json`. `NewServiceWithProvider` bridges an
+  existing `contract.Provider` for session create/close, file operations, and
+  commands; it is fake-tested, per-command stop is unsupported, attach remains
+  local-only, and live providers are not verified. Terminal operation results survive restart;
   interrupted running operations become `outcome_unknown` and queued operations
   become `canceled`. Closing refuses while an operation is non-terminal.
   Sessions and files are not restored. Includes
