@@ -2,7 +2,7 @@ defmodule RemoteError do
   defexception [:code, :message]
 end
 
-defmodule Config do
+defmodule WorkspaceConfig do
   defstruct endpoint: "",
             session_mode: "create",
             session_id: "",
@@ -93,7 +93,7 @@ defmodule Client do
   end
 
   def open(client, config, idempotency_key) do
-    Config.validate(config)
+    WorkspaceConfig.validate(config)
 
     if config.session_mode == "attach" do
       attached = request(client, "POST", "/sessions/#{encode(config.session_id)}/attach")
@@ -255,7 +255,7 @@ defmodule Client do
           raise RemoteError, code: Map.get(codes, status, "UNAVAILABLE"), message: "unexpected status #{status}"
       end
     rescue
-      RemoteError -> reraise(__STACKTRACE__)
+      error in RemoteError -> reraise(error, __STACKTRACE__)
       _ -> raise RemoteError, code: "UNAVAILABLE", message: "invalid error response"
     end
   end
@@ -360,10 +360,10 @@ end
 
 fixture = File.read!(scenario_file) |> :json.decode()
 client = Client.new(base, token)
-config = Config.new(base)
+config = WorkspaceConfig.new(base)
 
 try do
-  Config.validate(config)
+  WorkspaceConfig.validate(config)
   session = Client.open(client, config, "scenario-session")
 
   failures =
