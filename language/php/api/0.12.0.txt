@@ -20,6 +20,31 @@ HttpMCPTransport(string $endpoint, array $headers, string $protocolVersion)
 array request(string $method, array $params, float $timeout)
 void close()
 void notify(string $method, array $params)
+### Praxo\Core\Adapters\Kelivela
+Praxo\Core\Adapters\KelivelaSession attach(Praxo\Core\Adapters\KelivelaConfig $config, string $sandboxId, ?Kelivela\Client $client)
+Praxo\Core\Adapters\KelivelaSession open(Praxo\Core\Adapters\KelivelaConfig $config, string $key, ?Kelivela\Client $client)
+### Praxo\Core\Adapters\KelivelaConfig
+KelivelaConfig(string $endpoint, string $token, string $templateId, string $templateVersion, int $ttlSeconds, array $capabilities, string $network, string $isolation, string $cleanup)
+array $capabilities
+int $ttlSeconds
+string $cleanup
+string $endpoint
+string $isolation
+string $network
+string $templateId
+string $templateVersion
+string $token
+void validate()
+### Praxo\Core\Adapters\KelivelaSession
+KelivelaSession(Kelivela\Client $client, array $sandbox, string $cleanup)
+array close()
+array execute(array $argv, string $cwd, int $timeoutMs)
+array list(string $path)
+array tools()
+array write(string $path, string $data)
+string id()
+string read(string $path)
+void delete(string $path, bool $recursive)
 ### Praxo\Core\Adapters\MCPClient
 MCPClient(Praxo\Core\Adapters\MCPTransport $transport, string $clientVersion, float $timeout, string $requestedProtocolVersion)
 Praxo\Core\Adapters\MCPClient start()

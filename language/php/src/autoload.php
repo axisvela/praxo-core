@@ -19,3 +19,4 @@ require_once __DIR__ . '/Adapters/MCP.php';
 require_once __DIR__ . '/Adapters/MCPHttp.php';
 require_once __DIR__ . '/Adapters/HarmovelaSink.php';
 require_once __DIR__ . '/Adapters/OtelSink.php';
+require_once __DIR__ . '/Adapters/Kelivela.php';
