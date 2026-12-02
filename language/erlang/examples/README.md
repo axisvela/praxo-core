@@ -20,6 +20,8 @@
 - [`service/`](service/): application-owned HTTP service shape.
 - [`streaming/`](streaming/): streaming callbacks.
 - [`structured-output/`](structured-output/): JSON Schema validation.
+- [`remote-workspace/`](remote-workspace/): OTP `json`/`httpc` client for the
+  candidate remote workspace protocol, with shared client scenarios.
 
 The deterministic examples run against the compiled runtime in
 `language/erlang/build/ebin`.
