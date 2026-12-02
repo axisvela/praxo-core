@@ -222,6 +222,23 @@ v2 create/connect paths and traffic-token behavior.
 6. Only then propose an additive `pkg/` contract. The existing `pkg/vfs` and
    `pkg/sandbox` declarations remain unchanged.
 
+## Remote Prototype Safety
+
+The evaluation `adapters/workspace/remote` service rejects command submission
+when the session lacks `commands.execute`. An idempotent command replay must
+target the original session; reusing the key for another session returns
+`CONFLICT`, including after operation-store recovery. Existing ledger digests
+and wire fields are unchanged.
+
+Session close rejects operations with `outcome_unknown`: ending a client wait
+does not confirm that the backend stopped. The prototype does not yet reconcile
+these operations, so a rejected close is not a resource-cleanup guarantee.
+
+File-backed ledger and operation stores publish an updated in-memory snapshot
+only after writing and replacing the file succeeds. A failed `Put` preserves
+the previous records. This does not provide cross-store transactions,
+multi-process safety, or power-loss durability.
+
 ## Promotion Criteria
 
 A workspace/session contract is ready for `pkg/` only when:

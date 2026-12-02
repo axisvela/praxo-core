@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"sync"
 )
@@ -84,8 +85,9 @@ func (f *FileOperationStore) Load() ([]StoredOperation, error) {
 func (f *FileOperationStore) Put(record StoredOperation) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.records[record.Operation.ID] = cloneStoredOperation(record)
-	data, err := json.Marshal(f.records)
+	next := maps.Clone(f.records)
+	next[record.Operation.ID] = cloneStoredOperation(record)
+	data, err := json.Marshal(next)
 	if err != nil {
 		return fmt.Errorf("remote workspace: encode operation store: %w", err)
 	}
@@ -97,6 +99,7 @@ func (f *FileOperationStore) Put(record StoredOperation) error {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("remote workspace: replace operation store: %w", err)
 	}
+	f.records = next
 	return nil
 }
 

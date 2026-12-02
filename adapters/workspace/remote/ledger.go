@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"sync"
 )
@@ -82,8 +83,9 @@ func (l *FileLedger) Get(scope, key string) (IdemRecord, bool, error) {
 func (l *FileLedger) Put(scope, key string, record IdemRecord) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.records[ledgerID(scope, key)] = record
-	data, err := json.Marshal(l.records)
+	next := maps.Clone(l.records)
+	next[ledgerID(scope, key)] = record
+	data, err := json.Marshal(next)
 	if err != nil {
 		return fmt.Errorf("remote workspace: encode ledger: %w", err)
 	}
@@ -95,5 +97,6 @@ func (l *FileLedger) Put(scope, key string, record IdemRecord) error {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("remote workspace: replace ledger: %w", err)
 	}
+	l.records = next
 	return nil
 }
