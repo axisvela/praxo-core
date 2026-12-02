@@ -193,6 +193,7 @@ included tests use a deterministic fake server, not a live service.
 | `com.axisvela.praxo.jsonschema` | documented JSON Schema subset |
 | `com.axisvela.praxo.plugin` | Manifest v1 parsing, validation, and process host |
 | `com.axisvela.praxo.adapters` | OpenAI-compatible adapter and Harmovela event sink |
+| `com.axisvela.praxo.adapters.KelivelaAdapter` | Optional KELIVELA sandbox session and `fs.*` tools; requires `com.axisvela:kelivela-open` |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. The Java Core uses a dependency-free JSON utility (`util/Json.java`)

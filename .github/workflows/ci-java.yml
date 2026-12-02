@@ -160,6 +160,11 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: mvn -q -f "$GITHUB_WORKSPACE/kelivela-open/sdk/java/pom.xml" install
       - run: mvn -q -DskipTests test-compile
       - run: mvn -q -DskipTests package
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
@@ -167,6 +172,7 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.ProviderAdaptersSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.KelivelaAdapterSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OtelSinkSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.retriever.RetrieverSelfTest
