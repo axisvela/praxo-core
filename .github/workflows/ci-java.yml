@@ -190,27 +190,6 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.plugin.ProcessHostBackpressureSelfTest
       - run: javac -cp target/classes -d build/representative-chain examples/representative-chain/src/main/java/representativechain/RepresentativeChain.java
       - run: java -cp target/classes:build/representative-chain representativechain.RepresentativeChain
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: "1.26.11"
-      - name: Remote workspace example
-        run: |
-          mkdir -p build
-          (cd ../../adapters/workspace && GOWORK=off go build -o "$GITHUB_WORKSPACE/language/java/build/workspace-fake" ./remote/cmd/workspace-fake)
-          "$GITHUB_WORKSPACE/language/java/build/workspace-fake" -addr 127.0.0.1:8787 &
-          workspace_pid=$!
-          trap 'kill $workspace_pid 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8787/workspace/v1/info >/dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
-          mkdir -p build/remote-workspace
-          javac -cp target/classes -d build/remote-workspace $(find examples/remote-workspace/src -name '*.java')
-          java -cp target/classes:build/remote-workspace remoteworkspace.RemoteWorkspaceScenarios \
-            http://127.0.0.1:8787 test-token ../../adapters/workspace/remote/testdata/client-scenarios.json
-
   current-java-consumer:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'java')

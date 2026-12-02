@@ -244,25 +244,6 @@ jobs:
       - run: cmake --build language/c/build
       - run: nim c --path:language/nim/src --hints:off --passL:language/c/build/libpraxo_core.a --passL:-lm --out:build/praxo-nim-plugin-process language/nim/tests/plugin_process.nim
       - run: ./build/praxo-nim-plugin-process
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: "1.26.11"
-      - name: Remote workspace example
-        run: |
-          (cd adapters/workspace && GOWORK=off go build -o "$GITHUB_WORKSPACE/build/workspace-fake" ./remote/cmd/workspace-fake)
-          "$GITHUB_WORKSPACE/build/workspace-fake" -addr 127.0.0.1:8787 &
-          workspace_pid=$!
-          trap 'kill $workspace_pid 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8787/workspace/v1/info >/dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
-          nim c --hints:off --out:build/praxo-nim-remote-workspace language/nim/examples/remote-workspace/remote_workspace_scenarios.nim
-          ./build/praxo-nim-remote-workspace \
-            http://127.0.0.1:8787 test-token "$GITHUB_WORKSPACE/adapters/workspace/remote/testdata/client-scenarios.json"
-
   v-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'v')
@@ -287,25 +268,6 @@ jobs:
       - run: ./build/praxo-v-conformance
       - run: v -o build/praxo-v-tests language/v/tests/run.v
       - run: ./build/praxo-v-tests
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: "1.26.11"
-      - name: Remote workspace example
-        run: |
-          (cd adapters/workspace && GOWORK=off go build -o "$GITHUB_WORKSPACE/build/workspace-fake" ./remote/cmd/workspace-fake)
-          "$GITHUB_WORKSPACE/build/workspace-fake" -addr 127.0.0.1:8787 &
-          workspace_pid=$!
-          trap 'kill $workspace_pid 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8787/workspace/v1/info >/dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
-          v -o build/praxo-v-remote-workspace language/v/examples/remote-workspace/remote_workspace_scenarios.v
-          ./build/praxo-v-remote-workspace \
-            http://127.0.0.1:8787 test-token "$GITHUB_WORKSPACE/adapters/workspace/remote/testdata/client-scenarios.json"
-
   d-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'd')

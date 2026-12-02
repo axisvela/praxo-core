@@ -1,9 +1,0 @@
-[package]
-name = "praxo-remote-workspace-example"
-version = "0.0.0"
-edition = "2021"
-publish = false
-
-[dependencies]
-serde_json = "1"
-ureq = { version = "2.12", default-features = false, features = ["json"] }

@@ -24,10 +24,6 @@
   reject effects before execution.
 - [`service/`](service/): standard-library HTTP service with principal, tenant,
   policy, and deterministic tests.
-- [`remote-workspace/`](remote-workspace/): standard-library Node client for the
-  candidate remote workspace protocol, with a deterministic in-process server,
-  shared client scenario fixtures, cross-language checks, and real Agent/Policy
-  tool integration.
 
 The examples install a published package. They do not require a repository
 checkout or local package replacement.

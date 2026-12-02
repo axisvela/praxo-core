@@ -24,10 +24,6 @@
   deterministic tests.
 - [`identity-policy/`](identity-policy/): bind a trusted principal to policy and
   reject effects before execution.
-- [`remote-workspace/`](remote-workspace/): standard-library client for the
-  candidate remote workspace protocol, with a deterministic in-process server,
-  shared client scenario fixtures, cross-language checks, and real Agent/Policy
-  tool integration.
 
 Most examples install a published package and do not require a repository
 checkout or local package replacement. The HITL example is a source-mode

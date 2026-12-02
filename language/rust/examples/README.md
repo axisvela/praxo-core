@@ -28,9 +28,6 @@
 - [`representative-chain/`](representative-chain/): deterministic scripted
   model, in-process MCP record tool, governed child delegation, OTel/Harmovela
   event sinks, and edited denial with zero effects.
-- [`remote-workspace/`](remote-workspace/): standalone protocol client and shared
-  scenario runner using `ureq`/`serde_json`; it does not depend on the published
-  crate.
 
 The other example manifests use the current published crate `praxo-core = "0.11.1"`.
 The `live-model` example retains published crate `praxo-core = "0.10.0"` with

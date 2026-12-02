@@ -151,6 +151,7 @@ jobs:
           - adapters/a2a
           - adapters/multiagent
           - adapters/workspace
+          - adapters/kelivela
           - language/go/examples/ecosystem-sdk
           - language/go/examples/ecosystem/mcp
           - tests/consumer

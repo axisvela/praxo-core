@@ -18,9 +18,6 @@
 - [`structured-output/`](structured-output/): JSON Schema validation.
 - [`mcp/`](mcp/): caller-owned MCP-shaped transport.
 - [`service/`](service/): embedded service boundary.
-- [`remote-workspace/`](remote-workspace/): standard-library client for the
-  candidate remote workspace protocol, with shared client scenarios and a
-  reference-service conformance run.
 
 Run examples with `nim r --path:language/nim/src <path>` from the repository
 root.

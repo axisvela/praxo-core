@@ -30,6 +30,15 @@ Destination: `language/go/examples/recipes/long-running-go/execution.go`,
 The adaptations retain only generic durable-start, uncertainty and retry-safety
 behavior; no product package is imported and no Core public API is added.
 
+## KELIVELA SDK Dependency
+
+The optional `adapters/kelivela` module imports
+`github.com/axisvela/kelivela-open/sdk/go` v0.1.0, an AxisVela-owned client SDK
+released under Apache-2.0. The dependency is fetched as an external module and
+is not copied into this repository. Core packages do not import it; the adapter
+maps the SDK to `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`. The service
+side, including AGPL provider adapters, remains outside this repository.
+
 ## Why MIT
 
 The framework is intended for embedding by:

@@ -15,26 +15,6 @@ two provider adapters fit without provider-specific fields.
 - `fake`: in-memory provider and session for offline tests. It does not execute
   host commands and is not an isolation boundary.
 - `conformance`: reusable checks for adapters and fakes.
-- `remote/cmd/workspace-fake`: runnable in-memory reference service for client
-  conformance. It is not a production service and does not prove isolation.
-- `remote`: candidate HTTP/JSON remote workspace protocol with a deterministic
-  in-memory service, a Go client, session-scoped file read/write/list/delete
-  with POSIX relative path containment, expected-version conditional writes,
-  a config-driven create/attach entrypoint, capability-filtered tool assembly
-  with run cleanup, and a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
-  adapter over a bound session, optional file-backed idempotency and operation
-  stores, plus a language-neutral candidate fixture in
-  `remote/testdata/protocol.json` and shared client scenarios in
-  `remote/testdata/client-scenarios.json`. `NewServiceWithProvider` bridges an
-  existing `contract.Provider` for session create/close, file operations, and
-  commands; it is fake-tested, per-command stop is unsupported, attach remains
-  local-only, and live providers are not verified. Terminal operation results survive restart;
-  interrupted running operations become `outcome_unknown` and queued operations
-  become `canceled`. Closing refuses while an operation is non-terminal.
-  Sessions and files are not restored. Includes
-  regression tests for idempotency, ownership isolation, cancellation, unknown
-  outcomes, and `vfstools` integration. It is not a core API, has no live
-  provider binding, and does not replace provider isolation checks.
 
 ## Test
 

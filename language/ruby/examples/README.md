@@ -12,9 +12,6 @@
   wrapper and a deterministic check.
 - [`checkpoint/`](checkpoint/): checkpoint allowlist round trip and
   unregistered-type rejection.
-- [`remote-workspace/`](remote-workspace/): standard-library client for the
-  candidate remote workspace protocol, with shared client scenarios and a
-  reference-service conformance run.
 
 The consumer example installs a published gem. The other examples use the source
 SDK when run from this repository.

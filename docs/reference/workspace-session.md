@@ -209,7 +209,8 @@ v2 create/connect paths and traffic-token behavior.
 ## Prototype Plan
 
 1. Keep language/client modules outside the core. Provider adapters live in
-   KELIVELA Core; language SDKs live in KELIVELA Open. Tag artifacts independently.
+   KELIVELA Core, the wire SDK lives in KELIVELA Open, and this repository keeps
+   only the optional client adapter. Tag artifacts independently.
 2. Implement create/attach, execute, upload/download, and close against a
    caller-supplied credential. Do not add a provider SDK to the core module.
 3. Add an in-memory fake that implements the same contract for offline tests.
@@ -220,22 +221,13 @@ v2 create/connect paths and traffic-token behavior.
 6. Only then propose an additive `pkg/` contract. The existing `pkg/vfs` and
    `pkg/sandbox` declarations remain unchanged.
 
-## Remote Prototype Safety
+## KELIVELA Adapter
 
-The evaluation `adapters/workspace/remote` service rejects command submission
-when the session lacks `commands.execute`. An idempotent command replay must
-target the original session; reusing the key for another session returns
-`CONFLICT`, including after operation-store recovery. Existing ledger digests
-and wire fields are unchanged.
-
-Session close rejects operations with `outcome_unknown`: ending a client wait
-does not confirm that the backend stopped. The prototype does not yet reconcile
-these operations, so a rejected close is not a resource-cleanup guarantee.
-
-File-backed ledger and operation stores publish an updated in-memory snapshot
-only after writing and replacing the file succeeds. A failed `Put` preserves
-the previous records. This does not provide cross-store transactions,
-multi-process safety, or power-loss durability.
+Remote sessions use the optional `adapters/kelivela` module, which wraps the
+KELIVELA Go SDK as a `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`. The
+service owns provider credentials, idempotency, persistence, and isolation; the
+framework adapter only maps the contract. The adapter does not prove isolation
+or imply live provider verification.
 
 ## Promotion Criteria
 
