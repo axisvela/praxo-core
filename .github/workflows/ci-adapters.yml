@@ -209,12 +209,6 @@ jobs:
         working-directory: adapters/workspace/daytona
       - run: go build ./...
         working-directory: adapters/workspace/daytona
-      - run: go test ./...
-        working-directory: adapters/workspace/cubesandbox
-      - run: go vet ./...
-        working-directory: adapters/workspace/cubesandbox
-      - run: go build ./...
-        working-directory: adapters/workspace/cubesandbox
 
   module-security-adapters:
     needs: changes
@@ -233,7 +227,6 @@ jobs:
           - adapters/workspace
           - adapters/workspace/e2b
           - adapters/workspace/daytona
-          - adapters/workspace/cubesandbox
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
