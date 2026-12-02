@@ -180,9 +180,7 @@ Two more providers should join the next spike:
 - **CubeSandbox** (Apache-2.0 except listed third-party components): Go Core
   `github.com/tencentcloud/CubeSandbox/sdk/go`; E2B-compatible API; RustVMM/KVM
   isolation; pause/resume, snapshots, volumes, and egress policy. Adapter
-  status: offline conformance adapter; live pending. Test whether the E2B
-  adapter can serve as a compatibility profile before keeping the separate
-  implementation.
+  status: moved to KELIVELA; offline service adapter; live pending.
 
 OpenSandbox adds a self-hosted Go Core path with egress controls. CubeSandbox adds
 hardware-level isolation and an E2B-compatible surface. Neither changes the core
