@@ -154,7 +154,15 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: language/typescript/package-lock.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
       - run: npm ci
+      - name: Install KELIVELA Open SDK
+        run: |
+          package=$(cd "$GITHUB_WORKSPACE/kelivela-open/sdk/typescript" && npm ci --no-audit --no-fund && npm run build >/dev/null && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
+          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
       - run: npm run build
       - run: npm run api:check
       - run: npm run conformance
