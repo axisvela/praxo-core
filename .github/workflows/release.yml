@@ -79,7 +79,6 @@ jobs:
             adapters/a2a
             adapters/multiagent
             adapters/workspace
-            adapters/workspace/e2b
             language/go/examples/ecosystem-sdk
             language/go/examples/ecosystem/mcp
             tests/consumer

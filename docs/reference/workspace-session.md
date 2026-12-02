@@ -123,9 +123,10 @@ Do not collapse state, local filesystem, and sandbox into one core `Backend`
 interface. Their authorization, lifecycle, failure, and isolation semantics are
 different.
 
-Offline tests cover E2B in this repository. OpenSandbox, CubeSandbox, and
-Daytona provider adapters have moved to the KELIVELA service. No live provider,
-product wiring, or isolation strength is verified here.
+This repository retains the shared contract, fake, profile composition, and
+Agent integration tests. OpenSandbox, CubeSandbox, Daytona, and E2B provider
+adapters have moved to the KELIVELA service. No live provider, product wiring,
+or isolation strength is verified here.
 
 ## Provider Evaluation
 
@@ -193,11 +194,11 @@ The offline review found that CubeSandbox is E2B-compatible at the Core and data
 plane level, but it is not a drop-in configuration for the current E2B adapter:
 
 - CubeSandbox `Client.Create` and `Client.Connect` use `/sandboxes`, while the
-  E2B adapter uses `/v2/sandboxes`. CubeSandbox does expose `/v2/sandboxes` for
+  KELIVELA E2B adapter uses `/v2/sandboxes`. CubeSandbox does expose `/v2/sandboxes` for
   listing, but that does not prove the create/connect v2 path is identical.
 - CubeSandbox data-plane calls send `X-Access-Token` and also
-  `e2b-traffic-access-token` / `cube-traffic-access-token`; the E2B adapter
-  sends only `X-Access-Token`.
+  `e2b-traffic-access-token` / `cube-traffic-access-token`; the KELIVELA E2B
+  adapter sends only `X-Access-Token`.
 - CubeSandbox accepts `E2B_API_URL` and `E2B_API_KEY` as configuration
   fallbacks, so a shared profile may be possible after live verification.
 
@@ -207,9 +208,8 @@ v2 create/connect paths and traffic-token behavior.
 
 ## Prototype Plan
 
-1. Add two adapter modules outside the core, for example
-   `adapters/workspace/e2b` and the KELIVELA service provider adapters. Keep each in
-   its own `go.mod` and tag it independently.
+1. Keep language/client modules outside the core. Provider adapters live in
+   KELIVELA Core; language SDKs live in KELIVELA Open. Tag artifacts independently.
 2. Implement create/attach, execute, upload/download, and close against a
    caller-supplied credential. Do not add a provider SDK to the core module.
 3. Add an in-memory fake that implements the same contract for offline tests.
@@ -255,11 +255,11 @@ Until then, the contract stays in an adapter or evaluation module. The current
 spike lives in
 [`adapters/workspace`](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)
 and provides the candidate contract, an in-memory fake, conformance checks, and
-an offline E2B adapter. KELIVELA owns the migrated remote provider adapters.
+profile composition. KELIVELA owns all four migrated remote provider adapters.
 Neither path has been verified against a live provider in this environment.
 
-The E2B live check is opt-in and skips unless `E2B_API_KEY` is present. Run it
-from the E2B adapter module with `go test -run TestLiveConformance`.
+Provider live checks belong to KELIVELA and must remain opt-in with explicit
+credentials, budget, and cleanup authorization.
 
 ## Non-Goals
 
