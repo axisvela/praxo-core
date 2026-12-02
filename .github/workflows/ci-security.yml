@@ -153,7 +153,6 @@ jobs:
           - adapters/workspace
           - adapters/workspace/e2b
           - adapters/workspace/daytona
-          - adapters/workspace/opensandbox
           - adapters/workspace/cubesandbox
           - language/go/examples/ecosystem-sdk
           - language/go/examples/ecosystem/mcp

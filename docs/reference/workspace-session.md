@@ -210,7 +210,7 @@ v2 create/connect paths and traffic-token behavior.
 ## Prototype Plan
 
 1. Add two adapter modules outside the core, for example
-   `adapters/workspace/e2b` and `adapters/workspace/opensandbox`. Keep each in
+   `adapters/workspace/e2b` and the KELIVELA service provider adapters. Keep each in
    its own `go.mod` and tag it independently.
 2. Implement create/attach, execute, upload/download, and close against a
    caller-supplied credential. Do not add a provider SDK to the core module.
