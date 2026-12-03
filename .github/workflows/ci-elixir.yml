@@ -159,6 +159,15 @@ jobs:
       - run: mkdir -p language/elixir/build/ebin
       - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_tests.exs
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: elixirc -o language/elixir/build/ebin kelivela-open/sdk/elixir/lib/kelivela.ex
+      - name: Test KELIVELA adapter
+        env:
+          KELIVELA_OPEN_SDK_PATH: ${{ github.workspace }}/kelivela-open/sdk/elixir
+        run: elixir -pa language/elixir/build/ebin language/elixir/tests/kelivela_adapter_test.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/conformance/run.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/examples/advanced-delegation/governance_test.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/examples/representative-chain/chain.exs
