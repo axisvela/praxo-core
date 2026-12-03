@@ -322,6 +322,12 @@ jobs:
       - run: zig test src/plugin.zig
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: cp "$GITHUB_WORKSPACE/kelivela-open/sdk/zig/kelivela.zig" src/kelivela.zig
+      - run: zig test src/kelivela_adapter.zig
       - run: zig test src/agent_test.zig
       - run: cmake -S ../../language/c -B ../../language/c/build
       - run: cmake --build ../../language/c/build
