@@ -1,5 +1,5 @@
 (ns kelivela.tools
-  (:import [com.axisvela.kelivela Client]
+  (:import [com.axisvela.kelivela Client Client]
            [com.axisvela.praxo.tool Tool]
            [java.util UUID]))
 
