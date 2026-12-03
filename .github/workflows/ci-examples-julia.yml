@@ -93,6 +93,7 @@ jobs:
         with:
           repository: axisvela/kelivela-open
           path: kelivela-open
+      - run: cp kelivela-open/sdk/julia/src/Kelivela.jl kelivela-open/sdk/julia/src/KelivelaOpen.jl
       - name: Test KELIVELA adapter
         run: |
           julia -e 'using Pkg; Pkg.activate(; temp=true); Pkg.develop(path="language/julia"); Pkg.develop(path="kelivela-open/sdk/julia"); Pkg.add("JSON"); include("language/julia/test/kelivela_adapter_test.jl")'
