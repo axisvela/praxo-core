@@ -1,7 +1,8 @@
 # KELIVELA Sandbox
 
-This example uses `praxo-kelivela` to open a sandbox session, write and read a
-UTF-8 file, list entries, execute a command, and close the sandbox.
+This example uses `praxo-kelivela` with `praxo-core@0.12.0` to open a sandbox
+session, write and read a UTF-8 file, list entries, execute a command, and
+close the sandbox.
 
 The example starts an in-process HTTP fixture, so it runs without a KELIVELA
 endpoint, credentials, or network access. Replace the endpoint with a real

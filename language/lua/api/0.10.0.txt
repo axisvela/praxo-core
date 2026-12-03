@@ -14,6 +14,7 @@ action
 agent_options
 array
 array_of
+attach
 bool
 call_limit
 call_limit_model
@@ -23,6 +24,7 @@ checkpoint_allowlist
 checkpoint_marshal
 checkpoint_register
 checkpoint_unmarshal
+close
 code
 compact_context
 content_block
@@ -57,6 +59,7 @@ message_tool
 message_wire
 multi_sink
 new
+open
 parse
 parse_input_json
 parse_manifest
@@ -90,6 +93,7 @@ tool_registry
 tool_selection
 tool_spec
 tool_specs
+tools
 truncate_to_tokens
 usage
 usage_plus
