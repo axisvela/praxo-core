@@ -67,6 +67,10 @@ parseJson :: String -> Either String Json
 data ValidationError = ValidationError { errorPath :: String, errorMessage :: String } deriving (Eq, Show)
 validateSchema :: Json -> Json -> Either String [ValidationError]
 
+## Praxo.Kelivela
+invokeKelivela :: K.Client -> String -> ToolCall -> IO (Either AgentError Json)
+kelivelaTools :: [String]
+
 ## Praxo.Mcp
 data McpClient = McpClient
 newtype McpTransport = McpTransport (String -> Json -> IO (Either AgentError Json))
