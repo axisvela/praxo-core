@@ -2,6 +2,7 @@ using PraxoCore
 include(joinpath(@__DIR__, "..", "src", "adapters", "Kelivela.jl"))
 using .KelivelaAdapter
 using JSON
+using Base64
 import KelivelaOpen
 
 files = Dict{String,Vector{UInt8}}()
