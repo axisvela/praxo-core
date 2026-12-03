@@ -211,6 +211,9 @@ final class ProviderAdaptersTests: XCTestCase {
     }
 
     func testProcessPluginWriteHonorsDeadline() throws {
+        #if canImport(Darwin)
+        _ = signal(SIGPIPE, SIG_IGN)
+        #endif
         let script = """
         import json, sys, time
         request = json.loads(sys.stdin.readline())
