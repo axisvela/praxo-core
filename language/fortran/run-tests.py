@@ -58,7 +58,8 @@ def main():
     sources = [root / "src" / f"praxo_{name}.f90"
                for name in ("types", "unicode", "interfaces", "json", "openai", "anthropic", "gemini", "pattern", "schema", "context", "stream",
                             "middleware", "agent", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
-                            "harmovela", "mcp", "otel", "retriever",
+                            "harmovela", "kelivela_types", "kelivela_ops", "kelivela",
+                            "mcp", "otel", "retriever",
                             "delegation")]
     sources.append(root / "tests" / "doubles.f90")
     fixtures = build / "fixtures.f90"
@@ -68,6 +69,7 @@ def main():
               "pattern-tests": root / "tests" / "pattern.f90",
               "provider-tests": root / "tests" / "providers.f90",
               "harmovela-tests": root / "tests" / "harmovela.f90",
+              "kelivela-tests": root / "tests" / "kelivela.f90",
               "mcp-tests": root / "tests" / "mcp.f90",
               "otel-tests": root / "tests" / "otel.f90",
               "retriever-tests": root / "tests" / "retriever.f90",

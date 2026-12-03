@@ -9,7 +9,7 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source is `fortran/v0.13.0`. Version `0.6.0` adds cancellation, stream
+Current source is `fortran/v0.14.0`. Version `0.6.0` adds cancellation, stream
 callbacks, a native SSE parser, and caller-provided batch tool dispatch. Version
 `0.4.0` replaced the bounded ASCII matcher with upstream RE2 through a small C
 ABI library. The agent loop, JSON, policy, middleware, and human-in-the-loop
@@ -215,6 +215,32 @@ claude%transport => anthropic_http
 
 Both adapters map tool calls, tool schemas, usage, and provider errors. Callers
 supply the HTTP transport.
+
+## KELIVELA Sandbox Adapter
+
+`praxo_kelivela` maps a KELIVELA sandbox to the Core tool interface with
+`fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses a
+caller-supplied `kelivela_transport`; no HTTP client is bundled.
+
+```fortran
+use praxo_kelivela
+type(kelivela_config) :: config
+type(kelivela_session) :: session
+type(sdk_error) :: error
+
+config = kelivela_config_create('https://kelivela.example.com', token, &
+  'reference', '1')
+config%transport => transport
+call kelivela_open(config, 'run-123', session, error)
+call kelivela_invoke(session, 'fs.read', '{"path":"notes.txt"}', output, error)
+call kelivela_close(session, output, error)
+```
+
+`kelivela_attach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `kelivela_close` waits for confirmed
+destruction only for `destroy`. The adapter validates endpoint scheme, token,
+template, TTL, and cleanup mode, and does not prove isolation or live-provider
+compatibility.
 
 ## Process plugin host
 

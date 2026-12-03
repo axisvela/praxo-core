@@ -73,7 +73,9 @@ The Core is split by responsibility under `src/`: `praxo_types`, JSON and
 tool-call parsing, schema and manifest validation, provider adapters, the
 process plugin host, runtime helpers, middleware, the agent loop, and MCP/OTel
 seams. `src/praxo_core.ml` re-exports those modules as the public
-`Praxo_core` API. Use `run-tests.py` for the dependency-ordered bytecode build:
+`Praxo_core` API. `src/praxo_kelivela.ml` is an optional `Praxo_kelivela`
+sandbox adapter built on that public API. Use `run-tests.py` for the
+dependency-ordered bytecode build:
 
 ```bash
 python language/ocaml/run-tests.py
@@ -159,6 +161,32 @@ let claude = Praxo_core.anthropic_model {
   anthropic_tool_choice = Some "auto";
 } transport
 ```
+
+## KELIVELA Sandbox Adapter
+
+`Praxo_kelivela` is an optional module that maps a KELIVELA sandbox session to
+Core tools (`fs.read`, `fs.write`, `fs.list`, `fs.delete`, `fs.execute`) over
+the same caller-supplied `transport` seam; no HTTP client is bundled. It is
+compiled and installed alongside `Praxo_core`.
+
+```ocaml
+let transport request = (* perform request.http_method/http_url/http_headers/http_payload *)
+  { Praxo_core.http_status = 200; http_body = "..." }
+
+let config = Praxo_kelivela.kelivela_config
+  "https://kelivela.example.com" token "reference" "1" transport
+
+let session = Praxo_kelivela.kelivela_open config "run-123"
+let tools = Praxo_kelivela.kelivela_tools session
+(* run the agent with tools *)
+ignore (Praxo_kelivela.kelivela_close session)
+```
+
+`kelivela_attach` connects to an existing sandbox. Configure `kelivela_cleanup`
+as `"destroy"` (default) or `"detach"`; `kelivela_close` waits for confirmed
+destruction only for `destroy`. The adapter validates endpoint scheme, token,
+template, TTL, and cleanup mode, and does not prove isolation or live provider
+compatibility.
 
 ## Harmovela Event Sink
 

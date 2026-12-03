@@ -1,0 +1,17 @@
+{
+  "name": "praxo-kelivela",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "KELIVELA sandbox example for PRAXO-CORE.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node main.js"
+  },
+  "dependencies": {
+    "@axisvela/praxo-core": "0.13.0",
+    "@axisvela/kelivela-open": "0.1.0"
+  }
+}

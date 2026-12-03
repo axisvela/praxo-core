@@ -24,6 +24,7 @@ import praxo.runtime;
 import praxo.toolcall;
 
 import hitl_tests : runHitlTests;
+import kelivela_tests : runKelivelaTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -159,6 +160,7 @@ void main() {
         "require tool scope accepts allowed tools");
 
     runHitlTests();
+    runKelivelaTests();
 
     string providerPath = "";
     JSONValue providerPayload = JSONValue.init;

@@ -1,5 +1,15 @@
 # Swift Core Release Notes
 
+## 0.12.0 - 2026-12-03
+
+Source tag `swift/v0.12.0`.
+
+- Add the optional `KelivelaConfig`, `KelivelaSession`, and sandbox-backed
+  `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute` tools over the
+  caller-supplied `ProviderTransport` seam.
+- Fix the `PluginProcessHost.maxFrameBytes` references that blocked Swift
+  typechecking.
+
 ## 0.11.0 - 2026-11-30
 
 Source tag `swift/v0.11.0`.

@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-03
+
+Source tag `dart/v0.10.0`; pub.dev publication pending.
+
+### Added
+
+- Add the optional `KelivelaConfig`, `KelivelaSession`, `KelivelaTransport`, and
+  sandbox-backed `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`
+  tools, with open, attach, and close lifecycle handling.
 
 ### Security
 

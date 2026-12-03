@@ -1,0 +1,2 @@
+praxo-core==0.14.0
+kelivela-open==0.1.0

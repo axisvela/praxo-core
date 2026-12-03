@@ -48,7 +48,7 @@ class OcamlPackageTests(unittest.TestCase):
 
     def test_full_payload_exact_bytes_and_modes(self):
         self.stage()
-        self.assertEqual(self.version, "0.11.1")
+        self.assertEqual(self.version, "0.12.0")
         expected = set(self.files)
         actual = {p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file()}
         self.assertEqual(expected, actual)
@@ -58,7 +58,8 @@ class OcamlPackageTests(unittest.TestCase):
             if os.name != "nt":
                 self.assertEqual(target.stat().st_mode & 0o777, 0o644, name)
         sdk = package.ROOT / "language/ocaml"
-        for name in ["praxo_core.ml", "praxo_core.mli"] + [module + ".ml" for module in package.SRC_MODULES]:
+        for name in (["praxo_core.ml", "praxo_core.mli"] +
+                     [module + ".ml" for module in package.SRC_MODULES + package.OPTIONAL_MODULES]):
             self.assertEqual((self.output / "src" / name).read_bytes(), (sdk / "src" / name).read_bytes())
         for name in ("praxo_tests.ml", "praxo_adapter_tests.ml"):
             self.assertEqual((self.output / "tests" / name).read_bytes(), (sdk / "tests" / name).read_bytes())
@@ -80,6 +81,9 @@ class OcamlPackageTests(unittest.TestCase):
         for field in ("(public_name praxo-core)", "(wrapped false)", "(modules praxo_core",
                       "(private_modules praxo_types", "(libraries unix)"):
             self.assertIn(field, library)
+        self.assertIn("praxo_kelivela", library)
+        private = library.split("(private_modules ", 1)[1].split(")", 1)[0]
+        self.assertNotIn("praxo_kelivela", private)
         tests = self.files["tests/dune"].decode()
         self.assertIn("(modules praxo_tests praxo_adapter_tests)", tests)
         self.assertIn("(name process_plugin)", tests)
@@ -450,17 +454,22 @@ class OcamlPackageTests(unittest.TestCase):
         run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.mli"])
         for module in package.SRC_MODULES:
             run([compiler, "-g", "-I", "src", "-I", "tests", "-c", f"src/{module}.ml"])
-        for source in ("src/praxo_core.ml", "tests/praxo_adapter_tests.ml", "tests/praxo_tests.ml"):
+        run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.ml"])
+        for module in package.OPTIONAL_MODULES:
+            run([compiler, "-g", "-I", "src", "-I", "tests", "-c", f"src/{module}.ml"])
+        for source in ("tests/praxo_adapter_tests.ml", "tests/praxo_tests.ml"):
             run([compiler, "-g", "-I", "src", "-I", "tests", "-c", source])
         executable = self.output / "offline-tests.exe"
         plugin = self.output / "tests" / "build" / "process_plugin.exe"
         plugin.parent.mkdir(parents=True, exist_ok=True)
+        core_modules = ([f"src/{module}.cmo" for module in package.SRC_MODULES] +
+                        ["src/praxo_core.cmo"] +
+                        [f"src/{module}.cmo" for module in package.OPTIONAL_MODULES])
         run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(plugin), "unix.cma",
              *[f"src/{module}.cmo" for module in package.SRC_MODULES],
              "src/praxo_core.cmo", "tests/process_plugin.ml"])
         run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(executable), "unix.cma",
-             *[f"src/{module}.cmo" for module in package.SRC_MODULES],
-             "src/praxo_core.cmo", "tests/praxo_adapter_tests.cmo", "tests/praxo_tests.cmo"])
+             *core_modules, "tests/praxo_adapter_tests.cmo", "tests/praxo_tests.cmo"])
         output = run([runtime, str(executable), "spec", str(plugin)], self.output / "tests")
         self.assertIn(b"OCaml Core tests passed", output)
 

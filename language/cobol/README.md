@@ -218,6 +218,32 @@ Limitations: tool declarations and assistant tool-call history are not taken
 from the Core model callback. Streaming and candidate selection policies are not
 implemented.
 
+## KELIVELA Sandbox Adapter
+
+`praxo-kelivela` maps a KELIVELA sandbox to the Core tool operations with
+`fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses
+`kelivela.cpy`, `kelivela-call.cpy`, and a caller-supplied transport program;
+no HTTP client is bundled.
+
+```cobol
+copy "kelivela.cpy".
+move "https://kelivela.example.com" to px-kelivela-endpoint
+move token to px-kelivela-token
+move "reference" to px-kelivela-template-id
+move "1" to px-kelivela-template-version
+move "my-transport" to px-kelivela-transport-program
+move "OPEN" to px-kelivela-operation
+move "run-123" to px-kelivela-idempotency-key
+call "praxo-kelivela" using px-kelivela-options px-kelivela-result
+    px-status
+```
+
+`ATTACH`, `READ`, `WRITE`, `LIST`, `DELETE`, `EXECUTE`, and `CLOSE` use the same
+options record. Configure `px-kelivela-cleanup` as `destroy` (default) or
+`detach`; `CLOSE` waits for confirmed destruction only for `destroy`. The
+adapter validates endpoint scheme, token, template, TTL, and cleanup mode, and
+does not prove isolation or live-provider compatibility.
+
 ## OpenTelemetry Sink
 
 `praxo-otel` maps one Core event to an OTLP/HTTP JSON span and posts it to the
@@ -353,7 +379,7 @@ cancellation, streaming, SSE, and batch-dispatch declarations. The
 SSE, JSON, contract, model-adapter, telemetry, retriever, and delegation
 programs.
 
-`cobol/v0.9.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
+`cobol/v0.10.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
 `api/0.2.0.txt` remain immutable previous declaration snapshots;
 `api/0.4.0.txt` adds the cancellation, stream, SSE, and batch records;
 `api/0.5.0.txt` adds the MCP, Harmovela, and OpenAI-compatible records;

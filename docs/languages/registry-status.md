@@ -97,8 +97,8 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 
 | Language | Source tag | Registry state |
 | --- | --- | --- |
-| Fortran | `fortran/v0.13.0` | fpm registry upstream paused |
-| COBOL | `cobol/v0.9.0` | no mainstream registry |
+| Fortran | `fortran/v0.14.0` | fpm registry upstream paused |
+| COBOL | `cobol/v0.10.0` | no mainstream registry |
 | OCaml | `ocaml/v0.12.0` | not published to opam; replacement submission pending; split source aligned to `0.11.1` and validated locally; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
 | Objective-C | `objc/v0.9.0` | CocoaPods publication deferred; requires macOS/Xcode and a Trunk token |
 | Zig | `zig/v0.10.0` | no central registry |

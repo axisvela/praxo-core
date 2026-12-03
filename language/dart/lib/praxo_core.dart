@@ -5,6 +5,7 @@ export 'src/adapters/anthropic.dart';
 export 'src/adapters/gemini.dart';
 export 'src/adapters/delegation.dart';
 export 'src/adapters/harmovela_sink.dart';
+export 'src/adapters/kelivela.dart';
 export 'src/adapters/mcp.dart';
 export 'src/adapters/mcp_http.dart';
 export 'src/adapters/openai_compatible.dart';

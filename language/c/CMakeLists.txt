@@ -28,6 +28,7 @@ add_library(praxo_core STATIC
     src/otel.c
     src/retriever.c
     src/delegation.c
+    src/kelivela.c
     src/vectors_core.c
     src/vectors_agent.c
     src/conformance.c
@@ -126,6 +127,9 @@ add_executable(praxo-c-representative-chain-tests
     tests/test_representative_chain.c)
 target_link_libraries(praxo-c-representative-chain-tests PRIVATE praxo_core)
 
+add_executable(praxo-c-kelivela-tests tests/test_kelivela.c)
+target_link_libraries(praxo-c-kelivela-tests PRIVATE praxo_core)
+
 add_executable(praxo-c-device-diagnostics-tutorial
     Tutorial/device-diagnostics/main.c)
 target_link_libraries(praxo-c-device-diagnostics-tutorial PRIVATE praxo_core)
@@ -146,6 +150,7 @@ if(MSVC)
     target_compile_options(praxo-c-delegation-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-kelivela-tests PRIVATE /UNDEBUG)
 else()
     target_compile_options(praxo-c-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-json-bounds-tests PRIVATE -UNDEBUG)
@@ -162,6 +167,7 @@ else()
     target_compile_options(praxo-c-delegation-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-kelivela-tests PRIVATE -UNDEBUG)
 endif()
 
 add_test(NAME praxo-conformance COMMAND praxo-conformance)
@@ -182,6 +188,7 @@ add_test(NAME praxo-c-delegation-governance-tests
     COMMAND praxo-c-delegation-governance-tests)
 add_test(NAME praxo-c-representative-chain-tests
     COMMAND praxo-c-representative-chain-tests)
+add_test(NAME praxo-c-kelivela-tests COMMAND praxo-c-kelivela-tests)
 add_test(NAME praxo-c-device-diagnostics-tutorial
     COMMAND praxo-c-device-diagnostics-tutorial --test)
 

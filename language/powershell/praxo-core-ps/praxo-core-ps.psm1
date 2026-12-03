@@ -1,5 +1,5 @@
 $script:PraxoCoreDll = $null
-$script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'Retriever', 'Delegation')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
+$script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'Retriever', 'Delegation', 'Kelivela')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
 function Get-PraxoCoreDllPath {
     if ($env:PRAXO_CORE_DLL) {
         return $env:PRAXO_CORE_DLL

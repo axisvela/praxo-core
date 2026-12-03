@@ -14,6 +14,7 @@ add_library(praxo_cpp STATIC
     src/sse.cpp
     src/toolcall.cpp
     src/harmovela.cpp
+    src/kelivela.cpp
 )
 target_compile_features(praxo_cpp PUBLIC cxx_std_20)
 target_include_directories(praxo_cpp PUBLIC
@@ -37,7 +38,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-cpp)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config-version.cmake
-    VERSION 0.12.0
+    VERSION 0.13.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config.cmake
@@ -87,6 +88,9 @@ target_link_libraries(praxo-cpp-live-model-example PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-harmovela-tests tests/harmovela.cpp)
 target_link_libraries(praxo-cpp-harmovela-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-kelivela-tests tests/kelivela.cpp)
+target_link_libraries(praxo-cpp-kelivela-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-provider-tests tests/providers.cpp)
 target_link_libraries(praxo-cpp-provider-tests PRIVATE praxo_cpp)
@@ -183,6 +187,7 @@ target_link_libraries(praxo-cpp-mining-slope-tutorial PRIVATE praxo_cpp)
 add_test(NAME praxo-cpp-conformance COMMAND praxo-cpp-conformance)
 add_test(NAME praxo-cpp-tests COMMAND praxo-cpp-tests)
 add_test(NAME praxo-cpp-harmovela-tests COMMAND praxo-cpp-harmovela-tests)
+add_test(NAME praxo-cpp-kelivela-tests COMMAND praxo-cpp-kelivela-tests)
 add_test(NAME praxo-cpp-provider-tests COMMAND praxo-cpp-provider-tests)
 add_test(NAME praxo-cpp-mcp-tests COMMAND praxo-cpp-mcp-tests)
 add_test(NAME praxo-cpp-seams-tests COMMAND praxo-cpp-seams-tests)

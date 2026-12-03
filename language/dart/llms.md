@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.8.2)
-- source_version: `0.9.0`
+- source_version: `0.10.0`
 - published_version: `0.8.2`
 - install_published: `dart pub add praxo_core:0.8.2`
 - install_source: `dart pub add praxo_core --path language/dart`
-- source_tag: `dart/v0.9.0`
+- source_tag: `dart/v0.10.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/dart/

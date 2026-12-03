@@ -4,7 +4,7 @@ C++20 implementation of the PRAXO-CORE agent contract. The normative contract
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.12.0`
+- Core version: `0.13.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links
@@ -196,6 +196,30 @@ praxo::Gemini gemini(gemini_options, transport);
 Both adapters map tool calls, tools schemas, usage, finish reasons, and provider
 errors. Callers provide the HTTP transport.
 
+## KELIVELA Sandbox Adapter
+
+`praxo/kelivela.hpp` maps a KELIVELA sandbox to the Core `Tool` interface with
+`fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. The adapter uses
+a caller-supplied `KelivelaTransport`; no HTTP client is bundled.
+
+```cpp
+#include "praxo/kelivela.hpp"
+
+praxo::KelivelaConfig config(
+    "https://kelivela.example.com", token, "reference", "1");
+config.transport = transport;
+praxo::KelivelaSession session = praxo::kelivela_open(config, "run-123");
+auto tools = session.tools();
+// Register tools with the agent, then close the session.
+praxo::Json sandbox = session.close();
+```
+
+`KelivelaSession::attach` is exposed through `kelivela_attach`. Configure
+`cleanup` as `destroy` (default) or `detach`; `close` waits for confirmed
+destruction only for `destroy`. The adapter validates endpoint scheme, token,
+template, TTL, and cleanup mode, and does not prove isolation or live-provider
+compatibility.
+
 ## Layout
 
 - `include/praxo/` public headers.
@@ -206,7 +230,7 @@ errors. Callers provide the HTTP transport.
 
 ## Release
 
-Tag shape: `cpp/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `cpp/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

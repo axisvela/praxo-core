@@ -154,6 +154,30 @@ generateContent mappings with the same `PXROpenAITransport` seam.
 
 Both map tool calls, tools schemas, usage, and provider errors.
 
+## KELIVELA Sandbox Adapter
+
+`PraxoKelivela.h` maps a KELIVELA sandbox to the Core tool list with `fs.read`,
+`fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses a caller-supplied
+`PXRKelivelaTransport`; no HTTP client is bundled.
+
+```objc
+#import "PraxoKelivela.h"
+
+NSMutableDictionary *config = PXRKelivelaConfigCreate(
+    @"https://kelivela.example.com", token, @"reference", @"1");
+config[@"transport"] = [transport copy];
+NSError *error = nil;
+NSDictionary *session = PXRKelivelaOpen(config, @"run-123", &error);
+NSArray *tools = PXRKelivelaTools(session);
+// Register tools with the agent, then close the session.
+PXRKelivelaClose(session, &error);
+```
+
+`PXRKelivelaAttach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; close waits for confirmed destruction only for
+`destroy`. The adapter validates endpoint scheme, token, template, TTL, and
+cleanup mode, and does not prove isolation or live-provider compatibility.
+
 ## Harmovela Event Sink
 
 ```objc

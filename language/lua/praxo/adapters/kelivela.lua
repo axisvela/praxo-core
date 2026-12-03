@@ -63,7 +63,7 @@ end
 function M.close(session)
   if session.cleanup == "detach" then return session.sandbox end
   session.client:close_sandbox(session.sandbox.id, tostring(os.time()))
-  return session.client:wait_sandbox_closed(session.sandbox.id, 30)
+  return session.client:wait_sandbox(session.sandbox.id, 30, true)
 end
 
 return M

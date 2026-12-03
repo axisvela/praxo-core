@@ -409,3 +409,164 @@ let test_harmovela () =
     (fun () -> 1) in
   check_code "HARMOVELA_URL" (fun () -> Praxo_core.harmovela_emit missing event);
   print_endline "test_harmovela passed"
+
+let test_kelivela_adapter () =
+  let requests = ref [] in
+  let closed = ref false in
+  let transport request =
+    requests := !requests @ [request];
+    let url = request.Praxo_core.http_url in
+    let method_name = request.Praxo_core.http_method in
+    if method_name = "POST" && Praxo_core.ends_with "/sandbox/v1/sandboxes" url then
+      { Praxo_core.http_status = 201;
+        http_body = "{\"id\":\"sbx-1\",\"state\":\"creating\"}" }
+    else if method_name = "GET" &&
+            Praxo_core.ends_with "/sandbox/v1/sandboxes/sbx-1" url then
+      { Praxo_core.http_status = 200;
+        http_body =
+          if !closed then "{\"id\":\"sbx-1\",\"state\":\"closed\"}"
+          else "{\"id\":\"sbx-1\",\"state\":\"ready\"}" }
+    else if method_name = "PUT" &&
+            Praxo_core.ends_with "/files?path=a.txt" url then
+      { Praxo_core.http_status = 200;
+        http_body =
+          "{\"path\":\"a.txt\",\"name\":\"a.txt\",\"size\":5,\"version\":\"1\"}" }
+    else if method_name = "GET" &&
+            Praxo_core.ends_with "/files?path=a.txt" url then
+      { Praxo_core.http_status = 200;
+        http_body = "{\"path\":\"a.txt\",\"contentBase64\":\"aGVsbG8=\"}" }
+    else if method_name = "GET" &&
+            Praxo_core.ends_with "/entries?path=" url then
+      { Praxo_core.http_status = 200;
+        http_body =
+          "{\"entries\":[{\"path\":\"a.txt\",\"name\":\"a.txt\",\"size\":5,\"isDir\":false}]}" }
+    else if method_name = "DELETE" &&
+            Praxo_core.ends_with "/files?path=a.txt" url then
+      { Praxo_core.http_status = 204; http_body = "" }
+    else if method_name = "POST" &&
+            Praxo_core.ends_with "/operations" url then
+      { Praxo_core.http_status = 201;
+        http_body = "{\"id\":\"op-1\",\"state\":\"queued\"}" }
+    else if method_name = "GET" &&
+            Praxo_core.ends_with "/operations/op-1" url then
+      { Praxo_core.http_status = 200;
+        http_body =
+          "{\"id\":\"op-1\",\"state\":\"succeeded\",\"exitCode\":0,\"stdout\":\"ok\",\"stderr\":\"\"}" }
+    else if method_name = "POST" &&
+            Praxo_core.ends_with "/close" url then begin
+      closed := true;
+      { Praxo_core.http_status = 200;
+        http_body = "{\"id\":\"sbx-1\",\"state\":\"closing\"}" }
+    end else fail ("kelivela unexpected request " ^ method_name ^ " " ^ url)
+  in
+  let config = Praxo_kelivela.kelivela_config
+    "https://kelivela.test" "token" "reference" "1" transport in
+  let session = Praxo_kelivela.kelivela_open config "create-1" in
+  check (Praxo_kelivela.kelivela_session_id session = "sbx-1") "kelivela session id";
+  let tools = Praxo_kelivela.kelivela_tools session in
+  check (List.length tools = 5) "kelivela tool count";
+  let invoke name arguments =
+    match Praxo_core.find_tool tools name with
+    | Some tool -> tool.Praxo_core.tool_invoke arguments
+    | None -> fail ("missing kelivela tool " ^ name)
+  in
+  let written = invoke "fs.write" (Praxo_core.Object [
+    ("path", Praxo_core.String "a.txt");
+    ("content", Praxo_core.String "hello");
+  ]) in
+  check (string_field "version" written = "1") "kelivela write";
+  let read = invoke "fs.read" (Praxo_core.Object [("path", Praxo_core.String "a.txt")]) in
+  check (string_field "content" read = "hello") "kelivela read";
+  let listed = invoke "fs.list" (Praxo_core.Object []) in
+  check (List.length (array_field "entries" listed) = 1) "kelivela list";
+  let deleted = invoke "fs.delete" (Praxo_core.Object [
+    ("path", Praxo_core.String "a.txt");
+    ("recursive", Praxo_core.Bool false);
+  ]) in
+  check (string_field "status" deleted = "deleted") "kelivela delete";
+  let executed = invoke "fs.execute" (Praxo_core.Object [
+    ("command", Praxo_core.Array [
+      Praxo_core.String "echo";
+      Praxo_core.String "ok";
+    ]);
+  ]) in
+  check (string_field "stdout" executed = "ok") "kelivela execute";
+  let closed_sandbox = Praxo_kelivela.kelivela_close session in
+  check (string_field "state" closed_sandbox = "closed") "kelivela close";
+  let create_request = List.find (fun request ->
+    request.Praxo_core.http_method = "POST" &&
+    Praxo_core.ends_with "/sandboxes" request.Praxo_core.http_url) !requests in
+  check (List.assoc_opt "Idempotency-Key" create_request.Praxo_core.http_headers =
+    Some "create-1") "kelivela create key";
+  check (List.assoc_opt "Authorization" create_request.Praxo_core.http_headers =
+    Some "Bearer token") "kelivela authorization";
+  let create_payload = Praxo_core.parse_json create_request.Praxo_core.http_payload in
+  check (string_field "templateId" create_payload = "reference") "kelivela template";
+  check (string_field "templateVersion" create_payload = "1") "kelivela template version";
+  check (List.length (array_field "capabilities" create_payload) = 3)
+    "kelivela capabilities";
+  let requirements = match field "requirements" create_payload with
+    | Some value -> value
+    | None -> fail "kelivela requirements" in
+  check (string_field "network" requirements = "deny") "kelivela network";
+  let submit_request = List.find (fun request ->
+    request.Praxo_core.http_method = "POST" &&
+    Praxo_core.ends_with "/operations" request.Praxo_core.http_url) !requests in
+  check (match List.assoc_opt "Idempotency-Key" submit_request.Praxo_core.http_headers with
+    | Some value -> value <> ""
+    | None -> false) "kelivela operation key";
+  let close_request = List.find (fun request ->
+    request.Praxo_core.http_method = "POST" &&
+    Praxo_core.ends_with "/close" request.Praxo_core.http_url) !requests in
+  check (match List.assoc_opt "Idempotency-Key" close_request.Praxo_core.http_headers with
+    | Some value -> value <> ""
+    | None -> false) "kelivela close key";
+  let attach_requests = ref [] in
+  let attach_transport request =
+    attach_requests := !attach_requests @ [request];
+    { Praxo_core.http_status = 200;
+      http_body = "{\"id\":\"sbx-3\",\"state\":\"ready\"}" }
+  in
+  let attached = Praxo_kelivela.kelivela_attach
+    (Praxo_kelivela.kelivela_config
+       "https://kelivela.test" "token" "reference" "1" attach_transport)
+    "sbx-3" in
+  check (Praxo_kelivela.kelivela_session_id attached = "sbx-3") "kelivela attach";
+  check (List.length !attach_requests = 1) "kelivela attach request";
+  check (Praxo_core.ends_with "/sandboxes/sbx-3/attach"
+    (List.hd !attach_requests).Praxo_core.http_url) "kelivela attach url";
+  let denied_transport _ = {
+    Praxo_core.http_status = 403;
+    http_body = "{\"error\":{\"code\":\"PERMISSION_DENIED\",\"message\":\"denied\"}}";
+  } in
+  let denied = Praxo_kelivela.kelivela_config
+    "https://kelivela.test" "token" "reference" "1" denied_transport in
+  check_code "KELIVELA_PERMISSION_DENIED" (fun () ->
+    ignore (Praxo_kelivela.kelivela_open denied "key"));
+  let invalid = Praxo_kelivela.kelivela_config
+    "http://example.com" "token" "reference" "1"
+    (fun _ -> fail "kelivela invalid transport called") in
+  check_code "KELIVELA_INVALID_CONFIG" (fun () ->
+    ignore (Praxo_kelivela.kelivela_open invalid "key"));
+  let detach_requests = ref [] in
+  let detach_transport request =
+    detach_requests := !detach_requests @ [request];
+    if request.Praxo_core.http_method = "POST" &&
+       Praxo_core.ends_with "/sandboxes" request.Praxo_core.http_url then
+      { Praxo_core.http_status = 201;
+        http_body = "{\"id\":\"sbx-2\",\"state\":\"ready\"}" }
+    else
+      { Praxo_core.http_status = 200;
+        http_body = "{\"id\":\"sbx-2\",\"state\":\"ready\"}" }
+  in
+  let detach = {
+    (Praxo_kelivela.kelivela_config
+       "https://kelivela.test" "token" "reference" "1" detach_transport)
+    with Praxo_kelivela.kelivela_cleanup = "detach";
+  } in
+  let detach_session = Praxo_kelivela.kelivela_open detach "create-2" in
+  let before = List.length !detach_requests in
+  ignore (Praxo_kelivela.kelivela_close detach_session);
+  check (List.length !detach_requests = before)
+    "kelivela detach does not close";
+  print_endline "test_kelivela_adapter passed"

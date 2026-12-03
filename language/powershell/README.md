@@ -18,7 +18,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   approve, edit, reject, and respond decisions.
 - Typed events, memory, checkpoints, context budgets, middleware, JSON Schema,
   and plugin manifests.
-- MCP, OpenTelemetry, retriever, and delegation helpers.
+- MCP, OpenTelemetry, retriever, delegation, and KELIVELA sandbox helpers.
 - A deterministic consumer starter with allow/deny checks.
 
 ## Limits
@@ -36,7 +36,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.10.0`
+- Core version: `0.11.0`
 - Package: `praxo-core-ps`
 - Tier: core
 - License: MIT
@@ -153,6 +153,21 @@ synchronous subagent delegation (`New-PraxoFuncSubagentRunner`,
 `New-PraxoSubagentRequest`, `New-PraxoSubagentManager`, `Invoke-PraxoSubagent`).
 Event data stays excluded from OpenTelemetry spans unless listed in
 `AllowedDataKeys`.
+
+The KELIVELA adapter (`New-PraxoKelivelaConfig`, `Open-PraxoKelivelaSession`,
+`Connect-PraxoKelivelaSession`, `Get-PraxoKelivelaTools`,
+`Close-PraxoKelivelaSession`) wraps a remote sandbox as C# `FuncTool` objects
+over a caller-supplied transport; the default transport uses
+`Invoke-RestMethod`.
+
+```powershell
+$config = New-PraxoKelivelaConfig -Endpoint 'https://kelivela.example.com' `
+    -Token $env:KELIVELA_TOKEN -TemplateId 'reference' -TemplateVersion '1'
+$session = Open-PraxoKelivelaSession -Config $config -IdempotencyKey 'run-123'
+$tools = Get-PraxoKelivelaTools -Session $session
+# Register $tools with the agent, then close the session.
+Close-PraxoKelivelaSession -Session $session
+```
 
 ## Testing
 

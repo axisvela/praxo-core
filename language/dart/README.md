@@ -10,11 +10,11 @@ The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.9.0`
+- Core version: `0.10.0`
 - Tier: core
 - License: MIT
 - Dependencies: Dart standard library only
-- Published on pub.dev as `praxo_core@0.8.2`; source is `0.8.2`
+- Published on pub.dev as `praxo_core@0.8.2`; source is `0.10.0`
 - Publishing setup: [PUBLISHING.md](PUBLISHING.md)
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -180,6 +180,39 @@ tool listing, tool calls, timeouts, cancellation notifications, and a
 `StdioMcpTransport` backed by `Process.start`. Tests can implement
 `McpTransport` directly.
 
+## KELIVELA Sandbox Adapter
+
+`KelivelaConfig`, `KelivelaSession`, and `kelivelaTools` map a KELIVELA sandbox
+session to the Core `Tool` seam. The adapter is self-contained and uses a
+caller-supplied synchronous `KelivelaTransport`; no HTTP client or credentials
+are bundled. It provides `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and
+`fs.execute`, with open, attach, and close lifecycle handling.
+
+```dart
+KelivelaHttpResponse transport(String method, Uri url,
+    Map<String, String> headers, String? body) {
+  // Perform the request with your own HTTP client.
+  return const KelivelaHttpResponse(status: 200, body: '{}');
+}
+
+final config = KelivelaConfig(
+  endpoint: 'https://kelivela.example.com',
+  token: Platform.environment['KELIVELA_TOKEN']!,
+  templateId: 'reference',
+  templateVersion: '1',
+  transport: transport,
+);
+final session = kelivelaOpen(config, 'run-123');
+final tools = session.tools();
+// Register `tools` with AgentOptions, then close the session.
+session.close();
+```
+
+`kelivelaAttach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `close` waits for confirmed destruction only
+for `destroy`. The adapter validates endpoint scheme, token, template, TTL, and
+cleanup mode, and does not prove isolation or live-provider compatibility.
+
 ## Harmovela Event Sink
 
 `HarmovelaSink` implements the native `EventSink` seam. It posts each event to
@@ -219,7 +252,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.9.0`. The tag targets `SPEC_VERSION` `0.2.0`.
+Tag shape: `dart/v0.10.0`. The tag targets `SPEC_VERSION` `0.2.0`.
 
 ## Community
 
