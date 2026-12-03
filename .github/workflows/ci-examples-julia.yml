@@ -89,6 +89,14 @@ jobs:
           version: "1.13.2"
       - run: julia --project=language/julia -e 'using Pkg; Pkg.instantiate()'
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'julia')
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Test KELIVELA adapter
+        env:
+          JULIA_LOAD_PATH: "${{ github.workspace }}/kelivela-open/sdk/julia:${{ github.workspace }}/language/julia:@stdlib"
+        run: julia --project=language/julia language/julia/test/kelivela_adapter_test.jl
       - run: julia --project=language/julia language/julia/examples/retry/retry.jl
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'julia')
       - run: julia --project=language/julia language/julia/examples/checkpoint/checkpoint.jl
