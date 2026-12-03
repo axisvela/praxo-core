@@ -227,6 +227,16 @@ jobs:
       - run: javac -d language/java/build/classes $(find language/java/src/main/java -name '*.java')
       - run: curl -fL -o kotlin-compiler.zip https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip
       - run: unzip -q kotlin-compiler.zip
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: mvn -q -f kelivela-open/sdk/java/pom.xml -DskipTests package
+      - run: mvn -q -f kelivela-open/sdk/java/pom.xml dependency:build-classpath -Dmdep.outputFile=kelivela-open/sdk/java/target/classpath.txt
+      - name: Compile KELIVELA adapter
+        run: |
+          cp="language/java/build/classes:kelivela-open/sdk/java/target/classes:$(cat kelivela-open/sdk/java/target/classpath.txt)"
+          kotlinc/bin/kotlinc -cp "$cp" -d language/kotlin/examples/kelivela/build language/kotlin/examples/kelivela/KelivelaTools.kt
       - run: kotlinc/bin/kotlinc -cp language/java/build/classes -include-runtime -d language/kotlin/examples/sample.jar language/kotlin/examples/sample.kt
       - run: java -cp language/kotlin/examples/sample.jar:language/java/build/classes SampleKt
 
