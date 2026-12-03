@@ -1,6 +1,12 @@
 # PRAXO-CORE Erlang Core API 0.11.0
 # SPEC_VERSION 0.2.0
 
+## kelivela
+kelivela.attach/4
+kelivela.close/1
+kelivela.open/5
+kelivela.tools/1
+
 ## praxo_agent
 praxo_agent.call/2
 praxo_agent.failing_model/0

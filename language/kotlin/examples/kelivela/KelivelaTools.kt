@@ -10,7 +10,7 @@ class KelivelaTools(
     fun tools(): List<Tool> = listOf(
         tool("fs.read", "Read a UTF-8 file from the remote sandbox.") { args ->
             val path = args["path"] as String
-            val (data, _) = client.readFile(sandboxId, path)
+            val data = client.readFile(sandboxId, path).data
             mapOf("path" to path, "content" to String(data))
         },
         tool("fs.write", "Write a UTF-8 file in the remote sandbox.") { args ->

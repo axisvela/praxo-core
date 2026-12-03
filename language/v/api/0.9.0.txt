@@ -20,6 +20,7 @@ HarmovelaResponse
 HarmovelaSink
 Interrupt
 InterruptDecision
+KelivelaSession
 Manifest
 McpClient
 McpOptions
@@ -108,6 +109,8 @@ is_object
 json_equals
 json_from_ints
 json_from_strings
+kelivela_open
+kelivela_tools
 mcp_client
 memory_record
 memory_store
