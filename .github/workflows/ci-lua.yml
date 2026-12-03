@@ -150,6 +150,14 @@ jobs:
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
       - run: lua5.4 language/lua/tests/run.lua
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Test KELIVELA adapter
+        env:
+          KELIVELA_OPEN_SDK_PATH: ${{ github.workspace }}/kelivela-open/sdk/lua
+        run: lua5.4 language/lua/tests/kelivela_adapter_test.lua
       - run: lua5.4 language/lua/examples/advanced-delegation/governance.lua
       - run: lua5.4 language/lua/examples/representative-chain/chain.lua
       - name: Verify installed rock
