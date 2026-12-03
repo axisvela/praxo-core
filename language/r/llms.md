@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxocore`
 - registry: [r-universe](https://axisvela.r-universe.dev/praxocore)
-- source_version: `0.13.0`
+- source_version: `0.14.0`
 - published_version: `0.12.0`
 - install_published: `install.packages("praxocore", repos = "https://axisvela.r-universe.dev")`
 - install_source: `R CMD INSTALL language/r`
-- source_tag: `r/v0.13.0`
+- source_tag: `r/v0.14.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/r/

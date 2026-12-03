@@ -8,8 +8,8 @@
     <Author Value="AxisVela"/>
     <Description Value="PRAXO-CORE native Free Pascal/Delphi Core: JSON, tool calls, JSON Schema subset, plugin manifests, policy, memory, checkpoints, context, middleware, events, and an agent loop."/>
     <License Value="MIT"/>
-    <Version Major="0" Minor="9" Release="0"/>
-    <Files Count="11">
+    <Version Major="0" Minor="11" Release="0"/>
+    <Files Count="13">
       <Item1>
         <Filename Value="praxo.pas"/>
         <UnitName Value="praxo"/>
@@ -58,6 +58,10 @@
         <Filename Value="praxo_plugin_process.pas"/>
         <UnitName Value="praxo_plugin_process"/>
       </Item12>
+      <Item13>
+        <Filename Value="praxo_kelivela.pas"/>
+        <UnitName Value="praxo_kelivela"/>
+      </Item13>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

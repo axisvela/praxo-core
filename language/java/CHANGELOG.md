@@ -1,5 +1,21 @@
 # Java Core Release Notes
 
+## 0.14.0 - 2026-12-04
+
+Source tag `java/v0.14.0`; Maven Central publishes `0.14.0`.
+
+### Added
+
+- Add the `adapters.Kelivela` sandbox adapter with a caller-supplied transport,
+  `open`/`attach` sessions, the five `fs.*` tools, endpoint validation, error
+  mapping, `destroy` cleanup confirmation, and `detach` cleanup.
+- Add `examples/kelivela` and `KelivelaSelfTest`.
+
+### Compatibility
+
+- New public adapter API and tool surface. No shared wire change; `SPEC_VERSION`
+  remains `0.2.0`.
+
 ## 0.13.0 - 2026-11-29
 
 Source tag `java/v0.13.0`; Maven Central publishes `0.13.0`.

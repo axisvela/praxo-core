@@ -16,8 +16,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Policy hooks, tool scope, HITL interrupt decisions, events, memory, context
   budgets, middleware, checkpoints, and a JSON Schema subset.
 - OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming.
-- stdio MCP, OpenTelemetry, Harmovela, retriever, and synchronous delegation
-  seams.
+- stdio MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and
+  synchronous delegation seams.
 - Cancellation, streaming callbacks, and bounded parallel tools.
 - No package dependencies beyond base R.
 
@@ -37,7 +37,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.13.0`
+- Core version: `0.14.0`
 - Tier: core
 - License: MIT
 - Dependencies: none (base R JSON parser/serializer)
@@ -180,6 +180,28 @@ output is untrusted content. Timeouts send `notifications/cancelled`, and a
 caller cancellation callback sends the same notification and raises
 `MCP_CANCELLED`.
 
+## KELIVELA Sandbox Adapter
+
+`R/kelivela.R` maps a KELIVELA sandbox session to the Core tool list with
+`fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses a
+caller-supplied `transport(method, url, headers, body)` seam and keeps the
+package dependency-free; the default transport shells out to `curl`.
+
+```r
+config <- kelivela_config(
+  "https://kelivela.example.com", "secret", "reference", "1")
+session <- kelivela_open(config, "run-123")
+tools <- kelivela_tools(session)
+# Pass `tools` to agent_run(), then close the session.
+kelivela_close(session)
+```
+
+`kelivela_attach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `kelivela_close` waits for confirmed
+destruction only for `destroy`. The adapter validates endpoint scheme, token,
+template, TTL, and cleanup mode, and does not prove isolation or live-provider
+compatibility.
+
 ## Harmovela Event Sink
 
 `R/harmovela.R` adds a native sink that posts lifecycle events to
@@ -217,7 +239,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ## Release
 
-Tag shape: `r/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. r-universe
+Tag shape: `r/v0.14.0`. The tag targets `SPEC_VERSION` `0.2.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](PUBLISHING.md) and [CHANGELOG.md](CHANGELOG.md).
 

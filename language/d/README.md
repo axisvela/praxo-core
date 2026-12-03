@@ -15,7 +15,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   middleware, checkpoints, JSON Schema, and plugin manifests.
 - OpenAI-compatible, Anthropic, and Gemini adapters over an injectable
   transport.
-- MCP, OpenTelemetry, Harmovela, retriever, and synchronous delegation seams.
+- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
+  delegation seams.
 - An API snapshot and a native test runner.
 - MIT-licensed and D standard library only.
 
@@ -27,8 +28,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
-- The DUB package is `0.9.2` and matches source `0.9.2`; source features are in
-  the split package.
+- The DUB package is `0.9.2`; source is `0.10.0`; source features are in the
+  split package.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
@@ -38,7 +39,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.9.2`
+- Core version: `0.10.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
@@ -117,6 +118,29 @@ options.tools = registry;
 
 Each adapter accepts a `ProviderTransport` delegate for deterministic tests.
 
+## KELIVELA Sandbox Adapter
+
+`KelivelaConfig` and `KelivelaSession` map a KELIVELA sandbox to the Core `Tool`
+interface with `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`.
+The adapter uses a caller-supplied `KelivelaTransport` delegate and the D
+standard library only; the default transport invokes `curl`.
+
+```d
+import praxo.kelivela;
+
+auto config = KelivelaConfig("https://kelivela.example.com", "secret",
+    "reference", "1");
+auto session = kelivelaOpen(config, "run-123");
+auto tools = kelivelaTools(session);
+// Register `tools` with the agent, then close the session.
+kelivelaClose(session);
+```
+
+`kelivelaAttach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `kelivelaClose` waits for confirmed destruction
+only for `destroy`. The adapter validates endpoint scheme, token, template, TTL,
+and cleanup mode, and does not prove isolation or live-provider compatibility.
+
 ## Harmovela Event Sink
 
 `HarmovelaSink` implements the native `EventSink` seam. It posts each event to
@@ -192,7 +216,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.9.2`. The tag targets `SPEC_VERSION` `0.2.0`.
+Tag shape: `d/v0.10.0`. The tag targets `SPEC_VERSION` `0.2.0`.
 
 
 ## Tutorials and Reference Applications

@@ -249,6 +249,34 @@ PxGemini gemini = {
 Both adapters map tool calls, tools schemas, usage, finish reasons, and provider
 errors. Callers supply the HTTP transport.
 
+## KELIVELA Sandbox Adapter
+
+`src/kelivela.c` with declarations in `src/kelivela.h` maps a KELIVELA sandbox to
+the Core agent loop. It implements `fs.read`, `fs.write`, `fs.list`, `fs.delete`,
+and `fs.execute`, with open, attach, and close lifecycle handling. The adapter
+uses a caller-supplied `PxKelivelaTransport`; no HTTP client is bundled.
+
+```c
+#include "kelivela.h"
+
+PxKelivelaConfig config = px_kelivela_config(
+    "https://kelivela.example.com", token, "reference", "1",
+    transport, transport_ctx);
+PxKelivelaSession session;
+if (!px_kelivela_open(&arena, &config, "run-123", &session, &error)) {
+    /* handle error */
+}
+PxValue *tools = px_kelivela_tools(&arena);
+/* Register tools with the model; dispatch calls through px_kelivela_invoke. */
+px_kelivela_close(&arena, &session, &sandbox, &error);
+```
+
+`px_kelivela_attach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `px_kelivela_close` waits for confirmed
+destruction only for `destroy`. The adapter validates endpoint scheme, token,
+template, TTL, and cleanup mode, and does not prove isolation or live-provider
+compatibility.
+
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility

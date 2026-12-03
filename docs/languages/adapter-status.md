@@ -1,8 +1,9 @@
 # Adapter Status
 
 This page tracks native adapter coverage for Model providers, MCP tool sessions,
-and Harmovela event delivery. Contract conformance and behavior coverage are
-separate; an adapter is not production or provider evidence.
+Harmovela event delivery, and KELIVELA sandbox sessions. Contract conformance
+and behavior coverage are separate; an adapter is not production or provider
+evidence.
 
 ## Three Evidence Layers
 
@@ -436,6 +437,53 @@ workers, cross-process scheduling, or exactly-once execution.
 
 Retriever support means a document/query/limit seam. It does not define an
 embedding model, vector database, ranking service, or production search quality.
+
+## Sandbox (KELIVELA)
+
+Optional adapters map a KELIVELA sandbox session to file and command tools.
+Languages with a KELIVELA Open client consume it; transport-seam languages keep
+the HTTP client caller-owned. No row claims live-provider, isolation, or
+cleanup evidence.
+
+| Language | Status | Notes |
+| --- | --- | --- |
+| Go | native | `adapters/kelivela`; maps VFS, executor, sandbox, and workspace session over the KELIVELA Open Go SDK |
+| Python | native | `praxo.adapters.kelivela`; session, file, and execute tools over the KELIVELA Open Python SDK |
+| TypeScript | native | `src/adapters/kelivela.ts`; session, file, and execute tools over the KELIVELA Open TypeScript SDK |
+| Rust | native | `adapters/kelivela`; session, file, and execute tools over the KELIVELA Open Rust SDK |
+| C# | native | `Praxo.Core.Kelivela`; session, file, and execute tools over `Kelivela.Open` |
+| Java | native (transport seam) | `adapters.Kelivela`; `open`/`attach` sessions and the five `fs.*` tools over a caller-supplied transport |
+| Kotlin / Scala / Groovy / Clojure | inherited | JVM samples under `language/*/examples/kelivela` over the KELIVELA Open Java client |
+| PHP | native | `Praxo\Core\Adapters\Kelivela`; session, file, and execute tools over the KELIVELA Open PHP SDK |
+| Ruby | native | `Praxo::Adapters::Kelivela`; session, file, and execute tools over the KELIVELA Open Ruby SDK |
+| Elixir | native | `Praxo.Adapters.Kelivela`; session, file, and execute tools over the KELIVELA Open Elixir SDK |
+| Erlang | native | `kelivela`; session, file, and execute tools over the KELIVELA Open Erlang SDK |
+| Julia | native | `src/adapters/Kelivela.jl`; session, file, and execute tools over the KELIVELA Open Julia SDK |
+| MATLAB / GNU Octave | native | Shared `praxo.kelivela_*` implementation over the KELIVELA Open Octave client |
+| Perl | native | `Praxo::Adapters::Kelivela`; session, file, and execute tools over the KELIVELA Open Perl SDK |
+| Lua | native | `praxo.adapters.kelivela`; session, file, and execute tools over the KELIVELA Open Lua SDK |
+| Nim | native | `praxo/adapters/kelivela_adapter`; session, file, and execute tools over the KELIVELA Open Nim SDK |
+| V | native | `praxo.kelivela_adapter`; session, file, and execute tools over the KELIVELA Open V SDK |
+| Zig | native | `kelivela_adapter`; session, file, and execute tools over the KELIVELA Open Zig SDK |
+| Haskell | native (transport seam) | `Praxo.Kelivela`; caller supplies transport |
+| OCaml | native (transport seam) | `Praxo_kelivela`; `kelivela_open`, `kelivela_attach`, `kelivela_tools`, and `kelivela_close`; caller supplies `transport` |
+| Dart | native (transport seam) | `KelivelaConfig`, `KelivelaSession`, and `KelivelaTransport`; caller supplies the synchronous transport |
+| Swift | native (transport seam) | `KelivelaConfig` and `KelivelaSession` over the Core `ProviderTransport` seam |
+| R | native (transport seam) | `kelivela_config`/`kelivela_open`/`kelivela_tools` over a caller-supplied transport |
+| PowerShell | native (shared runtime) | `New-PraxoKelivelaConfig` and session/tool/call helpers over the C# Core and a caller-supplied transport |
+| D | native (transport seam) | `KelivelaConfig` and `KelivelaSession` over a caller-supplied `KelivelaTransport` |
+| C | native (transport seam) | `px_kelivela_config`, `px_kelivela_open`, and `px_kelivela_invoke` over a caller-supplied transport |
+| C++ | native (transport seam) | `praxo::KelivelaConfig` and `praxo::KelivelaSession` over a caller-supplied `KelivelaTransport` |
+| Fortran | native (transport seam) | `praxo_kelivela` config/session/invoke over a caller-supplied `kelivela_transport` |
+| COBOL | native (transport seam) | `praxo-kelivela` operations over a caller-supplied transport program |
+| Delphi / Free Pascal | native (transport seam) | `TPraxoKelivela` over a caller-supplied `TPraxoKelivelaTransport` or `fphttpclient` |
+| Objective-C | native (transport seam) | `PXRKelivelaConfigCreate`/`PXRKelivelaOpen`/`PXRKelivelaTools` over a caller-supplied `PXRKelivelaTransport` |
+| All other implementations | not implemented | No in-tree KELIVELA sandbox adapter yet |
+
+The adapter validates endpoint scheme, token, template, TTL, and cleanup mode;
+`destroy` waits for confirmed destruction while `detach` leaves the sandbox
+running. File and command tools still go through the language's own policy and
+final-argument authorization.
 
 ## Adding a Native Adapter
 

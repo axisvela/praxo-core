@@ -2,11 +2,14 @@ using PraxoCore
 include(joinpath(@__DIR__, "..", "src", "adapters", "Kelivela.jl"))
 using .KelivelaAdapter
 using JSON
+using Base64
+import KelivelaOpen
 
 files = Dict{String,Vector{UInt8}}()
 function transport(method, url, _headers, body)
     path = split(replace(url, r"^https?://[^/]+" => ""), '?')[1]
-    query = isempty(split(url, '?')) ? "" : split(url, '?')[2]
+    parts = split(url, '?')
+    query = length(parts) > 1 ? parts[2] : ""
     target = ""
     for item in split(query, '&')
         startswith(item, "path=") && (target = item[6:end])

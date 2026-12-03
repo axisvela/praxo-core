@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.10.0'
+    ModuleVersion     = '0.11.0'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -15,7 +15,7 @@ Features:
     human-in-the-loop approve, edit, reject, and respond decisions.
   - Typed events, memory, checkpoints, context budgets, middleware, JSON Schema,
     and plugin manifests.
-  - MCP, OpenTelemetry, retriever, and delegation helpers over the C# Core.
+  - MCP, OpenTelemetry, retriever, delegation, and KELIVELA sandbox helpers over the C# Core.
   - Deterministic consumer starter with allow/deny checks.
 
 Install:
@@ -136,7 +136,18 @@ Source and license (MIT):
         'New-PraxoFuncSubagentRunner',
         'New-PraxoSubagentRequest',
         'New-PraxoSubagentManager',
-        'Invoke-PraxoSubagent'
+        'Invoke-PraxoSubagent',
+        'New-PraxoKelivelaConfig',
+        'Open-PraxoKelivelaSession',
+        'Connect-PraxoKelivelaSession',
+        'Get-PraxoKelivelaSessionId',
+        'Read-PraxoKelivelaFile',
+        'Write-PraxoKelivelaFile',
+        'Get-PraxoKelivelaEntries',
+        'Remove-PraxoKelivelaFile',
+        'Invoke-PraxoKelivelaCommand',
+        'Close-PraxoKelivelaSession',
+        'Get-PraxoKelivelaTools'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()
@@ -148,6 +159,9 @@ Source and license (MIT):
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'
+0.11.0
+- Add the KELIVELA sandbox adapter with fs/exec tools and lifecycle helpers.
+
 0.10.0
 - Add explicit example, scenario-tutorial, and reference-application lists to the Gallery description.
 '@

@@ -1,5 +1,11 @@
 # Objective-C Core Release Notes
 
+## Unreleased
+
+- Add the optional KELIVELA sandbox adapter with `fs.read`, `fs.write`,
+  `fs.list`, `fs.delete`, and `fs.execute`, a caller-supplied transport, and
+  open/attach/close lifecycle handling.
+
 ## 0.9.0 - 2026-11-30
 
 Source tag `objc/v0.9.0`.

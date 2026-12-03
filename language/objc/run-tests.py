@@ -21,6 +21,7 @@ SOURCES = [
     "src/PraxoAnthropic.m",
     "src/PraxoGemini.m",
     "src/PraxoHarmovela.m",
+    "src/PraxoKelivela.m",
     "src/PraxoMCP.m",
     "src/PraxoOtel.m",
     "src/PraxoRetriever.m",
@@ -32,6 +33,7 @@ SOURCES = [
     "tests/openai.m",
     "tests/provider.m",
     "tests/harmovela.m",
+    "tests/kelivela.m",
     "tests/mcp.m",
     "tests/otel.m",
     "tests/retriever.m",
@@ -63,6 +65,7 @@ def main():
                     "-L", str(c_build), "-lpraxo_core"])
     if os.name == "nt":
         command.append("-lws2_32")
+        command.append("-lbcrypt")
     if platform.system() == "Darwin":
         command.extend(["-framework", "Foundation"])
     else:

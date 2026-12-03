@@ -1,5 +1,13 @@
 # COBOL Core Release Notes
 
+## 0.10.0 - 2026-12-03
+
+Source tag `cobol/v0.10.0`.
+
+- Add the optional KELIVELA sandbox adapter with `fs.read`, `fs.write`,
+  `fs.list`, `fs.delete`, and `fs.execute`, a caller-supplied transport
+  program, base64 helpers, and open/attach/close lifecycle handling.
+
 ## 0.9.0 - 2026-11-26
 
 Source tag `cobol/v0.9.0`.

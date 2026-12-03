@@ -53,7 +53,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": ("v2.13.0", "v2.13.0"),
             "Python": ("0.13.0", "0.12.0"),
             "TypeScript": ("0.12.0", "0.11.0"),
-            "Java": ("0.13.0", "0.13.0"),
+            "Java": ("0.14.0", "0.13.0"),
             "Rust": ("0.13.0", "0.12.0"),
             "Haskell": ("0.11.0", "0.10.0"),
         }

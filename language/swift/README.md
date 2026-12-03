@@ -11,14 +11,15 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   memory, checkpoints, and context budgets.
 - OpenAI-compatible, Anthropic, and Gemini adapters with streaming and an
   injectable transport.
-- MCP, OpenTelemetry, Harmovela, retriever, and synchronous delegation seams.
+- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
+  delegation seams.
 - XCTest coverage, an API snapshot, and a conformance runner.
 - MIT-licensed and dependency-free.
 
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.11.0`
+- Core version: `0.12.0`
 - Tier: core
 - License: MIT
 
@@ -105,6 +106,32 @@ let gemini = GeminiModel(
 )
 ```
 
+## KELIVELA Sandbox Adapter
+
+`KelivelaConfig` and `KelivelaSession` map a KELIVELA sandbox session to the Core
+`Tool` protocol. The adapter uses the existing `ProviderTransport` seam, so no
+HTTP client or credentials are bundled. It provides `fs.read`, `fs.write`,
+`fs.list`, `fs.delete`, and `fs.execute`, with open, attach, and close lifecycle
+handling.
+
+```swift
+let config = KelivelaConfig(
+    endpoint: "https://kelivela.example.com",
+    token: "secret",
+    templateID: "reference",
+    templateVersion: "1"
+)
+let session = try KelivelaSession.open(config, idempotencyKey: "run-123")
+let tools = session.tools()
+// Register `tools` with AgentOptions, then close the session.
+_ = try session.close()
+```
+
+`KelivelaSession.attach` connects to an existing sandbox. Configure `cleanup` as
+`destroy` (default) or `detach`; `close` waits for confirmed destruction only
+for `destroy`. The adapter validates endpoint scheme, token, template, TTL, and
+cleanup mode, and does not prove isolation or live-provider compatibility.
+
 ## Harmovela Event Sink
 
 `HarmovelaSink` posts Core events to `POST {baseURL}/events` with the documented
@@ -161,7 +188,7 @@ token authentication, health handshake, invocation timeout, and typed errors.
 
 ## Release
 
-Tag shape: `swift/v0.11.0`. The tag targets `SPEC_VERSION` `0.2.0`. SPM and
+Tag shape: `swift/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. SPM and
 Swift Package Index consumption require a split repository with root
 `Package.swift` and plain semver tags; see [PUBLISHING.md](PUBLISHING.md).
 

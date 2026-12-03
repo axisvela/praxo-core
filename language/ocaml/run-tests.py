@@ -42,9 +42,13 @@ def main():
                        cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o", build_path("praxo_core.cmo"),
                     "src/praxo_core.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_kelivela.cmo"), "src/praxo_kelivela.ml"],
+                   cwd=ROOT, check=True)
+    archive_modules = ([build_path(module + ".cmo") for module in modules] +
+                       [build_path("praxo_core.cmo"), build_path("praxo_kelivela.cmo")])
     subprocess.run([compiler, "-g", "-a", "-o", build_path("praxo_core.cma"), "-I", str(build)] +
-                   [build_path(module + ".cmo") for module in modules] +
-                   [build_path("praxo_core.cmo")],
+                   archive_modules,
                    cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_adapter_tests.cmo"),
@@ -59,9 +63,8 @@ def main():
                    [build_path("praxo_core.cmo"), "tests/process_plugin.ml"],
                    cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-o", str(executable), "-I", str(build),
-                    "unix.cma"] + [build_path(module + ".cmo") for module in modules] +
-                   [build_path("praxo_core.cmo"),
-                    build_path("praxo_adapter_tests.cmo"), build_path("praxo_tests.cmo")],
+                    "unix.cma"] + archive_modules +
+                   [build_path("praxo_adapter_tests.cmo"), build_path("praxo_tests.cmo")],
                    cwd=ROOT, check=True)
     subprocess.run([runtime, str(executable), str(ROOT.parents[1] / "spec"), str(plugin)],
                    cwd=ROOT, check=True, timeout=120)

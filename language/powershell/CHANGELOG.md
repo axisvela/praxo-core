@@ -1,5 +1,13 @@
 # PowerShell Core Release Notes
 
+## 0.11.0 - 2026-12-03
+
+Source tag `powershell/v0.11.0`.
+
+- Add the KELIVELA sandbox adapter with `fs.read`, `fs.write`, `fs.list`,
+  `fs.delete`, and `fs.execute`, a caller-supplied transport, open/attach/close
+  lifecycle handling, and C# `FuncTool` integration.
+
 ## 0.10.0 - 2026-11-30
 
 Source tag `powershell/v0.10.0`.

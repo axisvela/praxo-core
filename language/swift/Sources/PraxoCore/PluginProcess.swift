@@ -230,7 +230,7 @@ public final class PluginProcessHost {
                     break
                 }
                 chunk.append(data)
-                if chunk.count > PluginProcess.maxFrameBytes {
+                if chunk.count > PluginProcessHost.maxFrameBytes {
                     overflow = true
                     break
                 }
@@ -249,7 +249,7 @@ public final class PluginProcessHost {
             throw PluginProcessError("INTERNAL", "plugin: response exceeds maximum frame size")
         }
         buffer += String(data: chunk, encoding: .utf8) ?? ""
-        if buffer.utf8.count > PluginProcess.maxFrameBytes {
+        if buffer.utf8.count > PluginProcessHost.maxFrameBytes {
             throw PluginProcessError("INTERNAL", "plugin: response exceeds maximum frame size")
         }
         if let index = buffer.firstIndex(of: "\n") {

@@ -78,6 +78,8 @@ def main():
         "mcp-tests": ["tests/mcp.cob", "src/mcp.cob", *json_sources],
         "harmovela-tests": ["tests/harmovela.cob", "src/harmovela.cob",
                             *json_sources],
+        "kelivela-tests": ["tests/kelivela.cob", "src/kelivela.cob",
+                           *json_sources],
         "openai-tests": ["tests/openai.cob", "src/openai.cob", "src/sse.cob",
                           *json_sources],
         "anthropic-tests": ["tests/anthropic.cob", "src/anthropic.cob",

@@ -8,7 +8,7 @@ uses
 
 const
   PraxoSpecVersion = '0.2.0';
-  PraxoSdkVersion = '0.10.0';
+  PraxoSdkVersion = '0.11.0';
 
 type
   EPraxoJSON = class(Exception);

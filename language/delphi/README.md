@@ -11,7 +11,7 @@ crawler, hosted agent service, or model provider. It includes native
 OpenAI-compatible, Anthropic, and Gemini model adapters, including Anthropic and Gemini
 SSE streaming, and a JSON-Lines process plugin host.
 
-Current source is `delphi/v0.10.0`. It passes all eleven vector groups.
+Current source is `delphi/v0.11.0`. It passes all eleven vector groups.
 
 Local validation uses Free Pascal 3.2.2 on Windows i386. It does not establish
 commercial Delphi compiler compatibility, Linux/macOS support, production
@@ -162,6 +162,35 @@ history in `Result.Messages`, which the caller frees. The legacy
 `respond`; edited arguments are reauthorized before invocation. `tool.interrupt`
 and `tool.call` expose their name and arguments to hosts that override
 `EmitEvent`.
+
+## KELIVELA Sandbox Adapter
+
+`praxo_kelivela` provides `TPraxoKelivela`, which maps a KELIVELA sandbox to the
+Core tool operations with `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and
+`fs.execute`. The adapter uses a caller-supplied `TPraxoKelivelaTransport` or
+the `fphttpclient` default; callers can inject a transport for tests.
+
+```pascal
+uses praxo_kelivela;
+
+var Client := TPraxoKelivela.Create(
+  'https://kelivela.example.com', Token, 'reference', '1');
+try
+  Client.Transport := @MyTransport.Send;
+  Client.Open('run-123');
+  Specs := Client.ToolSpecs;
+  Result := Client.Invoke('fs.read',
+    TJSONObject.Create(['path', 'notes.txt']));
+  Client.Close;
+finally
+  Client.Free;
+end;
+```
+
+`Attach` connects to an existing sandbox. Configure `Cleanup` as `destroy`
+(default) or `detach`; `Close` waits for confirmed destruction only for
+`destroy`. The adapter validates endpoint scheme, token, template, TTL, and
+cleanup mode, and does not prove isolation or live-provider compatibility.
 
 ## Harmovela Event Sink
 

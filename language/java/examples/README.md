@@ -20,6 +20,8 @@
   deterministic `--test` mode.
 - [`provider-fallback/`](provider-fallback/): fallback model after a primary
   failure, with a deterministic check.
+- [`kelivela/`](kelivela/): KELIVELA sandbox file and command tools through a
+  caller-supplied transport, with a deterministic check.
 
 The examples resolve a published artifact. They do not require a repository
 checkout or local package replacement.

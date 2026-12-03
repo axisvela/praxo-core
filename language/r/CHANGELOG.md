@@ -1,5 +1,13 @@
 # R Core Release Notes
 
+## 0.14.0 - 2026-12-03
+
+Source tag `r/v0.14.0`; r-universe publication pending.
+
+- Add the optional KELIVELA sandbox adapter with `fs.read`, `fs.write`,
+  `fs.list`, `fs.delete`, and `fs.execute`, a caller-supplied transport, base-R
+  base64 helpers, and open/attach/close lifecycle handling.
+
 ## 0.13.0 - 2026-11-30
 
 Source tag `r/v0.13.0`; r-universe publication pending.

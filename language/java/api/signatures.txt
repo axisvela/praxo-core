@@ -32,7 +32,7 @@ com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoExcep
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.typeNotAllowed(java.lang.String)
 com.axisvela.praxo.Version :: extends java.lang.Object
 com.axisvela.praxo.Version :: public final class com.axisvela.praxo.Version
-com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.13.0"
+com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.14.0"
 com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SPEC_VERSION = "0.2.0"
 com.axisvela.praxo.adapters.AnthropicConfig :: extends java.lang.Record
 com.axisvela.praxo.adapters.AnthropicConfig :: public com.axisvela.praxo.adapters.AnthropicConfig(java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,long,java.util.Map<java.lang.String, java.lang.String>)
@@ -100,6 +100,62 @@ com.axisvela.praxo.adapters.HarmovelaSink$HttpResponse :: public java.lang.Strin
 com.axisvela.praxo.adapters.HarmovelaSink$HttpResponse :: public static final record com.axisvela.praxo.adapters.HarmovelaSink$HttpResponse
 com.axisvela.praxo.adapters.HarmovelaSink$Transport :: public abstract com.axisvela.praxo.adapters.HarmovelaSink$HttpResponse com.axisvela.praxo.adapters.HarmovelaSink$Transport.send(com.axisvela.praxo.adapters.HarmovelaSink$HttpRequest) throws java.lang.Exception
 com.axisvela.praxo.adapters.HarmovelaSink$Transport :: public abstract static interface com.axisvela.praxo.adapters.HarmovelaSink$Transport
+com.axisvela.praxo.adapters.Kelivela :: extends java.lang.Object
+com.axisvela.praxo.adapters.Kelivela :: public final class com.axisvela.praxo.adapters.Kelivela
+com.axisvela.praxo.adapters.Kelivela :: public static com.axisvela.praxo.adapters.Kelivela$Session com.axisvela.praxo.adapters.Kelivela.attach(com.axisvela.praxo.adapters.Kelivela$Config,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela :: public static com.axisvela.praxo.adapters.Kelivela$Session com.axisvela.praxo.adapters.Kelivela.open(com.axisvela.praxo.adapters.Kelivela$Config,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Config :: extends java.lang.Record
+com.axisvela.praxo.adapters.Kelivela$Config :: public com.axisvela.praxo.adapters.Kelivela$Config(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Config :: public com.axisvela.praxo.adapters.Kelivela$Config(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.axisvela.praxo.adapters.Kelivela$Transport)
+com.axisvela.praxo.adapters.Kelivela$Config :: public com.axisvela.praxo.adapters.Kelivela$Config(java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.util.List<java.lang.String>,java.lang.String,java.lang.String,java.lang.String,com.axisvela.praxo.adapters.Kelivela$Transport,java.util.function.Supplier<java.lang.String>)
+com.axisvela.praxo.adapters.Kelivela$Config :: public com.axisvela.praxo.adapters.Kelivela$Transport com.axisvela.praxo.adapters.Kelivela$Config.transport()
+com.axisvela.praxo.adapters.Kelivela$Config :: public final boolean com.axisvela.praxo.adapters.Kelivela$Config.equals(java.lang.Object)
+com.axisvela.praxo.adapters.Kelivela$Config :: public final int com.axisvela.praxo.adapters.Kelivela$Config.hashCode()
+com.axisvela.praxo.adapters.Kelivela$Config :: public final java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.toString()
+com.axisvela.praxo.adapters.Kelivela$Config :: public int com.axisvela.praxo.adapters.Kelivela$Config.ttlSeconds()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.cleanup()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.endpoint()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.isolation()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.network()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.templateId()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.templateVersion()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Config.token()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.util.List<java.lang.String> com.axisvela.praxo.adapters.Kelivela$Config.capabilities()
+com.axisvela.praxo.adapters.Kelivela$Config :: public java.util.function.Supplier<java.lang.String> com.axisvela.praxo.adapters.Kelivela$Config.idempotencyKey()
+com.axisvela.praxo.adapters.Kelivela$Config :: public static final record com.axisvela.praxo.adapters.Kelivela$Config
+com.axisvela.praxo.adapters.Kelivela$Request :: extends java.lang.Record
+com.axisvela.praxo.adapters.Kelivela$Request :: public com.axisvela.praxo.adapters.Kelivela$Request(java.lang.String,java.lang.String,java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Request :: public final boolean com.axisvela.praxo.adapters.Kelivela$Request.equals(java.lang.Object)
+com.axisvela.praxo.adapters.Kelivela$Request :: public final int com.axisvela.praxo.adapters.Kelivela$Request.hashCode()
+com.axisvela.praxo.adapters.Kelivela$Request :: public final java.lang.String com.axisvela.praxo.adapters.Kelivela$Request.toString()
+com.axisvela.praxo.adapters.Kelivela$Request :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Request.body()
+com.axisvela.praxo.adapters.Kelivela$Request :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Request.method()
+com.axisvela.praxo.adapters.Kelivela$Request :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Request.url()
+com.axisvela.praxo.adapters.Kelivela$Request :: public java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.adapters.Kelivela$Request.headers()
+com.axisvela.praxo.adapters.Kelivela$Request :: public static final record com.axisvela.praxo.adapters.Kelivela$Request
+com.axisvela.praxo.adapters.Kelivela$Response :: extends java.lang.Record
+com.axisvela.praxo.adapters.Kelivela$Response :: public com.axisvela.praxo.adapters.Kelivela$Response(int,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Response :: public final boolean com.axisvela.praxo.adapters.Kelivela$Response.equals(java.lang.Object)
+com.axisvela.praxo.adapters.Kelivela$Response :: public final int com.axisvela.praxo.adapters.Kelivela$Response.hashCode()
+com.axisvela.praxo.adapters.Kelivela$Response :: public final java.lang.String com.axisvela.praxo.adapters.Kelivela$Response.toString()
+com.axisvela.praxo.adapters.Kelivela$Response :: public int com.axisvela.praxo.adapters.Kelivela$Response.status()
+com.axisvela.praxo.adapters.Kelivela$Response :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Response.body()
+com.axisvela.praxo.adapters.Kelivela$Response :: public static final record com.axisvela.praxo.adapters.Kelivela$Response
+com.axisvela.praxo.adapters.Kelivela$Session :: extends java.lang.Object
+com.axisvela.praxo.adapters.Kelivela$Session :: public com.axisvela.praxo.adapters.Kelivela$Config com.axisvela.praxo.adapters.Kelivela$Session.config()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Session.cleanup()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Session.id()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.lang.String com.axisvela.praxo.adapters.Kelivela$Session.read(java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.List<com.axisvela.praxo.tool.Tool> com.axisvela.praxo.adapters.Kelivela$Session.tools()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.List<java.lang.Object> com.axisvela.praxo.adapters.Kelivela$Session.list(java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.Kelivela$Session.close()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.Kelivela$Session.execute(java.util.List<java.lang.String>,java.lang.String,int)
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.Kelivela$Session.sandbox()
+com.axisvela.praxo.adapters.Kelivela$Session :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.Kelivela$Session.write(java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.Kelivela$Session :: public static final class com.axisvela.praxo.adapters.Kelivela$Session
+com.axisvela.praxo.adapters.Kelivela$Session :: public void com.axisvela.praxo.adapters.Kelivela$Session.delete(java.lang.String,boolean)
+com.axisvela.praxo.adapters.Kelivela$Transport :: public abstract com.axisvela.praxo.adapters.Kelivela$Response com.axisvela.praxo.adapters.Kelivela$Transport.send(com.axisvela.praxo.adapters.Kelivela$Request) throws java.lang.Exception
+com.axisvela.praxo.adapters.Kelivela$Transport :: public abstract static interface com.axisvela.praxo.adapters.Kelivela$Transport
 com.axisvela.praxo.adapters.McpClient :: extends java.lang.Object
 com.axisvela.praxo.adapters.McpClient :: implements java.lang.AutoCloseable
 com.axisvela.praxo.adapters.McpClient :: public boolean com.axisvela.praxo.adapters.McpClient.connected()

@@ -1,5 +1,11 @@
 # C Core Release Notes
 
+## Unreleased
+
+- Add the optional KELIVELA sandbox adapter in `src/kelivela.c` with
+  `px_kelivela_open`, `px_kelivela_attach`, `px_kelivela_tools`, and
+  `px_kelivela_invoke`, plus caller-supplied transport and base64 helpers.
+
 ## 0.16.0 - 2026-11-30
 
 Source tag `c/v0.16.0`.

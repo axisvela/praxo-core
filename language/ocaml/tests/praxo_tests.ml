@@ -956,4 +956,5 @@ let () =
   Praxo_adapter_tests.test_gemini_adapter ();
   Praxo_adapter_tests.test_plugin_process plugin;
   Praxo_adapter_tests.test_harmovela ();
+  Praxo_adapter_tests.test_kelivela_adapter ();
   print_endline "OCaml Core tests passed"

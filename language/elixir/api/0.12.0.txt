@@ -66,6 +66,16 @@ Praxo.Json.parse
 Praxo.Json.parse!
 Praxo.JsonSchema
 Praxo.JsonSchema.validate
+Praxo.Kelivela
+Praxo.Kelivela.attach
+Praxo.Kelivela.close
+Praxo.Kelivela.delete
+Praxo.Kelivela.execute
+Praxo.Kelivela.list
+Praxo.Kelivela.open
+Praxo.Kelivela.read
+Praxo.Kelivela.tools
+Praxo.Kelivela.write
 Praxo.Manifest
 Praxo.Mcp
 Praxo.Mcp.Transport

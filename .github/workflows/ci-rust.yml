@@ -161,6 +161,8 @@ jobs:
         with:
           repository: axisvela/kelivela-open
           path: kelivela-open
+      - run: cargo fetch
+        working-directory: language/rust/adapters/kelivela
       - run: cargo test --offline
         working-directory: language/rust/adapters/kelivela
       - run: cargo run --quiet --bin conformance

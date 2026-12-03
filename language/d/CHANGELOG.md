@@ -1,5 +1,13 @@
 # D Core Release Notes
 
+## 0.10.0 - 2026-12-03
+
+Source tag `d/v0.10.0`.
+
+- Add the optional KELIVELA sandbox adapter with `fs.read`, `fs.write`,
+  `fs.list`, `fs.delete`, and `fs.execute`, a caller-supplied transport, base64
+  helpers from the standard library, and open/attach/close lifecycle handling.
+
 ## 0.9.2 - 2026-12-01
 
 Source tag `d/v0.9.2`.

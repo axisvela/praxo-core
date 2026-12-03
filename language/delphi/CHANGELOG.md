@@ -1,5 +1,13 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.11.0 - 2026-12-03
+
+Source tag `delphi/v0.11.0`.
+
+- Add the optional `TPraxoKelivela` sandbox adapter with `fs.read`, `fs.write`,
+  `fs.list`, `fs.delete`, and `fs.execute`, a caller-supplied transport, base64
+  helpers, and open/attach/close lifecycle handling.
+
 ## 0.10.0 - 2026-11-30
 
 Source tag `delphi/v0.10.0`.
