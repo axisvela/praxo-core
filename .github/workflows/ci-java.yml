@@ -277,6 +277,16 @@ jobs:
       - run: javac -d language/java/build/classes $(find language/java/src/main/java -name '*.java')
       - run: curl -fL -o groovy.zip https://archive.apache.org/dist/groovy/4.0.24/distribution/apache-groovy-binary-4.0.24.zip
       - run: unzip -q groovy.zip
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: mvn -q -f kelivela-open/sdk/java/pom.xml -DskipTests package
+      - run: mvn -q -f kelivela-open/sdk/java/pom.xml dependency:build-classpath -Dmdep.outputFile=kelivela-open/sdk/java/target/classpath.txt
+      - name: Compile KELIVELA tools
+        run: |
+          cp="language/java/build/classes:kelivela-open/sdk/java/target/classes:$(cat kelivela-open/sdk/java/target/classpath.txt)"
+          groovy-4.0.24/bin/groovyc -cp "$cp" -d language/groovy/examples/kelivela/build language/groovy/examples/kelivela/KelivelaTools.groovy
       - run: groovy-4.0.24/bin/groovy -cp language/java/build/classes language/groovy/examples/sample.groovy
 
   clojure-sample:
