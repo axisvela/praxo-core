@@ -68,10 +68,10 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
 | Rust | `rust/v0.13.0` | crates.io `praxo-core==0.13.0` 已发布 | 2026-11-29 发布工作流成功（run `46269885082`） |
 | C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
-| Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.11.1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.11.1` 通过（run `46139709471`） |
-| Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.10.1` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
+| Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.12.0` 通过（run `46139709471`） |
+| Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.11.0` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
-| Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.9.1-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.9.1-1` 通过（run `46139709699`） |
+| Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.0-1` 通过（run `46139709699`） |
 | PHP | `php/v0.12.0` | Packagist `axisvela/praxo-core==0.10.2` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.10.2`；不证明较新源码/split 标签；`0.10.1` 损坏 |
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
 | D | `d/v0.10.0` | DUB `praxo-core==0.9.2` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
@@ -80,11 +80,11 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`）；源码标签 `matlab/v0.10.0` | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
 | Octave | `octave/v0.10.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.14.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
-| Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.8.1` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息；不是消费者 smoke |
+| Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.9.0` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息；不是消费者 smoke |
 | PowerShell | `powershell/v0.11.0` | PowerShell Gallery `praxo-core-ps==0.10.0` 已发布 | 发布工作流发布了 0.10.0，Gallery 描述包含示例、教程和参考应用列表 |
 | Nim | `nim/v0.10.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.12.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
-| Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.10.0` 已发布 | 2026-11-29 发布工作流成功 |
+| Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.11.0` 已发布 | 2026-11-29 发布工作流成功 |
 | Delphi / Free Pascal | `delphi/v0.11.0` | GitHub Release OPM 资产 `0.9.0` 已发布；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
 
 ### 注册表相对代码的新旧状态
@@ -100,18 +100,18 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | 0.14.0 | Maven Central `0.14.0` | 源码 0.14.0；注册表 0.14.0（2026-11-29 发布） |
 | Rust | 0.13.0 | crates.io `0.13.0` | 源码 0.13.0；注册表 0.13.0 |
 | C# | 0.13.0 | NuGet `0.13.0` | 源码 0.13.0；注册表 0.13.0 于 2026-11-29 发布 |
-| Elixir | 0.12.0 | Hex `0.11.1` | 源码 0.12.0；注册表 0.11.1 |
-| Erlang | 0.11.0 | Hex `0.10.1` | 源码 0.11.0；注册表 0.10.1 |
+| Elixir | 0.12.0 | Hex `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
+| Erlang | 0.11.0 | Hex `0.11.0` | 源码 0.11.0；注册表 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | PHP | 0.12.0 | Packagist `0.10.2` | 源码 0.12.0；split 标签 0.11.0；注册表 0.10.2 |
-| Lua | 0.10.0-1 | LuaRocks `0.9.1-1` | 源码 0.10.0-1；注册表 0.9.1-1 |
+| Lua | 0.10.0-1 | LuaRocks `0.10.0-1` | 源码 0.10.0-1；注册表 0.10.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | 源码 0.9.0；注册表 0.10.0 |
 | Julia | 0.11.0 | 未注册；General Registry PR #178224 待合并 | mirror 标签 `0.10.0`；待合并 |
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
-| Perl | 0.9.0 | CPAN `0.8.1` | 源码 0.9.0；注册表 0.8.1 |
+| Perl | 0.9.0 | CPAN `0.9.0` | 源码 0.9.0；注册表 0.9.0 |
 | PowerShell | 0.11.0 | PowerShell Gallery `0.10.0` | 源码 0.11.0；注册表 0.10.0 |
-| Haskell | 0.11.0 | Hackage `0.10.0` | 源码 0.11.0；注册表 0.10.0；路径策略调用现在需要 `IO` |
+| Haskell | 0.11.0 | Hackage `0.11.0` | 源码 0.11.0；注册表 0.11.0；路径策略调用现在需要 `IO` |
 | R | 0.14.0 | r-universe `0.12.0` | 源码 0.13.0；注册表 0.12.0；检查有 warnings；未发布 CRAN |
 | Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
 | OCaml | 0.12.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |

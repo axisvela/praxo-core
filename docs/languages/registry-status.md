@@ -55,10 +55,10 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | published 2026-11-29; source tag `csharp/v0.13.0` |
 | C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.15.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake; source tag `cpp/v0.11.0`; vcpkg and Conan pending |
-| Elixir | Hex / HexDocs | `0.11.1` | https://hex.pm/packages/praxo_core/0.11.1; https://praxo-core.hexdocs.pm/0.11.1/ | published; README reordered with tutorials, reference-application status, and community |
-| Erlang | Hex | `0.10.1` | https://hex.pm/packages/praxo_core_erlang/0.10.1 | published; README includes scenario tutorials, reference-application status, and community |
+| Elixir | Hex / HexDocs | `0.12.0` | https://hex.pm/packages/praxo_core/0.12.0; https://praxo-core.hexdocs.pm/0.12.0/ | published; README reordered with tutorials, reference-application status, and community |
+| Erlang | Hex | `0.11.0` | https://hex.pm/packages/praxo_core_erlang/0.11.0 | published; README includes scenario tutorials, reference-application status, and community |
 | Ruby | RubyGems | `0.12.0` | https://rubygems.org/gems/praxo-core/versions/0.12.0 | published 2026-11-29; source tag `ruby/v0.12.0` |
-| Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | published; split repository `v0.9.1` tagged |
+| Lua | LuaRocks | `0.10.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.10.0-1 | published; split repository `v0.9.1` tagged |
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; split tag `v0.11.0` pushed; indexing pending |
 | Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | published; public API has dartdoc coverage |
 | D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | published; source tag `d/v0.9.2`; DMD plugin-process tests pass |
@@ -67,8 +67,8 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | published 0.10.0 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
-| Perl | CPAN | `0.8.1` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
-| Haskell | Hackage | `0.10.0` | https://hackage.haskell.org/package/praxo-core-0.10.0 | published 2026-11-29; source tag `haskell/v0.10.0` |
+| Perl | CPAN | `0.9.0` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
+| Haskell | Hackage | `0.11.0` | https://hackage.haskell.org/package/praxo-core-0.11.0 | published 2026-11-29; source tag `haskell/v0.11.0` |
 | R | r-universe | `0.12.0` | https://axisvela.r-universe.dev/praxocore | actual build HEAD `9b417e3`; checks have warnings, not all clean; CRAN not published |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending |
 

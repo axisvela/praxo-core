@@ -34,8 +34,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": "v2.13.0", "Python": "0.13.0", "TypeScript": "0.12.0",
             "Java": "0.14.0", "Rust": "0.13.0", "C#": "0.13.0",
             "R": "0.12.0", "Ruby": "0.12.0", "PHP": "0.10.2",
-            "Dart": "0.10.0", "Elixir": "0.11.1", "Erlang": "0.10.1",
-            "Lua": "0.9.1-1", "Perl": "0.8.1", "Haskell": "0.10.0",
+            "Dart": "0.10.0", "Elixir": "0.12.0", "Erlang": "0.11.0",
+            "Lua": "0.10.0-1", "Perl": "0.9.0", "Haskell": "0.11.0",
             "D": "0.9.2", "Swift": "0.11.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.9.0",
         }
@@ -55,7 +55,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "TypeScript": ("0.12.0", "0.12.0"),
             "Java": ("0.14.0", "0.14.0"),
             "Rust": ("0.13.0", "0.13.0"),
-            "Haskell": ("0.11.0", "0.10.0"),
+            "Haskell": ("0.11.0", "0.11.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
