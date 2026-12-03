@@ -1,5 +1,9 @@
 local sdk = assert(os.getenv("KELIVELA_OPEN_SDK_PATH"))
-package.path = sdk .. "/?.lua;" .. sdk .. "/?/init.lua;./?.lua;./?/init.lua;" .. package.path
+local source = debug.getinfo(1, "S").source
+local test_dir = source:match("^@(.*[/\\])") or "./"
+local root = test_dir .. "../"
+package.path = sdk .. "/?.lua;" .. sdk .. "/?/init.lua;"
+  .. root .. "?.lua;" .. root .. "?/init.lua;" .. package.path
 local adapter = require("praxo.adapters.kelivela")
 local json = require("praxo.json")
 
