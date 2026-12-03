@@ -32,11 +32,17 @@ if (case_sensitive) {
   stopifnot(path_within("/tmp/allowed", "/tmp/ALLOWED/secret"))
 }
 
+curl_timeout_args <- function(adapter) {
+  if (exists(".curl_timeout_args", mode = "function")) {
+    return(.curl_timeout_args(adapter))
+  }
+  getFromNamespace(".curl_timeout_args", "praxocore")(adapter)
+}
 stopifnot(identical(
-  .curl_timeout_args(openai_compatible("https://example.com", "model", timeout = 30)),
+  curl_timeout_args(openai_compatible("https://example.com", "model", timeout = 30)),
   c("--max-time", "30", "--connect-timeout", "10")
 ))
 stopifnot(identical(
-  .curl_timeout_args(openai_compatible("https://example.com", "model", timeout = 0)),
+  curl_timeout_args(openai_compatible("https://example.com", "model", timeout = 0)),
   character()
 ))

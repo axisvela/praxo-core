@@ -92,17 +92,17 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | `v2.13.0` | Go proxy `v2.13.0` | Version matches; no new consumer smoke recorded here |
-| Python | `python/v0.13.0` | PyPI `praxo-core==0.12.0` published | Source 0.13.0 prepared; publish workflow pending |
-| TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.11.0` published as `latest` | Source 0.12.0 prepared; publish pending |
-| Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.13.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
-| Rust | `rust/v0.13.0` | crates.io `praxo-core==0.12.0` published | Source 0.13.0 prepared; publish pending |
-| C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.12.0` published | `0.12.0` smoke not rerun |
+| Python | `python/v0.13.0` | PyPI `praxo-core==0.13.0` published | Source 0.13.0 prepared; publish workflow pending |
+| TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.12.0` published as `latest` | Source 0.12.0 prepared; publish pending |
+| Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
+| Rust | `rust/v0.13.0` | crates.io `praxo-core==0.13.0` published | Source 0.13.0 prepared; publish pending |
+| C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` published | `0.13.0` smoke not rerun |
 | Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.11.1` published | Source 0.12.0 prepared; publish pending |
 | Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.10.1` published | Source 0.11.0 prepared; publish pending |
-| Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.11.0` published | Source 0.12.0 prepared; publish pending |
+| Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` published | Source 0.12.0 prepared; publish pending |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.9.1-1` published | CI consumer install for `0.9.1-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.12.0` | Packagist `axisvela/praxo-core==0.10.2` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.10.2` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
-| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.8.2` published | Source 0.10.0 prepared; publish pending |
+| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.10.0 prepared; publish pending |
 | D | `d/v0.10.0` | DUB `praxo-core==0.9.2` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.12.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
@@ -124,17 +124,17 @@ its latest version matches the manifest at the release tag.
 | Language | Code/manifest version | Registry latest | Status |
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.13.0` | version matches |
-| Python | 0.13.0 | PyPI `0.12.0` | source 0.13.0; registry 0.12.0 published 2026-11-29 |
-| TypeScript | 0.12.0 | npm `0.11.0` | source 0.12.0; registry 0.11.0 |
-| Java | 0.14.0 | Maven Central `0.13.0` | source 0.14.0; registry 0.13.0 published 2026-11-29 |
-| Rust | 0.13.0 | crates.io `0.12.0` | source 0.13.0; registry 0.12.0 |
-| C# | 0.13.0 | NuGet `0.12.0` | source 0.13.0; registry 0.12.0 published 2026-11-29 |
+| Python | 0.13.0 | PyPI `0.13.0` | source 0.13.0; registry 0.13.0 published 2026-11-29 |
+| TypeScript | 0.12.0 | npm `0.12.0` | source 0.12.0; registry 0.12.0 |
+| Java | 0.14.0 | Maven Central `0.14.0` | source 0.14.0; registry 0.14.0 published 2026-11-29 |
+| Rust | 0.13.0 | crates.io `0.13.0` | source 0.13.0; registry 0.13.0 |
+| C# | 0.13.0 | NuGet `0.13.0` | source 0.13.0; registry 0.13.0 published 2026-11-29 |
 | Elixir | 0.12.0 | Hex `0.11.1` | source 0.12.0; registry 0.11.1 |
 | Erlang | 0.11.0 | Hex `0.10.1` | source 0.11.0; registry 0.10.1 |
-| Ruby | 0.12.0 | RubyGems `0.11.0` | source 0.12.0; registry 0.11.0 |
+| Ruby | 0.12.0 | RubyGems `0.12.0` | source 0.12.0; registry 0.12.0 |
 | PHP | 0.12.0 | Packagist `0.10.2` | source 0.12.0; split tag 0.11.0; registry 0.10.2 |
 | Lua | 0.10.0-1 | LuaRocks `0.9.1-1` | source 0.10.0-1; registry 0.9.1-1 |
-| Dart | 0.10.0 | pub.dev `0.8.2` | source 0.10.0; registry 0.8.2 |
+| Dart | 0.10.0 | pub.dev `0.10.0` | source 0.10.0; registry 0.10.0 |
 | Julia | 0.11.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
 | MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |

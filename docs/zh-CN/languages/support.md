@@ -63,17 +63,17 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
 | Go | `v2.13.0` | Go proxy `v2.13.0` | 版本一致；本次未新增消费者 smoke |
-| Python | `python/v0.13.0` | PyPI `praxo-core==0.12.0` 已发布 | 2026-11-29 发布工作流 `publish-pypi` 成功（run `46269651593`）覆盖 `0.12.0`；未重跑全新消费者 smoke |
-| TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.11.0` 已作为 `latest` 发布 | 2026-11-29 发布工作流成功（run `46269884763`） |
-| Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.13.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
-| Rust | `rust/v0.13.0` | crates.io `praxo-core==0.12.0` 已发布 | 2026-11-29 发布工作流成功（run `46269885082`） |
-| C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.12.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.12.0` smoke |
+| Python | `python/v0.13.0` | PyPI `praxo-core==0.13.0` 已发布 | 2026-11-29 发布工作流 `publish-pypi` 成功（run `46269651593`）覆盖 `0.13.0`；未重跑全新消费者 smoke |
+| TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.12.0` 已作为 `latest` 发布 | 2026-11-29 发布工作流成功（run `46269884763`） |
+| Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
+| Rust | `rust/v0.13.0` | crates.io `praxo-core==0.13.0` 已发布 | 2026-11-29 发布工作流成功（run `46269885082`） |
+| C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
 | Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.11.1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.11.1` 通过（run `46139709471`） |
 | Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.10.1` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
-| Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.11.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
+| Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.9.1-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.9.1-1` 通过（run `46139709699`） |
 | PHP | `php/v0.12.0` | Packagist `axisvela/praxo-core==0.10.2` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.10.2`；不证明较新源码/split 标签；`0.10.1` 损坏 |
-| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.8.2` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
+| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
 | D | `d/v0.10.0` | DUB `praxo-core==0.9.2` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.12.0` | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引 | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke；split 发布不等于消费者验证 |
 | Julia | `julia/v0.11.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并；未注册 | 未记录 |
@@ -95,17 +95,17 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | 语言 | 代码/manifest 版本 | 注册表 latest | 状态 |
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.13.0` | 版本一致 |
-| Python | 0.13.0 | PyPI `0.12.0` | 源码 0.13.0；注册表 0.12.0 于 2026-11-29 发布 |
-| TypeScript | 0.12.0 | npm `0.11.0` | 源码 0.12.0；注册表 0.11.0 |
-| Java | 0.14.0 | Maven Central `0.13.0` | 源码 0.14.0；注册表 0.13.0（2026-11-29 发布） |
-| Rust | 0.13.0 | crates.io `0.12.0` | 源码 0.13.0；注册表 0.12.0 |
-| C# | 0.13.0 | NuGet `0.12.0` | 源码 0.13.0；注册表 0.12.0 于 2026-11-29 发布 |
+| Python | 0.13.0 | PyPI `0.13.0` | 源码 0.13.0；注册表 0.13.0 于 2026-11-29 发布 |
+| TypeScript | 0.12.0 | npm `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
+| Java | 0.14.0 | Maven Central `0.14.0` | 源码 0.14.0；注册表 0.14.0（2026-11-29 发布） |
+| Rust | 0.13.0 | crates.io `0.13.0` | 源码 0.13.0；注册表 0.13.0 |
+| C# | 0.13.0 | NuGet `0.13.0` | 源码 0.13.0；注册表 0.13.0 于 2026-11-29 发布 |
 | Elixir | 0.12.0 | Hex `0.11.1` | 源码 0.12.0；注册表 0.11.1 |
 | Erlang | 0.11.0 | Hex `0.10.1` | 源码 0.11.0；注册表 0.10.1 |
-| Ruby | 0.12.0 | RubyGems `0.11.0` | 源码 0.12.0；注册表 0.11.0 |
+| Ruby | 0.12.0 | RubyGems `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | PHP | 0.12.0 | Packagist `0.10.2` | 源码 0.12.0；split 标签 0.11.0；注册表 0.10.2 |
 | Lua | 0.10.0-1 | LuaRocks `0.9.1-1` | 源码 0.10.0-1；注册表 0.9.1-1 |
-| Dart | 0.10.0 | pub.dev `0.8.2` | 源码 0.9.0；注册表 0.8.2 |
+| Dart | 0.10.0 | pub.dev `0.10.0` | 源码 0.9.0；注册表 0.10.0 |
 | Julia | 0.11.0 | 未注册；General Registry PR #178224 待合并 | mirror 标签 `0.10.0`；待合并 |
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |

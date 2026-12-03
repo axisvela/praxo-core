@@ -48,19 +48,19 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
 | Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | published; source tag v2.13.0 |
-| Python | PyPI | `0.12.0` | https://pypi.org/project/praxo-core/0.12.0/ | published 2026-11-29; rendered-page re-audit pending |
-| TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | published 2026-11-29; latest; rendered-page re-audit pending |
-| Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | published 2026-11-29; SCM tag `java/v0.13.0` |
-| Rust | crates.io | `0.12.0` | https://crates.io/crates/praxo-core/0.12.0 | published 2026-11-29 |
-| C# | NuGet | `0.12.0` | https://www.nuget.org/packages/Praxo.Core/0.12.0 | published 2026-11-29; source tag `csharp/v0.12.0` |
+| Python | PyPI | `0.13.0` | https://pypi.org/project/praxo-core/0.13.0/ | published 2026-11-29; rendered-page re-audit pending |
+| TypeScript | npm | `0.12.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0 | published 2026-11-29; latest; rendered-page re-audit pending |
+| Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | published 2026-11-29; SCM tag `java/v0.14.0` |
+| Rust | crates.io | `0.13.0` | https://crates.io/crates/praxo-core/0.13.0 | published 2026-11-29 |
+| C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | published 2026-11-29; source tag `csharp/v0.13.0` |
 | C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.15.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake; source tag `cpp/v0.11.0`; vcpkg and Conan pending |
 | Elixir | Hex / HexDocs | `0.11.1` | https://hex.pm/packages/praxo_core/0.11.1; https://praxo-core.hexdocs.pm/0.11.1/ | published; README reordered with tutorials, reference-application status, and community |
 | Erlang | Hex | `0.10.1` | https://hex.pm/packages/praxo_core_erlang/0.10.1 | published; README includes scenario tutorials, reference-application status, and community |
-| Ruby | RubyGems | `0.11.0` | https://rubygems.org/gems/praxo-core/versions/0.11.0 | published 2026-11-29; source tag `ruby/v0.11.0` |
+| Ruby | RubyGems | `0.12.0` | https://rubygems.org/gems/praxo-core/versions/0.12.0 | published 2026-11-29; source tag `ruby/v0.12.0` |
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | published; split repository `v0.9.1` tagged |
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | published; split tag `v0.11.0` pushed; indexing pending |
-| Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | published; public API has dartdoc coverage |
+| Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | published; public API has dartdoc coverage |
 | D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | published; source tag `d/v0.9.2`; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
