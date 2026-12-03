@@ -270,11 +270,15 @@ jobs:
           unzip -q "$RUNNER_TEMP/v_linux.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/v" >> "$GITHUB_PATH"
       - run: v version
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
       - run: python language/v/api-snapshot.py --check
       - run: mkdir -p build
-      - run: v -o build/praxo-v-conformance language/v/conformance/run.v
+      - run: v -path "$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
       - run: ./build/praxo-v-conformance
-      - run: v -o build/praxo-v-tests language/v/tests/run.v
+      - run: v -path "$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-tests language/v/tests/run.v
       - run: ./build/praxo-v-tests
   d-conformance:
     needs: changes
