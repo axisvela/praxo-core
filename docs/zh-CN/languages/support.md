@@ -97,7 +97,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Go | 2.13.0 | Go proxy `v2.13.0` | 版本一致 |
 | Python | 0.13.0 | PyPI `0.12.0` | 源码 0.13.0；注册表 0.12.0 于 2026-11-29 发布 |
 | TypeScript | 0.12.0 | npm `0.11.0` | 源码 0.12.0；注册表 0.11.0 |
-| Java | 0.14.0 | Maven Central `0.13.0` | 版本一致；2026-11-29 发布 |
+| Java | 0.14.0 | Maven Central `0.13.0` | 源码 0.14.0；注册表 0.13.0（2026-11-29 发布） |
 | Rust | 0.13.0 | crates.io `0.12.0` | 源码 0.13.0；注册表 0.12.0 |
 | C# | 0.13.0 | NuGet `0.12.0` | 源码 0.13.0；注册表 0.12.0 于 2026-11-29 发布 |
 | Elixir | 0.12.0 | Hex `0.11.1` | 源码 0.12.0；注册表 0.11.1 |
@@ -110,15 +110,15 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.9.0 | CPAN `0.8.1` | 源码 0.9.0；注册表 0.8.1 |
-| PowerShell | 0.11.0 | PowerShell Gallery `0.10.0` | 版本一致 |
+| PowerShell | 0.11.0 | PowerShell Gallery `0.10.0` | 源码 0.11.0；注册表 0.10.0 |
 | Haskell | 0.11.0 | Hackage `0.10.0` | 源码 0.11.0；注册表 0.10.0；路径策略调用现在需要 `IO` |
 | R | 0.14.0 | r-universe `0.12.0` | 源码 0.13.0；注册表 0.12.0；检查有 warnings；未发布 CRAN |
 | Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
 | OCaml | 0.12.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
-| Swift | 0.12.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码/split 版本一致；SPI 待重新索引；未记录消费者 smoke |
+| Swift | 0.12.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码 0.12.0；注册表 0.11.0；SPI 重新索引待完成 |
 | V | 0.9.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |
 | Delphi / Free Pascal | 0.11.0 | GitHub Release 资产 `0.9.0` | OPM 收录未验证 |
-| D | 0.10.0 | DUB `0.9.2` | 版本一致 |
+| D | 0.10.0 | DUB `0.9.2` | 源码 0.10.0；注册表 0.9.2 |
 
 不要从注册表安装只有源码标签的语言，也不要假设注册表包包含源码标签的最新行为。
 语言页面是安装信息的唯一来源。
