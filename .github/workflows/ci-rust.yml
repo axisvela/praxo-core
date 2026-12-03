@@ -157,6 +157,12 @@ jobs:
           python-version: "3.12"
       - run: cargo test
       - run: cargo test --features http-ureq
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - run: cargo test --offline
+        working-directory: language/rust/adapters/kelivela
       - run: cargo run --quiet --bin conformance
       - run: python api-snapshot.py --check
       - run: python -m unittest discover -s tests -p "test_*.py" -v
