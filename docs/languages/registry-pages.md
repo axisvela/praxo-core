@@ -126,7 +126,7 @@ do not repair them. A new publication and a fresh audit are still required.
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 snapshot recorded a stale README install; 0.10.0 page not re-audited | Rendered-page re-audit pending |
-| Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.10.0) | `0.10.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
+| Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.11.0) | `0.11.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 
 The Go release documentation date is 2026-11-27; the
 [proxy publication timestamp](https://proxy.golang.org/github.com/axisvela/praxo-core/v2/@v/v2.11.3.info)
