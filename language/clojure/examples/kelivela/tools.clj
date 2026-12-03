@@ -1,5 +1,5 @@
 (ns kelivela.tools
-  (:import [com.axisvela.kelivela Client Client]
+  (:import [com.axisvela.kelivela Client Client$SubmitOperationRequest]
            [com.axisvela.praxo.tool Tool]
            [java.util UUID]))
 
@@ -31,7 +31,7 @@
    (tool "fs.execute" "Execute a command in the remote sandbox."
          (fn [arguments]
            (let [operation (.submitOperation client sandbox-id (str (UUID/randomUUID))
-                             (Client$SubmitOperationRequest.
+                             (SubmitOperationRequest.
                                "command" (vec (get arguments "command"))))
                  result (.waitOperation client (.id operation) (java.time.Duration/ofSeconds 35))]
              {"exitCode" (or (.exitCode result) 0)
