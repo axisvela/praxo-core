@@ -39,19 +39,19 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
 | Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | 已发布；源码标签 `v2.13.0` |
-| Python | PyPI | `0.12.0` | https://pypi.org/project/praxo-core/0.12.0/ | 2026-11-29 已发布；页面复审待完成 |
-| TypeScript | npm | `0.11.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0 | 2026-11-29 已发布；latest；页面复审待完成 |
-| Java | Maven Central | `0.13.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.13.0` |
-| Rust | crates.io | `0.12.0` | https://crates.io/crates/praxo-core/0.12.0 | 2026-11-29 已发布 |
-| C# | NuGet | `0.12.0` | https://www.nuget.org/packages/Praxo.Core/0.12.0 | 2026-11-29 已发布；源码标签 `csharp/v0.12.0` |
+| Python | PyPI | `0.13.0` | https://pypi.org/project/praxo-core/0.13.0/ | 2026-11-29 已发布；页面复审待完成 |
+| TypeScript | npm | `0.12.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0 | 2026-11-29 已发布；latest；页面复审待完成 |
+| Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.14.0` |
+| Rust | crates.io | `0.13.0` | https://crates.io/crates/praxo-core/0.13.0 | 2026-11-29 已发布 |
+| C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | 2026-11-29 已发布；源码标签 `csharp/v0.13.0` |
 | C | xmake | `0.13.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码 `c/v0.15.0`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.9.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 已发布；源码 `cpp/v0.11.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.11.1` | https://hex.pm/packages/praxo_core/0.11.1; https://praxo-core.hexdocs.pm/0.11.1/ | 已发布；README 已重排并包含教程、参考应用状态和社区信息 |
 | Erlang | Hex | `0.10.1` | https://hex.pm/packages/praxo_core_erlang/0.10.1 | 已发布；README 包含场景教程、参考应用状态和社区信息 |
-| Ruby | RubyGems | `0.11.0` | https://rubygems.org/gems/praxo-core/versions/0.11.0 | 2026-11-29 已发布；源码标签 `ruby/v0.11.0` |
+| Ruby | RubyGems | `0.12.0` | https://rubygems.org/gems/praxo-core/versions/0.12.0 | 2026-11-29 已发布；源码标签 `ruby/v0.12.0` |
 | Lua | LuaRocks | `0.9.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.9.1-1 | 已发布；split 仓库 `v0.9.1` 已打 tag |
 | PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | 已发布；split 标签 `v0.11.0` 已推送，等待索引；`0.10.2` 全新 dist 安装和 allow/deny 已验证 |
-| Dart | pub.dev | `0.8.2` | https://pub.dev/packages/praxo_core/versions/0.8.2 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
+| Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
 | D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | 已发布；源码标签 `d/v0.9.2`；DMD plugin-process 测试通过 |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.10.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |

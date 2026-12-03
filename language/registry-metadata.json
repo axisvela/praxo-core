@@ -67,16 +67,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/csharp/",
-    "install": "dotnet add package Praxo.Core --version 0.12.0",
+    "install": "dotnet add package Praxo.Core --version 0.13.0",
     "package": "Praxo.Core",
-    "published_version": "0.12.0",
+    "published_version": "0.13.0",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
     "source_version": "0.13.0",
-    "status": "published 0.12.0 on NuGet; source tag csharp/v0.13.0",
+    "status": "published 0.13.0 on NuGet; source tag csharp/v0.13.0",
     "tag": "csharp/v0.13.0",
     "tier": "Core",
-    "url": "https://www.nuget.org/packages/Praxo.Core/0.12.0"
+    "url": "https://www.nuget.org/packages/Praxo.Core/0.13.0"
   },
   "C++": {
     "dir": "language/cpp",
@@ -221,16 +221,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/dart/",
-    "install": "dart pub add praxo_core:0.8.2",
+    "install": "dart pub add praxo_core:0.10.0",
     "package": "praxo_core",
-    "published_version": "0.8.2",
+    "published_version": "0.10.0",
     "registry": "pub.dev",
     "source_install": "dart pub add praxo_core --path language/dart",
     "source_version": "0.10.0",
-    "status": "published 0.8.2; source tag dart/v0.10.0",
+    "status": "published 0.10.0; source tag dart/v0.10.0",
     "tag": "dart/v0.10.0",
     "tier": "Core",
-    "url": "https://pub.dev/packages/praxo_core/versions/0.8.2"
+    "url": "https://pub.dev/packages/praxo_core/versions/0.10.0"
   },
   "Delphi / Free Pascal": {
     "dir": "language/delphi",
@@ -534,16 +534,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/java/",
-    "install": "Maven: com.axisvela:praxo-core:0.13.0",
+    "install": "Maven: com.axisvela:praxo-core:0.14.0",
     "package": "com.axisvela:praxo-core",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "Maven Central",
     "source_install": "Maven source build (see README)",
     "source_version": "0.14.0",
-    "status": "published 0.13.0; source tag java/v0.14.0",
+    "status": "published 0.14.0; source tag java/v0.14.0",
     "tag": "java/v0.14.0",
     "tier": "Core",
-    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.13.0/"
+    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/"
   },
   "Julia": {
     "dir": "language/julia",
@@ -944,16 +944,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/python/",
-    "install": "pip install praxo-core==0.12.0",
+    "install": "pip install praxo-core==0.13.0",
     "package": "praxo-core",
-    "published_version": "0.12.0",
+    "published_version": "0.13.0",
     "registry": "PyPI",
     "source_install": "pip install ./language/python",
     "source_version": "0.13.0",
-    "status": "published 0.12.0; source tag python/v0.13.0",
+    "status": "published 0.13.0; source tag python/v0.13.0",
     "tag": "python/v0.13.0",
     "tier": "Core",
-    "url": "https://pypi.org/project/praxo-core/0.12.0/"
+    "url": "https://pypi.org/project/praxo-core/0.13.0/"
   },
   "R": {
     "dir": "language/r",
@@ -1022,16 +1022,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/ruby/",
-    "install": "gem install praxo-core -v 0.11.0",
+    "install": "gem install praxo-core -v 0.12.0",
     "package": "praxo-core",
-    "published_version": "0.11.0",
+    "published_version": "0.12.0",
     "registry": "RubyGems",
-    "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.11.0.gem",
+    "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.12.0.gem",
     "source_version": "0.12.0",
-    "status": "published 0.11.0; source tag ruby/v0.12.0",
+    "status": "published 0.12.0; source tag ruby/v0.12.0",
     "tag": "ruby/v0.12.0",
     "tier": "Core",
-    "url": "https://rubygems.org/gems/praxo-core/versions/0.11.0"
+    "url": "https://rubygems.org/gems/praxo-core/versions/0.12.0"
   },
   "Rust": {
     "dir": "language/rust",
@@ -1061,16 +1061,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/rust/",
-    "install": "cargo add praxo-core@0.12.0",
+    "install": "cargo add praxo-core@0.13.0",
     "package": "praxo-core",
-    "published_version": "0.12.0",
+    "published_version": "0.13.0",
     "registry": "crates.io",
     "source_install": "cargo add --path language/rust",
     "source_version": "0.13.0",
-    "status": "published 0.12.0; source tag rust/v0.13.0",
+    "status": "published 0.13.0; source tag rust/v0.13.0",
     "tag": "rust/v0.13.0",
     "tier": "Core",
-    "url": "https://crates.io/crates/praxo-core/0.12.0"
+    "url": "https://crates.io/crates/praxo-core/0.13.0"
   },
   "Swift": {
     "dir": "language/swift",
@@ -1141,16 +1141,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/typescript/",
-    "install": "npm install @axisvela/praxo-core@0.11.0",
+    "install": "npm install @axisvela/praxo-core@0.12.0",
     "package": "@axisvela/praxo-core",
-    "published_version": "0.11.0",
+    "published_version": "0.12.0",
     "registry": "npm",
     "source_install": "npm install ./language/typescript",
     "source_version": "0.12.0",
-    "status": "published 0.11.0; source tag typescript/v0.12.0",
+    "status": "published 0.12.0; source tag typescript/v0.12.0",
     "tag": "typescript/v0.12.0",
     "tier": "Core",
-    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.11.0"
+    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0"
   },
   "V": {
     "dir": "language/v",

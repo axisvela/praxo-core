@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.8.2; source tag dart/v0.10.0. Source version `0.10.0`, source
-tag `dart/v0.10.0`. Published registry version: `0.8.2`. Registry
+**Status:** published 0.10.0; source tag dart/v0.10.0. Source version `0.10.0`, source
+tag `dart/v0.10.0`. Published registry version: `0.10.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,10 +13,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `praxo_core` |
-| Registry | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.8.2) |
+| Registry | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) |
 | Source version | `0.10.0` |
-| Published registry version | `0.8.2` |
-| Install (published) | `dart pub add praxo_core:0.8.2` |
+| Published registry version | `0.10.0` |
+| Install (published) | `dart pub add praxo_core:0.10.0` |
 | Install (source/release prepared) | `dart pub add praxo_core --path language/dart` |
 | Source tag | `dart/v0.10.0` |
 | Tier | Core |
