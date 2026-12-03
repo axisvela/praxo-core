@@ -19,6 +19,7 @@ on:
       - "language/c/**"
       - "language/d/**"
       - "language/matlab/**"
+      - "language/matlab-octave-core/**"
       - "language/nim/**"
       - "language/objc/**"
       - "language/ocaml/**"
@@ -26,7 +27,6 @@ on:
       - "language/perl/**"
       - "language/v/**"
       - "language/zig/**"
-      - "language/matlab-octave-core/**"
       - ".github/workflows/ci-optional2.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -77,6 +77,7 @@ on:
       - "language/c/**"
       - "language/d/**"
       - "language/matlab/**"
+      - "language/matlab-octave-core/**"
       - "language/nim/**"
       - "language/objc/**"
       - "language/ocaml/**"
@@ -84,7 +85,6 @@ on:
       - "language/perl/**"
       - "language/v/**"
       - "language/zig/**"
-      - "language/matlab-octave-core/**"
       - ".github/workflows/ci-optional2.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -172,7 +172,7 @@ jobs:
 
   octave-conformance:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'octave')
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'matlab-octave-core') || contains(fromJSON(needs.changes.outputs.languages), 'octave')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -181,6 +181,14 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave default-jre-headless
       - run: python language/octave/run-tests.py --octave octave-cli
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Test KELIVELA adapter
+        env:
+          KELIVELA_OPEN_SDK_PATH: ${{ github.workspace }}/kelivela-open/sdk/octave
+        run: octave-cli --no-gui --quiet --eval "addpath('language/matlab-octave-core/tests'); kelivela_adapter_test"
 
   octave-package:
     needs: changes
