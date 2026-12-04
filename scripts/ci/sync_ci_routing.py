@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from scripts.ci.ci_changes import (
+    ADAPTER_CONSUMER_FILES, ADAPTER_CONSUMER_PREFIXES,
     APPLICATION_SOURCE_PREFIXES, CI_SCRIPT_PREFIXES, DISCOVERY_INPUTS, DOC_MARKDOWN_PATTERNS,
     DOCS_SCRIPT_PREFIXES, LAB_LANGUAGES, LAB_SCRIPT_PREFIXES,
     LANGUAGE_DOC_FILES, LANGUAGE_SCRIPT_PREFIXES,
@@ -110,7 +111,7 @@ def render(path):
         "ci-examples.yml": [
             "language/*/examples/**", "!language/*/examples/consumer/**", workflow,
         ],
-        "ci-labs.yml": [*SHARED, "!spec/languages.md",
+        "ci-labs.yml": [*SHARED, "!spec/languages.md", "!spec/proposals/**",
                         *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES], workflow],
     }.get(path.name)
     if path.name.startswith("ci-tutorial-"):
@@ -144,6 +145,7 @@ def render(path):
         if path.name != "ci.yml":
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
+        patterns.append("!spec/proposals/**")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]
         patterns.append("!language/*/application/**")
         patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]
@@ -151,6 +153,9 @@ def render(path):
                      if language not in owned]
         if path.name == "ci-core.yml":
             patterns.append("scripts/release/powershell/**")
+        if path.name == "ci-adapters.yml":
+            patterns += sorted(ADAPTER_CONSUMER_FILES)
+            patterns += [prefix + "**" for prefix in ADAPTER_CONSUMER_PREFIXES]
     paths = "    paths:\n" + "".join(f'      - "{p}"\n' for p in dict.fromkeys(patterns))
     push_paths = "" if path.name == "ci.yml" else paths
     events = "on:\n  push:\n    branches: [main]\n" + push_paths + "  pull_request:\n" + paths

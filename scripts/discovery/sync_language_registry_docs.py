@@ -12,11 +12,10 @@ from scripts.discovery.registry_discovery import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = ROOT / "spec" / "languages.md"
 BLOCK_START = "## Registry and Coding-Agent Entry"
 BLOCK_END = "## "
 LANGUAGES = [
-    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.13.0", "source_version": "v2.13.0", "published_version": "v2.13.0", "tag": "v2.13.0", "install": "go get github.com/axisvela/praxo-core/v2@v2.13.0", "source_install": "Source checkout: . (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2", "status": "published v2.13.0; source tag v2.13.0", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
+    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.13.0", "source_version": "v2.14.0", "published_version": "v2.13.0", "tag": "v2.14.0", "install": "go get github.com/axisvela/praxo-core/v2@v2.13.0", "source_install": "Source checkout: . (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2", "status": "published v2.13.0; prepared source v2.14.0; source tag v2.14.0", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
     {"dir": "language/python", "name": "Python", "package": "praxo-core", "registry": "PyPI", "version": "0.14.0", "source_version": "0.14.0", "published_version": "0.14.0", "tag": "python/v0.14.0", "install": "pip install praxo-core==0.14.0", "source_install": "pip install ./language/python", "url": "https://pypi.org/project/praxo-core/0.14.0/", "status": "published 0.14.0; source tag python/v0.14.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/python/"},
     {"dir": "language/typescript", "name": "TypeScript", "package": "@axisvela/praxo-core", "registry": "npm", "version": "0.13.2", "source_version": "0.13.2", "published_version": "0.13.2", "tag": "typescript/v0.13.2", "install": "npm install @axisvela/praxo-core@0.13.2", "source_install": "npm install ./language/typescript", "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2", "status": "published 0.13.2; source tag typescript/v0.13.2", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/typescript/"},
     {"dir": "language/java", "name": "Java", "package": "com.axisvela:praxo-core", "registry": "Maven Central", "version": "0.14.0", "source_version": "0.14.0", "published_version": "0.14.0", "tag": "java/v0.14.0", "install": "Maven: com.axisvela:praxo-core:0.14.0", "source_install": "Maven source build (see README)", "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/", "status": "published 0.14.0; source tag java/v0.14.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/java/"},
@@ -159,15 +158,6 @@ def manifest_data() -> dict[str, dict]:
         entry["name"]: {field: entry[field] for field in fields} | {"discovery": discovery(entry)}
         for entry in LANGUAGES
     }
-
-
-def load_spec_versions() -> dict[str, str]:
-    values: dict[str, str] = {}
-    for line in SPEC.read_text(encoding="utf-8").splitlines():
-        match = re.match(r"\|\s*([^|]+?)\s*\|\s*[^|]+\|\s*released\s*\|\s*`([^`]+)`\s*\|", line)
-        if match:
-            values[match.group(1).strip().lower()] = match.group(2).strip()
-    return values
 
 
 def rel_link(target: str, entry_dir: Path) -> str:
@@ -440,51 +430,66 @@ def write_entry(entry: dict) -> None:
     llms_md.write_text(render_llms(entry, directory, markdown=True), encoding="utf-8")
 
 
+def coding_agent_files() -> dict[Path, str]:
+    path = ROOT / "docs/getting-started/agent-integration.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    metadata = manifest_data()
+    for entry in data["languages"]:
+        published = metadata[entry["language"]]
+        entry.update(
+            version=published["published_version"].removeprefix("v"),
+            install=published["install"], registryPage=published["url"], package=published["package"],
+        )
+    files = {path: json.dumps(data, indent=2, ensure_ascii=False) + "\n"}
+    versions = {entry["language"]: entry["version"] for entry in data["languages"]}
+    for prefix in ("", "zh-CN/"):
+        page = ROOT / "docs" / prefix / "getting-started/coding-agents.md"
+        sections = page.read_text(encoding="utf-8").split("\n## ", 2)
+        sections[1] = re.sub(
+            r"^(\| ([^|]+) \| `[^`]+` \| )`[^`]+`( \|[^\n]*)$",
+            lambda match: match[1] + f"`{versions[match[2]]}`" + match[3]
+            if match[2] in versions else match[0],
+            sections[1], flags=re.MULTILINE,
+        )
+        files[page] = "\n## ".join(sections)
+    return files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     missing: list[str] = []
+    expected = coding_agent_files()
     for entry in LANGUAGES:
         readme, registry, llms_txt, llms_md = entry_paths(entry)
         if args.check:
-            for path in (readme, registry, llms_txt, llms_md):
-                if not path.is_file():
-                    missing.append(str(path.relative_to(ROOT)))
-            if readme.is_file() and BLOCK_START not in readme.read_text(encoding="utf-8"):
-                missing.append(f"{readme.relative_to(ROOT)}: missing registry block")
-            if readme.is_file():
+            if not readme.is_file():
+                missing.append(str(readme.relative_to(ROOT)))
+            else:
                 text = readme.read_text(encoding="utf-8")
                 match = re.search(r"## Registry and Coding-Agent Entry\n.*?(?=\n## |\Z)", text, re.DOTALL)
-                if match and match[0].strip() != block(entry, readme.parent).strip():
+                if not match or match[0].strip() != block(entry, readme.parent).strip():
                     missing.append(f"{readme.relative_to(ROOT)}: stale registry block")
                 if "praxocore" not in text.split("\n## ", 1)[0].lower():
                     missing.append(f"{readme.relative_to(ROOT)}: missing product alias in introduction")
-            if entry["dir"] == ".":
-                if registry.is_file() and registry.read_text(encoding="utf-8") != render_root_registry():
-                    missing.append(f"{registry.relative_to(ROOT)}: stale multi-language registry entry")
-                if llms_md.is_file() and llms_md.read_text(encoding="utf-8") != render_root_llms():
-                    missing.append(f"{llms_md.relative_to(ROOT)}: stale multi-language llms entry")
-            else:
-                directory = registry.parent
-                if registry.is_file() and registry.read_text(encoding="utf-8") != render_registry(entry, directory):
-                    missing.append(f"{registry.relative_to(ROOT)}: stale registry entry")
-                if llms_txt.is_file() and llms_txt.read_text(encoding="utf-8") != render_llms(entry, directory, markdown=False):
-                    missing.append(f"{llms_txt.relative_to(ROOT)}: stale llms.txt entry")
-                if llms_md.is_file() and llms_md.read_text(encoding="utf-8") != render_llms(entry, directory, markdown=True):
-                    missing.append(f"{llms_md.relative_to(ROOT)}: stale llms.md entry")
+            expected[registry] = render_root_registry() if entry["dir"] == "." else render_registry(entry, registry.parent)
+            expected[llms_md] = render_root_llms() if entry["dir"] == "." else render_llms(entry, registry.parent, True)
+            if entry["dir"] != ".":
+                expected[llms_txt] = render_llms(entry, registry.parent, False)
+            elif not llms_txt.is_file():
+                missing.append(str(llms_txt.relative_to(ROOT)))
         else:
             write_entry(entry)
-    if args.check:
-        if not MANIFEST.is_file():
-            missing.append(str(MANIFEST.relative_to(ROOT)))
-        elif json.loads(MANIFEST.read_text(encoding="utf-8")) != manifest_data():
-            missing.append(f"{MANIFEST.relative_to(ROOT)}: stale registry metadata")
-    else:
-        MANIFEST.write_text(
-            json.dumps(manifest_data(), indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+    expected[MANIFEST] = json.dumps(manifest_data(), indent=2, sort_keys=True) + "\n"
+    for path, text in expected.items():
+        if not args.check:
+            path.write_text(text, encoding="utf-8")
+        elif not path.is_file():
+            missing.append(str(path.relative_to(ROOT)))
+        elif (json.loads(path.read_text(encoding="utf-8")) != json.loads(text) if path == MANIFEST
+              else path.read_text(encoding="utf-8") != text):
+            missing.append(f"{path.relative_to(ROOT)}: stale registry metadata or coding-agent entry")
     if missing:
         print("\n".join(missing))
         return 1

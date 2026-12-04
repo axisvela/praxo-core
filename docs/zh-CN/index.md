@@ -58,7 +58,7 @@ go get github.com/axisvela/praxo-core/v2@v2.13.0
 
 ## 当前版本
 
-核心 `2.13.0` 是当前版本：新增审批绑定执行、重定向和插件边界。源码标签 `v2.13.0` 已发布，GitHub Release 与 Go 模块均可用；安装目标为 `go get github.com/axisvela/praxo-core/v2@v2.13.0`。查看[当前发布说明](releases/2.13.0.md)、[上一版本说明](releases/2.12.0.md)或[版本总览](releases/index.md)。
+核心 `2.13.0` 是当前注册表发布版本。Go `2.14.0` 源码已为下一版本准备，新增可选 KELIVELA sandbox 边界，并包含授权、上下文、插件限制、取消和历史对齐修复。安装仍为 `go get github.com/axisvela/praxo-core/v2@v2.13.0`。查看[2.14.0 准备说明](releases/2.14.0.md)、[当前发布说明](releases/2.13.0.md)或[版本总览](releases/index.md)。
 
 PRAXO-CORE 是框架，不是托管服务或开箱即用的聊天产品。
 [AxisVela 生态集成](integrations/ecosystem.md)是可选项。

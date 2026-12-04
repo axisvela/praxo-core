@@ -1,5 +1,17 @@
 # Rust Core Release Notes
 
+## Unreleased
+
+- Apply configured model middleware to streaming requests, including request and
+  response edits, short-circuiting and explicit fallback. Provider and delta
+  callbacks remain on the caller thread; middleware runs on a scoped worker when
+  configured. Retained downstream handlers reject after the stream invocation
+  ends, before entering the provider.
+- Preserve streaming callback errors across wrapper recovery/retry. No public
+  API or shared wire change; target the next 0.x minor with this behavioral change
+  documented. This does not activate the proposed next execution contract or
+  promote the Rust package to 1.0.
+
 ## 0.14.1 - 2026-12-04
 
 Source tag `rust/v0.14.1`; crates.io publication follows.

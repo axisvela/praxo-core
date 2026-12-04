@@ -56,14 +56,28 @@ def _check_release_files(root: Path, version: str, errors: list[str]) -> None:
         errors.append(f"CHANGELOG.md: missing '## [{version}]' section")
 
 
-def _check_release_indexes(root: Path, version: str, errors: list[str]) -> None:
+def _published_version(root: Path, errors: list[str]) -> str:
+    relative = "language/registry-metadata.json"
+    try:
+        data = json.loads(_read(root / relative, errors))
+        published = data["Go"]["published_version"].removeprefix("v")
+        if not SEMVER.fullmatch(published):
+            raise ValueError("expected plain X.Y.Z")
+        return published
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        errors.append(f"{relative}: invalid Go published_version: {error}")
+        return ""
+
+
+def _check_release_indexes(root: Path, version: str, published: str, errors: list[str]) -> None:
+    prepared = version != published
     for relative, marker in (
-        ("docs/releases/index.md", f"Core `{version}` is the current framework release."),
-        ("docs/zh-CN/releases/index.md", f"当前框架核心版本为 `{version}`"),
+        ("docs/releases/index.md", f"Core `{published}` is the current framework release."),
+        ("docs/zh-CN/releases/index.md", f"当前框架核心版本为 `{published}`"),
     ):
         text = _read(root / relative, errors)
         if marker not in text:
-            errors.append(f"{relative}: missing current-version marker for {version}")
+            errors.append(f"{relative}: missing current-version marker for published {published}")
         rows = RELEASE_ROW.findall(text)
         if not rows:
             errors.append(f"{relative}: missing release table")
@@ -71,6 +85,28 @@ def _check_release_indexes(root: Path, version: str, errors: list[str]) -> None:
             errors.append(f"{relative}: first release row is {rows[0]}, want {version}")
         if f"]({version}.md)" not in text:
             errors.append(f"{relative}: missing release-note link for {version}")
+        if prepared:
+            row = next((line for line in text.splitlines() if re.match(r"^\|\s*" + re.escape(version) + r"\s*\|", line)), "")
+            if "**prepared**" not in row:
+                errors.append(f"{relative}: source {version} row must be explicitly prepared")
+            stale = (
+                f"Core `{version}` is the current framework release.",
+                f"当前框架核心版本为 `{version}`",
+            )
+            if any(label in text for label in stale):
+                errors.append(f"{relative}: prepared version must not be represented as published")
+        notes = _read(root / str(Path(relative).parent / f"{version}.md"), errors)
+        status = "**Status:** prepared" in notes.splitlines()
+        if prepared and not status:
+            errors.append(f"{relative}: source {version} release notes must declare '**Status:** prepared'")
+        if not prepared and status:
+            errors.append(f"{relative}: prepared version must not match published_version")
+        if prepared and re.search(
+            r"\*\*(?:Released|Published|Tag|已发布|发布日期|标签)[：:]\*\*|"
+            r"(?:Source tag|source tag|源码标签)\s*`v" + re.escape(version) + r"`",
+            notes + "\n" + text,
+        ):
+            errors.append(f"{relative}: prepared version must not claim release, publication, or tag evidence")
 
 
 def _check_module(root: Path, major: int | None, errors: list[str]) -> None:
@@ -113,29 +149,25 @@ def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
     if not isinstance(entries, list):
         errors.append("docs/getting-started/agent-integration.json: languages must be a list")
         return
-    published = version
-    try:
-        registry = json.loads((root / "language/registry-metadata.json").read_text(encoding="utf-8"))
-        published = registry["Go"]["published_version"].lstrip("v") or version
-    except (OSError, KeyError, json.JSONDecodeError, TypeError):
-        pass
     go_entry = next((entry for entry in entries if isinstance(entry, dict) and entry.get("language") == "Go"), None)
     if go_entry is None:
         errors.append("docs/getting-started/agent-integration.json: missing Go entry")
-    elif go_entry.get("version") != published:
+    elif go_entry.get("version") != version:
         errors.append(
             "docs/getting-started/agent-integration.json: Go version "
-            f"{go_entry.get('version')!r} does not match published {published!r}"
+            f"{go_entry.get('version')!r} does not match published {version!r}"
         )
 
 
-def _check_public_entry_points(root: Path, version: str, errors: list[str]) -> None:
+def _check_public_entry_points(root: Path, version: str, source: str, errors: list[str]) -> None:
     for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
         text = _read(root / relative, errors)
         if f"@v{version}" not in text:
             errors.append(f"{relative}: missing install reference @v{version}")
         if f"releases/{version}.md" not in text:
             errors.append(f"{relative}: missing release-note link for {version}")
+        if source != version and f"@v{source}" in text:
+            errors.append(f"{relative}: prepared version must not replace the published install pin")
 
 
 def _check_evidence_labels(root: Path, errors: list[str]) -> None:
@@ -153,11 +185,15 @@ def _check_evidence_labels(root: Path, errors: list[str]) -> None:
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
     version, major = _check_version(root, errors)
+    published = _published_version(root, errors)
     if version:
         _check_release_files(root, version, errors)
-        _check_release_indexes(root, version, errors)
-        _check_agent_map(root, version, errors)
-        _check_public_entry_points(root, version, errors)
+        if published:
+            if SEMVER.fullmatch(version) and tuple(map(int, version.split("."))) < tuple(map(int, published.split("."))):
+                errors.append("VERSION: source version must not precede published_version")
+            _check_release_indexes(root, version, published, errors)
+            _check_agent_map(root, published, errors)
+            _check_public_entry_points(root, published, version, errors)
     _check_module(root, major, errors)
     _check_evidence_labels(root, errors)
     return errors

@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "docs/**"
+      - "spec/proposals/**"
       - "scripts/discovery/**"
       - "scripts/checks/**"
       - "scripts/release/**"
@@ -104,12 +105,13 @@ jobs:
       - name: Run documentation and metadata tests
         run: >-
           python -m unittest -v scripts.validation.test_docs_content scripts.validation.test_docs_consumers scripts.validation.test_docs_build scripts.validation.test_roadmap
-          scripts.validation.test_layout scripts.checks.test_adapter_status
+          scripts.validation.test_layout scripts.validation.test_execution_error_catalog scripts.checks.test_adapter_status
           scripts.discovery.test_language_registry_docs scripts.discovery.test_discovery
           scripts.checks.test_registry_state scripts.checks.test_registry_pages
           scripts.checks.test_consumer_pins scripts.checks.test_language_releases
-          scripts.discovery.test_sync_language_mirrors scripts.release.test_release_checks
-          scripts.release.test_release_manifest scripts.ci.test_ci_changes scripts.ci.test_ci_execution
+          scripts.discovery.test_sync_language_mirrors scripts.ci.test_ci_changes scripts.ci.test_ci_execution
+      - name: Run release script tests
+        run: python -m unittest discover -s scripts/release -t . -p "test_*.py" -v
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site

@@ -57,6 +57,24 @@ def runner_counts(files, event="pull_request"):
 
 
 class CiExecutionTests(unittest.TestCase):
+    def test_sandbox_candidate_runs_in_adapter_owner(self):
+        command = "python -m unittest scripts.consumers.go.test_go_sandbox_candidate -v"
+        for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
+                     "tests/sandbox-consumer/sandbox_test.go", "tests/sandbox-consumer/go.mod",
+                     "adapters/kelivela/session.go", "adapters/workspace/profile/profile.go",
+                     "pkg/agent/agent.go", "go.mod", "go.sum"):
+            for event in ("push", "pull_request"):
+                with self.subTest(file=file, event=event):
+                    self.assertIn("adapters", selected_jobs([file], "ci-adapters.yml", event))
+                    steps = active_steps([file], "ci-adapters.yml", "adapters", event)
+                    self.assertIn(command, [step.get("run") for step in steps])
+                    self.assertIn("actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+                                  [step.get("uses", "").split(" #")[0] for step in steps])
+        for file in ("docs/getting-started/index.md", "language/python/praxo/agent.py",
+                     "language/java/application/src/main/java/App.java",
+                     "scripts/consumers/go/test_go_consumer.py"):
+            self.assertNotIn("adapters", selected_jobs([file], "ci-adapters.yml"))
+
     def test_nested_markdown_only_runs_docs(self):
         for file in ("language/python/Tutorial/bug-repair/README.md",
                      "language/php/examples/retry/README.md", "language/java/application/README.md"):
@@ -191,9 +209,10 @@ class CiExecutionTests(unittest.TestCase):
 
     def test_release_workflow_pr_edits_run_existing_regressions(self):
         steps = workflow("docs.yml")["jobs"]["build"]["steps"]
-        commands = "\n".join(step.get("run", "") for step in steps)
-        for module in ("scripts.release.test_release_checks", "scripts.release.test_release_manifest"):
-            self.assertIn(module, commands)
+        self.assertIn({
+            "name": "Run release script tests",
+            "run": 'python -m unittest discover -s scripts/release -t . -p "test_*.py" -v',
+        }, steps)
         for path in sync_ci_routing.WORKFLOWS.glob("release*.yml"):
             files = [f".github/workflows/{path.name}"]
             with self.subTest(workflow=path.name):

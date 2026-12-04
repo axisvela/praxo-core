@@ -1,6 +1,20 @@
 # Public Roadmap
 
-Current core release: `2.13.0`.
+Current core release: `2.13.0`. Prepared source: `2.14.0`.
+
+## Go 2.14 Prepared
+
+1. `v2.14.0` source includes authorization snapshots, bounded context reads,
+   plugin limits, subagent cancellation, effective-call history, and the optional
+   KELIVELA adapter source. Installation remains `v2.13.0` until proxy publication.
+2. The optional KELIVELA adapter and workspace module remain prepared `v0.1.0`
+   candidates. Close their public dependency closure and run a registry-backed
+   consumer install/run/allow/deny check before claiming adapter publication.
+3. Continue the adoption priorities below without expanding the SDK or API count.
+
+This release adds no root sandbox public API and changes neither the active
+`SPEC_VERSION` `0.2.0` contract nor governance defaults. Design proposals remain
+candidate work, not delivered claims.
 
 This roadmap is organized around developer outcomes: choose the framework,
 run something useful, build a real prototype, embed it in an application, and

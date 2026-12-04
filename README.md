@@ -277,11 +277,13 @@ or [optional AxisVela integrations](docs/integrations/ecosystem.md). See the
 
 ## Releases and Contributing
 
-Core `2.13.0` is the current source release. Source tag `v2.13.0` binds human
-approval to executed tool arguments, tightens provider redirect and plugin-frame
-boundaries, and hardens release mirrors. The Go module path remains
-`github.com/axisvela/praxo-core/v2`. The GitHub release includes the source
-archive, SBOM, release manifest, and checksums.
+Core `2.14.0` source is prepared for the next Go reference release. It covers the
+optional KELIVELA sandbox boundary and authorization-snapshot, context,
+plugin-limit, subagent-cancellation, and history-alignment fixes. Until the Go
+proxy publishes the new tag, installation remains
+`go get github.com/axisvela/praxo-core/v2@v2.13.0`. The Go module path remains
+`github.com/axisvela/praxo-core/v2`. Optional adapter publication remains separate
+from the root release.
 
 The earlier `2.9.0` fixed the Go memory recall role: recalled content is injected
 as untrusted user data with frame/source labels instead of a system message, and
@@ -289,8 +291,8 @@ assistant-written memory records carry `source` and `trust` metadata. That relea
 added two-run regressions without changing the exported `pkg/...` API or wire
 shape. Optional adapters and Core implementations are versioned independently.
 
-- [Current release notes](docs/releases/2.13.0.md)
-- [Previous release notes](docs/releases/2.12.0.md)
+- [Current release notes](docs/releases/2.14.0.md)
+- [Previous release notes](docs/releases/2.13.0.md)
 - [Release history](docs/releases/index.md)
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

@@ -21,6 +21,8 @@ DOCS_SCRIPT_PREFIXES = (
 )
 CI_SCRIPT_PREFIXES = ("scripts/ci/",)
 LAB_SCRIPT_PREFIXES = ("scripts/labs/",)
+ADAPTER_CONSUMER_FILES = {"scripts/consumers/go/test_go_sandbox_candidate.py"}
+ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/",)
 LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/languages/php/": "php",
     "scripts/languages/ocaml/": "ocaml",
@@ -104,11 +106,14 @@ def main() -> int:
         parts = name.split("/")
         if name.startswith("scripts/release/powershell/"):
             release_powershell = True
-        if name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
+        if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
                 name.endswith(".md") and (parts[-1].startswith(("README", "CHANGELOG")) or "docs" in parts[2:-1])))
         ):
             docs = True
+            continue
+        if name in ADAPTER_CONSUMER_FILES or name.startswith(ADAPTER_CONSUMER_PREFIXES):
+            adapters = True
             continue
         script_language = next((language for prefix, language in LANGUAGE_SCRIPT_PREFIXES.items()
                                 if name.startswith(prefix)), None)

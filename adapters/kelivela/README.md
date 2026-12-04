@@ -8,6 +8,13 @@ The service owns provider credentials, provider selection, idempotency,
 persistence, and isolation policy. This adapter only maps the wire contract and
 does not prove isolation or live provider compatibility.
 
+Source preparation targets adapter `v0.1.0`, workspace `v0.1.0`, and Core
+`v2.14.0`. These coordinates are not yet a claim of tagged or published modules.
+Checkout tests use development replacements; downstream consumers do not inherit
+them. See the [candidate consumer](../../tests/sandbox-consumer/README.md) for
+staged ZIP allow/deny and cleanup verification without consumer replacements.
+Public module installation remains a separate release gate.
+
 ## Usage
 
 ```go

@@ -5,6 +5,11 @@ you are adopting and follow the [compatibility policy](../project/status/compati
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
+Go source `2.14.0` is prepared for the next release; installation remains
+`v2.13.0` until publication. The optional KELIVELA module's standalone
+publication gap and removed-provider migration remain separate from the root
+release.
+
 GitHub **Latest Release** is reserved for the Go Reference Core (`vX.Y.Z`).
 Language and adapter releases must not replace that entry. Use the
 [Language Release Index](../languages/registry-status.md) for registry versions
@@ -13,6 +18,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.14.0 | **prepared**; [KELIVELA boundary and root behavior fixes](2.14.0.md) |
 | 2.13.0 | [Approval-bound execution, redirects, and plugin boundaries](2.13.0.md) |
 | 2.12.0 | [VFS limits, scheduler async control, and middleware fixes](2.12.0.md) |
 | 2.11.3 | [Scenario tutorial and reference-application README](2.11.3.md) |

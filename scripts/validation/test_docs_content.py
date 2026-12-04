@@ -2,6 +2,21 @@ from .docs_test_support import *
 
 
 class DocumentationContentTests(unittest.TestCase):
+    def test_candidate_contract_docs_keep_activation_separate(self):
+        proposal = (ROOT / "spec/proposals/execution-contract.md").read_text(encoding="utf-8")
+        self.assertIn("not part of active `SPEC_VERSION 0.2.0`", proposal)
+        for requirement in ("GOV-01", "GOV-05", "EXEC-01", "EXEC-06", "ERR-01", "OBS-01", "SPEC-01"):
+            self.assertEqual(proposal.count(f"| {requirement} |"), 1)
+        nav = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        for prefix in ("", "zh-CN/"):
+            for path in ("reference/contract-evolution.md", "reference/execution-errors.md",
+                         "contributing/sdk-stability.md"):
+                self.assertTrue((ROOT / "docs" / prefix / path).is_file())
+                self.assertIn(path, nav)
+            stability = (ROOT / "docs" / prefix / "contributing/sdk-stability.md").read_text(encoding="utf-8")
+            for number in range(1, 10):
+                self.assertIn(f"STAB-{number:02}", stability)
+
     def test_generated_pages_have_source_banners(self):
         banners = {
             "getting-started/tutorial-catalog.md": (
@@ -242,4 +257,3 @@ class DocumentationContentTests(unittest.TestCase):
             text = "".join(parser.text)
             self.assertIn("Verified", text if not prefix else text)
             self.assertIn("Not run", text)
-

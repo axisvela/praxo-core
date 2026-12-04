@@ -460,9 +460,9 @@
     "published_version": "v2.13.0",
     "registry": "Go module proxy / pkg.go.dev",
     "source_install": "Source checkout: . (see README)",
-    "source_version": "v2.13.0",
-    "status": "published v2.13.0; source tag v2.13.0",
-    "tag": "v2.13.0",
+    "source_version": "v2.14.0",
+    "status": "published v2.13.0; prepared source v2.14.0; source tag v2.14.0",
+    "tag": "v2.14.0",
     "tier": "Core (reference)",
     "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2"
   },

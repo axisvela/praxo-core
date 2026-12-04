@@ -43,7 +43,7 @@ and date it names.
 ## Core, Execution, and Live Model {#core-execution-and-live-model}
 
 The table retains the 2026-11-27 summary's release context (`v2.11.3`) and exact
-historical run evidence. The current Go release is `v2.13.0`; references to
+historical run evidence. The current Go release is `v2.14.0`; references to
 "current" inside that historical row do not extend its evidence to this release.
 
 | Area | Verified | Level | Limits |
