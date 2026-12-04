@@ -422,9 +422,9 @@
     "published_version": "0.9.0",
     "registry": "Octave Packages",
     "source_install": "Source checkout: language/octave and language/matlab-octave-core (see README)",
-    "source_version": "0.10.0",
-    "status": "published 0.9.0 on Octave Packages; source tag octave/v0.10.0; Octave 11.3.0 verification",
-    "tag": "octave/v0.10.0",
+    "source_version": "0.11.0",
+    "status": "published 0.9.0 on Octave Packages; source tag octave/v0.11.0; Octave 11.3.0 verification",
+    "tag": "octave/v0.11.0",
     "tier": "Core",
     "url": "https://gnu-octave.github.io/packages/praxo-core/"
   },
