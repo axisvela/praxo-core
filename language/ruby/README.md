@@ -125,7 +125,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.12.0`
+- Core version: `0.13.0`
 - Tier: core
 - License: MIT
 - Dependencies: Ruby standard library only
@@ -265,6 +265,6 @@ cooperative cancel, and typed call errors.
 
 ## Release
 
-Tag shape: `ruby/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `ruby/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

@@ -1,5 +1,12 @@
 # Ruby Core Release Notes
 
+## 0.13.0 - 2026-12-04
+
+Source tag `ruby/v0.13.0`; RubyGems publication follows.
+
+- Include `Praxo::Adapters::Kelivela` and its example in the gem. No shared wire
+  change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.12.0 - 2026-11-30
 
 Source tag `ruby/v0.12.0`; RubyGems publication pending.
