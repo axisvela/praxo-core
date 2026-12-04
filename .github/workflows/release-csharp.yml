@@ -14,6 +14,7 @@ on:
         options:
           - build-only
           - publish
+          - kelivela-open
 
 permissions:
   contents: read
@@ -21,6 +22,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
     runs-on: ubuntu-latest
     environment: nuget
     steps:
@@ -156,4 +158,26 @@ jobs:
 
       - name: Push
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
+        run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+
+  kelivela-open:
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'kelivela-open'
+    runs-on: ubuntu-latest
+    environment: nuget
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Pack Kelivela.Open
+        run: dotnet pack kelivela-open/sdk/csharp/Kelivela.Open/Kelivela.Open.csproj -c Release -o dist
+      - name: NuGet login (OIDC to temporary API key)
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: login
+        with:
+          user: hanhhuiwen
+      - name: Push Kelivela.Open
         run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
