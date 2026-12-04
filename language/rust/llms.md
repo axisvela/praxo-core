@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [crates.io](https://crates.io/crates/praxo-core/0.13.0)
-- source_version: `0.13.0`
+- source_version: `0.14.0`
 - published_version: `0.13.0`
 - install_published: `cargo add praxo-core@0.13.0`
 - install_source: `cargo add --path language/rust`
-- source_tag: `rust/v0.13.0`
+- source_tag: `rust/v0.14.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.2.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/rust/
