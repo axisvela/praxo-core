@@ -71,7 +71,7 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 
 - [Registry 发布状态（当前版本与地址）](../../languages/registry-status.md)
 - [PyPI 上的 praxo-core 0.13.0](https://pypi.org/project/praxo-core/0.14.0/)
-- [npm 上的 @axisvela/praxo-core 0.12.0](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0)
+- [npm 上的 @axisvela/praxo-core 0.13.2](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2)
 - [crates.io 上的 praxo-core 0.14.1](https://crates.io/crates/praxo-core/0.14.1)
 - [pub.dev 上的 praxo_core 0.10.0](https://pub.dev/packages/praxo_core/versions/0.10.0)
 - [RubyGems 上的 praxo-core 0.13.0](https://rubygems.org/gems/praxo-core/versions/0.13.0)
