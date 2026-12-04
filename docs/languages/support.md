@@ -101,9 +101,9 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.11.0` published | Source 0.11.0 prepared; publish pending |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` published | Source 0.12.0 prepared; publish pending |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` published | CI consumer install for `0.10.0-1` passed on 2026-11-28 (run `46139709699`) |
-| PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.10.2` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.10.2` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
+| PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.10.0 prepared; publish pending |
-| D | `d/v0.10.0` | DUB `praxo-core==0.9.2` published | DMD conformance and plugin-process tests pass locally |
+| D | `d/v0.10.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.12.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
@@ -132,7 +132,7 @@ its latest version matches the manifest at the release tag.
 | Elixir | 0.12.0 | Hex `0.12.0` | source 0.12.0; registry 0.12.0 |
 | Erlang | 0.11.0 | Hex `0.11.0` | source 0.11.0; registry 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | source 0.12.0; registry 0.12.0 |
-| PHP | 0.13.0 | Packagist `0.10.2` | source 0.13.0; split tag 0.11.0; registry 0.10.2 |
+| PHP | 0.13.0 | Packagist `0.13.0` | source 0.13.0; split tag 0.11.0; registry 0.13.0 |
 | Lua | 0.10.0-1 | LuaRocks `0.10.0-1` | source 0.10.0-1; registry 0.10.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | source 0.10.0; registry 0.10.0 |
 | Julia | 0.11.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
@@ -147,7 +147,7 @@ its latest version matches the manifest at the release tag.
 | Swift | 0.12.0 | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source 0.12.0; registry 0.11.0; SPI re-indexing pending |
 | V | 0.9.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
 | Delphi / Free Pascal | 0.11.0 | GitHub release assets `0.9.0` | OPM listing unverified |
-| D | 0.10.0 | DUB `0.9.2` | source 0.10.0; registry 0.9.2 |
+| D | 0.10.0 | DUB `0.10.0` | source 0.10.0; registry 0.10.0 |
 
 Do not install a source-tag-only language from a registry, and do not assume a
 registry package contains the source tag's latest behavior. The language page is

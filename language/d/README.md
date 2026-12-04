@@ -28,7 +28,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
-- The DUB package is `0.9.2`; source is `0.10.0`; source features are in the
+- The DUB package is `0.10.0`; source is `0.10.0`; source features are in the
   split package.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
@@ -43,7 +43,7 @@ reference implementation.
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
-- Published on DUB/code.dlang.org as `praxo-core@0.9.2`
+- Published on DUB/code.dlang.org as `praxo-core@0.10.0`
 
 ## Registry and Coding-Agent Entry
 
@@ -60,7 +60,7 @@ reference implementation.
 ## Install
 
 ```bash
-dub add praxo-core@0.9.2
+dub add praxo-core@0.10.0
 ```
 
 ## Scope

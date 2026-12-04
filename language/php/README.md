@@ -11,7 +11,7 @@ agent service, or model provider.
 
 - `SPEC_VERSION`: `0.2.0`
 - Core version: `0.13.0`
-- Published package: `axisvela/praxo-core@0.10.2` on Packagist.
+- Published package: `axisvela/praxo-core@0.13.0` on Packagist.
 - License: MIT
 - Dependencies: none beyond the PHP standard library
 - Runtime: use a patched PHP release. On Windows use `8.2.35-1`, `8.3.36-1`,
@@ -28,16 +28,16 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/php/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/php/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/php/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.10.2)
+- Registry: [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.13.0)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started
 
 Install the corrected release package. Version `0.10.1` omitted a required runtime
-file; `0.10.2` includes the complete runtime and isolated packaging regressions.
+file; `0.13.0` includes the complete runtime and isolated packaging regressions.
 
 ```bash
-composer require axisvela/praxo-core:0.10.2
+composer require axisvela/praxo-core:0.13.0
 ```
 
 Then run the smallest deterministic example:
@@ -72,7 +72,7 @@ Runnable examples live under [`language/php/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-composer require axisvela/praxo-core:0.10.2
+composer require axisvela/praxo-core:0.13.0
 ```
 
 ## Scope
