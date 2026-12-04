@@ -9,7 +9,7 @@ class PraxoCoreCppConan(ConanFile):
     description = "C++20 agent runtime with policy, tools, streaming, and plugin hosts"
     license = "MIT"
     homepage = "https://github.com/axisvela/praxo-core"
-    url = "https://github.com/axisvela/praxo-core"
+    url = "https://github.com/conan-io/conan-center-index"
     topics = ("agents", "agent-runtime", "llm", "tool-calling", "embedding")
     package_type = "library"
     settings = "os", "compiler", "build_type", "arch"
@@ -22,6 +22,9 @@ class PraxoCoreCppConan(ConanFile):
     def source(self):
         get(self, **self.conan_data["sources"][self.version],
             destination=self.source_folder, strip_root=True)
+
+    def build_requirements(self):
+        self.tool_requires("cmake/[>=3.20 <4]")
 
     def generate(self):
         tc = CMakeToolchain(self)
