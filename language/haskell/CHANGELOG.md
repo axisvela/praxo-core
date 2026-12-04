@@ -1,5 +1,13 @@
 # Haskell Core Release Notes
 
+## 0.12.1 - 2026-12-04
+
+Source tag `haskell/v0.12.1`; Hackage publication follows.
+
+- Include the plugin-process fixture in the Cabal source distribution so the
+  packaged test suite runs outside the checkout. No shared wire change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.12.0 - 2026-12-04
 
 Source tag `haskell/v0.12.0`; Hackage publication follows.
