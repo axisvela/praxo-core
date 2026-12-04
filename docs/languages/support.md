@@ -98,7 +98,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Rust | `rust/v0.14.1` | crates.io `praxo-core==0.13.0` published | Source 0.14.1 prepared; 0.14.1 publish pending |
 | C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` published | `0.13.0` smoke not rerun |
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.12.0` published | Source 0.13.0 prepared; 0.13.0 publish pending |
-| Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.11.0` published | Source 0.11.0 prepared; publish pending |
+| Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.11.0` published | Source 0.11.0 prepared; publish pending |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` published | Source 0.13.0 prepared; 0.13.0 publish pending |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` published | CI consumer install for `0.10.0-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
@@ -130,7 +130,7 @@ its latest version matches the manifest at the release tag.
 | Rust | 0.14.1 | crates.io `0.13.0` | source 0.14.1; registry 0.13.0 |
 | C# | 0.13.0 | NuGet `0.13.0` | source 0.13.0; registry 0.13.0 published 2026-11-29 |
 | Elixir | 0.13.0 | Hex `0.12.0` | source 0.13.0; registry 0.12.0 |
-| Erlang | 0.11.0 | Hex `0.11.0` | source 0.11.0; registry 0.11.0 |
+| Erlang | 0.12.0 | Hex `0.11.0` | source 0.12.0; registry 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | source 0.12.0; registry 0.12.0 |
 | PHP | 0.13.0 | Packagist `0.13.0` | source 0.13.0; split tag 0.11.0; registry 0.13.0 |
 | Lua | 0.10.0-1 | LuaRocks `0.10.0-1` | source 0.10.0-1; registry 0.10.0-1 |

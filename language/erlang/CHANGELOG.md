@@ -1,5 +1,12 @@
 # Erlang Core Release Notes
 
+## 0.12.0 - 2026-12-04
+
+Source tag `erlang/v0.12.0`; Hex publication follows.
+
+- Include the KELIVELA sandbox adapter in the Hex package. No shared wire
+  change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.11.0 - 2026-11-30
 
 Source tag `erlang/v0.11.0`; Hex publication pending.
