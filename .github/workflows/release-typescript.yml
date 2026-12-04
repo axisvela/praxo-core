@@ -36,6 +36,16 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
       - run: npm ci
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Install KELIVELA Open SDK
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
+          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
       - name: Verify package metadata and tag
         shell: bash
         run: |
