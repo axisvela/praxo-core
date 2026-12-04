@@ -40,7 +40,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.9.0`
+- Core version: `0.10.0`
 - Tier: core
 - License: MIT
 - Dependencies: Perl core modules only (`JSON::PP`, `File::Spec`, `Cwd`)
@@ -217,7 +217,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.9.0`. The tag targets `SPEC_VERSION` `0.2.0`. CPAN
+Tag shape: `perl/v0.10.0`. The tag targets `SPEC_VERSION` `0.2.0`. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 
