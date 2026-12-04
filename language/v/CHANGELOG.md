@@ -1,5 +1,12 @@
 # V Core Release Notes
 
+## 0.10.0 - 2026-12-04
+
+Source tag `v/v0.10.0`.
+
+- Include the KELIVELA sandbox adapter and example. No shared wire change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.9.0 - 2026-11-30
 
 Source tag `v/v0.9.0`.

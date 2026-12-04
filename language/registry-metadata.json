@@ -1184,9 +1184,9 @@
     "published_version": "0.9.0",
     "registry": "VPM",
     "source_install": "Source checkout: language/v (see README build instructions)",
-    "source_version": "0.9.0",
-    "status": "published 0.9.0 on VPM; source tag v/v0.9.0",
-    "tag": "v/v0.9.0",
+    "source_version": "0.10.0",
+    "status": "published 0.9.0 on VPM; source tag v/v0.10.0",
+    "tag": "v/v0.10.0",
     "tier": "Core",
     "url": "https://vpm.vlang.io/packages/axisvela.praxocore"
   },

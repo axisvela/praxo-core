@@ -145,7 +145,7 @@ its latest version matches the manifest at the release tag.
 | Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | 0.12.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
 | Swift | 0.12.0 | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source 0.12.0; registry 0.11.0; SPI re-indexing pending |
-| V | 0.9.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
+| V | 0.10.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
 | Delphi / Free Pascal | 0.11.0 | GitHub release assets `0.9.0` | OPM listing unverified |
 | D | 0.10.0 | DUB `0.10.0` | source 0.10.0; registry 0.10.0 |
 
