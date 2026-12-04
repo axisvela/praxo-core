@@ -52,7 +52,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | TypeScript | npm | `0.13.2` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2 | published 0.13.2; source tag `typescript/v0.13.2` |
 | Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | published 2026-11-29; SCM tag `java/v0.14.0` |
 | Rust | crates.io | `0.14.1` | https://crates.io/crates/praxo-core/0.14.1 | published 0.14.1; source tag `rust/v0.14.1` |
-| C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | published 2026-11-29; source tag `csharp/v0.13.0` |
+| C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | published 0.14.0; source tag `csharp/v0.14.0`; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.15.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.13.0`; vcpkg and Conan pending |
 | Elixir | Hex / HexDocs | `0.13.0` | https://hex.pm/packages/praxo_core/0.13.0; https://praxo-core.hexdocs.pm/0.13.0/ | published 0.13.0; source tag `elixir/v0.13.0` |
