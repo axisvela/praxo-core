@@ -72,9 +72,9 @@
     "published_version": "0.13.0",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
-    "source_version": "0.13.0",
-    "status": "published 0.13.0 on NuGet; source tag csharp/v0.13.0",
-    "tag": "csharp/v0.13.0",
+    "source_version": "0.14.0",
+    "status": "published 0.13.0 on NuGet; source tag csharp/v0.14.0",
+    "tag": "csharp/v0.14.0",
     "tier": "Core",
     "url": "https://www.nuget.org/packages/Praxo.Core/0.13.0"
   },

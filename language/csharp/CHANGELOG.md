@@ -1,5 +1,13 @@
 # C# Core Release Notes
 
+## 0.14.0 - 2026-12-04
+
+Source tag `csharp/v0.14.0`; NuGet publication follows.
+
+- Release `Praxo.Core` together with `Praxo.Core.Kelivela` 0.1.0, the optional
+  KELIVELA sandbox adapter. No shared wire change; `SPEC_VERSION` remains
+  `0.2.0`.
+
 ## 0.13.0 - 2026-11-30
 
 Source tag `csharp/v0.13.0`.

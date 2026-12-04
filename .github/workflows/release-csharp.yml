@@ -57,6 +57,9 @@ jobs:
       - name: Pack
         run: dotnet pack language/csharp/Praxo.Core/Praxo.Core.csproj -c Release -o dist
 
+      - name: Pack KELIVELA adapter
+        run: dotnet pack language/csharp/Praxo.Core.Kelivela/Praxo.Core.Kelivela.csproj -c Release -o dist
+
       - name: Verify packed nupkg in isolated consumer
         run: |
           version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
