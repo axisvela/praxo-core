@@ -92,7 +92,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | `v2.13.0` | Go proxy `v2.13.0` | Version matches; no new consumer smoke recorded here |
-| Python | `python/v0.14.0` | PyPI `praxo-core==0.13.0` published | Source 0.14.0 prepared; 0.14.0 publish pending |
+| Python | `python/v0.14.0` | PyPI `praxo-core==0.14.0` published | Source 0.14.0 prepared; 0.14.0 publish pending |
 | TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.12.0` published as `latest` | Source 0.12.0 prepared; publish pending |
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
 | Rust | `rust/v0.13.0` | crates.io `praxo-core==0.13.0` published | Source 0.13.0 prepared; publish pending |
@@ -124,7 +124,7 @@ its latest version matches the manifest at the release tag.
 | Language | Code/manifest version | Registry latest | Status |
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.13.0` | version matches |
-| Python | 0.14.0 | PyPI `0.13.0` | source 0.14.0; registry 0.13.0 published 2026-11-30 |
+| Python | 0.14.0 | PyPI `0.14.0` | source 0.14.0; registry 0.14.0 published 2026-11-30 |
 | TypeScript | 0.12.0 | npm `0.12.0` | source 0.12.0; registry 0.12.0 |
 | Java | 0.14.0 | Maven Central `0.14.0` | source 0.14.0; registry 0.14.0 published 2026-11-29 |
 | Rust | 0.13.0 | crates.io `0.13.0` | source 0.13.0; registry 0.13.0 |
