@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Nim, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source tag nim/v0.10.0; split repository pending. Source version `0.10.0`, source
+**Status:** source tag nim/v0.10.0; split repository tagged v0.10.0; nimpkgs recrawl pending. Source version `0.10.0`, source
 tag `nim/v0.10.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
