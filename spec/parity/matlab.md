@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.2.0
 
-Source `0.10.0` is unreleased; the planned tag `matlab/v0.10.0` has not been
+Source `0.10.0` is unreleased; the planned tag `matlab/v0.11.0` has not been
 created. The published source release remains `matlab/v0.9.0`, and File Exchange
 remains `0.9.1`. The shared native Core implementation passes
 all eleven vector groups and the public API snapshot under GNU Octave 11.3.0;

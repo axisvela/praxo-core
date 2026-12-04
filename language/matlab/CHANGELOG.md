@@ -1,5 +1,12 @@
 # MATLAB Core Release Notes
 
+## 0.11.0 - 2026-12-04
+
+Source tag `matlab/v0.11.0`; File Exchange remains `0.10.0`.
+
+- Include the KELIVELA sandbox example. No shared wire change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.10.0 - 2026-11-29
 
 Source tag `matlab/v0.10.0`; MATLAB File Exchange publishes `0.10.0`. Native
