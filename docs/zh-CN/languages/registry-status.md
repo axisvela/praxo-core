@@ -40,7 +40,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | --- | --- | --- | --- | --- |
 | Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | 已发布；源码标签 `v2.13.0` |
 | Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | 2026-11-30 已发布；0.14.0 待发布 |
-| TypeScript | npm | `0.12.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0 | 2026-11-29 已发布；latest；页面复审待完成 |
+| TypeScript | npm | `0.13.2` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2 | 0.13.2 已发布；源码标签 `typescript/v0.13.2` |
 | Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.14.0` |
 | Rust | crates.io | `0.14.1` | https://crates.io/crates/praxo-core/0.14.1 | 0.14.1 已发布；源码标签 `rust/v0.14.1` |
 | C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | 2026-11-29 已发布；源码标签 `csharp/v0.13.0` |

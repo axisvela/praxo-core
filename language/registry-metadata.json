@@ -1141,16 +1141,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/typescript/",
-    "install": "npm install @axisvela/praxo-core@0.12.0",
+    "install": "npm install @axisvela/praxo-core@0.13.2",
     "package": "@axisvela/praxo-core",
-    "published_version": "0.12.0",
+    "published_version": "0.13.2",
     "registry": "npm",
     "source_install": "npm install ./language/typescript",
     "source_version": "0.13.2",
-    "status": "published 0.12.0; source tag typescript/v0.13.2",
+    "status": "published 0.13.2; source tag typescript/v0.13.2",
     "tag": "typescript/v0.13.2",
     "tier": "Core",
-    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0"
+    "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2"
   },
   "V": {
     "dir": "language/v",
