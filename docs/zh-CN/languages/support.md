@@ -68,7 +68,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
 | Rust | `rust/v0.14.0` | crates.io `praxo-core==0.13.0` 已发布 | 源码 0.14.0 待发布；registry 0.13.0 |
 | C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
-| Elixir | `elixir/v0.12.0` | Hex `praxo_core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.12.0` 通过（run `46139709471`） |
+| Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.12.0` 通过（run `46139709471`） |
 | Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.11.0` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.0-1` 通过（run `46139709699`） |
@@ -100,7 +100,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Java | 0.14.0 | Maven Central `0.14.0` | 源码 0.14.0；注册表 0.14.0（2026-11-29 发布） |
 | Rust | 0.14.0 | crates.io `0.13.0` | 源码 0.14.0；注册表 0.13.0 |
 | C# | 0.13.0 | NuGet `0.13.0` | 源码 0.13.0；注册表 0.13.0 于 2026-11-29 发布 |
-| Elixir | 0.12.0 | Hex `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
+| Elixir | 0.13.0 | Hex `0.12.0` | 源码 0.13.0；注册表 0.12.0 |
 | Erlang | 0.11.0 | Hex `0.11.0` | 源码 0.11.0；注册表 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | PHP | 0.13.0 | Packagist `0.13.0` | 源码 0.13.0；split 标签 0.11.0；注册表 0.13.0 |
