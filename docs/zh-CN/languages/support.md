@@ -84,7 +84,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` 已发布 | 发布工作流发布了 0.11.3，Gallery 描述包含示例、教程和参考应用列表 |
 | Nim | `nim/v0.10.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.12.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
-| Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.11.0` 已发布 | 2026-11-29 发布工作流成功 |
+| Haskell | `haskell/v0.12.0` | Hackage `praxo-core==0.11.0` 已发布 | 2026-11-29 发布工作流成功 |
 | Delphi / Free Pascal | `delphi/v0.11.0` | GitHub Release OPM 资产 `0.9.0` 已发布；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
 
 ### 注册表相对代码的新旧状态
@@ -111,7 +111,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.9.0 | CPAN `0.9.0` | 源码 0.9.0；注册表 0.9.0 |
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | 源码 0.11.3；注册表 0.11.3 |
-| Haskell | 0.11.0 | Hackage `0.11.0` | 源码 0.11.0；注册表 0.11.0；路径策略调用现在需要 `IO` |
+| Haskell | 0.12.0 | Hackage `0.11.0` | 源码 0.12.0；注册表 0.11.0；路径策略调用现在需要 `IO` |
 | R | 0.14.0 | r-universe `0.14.0` | 源码 0.13.0；注册表 0.14.0；检查有 warnings；未发布 CRAN |
 | Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
 | OCaml | 0.12.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
