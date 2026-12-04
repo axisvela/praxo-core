@@ -25,7 +25,7 @@ This repository's root Go module is the reference implementation:
 `github.com/axisvela/praxo-core/v2`.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.13.0
+go get github.com/axisvela/praxo-core/v2@v2.14.0
 ```
 
 The Go Core provides the agent loop, policy hooks, tool contracts, memory,
@@ -93,7 +93,7 @@ Go is the reference implementation; use the language table above for other
 runtimes.
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.13.0
+go get github.com/axisvela/praxo-core/v2@v2.14.0
 ```
 
 First verify the [independent Go consumer](docs/getting-started/consumer-go.md):
@@ -277,13 +277,12 @@ or [optional AxisVela integrations](docs/integrations/ecosystem.md). See the
 
 ## Releases and Contributing
 
-Core `2.14.0` source is prepared for the next Go reference release. It covers the
+Core `2.14.0` is the current source release. Source tag `v2.14.0` adds the
 optional KELIVELA sandbox boundary and authorization-snapshot, context,
-plugin-limit, subagent-cancellation, and history-alignment fixes. Until the Go
-proxy publishes the new tag, installation remains
-`go get github.com/axisvela/praxo-core/v2@v2.13.0`. The Go module path remains
-`github.com/axisvela/praxo-core/v2`. Optional adapter publication remains separate
-from the root release.
+plugin-limit, subagent-cancellation, and history-alignment fixes. The Go module
+path remains `github.com/axisvela/praxo-core/v2`. The GitHub release includes the
+source archive, SBOM, release manifest, and checksums. Optional adapter
+publication remains separate from the root release.
 
 The earlier `2.9.0` fixed the Go memory recall role: recalled content is injected
 as untrusted user data with frame/source labels instead of a system message, and

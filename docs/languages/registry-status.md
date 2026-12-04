@@ -3,8 +3,8 @@
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
 Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
-Go `v2.14.0` source is prepared for the next release; the registry remains
-`v2.13.0` until the tag and Go proxy publication complete. Unchanged pending rows retain their earlier
+Go `v2.14.0` is the reference release dated 2026-12-04 in the release docs and
+published as a GitHub release. Unchanged pending rows retain their earlier
 evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -22,7 +22,7 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.13.0`, Python `0.12.0`, TypeScript `0.11.0`, Java `0.13.0`, Rust
+Go `2.14.0`, Python `0.12.0`, TypeScript `0.11.0`, Java `0.13.0`, Rust
 `0.12.0`, and Haskell `0.10.0` are released source tags with published registry
 artifacts. Haskell's path-policy `IO` migration is part of this release; see each
 implementation's changelog.
@@ -47,7 +47,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.13.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.13.0 | published; source tag v2.14.0 prepared |
+| Go | Go module proxy / pkg.go.dev | `v2.14.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0 | published; source tag v2.14.0 |
 | Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | published 2026-11-30; 0.14.0 pending |
 | TypeScript | npm | `0.13.2` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2 | published 0.13.2; source tag `typescript/v0.13.2` |
 | Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | published 2026-11-29; SCM tag `java/v0.14.0` |

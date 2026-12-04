@@ -1,9 +1,9 @@
-# Go Core
+﻿# Go Core
 
 Go is the reference implementation. Install the current core release:
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.13.0
+go get github.com/axisvela/praxo-core/v2@v2.14.0
 ```
 
 The module declares Go 1.25; CI and releases use Go 1.26.11. Follow the

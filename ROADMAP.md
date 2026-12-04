@@ -1,11 +1,10 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.13.0`.
+Current core release: `2.14.0`.
 
-Go [`2.14.0`](docs/releases/2.14.0.md) source is prepared for the next release
-with the optional KELIVELA sandbox boundary and root behavior fixes. Installation
-remains `v2.13.0` until the tag and proxy publication complete. The shared
-contract remains `SPEC_VERSION` `0.2.0`, with no new root sandbox API or active
+Go source tag [`v2.14.0`](docs/releases/2.14.0.md) is released with the optional
+KELIVELA sandbox boundary and root behavior fixes. The shared contract remains
+`SPEC_VERSION` `0.2.0`, with no new root sandbox API or active
 governance-default change. Standalone publication of the optional KELIVELA and
 workspace modules remains a separate gate.
 

@@ -1,12 +1,11 @@
 # Release Overview
 
-Core `2.13.0` is the current framework release. Review the notes for the version
+Core `2.14.0` is the current framework release. Review the notes for the version
 you are adopting and follow the [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-Go source `2.14.0` is prepared for the next release; installation remains
-`v2.13.0` until publication. The optional KELIVELA module's standalone
+Go source `2.14.0` is released. The optional KELIVELA module's standalone
 publication gap and removed-provider migration remain separate from the root
 release.
 
@@ -18,7 +17,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
-| 2.14.0 | **prepared**; [KELIVELA boundary and root behavior fixes](2.14.0.md) |
+| 2.14.0 | [KELIVELA boundary and root behavior fixes](2.14.0.md) |
 | 2.13.0 | [Approval-bound execution, redirects, and plugin boundaries](2.13.0.md) |
 | 2.12.0 | [VFS limits, scheduler async control, and middleware fixes](2.12.0.md) |
 | 2.11.3 | [Scenario tutorial and reference-application README](2.11.3.md) |

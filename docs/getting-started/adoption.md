@@ -1,4 +1,4 @@
-# Adoption Guide
+﻿# Adoption Guide
 
 This guide is for teams evaluating or integrating PRAXO-CORE. It covers the
 evaluation path, a minimal prototype, production checks, and common pitfalls.
@@ -48,7 +48,7 @@ modules or security fixes are supported on that toolchain.
 1. Add the module:
 
    ```bash
-   go get github.com/axisvela/praxo-core/v2@v2.13.0
+   go get github.com/axisvela/praxo-core/v2@v2.14.0
    ```
 
 2. Use the OpenAI-compatible adapter with Ollama or a hosted endpoint:

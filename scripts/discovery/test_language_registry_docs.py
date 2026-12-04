@@ -31,7 +31,7 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.13.0", "Python": "0.14.0", "TypeScript": "0.13.2",
+            "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.13.2",
             "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
             "R": "0.14.0", "Ruby": "0.13.0", "PHP": "0.13.0",
             "Dart": "0.10.0", "Elixir": "0.13.0", "Erlang": "0.12.0",
@@ -50,7 +50,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_published_install_pins(self):
         expected = {
-            "Go": ("v2.14.0", "v2.13.0"),
+            "Go": ("v2.14.0", "v2.14.0"),
             "Python": ("0.14.0", "0.14.0"),
             "TypeScript": ("0.13.2", "0.13.2"),
             "Java": ("0.14.0", "0.14.0"),
@@ -69,7 +69,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertIn(entry["published_version"], entry["install"])
                 if entry["name"] == "Go":
                     self.assertEqual(entry["tag"], "v2.14.0")
-                    self.assertIn("prepared source v2.14.0", entry["status"])
+                    self.assertIn("source tag v2.14.0", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -226,12 +226,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[key], before[key])
                 self.assertEqual(metadata["Go"]["source_version"], "v2.14.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
-                self.assertEqual(go["version"], "2.13.0")
-                self.assertIn("@v2.13.0", go["install"])
+                self.assertEqual(go["version"], "2.14.0")
+                self.assertIn("@v2.14.0", go["install"])
                 for field in ("version", "install", "registryPage", "package"):
                     with self.subTest(field=field):
                         value = go[field]
-                        go[field] = "2.14.0" if field == "version" else "stale"
+                        go[field] = "9.9.9" if field == "version" else "stale"
                         path.write_text(json.dumps(synced, indent=2) + "\n", encoding="utf-8")
                         with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
                             self.assertEqual(SYNC.main(), 1)
@@ -246,7 +246,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     source = (ROOT / page.relative_to(root)).read_text(encoding="utf-8")
                     strip_versions = lambda text: re.sub(r"(\| `[^`]+` \| )`[^`]+`( \|)", r"\1VERSION\2", text)
                     self.assertEqual(strip_versions(page.read_text(encoding="utf-8")), strip_versions(source))
-                    page.write_text(page.read_text(encoding="utf-8").replace("`2.13.0`", "`2.14.0`"), encoding="utf-8")
+                    page.write_text(page.read_text(encoding="utf-8").replace("`2.14.0`", "`9.9.9`"), encoding="utf-8")
                     with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
                         self.assertEqual(SYNC.main(), 1)
                     with patch("sys.argv", ["sync_language_registry_docs.py"]):
