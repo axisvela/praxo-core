@@ -65,6 +65,56 @@ the run. Changes require a new assembly or run; callbacks must not mutate
 retained configuration asynchronously. No diagnostic should serialize Policy,
 credentials, raw arguments or identity claims just to report the chosen mode.
 
+### Candidate Scope And Opt-Out Shape
+
+This subsection proposes concrete shapes for the table above. It is candidate
+design for E6 review, not an active contract; names may change.
+
+| Concern | Candidate representation | Default |
+| --- | --- | --- |
+| Policy requirement | policy mode `require` | `require` |
+| Policy opt-out | explicit `allow-no-policy` flag | off |
+| Tool scope | scope object: `unspecified`, `none`, `named`, `all-registered` | `unspecified` |
+| Scope opt-out | explicit `allow-all-registered` flag, snapshot at assembly | off |
+
+- `unspecified` scope and missing Policy reject before model or tool access; they
+  are errors, not skipped checks.
+- `none` is valid and exposes zero tools; model-only runs remain valid.
+- `all-registered` snapshots names at assembly; later registration cannot widen it.
+- Opt-outs are independent. Allowing no Policy does not widen tool scope, and
+  allowing all registered tools does not skip Policy, schema validation, HITL,
+  cancellation or host containment.
+- Run entry revalidates the frozen effective configuration. A direct constructor
+  or zero-value instance cannot bypass required controls.
+- Diagnostics report the chosen mode, not Policy contents, credentials, arguments
+  or identity claims.
+
+Candidate Go shape:
+
+```go
+type ToolScopeMode int
+
+const (
+    ToolScopeUnspecified ToolScopeMode = iota
+    ToolScopeNone
+    ToolScopeNamed
+    ToolScopeAllRegistered
+)
+
+type ToolScope struct {
+    Mode  ToolScopeMode
+    Names []string
+}
+```
+
+`Options` would carry `Scope *ToolScope`, `AllowNoPolicy bool` and
+`AllowAllRegistered bool`. `agent.New` validates and freezes them; `Run`
+revalidates the frozen value. A nil `Scope` means `unspecified`, never "all".
+
+A candidate reference with tests lives in `internal/governance` (`scope.go`,
+`scope_test.go`). It is internal, not a public API, and does not change runtime
+behavior.
+
 ## Execution Invariants
 
 The original model proposal remains available for application-owned audit. The

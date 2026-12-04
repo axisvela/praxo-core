@@ -54,6 +54,50 @@ Go 保留参考实现地位，但共享行为由规范定义，不能由实现�
 变更需要新组装或新运行，回调不能异步修改保留的配置。
 诊断不能为了记录治理模式而导出 Policy、凭据、原始参数或身份声明。
 
+### 候选范围与退出治理形状
+
+本小节为上文表格给出具体形态，属 E6 评审的候选设计，不是已生效契约，名称可能调整。
+
+| 关注点 | 候选表示 | 默认 |
+| --- | --- | --- |
+| Policy 要求 | policy mode `require` | `require` |
+| Policy 退出 | 显式 `allow-no-policy` 标志 | 关闭 |
+| 工具范围 | scope 对象：`unspecified`、`none`、`named`、`all-registered` | `unspecified` |
+| 范围退出 | 显式 `allow-all-registered` 标志，组装时快照 | 关闭 |
+
+- `unspecified` 范围与缺少 Policy 在模型或工具访问前拒绝；这是错误，不是跳过检查。
+- `none` 合法，暴露零工具；纯模型运行仍有效。
+- `all-registered` 在组装时快照名称；后续注册不能扩大。
+- 退出项相互独立。允许无 Policy 不扩大工具范围；允许全部已注册工具不跳过 Policy、
+  参数校验、HITL、取消或宿主隔离。
+- 运行入口重新校验冻结的有效配置。直接构造或零值实例不能绕过必需控制。
+- 诊断只报告所选模式，不导出 Policy 内容、凭据、参数或身份声明。
+
+候选 Go 形态：
+
+```go
+type ToolScopeMode int
+
+const (
+    ToolScopeUnspecified ToolScopeMode = iota
+    ToolScopeNone
+    ToolScopeNamed
+    ToolScopeAllRegistered
+)
+
+type ToolScope struct {
+    Mode  ToolScopeMode
+    Names []string
+}
+```
+
+`Options` 将携带 `Scope *ToolScope`、`AllowNoPolicy bool` 与
+`AllowAllRegistered bool`。`agent.New` 校验并冻结，`Run` 重新校验冻结值。
+`Scope` 为 nil 表示 `unspecified`，绝不表示“全部”。
+
+带测试的候选参考实现位于 `internal/governance`（`scope.go`、`scope_test.go`）。
+它是内部代码，不是公开 API，也不改变运行时行为。
+
 ## 执行不变量
 
 原始模型提议可以由应用保留用于审计。后续模型看到的历史必须记录最终有效工具名称、
