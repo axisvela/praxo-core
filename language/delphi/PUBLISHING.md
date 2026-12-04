@@ -33,7 +33,7 @@ The contact address is `releases@axisvela.com`; the public maintainer identity i
 The listing is pending. The OPM wiki is
 <https://wiki.lazarus.freepascal.org/Online_Package_Manager>.
 
-Submission message for `opm@lazarus-ide.org`:
+Submission message for the maintainer address listed on the OPM wiki:
 
 ```text
 Package: PRAXO-CORE 0.11.0.0
