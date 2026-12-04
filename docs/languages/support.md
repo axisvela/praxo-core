@@ -105,7 +105,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.10.0 prepared; publish pending |
 | D | `d/v0.10.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.12.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
-| Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
+| Julia | `julia/v0.12.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.14.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
@@ -135,7 +135,7 @@ its latest version matches the manifest at the release tag.
 | PHP | 0.13.0 | Packagist `0.13.0` | source 0.13.0; split tag 0.11.0; registry 0.13.0 |
 | Lua | 0.11.0-1 | LuaRocks `0.10.0-1` | source 0.11.0-1; registry 0.10.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | source 0.10.0; registry 0.10.0 |
-| Julia | 0.11.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
+| Julia | 0.12.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
 | MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.10.0 | CPAN `0.9.0` | source 0.10.0; registry 0.9.0 |

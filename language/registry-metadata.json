@@ -577,9 +577,9 @@
     "published_version": "",
     "registry": "Julia General (pending)",
     "source_install": "Pkg.develop(path=\"language/julia\")",
-    "source_version": "0.11.0",
-    "status": "source tag julia/v0.11.0; General Registry pending",
-    "tag": "julia/v0.11.0",
+    "source_version": "0.12.0",
+    "status": "source tag julia/v0.12.0; General Registry pending",
+    "tag": "julia/v0.12.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/PraxoCore.jl"
   },
