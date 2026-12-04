@@ -65,7 +65,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
-| PowerShell Core | PowerShell Gallery | `0.10.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0 | published 0.10.0 |
+| PowerShell Core | PowerShell Gallery | `0.11.3` | https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3 | published 0.11.3 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.9.0` | https://metacpan.org/dist/Praxo-Core | published; README.pod includes examples, tutorials, reference-application status, and community |
 | Haskell | Hackage | `0.11.0` | https://hackage.haskell.org/package/praxo-core-0.11.0 | published 2026-11-29; source tag `haskell/v0.11.0` |

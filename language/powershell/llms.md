@@ -7,10 +7,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core-ps`
-- registry: [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0)
+- registry: [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3)
 - source_version: `0.11.3`
-- published_version: `0.10.0`
-- install_published: `Install-Module praxo-core-ps`
+- published_version: `0.11.3`
+- install_published: `Install-Module praxo-core-ps -RequiredVersion 0.11.3`
 - install_source: `Install-Module praxo-core-ps`
 - source_tag: `powershell/v0.11.3`
 - tier: Core (.NET)

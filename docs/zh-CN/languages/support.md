@@ -81,7 +81,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Octave | `octave/v0.10.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.14.0` | r-universe `praxocore==0.12.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.9.0` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息；不是消费者 smoke |
-| PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.10.0` 已发布 | 发布工作流发布了 0.10.0，Gallery 描述包含示例、教程和参考应用列表 |
+| PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` 已发布 | 发布工作流发布了 0.11.3，Gallery 描述包含示例、教程和参考应用列表 |
 | Nim | `nim/v0.10.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.12.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.11.0` 已发布 | 2026-11-29 发布工作流成功 |
@@ -110,7 +110,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.10.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.9.0 | CPAN `0.9.0` | 源码 0.9.0；注册表 0.9.0 |
-| PowerShell | 0.11.3 | PowerShell Gallery `0.10.0` | 源码 0.11.3；注册表 0.10.0 |
+| PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | 源码 0.11.3；注册表 0.11.3 |
 | Haskell | 0.11.0 | Hackage `0.11.0` | 源码 0.11.0；注册表 0.11.0；路径策略调用现在需要 `IO` |
 | R | 0.14.0 | r-universe `0.12.0` | 源码 0.13.0；注册表 0.12.0；检查有 warnings；未发布 CRAN |
 | Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
