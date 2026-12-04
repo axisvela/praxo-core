@@ -1,5 +1,12 @@
 # Lua Core Release Notes
 
+## 0.11.0 - 2026-12-04
+
+Source tag `lua/v0.11.0`; LuaRocks publication follows.
+
+- Package `praxo.adapters.kelivela` in the rock and add its example. No shared
+  wire change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.10.0 - 2026-11-30
 
 Source tag `lua/v0.10.0`.

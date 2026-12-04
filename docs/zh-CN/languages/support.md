@@ -71,7 +71,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.12.0` 通过（run `46139709471`） |
 | Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.11.0` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
-| Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.0-1` 通过（run `46139709699`） |
+| Lua | `lua/v0.11.0` | LuaRocks `praxo-core==0.10.0-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.0-1` 通过（run `46139709699`） |
 | PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.13.0`；不证明较新源码/split 标签；`0.10.1` 损坏 |
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
 | D | `d/v0.10.0` | DUB `praxo-core==0.10.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
@@ -104,7 +104,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Erlang | 0.12.0 | Hex `0.11.0` | 源码 0.12.0；注册表 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | PHP | 0.13.0 | Packagist `0.13.0` | 源码 0.13.0；split 标签 0.11.0；注册表 0.13.0 |
-| Lua | 0.10.0-1 | LuaRocks `0.10.0-1` | 源码 0.10.0-1；注册表 0.10.0-1 |
+| Lua | 0.11.0-1 | LuaRocks `0.10.0-1` | 源码 0.11.0-1；注册表 0.10.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | 源码 0.9.0；注册表 0.10.0 |
 | Julia | 0.11.0 | 未注册；General Registry PR #178224 待合并 | mirror 标签 `0.10.0`；待合并 |
 | MATLAB | 0.10.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.10.0`；MATLAB 运行时未验证 |
