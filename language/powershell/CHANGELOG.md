@@ -1,12 +1,15 @@
 # PowerShell Core Release Notes
 
-## 0.11.2 - 2026-12-04
+## 0.11.3 - 2026-12-04
 
-Source tag `powershell/v0.11.2`.
+Source tag `powershell/v0.11.3`.
 
-- Republish the KELIVELA sandbox module after the `0.11.0` and attempted `0.11.1`
-  release checks reported a payload mismatch. `0.11.1` is not claimed as
-  published. No API change beyond the adapter already documented for `0.11.0`.
+- Republish the KELIVELA sandbox module after the `0.11.0` release and the
+  attempted `0.11.1`/`0.11.2` checks reported a payload mismatch. `0.11.1` and
+  `0.11.2` are not claimed as published.
+- Fix the registry content check to compare remote module payloads only when the
+  remote `.nuspec` version matches the requested release. No API change beyond
+  the adapter already documented for `0.11.0`.
 
 ## 0.11.0 - 2026-12-03
 

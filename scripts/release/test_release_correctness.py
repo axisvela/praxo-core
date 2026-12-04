@@ -80,6 +80,10 @@ class ReleaseCorrectnessTests(unittest.TestCase):
             fetch.return_value = self.module_zip(dict(files, **{"module.nuspec": b"metadata"}))
             self.assertTrue(check_registry_content.check("powershell", "module", "1.2.3", local))
             self.assertTrue(fetch.call_args.args[0].endswith("/package/module/1.2.3"))
+            fetch.return_value = self.module_zip(dict(files, **{
+                "module.nuspec": b"<package><metadata><version>9.9.9</version></metadata></package>"
+            }))
+            self.assertFalse(check_registry_content.check("powershell", "module", "1.2.3", local))
             for broken in ({"module.psd1": b"manifest"}, dict(files, **{"bin/bridge": b"changed"}),
                            dict(files, **{"extra.psm1": b"unexpected"})):
                 fetch.return_value = self.module_zip(broken)
