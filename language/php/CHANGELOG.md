@@ -1,5 +1,12 @@
 # PHP Core Release Notes
 
+## 0.13.0 - 2026-12-04
+
+Source tag `php/v0.13.0`; Packagist publication follows the split repository.
+
+- Next minor after the KELIVELA sandbox adapter. No shared wire change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.12.0 - 2026-11-30
 
 Source tag `php/v0.12.0`; Packagist publication follows the split repository.
