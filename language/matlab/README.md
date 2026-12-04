@@ -12,8 +12,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` (MATLAB toolbox) |
-| Source version | `0.10.0` |
-| Latest source release | `matlab/v0.10.0` |
+| Source version | `0.11.0` |
+| Latest source release | `matlab/v0.11.0` |
 | Published File Exchange version | `0.10.0` (published 2026-12-01) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Install | File Exchange Add-On, or the release ZIP / source path |
@@ -81,7 +81,7 @@ under GNU Octave; native MATLAB execution remains unverified.
 | Subagent delegation | synchronous seam |
 | Memory, checkpoint, policy, HITL | native Core-local |
 
-Native MATLAB Core source tag `matlab/v0.10.0` is released; see
+Native MATLAB Core source tag `matlab/v0.11.0` is released; see
 [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. Version `0.9.1` is
 published on
 [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core).
