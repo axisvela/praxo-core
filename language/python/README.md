@@ -241,8 +241,8 @@ read `MCPTool.input_schema` when you need the model-facing schema.
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation. This package supports `SPEC_VERSION` `0.2.0` and
-passes all eleven conformance vector groups. Source tag `python/v0.13.0` is
-published on PyPI as `praxo-core==0.13.0`. See [CHANGELOG.md](CHANGELOG.md) for
+passes all eleven conformance vector groups. Source tag `python/v0.14.0` is
+published on PyPI as `praxo-core==0.13.0`; `0.14.0` is the next source release. See [CHANGELOG.md](CHANGELOG.md) for
 upgrade notes.
 VFS is not yet implemented; see the support policy for current scope.
 
