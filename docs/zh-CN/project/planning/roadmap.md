@@ -11,8 +11,8 @@
 
 1. `v2.14.0` 包含授权快照、有界上下文读取、插件限制、子 Agent 取消、有效调用历史和
    可选 KELIVELA 适配器源码。
-2. 可选 KELIVELA 适配器与 workspace 模块仍是准备中的 `v0.1.0` 候选。声明适配器发布前，
-   需关闭公开依赖闭包并完成注册表消费者 install/run/allow/deny 验证。
+2. workspace 与 KELIVELA 适配器 `v0.1.0` 标签已发布。无 replace 的消费者已解析标签，
+   并通过 allow/deny 与清理验证。实际 provider 兼容性和隔离强度仍未验证。
 3. 继续下文采用优先级，不扩张 SDK 或 API 数量。
 
 本次发布不增加根 sandbox 公开 API，不改变现行 `SPEC_VERSION` `0.2.0` 契约或治理

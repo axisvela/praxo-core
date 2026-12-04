@@ -7,9 +7,9 @@ Current core release: `2.14.0`.
 1. `v2.14.0` includes authorization snapshots, bounded context reads, plugin
    limits, subagent cancellation, effective-call history, and the optional
    KELIVELA adapter source.
-2. The optional KELIVELA adapter and workspace module remain prepared `v0.1.0`
-   candidates. Close their public dependency closure and run a registry-backed
-   consumer install/run/allow/deny check before claiming adapter publication.
+2. Workspace and KELIVELA adapter `v0.1.0` tags are published. A no-replacement
+   consumer resolved the tags and passed allow/deny and cleanup. Live provider
+   compatibility and isolation strength remain unverified.
 3. Continue the adoption priorities below without expanding the SDK or API count.
 
 This release adds no root sandbox public API and changes neither the active
