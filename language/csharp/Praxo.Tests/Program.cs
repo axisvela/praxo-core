@@ -56,6 +56,7 @@ internal static class Program
         TestStreamCallbackFailure();
         _passed += McpTests.Run();
         _passed += McpHttpTests.Run();
+        _passed += GovernanceCandidateTests.Run();
         Console.WriteLine($"C# core tests passed ({_passed})");
         return 0;
     }
