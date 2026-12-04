@@ -1,9 +1,9 @@
-# Go Core
+﻿# Go Core
 
 Go 是参考实现。安装当前 Core 版本：
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.13.0
+go get github.com/axisvela/praxo-core/v2@v2.14.0
 ```
 
 模块声明 Go 1.25；CI 和发布使用 Go 1.26.11。连接 Ollama 或 OpenAI-compatible

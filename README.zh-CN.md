@@ -59,7 +59,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 Go 是参考实现；其他运行时请使用上表。
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.13.0
+go get github.com/axisvela/praxo-core/v2@v2.14.0
 ```
 
 先通过[Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md)在自己的应用安装发布包，
@@ -220,10 +220,11 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.14.0` 源码已为下一版本准备，包含可选 KELIVELA sandbox 边界，以及授权快照、
-上下文、插件限制、子 Agent 取消和历史对齐修复。在 Go 代理发布新标签前，安装仍为
-`go get github.com/axisvela/praxo-core/v2@v2.13.0`。Go 模块路径仍为
-`github.com/axisvela/praxo-core/v2`。可选适配器发布与根发布分开处理。
+Go `2.14.0` 是当前源码发布版本，包含可选 KELIVELA sandbox 边界，以及授权快照、
+上下文、插件限制、子 Agent 取消和历史对齐修复。安装为
+`go get github.com/axisvela/praxo-core/v2@v2.14.0`。Go 模块路径仍为
+`github.com/axisvela/praxo-core/v2`。GitHub Release 包含源码包、SBOM、发布清单与
+校验和。可选适配器发布与根发布分开处理。
 
 - [2.14.0 发布说明](docs/zh-CN/releases/2.14.0.md)
 - [上一版本说明](docs/zh-CN/releases/2.13.0.md)

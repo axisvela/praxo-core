@@ -1,4 +1,4 @@
-# 采用指南
+﻿# 采用指南
 
 本指南面向评估或集成 PRAXO-CORE 的团队，涵盖评估路径、最小原型、生产检查
 清单和常见陷阱。
@@ -31,7 +31,7 @@ Java 应用可从 [Java 独立消费者](consumer-java.md)开始。
 1. 添加模块：
 
    ```bash
-   go get github.com/axisvela/praxo-core/v2@v2.13.0
+   go get github.com/axisvela/praxo-core/v2@v2.14.0
    ```
 
 2. 使用 OpenAI 兼容适配器连接 Ollama 或托管端点：

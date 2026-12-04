@@ -1,12 +1,12 @@
 # Public Roadmap
 
-Current core release: `2.13.0`. Prepared source: `2.14.0`.
+Current core release: `2.14.0`.
 
-## Go 2.14 Prepared
+## Go 2.14 Released
 
-1. `v2.14.0` source includes authorization snapshots, bounded context reads,
-   plugin limits, subagent cancellation, effective-call history, and the optional
-   KELIVELA adapter source. Installation remains `v2.13.0` until proxy publication.
+1. `v2.14.0` includes authorization snapshots, bounded context reads, plugin
+   limits, subagent cancellation, effective-call history, and the optional
+   KELIVELA adapter source.
 2. The optional KELIVELA adapter and workspace module remain prepared `v0.1.0`
    candidates. Close their public dependency closure and run a registry-backed
    consumer install/run/allow/deny check before claiming adapter publication.

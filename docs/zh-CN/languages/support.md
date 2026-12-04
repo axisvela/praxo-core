@@ -62,7 +62,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
-| Go | `v2.14.0` | Go proxy `v2.13.0` | 版本一致；本次未新增消费者 smoke |
+| Go | `v2.14.0` | Go proxy `v2.14.0` | 版本一致；本次未新增消费者 smoke |
 | Python | `python/v0.14.0` | PyPI `praxo-core==0.14.0` 已发布 | 源码 0.14.0 待发布；registry 0.14.0 已发布 |
 | TypeScript | `typescript/v0.13.2` | npm `@axisvela/praxo-core@0.13.2` 已作为 `latest` 发布 | 2026-11-29 发布工作流成功（run `46269884763`） |
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
@@ -94,7 +94,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 
 | 语言 | 代码/manifest 版本 | 注册表 latest | 状态 |
 | --- | --- | --- | --- |
-| Go | 2.14.0 | Go proxy `v2.13.0` | 源码准备中；注册表 2.13.0 |
+| Go | 2.14.0 | Go proxy `v2.14.0` | 版本一致 |
 | Python | 0.14.0 | PyPI `0.14.0` | 源码 0.14.0；注册表 0.14.0 |
 | TypeScript | 0.13.2 | npm `0.13.2` | 源码 0.13.2；注册表 0.13.2 |
 | Java | 0.14.0 | Maven Central `0.14.0` | 源码 0.14.0；注册表 0.14.0（2026-11-29 发布） |

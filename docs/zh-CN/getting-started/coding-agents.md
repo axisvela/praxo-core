@@ -7,7 +7,7 @@
 
 | 语言 | 包 | 当前推荐版本 | Starter |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core/v2` | `2.13.0` | [Go 消费者](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core/v2` | `2.14.0` | [Go 消费者](consumer-go.md) |
 | Python | `praxo-core` | `0.14.0` | [Python 消费者](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.13.2` | [TypeScript 消费者](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.14.0` | [Java 消费者](consumer-java.md) |
