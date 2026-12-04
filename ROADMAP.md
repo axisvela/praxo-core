@@ -5,8 +5,9 @@ Current core release: `2.14.0`.
 Go source tag [`v2.14.0`](docs/releases/2.14.0.md) is released with the optional
 KELIVELA sandbox boundary and root behavior fixes. The shared contract remains
 `SPEC_VERSION` `0.2.0`, with no new root sandbox API or active
-governance-default change. Standalone publication of the optional KELIVELA and
-workspace modules remains a separate gate.
+governance-default change. The optional workspace and KELIVELA adapter `v0.1.0`
+tags are published; a no-replacement consumer passed allow/deny and cleanup.
+Live provider and isolation evidence remain separate.
 
 SDK source tags, registry availability, and consumer verification are separate;
 see [support and distribution](docs/languages/support.md) and the

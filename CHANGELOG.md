@@ -13,6 +13,9 @@ Source tag `v2.14.0`.
 - Add an optional KELIVELA client adapter mapping remote sessions to the existing
   VFS, executor, sandbox, and workspace-session interfaces, plus a staged
   allow/deny and cleanup consumer.
+- Publish `adapters/workspace` and `adapters/kelivela` `v0.1.0` source tags. A
+  no-replacement consumer resolved the tags and passed allow/deny and cleanup;
+  live provider compatibility and isolation strength remain unverified.
 
 ### Changed
 
