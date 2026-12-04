@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.9.0 GitHub assets; split tag v0.11.0 pushed; 0.10.0 Lazarus OPM submission posted 2026-12-01; listing pending; OPM listing unverified; source tag delphi/v0.11.0. Source version `0.11.0`, source
-tag `delphi/v0.11.0`. Published registry version: `0.9.0`. Registry
+**Status:** published OPM 0.11.0.0 GitHub assets with sample project; source tag delphi/v0.11.0; OPM listing unverified. Source version `0.11.0`, source
+tag `delphi/v0.11.0`. Published registry version: `0.11.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,10 +13,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` |
-| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0) |
+| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0) |
 | Source version | `0.11.0` |
-| Published registry version | `0.9.0` |
-| Install (published) | `Download 0.9.0 assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0` |
+| Published registry version | `0.11.0` |
+| Install (published) | `Download 0.11.0.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
 | Source tag | `delphi/v0.11.0` |
 | Tier | Core |
