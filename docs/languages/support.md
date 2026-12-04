@@ -108,7 +108,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
-| R | `r/v0.14.0` | r-universe `praxocore==0.12.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
+| R | `r/v0.14.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
 | Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.9.0` published | README.pod includes examples, tutorials, reference-application status, and community |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
@@ -141,7 +141,7 @@ its latest version matches the manifest at the release tag.
 | Perl | 0.9.0 | CPAN `0.9.0` | source 0.9.0; registry 0.9.0 |
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
 | Haskell | 0.11.0 | Hackage `0.11.0` | source 0.11.0; registry 0.11.0 |
-| R | 0.14.0 | r-universe `0.12.0` | source 0.14.0; registry 0.12.0 |
+| R | 0.14.0 | r-universe `0.14.0` | source 0.14.0; registry 0.14.0 |
 | Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | 0.12.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
 | Swift | 0.12.0 | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source 0.12.0; registry 0.11.0; SPI re-indexing pending |
