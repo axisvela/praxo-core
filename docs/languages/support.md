@@ -109,7 +109,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.10.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.14.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
-| Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.9.0` published | README.pod includes examples, tutorials, reference-application status, and community |
+| Perl | `perl/v0.10.0` | CPAN `Praxo-Core==0.9.0` published | README.pod includes examples, tutorials, reference-application status, and community |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
 | OCaml | `ocaml/v0.12.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
@@ -138,7 +138,7 @@ its latest version matches the manifest at the release tag.
 | Julia | 0.11.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
 | MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
-| Perl | 0.9.0 | CPAN `0.9.0` | source 0.9.0; registry 0.9.0 |
+| Perl | 0.10.0 | CPAN `0.9.0` | source 0.10.0; registry 0.9.0 |
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
 | Haskell | 0.12.0 | Hackage `0.11.0` | source 0.12.0; registry 0.11.0 |
 | R | 0.14.0 | r-universe `0.14.0` | source 0.14.0; registry 0.14.0 |

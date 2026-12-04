@@ -1,5 +1,12 @@
 # Perl Core Release Notes
 
+## 0.10.0 - 2026-12-04
+
+Source tag `perl/v0.10.0`; CPAN publication follows.
+
+- Include `Praxo::Adapters::Kelivela` and its example in the distribution. No
+  shared wire change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.9.0 - 2026-11-30
 
 Source tag `perl/v0.9.0`.
