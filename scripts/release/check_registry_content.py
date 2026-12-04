@@ -6,7 +6,19 @@ from pathlib import Path
 import re
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ElementTree
 import zipfile
+
+
+def nuspec_version(data):
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError:
+        return None
+    for element in root.iter():
+        if element.tag.rsplit("}", 1)[-1] == "version" and element.text:
+            return element.text.strip()
+    return None
 
 
 def fetch(url):
@@ -41,6 +53,11 @@ def check(kind, name, version, local):
             with zipfile.ZipFile(io.BytesIO(remote)) as archive:
                 actual = {entry.filename: archive.read(entry) for entry in archive.infolist()
                           if not entry.is_dir()}
+            manifest = actual.get(name + ".nuspec")
+            if manifest is not None:
+                published_version = nuspec_version(manifest)
+                if published_version is not None and published_version != version:
+                    return False
             for path, data in expected.items():
                 if actual.pop(path, None) != data:
                     raise ValueError("published module differs from validated payload: " + path)

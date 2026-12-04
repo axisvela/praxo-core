@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.11.2'
+    ModuleVersion     = '0.11.3'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -159,7 +159,7 @@ Source and license (MIT):
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'
-0.11.2
+0.11.3
 - Add the KELIVELA sandbox adapter with fs/exec tools and lifecycle helpers.
 
 0.10.0

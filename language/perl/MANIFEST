@@ -15,6 +15,7 @@ api-snapshot.pl
 conformance/run.pl
 tests/run.pl
 tests/authorization.pl
+tests/kelivela_adapter_test.pl
 t/load.t
 lib/Praxo/Adapters/Anthropic.pm
 lib/Praxo/Adapters/Gemini.pm
@@ -24,6 +25,7 @@ lib/Praxo/Adapters/Harmovela.pm
 lib/Praxo/Adapters/Otel.pm
 lib/Praxo/Adapters/Retriever.pm
 lib/Praxo/Adapters/Delegation.pm
+lib/Praxo/Adapters/Kelivela.pm
 lib/Praxo/Adapters/OpenAICompatible.pm
 lib/Praxo/Agent.pm
 lib/Praxo/Core.pm
