@@ -1,5 +1,8 @@
 {
   "group": "governance-candidate",
+  "seams": {
+    "on-tool-call": "Go post-approval OnToolCall hook; not a required shared seam"
+  },
   "vectors": [
     {
       "id": "final-reauthorization-denied",
@@ -41,6 +44,7 @@
         "allowArgument": "value",
         "allowValues": ["original", "blocked"]
       },
+      "requiresSeam": "on-tool-call",
       "afterApprovalPatch": {"value": "blocked"},
       "maxSteps": 4,
       "expect": {
