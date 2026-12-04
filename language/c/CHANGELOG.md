@@ -1,10 +1,13 @@
 # C Core Release Notes
 
-## Unreleased
+## 0.17.0 - 2026-12-04
+
+Source tag `c/v0.17.0`; xmake remains `0.16.0`.
 
 - Add the optional KELIVELA sandbox adapter in `src/kelivela.c` with
   `px_kelivela_open`, `px_kelivela_attach`, `px_kelivela_tools`, and
-  `px_kelivela_invoke`, plus caller-supplied transport and base64 helpers.
+  `px_kelivela_invoke`, plus caller-supplied transport and base64 helpers. No
+  shared wire change; `SPEC_VERSION` remains `0.2.0`.
 
 ## 0.16.0 - 2026-11-30
 

@@ -6,7 +6,7 @@
 
 #include "praxo.h"
 
-#define PRAXO_CORE_VERSION "0.16.0"
+#define PRAXO_CORE_VERSION "0.17.0"
 
 typedef struct {
     const char *session;
