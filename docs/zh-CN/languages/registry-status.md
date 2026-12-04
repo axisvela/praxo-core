@@ -50,9 +50,9 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Erlang | Hex | `0.11.0` | https://hex.pm/packages/praxo_core_erlang/0.11.0 | 已发布；README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | RubyGems | `0.12.0` | https://rubygems.org/gems/praxo-core/versions/0.12.0 | 2026-11-29 已发布；源码标签 `ruby/v0.12.0` |
 | Lua | LuaRocks | `0.10.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.10.0-1 | 已发布；split 仓库 `v0.9.1` 已打 tag |
-| PHP | Packagist | `0.10.2` | https://packagist.org/packages/axisvela/praxo-core#v0.10.2 | 已发布；split 标签 `v0.11.0` 已推送，等待索引；`0.10.2` 全新 dist 安装和 allow/deny 已验证 |
+| PHP | Packagist | `0.13.0` | https://packagist.org/packages/axisvela/praxo-core#v0.13.0 | 已发布；split 标签 `v0.11.0` 已推送，等待索引；`0.13.0` 全新 dist 安装和 allow/deny 已验证 |
 | Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
-| D | DUB | `0.9.2` | https://code.dlang.org/packages/praxo-core/versions/0.9.2 | 已发布；源码标签 `d/v0.9.2`；DMD plugin-process 测试通过 |
+| D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | 已发布；源码标签 `d/v0.10.0`；DMD plugin-process 测试通过 |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.10.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.10.0`；未记录消费者安装 smoke |

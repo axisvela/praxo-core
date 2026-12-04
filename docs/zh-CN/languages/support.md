@@ -72,9 +72,9 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Erlang | `erlang/v0.11.0` | Hex `praxo_core_erlang==0.11.0` 已发布 | README 包含场景教程、参考应用状态和社区信息 |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.2` 通过（run `46139709569`）；不是较新版本的安装证据 |
 | Lua | `lua/v0.10.0` | LuaRocks `praxo-core==0.10.0-1` 已发布 | 2026-11-28 的 CI consumer 安装 `0.10.0-1` 通过（run `46139709699`） |
-| PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.10.2` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.10.2`；不证明较新源码/split 标签；`0.10.1` 损坏 |
+| PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.13.0`；不证明较新源码/split 标签；`0.10.1` 损坏 |
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
-| D | `d/v0.10.0` | DUB `praxo-core==0.9.2` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
+| D | `d/v0.10.0` | DUB `praxo-core==0.10.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.12.0` | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引 | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke；split 发布不等于消费者验证 |
 | Julia | `julia/v0.11.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并；未注册 | 未记录 |
 | MATLAB | `matlab/v0.10.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`）；源码标签 `matlab/v0.10.0` | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
@@ -103,7 +103,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Elixir | 0.12.0 | Hex `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | Erlang | 0.11.0 | Hex `0.11.0` | 源码 0.11.0；注册表 0.11.0 |
 | Ruby | 0.12.0 | RubyGems `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
-| PHP | 0.13.0 | Packagist `0.10.2` | 源码 0.13.0；split 标签 0.11.0；注册表 0.10.2 |
+| PHP | 0.13.0 | Packagist `0.13.0` | 源码 0.13.0；split 标签 0.11.0；注册表 0.13.0 |
 | Lua | 0.10.0-1 | LuaRocks `0.10.0-1` | 源码 0.10.0-1；注册表 0.10.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | 源码 0.9.0；注册表 0.10.0 |
 | Julia | 0.11.0 | 未注册；General Registry PR #178224 待合并 | mirror 标签 `0.10.0`；待合并 |
@@ -118,7 +118,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Swift | 0.12.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码 0.12.0；注册表 0.11.0；SPI 重新索引待完成 |
 | V | 0.9.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |
 | Delphi / Free Pascal | 0.11.0 | GitHub Release 资产 `0.9.0` | OPM 收录未验证 |
-| D | 0.10.0 | DUB `0.9.2` | 源码 0.10.0；注册表 0.9.2 |
+| D | 0.10.0 | DUB `0.10.0` | 源码 0.10.0；注册表 0.10.0 |
 
 不要从注册表安装只有源码标签的语言，也不要假设注册表包包含源码标签的最新行为。
 语言页面是安装信息的唯一来源。

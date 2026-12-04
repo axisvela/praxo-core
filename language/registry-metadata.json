@@ -183,13 +183,13 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/d/",
-    "install": "dub add praxo-core@0.9.2",
+    "install": "dub add praxo-core@0.10.0",
     "package": "praxo-core",
-    "published_version": "0.9.2",
+    "published_version": "0.10.0",
     "registry": "DUB",
     "source_install": "dub build --root=language/d",
     "source_version": "0.10.0",
-    "status": "published 0.9.2 on DUB; split tag v0.10.0 pushed; indexing pending; source tag d/v0.10.0",
+    "status": "published 0.10.0 on DUB; source tag d/v0.10.0",
     "tag": "d/v0.10.0",
     "tier": "Core",
     "url": "https://code.dlang.org/packages/praxo-core"
@@ -827,16 +827,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/php/",
-    "install": "composer require axisvela/praxo-core:0.10.2",
+    "install": "composer require axisvela/praxo-core:0.13.0",
     "package": "axisvela/praxo-core",
-    "published_version": "0.10.2",
+    "published_version": "0.13.0",
     "registry": "Packagist",
     "source_install": "Composer path repository: language/php",
     "source_version": "0.13.0",
-    "status": "published 0.10.2 on Packagist; source tag php/v0.13.0; split v0.13.0 pushed; Packagist indexing pending; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified",
+    "status": "published 0.13.0 on Packagist; source tag php/v0.13.0; split v0.13.0 indexed; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified",
     "tag": "php/v0.13.0",
     "tier": "Core",
-    "url": "https://packagist.org/packages/axisvela/praxo-core/0.10.2"
+    "url": "https://packagist.org/packages/axisvela/praxo-core/0.13.0"
   },
   "Perl": {
     "dir": "language/perl",
