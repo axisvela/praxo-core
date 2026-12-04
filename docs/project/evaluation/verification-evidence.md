@@ -92,7 +92,7 @@ name the version that was actually installed.
 - [Praxo.Core 0.13.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.13.0)
 - [axisvela/praxo-core 0.10.2 on Packagist](https://packagist.org/packages/axisvela/praxo-core/0.10.2)
 - [praxo_core_erlang 0.11.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.11.0)
-- [praxo-core-ps 0.10.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0)
+- [praxo-core-ps 0.11.3 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3)
 - [Praxo-Core 0.9.0 on MetaCPAN](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.9.0)
 - [praxo-core 0.9.2 on DUB](https://code.dlang.org/packages/praxo-core/versions/0.9.2)
 - [com.axisvela:praxo-core 0.14.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/)
