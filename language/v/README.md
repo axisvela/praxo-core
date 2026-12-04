@@ -1,6 +1,6 @@
 # PRAXO-CORE for V
 
-V is a native Core implementation with source tag `v/v0.9.0`. It passes all
+V is a native Core implementation with source tag `v/v0.10.0`. It passes all
 eleven shared vector groups with `V 0.5.2` and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint
 allowlist, and tool-call parsing. Tool selection, PII redaction, structured
@@ -284,7 +284,7 @@ separate projects, not vendored code.
 ## Distribution
 
 The VPM package is `axisvela.praxocore`, published from the split mirror
-`axisvela/praxo-core-v`. The mirror carries both `v0.9.0` and plain `0.9.0`
+`axisvela/praxo-core-v`. The mirror carries both `v0.10.0` and plain `0.10.0`
 tags. Imports still use `import praxo`. See [PUBLISHING.md](PUBLISHING.md).
 
 See [language policy](../../docs/contributing/language-policy.md),
