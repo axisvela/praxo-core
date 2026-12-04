@@ -1,6 +1,6 @@
 {
   "name": "@axisvela/praxo-core",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "PRAXO-CORE (praxocore): embeddable TypeScript/JavaScript AI agent framework with policy, human-in-the-loop approvals, checkpoints, and tool calling.",
   "homepage": "https://axisvela.github.io/praxo-core/languages/typescript/",
   "bugs": {

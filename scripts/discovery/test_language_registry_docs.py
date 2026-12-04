@@ -52,7 +52,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": ("v2.13.0", "v2.13.0"),
             "Python": ("0.14.0", "0.14.0"),
-            "TypeScript": ("0.13.0", "0.12.0"),
+            "TypeScript": ("0.13.1", "0.12.0"),
             "Java": ("0.14.0", "0.14.0"),
             "Rust": ("0.14.0", "0.13.0"),
             "Haskell": ("0.11.0", "0.11.0"),
