@@ -89,11 +89,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
-        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'csharp')
         with:
           dotnet-version: "8.0.x"
       - run: dotnet build language/csharp/Praxo.Core/Praxo.Core.csproj -c Release
-        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'csharp')
       - run: pwsh -NoProfile -File language/powershell/examples/retry/retry.ps1
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'powershell')
       - run: pwsh -NoProfile -File language/powershell/examples/checkpoint/checkpoint.ps1
@@ -115,5 +113,7 @@ jobs:
       - run: pwsh -NoProfile -File language/powershell/examples/session-checkpoint/session_checkpoint.ps1
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'powershell')
       - run: pwsh -NoProfile -File language/powershell/examples/hitl/hitl.ps1
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'powershell')
+      - run: pwsh -NoProfile -File language/powershell/examples/kelivela/main.ps1
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'powershell')
 
