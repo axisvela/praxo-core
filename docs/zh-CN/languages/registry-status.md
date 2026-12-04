@@ -89,7 +89,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | --- | --- | --- |
 | Fortran | `fortran/v0.14.0` | fpm registry 上游暂停 |
 | COBOL | `cobol/v0.10.0` | 无主流注册表 |
-| OCaml | `ocaml/v0.12.0` | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
+| OCaml | `ocaml/v0.13.0` | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
 | Objective-C | `objc/v0.9.0` | CocoaPods 发布暂缓；需要 macOS/Xcode 与 Trunk token |
 | Zig | `zig/v0.11.0` | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |

@@ -1,10 +1,13 @@
 # OCaml Core Release Notes
 
-## Unreleased
+## 0.13.0 - 2026-12-04
+
+Source tag `ocaml/v0.13.0`.
 
 - Add the optional `Praxo_kelivela` transport-seam adapter for KELIVELA sandbox
   sessions, exposing `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and
-  `fs.execute` tools with open, attach, and close lifecycle handling.
+  `fs.execute` tools with open, attach, and close lifecycle handling. No shared
+  wire change; `SPEC_VERSION` remains `0.2.0`.
 
 ## 0.12.0 - 2026-11-30
 
