@@ -98,7 +98,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Rust | `rust/v0.14.1` | crates.io `praxo-core==0.13.0` published | Source 0.14.1 prepared; 0.14.1 publish pending |
 | C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` published | `0.13.0` smoke not rerun |
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.12.0` published | Source 0.13.0 prepared; 0.13.0 publish pending |
-| Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.11.0` published | Source 0.11.0 prepared; publish pending |
+| Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.11.0` published | Source 0.12.1 prepared; publish pending |
 | Ruby | `ruby/v0.12.0` | RubyGems `praxo-core==0.12.0` published | Source 0.13.0 prepared; 0.13.0 publish pending |
 | Lua | `lua/v0.11.0` | LuaRocks `praxo-core==0.10.0-1` published | CI consumer install for `0.10.0-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
@@ -113,7 +113,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
 | OCaml | `ocaml/v0.12.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
-| Haskell | `haskell/v0.12.0` | Hackage `praxo-core==0.11.0` published | Source 0.11.0 prepared; publish pending |
+| Haskell | `haskell/v0.12.1` | Hackage `praxo-core==0.11.0` published | Source 0.12.1 prepared; publish pending |
 | Delphi / Free Pascal | `delphi/v0.11.0` | OPM `0.9.0`; 0.9.0 OPM assets published; OPM listing pending | Not recorded; commercial Delphi unverified |
 
 ### Registry freshness against code
@@ -140,7 +140,7 @@ its latest version matches the manifest at the release tag.
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.10.0 | CPAN `0.9.0` | source 0.10.0; registry 0.9.0 |
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
-| Haskell | 0.12.0 | Hackage `0.11.0` | source 0.12.0; registry 0.11.0 |
+| Haskell | 0.12.1 | Hackage `0.11.0` | source 0.12.1; registry 0.11.0 |
 | R | 0.14.0 | r-universe `0.14.0` | source 0.14.0; registry 0.14.0 |
 | Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | 0.12.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
