@@ -7,10 +7,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core`
-- registry: [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.12.0)
+- registry: [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.13.0)
 - source_version: `0.13.0`
-- published_version: `0.12.0`
-- install_published: `gem install praxo-core -v 0.12.0`
+- published_version: `0.13.0`
+- install_published: `gem install praxo-core -v 0.13.0`
 - install_source: `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.13.0.gem`
 - source_tag: `ruby/v0.13.0`
 - tier: Core
