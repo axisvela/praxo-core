@@ -1,17 +1,11 @@
 # KELIVELA Sandbox
 
-The Fortran Core exposes `kelivela_config_create`, `kelivela_open`,
-`kelivela_attach`, `kelivela_read`, `kelivela_write`, `kelivela_list`,
-`kelivela_delete`, `kelivela_execute`, `kelivela_tool_specs`, and
-`kelivela_close` in `language/fortran/src/praxo_kelivela.f90`.
+Standalone Fortran example: `main.f90` uses `kelivela_config_create`,
+`kelivela_open`, `kelivela_invoke`, and `kelivela_close` with a caller-owned
+transport.
 
-The runnable deterministic walkthrough is the adapter test:
-
-```bash
-python language/fortran/run-tests.py
-```
-
-The test supplies a caller-owned transport and does not call a provider. Do not
-compile locally if endpoint protection blocks new executables.
+Build it with the Fortran Core using the same flags as
+`language/fortran/tests/kelivela.f90`. Do not compile locally if endpoint
+protection blocks new executables.
 
 The adapter does not certify isolation or provide live-provider evidence.

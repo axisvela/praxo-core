@@ -1,15 +1,17 @@
 # KELIVELA Sandbox
 
-The MATLAB Core exposes `praxo.kelivela_session`, `praxo.kelivela_tools`, and
-the five `fs.*` tools from the shared `matlab-octave-core` implementation.
+Standalone MATLAB example: `main.m` uses `praxo.kelivela_session` and the five
+`fs.*` tools with an in-process transport.
 
-The deterministic walkthrough is the shared adapter test:
+From the repository root:
 
-```bash
-python language/matlab/run-tests.py
+```matlab
+addpath('language/matlab-octave-core');
+addpath('language/matlab/examples/kelivela');
+main
 ```
 
-The test uses an in-process transport and does not call a provider. MATLAB
-runtime compatibility is not claimed from an Octave run.
+Expected output ends with `kelivela example: ok`. MATLAB runtime compatibility is
+not claimed from an Octave run.
 
 The adapter does not certify isolation or provide live-provider evidence.
