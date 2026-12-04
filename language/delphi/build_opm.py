@@ -36,6 +36,9 @@ def main() -> None:
     shutil.copy2(ROOT / "praxo_core.lpk", STAGE / "praxo_core.lpk")
     shutil.copy2(ROOT / "README.md", STAGE / "README.md")
     shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")
+    sample = ROOT / "examples" / "opm-sample"
+    if sample.is_dir():
+        shutil.copytree(sample, STAGE / "examples" / "opm-sample")
     api = ROOT / "api" / f"{version}.txt"
     if api.is_file():
         target = STAGE / "api"

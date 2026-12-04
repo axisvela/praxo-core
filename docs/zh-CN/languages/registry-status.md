@@ -81,7 +81,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | --- | --- | --- | --- | --- |
 | Julia | Julia General Registry | 未注册 | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
 | V | VPM | 未验证 | https://github.com/axisvela/praxo-core-v | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
-| Delphi / Free Pascal | OPM / GitHub release | `0.9.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.9.0 | 0.9.0 OPM 资产已发布；OPM 收录待完成 |
+| Delphi / Free Pascal | OPM / GitHub release | `0.11.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0 | 0.11.0.0 OPM 资产已发布（含示例项目）；OPM 收录待完成 |
 
 ## 仅源码或未发布到注册表
 

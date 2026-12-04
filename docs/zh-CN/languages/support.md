@@ -85,7 +85,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Nim | `nim/v0.11.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.13.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.12.1` | Hackage `praxo-core==0.12.1` 已发布 | 0.12.1 已发布；未重跑消费者 smoke |
-| Delphi / Free Pascal | `delphi/v0.11.0` | GitHub Release OPM 资产 `0.9.0` 已发布；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
+| Delphi / Free Pascal | `delphi/v0.11.0` | OPM `0.11.0.0` 资产已发布（含示例项目）；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
 
 ### 注册表相对代码的新旧状态
 
@@ -117,7 +117,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | OCaml | 0.13.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
 | Swift | 0.12.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码 0.12.0；注册表 0.11.0；SPI 重新索引待完成 |
 | V | 0.10.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |
-| Delphi / Free Pascal | 0.11.0 | GitHub Release 资产 `0.9.0` | OPM 收录未验证 |
+| Delphi / Free Pascal | 0.11.0 | GitHub Release 资产 `0.11.0` | OPM `0.11.0.0`；收录未验证 |
 | D | 0.10.0 | DUB `0.10.0` | 源码 0.10.0；注册表 0.10.0 |
 
 不要从注册表安装只有源码标签的语言，也不要假设注册表包包含源码标签的最新行为。
