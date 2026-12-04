@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Swift, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.11.0; SPM split tag 0.11.0; SPI re-indexing pending; source tag swift/v0.12.0. Source version `0.12.0`, source
+**Status:** published 0.11.0; SPM split tag 0.12.0 pushed; SPI re-indexing pending; source tag swift/v0.12.0. Source version `0.12.0`, source
 tag `swift/v0.12.0`. Published registry version: `0.11.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
