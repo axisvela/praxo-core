@@ -96,7 +96,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | TypeScript | `typescript/v0.13.2` | npm `@axisvela/praxo-core@0.13.2` published as `latest` | 0.13.2 published; consumer smoke not rerun |
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Release workflow build passed and publication was confirmed on 2026-11-29; fresh consumer smoke not rerun |
 | Rust | `rust/v0.14.1` | crates.io `praxo-core==0.14.1` published | 0.14.1 published; consumer smoke not rerun |
-| C# | `csharp/v0.14.0` | NuGet `Praxo.Core==0.13.0` published | `0.13.0` smoke not rerun |
+| C# | `csharp/v0.14.0` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | 0.14.0 consumer smoke not rerun |
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
 | Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.12.0` published | 0.12.0 published; consumer smoke not rerun |
 | Ruby | `ruby/v0.13.0` | RubyGems `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
@@ -128,7 +128,7 @@ its latest version matches the manifest at the release tag.
 | TypeScript | 0.13.2 | npm `0.13.2` | source 0.13.2; registry 0.13.2 |
 | Java | 0.14.0 | Maven Central `0.14.0` | source 0.14.0; registry 0.14.0 published 2026-11-29 |
 | Rust | 0.14.1 | crates.io `0.14.1` | source 0.14.1; registry 0.14.1 |
-| C# | 0.14.0 | NuGet `0.13.0` | source 0.14.0; registry 0.13.0 |
+| C# | 0.14.0 | NuGet `0.14.0` | source 0.14.0; registry 0.14.0; adapter 0.1.0 |
 | Elixir | 0.13.0 | Hex `0.13.0` | source 0.13.0; registry 0.13.0 |
 | Erlang | 0.12.0 | Hex `0.12.0` | source 0.12.0; registry 0.12.0 |
 | Ruby | 0.13.0 | RubyGems `0.13.0` | source 0.13.0; registry 0.13.0 |

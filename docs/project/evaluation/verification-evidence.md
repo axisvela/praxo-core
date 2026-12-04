@@ -89,7 +89,7 @@ name the version that was actually installed.
 - [praxo-core 0.13.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.13.0)
 - [praxo-core 0.11.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.11.0-1)
 - [praxo_core 0.13.0 on Hex](https://hex.pm/packages/praxo_core/0.13.0)
-- [Praxo.Core 0.13.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.13.0)
+- [Praxo.Core 0.14.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.14.0)
 - [axisvela/praxo-core 0.13.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core/0.13.0)
 - [praxo_core_erlang 0.12.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.12.0)
 - [praxo-core-ps 0.11.3 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3)

@@ -32,7 +32,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.13.0", "Python": "0.14.0", "TypeScript": "0.13.2",
-            "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.13.0",
+            "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
             "R": "0.14.0", "Ruby": "0.13.0", "PHP": "0.13.0",
             "Dart": "0.10.0", "Elixir": "0.13.0", "Erlang": "0.12.0",
             "Lua": "0.11.0-1", "Perl": "0.10.0", "Haskell": "0.12.1",
