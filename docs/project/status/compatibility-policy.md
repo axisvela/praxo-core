@@ -80,6 +80,20 @@ The following require a major release:
 
 ## Behavioral and Validation Changes
 
+### Governed-Default Migration Exception
+
+On 2026-12-04 the project owner explicitly selected the existing Go v2 module
+line for the proposed governed-default migration, rather than a v3 module path.
+This is a limited exception to the default-change major-version rule, not a
+claim of backward compatibility. Activation requires an identified v2 minor
+release, explicit policy/tool-scope opt-outs, migration notes, reference and
+consumer tests, and a supported spec-version binding. No default changes merely
+because this exception is recorded. Source removals, unrelated lifecycle changes
+and shared-wire breaks remain subject to the ordinary rules. See
+[Execution Contract Evolution](../../reference/contract-evolution.md).
+
+### General Rules
+
 Validation tightening and behavior changes are breaking by default when documented
 valid input or a documented default changes. A patch release may correct behavior
 only when all of these hold:

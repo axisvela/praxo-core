@@ -4,12 +4,16 @@
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
+Go 源码 `2.14.0` 已为下一版本准备；发布前安装仍为 `v2.13.0`。可选 KELIVELA 模块的
+独立发布缺口和已移除 provider 的迁移与根发布分开处理。
+
 GitHub **Latest Release** 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适配器发布不得替换该入口。
 各注册表版本见[语言发布索引](../languages/registry-status.md)，源码标签和声明能力见
 [语言实现目录](../languages/index.md)。发布时间先后不表示共享版本线。
 
 | 核心版本 | 发布说明 |
 | --- | --- |
+| 2.14.0 | **prepared**；[KELIVELA 边界与根行为修复](2.14.0.md) |
 | 2.13.0 | [审批绑定执行、重定向与插件边界](2.13.0.md) |
 | 2.12.0 | [VFS 限制、调度非阻塞控制与中间件修正](2.12.0.md) |
 | 2.11.3 | [场景教程与参考应用 README](2.11.3.md) |

@@ -119,6 +119,9 @@ plugins:
             Ecosystem: 生态集成
             Reference: 技术参考
             Architecture: 架构
+            Contract Evolution: 契约演进设计
+            Execution Errors: 执行错误设计
+            SDK Stability: SDK 稳定性验收
             Primitives: 基础能力
             Events: 事件
             Workspace and Session: 工作区与会话
@@ -285,6 +288,8 @@ nav:
       - Ecosystem: integrations/ecosystem.md
   - Reference:
       - Architecture: reference/architecture.md
+      - Contract Evolution: reference/contract-evolution.md
+      - Execution Errors: reference/execution-errors.md
       - Primitives: reference/primitives.md
       - Events: reference/events.md
       - Workspace and Session: reference/workspace-session.md
@@ -331,11 +336,12 @@ nav:
       - Test and Evidence Taxonomy: project/evaluation/test-and-evidence-taxonomy.md
   - Contributing:
       - Core Design: contributing/core-design.md
+      - SDK Stability: contributing/sdk-stability.md
       - Core and Adapter Layout: contributing/adapter-layout.md
       - Language Policy: contributing/language-policy.md
       - Test Evidence: contributing/test-evidence.md
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.13.0.md
+      - Latest Release: releases/2.14.0.md
       - Release Process: project/release/releasing.md

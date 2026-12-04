@@ -51,7 +51,7 @@ func (c Config) validate() error {
 	if err != nil || parsed.Host == "" {
 		return errors.New("kelivela: endpoint is invalid")
 	}
-	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" {
 		return errors.New("kelivela: endpoint must not contain credentials, query or fragment")
 	}
 	switch parsed.Scheme {

@@ -1,5 +1,52 @@
 # Changelog
 
+## [2.14.0] - 2026-12-04
+
+Source tag `v2.14.0`.
+
+### Added
+
+- Add bilingual governed-default, execution-error, and SDK stability designs with
+  candidate requirement IDs. The owner retained Go v2 for the eventual default
+  migration; independent SDKs prepare for 1.0. No active default or contract
+  change is claimed.
+- Add an optional KELIVELA client adapter mapping remote sessions to the existing
+  VFS, executor, sandbox, and workspace-session interfaces, plus a staged
+  allow/deny and cleanup consumer.
+
+### Changed
+
+- Replace the retired remote-workspace HTTP prototype and direct E2B, Daytona,
+  CubeSandbox, and OpenSandbox adapters with the optional
+  `github.com/axisvela/praxo-core/adapters/kelivela` module. Provider credentials,
+  selection, persistence, idempotency, and isolation remain service-owned.
+- Keep the root sandbox and VFS public interfaces unchanged. The KELIVELA and
+  workspace modules are prepared as independent `v0.1.0` candidates; standalone
+  registry publication remains a separate gate.
+
+### Fixed
+
+- Keep subsequent model history aligned with the final tool name, call ID and
+  arguments after middleware or HITL edits, without mutating the model's proposal.
+- Bind final tool authorization to an execution snapshot and isolate arguments
+  from policy callback mutation.
+- Bound agent context file reads and reject invalid plugin resource limits.
+- Cancel queued subagents before the runner starts; keep running cancellation
+  pending until the runner returns, and reject steering after cancellation.
+- Reject an empty query delimiter in KELIVELA endpoint configuration before it
+  can change SDK request URL construction.
+- Repair Rust publication regression fixtures to match `cargo package`, run
+  release-script regression discovery in lightweight CI, and apply model
+  middleware to Rust streaming requests while preserving provider and callback
+  thread affinity.
+
+### Compatibility
+
+- Root module path remains `github.com/axisvela/praxo-core/v2`; the shared
+  contract remains `SPEC_VERSION` `0.2.0`, with no active governance-default
+  change. Optional adapter import migration and standalone publication gaps are
+  documented in the [2.14.0 notes](docs/releases/2.14.0.md).
+
 ## [2.13.0] - 2026-11-30
 
 Source tag `v2.13.0`.

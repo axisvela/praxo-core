@@ -110,32 +110,58 @@ class ReleaseCorrectnessTests(unittest.TestCase):
         regenerated = self.root / "target/package/praxo-core-1.2.3.crate"
         regenerated.parent.mkdir(parents=True)
         (self.root / "Cargo.toml").write_text('[package]\nname = "praxo-core"\nversion = "1.2.3"\n')
-        for content, fails in ((b"validated", False), (b"changed", True)):
+        for scenario, error, message in (
+                ("matching", None, None),
+                ("package differs", ValueError, "regenerated crate differs"),
+                ("package fails", subprocess.CalledProcessError, "returned non-zero"),
+                ("package missing", FileNotFoundError, ""),
+                ("publish fails", subprocess.CalledProcessError, "returned non-zero"),
+                ("publish differs", ValueError, "Cargo publication regenerated different bytes")):
             calls = []
+            regenerated.unlink(missing_ok=True)
 
             def run(command, **kwargs):
                 calls.append(command)
                 self.assertTrue(kwargs["check"])
-                if "--dry-run" in command:
-                    regenerated.write_bytes(content)
+                self.assertEqual(kwargs["timeout"], 600)
+                if command == ["cargo", "package", "--locked"]:
+                    if scenario == "package fails":
+                        raise subprocess.CalledProcessError(1, command)
+                    if scenario != "package missing":
+                        regenerated.write_bytes(b"changed" if scenario == "package differs" else b"validated")
                 else:
+                    self.assertEqual(command, ["cargo", "publish", "--locked"])
                     self.assertEqual(regenerated.read_bytes(), b"validated")
+                    if scenario == "publish fails":
+                        raise subprocess.CalledProcessError(1, command)
+                    if scenario == "publish differs":
+                        regenerated.write_bytes(b"changed")
 
-            with patch.object(rust_publish.subprocess, "run", side_effect=run):
+            with self.subTest(scenario=scenario), patch.object(rust_publish.subprocess, "run", side_effect=run):
                 previous = Path.cwd()
                 try:
                     os.chdir(self.root)
-                    if fails:
-                        with self.assertRaisesRegex(ValueError, "differs"):
+                    if error:
+                        with self.assertRaisesRegex(error, message):
                             rust_publish.main([str(validated)])
                     else:
                         rust_publish.main([str(validated)])
                 finally:
                     os.chdir(previous)
-            expected = [["cargo", "publish", "--locked", "--no-verify", "--dry-run"]]
-            if not fails:
-                expected.append(["cargo", "publish", "--locked"])
-            self.assertEqual(calls, expected)
+                expected = [["cargo", "package", "--locked"]]
+                if scenario in ("matching", "publish fails", "publish differs"):
+                    expected.append(["cargo", "publish", "--locked"])
+                self.assertEqual(calls, expected)
+
+    def test_docs_workflow_discovers_all_release_tests(self):
+        docs = (ROOT / ".github/workflows/docs.yml").read_text()
+        self.assertIn('      - "scripts/release/**"', docs)
+        self.assertIn(
+            "      - name: Run release script tests\n"
+            "        run: python -m unittest discover -s scripts/release -t . -p \"test_*.py\" -v\n",
+            docs)
+        self.assertNotIn("scripts.release.test_release_checks", docs)
+        self.assertNotIn("scripts.release.test_release_manifest", docs)
 
     def test_perl_manifest_includes_runtime_and_packaged_test_dependencies(self):
         root = ROOT / "language/perl"

@@ -49,6 +49,16 @@ package map agree. It also rejects a Behavior Lab matrix without a full revision
 and any CI job label that presents a recorded run as current. This check is
 structural; it does not replace the same-commit CI requirement.
 
+`VERSION` may describe a prepared source version ahead of publication. In that
+case both release-note pages must contain `**Status:** prepared`, and both indexes
+must mark its row `**prepared**` while keeping the current-release marker on the
+canonical Go `published_version` in `language/registry-metadata.json`. README,
+installation entry points, and the coding-agent package map must still point to
+that published version. Prepared notes must not carry release-date, publication,
+or source-tag evidence. Registry metadata retains recorded availability and source
+tags until evidence changes; a prepared version is not a new source tag.
+Passing this structural check authorizes neither tagging nor publication.
+
 Manual dispatch runs only the read-only prerequisite for the selected commit.
 The publication job additionally requires a `v*` tag push and is skipped on
 manual runs, allowing live gate validation without creating a tag or release.

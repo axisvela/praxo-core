@@ -1,5 +1,8 @@
 # PRAXO-CORE Architecture
 
+For the proposed next contract, see [Execution Contract Evolution](contract-evolution.md).
+It does not change the active Go v2 defaults or current SDK conformance claims.
+
 ## Layers
 
 ```text

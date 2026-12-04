@@ -23,6 +23,7 @@ class ReleaseMetadataTests(unittest.TestCase):
     def build(self, version="2.6.0", spec="0.2.0", package_version=None):
         package_version = package_version or version
         self.write("VERSION", version + "\n")
+        self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v" + version}}))
         self.write(f"api/{version}.txt", "declaration\n")
         self.write(f"docs/releases/{version}.md", f"# PRAXO-CORE {version}\n")
         self.write(f"docs/zh-CN/releases/{version}.md", f"# PRAXO-CORE {version}\n")
@@ -63,6 +64,72 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def errors(self):
         return metadata.validate(self.root)
+
+    def prepare(self):
+        self.build(version="2.13.0")
+        self.write("VERSION", "2.14.0\n")
+        self.write("api/2.14.0.txt", "declaration\n")
+        self.write("CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n## [2.14.0] - Prepared\n")
+        for directory in ("docs/releases", "docs/zh-CN/releases"):
+            self.write(f"{directory}/2.14.0.md", "# PRAXO-CORE 2.14.0\n\n**Status:** prepared\n")
+            path = self.root / directory / "index.md"
+            text = path.read_text(encoding="utf-8")
+            text = text.replace("| 2.13.0 |", "| 2.14.0 | **prepared**; [notes](2.14.0.md) |\n| 2.13.0 |")
+            self.write(f"{directory}/index.md", text)
+
+    def test_prepared_source_keeps_published_entry_points(self):
+        self.prepare()
+        self.assertEqual(self.errors(), [])
+
+    def test_prepared_notes_require_explicit_status_in_both_languages(self):
+        for directory in ("docs/releases", "docs/zh-CN/releases"):
+            with self.subTest(directory=directory):
+                self.prepare()
+                self.write(f"{directory}/2.14.0.md", "# PRAXO-CORE 2.14.0\n")
+                self.assertTrue(any("must declare" in error for error in self.errors()))
+
+    def test_prepared_notes_cannot_claim_publication_or_tag(self):
+        for claim in ("**Released:** 2026-12-04", "**Published:** 2026-12-04", "Source tag `v2.14.0`."):
+            with self.subTest(claim=claim):
+                self.prepare()
+                self.write("docs/releases/2.14.0.md", "# PRAXO-CORE 2.14.0\n\n**Status:** prepared\n" + claim)
+                self.assertTrue(any("must not claim" in error for error in self.errors()))
+
+    def test_prepared_index_row_requires_explicit_status(self):
+        self.prepare()
+        path = self.root / "docs/releases/index.md"
+        self.write("docs/releases/index.md", path.read_text(encoding="utf-8").replace("**prepared**; ", ""))
+        self.assertTrue(any("explicitly prepared" in error for error in self.errors()))
+
+    def test_prepared_index_cannot_claim_current_release(self):
+        self.prepare()
+        path = self.root / "docs/releases/index.md"
+        self.write("docs/releases/index.md", path.read_text(encoding="utf-8") + "\nCore `2.14.0` is the current framework release.\n")
+        self.assertTrue(any("must not be represented as published" in error for error in self.errors()))
+
+    def test_prepared_entry_points_cannot_replace_or_supplement_published_pins(self):
+        for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
+            for claim in ("@v2.14.0",):
+                with self.subTest(relative=relative, claim=claim):
+                    self.prepare()
+                    text = (self.root / relative).read_text(encoding="utf-8")
+                    self.write(relative, text + "\n" + claim)
+                    self.assertTrue(any("must not replace the published install pin" in error for error in self.errors()))
+
+    def test_prepared_agent_map_cannot_use_source_version(self):
+        self.prepare()
+        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.14.0"}]}))
+        self.assertTrue(any("Go version" in error for error in self.errors()))
+
+    def test_prepared_version_cannot_be_canonical_published_version(self):
+        self.prepare()
+        self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v2.14.0"}}))
+        self.assertTrue(any("must not match published_version" in error for error in self.errors()))
+
+    def test_missing_canonical_published_version_is_rejected(self):
+        self.prepare()
+        self.write("language/registry-metadata.json", "{}")
+        self.assertTrue(any("invalid Go published_version" in error for error in self.errors()))
 
     def test_current_repository_passes(self):
         self.assertEqual(metadata.validate(ROOT), [])

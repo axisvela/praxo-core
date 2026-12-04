@@ -50,7 +50,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_published_install_pins(self):
         expected = {
-            "Go": ("v2.13.0", "v2.13.0"),
+            "Go": ("v2.14.0", "v2.13.0"),
             "Python": ("0.14.0", "0.14.0"),
             "TypeScript": ("0.13.2", "0.13.2"),
             "Java": ("0.14.0", "0.14.0"),
@@ -67,6 +67,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(entry["tag"])
                 self.assertTrue(entry["status"].startswith("published"))
                 self.assertIn(entry["published_version"], entry["install"])
+                if entry["name"] == "Go":
+                    self.assertEqual(entry["tag"], "v2.14.0")
+                    self.assertIn("prepared source v2.14.0", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -169,6 +172,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 patch.object(SYNC, "MANIFEST", manifest),
                 patch.object(SYNC, "ROOT", Path(temporary)),
                 patch.object(SYNC, "LANGUAGES", []),
+                patch.object(SYNC, "coding_agent_files", return_value={}),
                 patch.object(SYNC, "manifest_data", return_value={"expected": {}}),
                 patch("sys.argv", ["sync_language_registry_docs.py", "--check"]),
                 patch("sys.stdout", new_callable=io.StringIO) as output,
@@ -179,10 +183,76 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             with (
                 patch.object(SYNC, "MANIFEST", manifest),
                 patch.object(SYNC, "LANGUAGES", []),
+                patch.object(SYNC, "coding_agent_files", return_value={}),
                 patch.object(SYNC, "manifest_data", return_value={"expected": {}}),
                 patch("sys.argv", ["sync_language_registry_docs.py", "--check"]),
             ):
                 self.assertEqual(SYNC.main(), 0)
+
+    def test_coding_agent_sync_repairs_drift_and_preserves_custom_fields(self):
+        metadata = SYNC.manifest_data()
+        original = json.loads((ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8"))
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in (
+                "docs/getting-started/agent-integration.json",
+                "docs/getting-started/coding-agents.md",
+                "docs/zh-CN/getting-started/coding-agents.md",
+            ):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text((ROOT / relative).read_text(encoding="utf-8"), encoding="utf-8")
+            manifest = root / "registry-metadata.json"
+            with (
+                patch.object(SYNC, "ROOT", root),
+                patch.object(SYNC, "MANIFEST", manifest),
+                patch.object(SYNC, "LANGUAGES", []),
+                patch.object(SYNC, "manifest_data", return_value=metadata),
+                patch("sys.stdout", new_callable=io.StringIO) as output,
+            ):
+                with patch("sys.argv", ["sync_language_registry_docs.py"]):
+                    self.assertEqual(SYNC.main(), 0)
+                path = root / "docs/getting-started/agent-integration.json"
+                synced = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(synced.keys(), original.keys())
+                for key in original.keys() - {"languages"}:
+                    self.assertEqual(synced[key], original[key])
+                for before, after in zip(original["languages"], synced["languages"], strict=True):
+                    published = metadata[after["language"]]
+                    self.assertEqual(after["version"], published["published_version"].removeprefix("v"))
+                    for field, canonical in (("install", "install"), ("registryPage", "url"), ("package", "package")):
+                        self.assertEqual(after[field], published[canonical])
+                    for key in before.keys() - {"version", "install", "registryPage", "package"}:
+                        self.assertEqual(after[key], before[key])
+                self.assertEqual(metadata["Go"]["source_version"], "v2.14.0")
+                go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
+                self.assertEqual(go["version"], "2.13.0")
+                self.assertIn("@v2.13.0", go["install"])
+                for field in ("version", "install", "registryPage", "package"):
+                    with self.subTest(field=field):
+                        value = go[field]
+                        go[field] = "2.14.0" if field == "version" else "stale"
+                        path.write_text(json.dumps(synced, indent=2) + "\n", encoding="utf-8")
+                        with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
+                            self.assertEqual(SYNC.main(), 1)
+                        self.assertIn("agent-integration.json: stale", output.getvalue())
+                        with patch("sys.argv", ["sync_language_registry_docs.py"]):
+                            self.assertEqual(SYNC.main(), 0)
+                        repaired = json.loads(path.read_text(encoding="utf-8"))
+                        self.assertEqual(next(entry for entry in repaired["languages"] if entry["language"] == "Go")[field], value)
+                        go[field] = value
+                for prefix in ("", "zh-CN/"):
+                    page = root / "docs" / prefix / "getting-started/coding-agents.md"
+                    source = (ROOT / page.relative_to(root)).read_text(encoding="utf-8")
+                    strip_versions = lambda text: re.sub(r"(\| `[^`]+` \| )`[^`]+`( \|)", r"\1VERSION\2", text)
+                    self.assertEqual(strip_versions(page.read_text(encoding="utf-8")), strip_versions(source))
+                    page.write_text(page.read_text(encoding="utf-8").replace("`2.13.0`", "`2.14.0`"), encoding="utf-8")
+                    with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
+                        self.assertEqual(SYNC.main(), 1)
+                    with patch("sys.argv", ["sync_language_registry_docs.py"]):
+                        self.assertEqual(SYNC.main(), 0)
+                with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
+                    self.assertEqual(SYNC.main(), 0)
 
     def test_every_registry_directory_is_indexed(self):
         language_dirs = sorted(

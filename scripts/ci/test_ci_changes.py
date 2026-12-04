@@ -134,6 +134,37 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["full"], "true")
         self.assertEqual(values["core"], "true")
 
+    def test_spec_proposals_are_docs_only(self):
+        for file in ("spec/proposals/execution-contract.md", "spec/proposals/nested/future.md"):
+            with self.subTest(file=file):
+                values = classify([file])
+                self.assertEqual(values["docs"], "true")
+                for key in ("full", "core", "examples", "consumers", "adapters", "labs", "release_powershell"):
+                    self.assertEqual(values[key], "false", key)
+                for key in ("languages", "applications", "tutorials", "example_languages",
+                            "compatibility_languages", "behavior_languages"):
+                    self.assertEqual(values[key], "[]", key)
+                for event in ("push", "pull_request"):
+                    self.assertTrue(workflow_triggered([file], "docs.yml", event))
+                    for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):
+                        with self.subTest(event=event, workflow=path.name):
+                            self.assertEqual(selected_jobs([file], path.name, event), set())
+                            if path.name != "ci.yml" or event != "push":
+                                self.assertFalse(workflow_triggered([file], path.name, event))
+
+    def test_spec_proposals_do_not_mask_active_contract_changes(self):
+        proposal = "spec/proposals/execution-contract.md"
+        for active in ("spec/wire.md", "spec/vectors/agent.json"):
+            for files in ([proposal, active], [active, proposal]):
+                with self.subTest(files=files):
+                    self.assertEqual(classify(files), classify([active]))
+                    self.assertEqual(classify(files)["full"], "true")
+            for event in ("push", "pull_request"):
+                for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):
+                    with self.subTest(active=active, event=event, workflow=path.name):
+                        self.assertEqual(selected_jobs([proposal, active], path.name, event),
+                                         selected_jobs([active], path.name, event))
+
     def test_readme_and_docs_do_not_run_test_workflows(self):
         for file in ("README.md", "docs/getting-started/index.md"):
             for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):
@@ -221,6 +252,33 @@ class CiChangesTests(unittest.TestCase):
         for file, workflow, job in cases:
             with self.subTest(file=file, workflow=workflow):
                 self.assertIn(job, selected_jobs([file], workflow))
+
+    def test_sandbox_candidate_has_precise_adapter_ownership(self):
+        for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
+                     "tests/sandbox-consumer/go.mod", "tests/sandbox-consumer/sandbox_test.go"):
+            with self.subTest(file=file):
+                values = classify([file])
+                self.assertEqual(values["adapters"], "true")
+                for key in ("full", "core", "examples", "consumers", "labs"):
+                    self.assertEqual(values[key], "false", key)
+                self.assertEqual(values["languages"], "[]")
+                self.assertEqual(values["applications"], "[]")
+                for event in ("push", "pull_request"):
+                    self.assertEqual(selected_jobs([file], "ci-adapters.yml", event), {"adapters"})
+                    for workflow in ("ci-core.yml", "ci-java.yml", "ci-python.yml", "ci-rust.yml",
+                                     "ci-php.yml", "ci-applications.yml", "ci-examples.yml", "ci-labs.yml"):
+                        self.assertEqual(selected_jobs([file], workflow, event), set(), workflow)
+
+    def test_sandbox_candidate_keeps_adapter_and_core_dependencies(self):
+        for file in ("adapters/workspace/profile/profile.go", "adapters/kelivela/session.go",
+                     "adapters/workspace/go.mod", "adapters/kelivela/go.sum",
+                     "pkg/agent/agent.go", "internal/spec/privacy_test.go", "go.mod", "go.sum"):
+            for event in ("push", "pull_request"):
+                with self.subTest(file=file, event=event):
+                    self.assertIn("adapters", selected_jobs([file], "ci-adapters.yml", event))
+                    self.assertEqual(classify([file])["languages"], "[]")
+                    for workflow in ("ci-java.yml", "ci-python.yml", "ci-rust.yml", "ci-php.yml"):
+                        self.assertEqual(selected_jobs([file], workflow, event), set(), workflow)
 
     def test_generated_workflows_are_current_and_fail_closed(self):
         for path in sync_ci_routing.WORKFLOWS.glob("ci*.yml"):

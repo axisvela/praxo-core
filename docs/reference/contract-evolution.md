@@ -1,0 +1,145 @@
+# Execution Contract Evolution
+
+**Status:** proposed target architecture, 2026-12-04. The active contract remains
+`SPEC_VERSION 0.2.0`. This design does not change Go v2 defaults, publish an SDK,
+or establish production readiness.
+
+## Decisions
+
+PRAXO-CORE (praxo-core, praxocore) will converge execution semantics before
+freezing additional SDK APIs. The target is governed-by-default construction and
+execution, explicit independent opt-outs, stable error classification, and
+per-implementation stability acceptance. Go remains the reference implementation;
+the specification, not an implementation accident, defines shared behavior.
+
+See [Execution Errors](execution-errors.md), [SDK Stability Acceptance](../contributing/sdk-stability.md),
+and the [candidate requirements](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-contract.md).
+These requirements are not claims of current implementation support.
+
+## Architecture
+
+```text
+Application configuration
+  -> normalize explicit governance choices
+  -> validate required capabilities and policy
+  -> freeze effective tool scope
+  -> run entry validation
+  -> model step through the same middleware boundary in both modes
+  -> prepare tool batch: proposal, middleware, HITL, final authorization
+  -> commit final calls to conversation history
+  -> execute bounded batch
+  -> observe every started outcome, preserve primary failure
+  -> finalize once; classify errors for return/events/telemetry
+```
+
+The core owns execution invariants. Applications own identity, authorization
+decisions, credentials, stores, effect verification and idempotency. Adapters own
+provider protocol translation. Observability adapters project classified errors;
+they must not infer classifications by parsing messages.
+
+## Governed Defaults
+
+The target configuration must distinguish an omitted tool scope from an explicit
+empty scope, including in languages whose zero-value collections cannot express
+that distinction. A scope discriminator or explicit scope object is preferable
+to relying on null-versus-empty collection behavior across languages.
+
+| Input | Target behavior |
+| --- | --- |
+| Missing Policy | Reject before model/tool access |
+| Explicit allow-without-policy choice and missing Policy | Skip policy only; retain all other checks |
+| Omitted tool scope | Reject before model/tool access |
+| Explicit empty tool scope | Allow no tools; model-only runs remain valid |
+| Named tool scope | Advertise and execute only those names |
+| Explicit all-registered scope | Snapshot names at assembly; later registration cannot widen scope |
+
+An opt-out is configuration intent, not a nil value. Allowing all tools does not
+disable Policy. Allowing no Policy does not disable tool scoping. Neither choice
+disables schema validation, HITL, cancellation or host containment. A configured
+Policy denial always fails closed. A framework default cannot establish that an
+application's Policy is correct or that its tools enforce resource-level access.
+
+Validation must also occur at run entry: direct constructors and mutable fields
+must not bypass required controls. Effective run configuration is immutable for
+the run. Changes require a new assembly or run; callbacks must not mutate
+retained configuration asynchronously. No diagnostic should serialize Policy,
+credentials, raw arguments or identity claims just to report the chosen mode.
+
+## Execution Invariants
+
+The original model proposal remains available for application-owned audit. The
+conversation used by subsequent model requests records the final effective
+tool name, ID and arguments, paired with the corresponding tool result. An
+approval edit is not permission to change an approved call again. Complete final
+authorization of a batch before starting any of its tools.
+
+Streaming and non-streaming use the same model middleware ordering. A language
+may use different native concurrency mechanisms, but bounded execution, result
+ordering and outcome observation must follow the same declared behavior.
+
+After a batch starts, observe every started outcome even when an earlier result
+or callback fails. Preserve the first primary error and retain secondary cleanup
+failures without replacing it. Cancellation does not roll back committed effects
+and cannot force arbitrary in-process callbacks to stop. A completed terminal
+state cannot later be overwritten by cancellation; cancellation and terminal
+commit require one defined linearization point.
+
+Attempting a completion notification is not an atomic commit to all sinks.
+Once completion delivery starts, a sink error must not be translated into an
+unqualified opposite terminal notification. Report delivery failure separately
+from execution outcome. This is a target requirement, not a claim that existing
+SDK event behavior is already uniform.
+
+## Specification Boundaries
+
+The target specification contains shared execution semantics, versioned data and
+protocol contracts, and conditional capability contracts. Every Core must meet
+the base contract; a declared optional capability must meet its requirements.
+Capabilities are not alternate security tiers and cannot waive base governance.
+
+Source API naming remains idiomatic. A language extension must be namespaced and
+must not be advertised as shared conformance. Shared capability adoption requires
+a reference implementation, negative fixtures and evidence from affected SDKs.
+Go tests validate the contract but are not a substitute for normative review.
+
+History continuation, checkpoint serialization and durable execution are separate
+capabilities. This proposal adds no durable step recovery, effect ledger,
+distributed transaction, exactly-once guarantee or automatic retry permission.
+
+## Compatibility
+
+The owner explicitly chose to retain the Go v2 module line on 2026-12-04 while
+preparing other independent SDKs for 1.0. The governed-default migration is a
+narrow, intentional behavioral compatibility exception, not a claim that
+changing defaults is backward compatible. It requires an identified v2 minor
+release, migration notes, explicit opt-outs and candidate consumer verification.
+Until that activation, existing v2 defaults remain unchanged. This decision does
+not authorize unrelated source, wire or lifecycle breakage within v2.
+
+Independent 0.x SDKs make breaking changes in a minor release with migration
+notes before 1.0. Stable SDKs otherwise require a major release or an explicit
+compatible opt-in path.
+
+Wire changes require consumer review, including unknown-field/code handling;
+an optional field is not automatically compatible. Do not update
+`SPEC_VERSION`, existing wire fixtures or release versions merely because this
+proposal exists. Activate requirements only with the implementation, vector,
+parity, migration and packaged-consumer evidence for the affected scope.
+
+Specification and package versions are independent. For example, a future Go
+v2 release and a Python 1.0 release can target the same spec without matching
+version numbers. Every release must bind its exact supported spec version and
+capabilities. A package cannot claim a newer contract just because a proposal
+exists or its own version was increased. Existing artifacts retain their original
+binding; do not retroactively relabel their conformance.
+
+## Acceptance
+
+Acceptance must cover missing controls without effects, each independent opt-out,
+model-only empty scope, registration after assembly, direct run entry, final
+call/history correspondence, streaming middleware, partial batch failure,
+cancellation/terminal races, cause preservation and telemetry redaction.
+
+The candidate requirement IDs are the traceability boundary. Evidence records
+identify the test, implementation, revision, runtime, final artifact and result.
+An untested requirement is pending, not implicitly satisfied by a suite label.

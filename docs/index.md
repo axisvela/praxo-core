@@ -67,12 +67,13 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Core `2.13.0` is the current release. It adds approval-bound execution,
-redirects, and plugin boundaries. Source tag `v2.13.0` is published with a
-GitHub release and the module is available as
+Core `2.13.0` is the current registry release. Go `2.14.0` source is prepared for
+the next release and adds the optional KELIVELA sandbox boundary plus
+authorization, context, plugin-limit, cancellation, and history-alignment fixes.
+Installation remains
 `go get github.com/axisvela/praxo-core/v2@v2.13.0`.
-See the [release notes](releases/2.13.0.md) for changes and limitations, the
-[previous notes](releases/2.12.0.md), or the
+See the [2.14.0 notes](releases/2.14.0.md) for prepared changes, the
+[current notes](releases/2.13.0.md), or the
 [release overview](releases/index.md) for older versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.

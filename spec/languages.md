@@ -25,7 +25,7 @@ Historical public registry audit: 2026-11-26; current-state reconciliation:
 README/POM defects are in the [page audit](../docs/languages/registry-pages.md).
 Matching versions do not establish page acceptance or consumer installation.
 The historical Go audit's release docs used 2026-11-26 and its proxy timestamp
-was 2026-11-25 UTC; those dates do not describe the current `v2.13.0` release.
+was 2026-11-25 UTC; those dates do not describe the current `v2.14.0` release.
 
 ## Current Stages and Delivery Forms
 
@@ -77,7 +77,7 @@ for real providers, platforms, and production behavior is reported separately.
 
 | Language | Tier | Status | Tag | Maturity | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Go | Core (reference) | released | `v2.13.0` | reference | Reference implementation with safe-default policy/tool-scope guards; OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; source tag `v2.13.0`; GitHub release and module published |
+| Go | Core (reference) | released | `v2.14.0` | reference | Reference implementation with safe-default policy/tool-scope guards; OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; optional KELIVELA sandbox adapter source; source tag `v2.14.0`; registry publication follows the tag |
 | Python | Core | released | `python/v0.14.0` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio MCP client, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, and external policy decision service integration; OpenAI-compatible, Anthropic, and Gemini SSE streaming; source tag `python/v0.14.0`; PyPI publishes `praxo-core==0.14.0` |
 | TypeScript | Core | released | `typescript/v0.13.2` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio MCP client, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, and authenticated HTTP service with OIDC/JWKS; OpenAI-compatible, Anthropic, and Gemini SSE streaming; source tag `typescript/v0.13.2`; npm publishes `@axisvela/praxo-core@0.13.2` |
 | Java | Core | released | `java/v0.14.0` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio and Streamable HTTP MCP clients, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, API snapshot, authenticated service example with CI-verified OIDC/JWKS, and OpenAI-compatible, Anthropic, and Gemini SSE streaming; source tag `java/v0.14.0`; Maven Central publishes `com.axisvela:praxo-core:0.14.0` |

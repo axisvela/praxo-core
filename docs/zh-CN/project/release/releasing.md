@@ -41,6 +41,13 @@ python -m scripts.release.check_release_metadata
 revision 的 Behavior Lab 矩阵，以及把已记录运行标为 current 的 CI 任务标签。
 该检查只验证结构，不代替同 SHA 的 CI 要求。
 
+`VERSION` 可以表示先于发布的源码准备版本。此时两种语言的发布说明必须包含
+`**Status:** prepared`，两个索引必须用 `**prepared**` 标记对应行，当前发布版本
+标记仍使用 `language/registry-metadata.json` 中 Go 的规范 `published_version`。
+README、安装入口和编程 Agent 包映射继续指向该已发布版本。准备说明不得带有发布
+日期、工件发布或源码标签证据。注册表元数据在证据变化前保留已记录的可用性和源码
+标签，准备版本不是新标签。通过结构检查不授权创建标签或发布。
+
 手动触发只运行所选提交的只读预检。发布任务额外要求 `v*` 标签的 push 事件，
 手动运行时会跳过，因此无需创建标签或 Release 就能验证真实门禁。
 

@@ -275,12 +275,10 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			return nil, ErrMaxTokens
 		}
 
-		messages = append(messages, resp.Message)
 		if len(resp.Message.ToolCalls) == 0 {
 			result = &Result{RunID: runID, Output: resp.Message.Content, Steps: step, Usage: usage}
 			return result, nil
 		}
-
 		if a.StructuredOutput != nil && a.StructuredOutput.Strategy == StructuredOutputTool {
 			for _, call := range resp.Message.ToolCalls {
 				if call.Name != a.StructuredOutput.OutputName() {
@@ -297,9 +295,9 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				return result, nil
 			}
 		}
-
 		prepared := make([]preparedTool, 0, len(resp.Message.ToolCalls))
 		for _, call := range resp.Message.ToolCalls {
+			call = cloneToolCall(call)
 			if !a.toolAllowed(call.Name) {
 				return nil, fmt.Errorf("agent: tool %s is not allowed", call.Name)
 			}
@@ -374,7 +372,6 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				approved: approved, approvedCall: approvedCall,
 			})
 		}
-
 		for i := range prepared {
 			item := &prepared[i]
 			if item.skip {
@@ -385,7 +382,6 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			}
 			item.call = cloneToolCall(item.call)
 		}
-
 		for i := range prepared {
 			item := &prepared[i]
 			if item.skip {
@@ -421,7 +417,12 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 				}
 			}
 		}
-
+		history := resp.Message
+		history.ToolCalls = make([]model.ToolCall, len(prepared))
+		for i := range prepared {
+			history.ToolCalls[i] = cloneToolCall(prepared[i].call)
+		}
+		messages = append(messages, history)
 		var firstErr error
 		outcomes := runTools(ctx, prepared, a.MaxParallelTools)
 		for i, outcome := range outcomes {
@@ -494,6 +495,5 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			return nil, firstErr
 		}
 	}
-
 	return nil, ErrMaxSteps
 }
