@@ -1,5 +1,12 @@
 # Elixir Core Release Notes
 
+## 0.13.0 - 2026-12-04
+
+Source tag `elixir/v0.13.0`; Hex publication follows.
+
+- Include the KELIVELA sandbox adapter in the published package. No shared wire
+  change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.12.0 - 2026-11-30
 
 Source tag `elixir/v0.12.0`; Hex publication pending.
