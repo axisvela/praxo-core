@@ -1,5 +1,12 @@
 # Julia Core Release Notes
 
+## 0.12.0 - 2026-12-04
+
+Source tag `julia/v0.12.0`; General Registry remains pending.
+
+- Include the KELIVELA sandbox adapter and example. No shared wire change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.11.0 - 2026-11-30
 
 Source tag `julia/v0.11.0`.
