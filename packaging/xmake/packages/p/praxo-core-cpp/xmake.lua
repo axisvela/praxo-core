@@ -5,6 +5,7 @@ package("praxo-core-cpp")
 
     add_urls("https://github.com/axisvela/praxo-core/archive/refs/tags/cpp/v$(version).tar.gz")
     add_versions("0.9.0", "1aa9b3a2ec53572efb1c5c6f70c10f8ecb851a3d7aaeec926d6638c1deb7ff20")
+    add_versions("0.13.0", "f56edfe9a3cf94f2a1ef0e21b96a39640968c846345cbfaf76edc4a8a0af3052")
 
     add_deps("cmake")
 
