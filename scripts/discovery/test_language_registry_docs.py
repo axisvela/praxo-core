@@ -51,7 +51,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_released_minor_versions_use_published_install_pins(self):
         expected = {
             "Go": ("v2.13.0", "v2.13.0"),
-            "Python": ("0.13.0", "0.13.0"),
+            "Python": ("0.14.0", "0.13.0"),
             "TypeScript": ("0.12.0", "0.12.0"),
             "Java": ("0.14.0", "0.14.0"),
             "Rust": ("0.13.0", "0.13.0"),

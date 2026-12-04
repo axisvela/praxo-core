@@ -1,5 +1,12 @@
 # Python Core Release Notes
 
+## 0.14.0 - 2026-12-04
+
+Source tag `python/v0.14.0`; PyPI publication follows.
+
+- Include the KELIVELA sandbox adapter in the published package and API
+  snapshots. No shared wire change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.13.0 - 2026-11-30
 
 Source tag `python/v0.13.0`; PyPI publication pending.

@@ -104,7 +104,7 @@ Latest 的问题，不代表已补齐 Core Release 或修复不可变包 README 
 | 语言 | 发布证据 | 已发布版本 | 观察到的缺陷 | 验收 |
 | --- | --- | --- | --- | --- |
 | Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.11.3) | `v2.11.3` | README 安装 `@v2.11.3` 并声明 `v2.11.3` 为当前版本 | 页面复审待完成 |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.13.0/) | `0.13.0` | 源码未记录缺陷 | 页面复审待完成 |
+| Python | [PyPI](https://pypi.org/project/praxo-core/0.13.0/) | `0.13.0` | 源码未记录缺陷 | 0.14.0 待发布 |
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1) | `0.10.1` | 源码未记录缺陷 | 页面复审待完成 |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/praxo-core-0.12.3.pom) | `0.12.3` | SCM tag 为 `java/v0.12.3` | 页面复审待完成 |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.13.0` | 0.11.0 快照记录 README 安装命令陈旧；0.13.0 页面尚未复审计 | 待复审计 |
