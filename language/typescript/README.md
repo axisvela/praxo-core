@@ -226,7 +226,7 @@ output remains untrusted content.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation. This package supports `SPEC_VERSION` `0.2.0` and
 passes the TypeScript conformance and parity checks. Source tag
-`typescript/v0.13.0` is published on npm as `@axisvela/praxo-core@0.12.0`; see
+`typescript/v0.13.2` is the current source tag; npm publishes `@axisvela/praxo-core@0.12.0`; see
 [CHANGELOG.md](CHANGELOG.md) for upgrade notes. VFS and plugin hosts are not yet
 implemented.
 

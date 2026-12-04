@@ -1,5 +1,14 @@
 # TypeScript Core Release Notes
 
+## 0.13.2 - 2026-12-04
+
+Source tag `typescript/v0.13.2`; npm publication follows.
+
+- Install the optional KELIVELA Open SDK from its packed tarball before the
+  release build. npm 11 skips installing a package that is only an optional
+  peer, which broke 0.13.0 and 0.13.1 builds. No package-content change;
+  `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.13.1 - 2026-12-04
 
 Source tag `typescript/v0.13.1`; npm publication follows.

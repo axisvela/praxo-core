@@ -45,7 +45,12 @@ jobs:
           sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
           (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
           package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
-          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
+          extract="$RUNNER_TEMP/kelivela-sdk"
+          rm -rf "$extract" node_modules/@axisvela/kelivela-open
+          mkdir -p "$extract" node_modules/@axisvela
+          tar -xzf "$RUNNER_TEMP/$package" -C "$extract"
+          mv "$extract/package" node_modules/@axisvela/kelivela-open
+          node -e "require.resolve('@axisvela/kelivela-open')"
       - name: Verify package metadata and tag
         shell: bash
         run: |
