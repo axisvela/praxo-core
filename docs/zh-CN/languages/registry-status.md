@@ -42,14 +42,14 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | 2026-11-30 已发布；0.14.0 待发布 |
 | TypeScript | npm | `0.12.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0 | 2026-11-29 已发布；latest；页面复审待完成 |
 | Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | 2026-11-29 已发布；SCM tag 为 `java/v0.14.0` |
-| Rust | crates.io | `0.13.0` | https://crates.io/crates/praxo-core/0.13.0 | 2026-11-29 已发布 |
+| Rust | crates.io | `0.14.1` | https://crates.io/crates/praxo-core/0.14.1 | 0.14.1 已发布；源码标签 `rust/v0.14.1` |
 | C# | NuGet | `0.13.0` | https://www.nuget.org/packages/Praxo.Core/0.13.0 | 2026-11-29 已发布；源码标签 `csharp/v0.13.0` |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码 `c/v0.15.0`；vcpkg 与 Conan 待完成 |
-| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 已发布；源码 `cpp/v0.11.0`；vcpkg 与 Conan 待完成 |
-| Elixir | Hex / HexDocs | `0.12.0` | https://hex.pm/packages/praxo_core/0.12.0; https://praxo-core.hexdocs.pm/0.12.0/ | 已发布；README 已重排并包含教程、参考应用状态和社区信息 |
-| Erlang | Hex | `0.11.0` | https://hex.pm/packages/praxo_core_erlang/0.11.0 | 已发布；README 包含场景教程、参考应用状态和社区信息 |
-| Ruby | RubyGems | `0.12.0` | https://rubygems.org/gems/praxo-core/versions/0.12.0 | 2026-11-29 已发布；源码标签 `ruby/v0.12.0` |
-| Lua | LuaRocks | `0.10.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.10.0-1 | 已发布；split 仓库 `v0.9.1` 已打 tag |
+| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码 `cpp/v0.13.0`；vcpkg 与 Conan 待完成 |
+| Elixir | Hex / HexDocs | `0.13.0` | https://hex.pm/packages/praxo_core/0.13.0; https://praxo-core.hexdocs.pm/0.13.0/ | 0.13.0 已发布；源码标签 `elixir/v0.13.0` |
+| Erlang | Hex | `0.12.0` | https://hex.pm/packages/praxo_core_erlang/0.12.0 | 0.12.0 已发布；源码标签 `erlang/v0.12.0` |
+| Ruby | RubyGems | `0.13.0` | https://rubygems.org/gems/praxo-core/versions/0.13.0 | 0.13.0 已发布；源码标签 `ruby/v0.13.0` |
+| Lua | LuaRocks | `0.11.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.11.0-1 | 0.11.0-1 已发布；源码标签 `lua/v0.11.0` |
 | PHP | Packagist | `0.13.0` | https://packagist.org/packages/axisvela/praxo-core#v0.13.0 | 已发布；split 标签 `v0.11.0` 已推送，等待索引；`0.13.0` 全新 dist 安装和 allow/deny 已验证 |
 | Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | 已发布；公共 API 已有 dartdoc 注释覆盖 |
 | D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | 已发布；源码标签 `d/v0.10.0`；DMD plugin-process 测试通过 |
@@ -58,8 +58,8 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.10.0`；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.11.3` | https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3 | 已发布 0.11.3 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
-| Perl | CPAN | `0.9.0` | https://metacpan.org/dist/Praxo-Core | 已发布；README.pod 包含示例、教程、参考应用状态和社区信息 |
-| Haskell | Hackage | `0.11.0` | https://hackage.haskell.org/package/praxo-core-0.11.0 | 2026-11-29 已发布；源码标签 `haskell/v0.11.0` |
+| Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 0.10.0 已发布；源码标签 `perl/v0.10.0` |
+| Haskell | Hackage | `0.12.1` | https://hackage.haskell.org/package/praxo-core-0.12.1 | 0.12.1 已发布；源码标签 `haskell/v0.12.1` |
 | R | r-universe | `0.14.0` | https://axisvela.r-universe.dev/praxocore | 实际构建 HEAD `9b417e3`；检查有 warnings，非全部通过且无警告；未发布 CRAN |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取与消费者安装 smoke 未验证 |
 

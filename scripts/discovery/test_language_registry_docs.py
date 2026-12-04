@@ -32,10 +32,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.13.0", "Python": "0.14.0", "TypeScript": "0.12.0",
-            "Java": "0.14.0", "Rust": "0.13.0", "C#": "0.13.0",
-            "R": "0.14.0", "Ruby": "0.12.0", "PHP": "0.13.0",
-            "Dart": "0.10.0", "Elixir": "0.12.0", "Erlang": "0.11.0",
-            "Lua": "0.10.0-1", "Perl": "0.9.0", "Haskell": "0.11.0",
+            "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.13.0",
+            "R": "0.14.0", "Ruby": "0.13.0", "PHP": "0.13.0",
+            "Dart": "0.10.0", "Elixir": "0.13.0", "Erlang": "0.12.0",
+            "Lua": "0.11.0-1", "Perl": "0.10.0", "Haskell": "0.12.1",
             "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.9.0",
         }
@@ -46,7 +46,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.10.0")
+        self.assertEqual(matlab["source_version"], "0.11.0")
 
     def test_released_minor_versions_use_published_install_pins(self):
         expected = {
@@ -54,8 +54,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Python": ("0.14.0", "0.14.0"),
             "TypeScript": ("0.13.2", "0.12.0"),
             "Java": ("0.14.0", "0.14.0"),
-            "Rust": ("0.14.1", "0.13.0"),
-            "Haskell": ("0.12.1", "0.11.0"),
+            "Rust": ("0.14.1", "0.14.1"),
+            "Haskell": ("0.12.1", "0.12.1"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:

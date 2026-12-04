@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Lua, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.10.0-1; source tag lua/v0.11.0. Source version `0.11.0-1`, source
-tag `lua/v0.11.0`. Published registry version: `0.10.0-1`. Registry
+**Status:** published 0.11.0-1; source tag lua/v0.11.0. Source version `0.11.0-1`, source
+tag `lua/v0.11.0`. Published registry version: `0.11.0-1`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -15,8 +15,8 @@ pages are release snapshots; verify the published version before relying on a fe
 | Package | `praxo-core` |
 | Registry | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core) |
 | Source version | `0.11.0-1` |
-| Published registry version | `0.10.0-1` |
-| Install (published) | `luarocks install praxo-core 0.10.0-1` |
+| Published registry version | `0.11.0-1` |
+| Install (published) | `luarocks install praxo-core 0.11.0-1` |
 | Install (source/release prepared) | `luarocks make language/lua/praxo-core-0.11.0-1.rockspec` |
 | Source tag | `lua/v0.11.0` |
 | Tier | Core |
