@@ -910,9 +910,9 @@
     "published_version": "0.10.0",
     "registry": "PowerShell Gallery",
     "source_install": "Install-Module praxo-core-ps",
-    "source_version": "0.11.1",
-    "status": "published 0.10.0; source tag powershell/v0.11.1",
-    "tag": "powershell/v0.11.1",
+    "source_version": "0.11.2",
+    "status": "published 0.10.0; source tag powershell/v0.11.2",
+    "tag": "powershell/v0.11.2",
     "tier": "Core (.NET)",
     "url": "https://www.powershellgallery.com/packages/praxo-core-ps/0.10.0"
   },
