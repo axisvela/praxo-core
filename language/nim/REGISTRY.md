@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Nim, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source tag nim/v0.10.0; split repository tagged v0.10.0; nimpkgs recrawl pending. Source version `0.10.0`, source
-tag `nim/v0.10.0`. Published registry version: not published. Registry
+**Status:** source tag nim/v0.11.0; split repository tagged v0.11.0; nimpkgs recrawl pending. Source version `0.11.0`, source
+tag `nim/v0.11.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo_core` |
 | Registry | [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim) |
-| Source version | `0.10.0` |
+| Source version | `0.11.0` |
 | Published registry version | not published |
 | Install (published) | not published |
 | Install (source/release prepared) | `Source checkout: language/nim (see README build instructions)` |
-| Source tag | `nim/v0.10.0` |
+| Source tag | `nim/v0.11.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.2.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/nim/ |

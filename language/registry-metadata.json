@@ -716,9 +716,9 @@
     "published_version": "",
     "registry": "Nimble/nim-lang packages (unverified)",
     "source_install": "Source checkout: language/nim (see README build instructions)",
-    "source_version": "0.10.0",
-    "status": "source tag nim/v0.10.0; split repository tagged v0.10.0; nimpkgs recrawl pending",
-    "tag": "nim/v0.10.0",
+    "source_version": "0.11.0",
+    "status": "source tag nim/v0.11.0; split repository tagged v0.11.0; nimpkgs recrawl pending",
+    "tag": "nim/v0.11.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/praxo-core-nim"
   },

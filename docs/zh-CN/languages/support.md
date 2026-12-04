@@ -82,7 +82,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | R | `r/v0.14.0` | r-universe `praxocore==0.14.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.10.0` | CPAN `Praxo-Core==0.9.0` 已发布 | README.pod 包含示例、教程、参考应用状态和社区信息；不是消费者 smoke |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` 已发布 | 发布工作流发布了 0.11.3，Gallery 描述包含示例、教程和参考应用列表 |
-| Nim | `nim/v0.10.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
+| Nim | `nim/v0.11.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.13.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.12.1` | Hackage `praxo-core==0.11.0` 已发布 | 2026-11-29 发布工作流成功 |
 | Delphi / Free Pascal | `delphi/v0.11.0` | GitHub Release OPM 资产 `0.9.0` 已发布；OPM 收录待完成 | 未记录；商业 Delphi 未验证 |
@@ -113,7 +113,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | 源码 0.11.3；注册表 0.11.3 |
 | Haskell | 0.12.1 | Hackage `0.11.0` | 源码 0.12.0；注册表 0.11.0；路径策略调用现在需要 `IO` |
 | R | 0.14.0 | r-universe `0.14.0` | 源码 0.13.0；注册表 0.14.0；检查有 warnings；未发布 CRAN |
-| Nim | 0.10.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.10.0；split tag 0.9.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
+| Nim | 0.11.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.11.0；split tag 0.11.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
 | OCaml | 0.13.0 | 未发布到 opam；替代提交待审核 | split 源码已对齐且原生 fixture 包已验证 |
 | Swift | 0.12.0 | SPM split `0.11.0`；最后记录的 SPI 索引为 `0.9.0` | 源码 0.12.0；注册表 0.11.0；SPI 重新索引待完成 |
 | V | 0.10.0 | split 仓库 `0.8.0` 已打 tag | VPM 提交待完成，未验收 |

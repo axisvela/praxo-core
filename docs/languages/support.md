@@ -102,7 +102,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Ruby | `ruby/v0.13.0` | RubyGems `praxo-core==0.12.0` published | Source 0.13.0 prepared; 0.13.0 publish pending |
 | Lua | `lua/v0.11.0` | LuaRocks `praxo-core==0.10.0-1` published | CI consumer install for `0.10.0-1` passed on 2026-11-28 (run `46139709699`) |
 | PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
-| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.10.0 prepared; publish pending |
+| Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.11.0 prepared; publish pending |
 | D | `d/v0.10.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.12.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.11.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
@@ -111,7 +111,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | R | `r/v0.14.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
 | Perl | `perl/v0.10.0` | CPAN `Praxo-Core==0.9.0` published | README.pod includes examples, tutorials, reference-application status, and community |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
-| Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
+| Nim | `nim/v0.11.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.11.0 prepared; publish pending |
 | OCaml | `ocaml/v0.13.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.12.1` | Hackage `praxo-core==0.11.0` published | Source 0.12.1 prepared; publish pending |
 | Delphi / Free Pascal | `delphi/v0.11.0` | OPM `0.9.0`; 0.9.0 OPM assets published; OPM listing pending | Not recorded; commercial Delphi unverified |
@@ -142,7 +142,7 @@ its latest version matches the manifest at the release tag.
 | PowerShell | 0.11.3 | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
 | Haskell | 0.12.1 | Hackage `0.11.0` | source 0.12.1; registry 0.11.0 |
 | R | 0.14.0 | r-universe `0.14.0` | source 0.14.0; registry 0.14.0 |
-| Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
+| Nim | 0.11.0 | unversioned Nimble entry; split repository tagged | source 0.11.0; split tag 0.11.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | 0.13.0 | not published to opam; replacement submission pending | split source aligned and native-fixture package validated |
 | Swift | 0.12.0 | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source 0.12.0; registry 0.11.0; SPI re-indexing pending |
 | V | 0.10.0 | split repository `0.8.0` tagged | VPM submission pending; not accepted |
