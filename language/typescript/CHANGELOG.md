@@ -1,5 +1,13 @@
 # TypeScript Core Release Notes
 
+## 0.13.1 - 2026-12-04
+
+Source tag `typescript/v0.13.1`; npm publication follows.
+
+- Rebuild the 0.13.0 KELIVELA adapter release with the optional SDK available in
+  the release build. Package contents are unchanged; `SPEC_VERSION` remains
+  `0.2.0`.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `typescript/v0.13.0`; npm publication follows.
