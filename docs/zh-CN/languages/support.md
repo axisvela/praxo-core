@@ -64,7 +64,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | --- | --- | --- | --- |
 | Go | `v2.13.0` | Go proxy `v2.13.0` | 版本一致；本次未新增消费者 smoke |
 | Python | `python/v0.14.0` | PyPI `praxo-core==0.14.0` 已发布 | 源码 0.14.0 待发布；registry 0.14.0 已发布 |
-| TypeScript | `typescript/v0.12.0` | npm `@axisvela/praxo-core@0.12.0` 已作为 `latest` 发布 | 2026-11-29 发布工作流成功（run `46269884763`） |
+| TypeScript | `typescript/v0.13.0` | npm `@axisvela/praxo-core@0.12.0` 已作为 `latest` 发布 | 2026-11-29 发布工作流成功（run `46269884763`） |
 | Java | `java/v0.14.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 2026-11-29 发布工作流构建通过并确认发布；未重跑全新消费者 smoke |
 | Rust | `rust/v0.13.0` | crates.io `praxo-core==0.13.0` 已发布 | 2026-11-29 发布工作流成功（run `46269885082`） |
 | C# | `csharp/v0.13.0` | NuGet `Praxo.Core==0.13.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
@@ -96,7 +96,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | --- | --- | --- | --- |
 | Go | 2.13.0 | Go proxy `v2.13.0` | 版本一致 |
 | Python | 0.14.0 | PyPI `0.14.0` | 源码 0.14.0；注册表 0.14.0 |
-| TypeScript | 0.12.0 | npm `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
+| TypeScript | 0.13.0 | npm `0.12.0` | 源码 0.13.0；注册表 0.12.0 |
 | Java | 0.14.0 | Maven Central `0.14.0` | 源码 0.14.0；注册表 0.14.0（2026-11-29 发布） |
 | Rust | 0.13.0 | crates.io `0.13.0` | 源码 0.13.0；注册表 0.13.0 |
 | C# | 0.13.0 | NuGet `0.13.0` | 源码 0.13.0；注册表 0.13.0 于 2026-11-29 发布 |
