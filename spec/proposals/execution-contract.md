@@ -53,6 +53,12 @@ preserves inventoried SDK-specific identities, and assigns finite categories,
 operations and minimal boundary classifications. It is not an active wire schema
 or evidence that any SDK implements the proposed mapping.
 
+[execution-error-vectors.json](execution-error-vectors.json) adds language-neutral
+classification vectors for cancellation, cause preservation, privacy projection,
+deadline, precedence and unknown-remote fallback, exercised by the reference
+classifier in `scripts/validation/execution_error_classify.py`. Vector
+consistency is design evidence, not SDK conformance.
+
 ERR-01 uses the catalog's `codes`, `sdkMappings` and `boundaries`. Distinct reasons
 MUST NOT become aliases: Policy denial is not approval denial, selector exclusion
 is not scope denial, missing scope is not explicit empty scope, and unsupported

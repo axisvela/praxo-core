@@ -8,6 +8,12 @@
 标记 `status: proposed`、`baseSpecVersion: 0.2.0`。不修改当前 wire、API 或版本。
 目录测试只证明设计一致性，不证明 SDK 实现或跨语言验收通过。
 
+候选分类规则由语言中立的
+[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+和参考分类器 `scripts/validation/execution_error_classify.py` 执行。向量覆盖取消、
+原因保留、隐私投影、deadline、优先级和未知远端降级。它们只验证设计规则；向量通过
+不是 SDK 一致性验收结果。
+
 ## 稳定分类
 
 比较错误码，不比较人类可读消息或异常类名称。保留 `AGENT_MAX_STEPS`、

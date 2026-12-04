@@ -10,6 +10,13 @@ with `status: proposed` and `baseSpecVersion: 0.2.0`. It changes no active wire,
 API or version. Its validation tests establish catalog consistency, not SDK
 implementation or cross-language acceptance.
 
+The candidate classification rules are exercised by language-neutral
+[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+with a reference classifier in `scripts/validation/execution_error_classify.py`.
+The vectors cover cancellation, cause preservation, privacy projection, deadline,
+precedence and unknown-remote fallback. They validate the design rules only; a
+passing vector run is not an SDK conformance result.
+
 ## Stable Classification
 
 Compare stable codes, never human-readable messages or exception class names.
