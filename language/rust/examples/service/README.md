@@ -1,6 +1,6 @@
 # HTTP Service
 
-This example embeds published crates.io `praxo-core@0.13.0` in a
+This example embeds published crates.io `praxo-core@0.14.1` in a
 standard-library TCP/HTTP service. The application supplies a principal and
 tenant, restricts tools, and returns JSON.
 

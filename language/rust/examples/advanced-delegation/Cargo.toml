@@ -6,7 +6,7 @@ default-run = "praxo-advanced-delegation"
 
 [dependencies]
 serde_json = "1"
-praxo-core = "0.13.0"
+praxo-core = "0.14.1"
 
 [[bin]]
 name = "governance"

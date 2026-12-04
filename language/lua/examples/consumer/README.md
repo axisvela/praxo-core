@@ -1,6 +1,6 @@
 # Independent Lua Consumer
 
-This module uses the published LuaRocks `praxo-core` `0.10.0-1` package and
+This module uses the published LuaRocks `praxo-core` `0.11.0-1` package and
 verifies an allow/deny governed tool path without local replacements.
 
 This is the recommended package pin, not new execution evidence. The consumer
