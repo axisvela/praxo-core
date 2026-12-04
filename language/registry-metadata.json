@@ -32,9 +32,9 @@
     "published_version": "0.16.0",
     "registry": "xmake",
     "source_install": "CMake source build (see README)",
-    "source_version": "0.16.0",
-    "status": "published on xmake 0.16.0; source tag c/v0.16.0; vcpkg and Conan submissions open",
-    "tag": "c/v0.16.0",
+    "source_version": "0.17.0",
+    "status": "published on xmake 0.16.0; source tag c/v0.17.0; vcpkg and Conan submissions open",
+    "tag": "c/v0.17.0",
     "tier": "Core",
     "url": "https://packages.xmake.io/packages/praxo-core"
   },
