@@ -944,16 +944,16 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/python/",
-    "install": "pip install praxo-core==0.13.0",
+    "install": "pip install praxo-core==0.14.0",
     "package": "praxo-core",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "PyPI",
     "source_install": "pip install ./language/python",
     "source_version": "0.14.0",
-    "status": "published 0.13.0; source tag python/v0.14.0",
+    "status": "published 0.14.0; source tag python/v0.14.0",
     "tag": "python/v0.14.0",
     "tier": "Core",
-    "url": "https://pypi.org/project/praxo-core/0.13.0/"
+    "url": "https://pypi.org/project/praxo-core/0.14.0/"
   },
   "R": {
     "dir": "language/r",
@@ -1146,9 +1146,9 @@
     "published_version": "0.12.0",
     "registry": "npm",
     "source_install": "npm install ./language/typescript",
-    "source_version": "0.12.0",
-    "status": "published 0.12.0; source tag typescript/v0.12.0",
-    "tag": "typescript/v0.12.0",
+    "source_version": "0.13.0",
+    "status": "published 0.12.0; source tag typescript/v0.13.0",
+    "tag": "typescript/v0.13.0",
     "tier": "Core",
     "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.12.0"
   },
