@@ -1,0 +1,21 @@
+name: npm-stage-approve
+on:
+  workflow_dispatch:
+    inputs:
+      stage_id:
+        description: npm staged package id
+        required: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm stage approve "${{ inputs.stage_id }}"
