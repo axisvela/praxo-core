@@ -1,5 +1,13 @@
 # PowerShell Core Release Notes
 
+## 0.11.1 - 2026-12-04
+
+Source tag `powershell/v0.11.1`.
+
+- Republish the KELIVELA sandbox module after the published `0.11.0` payload did
+  not match the current validated source. No API change beyond the adapter
+  already documented for `0.11.0`.
+
 ## 0.11.0 - 2026-12-03
 
 Source tag `powershell/v0.11.0`.

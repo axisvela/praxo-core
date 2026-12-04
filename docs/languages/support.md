@@ -110,7 +110,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Octave | `octave/v0.10.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.14.0` | r-universe `praxocore==0.12.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
 | Perl | `perl/v0.9.0` | CPAN `Praxo-Core==0.9.0` published | README.pod includes examples, tutorials, reference-application status, and community |
-| PowerShell | `powershell/v0.11.0` | PowerShell Gallery `praxo-core-ps==0.10.0` published | Release workflow published 0.10.0 with example, tutorial, and reference-application lists in the Gallery description |
+| PowerShell | `powershell/v0.11.1` | PowerShell Gallery `praxo-core-ps==0.10.0` published | Release workflow published 0.10.0 with example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.10.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.10.0 prepared; publish pending |
 | OCaml | `ocaml/v0.12.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.11.0` | Hackage `praxo-core==0.11.0` published | Source 0.11.0 prepared; publish pending |
@@ -139,7 +139,7 @@ its latest version matches the manifest at the release tag.
 | MATLAB | 0.10.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.10.0`; MATLAB runtime unverified |
 | Octave | 0.10.0 | Octave Packages `0.9.0` | source tag `octave/v0.10.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | 0.9.0 | CPAN `0.9.0` | source 0.9.0; registry 0.9.0 |
-| PowerShell | 0.11.0 | PowerShell Gallery `0.10.0` | source 0.11.0; registry 0.10.0 |
+| PowerShell | 0.11.1 | PowerShell Gallery `0.10.0` | source 0.11.1; registry 0.10.0 |
 | Haskell | 0.11.0 | Hackage `0.11.0` | source 0.11.0; registry 0.11.0 |
 | R | 0.14.0 | r-universe `0.12.0` | source 0.14.0; registry 0.12.0 |
 | Nim | 0.10.0 | unversioned Nimble entry; split repository tagged | source 0.10.0; split tag 0.9.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
