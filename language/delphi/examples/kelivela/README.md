@@ -1,17 +1,16 @@
 # KELIVELA Sandbox
 
-The Delphi / Free Pascal Core exposes `TPraxoKelivela` in
-`language/delphi/praxo_kelivela.pas` with open, attach, read, write, list,
-delete, execute, tools, and close methods.
+Standalone Delphi / Free Pascal example: `main.lpr` uses `TPraxoKelivela` with a
+caller-supplied `TPraxoKelivelaTransport`.
 
-The runnable deterministic walkthrough is the adapter test:
+From the repository root:
 
 ```bash
-cd language/delphi
-python run-tests.py
+fpc -Mobjfpc -Scghi -Fulanguage/delphi -FEbuild/delphi \
+  language/delphi/examples/kelivela/main.lpr
+./build/delphi/main
 ```
 
-The test uses a caller-supplied `TPraxoKelivelaTransport`. Do not compile
-locally if endpoint protection blocks new executables.
+Do not compile locally if endpoint protection blocks new executables.
 
 The adapter does not certify isolation or provide live-provider evidence.

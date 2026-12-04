@@ -1,18 +1,22 @@
 # KELIVELA Sandbox
 
-F# consumes the C# Core and the `Praxo.Core.Kelivela` adapter. The C# example at
-`language/csharp/examples/kelivela` shows the deterministic fake-handler
-walkthrough.
+Standalone F# example: `Program.fs` uses the C# `Praxo.Core.Kelivela` adapter
+with an in-process `HttpMessageHandler`.
 
-Use the same package and adapter from F#:
+From the repository root:
 
-```fsharp
-open Praxo.Core.Adapters
-open Kelivela
+```bash
+dotnet run --project language/fsharp/examples/kelivela/Praxo.Kelivela.Example.fsproj
 ```
 
-The adapter exposes `KelivelaProvider.OpenAsync`, `KelivelaSession`, and the five
-`fs.*` tools. Do not run a local build if endpoint protection blocks new
-executables; validate on a CI runner.
+Expected output:
 
-The adapter does not certify isolation or provide live-provider evidence.
+```text
+kelivela example: ok
+```
+
+Do not run a local build if endpoint protection blocks new executables; validate
+on a CI runner. The adapter does not certify isolation or provide live-provider
+evidence.
+""",
+)
