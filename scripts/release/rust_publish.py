@@ -15,7 +15,7 @@ def main(argv=None):
     if list(args.validated.glob("*.crate")) != [validated]:
         raise ValueError("expected exactly the validated crate")
     digest = hashlib.sha256(validated.read_bytes()).digest()
-    subprocess.run(["cargo", "publish", "--locked", "--no-verify", "--dry-run"], check=True, timeout=600)
+    subprocess.run(["cargo", "package", "--locked"], check=True, timeout=600)
     regenerated = Path("target/package") / name
     if hashlib.sha256(regenerated.read_bytes()).digest() != digest:
         raise ValueError("regenerated crate differs from validated build; refusing publication")

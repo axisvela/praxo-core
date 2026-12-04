@@ -1066,9 +1066,9 @@
     "published_version": "0.13.0",
     "registry": "crates.io",
     "source_install": "cargo add --path language/rust",
-    "source_version": "0.14.0",
-    "status": "published 0.13.0; source tag rust/v0.14.0",
-    "tag": "rust/v0.14.0",
+    "source_version": "0.14.1",
+    "status": "published 0.13.0; source tag rust/v0.14.1",
+    "tag": "rust/v0.14.1",
     "tier": "Core",
     "url": "https://crates.io/crates/praxo-core/0.13.0"
   },

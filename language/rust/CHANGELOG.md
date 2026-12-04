@@ -1,5 +1,13 @@
 # Rust Core Release Notes
 
+## 0.14.1 - 2026-12-04
+
+Source tag `rust/v0.14.1`; crates.io publication follows.
+
+- Regenerate the validated crate with `cargo package` before publication so the
+  release checksum gate compares bytes instead of a dry-run artifact. No shared
+  wire change; `SPEC_VERSION` remains `0.2.0`.
+
 ## 0.14.0 - 2026-12-04
 
 Source tag `rust/v0.14.0`; crates.io publication follows.
