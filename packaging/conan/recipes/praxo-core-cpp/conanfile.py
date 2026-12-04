@@ -7,7 +7,7 @@ import os
 
 class PraxoCoreCppConan(ConanFile):
     name = "praxo-core-cpp"
-    version = "0.9.0"
+    version = "0.13.0"
     license = "MIT"
     homepage = "https://github.com/axisvela/praxo-core"
     url = "https://github.com/axisvela/praxo-core"
@@ -19,7 +19,7 @@ class PraxoCoreCppConan(ConanFile):
     def source(self):
         git = Git(self)
         git.clone(url="https://github.com/axisvela/praxo-core.git", target=".")
-        git.checkout("da4cae049176c5f9d4d6912cdef3f69e1a10db41")
+        git.checkout("b5987c3c3715b96747dd7a34a502084be04c390f")
 
     def layout(self):
         cmake_layout(self)
