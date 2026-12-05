@@ -28,6 +28,7 @@ public final class AgentLifecycleContractSelfTest {
         laterBatchOutcomesAreObserved();
         historyRecordsFinalEffectiveArguments();
         cancellationDuringAfterRunStopsCompletion();
+        cancellationDuringToolExecutionHasSingleTerminalEvent();
         System.out.println("agent lifecycle contract ok");
     }
 
@@ -149,6 +150,41 @@ public final class AgentLifecycleContractSelfTest {
                 "single failed terminal");
     }
 
+    private static void cancellationDuringToolExecutionHasSingleTerminalEvent() {
+        CancellationToken token = new CancellationToken();
+        FailingSink sink = new FailingSink(false);
+        int[] invoked = {0};
+        Registry tools = new Registry();
+        tools.register(new Tool() {
+            @Override
+            public String name() {
+                return "cancel";
+            }
+
+            @Override
+            public String description() {
+                return "cancel";
+            }
+
+            @Override
+            public Object invoke(Map<String, Object> arguments) {
+                invoked[0] += 1;
+                token.cancel();
+                return Map.of();
+            }
+        });
+        AgentOptions options = AgentOptions.legacy(new CancelToolModel());
+        options.cancellation = token;
+        options.tools = tools;
+        options.events = sink;
+        Throwable error = capture(options);
+        check(error instanceof PraxoException praxo && praxo.code.equals("AGENT_ABORTED"),
+                "tool cancellation error");
+        check(invoked[0] == 1, "cancel tool invoked once");
+        check(sink.types.equals(List.of("run.started", "tool.call", "run.failed")),
+                "single failed terminal after tool cancellation");
+    }
+
     private static Throwable capture(AgentOptions options) {
         try {
             new Agent(options).run(new Session("s1"), "go");
@@ -207,6 +243,20 @@ public final class AgentLifecycleContractSelfTest {
                         new ToolCall("c2", "ok", Map.of()))));
             }
             return Response.of(Message.assistant("final", List.of()));
+        }
+    }
+
+    private static final class CancelToolModel implements Model {
+        private int step;
+
+        @Override
+        public Response generate(Request request) {
+            step += 1;
+            if (step == 1) {
+                return Response.of(Message.assistant("", List.of(
+                        new ToolCall("c1", "cancel", Map.of()))));
+            }
+            return Response.of(Message.assistant("done", List.of()));
         }
     }
 

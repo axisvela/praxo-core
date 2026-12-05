@@ -146,6 +146,7 @@ public final class Agent {
         try {
             emit(new Event("run.started", session.id, runId, null, null));
             for (int step = 1; step <= maxSteps; step++) {
+                throwIfCancelled();
                 authorize(Action.of("model.generate", session.id));
                 messages = new ArrayList<>(compact(messages));
                 Request request = new Request(
