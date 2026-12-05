@@ -2,6 +2,8 @@ import 'dart:io';
 
 import '../lib/praxo_core.dart';
 
+const contractVersion = '0.2.0';
+
 class RecordingSink implements EventSink {
   final List<String> types = [];
 
@@ -404,10 +406,53 @@ void runVector(String group, dynamic vector) {
   }
 }
 
+Directory contractVectors(Directory root) {
+  final spec = Directory('${root.path}/spec');
+  final catalog = Json.parse(
+    File('${spec.path}/contract-versions.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
+  if (catalog['schema'] != 1) throw StateError('unsupported contract catalog schema');
+  final versions = catalog['versions'];
+  if (versions is! Map<String, dynamic>) throw StateError('missing contract versions');
+  final active = File('${spec.path}/SPEC_VERSION').readAsStringSync().trim();
+  final selected = versions.entries
+      .where((entry) => entry.value is Map && entry.value['status'] == 'active')
+      .map((entry) => entry.key)
+      .toList();
+  if (selected.length != 1 || selected.first != active) {
+    throw StateError('contract catalog does not match SPEC_VERSION');
+  }
+  final entry = versions[contractVersion];
+  if (entry is! Map || (entry['status'] != 'active' && entry['status'] != 'supported')) {
+    throw StateError('SDK contract is not active or supported');
+  }
+  final directory = entry['vectors'];
+  if (directory is! String || directory.isEmpty ||
+      directory.startsWith('/') || directory.contains('..')) {
+    throw StateError('invalid contract vector directory');
+  }
+  final base = Directory(spec.path).resolveSymbolicLinksSync();
+  final vectors = Directory('${spec.path}/$directory').resolveSymbolicLinksSync();
+  if (vectors != base && !vectors.startsWith('$base${Platform.pathSeparator}')) {
+    throw StateError('invalid contract vector directory');
+  }
+  if (!Directory(vectors).existsSync()) {
+    throw StateError('invalid contract vector directory');
+  }
+  return Directory(vectors);
+}
+
 void main() {
   final root = File.fromUri(Platform.script).parent.parent.parent.parent;
-  final version = File('${root.path}/spec/SPEC_VERSION').readAsStringSync().trim();
-  final files = Directory('${root.path}/spec/vectors')
+  final version = contractVersion;
+  final Directory vectorsDir;
+  try {
+    vectorsDir = contractVectors(root);
+  } catch (error) {
+    stderr.writeln('contract: $error');
+    exit(1);
+  }
+  final files = vectorsDir
       .listSync()
       .whereType<File>()
       .where((file) => file.path.endsWith('.json'))
