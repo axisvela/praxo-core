@@ -30,7 +30,7 @@ var requiredVectorGroups = []string{
 
 func TestVectors(t *testing.T) {
 	root := repoRoot(t)
-	version := strings.TrimSpace(string(readFile(t, filepath.Join(root, vectorDir, "SPEC_VERSION"))))
+	version := referenceContractVersion
 	files := loadVectorFiles(t, root)
 	if len(files) == 0 {
 		t.Fatal("no vector files")
@@ -110,12 +110,14 @@ func TestVectorInventoryRejectsMissingEmptyDuplicateAndVersion(t *testing.T) {
 	files[0].SpecVersion = "0.2.0"
 	event := vectorFile{SpecVersion: "0.2.0", Group: "event", Vectors: []vectorCase{{ID: "same"}, {ID: ""}}}
 	empty := vectorFile{SpecVersion: "0.2.0", Group: "plugin"}
-	files = append(files, event, empty)
+	unknown := vectorFile{SpecVersion: "0.2.0", Group: "unknown"}
+	files = append(files, event, empty, unknown)
 	problems = strings.Join(vectorInventoryProblems(files, "0.2.0"), "\n")
 	for _, want := range []string{
 		"plugin: vector group is empty",
 		"duplicate vector id same",
 		"event: vector without id",
+		"unknown: unexpected vector group",
 	} {
 		if !strings.Contains(problems, want) {
 			t.Errorf("problems do not contain %q:\n%s", want, problems)
@@ -144,7 +146,10 @@ func repoRoot(t *testing.T) string {
 
 func loadVectorFiles(t *testing.T, root string) []vectorFile {
 	t.Helper()
-	dir := filepath.Join(root, vectorDir, "vectors")
+	dir, err := selectVectorDirectory(root, referenceContractVersion)
+	if err != nil {
+		t.Fatal(err)
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
