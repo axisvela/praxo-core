@@ -17,7 +17,11 @@ FUNC_RE = re.compile(
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "conformance" / "contract.hpp").read_text(encoding="utf-8")
+    match = re.search(r'kSpecVersion\s*=\s*"([^"]+)"', source)
+    if not match:
+        raise ValueError("missing C++ contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "include" / "praxo").glob("*.hpp")):
         for raw in path.read_text(encoding="utf-8").splitlines():
