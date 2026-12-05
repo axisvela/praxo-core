@@ -207,9 +207,9 @@ public sealed class Agent
                 {
                     throw PraxoException.MaxTokens();
                 }
-                messages.Add(response.Message);
                 if (response.Message.ToolCalls.Count == 0)
                 {
+                    messages.Add(response.Message);
                     var result = new RunResult
                     {
                         RunId = runId,
@@ -227,8 +227,11 @@ public sealed class Agent
                     Emit("run.completed", session.Id, runId, null);
                     return result;
                 }
-                messages.AddRange(InvokeTools(
-                    response.Message.ToolCalls, runId, session.Id));
+                var batch = InvokeTools(
+                    response.Message.ToolCalls, runId, session.Id);
+                response.Message.ToolCalls = batch.Calls;
+                messages.Add(response.Message);
+                messages.AddRange(batch.Messages);
             }
             throw PraxoException.MaxSteps();
         }
@@ -296,16 +299,22 @@ public sealed class Agent
         return handler(request);
     }
 
-    private List<Message> InvokeTools(
+    private (List<Message> Messages, List<ToolCall> Calls) InvokeTools(
         IReadOnlyList<ToolCall> calls,
         string runId,
         string sessionId)
     {
         if (_options.MaxParallelTools <= 1 || calls.Count <= 1)
         {
-            return calls
-                .Select(call => InvokeTool(call, runId, sessionId))
-                .ToList();
+            var sequentialMessages = new List<Message>();
+            var effective = new List<ToolCall>();
+            foreach (var call in calls)
+            {
+                var item = InvokeTool(call, runId, sessionId);
+                sequentialMessages.Add(item.Message);
+                effective.Add(item.Call);
+            }
+            return (sequentialMessages, effective);
         }
         var prepared = calls
             .Select(call => PrepareTool(call, runId, sessionId))
@@ -345,13 +354,17 @@ public sealed class Agent
         {
             throw firstError;
         }
-        return messages;
+        return (messages, prepared.Select(item => item.Active).ToList());
     }
 
-    private Message InvokeTool(ToolCall call, string runId, string sessionId)
+    private (Message Message, ToolCall Call) InvokeTool(
+        ToolCall call,
+        string runId,
+        string sessionId)
     {
         var prepared = PrepareTool(call, runId, sessionId);
-        return FinishTool(prepared, ExecutePrepared(prepared));
+        var message = FinishTool(prepared, ExecutePrepared(prepared));
+        return (message, prepared.Active);
     }
 
     private PreparedTool PrepareTool(ToolCall call, string runId, string sessionId)

@@ -10,7 +10,8 @@ internal static class LifecycleContractTests
         CompletionDeliveryFailureHasSingleTerminalEvent();
         PrimaryErrorSurvivesCleanupFailure();
         LaterBatchOutcomesAreObserved();
-        return 3;
+        HistoryRecordsFinalEffectiveArguments();
+        return 4;
     }
 
     private static void CompletionDeliveryFailureHasSingleTerminalEvent()
@@ -61,6 +62,25 @@ internal static class LifecycleContractTests
         Capture(() => new Agent(options).Run(new Session("s1"), "go"));
         Check(boomCalls == 1 && okCalls == 1, "both tools invoked");
         Check(string.Join(",", middleware.Names) == "boom,ok", "later outcome observed");
+    }
+
+    private static void HistoryRecordsFinalEffectiveArguments()
+    {
+        var invoked = new List<JsonObject>();
+        var tools = new ToolRegistry();
+        tools.Register(new FuncTool("echo", "echo", args =>
+        {
+            invoked.Add((JsonObject)args.DeepClone());
+            return args.DeepClone();
+        }));
+        var model = new HistoryModel();
+        var options = new AgentOptions(model) { Tools = tools };
+        options.Middleware.Add(new PatchMiddleware());
+        var result = new Agent(options).Run(new Session("s1"), "go");
+        Check(result.Output == "final", "history output");
+        Check(invoked.Count == 1, "echo invoked");
+        Check(invoked[0]["value"]?.GetValue<string>() == "edited", "invoked effective args");
+        Check(model.Observed?["value"]?.GetValue<string>() == "edited", "history effective args");
     }
 
     private static Exception Capture(System.Action action)
@@ -145,6 +165,49 @@ internal static class LifecycleContractTests
         public void AfterTool(MiddlewareToolCall call, ToolResult result)
         {
             Names.Add(call.Call.Name);
+        }
+    }
+
+    private sealed class HistoryModel : IModel
+    {
+        private int _step;
+
+        public JsonObject? Observed { get; private set; }
+
+        public Response Generate(Request request)
+        {
+            _step += 1;
+            if (_step == 1)
+            {
+                return new Response
+                {
+                    Message = Message.Assistant("", new[]
+                    {
+                        new ToolCall
+                        {
+                            Id = "c1",
+                            Name = "echo",
+                            Arguments = new JsonObject { ["value"] = "original" },
+                        },
+                    }),
+                };
+            }
+            foreach (var message in request.Messages)
+            {
+                if (message.ToolCalls.Count > 0)
+                {
+                    Observed = (JsonObject)message.ToolCalls[0].Arguments.DeepClone();
+                }
+            }
+            return new Response { Message = Message.Assistant("final") };
+        }
+    }
+
+    private sealed class PatchMiddleware : IMiddleware
+    {
+        public void BeforeTool(MiddlewareToolCall call)
+        {
+            call.Call.Arguments = new JsonObject { ["value"] = "edited" };
         }
     }
 
