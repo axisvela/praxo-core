@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -66,6 +67,20 @@ impl CancellationToken {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToolScopeMode {
+    Unspecified,
+    None,
+    Named,
+    AllRegistered,
+}
+
+#[derive(Debug, Clone)]
+pub struct ToolScope {
+    pub mode: ToolScopeMode,
+    pub names: Vec<String>,
+}
+
 pub struct AgentOptions {
     pub model: Arc<dyn Model>,
     pub tools: Option<Arc<Registry>>,
@@ -98,6 +113,9 @@ pub struct AgentOptions {
     pub on_interrupt: Option<InterruptApproval>,
     pub require_policy: bool,
     pub require_tool_scope: bool,
+    pub scope: Option<ToolScope>,
+    pub allow_no_policy: bool,
+    pub legacy: bool,
 }
 
 impl AgentOptions {
@@ -134,7 +152,90 @@ impl AgentOptions {
             on_interrupt: None,
             require_policy: false,
             require_tool_scope: false,
+            scope: None,
+            allow_no_policy: false,
+            legacy: false,
         }
+    }
+
+    pub fn legacy(model: Arc<dyn Model>) -> Self {
+        let mut options = Self::new(model);
+        options.legacy = true;
+        options
+    }
+}
+
+fn resolve_governed(options: &AgentOptions) -> Result<HashSet<String>> {
+    if options.policy.is_none() && !options.allow_no_policy {
+        return Err(PraxoError::new(
+            "AGENT_INVALID_OPTIONS",
+            "agent: policy required unless explicitly allowed absent",
+        ));
+    }
+    if options.require_policy && options.allow_no_policy {
+        return Err(PraxoError::new(
+            "AGENT_INVALID_OPTIONS",
+            "agent: require policy conflicts with allow no policy",
+        ));
+    }
+    if options.scope.is_some() && !options.allowed_tools.is_empty() {
+        return Err(PraxoError::new(
+            "AGENT_INVALID_OPTIONS",
+            "agent: legacy allowed_tools and scope must not be combined",
+        ));
+    }
+    let scope = options.scope.clone().or_else(|| {
+        if options.allowed_tools.is_empty() {
+            None
+        } else {
+            Some(ToolScope {
+                mode: ToolScopeMode::Named,
+                names: options.allowed_tools.clone(),
+            })
+        }
+    });
+    let Some(scope) = scope else {
+        return Err(PraxoError::new(
+            "AGENT_INVALID_OPTIONS",
+            "agent: explicit tool scope required",
+        ));
+    };
+    match scope.mode {
+        ToolScopeMode::None => Ok(HashSet::new()),
+        ToolScopeMode::Named => {
+            if scope.names.is_empty() {
+                return Err(PraxoError::new(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: named scope requires at least one name",
+                ));
+            }
+            let Some(tools) = &options.tools else {
+                return Err(PraxoError::new(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: named scope requires a tool registry",
+                ));
+            };
+            let registered: HashSet<String> =
+                tools.specs().into_iter().map(|spec| spec.name).collect();
+            for name in &scope.names {
+                if !registered.contains(name) {
+                    return Err(PraxoError::new(
+                        "AGENT_INVALID_OPTIONS",
+                        format!("agent: scoped tool {name:?} is not registered"),
+                    ));
+                }
+            }
+            Ok(scope.names.into_iter().collect())
+        }
+        ToolScopeMode::AllRegistered => Ok(options
+            .tools
+            .as_ref()
+            .map(|tools| tools.specs().into_iter().map(|spec| spec.name).collect())
+            .unwrap_or_default()),
+        ToolScopeMode::Unspecified => Err(PraxoError::new(
+            "AGENT_INVALID_OPTIONS",
+            "agent: explicit tool scope required",
+        )),
     }
 }
 
@@ -143,22 +244,28 @@ pub struct Agent {
     system_prompt: String,
     middleware: Vec<Box<dyn Middleware>>,
     model_middleware: Vec<ModelMiddleware>,
+    governed_tools: Option<HashSet<String>>,
 }
 
 impl Agent {
     pub fn new(mut options: AgentOptions) -> Result<Self> {
-        if options.require_policy && options.policy.is_none() {
-            return Err(PraxoError::new(
-                "AGENT_INVALID_OPTIONS",
-                "agent: require policy: policy is required",
-            ));
-        }
-        if options.require_tool_scope && options.allowed_tools.is_empty() {
-            return Err(PraxoError::new(
-                "AGENT_INVALID_OPTIONS",
-                "agent: require tool scope: allowed_tools must not be empty",
-            ));
-        }
+        let governed_tools = if options.legacy {
+            if options.require_policy && options.policy.is_none() {
+                return Err(PraxoError::new(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: require policy: policy is required",
+                ));
+            }
+            if options.require_tool_scope && options.allowed_tools.is_empty() {
+                return Err(PraxoError::new(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: require tool scope: allowed_tools must not be empty",
+                ));
+            }
+            None
+        } else {
+            Some(resolve_governed(&options)?)
+        };
         let memory = load_agents_md(&options.memory_files)?;
         let system_prompt = if memory.is_empty() {
             options.system_prompt.clone()
@@ -192,6 +299,7 @@ impl Agent {
             system_prompt,
             middleware: merge_middleware(middleware),
             model_middleware,
+            governed_tools,
         })
     }
 
@@ -350,6 +458,12 @@ impl Agent {
             return Vec::new();
         };
         let specs = tools.specs();
+        if let Some(governed) = &self.governed_tools {
+            return specs
+                .into_iter()
+                .filter(|spec| governed.contains(&spec.name))
+                .collect();
+        }
         if self.options.allowed_tools.is_empty() {
             return specs;
         }
@@ -360,6 +474,9 @@ impl Agent {
     }
 
     fn tool_allowed(&self, name: &str) -> bool {
+        if let Some(governed) = &self.governed_tools {
+            return governed.contains(name);
+        }
         self.options.allowed_tools.is_empty()
             || self.options.allowed_tools.iter().any(|item| item == name)
     }

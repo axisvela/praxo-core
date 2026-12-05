@@ -215,7 +215,7 @@ fn run_vector(vector: &Value) {
     }
 
     let responses = script_responses(vector["script"].as_array().expect("script"));
-    let mut options = AgentOptions::new(Arc::new(ScriptedModel {
+    let mut options = AgentOptions::legacy(Arc::new(ScriptedModel {
         responses: Mutex::new(responses),
     }));
     options.tools = Some(Arc::new(registry));

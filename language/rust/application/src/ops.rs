@@ -639,7 +639,7 @@ pub fn review_with_options(
     let tracing = Arc::new(TracingModel::new(base_model));
     let tracing_model: Arc<dyn Model> = tracing.clone();
 
-    let mut options = AgentOptions::new(tracing_model);
+    let mut options = AgentOptions::legacy(tracing_model);
     options.tools = Some(Arc::new(registry));
     options.allowed_tools = vec![
         "read_gateway".to_string(),

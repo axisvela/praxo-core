@@ -119,7 +119,7 @@ fn agent_runs_tool_then_final() {
     let sink = Arc::new(RecordingSink {
         types: Mutex::new(Vec::new()),
     });
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(registry));
     options.events = Some(sink.clone());
     let result = Agent::new(options)
@@ -263,7 +263,7 @@ fn concurrent_run_ids_are_unique() {
     for _ in 0..64 {
         let ids = ids.clone();
         handles.push(std::thread::spawn(move || {
-            let mut options = AgentOptions::new(Arc::new(AlwaysModel));
+            let mut options = AgentOptions::legacy(Arc::new(AlwaysModel));
             options.events = Some(Arc::new(CollectSink { ids }));
             Agent::new(options)
                 .expect("agent")
@@ -572,7 +572,7 @@ fn final_arguments_are_reauthorized_and_executed() {
         None,
         Some(Map::from_iter([("text".to_string(), json!("mutated"))])),
     );
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(echo_registry(invoked.clone())));
     options.policy = Some(policy.clone());
     options.middleware.push(Box::new(middleware));
@@ -613,7 +613,7 @@ fn final_name_uses_final_tool_and_checks_allowlist() {
         done_response(),
     ]));
     let policy = Arc::new(RecordingPolicy::new(false));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(registry));
     options.policy = Some(policy.clone());
     options
@@ -637,7 +637,7 @@ fn final_name_uses_final_tool_and_checks_allowlist() {
         tool_call_response("echo", Map::new()),
         done_response(),
     ]));
-    let mut denied = AgentOptions::new(denied_model);
+    let mut denied = AgentOptions::legacy(denied_model);
     denied.tools = Some(Arc::new(echo_registry(Arc::new(Mutex::new(Vec::new())))));
     denied.allowed_tools = vec!["echo".to_string()];
     denied
@@ -657,7 +657,7 @@ fn unchanged_tool_is_authorized_once() {
         done_response(),
     ]));
     let policy = Arc::new(RecordingPolicy::new(false));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(echo_registry(Arc::new(Mutex::new(Vec::new())))));
     options.policy = Some(policy.clone());
     options
@@ -684,7 +684,7 @@ fn initial_denial_precedes_middleware_and_effect() {
     ]));
     let policy = Arc::new(RecordingPolicy::new(true));
     let middleware = Arc::new(MutatingMiddleware::new(Some("other"), None));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(echo_registry(invoked.clone())));
     options.policy = Some(policy);
     options.middleware.push(Box::new(SharedMiddleware(middleware.clone())));
@@ -802,7 +802,7 @@ fn startup_failure_cleans_entered_without_events() {
         })),
     );
     let model = Arc::new(ScriptedModel::new(vec![done_response()]));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.events = Some(sink.clone());
     options.middleware.push(Box::new(first));
     options.middleware.push(Box::new(second));
@@ -842,7 +842,7 @@ fn startup_event_failure_runs_after_run() {
         })),
     );
     let model = Arc::new(ScriptedModel::new(vec![done_response()]));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.events = Some(sink.clone());
     options.middleware.push(Box::new(middleware));
     let error = Agent::new(options)
@@ -887,7 +887,7 @@ fn after_run_continues_and_preserves_run_error() {
         })),
     );
     let model = Arc::new(ScriptedModel::new(vec![]));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.middleware.push(Box::new(first));
     options.middleware.push(Box::new(second));
     let error = Agent::new(options)
@@ -931,7 +931,7 @@ fn cleanup_error_after_success_fails_closed() {
         })),
     );
     let model = Arc::new(ScriptedModel::new(vec![done_response()]));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.events = Some(sink.clone());
     options.middleware.push(Box::new(first));
     options.middleware.push(Box::new(second));
@@ -1022,7 +1022,7 @@ fn parallel_tools_start_together_and_keep_result_order() {
         Ok(json!({"name": "b"}))
     })));
     let model = Arc::new(ParallelToolModel::new());
-    let mut options = AgentOptions::new(model.clone());
+    let mut options = AgentOptions::legacy(model.clone());
     options.tools = Some(Arc::new(registry));
     options.max_parallel_tools = 2;
     let result = Agent::new(options)
@@ -1074,7 +1074,7 @@ fn model_cancellation_runs_after_run_and_emits_failed() {
             }
         })),
     );
-    let mut options = AgentOptions::new(Arc::new(CancellingModel {
+    let mut options = AgentOptions::legacy(Arc::new(CancellingModel {
         token: token.clone(),
     }));
     options.cancellation = Some(token);
@@ -1147,7 +1147,7 @@ fn tool_cancellation_stops_later_effects_and_runs_after_run() {
             }
         })),
     );
-    let mut options = AgentOptions::new(Arc::new(CancellationToolModel));
+    let mut options = AgentOptions::legacy(Arc::new(CancellationToolModel));
     options.tools = Some(Arc::new(registry));
     options.max_parallel_tools = 1;
     options.cancellation = Some(token);
@@ -1197,7 +1197,7 @@ fn stream_callback_failure_aborts_run() {
             }
         })),
     );
-    let mut options = AgentOptions::new(model.clone());
+    let mut options = AgentOptions::legacy(model.clone());
     options.streaming_model = Some(model);
     options.events = Some(sink.clone());
     options.middleware.push(Box::new(after));
@@ -1245,7 +1245,7 @@ impl Model for NeverModel {
 
 #[test]
 fn require_policy_rejects_missing_policy() {
-    let mut options = AgentOptions::new(Arc::new(NeverModel));
+    let mut options = AgentOptions::legacy(Arc::new(NeverModel));
     options.require_policy = true;
     let error = match Agent::new(options) {
         Ok(_) => panic!("policy required"),
@@ -1257,7 +1257,7 @@ fn require_policy_rejects_missing_policy() {
 
 #[test]
 fn require_tool_scope_rejects_empty_scope() {
-    let mut options = AgentOptions::new(Arc::new(NeverModel));
+    let mut options = AgentOptions::legacy(Arc::new(NeverModel));
     options.require_tool_scope = true;
     let error = match Agent::new(options) {
         Ok(_) => panic!("scope required"),

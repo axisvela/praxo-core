@@ -127,6 +127,14 @@ pub const STREAM_UPDATES: &str = "updates";
 ## constant praxo_core::stream::STREAM_VALUES
 pub const STREAM_VALUES: &str = "values";
 
+## enum praxo_core::agent::ToolScopeMode
+pub enum ToolScopeMode { Unspecified, None, Named, AllRegistered, }
+impl Clone for ToolScopeMode
+impl Copy for ToolScopeMode
+impl Debug for ToolScopeMode
+impl Eq for ToolScopeMode
+impl PartialEq for ToolScopeMode
+
 ## enum praxo_core::delegation::SubagentMode
 pub enum SubagentMode { Isolated, Fork, }
 impl Clone for SubagentMode
@@ -392,8 +400,9 @@ method pub fn run(&self, session: &Session, prompt: &str) -> Result<RunResult>
 method pub fn run_stream( &self, session: &Session, prompt: &str, on_delta: &mut dyn FnMut(&str) -> Result<()>, ) -> Result<RunResult>
 
 ## struct praxo_core::agent::AgentOptions
-pub struct AgentOptions { pub model: Arc<dyn Model>, pub tools: Option<Arc<Registry>>, pub events: Option<Arc<dyn Sink>>, pub policy: Option<Arc<dyn Hook>>, pub system_prompt: String, pub memory_files: Vec<String>, pub context: Option<ContextBudget>, pub compactor: Option<Arc<dyn ContextCompactor>>, pub offloader: Option<Arc<dyn Offloader>>, pub offload_threshold_bytes: usize, pub middleware: Vec<Box<dyn Middleware>>, pub model_middleware: Vec<ModelMiddleware>, pub structured_output: Option<StructuredOutput>, pub allowed_tools: Vec<String>, pub tool_selector: Option<Arc<dyn ToolSelector>>, pub pii_redactor: Option<PiiRedactor>, pub model_call_limit: usize, pub tool_call_limit: usize, pub fallback_model: Option<Arc<dyn Model>>, pub tool_choice: Option<String>, pub response_format: Option<ResponseFormat>, pub max_steps: usize, pub max_parallel_tools: usize, pub cancellation: Option<CancellationToken>, pub streaming_model: Option<Arc<dyn StreamingModel>>, pub max_tokens: i64, pub interrupt_on: Vec<String>, pub on_interrupt_decision: Option<InterruptHandler>, pub on_interrupt: Option<InterruptApproval>, pub require_policy: bool, pub require_tool_scope: bool, }
+pub struct AgentOptions { pub model: Arc<dyn Model>, pub tools: Option<Arc<Registry>>, pub events: Option<Arc<dyn Sink>>, pub policy: Option<Arc<dyn Hook>>, pub system_prompt: String, pub memory_files: Vec<String>, pub context: Option<ContextBudget>, pub compactor: Option<Arc<dyn ContextCompactor>>, pub offloader: Option<Arc<dyn Offloader>>, pub offload_threshold_bytes: usize, pub middleware: Vec<Box<dyn Middleware>>, pub model_middleware: Vec<ModelMiddleware>, pub structured_output: Option<StructuredOutput>, pub allowed_tools: Vec<String>, pub tool_selector: Option<Arc<dyn ToolSelector>>, pub pii_redactor: Option<PiiRedactor>, pub model_call_limit: usize, pub tool_call_limit: usize, pub fallback_model: Option<Arc<dyn Model>>, pub tool_choice: Option<String>, pub response_format: Option<ResponseFormat>, pub max_steps: usize, pub max_parallel_tools: usize, pub cancellation: Option<CancellationToken>, pub streaming_model: Option<Arc<dyn StreamingModel>>, pub max_tokens: i64, pub interrupt_on: Vec<String>, pub on_interrupt_decision: Option<InterruptHandler>, pub on_interrupt: Option<InterruptApproval>, pub require_policy: bool, pub require_tool_scope: bool, pub scope: Option<ToolScope>, pub allow_no_policy: bool, pub legacy: bool, }
 impl AgentOptions
+method pub fn legacy(model: Arc<dyn Model>) -> Self
 method pub fn new(model: Arc<dyn Model>) -> Self
 
 ## struct praxo_core::agent::CancellationToken
@@ -414,6 +423,11 @@ impl Debug for RunResult
 pub struct Session { pub id: String, pub tenant_id: String, pub workspace_id: String, pub messages: Vec<Message>, }
 impl Session
 method pub fn new(id: impl Into<String>) -> Self
+
+## struct praxo_core::agent::ToolScope
+pub struct ToolScope { pub mode: ToolScopeMode, pub names: Vec<String>, }
+impl Clone for ToolScope
+impl Debug for ToolScope
 
 ## struct praxo_core::checkpoint::Allowlist
 pub struct Allowlist { /* private fields */ }
