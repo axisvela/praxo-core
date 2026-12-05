@@ -3,13 +3,16 @@ package spec
 import (
 	"encoding/json"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
 func TestWireReferences(t *testing.T) {
 	root := repoRoot(t)
-	version := strings.TrimSpace(string(readFile(t, filepath.Join(root, vectorDir, "SPEC_VERSION"))))
+	version := referenceContractVersion
+	wire, err := selectContractDirectory(root, version, "wire")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	var events struct {
 		SpecVersion string `json:"specVersion"`
@@ -20,7 +23,7 @@ func TestWireReferences(t *testing.T) {
 			Kind string `json:"kind"`
 		} `json:"streamKinds"`
 	}
-	readJSONFile(t, filepath.Join(root, vectorDir, "wire", "events.json"), &events)
+	readJSONFile(t, filepath.Join(wire, "events.json"), &events)
 
 	var errs struct {
 		SpecVersion string `json:"specVersion"`
@@ -29,7 +32,7 @@ func TestWireReferences(t *testing.T) {
 		} `json:"sentinels"`
 		PluginCallErrorCodes []string `json:"pluginCallErrorCodes"`
 	}
-	readJSONFile(t, filepath.Join(root, vectorDir, "wire", "errors.json"), &errs)
+	readJSONFile(t, filepath.Join(wire, "errors.json"), &errs)
 
 	if events.SpecVersion != version {
 		t.Errorf("events.json specVersion %q, want %q", events.SpecVersion, version)
@@ -73,11 +76,15 @@ func TestWireReferences(t *testing.T) {
 
 func TestWireDescriptions(t *testing.T) {
 	root := repoRoot(t)
-	version := strings.TrimSpace(string(readFile(t, filepath.Join(root, vectorDir, "SPEC_VERSION"))))
+	version := referenceContractVersion
+	wire, err := selectContractDirectory(root, version, "wire")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	load := func(name string) map[string]any {
 		var doc map[string]any
-		readJSONFile(t, filepath.Join(root, vectorDir, "wire", name), &doc)
+		readJSONFile(t, filepath.Join(wire, name), &doc)
 		if doc["specVersion"] != version {
 			t.Errorf("%s specVersion %v, want %s", name, doc["specVersion"], version)
 		}
