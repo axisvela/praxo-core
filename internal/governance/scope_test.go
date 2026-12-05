@@ -104,6 +104,75 @@ func TestAllRegisteredSnapshotIsFrozen(t *testing.T) {
 	}
 }
 
+func TestBindRejectsUnregisteredNamedTool(t *testing.T) {
+	effective, err := Resolve(Config{
+		PolicyPresent: true,
+		Scope:         &ToolScope{Mode: ToolScopeNamed, Names: []string{"a", "b"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := effective.Bind([]string{"a"}); err == nil {
+		t.Fatal("expected unregistered named tool to be rejected")
+	}
+}
+
+func TestBindAllRegisteredRejectsMissingSnapshotName(t *testing.T) {
+	effective, err := Resolve(Config{
+		PolicyPresent: true,
+		Scope:         &ToolScope{Mode: ToolScopeAllRegistered},
+		Registered:    []string{"a", "b"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := effective.Bind([]string{"a"}); err == nil {
+		t.Fatal("expected a missing snapshotted tool to be rejected")
+	}
+}
+
+func TestRunScopeAllowsOnlyBoundNames(t *testing.T) {
+	effective, err := Resolve(Config{
+		PolicyPresent: true,
+		Scope:         &ToolScope{Mode: ToolScopeNamed, Names: []string{"a"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope, err := effective.Bind([]string{"a", "b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !scope.Allows("a") || scope.Allows("b") {
+		t.Fatalf("scope allowed set is wrong: %v", scope.Names())
+	}
+	if scope.Mode() != ToolScopeNamed {
+		t.Fatalf("scope mode = %v", scope.Mode())
+	}
+	names := scope.Names()
+	names[0] = "mutated"
+	if scope.Names()[0] != "a" {
+		t.Fatal("run scope names were not copied")
+	}
+}
+
+func TestNoneScopeAllowsNothing(t *testing.T) {
+	effective, err := Resolve(Config{
+		PolicyPresent: true,
+		Scope:         &ToolScope{Mode: ToolScopeNone},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope, err := effective.Bind([]string{"a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scope.Allows("a") || len(scope.Names()) != 0 {
+		t.Fatalf("none scope allowed tools: %v", scope.Names())
+	}
+}
+
 func TestNamedScopeRequiresName(t *testing.T) {
 	if _, err := Resolve(Config{
 		PolicyPresent: true,

@@ -33,6 +33,38 @@ func (e Effective) PolicyRequired() bool     { return e.policyRequired }
 func (e Effective) ScopeMode() ToolScopeMode { return e.scopeMode }
 func (e Effective) AllowedTools() []string   { return append([]string{}, e.allowedTools...) }
 
+func (e Effective) Bind(registered []string) (RunScope, error) {
+	known := make(map[string]struct{}, len(registered))
+	for _, name := range registered {
+		known[name] = struct{}{}
+	}
+	allowed := make(map[string]struct{}, len(e.allowedTools))
+	for _, name := range e.allowedTools {
+		if _, ok := known[name]; !ok {
+			return RunScope{}, fmt.Errorf("governance: scoped tool %q is not registered", name)
+		}
+		allowed[name] = struct{}{}
+	}
+	return RunScope{
+		mode:    e.scopeMode,
+		allowed: allowed,
+		ordered: append([]string{}, e.allowedTools...),
+	}, nil
+}
+
+type RunScope struct {
+	mode    ToolScopeMode
+	allowed map[string]struct{}
+	ordered []string
+}
+
+func (r RunScope) Mode() ToolScopeMode { return r.mode }
+func (r RunScope) Allows(name string) bool {
+	_, ok := r.allowed[name]
+	return ok
+}
+func (r RunScope) Names() []string { return append([]string{}, r.ordered...) }
+
 func Resolve(config Config) (Effective, error) {
 	if !config.PolicyPresent && !config.AllowNoPolicy {
 		return Effective{}, fmt.Errorf("governance: policy required unless explicitly allowed absent")
