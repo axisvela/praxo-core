@@ -9,6 +9,8 @@ require __DIR__ . '/support.php';
 require __DIR__ . '/middleware.php';
 require __DIR__ . '/agent.php';
 require __DIR__ . '/api.php';
+require __DIR__ . '/contract.php';
+require __DIR__ . '/contract_test.php';
 
 use Praxo\Core\CheckpointAllowlist;
 use Praxo\Core\ContextBudget;
@@ -37,6 +39,7 @@ function main(array $argv): int
     if (in_array('--check-api', $argv, true)) {
         return checkApi();
     }
+    testContractSelection();
     $failures = runAll();
     if ($failures === []) {
         echo "all spec vectors passed\n";
@@ -49,10 +52,15 @@ function main(array $argv): int
 }
 
 /** @return list<string> */
-function runAll(): array
+function runAll(?string $root = null): array
 {
-    $root = repoRoot();
-    $version = trim((string) file_get_contents($root . '/spec/SPEC_VERSION'));
+    $root ??= repoRoot();
+    $version = CONTRACT_VERSION;
+    try {
+        $vectorsDirectory = contractVectors($root);
+    } catch (\Throwable $error) {
+        return ['contract: ' . $error->getMessage()];
+    }
     $failures = [];
     $seen = [];
     $groups = [];
@@ -60,7 +68,7 @@ function runAll(): array
         'agent-loop', 'checkpoint', 'context', 'event', 'jsonschema',
         'memory', 'middleware', 'plugin', 'policy', 'stream', 'toolcall',
     ];
-    $paths = glob($root . '/spec/vectors/*.json') ?: [];
+    $paths = glob($vectorsDirectory . '/*.json') ?: [];
     sort($paths, SORT_STRING);
     foreach ($paths as $path) {
         $name = pathinfo($path, PATHINFO_FILENAME);
@@ -74,6 +82,10 @@ function runAll(): array
             continue;
         }
         $group = Json::string($file, 'group') ?? '';
+        if (!in_array($group, $required, true)) {
+            $failures[] = "{$name}: unknown vector group";
+            continue;
+        }
         $groups[$group] = true;
         if (Json::string($file, 'specVersion') !== $version) {
             $failures[] = "{$name}: specVersion mismatch";
