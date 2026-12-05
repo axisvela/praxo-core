@@ -31,7 +31,8 @@ remain to be traced. Matrix passes below include released-package consumers;
 they are not automatically candidate-source runtime passes.
 
 STAB-01 is pending because no new release-to-spec binding is active. STAB-08 is
-partial because registry metadata and published provenance were not re-audited.
+partial because the published Java jar predates the LICENSE fix and rendered
+registry pages were not re-audited.
 STAB-09 passes at organization level: `MAINTAINERS.md` names AxisVela as the
 maintenance owner, and support scope and migration policy are documented.
 
@@ -70,7 +71,9 @@ Their individual build revisions were not all captured; do not attribute their
 hashes to the CI revision above. They reuse existing version labels but are not
 the immutable published packages with those labels and must not replace them.
 Rust used the extracted crate as a path dependency, not a registry install.
-First-run and registry-installation consumer scenarios remain pending.
+Published consumer jobs for Go, Java, Python and TypeScript pass in CI.
+First-run and registry-installation scenarios for the candidate artifacts remain
+pending.
 
 ## STAB-08 Delivery Audit
 
@@ -84,10 +87,8 @@ Registry audit on 2026-12-05:
 - Go proxy `v2.14.0`: tag `v2.14.0`, origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`.
 - PyPI `0.14.0`: `License-Expression: MIT`; wheel SHA-256
   `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`.
-  Attestation status has not been verified through PyPI's integrity API;
-  absence of a field in ordinary package JSON is not evidence of absence.
-  The release workflow explicitly requests attestations; this alone does not
-  establish that earlier publications disabled the action's defaults.
+  The wheel and sdist have PEP 740 attestations from GitHub workflow
+  `release-python.yml`; the attested SHA-256 digests match the published files.
 - npm `0.13.2`: MIT, provenance attestation, integrity present.
 - crates.io `0.14.1`: MIT, checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`,
   trusted-publishing data present.
@@ -98,7 +99,7 @@ Registry audit on 2026-12-05:
 Release metadata checks for tags, manifests, release notes, the language matrix,
 the support page, adapter status and mirror synchronization pass at this
 revision. The gate remains partial until the next publication includes the
-LICENSE fix and the rendered pages and published provenance are re-audited.
+LICENSE fix and the rendered registry pages are re-audited.
 
 ## STAB-09 Maintenance
 
