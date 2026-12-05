@@ -8,6 +8,9 @@ import std.string : indexOf, strip;
 immutable string praxoSpecVersion = "0.2.0";
 
 string contractVectors(string root = ".") {
+    if (root == "." && !exists("./spec/contract-versions.json")) {
+        root = exists("../spec/contract-versions.json") ? ".." : "../..";
+    }
     auto spec = root ~ "/spec";
     auto catalog = parse(readText(spec ~ "/contract-versions.json"));
     if (catalog["schema"].integer != 1) {

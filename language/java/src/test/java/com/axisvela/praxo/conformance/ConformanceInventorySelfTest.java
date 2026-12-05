@@ -15,9 +15,9 @@ public final class ConformanceInventorySelfTest {
         Path root = Files.createTempDirectory("praxo-conformance-");
         try {
             Files.createDirectories(root.resolve("spec").resolve("vectors"));
-            Files.writeString(root.resolve("spec").resolve("SPEC_VERSION"), "0.2.0");
+            Files.writeString(root.resolve("spec").resolve("SPEC_VERSION"), "0.3.0");
             Files.writeString(root.resolve("spec").resolve("contract-versions.json"),
-                    "{\"schema\":1,\"versions\":{\"0.2.0\":{\"status\":\"active\",\"vectors\":\"vectors\"}}}");
+                    "{\"schema\":1,\"versions\":{\"0.3.0\":{\"status\":\"active\",\"vectors\":\"vectors\"}}}");
             List<String> missing = Run.runAll(root);
             check(missing.stream().anyMatch(item -> item.startsWith("missing required group:")),
                     "missing group was not rejected");
@@ -42,7 +42,7 @@ public final class ConformanceInventorySelfTest {
 
     private static void write(Path path, String group) throws Exception {
         Files.writeString(path,
-                "{\"specVersion\":\"0.2.0\",\"group\":\"" + group + "\",\"vectors\":[]}");
+                "{\"specVersion\":\"0.3.0\",\"group\":\"" + group + "\",\"vectors\":[]}");
     }
 
     private static void checkContractSelection() throws Exception {
@@ -51,19 +51,25 @@ public final class ConformanceInventorySelfTest {
             check(!Run.runAll(root).isEmpty(), "missing catalog accepted");
             Path spec = root.resolve("spec");
             Path vectors = spec.resolve("vectors");
+            Path newVectors = spec.resolve("new-vectors");
             Files.createDirectories(vectors);
-            for (Path file : ConformanceUtil.vectorFiles(ConformanceUtil.repoRoot())) {
+            Files.createDirectories(newVectors);
+            for (Path file : ConformanceUtil.vectorFiles(ConformanceUtil.repoRoot(), "0.2.0")) {
                 Files.copy(file, vectors.resolve(file.getFileName()));
+            }
+            for (Path file : ConformanceUtil.vectorFiles(ConformanceUtil.repoRoot())) {
+                Files.copy(file, newVectors.resolve(file.getFileName()));
             }
             Files.writeString(spec.resolve("SPEC_VERSION"), "0.3.0");
             String api = ApiSnapshot.snapshot(root, Path.of("target", "classes"));
-            check(api.contains("# SPEC_VERSION 0.2.0\n"), "API snapshot followed global version");
+            check(api.contains("# SPEC_VERSION 0.3.0\n"), "API snapshot followed global version");
             Map<String, Object> versions = new java.util.LinkedHashMap<>();
             versions.put("0.3.0", Map.of("status", "active", "vectors", "new-vectors"));
             versions.put("0.2.0", Map.of("status", "supported", "vectors", "vectors"));
             writeCatalog(spec, versions);
-            check(Run.runAll(root).isEmpty(), "old contract followed global active version");
-            Path fixture = vectors.resolve("toolcall.json");
+            check(Run.runAll(root, "0.2.0").isEmpty(), "old contract followed global active version");
+            check(Run.runAll(root).isEmpty(), "active contract failed");
+            Path fixture = newVectors.resolve("toolcall.json");
             Map<String, Object> original = com.axisvela.praxo.util.Json.object(Files.readString(fixture));
             for (String mutation : List.of("version", "empty", "duplicate")) {
                 Map<String, Object> data = com.axisvela.praxo.util.Json.object(
@@ -87,11 +93,11 @@ public final class ConformanceInventorySelfTest {
                     Map.<String, Object>of("status", "supported", "vectors", ".."))) {
                 versions.put("0.2.0", entry);
                 writeCatalog(spec, versions);
-                check(Run.runAll(root).get(0).startsWith("contract:"), "invalid contract accepted");
+                check(Run.runAll(root, "0.2.0").get(0).startsWith("contract:"), "invalid contract accepted");
             }
             versions.remove("0.2.0");
             writeCatalog(spec, versions);
-            check(Run.runAll(root).get(0).startsWith("contract:"), "unknown SDK version accepted");
+            check(Run.runAll(root, "0.2.0").get(0).startsWith("contract:"), "unknown SDK version accepted");
             Files.writeString(spec.resolve("SPEC_VERSION"), "9.0.0");
             check(Run.runAll(root).get(0).startsWith("contract:"), "catalog mismatch accepted");
         } finally {
