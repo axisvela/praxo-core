@@ -26,6 +26,7 @@ public final class AgentLifecycleContractSelfTest {
         completionDeliveryFailureHasSingleTerminalEvent();
         primaryErrorSurvivesCleanupFailure();
         laterBatchOutcomesAreObserved();
+        historyRecordsFinalEffectiveArguments();
         System.out.println("agent lifecycle contract ok");
     }
 
@@ -101,6 +102,38 @@ public final class AgentLifecycleContractSelfTest {
         check(middleware.names.equals(List.of("boom", "ok")), "later outcome observed");
     }
 
+    private static void historyRecordsFinalEffectiveArguments() throws Exception {
+        List<Map<String, Object>> invoked = new ArrayList<>();
+        Registry tools = new Registry();
+        tools.register(new Tool() {
+            @Override
+            public String name() {
+                return "echo";
+            }
+
+            @Override
+            public String description() {
+                return "echo";
+            }
+
+            @Override
+            public Object invoke(Map<String, Object> arguments) {
+                invoked.add(new java.util.LinkedHashMap<>(arguments));
+                return arguments;
+            }
+        });
+        HistoryModel model = new HistoryModel();
+        AgentOptions options = AgentOptions.legacy(model);
+        options.tools = tools;
+        options.middleware.add(new PatchMiddleware());
+        Result result = new Agent(options).run(new Session("s1"), "go");
+        check(result.output.equals("final"), "history output");
+        check(invoked.size() == 1, "echo invoked");
+        check("edited".equals(invoked.get(0).get("value")), "invoked effective args");
+        check(model.observed != null && "edited".equals(model.observed.get("value")),
+                "history effective args");
+    }
+
     private static Throwable capture(AgentOptions options) {
         try {
             new Agent(options).run(new Session("s1"), "go");
@@ -168,6 +201,36 @@ public final class AgentLifecycleContractSelfTest {
         @Override
         public void afterTool(MiddlewareToolCall call, ToolResult result) {
             names.add(call.call.name());
+        }
+    }
+
+    private static final class HistoryModel implements Model {
+        private int step;
+        private Map<String, Object> observed;
+
+        @Override
+        public Response generate(Request request) {
+            step += 1;
+            if (step == 1) {
+                return Response.of(Message.assistant("", List.of(
+                        new ToolCall("c1", "echo", Map.of("value", "original")))));
+            }
+            for (int index = request.messages().size() - 1; index >= 0; index -= 1) {
+                Message message = request.messages().get(index);
+                if (!message.toolCalls().isEmpty()) {
+                    observed = message.toolCalls().get(0).arguments();
+                    break;
+                }
+            }
+            return Response.of(Message.assistant("final", List.of()));
+        }
+    }
+
+    private static final class PatchMiddleware implements Middleware {
+        @Override
+        public void beforeTool(MiddlewareToolCall call) {
+            call.call = new ToolCall(
+                    call.call.id(), call.call.name(), Map.of("value", "edited"));
         }
     }
 

@@ -170,8 +170,8 @@ public final class Agent {
                         && usage.inputTokens() + usage.outputTokens() > options.maxTokens) {
                     throw PraxoException.maxTokens();
                 }
-                messages.add(response.message());
                 if (response.message().toolCalls().isEmpty()) {
+                    messages.add(response.message());
                     Result result = new Result(
                             runId, response.message().content(), step, usage);
                     afterRunInvoked = true;
@@ -189,9 +189,16 @@ public final class Agent {
                     emit(new Event("run.completed", session.id, runId, null, null));
                     return result;
                 }
-                messages.addAll(invokeTools(
+                ToolBatch batch = invokeTools(
                         response.message().toolCalls(), runId, session.id,
-                        executor));
+                        executor);
+                messages.add(new Message(
+                        response.message().role(),
+                        response.message().content(),
+                        response.message().contentBlocks(),
+                        batch.calls(),
+                        response.message().toolId()));
+                messages.addAll(batch.messages());
             }
             throw PraxoException.maxSteps();
         } catch (Exception error) {
@@ -338,31 +345,47 @@ public final class Agent {
         return Json.asObject(Json.parse(Json.stringify(arguments)));
     }
 
-    private List<Message> invokeTools(
+    private record ToolBatch(List<Message> messages, List<ToolCall> calls) {
+    }
+
+    private record ToolOutcome(Message message, ToolCall call) {
+    }
+
+    private ToolBatch invokeTools(
             List<ToolCall> calls, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         if (options.maxParallelTools <= 1 || calls.size() <= 1) {
             List<Message> out = new ArrayList<>();
+            List<ToolCall> effective = new ArrayList<>();
             for (ToolCall call : calls) {
-                out.add(invokeTool(call, runId, sessionId, executor));
+                ToolOutcome item = invokeTool(call, runId, sessionId, executor);
+                out.add(item.message());
+                effective.add(item.call());
             }
-            return out;
+            return new ToolBatch(out, effective);
         }
         List<PreparedTool> prepared = new ArrayList<>();
         for (ToolCall call : calls) {
             prepared.add(prepareTool(call, runId, sessionId));
         }
-        return AgentTasks.parallel(prepared, options.maxParallelTools, executor,
-                options.cancellation, this::executePrepared, this::finishTool);
+        List<Message> messages = AgentTasks.parallel(prepared,
+                options.maxParallelTools, executor, options.cancellation,
+                this::executePrepared, this::finishTool);
+        List<ToolCall> effective = new ArrayList<>();
+        for (PreparedTool item : prepared) {
+            effective.add(item.active);
+        }
+        return new ToolBatch(messages, effective);
     }
 
-    private Message invokeTool(
+    private ToolOutcome invokeTool(
             ToolCall call, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         PreparedTool prepared = prepareTool(call, runId, sessionId);
         ToolResult result = AgentTasks.await(executor.submit(
                 () -> executePrepared(prepared)), options.cancellation);
-        return finishTool(prepared, result);
+        Message message = finishTool(prepared, result);
+        return new ToolOutcome(message, prepared.active);
     }
 
     private PreparedTool prepareTool(
