@@ -83,7 +83,7 @@ public final class App {
         Registry tools = new Registry();
         RecordTool tool = new RecordTool();
         tools.register(tool);
-        AgentOptions options = AgentOptions.legacy(new FixtureModel(target));
+        AgentOptions options = new AgentOptions(new FixtureModel(target));
         options.tools = tools;
         options.maxSteps = 3;
         options.allowedTools = List.of("record");
