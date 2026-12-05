@@ -20,7 +20,7 @@ def snapshot() -> str:
     spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):
-        if path.name == "conformance.zig":
+        if path.name in ("conformance.zig", "kelivela.zig"):
             continue
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
