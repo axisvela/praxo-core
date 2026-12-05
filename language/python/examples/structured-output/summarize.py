@@ -30,7 +30,7 @@ async def summarize(text: str, model=None) -> str:
         )
     )
     agent = Agent(
-        AgentOptions(legacy=True, 
+        AgentOptions(
             model=selected,
             system_prompt=(
                 "Summarize the supplied text as JSON with title, summary, and tags. "

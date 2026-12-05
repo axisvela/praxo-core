@@ -105,7 +105,7 @@ class ChildScope:
                 BudgetedTool(tools.get(name), self.authority.budget)
             )
         agent = Agent(
-            AgentOptions(legacy=True, 
+            AgentOptions(
                 model=model,
                 tools=scoped,
                 max_steps=3,

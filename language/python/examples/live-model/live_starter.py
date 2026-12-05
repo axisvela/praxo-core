@@ -52,7 +52,7 @@ async def main() -> None:
     tools.register(get_time)
 
     agent = Agent(
-        AgentOptions(legacy=True, 
+        AgentOptions(
             model=OpenAICompatibleModel(
                 OpenAIConfig(
                     base_url=base_url,

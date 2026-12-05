@@ -41,7 +41,7 @@ public final class FallbackExample {
     }
 
     static String run(Model primary, Model fallback) throws Exception {
-        AgentOptions options = AgentOptions.legacy(primary);
+        AgentOptions options = new AgentOptions(primary);
         options.fallbackModel = fallback;
         options.maxSteps = 2;
         return new Agent(options)

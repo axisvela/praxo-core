@@ -27,7 +27,7 @@ function createAgent(model) {
       new Date().toISOString()
     )
   );
-  return new Agent({ legacy: true,
+  return new Agent({
     model: selected,
     tools,
     systemPrompt: "You are a concise service assistant. Use tools when they help.",

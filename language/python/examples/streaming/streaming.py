@@ -20,7 +20,7 @@ class StreamingModel:
 
 async def run(model, on_delta, prompt: str = "Check the status.") -> str:
     agent = Agent(
-        AgentOptions(legacy=True, 
+        AgentOptions(
             model=model,
             on_delta=on_delta,
             system_prompt="Answer with the current status.",

@@ -94,7 +94,7 @@ public final class LiveApp {
         Registry tools = new Registry();
         tools.register(new GetTimeTool());
 
-        AgentOptions options = AgentOptions.legacy(model);
+        AgentOptions options = new AgentOptions(model);
         options.tools = tools;
         options.systemPrompt =
                 "You are a concise assistant. Use the provided tools when they help.";

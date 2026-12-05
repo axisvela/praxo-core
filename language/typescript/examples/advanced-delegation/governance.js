@@ -72,7 +72,7 @@ class ChildScope {
     for (const name of names) {
       scoped.register(new BudgetedTool(tools.get(name), this.authority.budget));
     }
-    const agent = new Agent({ legacy: true,
+    const agent = new Agent({
       model,
       tools: scoped,
       maxSteps: 3,

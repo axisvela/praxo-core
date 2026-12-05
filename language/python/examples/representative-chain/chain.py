@@ -164,7 +164,7 @@ class DelegateTool:
         registry = Registry()
         registry.register(self.record)
         child = Agent(
-            AgentOptions(legacy=True, 
+            AgentOptions(
                 model=self.child_model,
                 tools=registry,
                 max_steps=3,
@@ -272,7 +272,7 @@ async def run_chain() -> dict[str, Any]:
             DelegateTool(record, child_model, effects, events)
         )
         parent = Agent(
-            AgentOptions(legacy=True, 
+            AgentOptions(
                 model=parent_model,
                 tools=registry,
                 max_steps=6,
@@ -326,7 +326,7 @@ async def run_denial() -> tuple[int, str]:
             "UNEXPECTED",
         )
         agent = Agent(
-            AgentOptions(legacy=True, 
+            AgentOptions(
                 model=model,
                 tools=registry,
                 max_steps=2,

@@ -88,7 +88,7 @@ async function runCase(principal, claimedTenant = "acme", claimedRole = "admin")
   const tool = new RecordingTool();
   const tools = new Registry();
   tools.register(new FuncTool("record", "Record a target.", () => tool.invoke()));
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new ClaimingModel(claimedTenant, claimedRole),
     tools,
     policy: new FuncHook((action) => authorize(store, action)),

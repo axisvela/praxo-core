@@ -29,7 +29,7 @@ function retryModel(maxAttempts = 3) {
 }
 
 async function run(model, maxAttempts = 3, prompt = "Check the status.") {
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model,
     modelMiddleware: [retryModel(maxAttempts)],
     maxSteps: 2,

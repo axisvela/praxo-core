@@ -83,7 +83,7 @@ function buildChild(record) {
     }
     return { allowed: false, reason: "unsupported action" };
   });
-  return new Agent({ legacy: true,
+  return new Agent({
     model: new FixtureModel("record", { target: "delegated" }, "child-recorded"),
     tools,
     maxSteps: 3,
@@ -131,7 +131,7 @@ function buildParent(record) {
     }
     return { allowed: false, reason: "unsupported action" };
   });
-  return new Agent({ legacy: true,
+  return new Agent({
     model: new FixtureModel(
       "delegate",
       { task: "record the delegated result" },
@@ -162,7 +162,7 @@ async function run(write = (line) => console.log(line)) {
 
   const tools = new Registry();
   tools.register(record);
-  const denied = new Agent({ legacy: true,
+  const denied = new Agent({
     model: new FixtureModel("record", { target: "parent" }, "unexpected"),
     tools,
     maxSteps: 3,

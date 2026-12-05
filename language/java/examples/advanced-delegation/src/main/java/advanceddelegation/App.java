@@ -102,7 +102,7 @@ public final class App {
     static Agent buildChild(RecordTool record) {
         Registry tools = new Registry();
         tools.register(record);
-        AgentOptions options = AgentOptions.legacy(
+        AgentOptions options = new AgentOptions(
                 new FixtureModel("record", Map.of("target", "delegated"), "child-recorded"));
         options.tools = tools;
         options.maxSteps = 3;
@@ -152,7 +152,7 @@ public final class App {
         Registry tools = new Registry();
         tools.register(new DelegateTool(record));
         tools.register(new ParentOnlyTool());
-        AgentOptions options = AgentOptions.legacy(
+        AgentOptions options = new AgentOptions(
                 new FixtureModel(
                         "delegate",
                         Map.of("task", "record the delegated result"),
@@ -189,7 +189,7 @@ public final class App {
 
         Registry direct = new Registry();
         direct.register(record);
-        AgentOptions options = AgentOptions.legacy(
+        AgentOptions options = new AgentOptions(
                 new FixtureModel("record", Map.of("target", "parent"), "unexpected"));
         options.tools = direct;
         options.maxSteps = 3;

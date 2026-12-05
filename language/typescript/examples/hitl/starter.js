@@ -71,7 +71,7 @@ function buildAgent(decision) {
   const tool = new WriteNoteTool();
   const tools = new Registry();
   tools.register(tool);
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new FixtureModel(),
     tools,
     maxSteps: 3,

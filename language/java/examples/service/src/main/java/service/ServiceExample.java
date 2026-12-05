@@ -49,7 +49,7 @@ public final class ServiceExample {
         tools.register(new FuncTool("get_time",
                 "Return the current UTC time in ISO 8601 format.",
                 args -> Instant.now().toString()));
-        AgentOptions options = AgentOptions.legacy(model);
+        AgentOptions options = new AgentOptions(model);
         options.tools = tools;
         options.systemPrompt = "You are a concise service assistant. Use tools when they help.";
         options.maxSteps = 4;

@@ -94,7 +94,7 @@ def run_case(
     tools = Registry()
     tools.register(FuncTool("record", "Record a target.", tool.invoke))
     agent = Agent(
-        AgentOptions(legacy=True, 
+        AgentOptions(
             model=ClaimingModel(claimed_tenant, claimed_role),
             tools=tools,
             policy=FuncHook(lambda action: authorize(store, action)),

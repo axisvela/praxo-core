@@ -163,7 +163,7 @@ class DelegateTool {
   async invoke() {
     const registry = new Registry();
     registry.register(this.record);
-    const child = new Agent({ legacy: true,
+    const child = new Agent({
       model: this.childModel,
       tools: registry,
       maxSteps: 3,
@@ -245,7 +245,7 @@ async function runChain() {
     const registry = new Registry();
     registry.register(record);
     registry.register(new DelegateTool(record, childModel, effects, events));
-    const parent = new Agent({ legacy: true,
+    const parent = new Agent({
       model: parentModel,
       tools: registry,
       maxSteps: 6,
@@ -290,7 +290,7 @@ async function runDenial() {
       ],
       "UNEXPECTED"
     );
-    const agent = new Agent({ legacy: true,
+    const agent = new Agent({
       model,
       tools: registry,
       maxSteps: 2,

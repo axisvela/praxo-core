@@ -37,7 +37,7 @@ async def run(
     prompt: str = "Check the status.",
 ) -> str:
     agent = Agent(
-        AgentOptions(legacy=True, 
+        AgentOptions(
             model=model,
             model_middleware=[retry_model(max_attempts)],
             max_steps=2,

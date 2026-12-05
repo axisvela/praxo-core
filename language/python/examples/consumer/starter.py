@@ -55,7 +55,7 @@ def build_agent(target: str) -> tuple[Agent, RecordTool]:
             )
         return Decision(allowed=False, reason="unsupported action")
 
-    return Agent(AgentOptions(legacy=True, 
+    return Agent(AgentOptions(
         model=FixtureModel(target), tools=tools, max_steps=3,
         allowed_tools=["record"], policy=FuncHook(authorize),
     )), impl

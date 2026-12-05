@@ -58,7 +58,7 @@ public final class SessionCheckpointApp {
         String saved = allow.marshal("session.messages", checkpoint(session.messages));
         session.messages = restore(allow.unmarshal(saved));
 
-        Agent agent = new Agent(AgentOptions.legacy(new TurnModel()));
+        Agent agent = new Agent(new AgentOptions(new TurnModel()));
         Session restored = new Session("session-1");
         restored.messages = session.messages;
         Result result = agent.run(restored, "second");

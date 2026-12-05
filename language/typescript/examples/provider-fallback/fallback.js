@@ -1,7 +1,7 @@
 const { Agent } = require("@axisvela/praxo-core");
 
 function createAgent(primary, fallback) {
-  return new Agent({ legacy: true,
+  return new Agent({
     model: primary,
     fallbackModel: fallback,
     systemPrompt: "You are a concise assistant.",

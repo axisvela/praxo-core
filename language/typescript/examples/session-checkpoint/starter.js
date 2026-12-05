@@ -51,7 +51,7 @@ async function run(write = (line) => console.log(line)) {
   };
   store.save(session.id, checkpointPayload(allowlist, session));
 
-  const agent = new Agent({ legacy: true, model: new TurnModel(), maxSteps: 2 });
+  const agent = new Agent({ model: new TurnModel(), maxSteps: 2 });
 
   let stored = store.load(session.id);
   session.messages = restore(allowlist, stored);
