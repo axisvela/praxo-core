@@ -111,6 +111,51 @@ test("cancellation during after-run stops completion", async () => {
   assert.deepEqual(types, ["run.started", "run.failed"]);
 });
 
+test("cancellation during tool execution has a single terminal event", async () => {
+  const controller = new AbortController();
+  const types = [];
+  const tools = new praxo.Registry();
+  let invoked = 0;
+  tools.register({
+    name: "cancel",
+    description: "cancel",
+    async invoke() {
+      invoked += 1;
+      controller.abort();
+      return null;
+    },
+  });
+  let step = 0;
+  const agent = new praxo.Agent({
+    legacy: true,
+    signal: controller.signal,
+    tools,
+    model: {
+      async generate() {
+        step += 1;
+        if (step === 1) {
+          return {
+            message: {
+              role: "assistant",
+              content: "",
+              toolCalls: [{ id: "c1", name: "cancel", arguments: {} }],
+            },
+          };
+        }
+        return content("done");
+      },
+    },
+    events: {
+      async emit(event) {
+        types.push(event.type);
+      },
+    },
+  });
+  await assert.rejects(agent.run({ id: "s1" }, "go"), praxo.AbortError);
+  assert.equal(invoked, 1);
+  assert.deepEqual(types, ["run.started", "tool.call", "run.failed"]);
+});
+
 test("history records final effective arguments", async () => {
   const invoked = [];
   const tools = new praxo.Registry();
