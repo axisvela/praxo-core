@@ -7,6 +7,7 @@ on:
     paths:
       - "spec/**"
       - "scripts/**"
+      - ".github/actions/**"
       - "pkg/**"
       - "internal/**"
       - "cmd/**"
@@ -16,7 +17,6 @@ on:
       - "go.sum"
       - "VERSION"
       - "Makefile"
-      - ".github/actions/**"
       - "api/**"
       - "benchmarks/**"
       - "tests/**"
@@ -31,6 +31,7 @@ on:
       - "!scripts/validation/**"
       - "!language/discovery.json"
       - "!language/registry-metadata.json"
+      - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
       - "!language/**/AGENTS.md"
@@ -102,6 +103,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install PyYAML==6.0.3
       - run: python -m unittest discover -s scripts -t . -p test_ci_execution.py -v
+      - run: python -m unittest scripts.ci.test_ci_release_routing -v
 
   script-tests:
     needs: changes

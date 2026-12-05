@@ -69,6 +69,8 @@ on:
       - "ROADMAP*.md"
       - ".github/workflows/release*.yml"
       - "spec/languages.md"
+      - "spec/implementation-bindings.json"
+      - "spec/contract-versions.json"
       - "spec/SPEC_VERSION"
       - ".github/workflows/docs.yml"
       - ".github/workflows/ci.yml"
@@ -99,6 +101,9 @@ jobs:
       - run: python -m scripts.checks.check_registry_pages
       - run: python -m scripts.checks.check_consumer_pins
       - run: python -m scripts.checks.check_language_releases --no-tags
+      - run: python -m scripts.checks.check_contract_versions
+      - run: python -m scripts.checks.check_implementation_bindings
+      - run: python -m unittest scripts.checks.test_contract_versions scripts.checks.test_implementation_bindings -v
       - run: python -m scripts.discovery.test_discovery -v
       - run: python -m scripts.discovery.sync_language_registry_docs --check
       - run: python -m scripts.discovery.repository_discovery --check
@@ -109,7 +114,7 @@ jobs:
           scripts.discovery.test_language_registry_docs scripts.discovery.test_discovery
           scripts.checks.test_registry_state scripts.checks.test_registry_pages
           scripts.checks.test_consumer_pins scripts.checks.test_language_releases
-          scripts.discovery.test_sync_language_mirrors scripts.ci.test_ci_changes scripts.ci.test_ci_execution
+          scripts.discovery.test_sync_language_mirrors scripts.ci.test_ci_changes scripts.ci.test_ci_execution scripts.ci.test_ci_release_routing
       - name: Run release script tests
         run: python -m unittest discover -s scripts/release -t . -p "test_*.py" -v
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

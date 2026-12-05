@@ -20,6 +20,10 @@ permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: csharp-release
+  cancel-in-progress: false
+
 jobs:
   publish:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
@@ -56,9 +60,6 @@ jobs:
         run: python3 -m scripts.checks.check_language_releases --no-tags
       - name: Pack
         run: dotnet pack language/csharp/Praxo.Core/Praxo.Core.csproj -c Release -o dist
-
-      - name: Pack KELIVELA adapter
-        run: dotnet pack language/csharp/Praxo.Core.Kelivela/Praxo.Core.Kelivela.csproj -c Release -o dist
 
       - name: Verify packed nupkg in isolated consumer
         run: |
@@ -163,7 +164,9 @@ jobs:
 
       - name: Push
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
-        run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+        run: |
+          version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
+          dotnet nuget push "dist/Praxo.Core.${version}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
 
   kelivela-open:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'kelivela-open'

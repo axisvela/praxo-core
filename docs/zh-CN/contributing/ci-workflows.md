@@ -1,7 +1,7 @@
 # CI Workflows
 
-CI 按路径拆分，语言专属改动不再运行完整矩阵。`ci.yml` 继续作为核心/共享检查和
-定时全矩阵入口。
+CI 按路径拆分，语言专属改动不再运行完整矩阵。`ci.yml` 是轻量发布门禁，
+定时全量验证由 `portfolio.yml` 负责。
 
 ## Workflow 地图
 
@@ -37,17 +37,27 @@ CI 按路径拆分，语言专属改动不再运行完整矩阵。`ci.yml` 继�
 不启动运行时组合。Discovery JSON、SDK Markdown 和生成的 README、REGISTRY、llms
 文件只运行文档、Mirror 或目录检查，包括嵌套教程 README。规范 `spec/` 下的 Markdown
 仍是共享契约输入，但纯文档实现状态页 `spec/languages.md` 除外。
+`spec/implementation-bindings.json` 是发行版绑定元数据，由 `docs.yml` 运行契约目录与
+绑定校验，不展开 SDK 矩阵。它与单 SDK manifest 一起修改时，只选择该 SDK 及实际依赖
+它的共享运行时示例；同一提交若还修改 wire、向量或 `SPEC_VERSION`，仍保留全量契约验证。
 源码目录中嵌入提示词等 Markdown 保留运行时检查，除非匹配约定的
 文档文件名或文档目录。包和构建清单仍运行对应运行时检查，因为它们可能修改实际依赖。
 修改测试 workflow 自身文件
 或手动触发时，该 workflow 全量运行；其他 workflow 的修改不会触发全局全量运行。
 定时运行仍为全量运行。
 
+仅修改生成的触发路径、并发设置和变更过滤器时，只运行路由检查，不重跑未变化的
+运行时 Job。分类器比较事件的 base/head 提交；执行步骤、runner 或权限变化时仍运行
+对应检查，无法读取提交时保守运行，不静默跳过。
+
 根 README 和普通文档改动由 `docs.yml` 处理。教程目录文档只运行目录检查，不运行所有教程。
 PR 触发器保留路径过滤。每次 main push 都启动 `ci.yml` 和 `docs.yml`，因为发布门禁要求
 同一提交的这两个 workflow 均有成功的 main push 结果；手动运行不能替代。
 纯文档以及由独立 workflow 负责的 SDK/应用修改只运行 `ci.yml` 中真实的变更分类和路由检查，
 不会选择其运行时组合测试。独立 SDK 检查仍按依赖运行。Mirror PR 检查与串行写入隔离。
+
+C# Core 发布只打包、验证并上传确切版本的 `Praxo.Core`，不重建或重复上传未变化的
+可选适配器。C# 发布串行执行，不会在注册表写入中途取消。
 
 Job 在矩阵展开前过滤。SDK 源码修改运行对应 SDK 的测试、消费者、打包检查以及
 依赖该共享运行时的示例。示例、教程和应用修改分别运行各自 workflow；消费者 pin 不会启动
@@ -57,6 +67,9 @@ Go、Bridge、Adapter、安全与质量检查。普通 push/PR 使用独立 work
 Lab 参数取所选语言的交集，
 工具链安装和构建也按语言过滤。组合 SDK 示例保留全部检查，但只执行所选 SDK 的步骤。
 跨 SDK 服务集成需要全量请求。
+
+Go 专属路径不再触发无关 SDK workflow，连同其 `changes` runner 也不分配。
+OCaml 打包同样排除发行版绑定元数据、提案和生成的 coding-agent 介绍。
 
 `LANGUAGE_SCRIPTS` 将 PHP 包构建与测试脚本限定到 PHP。Ubuntu `php-package` 检查提供
 PHP 和 Composer 并执行 `scripts/languages/php/test_php_package.py`。文档使用明确的元数据测试列表，
@@ -71,7 +84,8 @@ PHP 和 Composer 并执行 `scripts/languages/php/test_php_package.py`。文档�
 3. 运行 `python -m scripts.ci.sync_ci_routing` 生成触发路径和 Job 过滤。
 4. 运行 `python -m scripts.ci.sync_ci_routing --check` 和
    `python -m unittest discover -s scripts -t . -p test_ci_changes.py -v`，以及
-   `python -m unittest discover -s scripts -t . -p test_ci_execution.py -v`（需要 PyYAML）。
+   `python -m unittest discover -s scripts -t . -p test_ci_execution.py -v`（需要 PyYAML），
+   以及 `python -m unittest scripts.ci.test_ci_release_routing -v`。
 5. 检查 `scripts/ci/ci_changes.py` 中的间接依赖。生成器读取明确的语言路径、消费者 Job 名称
    以及脚本作用域和 Lab 语言选择；隐藏在其他脚本中的依赖需要明确路由和测试。
 6. 将分支保护的 required checks 更新为新的 `<workflow> / <job>` 名称。

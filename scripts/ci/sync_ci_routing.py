@@ -13,9 +13,9 @@ from scripts.ci.ci_changes import (
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github/workflows"
-SHARED = ["spec/**", "scripts/**", "pkg/**", "internal/**", "cmd/**",
-          "bindings/**", "adapters/**", "go.mod", "go.sum", "VERSION", "Makefile",
-          ".github/actions/**"]
+SHARED = ["spec/**", "scripts/**", ".github/actions/**"]
+GO_SHARED = ["pkg/**", "internal/**", "cmd/**", "bindings/**", "adapters/**",
+             "go.mod", "go.sum", "VERSION", "Makefile"]
 
 
 def jobs(body):
@@ -111,7 +111,7 @@ def render(path):
         "ci-examples.yml": [
             "language/*/examples/**", "!language/*/examples/consumer/**", workflow,
         ],
-        "ci-labs.yml": [*SHARED, "!spec/languages.md", "!spec/proposals/**",
+        "ci-labs.yml": [*SHARED, *GO_SHARED, *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)], "!spec/proposals/**",
                         *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES], workflow],
     }.get(path.name)
     if path.name.startswith("ci-tutorial-"):
@@ -132,6 +132,8 @@ def render(path):
             patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]
     else:
         patterns = SHARED + [f"language/{language}/**" for language in sorted(owned)]
+        if "go" in owned or path.name in {"ci.yml", "ci-core.yml", "ci-security.yml", "ci-adapters.yml", "ci-bridge.yml"}:
+            patterns += GO_SHARED
         if {"matlab", "octave"} & owned:
             patterns.append("language/matlab-octave-core/**")
         if {"csharp", "powershell", "fsharp"} & owned:
@@ -200,6 +202,7 @@ def render(path):
         changes += "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5\n        with:\n          python-version: '3.12'\n"
         changes += "      - run: python -m pip install PyYAML==6.0.3\n"
         changes += "      - run: python -m unittest discover -s scripts -t . -p test_ci_execution.py -v\n"
+        changes += "      - run: python -m unittest scripts.ci.test_ci_release_routing -v\n"
     if path.name == "ci-core.yml":
         changes = changes.replace("    outputs:\n", "    outputs:\n      release_powershell: ${{ steps.filter.outputs.release_powershell }}\n", 1)
     rendered = []

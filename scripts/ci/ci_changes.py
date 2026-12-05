@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,8 @@ LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/consumers/java/": "java",
     "scripts/consumers/typescript/": "typescript",
 }
-DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md"}
+DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md",
+                    "spec/implementation-bindings.json"}
 LANGUAGE_DOC_FILES = {"README.md", "README.zh-CN.md", "README.pod", "REGISTRY.md", "llms.md", "llms.txt",
                       "PUBLISHING.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE.md", "AGENTS.md"}
 DOC_MARKDOWN_PATTERNS = [f"language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES) if name.endswith(".md")]
@@ -85,6 +87,32 @@ def changed_files() -> list[str]:
     return git_diff("HEAD^", "HEAD")
 
 
+def workflow_execution_changed(name: str) -> bool:
+    event = os.environ.get("EVENT_NAME", "")
+    head = os.environ.get("HEAD_SHA", "")
+    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "")
+    if not base or not head or set(base) == {"0"}:
+        return True
+    try:
+        before, after = [subprocess.check_output(
+            ["git", "show", f"{revision}:{name}"], cwd=ROOT, text=True,
+            stderr=subprocess.PIPE, timeout=30,
+        ) for revision in (base, head)]
+    except (OSError, subprocess.SubprocessError):
+        return True
+    execution = []
+    for body in (before, after):
+        if "\njobs:\n" not in body or "  changes:\n" not in body:
+            return True
+        body = body.replace("\r\n", "\n")
+        body = re.sub(r"^on:\n.*?(?=^\w)", "", body, flags=re.M | re.S)
+        body = re.sub(r"^concurrency:\n.*?(?=^\w)", "", body, flags=re.M | re.S)
+        body = re.sub(r"^  changes:\n.*?(?=^  [\w-]+:\n|\Z)", "", body, flags=re.M | re.S)
+        body = re.sub(r"^    (?:needs: changes|if: needs\.changes\.outputs\.[^\n]*)\n", "", body, flags=re.M)
+        execution.append(body)
+    return execution[0] != execution[1]
+
+
 def main() -> int:
     event = os.environ.get("EVENT_NAME", "")
     ref_type = os.environ.get("REF_TYPE", "")
@@ -125,6 +153,9 @@ def main() -> int:
             continue
         if name.startswith(LAB_SCRIPT_PREFIXES):
             labs = True
+            continue
+        if name == os.environ.get("WORKFLOW_FILE") and not workflow_execution_changed(name):
+            docs = True
             continue
         for language, prefixes in APPLICATION_SOURCE_PREFIXES.items():
             if name.startswith(prefixes):

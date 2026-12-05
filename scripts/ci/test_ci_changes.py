@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import re
@@ -22,17 +24,12 @@ def classify(files, workflow="ci.yml", event="pull_request"):
     env["EVENT_NAME"] = event
     env["WORKFLOW_FILE"] = ".github/workflows/" + workflow
     env["CI_CHANGED_FILES"] = "\n".join(files)
-    result = subprocess.run(
-        [sys.executable, "-m", "scripts.ci.ci_changes"],
-        cwd=ROOT,
-        env=env,
-        text=True,
-        capture_output=True,
-    )
-    if result.returncode != 0:
-        raise AssertionError(result.stderr)
+    output = io.StringIO()
+    with patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(output):
+        if ci_changes.main() != 0:
+            raise AssertionError("CI change classification failed")
     values = {}
-    for line in result.stdout.splitlines():
+    for line in output.getvalue().splitlines():
         key, value = line.split("=", 1)
         values[key] = value
     return values
@@ -103,6 +100,17 @@ def selected_jobs(files, workflow, event="pull_request"):
 
 
 class CiChangesTests(unittest.TestCase):
+    def test_classifier_cli_matches_in_process_routing(self):
+        env = dict(os.environ, EVENT_NAME="pull_request", REF_TYPE="branch",
+                   WORKFLOW_FILE=".github/workflows/ci.yml",
+                   CI_CHANGED_FILES="language/java/pom.xml\nspec/implementation-bindings.json")
+        env.pop("GITHUB_OUTPUT", None)
+        result = subprocess.run([sys.executable, "-m", "scripts.ci.ci_changes"],
+                                cwd=ROOT, env=env, text=True, capture_output=True,
+                                check=True, timeout=30)
+        self.assertEqual(dict(line.split("=", 1) for line in result.stdout.splitlines()),
+                         classify(env["CI_CHANGED_FILES"].splitlines()))
+
     def test_language_change_does_not_run_core(self):
         values = classify(["language/python/praxo/agent.py"])
         self.assertEqual(values["core"], "false")

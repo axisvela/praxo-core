@@ -9,7 +9,10 @@ on:
       - "scripts/languages/ocaml/build_ocaml_package.py"
       - "scripts/languages/ocaml/test_ocaml_package.py"
       - "!spec/languages.md"
+      - "!spec/implementation-bindings.json"
+      - "!spec/proposals/**"
       - "!language/ocaml/**/*.md"
+      - "!language/ocaml/llms.txt"
       - ".github/workflows/ocaml-package.yml"
   pull_request:
     paths:
@@ -18,12 +21,19 @@ on:
       - "scripts/languages/ocaml/build_ocaml_package.py"
       - "scripts/languages/ocaml/test_ocaml_package.py"
       - "!spec/languages.md"
+      - "!spec/implementation-bindings.json"
+      - "!spec/proposals/**"
       - "!language/ocaml/**/*.md"
+      - "!language/ocaml/llms.txt"
       - ".github/workflows/ocaml-package.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   package:
