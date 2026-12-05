@@ -15,13 +15,15 @@
     <<"toolcall">>
 ]).
 
-main() -> main(["../../spec"]).
+main() ->
+    Version = praxo_models:spec_version(),
+    main([filename:join(["../../spec", select_vectors(Version)])]).
 
-main([SpecDir]) ->
+main([VectorsDir]) ->
     Version = praxo_models:spec_version(),
     {Failures, _Seen} = lists:foldl(
         fun(Group, {Failures0, Seen0}) ->
-            Path = filename:join([SpecDir, "vectors", binary_to_list(Group) ++ ".json"]),
+            Path = filename:join([VectorsDir, binary_to_list(Group) ++ ".json"]),
             {ok, Content} = file:read_file(Path),
             {ok, File} = praxo_json:parse(Content),
             Failures1 = check_meta(Failures0, Group, File, Version),
@@ -67,6 +69,20 @@ main([SpecDir]) ->
         _ ->
             lists:foreach(fun(Message) -> io:format(standard_error, "~s~n", [Message]) end, Failures),
             halt(1)
+    end.
+
+select_vectors(Version) ->
+    case file:read_file("../../spec/contract-versions.json") of
+        {ok, Content} ->
+            {ok, Catalog} = praxo_json:parse(Content),
+            Versions = praxo_json:get_object(Catalog, <<"versions">>),
+            Entry = maps:get(Version, Versions, #{}),
+            praxo_util:default(
+                praxo_json:get_string(Entry, <<"vectors">>),
+                <<"vectors">>
+            );
+        _ ->
+            <<"vectors">>
     end.
 
 check_meta(Failures, Group, File, Version) ->
