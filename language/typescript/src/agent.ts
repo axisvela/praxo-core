@@ -335,6 +335,7 @@ export class Agent {
           if (cleanupError) {
             throw cleanupError;
           }
+          this.throwIfAborted();
           completionStarted = true;
           await this.emit({
             type: "run.completed",

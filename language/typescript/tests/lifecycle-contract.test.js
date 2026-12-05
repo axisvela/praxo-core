@@ -91,6 +91,26 @@ test("later batch outcomes are observed after an earlier failure", async () => {
   assert.equal(calls.ok, 1);
 });
 
+test("cancellation during after-run stops completion", async () => {
+  const controller = new AbortController();
+  const types = [];
+  const agent = new praxo.Agent({
+    legacy: true,
+    signal: controller.signal,
+    model: { async generate() { return content("done"); } },
+    events: { async emit(event) { types.push(event.type); } },
+    middleware: [
+      {
+        afterRun() {
+          controller.abort();
+        },
+      },
+    ],
+  });
+  await assert.rejects(agent.run({ id: "s1" }, "go"), praxo.AbortError);
+  assert.deepEqual(types, ["run.started", "run.failed"]);
+});
+
 test("history records final effective arguments", async () => {
   const invoked = [];
   const tools = new praxo.Registry();
