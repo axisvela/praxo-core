@@ -84,6 +84,7 @@ jobs:
           var allowed = new Agent(new AgentOptions(new ToolModel())
           {
               Tools = tools,
+              Scope = ToolScope.AllRegistered(),
               Policy = new AllowPolicy(),
           });
           var result = allowed.Run(new Session("nupkg-allow"), "go");
@@ -94,6 +95,7 @@ jobs:
           var denied = new Agent(new AgentOptions(new ToolModel())
           {
               Tools = tools,
+              Scope = ToolScope.AllRegistered(),
               Policy = new DenyPolicy(),
           });
           try
