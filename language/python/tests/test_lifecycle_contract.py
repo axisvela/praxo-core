@@ -8,7 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from praxo.agent import Agent, AgentOptions, Session
 from praxo.middleware import Middleware
-from praxo.model import Message, Response
+from praxo.model import Message, Response, ToolCall
+from praxo.tool import Registry
 
 
 class PrimaryError(Exception):
@@ -87,6 +88,68 @@ class LifecycleContractTest(unittest.IsolatedAsyncioTestCase):
             await agent.run(Session(id="s1"), "go")
         self.assertIs(caught.exception, primary)
         self.assertEqual(sink.types, ["run.started", "run.failed"])
+
+
+class RecordingTool:
+    def __init__(self, name, error=None):
+        self.name = name
+        self.description = name
+        self.error = error
+        self.calls = []
+
+    async def invoke(self, arguments):
+        self.calls.append(arguments)
+        if self.error is not None:
+            raise self.error
+        return arguments
+
+
+class MultiToolModel:
+    def __init__(self, calls):
+        self.calls = calls
+        self.step = 0
+
+    async def generate(self, request):
+        self.step += 1
+        if self.step == 1:
+            return Response(
+                message=Message(
+                    role="assistant",
+                    tool_calls=[
+                        ToolCall(id=f"c-{name}", name=name, arguments={"value": name})
+                        for name in self.calls
+                    ],
+                )
+            )
+        return content("final")
+
+
+class BatchObservationTest(unittest.IsolatedAsyncioTestCase):
+    async def test_later_results_observed_after_earlier_failure(self):
+        failing = RecordingTool("boom", RuntimeError("tool failed"))
+        healthy = RecordingTool("ok")
+        tools = Registry()
+        tools.register(failing)
+        tools.register(healthy)
+        after_tool = []
+
+        def record_after_tool(call, result):
+            after_tool.append((call.call.name, result.error))
+
+        agent = Agent(
+            AgentOptions(
+                model=MultiToolModel(["boom", "ok"]),
+                tools=tools,
+                middleware=[Middleware(after_tool=record_after_tool)],
+                max_parallel_tools=2,
+                legacy=True,
+            )
+        )
+        with self.assertRaises(RuntimeError):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(len(failing.calls), 1)
+        self.assertEqual(len(healthy.calls), 1)
+        self.assertEqual([name for name, _ in after_tool], ["boom", "ok"])
 
 
 if __name__ == "__main__":

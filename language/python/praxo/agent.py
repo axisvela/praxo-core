@@ -415,10 +415,17 @@ class Agent:
                 return await self._execute_tool(item)
 
         results = await asyncio.gather(*(run(item) for item in prepared))
-        return [
-            await self._finish_tool(item, result)
-            for item, result in zip(prepared, results)
-        ]
+        messages_out: list[Message] = []
+        first_error: BaseException | None = None
+        for item, result in zip(prepared, results):
+            try:
+                messages_out.append(await self._finish_tool(item, result))
+            except BaseException as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
+        return messages_out
 
     async def _invoke_tool(
         self, call: Any, run_id: str, session_id: str
