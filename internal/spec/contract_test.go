@@ -97,8 +97,12 @@ func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 		"0.2.0":{"status":"supported","vectors":"old-vectors"},
 		"0.3.0":{"status":"active","vectors":"new-vectors"}}}`)
 	got, err := selectVectorDirectory(root, referenceContractVersion)
-	if err != nil || got != dir {
-		t.Fatalf("directory=%q error=%v, want %q", got, err, dir)
+	want, wantErr := filepath.EvalSymlinks(dir)
+	if wantErr != nil {
+		t.Fatal(wantErr)
+	}
+	if err != nil || got != want {
+		t.Fatalf("directory=%q error=%v, want %q", got, err, want)
 	}
 	for _, file := range loadVectorFiles(t, repoRoot(t)) {
 		data, err := json.Marshal(file)
@@ -170,8 +174,12 @@ func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 		"0.2.0":{"status":"supported","vectors":"vectors","wire":"old-wire"},
 		"0.3.0":{"status":"active","vectors":"new-vectors","wire":"new-wire"}}}`)
 	got, err := selectContractDirectory(root, referenceContractVersion, "wire")
-	if err != nil || got != dir {
-		t.Fatalf("wire=%q error=%v", got, err)
+	want, wantErr := filepath.EvalSymlinks(dir)
+	if wantErr != nil {
+		t.Fatal(wantErr)
+	}
+	if err != nil || got != want {
+		t.Fatalf("wire=%q error=%v, want %q", got, err, want)
 	}
 	for _, kind := range []string{"missing", "vectors"} {
 		if _, err := selectContractDirectory(root, referenceContractVersion, kind); err == nil {
