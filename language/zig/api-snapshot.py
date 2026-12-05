@@ -13,7 +13,11 @@ PUB_RE = re.compile(r"^pub (?:const|fn)\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "src" / "conformance.zig").read_text(encoding="utf-8")
+    match = re.search(r'const praxo_spec_version = "([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Zig contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):
         if path.name == "conformance.zig":
