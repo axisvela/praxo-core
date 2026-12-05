@@ -15,6 +15,7 @@ local plugin = require("praxo.plugin")
 local runtime = require("praxo.runtime")
 local toolcall = require("praxo.toolcall")
 local agent = require("praxo.agent")
+local CONTRACT_VERSION = require("praxo.spec").version
 
 local GROUPS = {
   "agent-loop", "checkpoint", "context", "event", "jsonschema", "memory",
@@ -358,11 +359,52 @@ local function run_vector(group, vector)
   else error("no runner for group " .. group) end
 end
 
+local function contract_vectors(root)
+  root = root or "."
+  local spec = root .. "/spec"
+  local ok, content = pcall(read_file, spec .. "/contract-versions.json")
+  if not ok then return nil, "missing contract catalog" end
+  local catalog = json.parse(content)
+  if catalog.schema ~= 1 then return nil, "unsupported contract catalog schema" end
+  local versions = catalog.versions
+  if type(versions) ~= "table" then return nil, "missing contract versions" end
+  local active = read_file(spec .. "/SPEC_VERSION"):gsub("%s+$", "")
+  local selected = {}
+  for key, entry in pairs(versions) do
+    if type(entry) == "table" and entry.status == "active" then
+      selected[#selected + 1] = key
+    end
+  end
+  table.sort(selected)
+  if #selected ~= 1 or selected[1] ~= active then
+    return nil, "contract catalog does not match SPEC_VERSION"
+  end
+  local entry = versions[CONTRACT_VERSION]
+  if type(entry) ~= "table" or (entry.status ~= "active" and entry.status ~= "supported") then
+    return nil, "SDK contract is not active or supported"
+  end
+  if type(entry.vectors) ~= "string" or entry.vectors == ""
+      or entry.vectors:find("^[/\\]") or entry.vectors:find("%.%.") then
+    return nil, "invalid contract vector directory"
+  end
+  local directory = spec .. "/" .. entry.vectors
+  local probe = io.open(directory .. "/toolcall.json", "rb")
+  if not probe then return nil, "invalid contract vector directory" end
+  probe:close()
+  return directory
+end
+
+local vectors_dir, contract_error = contract_vectors(".")
+if not vectors_dir then
+  io.stderr:write("contract: " .. contract_error .. "\n")
+  os.exit(1)
+end
+
 local failures = {}
 local seen = {}
-local version = read_file("spec/SPEC_VERSION"):gsub("%s+$", "")
+local version = CONTRACT_VERSION
 for _, group in ipairs(GROUPS) do
-  local path = "spec/vectors/" .. group .. ".json"
+  local path = vectors_dir .. "/" .. group .. ".json"
   local content = read_file(path)
   local file = json.parse(content)
   if (json.string(file, "group") or "") ~= group then
