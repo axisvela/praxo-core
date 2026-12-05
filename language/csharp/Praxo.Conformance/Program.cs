@@ -5,6 +5,12 @@ namespace Praxo.Conformance;
 
 internal static class Program
 {
+    private static readonly HashSet<string> RequiredGroups = new(StringComparer.Ordinal)
+    {
+        "agent-loop", "checkpoint", "context", "event", "jsonschema", "memory",
+        "middleware", "plugin", "policy", "stream", "toolcall",
+    };
+
     public static int Main(string[] args)
     {
         if (args.Contains("--api-snapshot"))
@@ -22,6 +28,7 @@ internal static class Program
             Console.Error.WriteLine("cannot find repository root (spec/SPEC_VERSION)");
             return 2;
         }
+        ContractSelectionTests.Run(root);
         var failures = RunAll(root);
         if (failures.Count == 0)
         {
@@ -60,12 +67,23 @@ internal static class Program
         return 1;
     }
 
-    private static List<string> RunAll(string root)
+    internal static List<string> RunAll(string root)
     {
-        var version = File.ReadAllText(Path.Combine(root, "spec", "SPEC_VERSION")).Trim();
+        var version = ContractSelection.Version;
+        string vectorsDirectory;
+        try
+        {
+            vectorsDirectory = ContractSelection.Vectors(root);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
+        {
+            return new List<string> { "contract: " + error.Message };
+        }
         var failures = new List<string>();
         var seen = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var path in Directory.GetFiles(Path.Combine(root, "spec", "vectors"), "*.json")
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var path in Directory.GetFiles(vectorsDirectory, "*.json")
                      .OrderBy(path => path, StringComparer.Ordinal))
         {
             var name = Path.GetFileNameWithoutExtension(path);
@@ -81,6 +99,12 @@ internal static class Program
                 continue;
             }
             var group = Json.GetString(file, "group") ?? "";
+            if (!RequiredGroups.Contains(group))
+            {
+                failures.Add($"{name}: unknown vector group");
+                continue;
+            }
+            found.Add(group);
             if (Json.GetString(file, "specVersion") != version)
             {
                 failures.Add($"{name}: specVersion mismatch");
@@ -89,7 +113,12 @@ internal static class Program
             {
                 failures.Add($"{name}: group mismatch");
             }
-            foreach (var vector in Json.Array(Json.Get(file, "vectors")))
+            if (Json.Get(file, "vectors") is not JsonArray vectors || vectors.Count == 0)
+            {
+                failures.Add($"{group}: empty vector group");
+                continue;
+            }
+            foreach (var vector in vectors)
             {
                 if (vector == null)
                 {
@@ -111,6 +140,10 @@ internal static class Program
                     failures.Add($"{group}/{id}: {ex.Message}");
                 }
             }
+        }
+        foreach (var group in RequiredGroups)
+        {
+            if (!found.Contains(group)) failures.Add($"missing required vector group: {group}");
         }
         return failures;
     }
