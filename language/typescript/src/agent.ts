@@ -461,9 +461,19 @@ export class Agent {
       })
     );
     const out: Message[] = [];
+    let firstError: unknown;
+    let failed = false;
     for (let index = 0; index < prepared.length; index += 1) {
-      out.push(await this.finishTool(prepared[index], results[index]));
+      try {
+        out.push(await this.finishTool(prepared[index], results[index]));
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          firstError = error;
+        }
+      }
     }
+    if (failed) throw firstError;
     return out;
   }
 

@@ -33,6 +33,64 @@ test("completion delivery failure has a single terminal event", async () => {
   assert.equal(afterRunCalls, 1);
 });
 
+test("later batch outcomes are observed after an earlier failure", async () => {
+  const after = [];
+  const calls = { boom: 0, ok: 0 };
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "boom",
+    description: "boom",
+    async invoke() {
+      calls.boom += 1;
+      throw new Error("tool failed");
+    },
+  });
+  tools.register({
+    name: "ok",
+    description: "ok",
+    async invoke(args) {
+      calls.ok += 1;
+      return args;
+    },
+  });
+  let step = 0;
+  const model = {
+    async generate() {
+      step += 1;
+      if (step === 1) {
+        return {
+          message: {
+            role: "assistant",
+            content: "",
+            toolCalls: [
+              { id: "c1", name: "boom", arguments: {} },
+              { id: "c2", name: "ok", arguments: {} },
+            ],
+          },
+        };
+      }
+      return content("final");
+    },
+  };
+  const agent = new praxo.Agent({
+    legacy: true,
+    model,
+    tools,
+    maxParallelTools: 2,
+    middleware: [
+      {
+        afterTool(call) {
+          after.push(call.call.name);
+        },
+      },
+    ],
+  });
+  await assert.rejects(agent.run({ id: "s1" }, "go"), /tool failed/);
+  assert.deepEqual(after, ["boom", "ok"]);
+  assert.equal(calls.boom, 1);
+  assert.equal(calls.ok, 1);
+});
+
 test("primary error survives cleanup failure", async () => {
   const primary = new Error("primary failed");
   const types = [];
