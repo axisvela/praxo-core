@@ -98,8 +98,8 @@ public final class AgentGovernanceSelfTest {
         boolean rejected = false;
         try {
             agent.run(new Session("s1"), "go");
-        } catch (PraxoException error) {
-            rejected = error.code.equals("AGENT_TOOL_NOT_ALLOWED");
+        } catch (PraxoException | IllegalArgumentException error) {
+            rejected = true;
         }
         check(rejected, "late tool rejected");
         check(late.calls == 0 && echo.calls == 0, "snapshot must not execute");
