@@ -457,6 +457,14 @@ int main(int argc, const char *argv[]) {
             ? [NSString stringWithUTF8String:argv[1]]
             : @"../../spec";
         NSString *version = PXRSpecVersion;
+        NSString *vectorsDir = @"vectors";
+        NSDictionary *catalog = loadJSON([spec stringByAppendingPathComponent:
+            @"contract-versions.json"]);
+        NSDictionary *entry = catalog[@"versions"][version];
+        NSString *configured = entry[@"vectors"];
+        if ([configured isKindOfClass:[NSString class]] && configured.length > 0) {
+            vectorsDir = configured;
+        }
         {
             id decoded = nil;
             NSError *jsonError = nil;
@@ -474,7 +482,7 @@ int main(int argc, const char *argv[]) {
         ];
         for (NSString *group in groups) {
             NSDictionary *file = loadJSON([spec stringByAppendingPathComponent:
-                [NSString stringWithFormat:@"vectors/%@.json", group]]);
+                [NSString stringWithFormat:@"%@/%@.json", vectorsDir, group]]);
             if (file == nil) {
                 return 1;
             }

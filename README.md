@@ -277,10 +277,10 @@ or [optional AxisVela integrations](docs/integrations/ecosystem.md). See the
 
 ## Releases and Contributing
 
-Core `2.14.0` is the current source release. Source tag `v2.14.0` adds the
-optional KELIVELA sandbox boundary and authorization-snapshot, context,
-plugin-limit, subagent-cancellation, and history-alignment fixes. The Go module
-path remains `github.com/axisvela/praxo-core/v2`. The GitHub release includes the
+Core `2.15.0` is the current source release. Source tag `v2.15.0` activates
+`SPEC_VERSION` 0.3.0 with governed defaults, stable execution classification,
+and per-release bindings. The Go module path remains
+`github.com/axisvela/praxo-core/v2`. The GitHub release includes the
 source archive, SBOM, release manifest, and checksums. Optional adapter
 publication remains separate from the root release.
 
@@ -290,8 +290,8 @@ assistant-written memory records carry `source` and `trust` metadata. That relea
 added two-run regressions without changing the exported `pkg/...` API or wire
 shape. Optional adapters and Core implementations are versioned independently.
 
-- [Current release notes](docs/releases/2.14.0.md)
-- [Previous release notes](docs/releases/2.13.0.md)
+- [Current release notes](docs/releases/2.15.0.md)
+- [Previous release notes](docs/releases/2.14.0.md)
 - [Release history](docs/releases/index.md)
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

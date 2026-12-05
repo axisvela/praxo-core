@@ -43,7 +43,7 @@ def snapshot():
 def parity_errors():
     text = (REPO / "spec/parity/ocaml.md").read_text(encoding="utf-8")
     mli = interface()
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    spec = re.search(r'let spec_version = "([^"]+)"', type_source())[1]
     errors = []
     sdk = re.search(r'let sdk_version = "([^"]+)"', type_source())[1]
     if "- Tier: core" not in text.splitlines():

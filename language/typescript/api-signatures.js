@@ -152,9 +152,8 @@ function snapshot(root, specVersion) {
 
 function main() {
   const root = __dirname;
-  const specVersion = fs
-    .readFileSync(path.join(root, "..", "..", "spec", "SPEC_VERSION"), "utf8")
-    .trim();
+  const { sdkContractVersion } = require("./sdk-contract-version");
+  const specVersion = sdkContractVersion(root);
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8")
   );

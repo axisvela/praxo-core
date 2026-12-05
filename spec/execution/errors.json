@@ -1,8 +1,8 @@
 {
-  "status": "proposed",
-  "baseSpecVersion": "0.2.0",
+  "status": "active",
+  "baseSpecVersion": "0.3.0",
   "kind": "execution-error-catalog",
-  "scope": "Candidate classification only; not an active wire envelope, API, implementation claim, or version change. SDK-specific inventory covers execution boundaries and core error factories, not every adapter domain.",
+  "scope": "Active execution classification for contract 0.3.0. SDK-specific inventory covers execution boundaries and core error factories, not every adapter domain.",
   "categories": ["configuration", "governance", "model", "tool", "resource", "transport", "lifecycle", "internal"],
   "operations": ["run.validate", "run.execute", "policy.authorize", "tool.authorize", "approval.decide", "model.generate", "model.stream", "tool.resolve", "tool.validate", "tool.invoke", "tool.result", "context.prepare", "subagent.update", "evaluation.grade", "middleware.invoke", "hook.invoke", "sink.emit", "stream.deliver", "run.cleanup", "checkpoint.decode", "checkpoint.store", "http.read", "plugin.validate", "plugin.transition", "plugin.drain", "plugin.release", "mcp.call"],
   "origins": ["active-sentinel", "existing-sdk", "new-candidate"],
@@ -145,10 +145,10 @@
     {"boundary": "internal-failure", "operation": "run.execute", "code": "EXECUTION_INTERNAL"}
   ],
   "causeRules": {
-    "known": "Preserve trusted framework code through native wrapping before generic boundary fallback; active sentinels use spec/wire/errors.json identity, never message matching. SDK mappings are identity preservation, not semantic aliases or claims of uniform implementation.",
+    "known": "Preserve trusted framework classifications through wrapping regardless of catalog origin. Origin records provenance, not trust. Only a native framework-owned type or internal classification record establishes trust; arbitrary code properties do not. Active sentinels use spec/wire/errors.json identity, never message matching. Preserve the original owning operation; multi-operation codes require explicit operation context and must not select the first listed operation. SDK mappings preserve identity, not semantic aliases or uniform implementation claims.",
     "unclassified": "Classify an otherwise unknown native failure at its immediate owning boundary using boundaries; middleware propagating next's failure keeps the inner classification. A callback's own failure uses its callback boundary even during cleanup.",
-    "nativeCancellation": "Go context.Canceled, Python asyncio.CancelledError, a TypeScript aborted signal, Java cancellation/interruption, and Rust cancellation state map to AGENT_CANCELLED only when the owning execution accepts cancellation. Java interruption alone is not proof of cancellation. Existing AGENT_ABORTED remains AGENT_ABORTED.",
-    "nativeDeadline": "Go context.DeadlineExceeded or a confirmed execution deadline in another SDK maps to AGENT_DEADLINE_EXCEEDED only at the owning boundary. Python TimeoutError, Java TimeoutException, HTTP timeouts, MCP_TIMEOUT and arbitrary nested causes alone do not prove an execution deadline.",
+    "nativeCancellation": "Go context.Canceled, Python asyncio.CancelledError, a TypeScript aborted signal, Java cancellation/interruption, and Rust cancellation state map to AGENT_CANCELLED only when the owning execution accepts cancellation. A cancel boundary label is not evidence; contradictory inputs are rejected. Java interruption alone is not proof of cancellation. Existing trusted AGENT_ABORTED remains AGENT_ABORTED, not inferred by generic fallback.",
+    "nativeDeadline": "Go context.DeadlineExceeded or a confirmed execution deadline in another SDK maps to AGENT_DEADLINE_EXCEEDED only at the owning boundary. A deadline boundary label cannot supply missing execution evidence; contradictory inputs are rejected. Python TimeoutError, Java TimeoutException, HTTP timeouts, MCP_TIMEOUT and arbitrary nested causes alone do not prove an execution deadline.",
     "precedence": "First execution failure stays primary; subsequent cleanup, callback, sink and reporting failures are secondary. With no primary failure, report the failing boundary. Do not recursively report reporting failures or imply rollback after partial completion delivery.",
     "unknownRemote": "An unrecognized remote framework code falls back to EXECUTION_INTERNAL at run.execute while preserving failure. Retain the original code only in restricted local diagnostics; provider HTTP/RPC codes are not framework codes.",
     "effects": "Code, terminal state and effect certainty are independent. Neither cancellation nor deadline proves zero effects. No code authorizes retry or replay. Plugin call envelope codes remain in their separate active namespace."

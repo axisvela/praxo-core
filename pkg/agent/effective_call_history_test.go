@@ -48,7 +48,7 @@ func TestEffectiveCallHistory(t *testing.T) {
 				registry.Register(originalTool)
 				registry.Register(renamedRecordingTool{recordingTool: replacementTool, name: "replacement"})
 				registry.Register(renamedRecordingTool{recordingTool: untouchedTool, name: "untouched"})
-				ag := &Agent{Model: m, Tools: registry, MaxParallelTools: parallel}
+				ag := &Agent{validated: true, Model: m, Tools: registry, MaxParallelTools: parallel}
 				var observedProposal model.Message
 				ag.Hooks.OnModelResult = func(_ context.Context, _ string, resp model.Response) error {
 					if len(resp.Message.ToolCalls) > 0 {

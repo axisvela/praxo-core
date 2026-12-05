@@ -193,7 +193,7 @@ func runScenario(ctx context.Context, alert string, simulateFailure bool) outcom
 
 	redactor := agent.NewPIIRedactor(agent.DefaultPIIRules()...)
 	var events []string
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{alert: alert},
 		SystemPrompt:     "You triage one SOC alert. Read evidence and draft a review action only.",
 		Tools:            tools,

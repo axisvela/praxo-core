@@ -44,7 +44,7 @@ final class AgentRun {
             }
         }
         ConformanceUtil.RecordingSink sink = new ConformanceUtil.RecordingSink();
-        AgentOptions options = new AgentOptions(new ScriptedModel(script));
+        AgentOptions options = AgentOptions.legacy(new ScriptedModel(script));
         options.tools = registry;
         options.events = sink;
         options.maxSteps = input.get("maxSteps") == null

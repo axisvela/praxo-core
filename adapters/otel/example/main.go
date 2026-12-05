@@ -50,7 +50,7 @@ func run(ctx context.Context, provider *sdktrace.TracerProvider) error {
 
 	registry := tool.NewRegistry()
 	registry.Register(clockTool{})
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:        &toolThenAnswer{},
 		Tools:        registry,
 		AllowedTools: []string{"clock.now"},

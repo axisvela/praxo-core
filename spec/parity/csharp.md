@@ -1,7 +1,7 @@
 # C# Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
 The C# core passes all eleven vectors and checks a public API snapshot. The
 rows below map the implemented surface to the Go reference. `partial` means the

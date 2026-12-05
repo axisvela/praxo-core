@@ -28,6 +28,7 @@ Decision
 Document
 EVENT_KINDS
 Envelope
+ErrorClass
 Event
 EventPredicate
 FRAME_CONSTRAINT
@@ -181,12 +182,15 @@ ToolCallLimitError
 ToolNotFoundError
 ToolNotSelectedError
 ToolResult
+ToolScope
+ToolScopeMode
 ToolSelector
 ToolSpec
 TypeNotAllowedError
 Usage
 ValidationError
 callLimitMiddleware
+classifyError
 contentBlockFromWire
 contentBlockToWire
 defaultPiiRules

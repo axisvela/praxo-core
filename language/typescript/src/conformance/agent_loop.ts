@@ -85,6 +85,7 @@ export async function runAgentLoop(vector: Vector): Promise<void> {
     events: sink,
     maxSteps: Number(input.maxSteps ?? 0),
     maxTokens: Number(input.maxTokens ?? 0),
+    legacy: true,
   };
   const agent = new Agent(options);
   let error: unknown = null;

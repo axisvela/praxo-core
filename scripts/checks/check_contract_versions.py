@@ -40,6 +40,13 @@ def validate(root: Path) -> None:
             raise ValueError("contract vectors must not be empty")
         if status == "active":
             selected.append(version)
+        if "wire" in entry:
+            wire = entry["wire"]
+            if status == "proposed" or not isinstance(wire, str) or not wire:
+                raise ValueError("invalid contract wire directory")
+            directory = (spec / wire).resolve()
+            if not directory.is_relative_to(spec.resolve()) or not directory.is_dir():
+                raise ValueError("invalid contract wire directory")
     if selected != [active]:
         raise ValueError("catalog active version must match SPEC_VERSION")
 

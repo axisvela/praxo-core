@@ -209,7 +209,10 @@ def _capabilities(root: Path, entry: dict) -> list[tuple[str, str, str]]:
     return rows
 
 
-def _spec_version(root: Path) -> str:
+def _spec_version(root: Path, entry: dict | None = None) -> str:
+    value = (entry or {}).get("spec_version", "").strip()
+    if value:
+        return value
     value = _read(root / "spec" / "SPEC_VERSION").strip()
     return value or DEFAULT_SPEC_VERSION
 
@@ -330,7 +333,7 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
     if entry.get("tier"):
         lines.append(f"| Tier | {entry['tier']} |")
     lines.extend([
-        f"| Contract | `SPEC_VERSION` `{_spec_version(root)}` |",
+        f"| Contract | `SPEC_VERSION` `{_spec_version(root, entry)}` |",
         f"| Documentation | {entry['docs']} |",
         "| License | MIT |",
         "", "## Highlights", "", *bullets,

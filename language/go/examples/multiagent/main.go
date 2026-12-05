@@ -29,14 +29,14 @@ type outcome struct {
 }
 
 func runSupervisor(ctx context.Context) (outcome, error) {
-	researcher, err := agent.New(agent.Options{
+	researcher, err := agent.NewLegacy(agent.Options{
 		Model:    staticModel{label: "research"},
 		MaxSteps: 2,
 	})
 	if err != nil {
 		return outcome{}, err
 	}
-	writer, err := agent.New(agent.Options{
+	writer, err := agent.NewLegacy(agent.Options{
 		Model:    staticModel{label: "draft"},
 		MaxSteps: 2,
 	})

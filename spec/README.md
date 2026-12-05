@@ -69,7 +69,7 @@ experimental profile may reference these contracts but cannot relax them.
 
 ## Versioning
 
-- `SPEC_VERSION` starts at `0.1.0`; the current contract is `0.2.0`.
+- `SPEC_VERSION` starts at `0.1.0`; the current contract is `0.3.0`.
 - Additive contract changes bump the minor version.
 - Removing or renaming a wire artifact bumps the major version.
 - `spec/vX.Y.Z` tags never move.
@@ -89,6 +89,13 @@ context, not independent Core conformance. Run
 Selection requires both implementation name and exact release tag; unknown
 releases have no global fallback. This is release metadata, not permission for
 candidate working-tree code to claim a published release's conformance.
+
+Contract entries may bind a separate `wire` directory. Go reference wire checks
+use that version's directory, and split-parity metadata is checked against the
+implementation's exact release binding rather than the global active version.
+API snapshot headers must describe the SDK's declared contract, not whichever
+specification is currently active in the repository. These checks preserve old
+contracts; they do not authorize candidate defaults or new release bindings.
 
 ## Running Vectors
 

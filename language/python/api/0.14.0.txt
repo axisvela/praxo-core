@@ -15,6 +15,7 @@ praxo.ContextCompactor
 praxo.ControllableRunner
 praxo.Decision
 praxo.Document
+praxo.ErrorClass
 praxo.Event
 praxo.FilterSink
 praxo.FuncHook
@@ -69,9 +70,12 @@ praxo.SubagentUpdateUnsupported
 praxo.Tool
 praxo.ToolCall
 praxo.ToolResult
+praxo.ToolScope
+praxo.ToolScopeMode
 praxo.ToolSpec
 praxo.Usage
 praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+praxo.classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
 praxo.default_pii_rules() -> 'list[PIIRule]'
 praxo.estimate_tokens(messages: 'list[Message]') -> 'int'
 praxo.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
@@ -118,6 +122,8 @@ praxo.agent.ROLE_TOOL
 praxo.agent.ROLE_USER
 praxo.agent.Result
 praxo.agent.Session
+praxo.agent.ToolScope
+praxo.agent.ToolScopeMode
 
 ## praxo.checkpoint
 praxo.checkpoint.Allowlist

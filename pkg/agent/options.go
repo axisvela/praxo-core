@@ -107,13 +107,17 @@ type Options struct {
 	PromptCache           func([]model.Message) *model.CacheHint
 	ToolChoice            string
 	AllowedTools          []string
-	ResponseFormat        *model.ResponseFormat
-	Recall                bool
-	RecallLimit           int
-	InterruptOn           map[string]bool
-	OnInterrupt           func(ctx context.Context, interrupt Interrupt) (bool, error)
-	OnInterruptDecision   InterruptHandler
-	Retry                 RetryPolicy
+	// Scope is the explicit tool scope enforced by NewGoverned.
+	Scope *ToolScope
+	// AllowNoPolicy explicitly permits a missing Policy in NewGoverned.
+	AllowNoPolicy       bool
+	ResponseFormat      *model.ResponseFormat
+	Recall              bool
+	RecallLimit         int
+	InterruptOn         map[string]bool
+	OnInterrupt         func(ctx context.Context, interrupt Interrupt) (bool, error)
+	OnInterruptDecision InterruptHandler
+	Retry               RetryPolicy
 	// StructuredOutput validates and optionally repairs the final output.
 	StructuredOutput *StructuredOutput
 	// FallbackModel is used when the primary model call fails.
@@ -132,8 +136,10 @@ type Options struct {
 	OnDelta   func(delta string)
 }
 
-// New validates options and builds an agent.
-func New(opts Options) (*Agent, error) {
+// newLegacy is the legacy permissive constructor. New delegates to NewGoverned;
+// existing callers that intentionally rely on the old permissive defaults use
+// NewLegacy.
+func newLegacy(opts Options) (*Agent, error) {
 	if opts.Profile != nil {
 		opts = opts.Profile.Apply(opts)
 	}
@@ -170,7 +176,7 @@ func New(opts Options) (*Agent, error) {
 	if opts.FallbackModel != nil {
 		modelMiddleware = append(modelMiddleware, FallbackModel(opts.FallbackModel))
 	}
-	return &Agent{
+	agent := &Agent{
 		Middleware:            mergeMiddleware(middleware),
 		ModelMiddleware:       modelMiddleware,
 		Model:                 opts.Model,
@@ -203,5 +209,7 @@ func New(opts Options) (*Agent, error) {
 		Hooks:                 opts.Hooks,
 		OnStream:              opts.OnStream,
 		OnDelta:               opts.OnDelta,
-	}, nil
+	}
+	agent.validated = true
+	return agent, nil
 }

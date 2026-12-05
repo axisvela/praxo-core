@@ -56,6 +56,10 @@ internal static class Program
         TestStreamCallbackFailure();
         _passed += McpTests.Run();
         _passed += McpHttpTests.Run();
+        _passed += GovernanceCandidateTests.Run();
+        _passed += AgentGovernanceContractTests.Run();
+        _passed += ErrorClassifierTests.Run();
+        _passed += LifecycleContractTests.Run();
         Console.WriteLine($"C# core tests passed ({_passed})");
         return 0;
     }
@@ -236,7 +240,7 @@ internal static class Program
 
     private static void TestCapacityFailClosed()
     {
-        var options = new AgentOptions(new StaticModel("done"))
+        var options = new AgentOptions.Legacy(new StaticModel("done"))
         {
             SystemPrompt = new string('x', 1000),
             Context = new ContextBudget(10, 0),
@@ -346,7 +350,7 @@ internal static class Program
         var missingPolicy = false;
         try
         {
-            _ = new Agent(new AgentOptions(model) { RequirePolicy = true });
+            _ = new Agent(new AgentOptions.Legacy(model) { RequirePolicy = true });
         }
         catch (InvalidOperationException error)
         {
@@ -357,7 +361,7 @@ internal static class Program
         var missingScope = false;
         try
         {
-            _ = new Agent(new AgentOptions(model) { RequireToolScope = true });
+            _ = new Agent(new AgentOptions.Legacy(model) { RequireToolScope = true });
         }
         catch (InvalidOperationException error)
         {
@@ -365,7 +369,7 @@ internal static class Program
         }
         Check(missingScope, "require tool scope guard");
 
-        var guarded = new Agent(new AgentOptions(model)
+        var guarded = new Agent(new AgentOptions.Legacy(model)
         {
             AllowedTools = new List<string> { "echo" },
             Policy = new AllowAllPolicy(),
@@ -383,7 +387,7 @@ internal static class Program
     private static void TestAgentDirect()
     {
         var model = new StaticModel("hello");
-        var agent = new Agent(new AgentOptions(model));
+        var agent = new Agent(new AgentOptions.Legacy(model));
         var result = agent.Run(new Session("s1"), "hello");
         Check(result.Output == "hello" && result.Steps == 1, "agent direct answer");
     }
@@ -398,7 +402,7 @@ internal static class Program
             return args.DeepClone();
         }));
         var model = new ScriptedToolModel();
-        var agent = new Agent(new AgentOptions(model)
+        var agent = new Agent(new AgentOptions.Legacy(model)
         {
             Tools = registry,
             MaxSteps = 8,
@@ -421,7 +425,7 @@ internal static class Program
         {
             Mutate = call => call.Call.Arguments = new JsonObject { ["text"] = "mutated" },
         };
-        var options = new AgentOptions(new ScriptedToolModel())
+        var options = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Policy = policy,
@@ -448,7 +452,7 @@ internal static class Program
         {
             Mutate = call => call.Call.Name = "other",
         };
-        var options = new AgentOptions(new ScriptedToolModel())
+        var options = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Policy = policy,
@@ -473,7 +477,7 @@ internal static class Program
         {
             Mutate = call => call.Call.Name = "other",
         };
-        var deniedOptions = new AgentOptions(new ScriptedToolModel())
+        var deniedOptions = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = deniedRegistry,
             AllowedTools = new List<string> { "echo" },
@@ -497,7 +501,7 @@ internal static class Program
         registry.Register(new FuncTool("echo", "Echo", args => args.DeepClone()));
         var policy = new RecordingPolicy();
         var middleware = new MutatingMiddleware();
-        var options = new AgentOptions(new ScriptedToolModel())
+        var options = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Policy = policy,
@@ -524,7 +528,7 @@ internal static class Program
                 : Decision.Allow("ok"),
         };
         var middleware = new MutatingMiddleware();
-        var options = new AgentOptions(new ScriptedToolModel())
+        var options = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Policy = policy,
@@ -552,7 +556,7 @@ internal static class Program
             calls++;
             return args.DeepClone();
         }));
-        var options = new AgentOptions(new ScriptedToolModel())
+        var options = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             OnInterruptDecision = new HitlHandler(_ => new InterruptDecision
@@ -567,7 +571,7 @@ internal static class Program
 
         calls = 0;
         var policy = new RecordingPolicy();
-        var editOptions = new AgentOptions(new ScriptedToolModel())
+        var editOptions = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Policy = policy,
@@ -585,7 +589,7 @@ internal static class Program
 
         calls = 0;
         var rejected = false;
-        var rejectOptions = new AgentOptions(new ScriptedToolModel())
+        var rejectOptions = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             OnInterruptDecision = new HitlHandler(_ => new InterruptDecision
@@ -606,7 +610,7 @@ internal static class Program
         Check(rejected && calls == 0, "hitl reject prevents effects");
 
         var unhandled = false;
-        var unhandledOptions = new AgentOptions(new ScriptedToolModel())
+        var unhandledOptions = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
         };
@@ -622,7 +626,7 @@ internal static class Program
         Check(unhandled && calls == 0, "hitl requires a handler");
 
         var sink = new RecordingSink();
-        var eventOptions = new AgentOptions(new ScriptedToolModel())
+        var eventOptions = new AgentOptions.Legacy(new ScriptedToolModel())
         {
             Tools = registry,
             Events = sink,
@@ -660,7 +664,7 @@ internal static class Program
             Before = () => calls.Add("third.before"),
             After = (_, _) => calls.Add("third.after"),
         };
-        var options = new AgentOptions(new StaticTestModel()) { Events = sink };
+        var options = new AgentOptions.Legacy(new StaticTestModel()) { Events = sink };
         options.Middleware.Add(first);
         options.Middleware.Add(second);
         options.Middleware.Add(third);
@@ -685,7 +689,7 @@ internal static class Program
     {
         var calls = new List<string>();
         var events = new List<string>();
-        var options = new AgentOptions(new FailingTestModel("model must not run"));
+        var options = new AgentOptions.Legacy(new FailingTestModel("model must not run"));
         options.Events = new DelegateSink(@event =>
         {
             events.Add(@event.Type);
@@ -718,7 +722,7 @@ internal static class Program
     private static void TestRunIdsUnique()
     {
         var ids = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
-        var options = new AgentOptions(new StaticTestModel());
+        var options = new AgentOptions.Legacy(new StaticTestModel());
         options.Events = new DelegateSink(@event =>
         {
             if (@event.Type == "run.started"
@@ -750,7 +754,7 @@ internal static class Program
         {
             After = (_, _) => calls.Add("second.after"),
         };
-        var options = new AgentOptions(new FailingTestModel("run failed"));
+        var options = new AgentOptions.Legacy(new FailingTestModel("run failed"));
         options.Middleware.Add(first);
         options.Middleware.Add(second);
         var failure = "";
@@ -783,7 +787,7 @@ internal static class Program
         {
             After = (_, _) => calls.Add("second.after"),
         };
-        var options = new AgentOptions(new StaticTestModel()) { Events = sink };
+        var options = new AgentOptions.Legacy(new StaticTestModel()) { Events = sink };
         options.Middleware.Add(first);
         options.Middleware.Add(second);
         var failure = "";
@@ -883,7 +887,7 @@ internal static class Program
             return new JsonObject { ["name"] = "b" };
         }));
         var model = new ParallelToolModel();
-        var options = new AgentOptions(model)
+        var options = new AgentOptions.Legacy(model)
         {
             Tools = registry,
             MaxParallelTools = 2,
@@ -907,7 +911,7 @@ internal static class Program
         {
             After = (_, _) => calls.Add("after"),
         };
-        var options = new AgentOptions(new CancellingModel(cts))
+        var options = new AgentOptions.Legacy(new CancellingModel(cts))
         {
             CancellationToken = cts.Token,
             Events = sink,
@@ -949,7 +953,7 @@ internal static class Program
         {
             After = (_, _) => calls.Add("after"),
         };
-        var options = new AgentOptions(new CancellationToolModel())
+        var options = new AgentOptions.Legacy(new CancellationToolModel())
         {
             Tools = registry,
             MaxParallelTools = 1,
@@ -978,7 +982,7 @@ internal static class Program
         {
             After = (_, _) => calls.Add("after"),
         };
-        var options = new AgentOptions(new StreamCallbackModel())
+        var options = new AgentOptions.Legacy(new StreamCallbackModel())
         {
             Events = sink,
         };

@@ -8,8 +8,10 @@ import std.string : indexOf, strip;
 immutable string praxoSpecVersion = "0.2.0";
 
 string contractVectors(string root = ".") {
+    if (root == "." && !exists("./spec/contract-versions.json")) {
+        root = exists("../spec/contract-versions.json") ? ".." : "../..";
+    }
     auto spec = root ~ "/spec";
-    if (!exists(spec ~ "/contract-versions.json")) spec = root ~ "/../../spec";
     auto catalog = parse(readText(spec ~ "/contract-versions.json"));
     if (catalog["schema"].integer != 1) {
         throw new Exception("unsupported contract catalog schema");

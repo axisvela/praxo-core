@@ -4,13 +4,7 @@
     {
       "specVersion": "0.2.0",
       "releases": {
-        "Go": "v2.14.0",
-        "Python": "python/v0.14.0",
-        "TypeScript": "typescript/v0.13.2",
-        "Java": "java/v0.14.0",
-        "Rust": "rust/v0.14.1",
         "C": "c/v0.17.0",
-        "C#": "csharp/v0.14.0",
         "Visual Basic": "visual-basic/v0.9.1",
         "PowerShell": "powershell/v0.11.3",
         "Shell": "shell/v0.1.0",
@@ -47,6 +41,17 @@
         "Lua": "lua/v0.11.0",
         "COBOL": "cobol/v0.10.0",
         "Prolog": "prolog/v0.1.1"
+      }
+    },
+    {
+      "specVersion": "0.3.0",
+      "releases": {
+        "Go": "v2.15.0",
+        "Python": "python/v0.15.0",
+        "TypeScript": "typescript/v0.14.0",
+        "Java": "java/v0.15.0",
+        "Rust": "rust/v0.15.0",
+        "C#": "csharp/v0.15.0"
       }
     }
   ]

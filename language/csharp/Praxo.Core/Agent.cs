@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Praxo.Core;
 
-public sealed class AgentOptions
+public class AgentOptions
 {
     public IModel Model { get; }
 
@@ -61,9 +61,23 @@ public sealed class AgentOptions
 
     public bool RequireToolScope { get; set; }
 
+    public bool AllowNoPolicy { get; set; }
+
+    public ToolScope? Scope { get; set; }
+
+    internal bool LegacyMode { get; set; }
+
     public AgentOptions(IModel model)
     {
         Model = model;
+    }
+
+    public sealed class Legacy : AgentOptions
+    {
+        public Legacy(IModel model) : base(model)
+        {
+            LegacyMode = true;
+        }
     }
 }
 
@@ -75,18 +89,41 @@ public sealed class Agent
     private readonly string _systemPrompt;
     private readonly List<IMiddleware> _middleware;
     private readonly List<ModelMiddleware> _modelMiddleware;
+    private readonly HashSet<string>? _governedTools;
 
     public Agent(AgentOptions options)
     {
-        if (options.RequirePolicy && options.Policy == null)
+        if (!options.LegacyMode)
         {
-            throw new InvalidOperationException(
-                "agent: require policy: Policy is required");
+            if (!options.AllowNoPolicy && options.Policy == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: policy is required unless AllowNoPolicy is set");
+            }
+            if (options.Scope == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: explicit tool scope required");
+            }
+            if (options.AllowedTools.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "agent: legacy AllowedTools and Scope must not be combined");
+            }
+            _governedTools = ResolveScope(options.Scope, options.Tools);
         }
-        if (options.RequireToolScope && options.AllowedTools.Count == 0)
+        else
         {
-            throw new InvalidOperationException(
-                "agent: require tool scope: AllowedTools must not be empty");
+            if (options.RequirePolicy && options.Policy == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: require policy: Policy is required");
+            }
+            if (options.RequireToolScope && options.AllowedTools.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "agent: require tool scope: AllowedTools must not be empty");
+            }
         }
         _options = options;
         var memory = LoadAgentsMd(options.MemoryFiles);
@@ -154,7 +191,8 @@ public sealed class Agent
             AfterRun(entered, null, AsPraxoException(startupError));
             throw;
         }
-        var afterRunInvoked = false;
+            var afterRunInvoked = false;
+            var completionStarted = false;
         try
         {
             Emit("run.started", session.Id, runId, null);
@@ -187,16 +225,9 @@ public sealed class Agent
                     response = call.Response ?? throw new PraxoException(
                         "AGENT_MIDDLEWARE", "agent: model middleware skipped without a response");
                 }
-                else if (onDelta != null)
-                {
-                    var streaming = _options.Model as IStreamingModel
-                        ?? throw new PraxoException(
-                            "AGENT_STREAM", "agent: model does not support streaming");
-                    response = streaming.GenerateStream(call.Request, onDelta);
-                }
                 else
                 {
-                    response = Generate(call.Request);
+                    response = Generate(call.Request, onDelta);
                 }
                 ThrowIfCancelled();
                 AfterModel(call, response);
@@ -206,9 +237,9 @@ public sealed class Agent
                 {
                     throw PraxoException.MaxTokens();
                 }
-                messages.Add(response.Message);
                 if (response.Message.ToolCalls.Count == 0)
                 {
+                    messages.Add(response.Message);
                     var result = new RunResult
                     {
                         RunId = runId,
@@ -222,11 +253,16 @@ public sealed class Agent
                     {
                         throw cleanupError;
                     }
+                    ThrowIfCancelled();
+                    completionStarted = true;
                     Emit("run.completed", session.Id, runId, null);
                     return result;
                 }
-                messages.AddRange(InvokeTools(
-                    response.Message.ToolCalls, runId, session.Id));
+                var batch = InvokeTools(
+                    response.Message.ToolCalls, runId, session.Id);
+                response.Message.ToolCalls = batch.Calls;
+                messages.Add(response.Message);
+                messages.AddRange(batch.Messages);
             }
             throw PraxoException.MaxSteps();
         }
@@ -236,10 +272,13 @@ public sealed class Agent
             {
                 AfterRun(entered, null, AsPraxoException(error));
             }
-            Emit("run.failed", session.Id, runId, new JsonObject
+            if (!completionStarted)
             {
-                ["error"] = error.Message,
-            });
+                Emit("run.failed", session.Id, runId, new JsonObject
+                {
+                    ["error"] = error.Message,
+                });
+            }
             throw;
         }
     }
@@ -271,6 +310,10 @@ public sealed class Agent
             return new List<ToolSpec>();
         }
         var specs = _options.Tools.Specs();
+        if (_governedTools != null)
+        {
+            return specs.Where(spec => _governedTools.Contains(spec.Name)).ToList();
+        }
         if (_options.AllowedTools.Count == 0)
         {
             return specs.ToList();
@@ -279,11 +322,55 @@ public sealed class Agent
     }
 
     private bool ToolAllowed(string name)
-        => _options.AllowedTools.Count == 0 || _options.AllowedTools.Contains(name);
-
-    private Response Generate(Request request)
     {
-        ModelHandler handler = _options.Model.Generate;
+        if (_governedTools != null)
+        {
+            return _governedTools.Contains(name);
+        }
+        return _options.AllowedTools.Count == 0 || _options.AllowedTools.Contains(name);
+    }
+
+    private static HashSet<string> ResolveScope(ToolScope scope, ToolRegistry? tools)
+    {
+        if (scope.Mode == ToolScopeMode.None)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+        if (tools == null)
+        {
+            throw new InvalidOperationException(
+                "agent: tool scope requires a tool registry");
+        }
+        if (scope.Mode == ToolScopeMode.AllRegistered)
+        {
+            return new HashSet<string>(
+                tools.Specs().Select(spec => spec.Name), StringComparer.Ordinal);
+        }
+        foreach (var name in scope.Names)
+        {
+            if (!tools.Contains(name))
+            {
+                throw new InvalidOperationException(
+                    $"agent: tool scope names unregistered tool: {name}");
+            }
+        }
+        return new HashSet<string>(scope.Names, StringComparer.Ordinal);
+    }
+
+    private Response Generate(Request request, Action<string>? onDelta = null)
+    {
+        ModelHandler handler;
+        if (onDelta == null)
+        {
+            handler = _options.Model.Generate;
+        }
+        else
+        {
+            var streaming = _options.Model as IStreamingModel
+                ?? throw new PraxoException(
+                    "AGENT_STREAM", "agent: model does not support streaming");
+            handler = req => streaming.GenerateStream(req, onDelta);
+        }
         foreach (var middleware in _modelMiddleware.AsEnumerable().Reverse())
         {
             handler = middleware(handler);
@@ -291,16 +378,22 @@ public sealed class Agent
         return handler(request);
     }
 
-    private List<Message> InvokeTools(
+    private (List<Message> Messages, List<ToolCall> Calls) InvokeTools(
         IReadOnlyList<ToolCall> calls,
         string runId,
         string sessionId)
     {
         if (_options.MaxParallelTools <= 1 || calls.Count <= 1)
         {
-            return calls
-                .Select(call => InvokeTool(call, runId, sessionId))
-                .ToList();
+            var sequentialMessages = new List<Message>();
+            var effective = new List<ToolCall>();
+            foreach (var call in calls)
+            {
+                var item = InvokeTool(call, runId, sessionId);
+                sequentialMessages.Add(item.Message);
+                effective.Add(item.Call);
+            }
+            return (sequentialMessages, effective);
         }
         var prepared = calls
             .Select(call => PrepareTool(call, runId, sessionId))
@@ -324,17 +417,33 @@ public sealed class Agent
             .ToArray();
         Task.WaitAll(tasks);
         var messages = new List<Message>();
+        Exception? firstError = null;
         for (var index = 0; index < prepared.Count; index++)
         {
-            messages.Add(FinishTool(prepared[index], results[index]));
+            try
+            {
+                messages.Add(FinishTool(prepared[index], results[index]));
+            }
+            catch (Exception error)
+            {
+                firstError ??= error;
+            }
         }
-        return messages;
+        if (firstError != null)
+        {
+            throw firstError;
+        }
+        return (messages, prepared.Select(item => item.Active).ToList());
     }
 
-    private Message InvokeTool(ToolCall call, string runId, string sessionId)
+    private (Message Message, ToolCall Call) InvokeTool(
+        ToolCall call,
+        string runId,
+        string sessionId)
     {
         var prepared = PrepareTool(call, runId, sessionId);
-        return FinishTool(prepared, ExecutePrepared(prepared));
+        var message = FinishTool(prepared, ExecutePrepared(prepared));
+        return (message, prepared.Active);
     }
 
     private PreparedTool PrepareTool(ToolCall call, string runId, string sessionId)

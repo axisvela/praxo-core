@@ -56,7 +56,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             after_run=lambda result, error: calls.append("third.after"),
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(),
                 events=sink,
                 middleware=[first, second, third],
@@ -96,7 +96,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=FailModel(),
                 events=FailingSink(),
                 middleware=[middleware],
@@ -118,7 +118,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             after_run=lambda result, error: calls.append("second.after")
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(error=RuntimeError("run failed")),
                 middleware=[first, second],
             )
@@ -139,7 +139,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             after_run=lambda result, error: calls.append("second.after")
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(),
                 events=sink,
                 middleware=[first, second],
@@ -169,7 +169,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=WaitModel(),
                 events=sink,
                 middleware=[middleware],
@@ -229,7 +229,7 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ToolModel(),
                 tools=tools,
                 events=sink,

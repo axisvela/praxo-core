@@ -1,7 +1,7 @@
 # Rust Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
 | Go symbol | Rust symbol | Status | Phase |
 | --- | --- | --- | --- |

@@ -51,7 +51,7 @@ class ConformanceTest(unittest.TestCase):
             self.fail("\n".join(failures))
 
     def test_version(self) -> None:
-        self.assertEqual(praxo.__version__, "0.14.0")
+        self.assertEqual(praxo.__version__, "0.15.0")
 
     def test_spec_version_matches_contract(self) -> None:
         from praxo.conformance_contract import select_vectors
@@ -63,7 +63,7 @@ class ConformanceTest(unittest.TestCase):
         source = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            shutil.copytree(source / "spec" / "vectors", root / "spec" / "vectors")
+            shutil.copytree(source / "spec" / "vectors-0.2.0", root / "spec" / "vectors")
             (root / "spec" / "SPEC_VERSION").write_text("0.3.0", encoding="utf-8")
             catalog = {"schema": 1, "versions": {
                 "0.2.0": {"status": "supported", "vectors": "vectors"},
@@ -71,12 +71,12 @@ class ConformanceTest(unittest.TestCase):
             }}
             path = root / "spec" / "contract-versions.json"
             path.write_text(json.dumps(catalog), encoding="utf-8")
-            self.assertEqual(run_all(root), [])
+            self.assertEqual(run_all(root, "0.2.0"), [])
             fixture = root / "spec" / "vectors" / "toolcall.json"
             data = json.loads(fixture.read_text(encoding="utf-8"))
             data["specVersion"] = "0.3.0"
             fixture.write_text(json.dumps(data), encoding="utf-8")
-            self.assertTrue(any("specVersion" in failure.detail for failure in run_all(root)))
+            self.assertTrue(any("specVersion" in failure.detail for failure in run_all(root, "0.2.0")))
 
     def test_missing_unknown_and_proposed_contracts_fail(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

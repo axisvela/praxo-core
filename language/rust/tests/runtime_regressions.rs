@@ -101,7 +101,7 @@ fn check_parallel_outcomes(fail_hook: bool) {
             }
         })));
     }
-    let mut options = AgentOptions::new(Arc::new(ToolModel));
+    let mut options = AgentOptions::legacy(Arc::new(ToolModel));
     options.tools = Some(Arc::new(tools));
     options.max_parallel_tools = 2;
     options.middleware.push(Box::new(Outcomes {

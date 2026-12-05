@@ -182,7 +182,7 @@ func runScenario(ctx context.Context, matter string, simulateFailure bool) outco
 	tools.Register(readDocumentsTool{source: source})
 	tools.Register(draftOutlineTool{calls: &draftCalls})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{matter: matter},
 		SystemPrompt:     "You build a cited evidence timeline for one fixed matter. Read and draft only.",
 		Tools:            tools,

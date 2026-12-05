@@ -251,7 +251,7 @@ func (r *Runner) Run(
 	}
 
 	tracing := &tracingModel{inner: baseModel}
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            tracing,
 		Tools:            registry,
 		AllowedTools:     []string{"search_signals", "draft_remediation", "execute_remediation"},

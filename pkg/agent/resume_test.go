@@ -18,7 +18,7 @@ func (m *captureModel) Generate(_ context.Context, req model.Request) (model.Res
 
 func TestRunResumesFromSessionMessages(t *testing.T) {
 	capture := &captureModel{}
-	ag := &Agent{Model: capture, MaxSteps: 2}
+	ag := &Agent{validated: true, Model: capture, MaxSteps: 2}
 	session := Session{ID: "s", Messages: []model.Message{
 		{Role: model.RoleUser, Content: "previous question"},
 		{Role: model.RoleAssistant, Content: "previous answer"},

@@ -71,7 +71,7 @@ public final class AgentLifecycleSelfTest {
                 calls.add("third.after");
             }
         };
-        AgentOptions options = new AgentOptions(doneModel());
+        AgentOptions options = AgentOptions.legacy(doneModel());
         options.events = event -> events.add(event.type());
         options.middleware.add(first);
         options.middleware.add(second);
@@ -92,7 +92,7 @@ public final class AgentLifecycleSelfTest {
     private static void startupEventFailureRunsAfterRun() throws Exception {
         List<String> calls = new ArrayList<>();
         List<String> events = new ArrayList<>();
-        AgentOptions options = new AgentOptions(request -> {
+        AgentOptions options = AgentOptions.legacy(request -> {
             throw new AssertionError("model must not run");
         });
         options.events = event -> {
@@ -147,7 +147,7 @@ public final class AgentLifecycleSelfTest {
                 calls.add("second.after");
             }
         };
-        AgentOptions options = new AgentOptions(request -> {
+        AgentOptions options = AgentOptions.legacy(request -> {
             throw new IllegalStateException("run failed");
         });
         options.middleware.add(first);
@@ -178,7 +178,7 @@ public final class AgentLifecycleSelfTest {
                 calls.add("second.after");
             }
         };
-        AgentOptions options = new AgentOptions(doneModel());
+        AgentOptions options = AgentOptions.legacy(doneModel());
         options.events = event -> events.add(event.type());
         options.middleware.add(first);
         options.middleware.add(second);
@@ -197,7 +197,7 @@ public final class AgentLifecycleSelfTest {
     private static void cancellationRunsAfterRun() throws Exception {
         List<String> calls = new ArrayList<>();
         List<String> events = new ArrayList<>();
-        AgentOptions options = new AgentOptions(request -> {
+        AgentOptions options = AgentOptions.legacy(request -> {
             Thread.sleep(5000);
             return Response.of(Message.assistant("late", List.of()));
         });
@@ -252,7 +252,7 @@ public final class AgentLifecycleSelfTest {
             }
         });
         AtomicInteger step = new AtomicInteger();
-        AgentOptions options = new AgentOptions(request -> {
+        AgentOptions options = AgentOptions.legacy(request -> {
             if (step.incrementAndGet() == 1) {
                 return Response.of(Message.assistant("", List.of(
                         new ToolCall("c1", "wait", Map.of()))));

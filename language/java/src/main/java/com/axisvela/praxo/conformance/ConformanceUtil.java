@@ -67,7 +67,11 @@ final class ConformanceUtil {
     }
 
     static List<Path> vectorFiles(Path root) throws IOException {
-        Path vectors = ContractSelection.vectors(root, com.axisvela.praxo.Version.SPEC_VERSION);
+        return vectorFiles(root, com.axisvela.praxo.Version.SPEC_VERSION);
+    }
+
+    static List<Path> vectorFiles(Path root, String version) throws IOException {
+        Path vectors = ContractSelection.vectors(root, version);
         try (var stream = Files.list(vectors)) {
             return stream
                     .filter(path -> path.getFileName().toString().endsWith(".json"))

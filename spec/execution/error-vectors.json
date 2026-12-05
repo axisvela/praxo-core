@@ -1,0 +1,180 @@
+{
+  "status": "active",
+  "baseSpecVersion": "0.3.0",
+  "kind": "execution-error-vectors",
+  "scope": "Execution classification vectors for contract 0.3.0. Reference inputs assert trusted classification or execution evidence; they do not prove native cause-chain retention, secondary-error storage or runtime exporter privacy.",
+  "requiredCoverage": ["cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"],
+  "vectors": [
+    {
+      "id": "known-sentinel-preserved",
+      "coverage": ["cause"],
+      "description": "An active sentinel keeps its identity and resource category.",
+      "input": {"failure": "known-framework-code", "knownCode": "AGENT_MAX_STEPS", "boundary": "step-limit"},
+      "expect": {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute"}
+    },
+    {
+      "id": "known-sdk-identity-preserved",
+      "coverage": ["cause"],
+      "description": "An inventoried SDK identity is preserved rather than aliased.",
+      "input": {"failure": "known-framework-code", "knownCode": "AGENT_POLICY_DENIED", "boundary": "policy-denial"},
+      "expect": {"code": "AGENT_POLICY_DENIED", "category": "governance", "operation": "policy.authorize"}
+    },
+    {
+      "id": "candidate-known-preserved",
+      "coverage": ["cause"],
+      "description": "A trusted candidate classification is preserved when raised directly.",
+      "input": {"failure": "known-framework-code", "knownCode": "TOOL_INVOCATION_FAILED", "operation": "tool.invoke", "boundary": "tool-failure"},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "unclassified-tool-invocation",
+      "coverage": ["cause"],
+      "description": "An unknown user tool exception maps at the tool invocation boundary.",
+      "input": {"failure": "unclassified", "boundary": "tool-failure"},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "unclassified-tool-arguments",
+      "coverage": ["cause"],
+      "description": "Pre-invocation argument validation failure maps at the tool validate boundary.",
+      "input": {"failure": "unclassified", "boundary": "tool-invalid-arguments"},
+      "expect": {"code": "TOOL_ARGUMENTS_INVALID", "category": "tool", "operation": "tool.validate"}
+    },
+    {
+      "id": "approval-denial",
+      "coverage": ["cause"],
+      "description": "Approval denial stays distinct from Policy denial.",
+      "input": {"failure": "unclassified", "boundary": "approval-denial"},
+      "expect": {"code": "AGENT_APPROVAL_DENIED", "category": "governance", "operation": "approval.decide"}
+    },
+    {
+      "id": "cancel-accepted-by-execution",
+      "coverage": ["cancellation"],
+      "description": "Cancellation maps to AGENT_CANCELLED only when the owning execution accepts it.",
+      "input": {"failure": "native-cancellation", "boundary": "cancel", "executionAcceptsCancellation": true},
+      "expect": {"code": "AGENT_CANCELLED", "category": "lifecycle", "operation": "run.execute"}
+    },
+    {
+      "id": "cancel-not-accepted-by-execution",
+      "coverage": ["cancellation"],
+      "description": "An unaccepted native cancellation falls back to the boundary instead of claiming cancellation.",
+      "input": {"failure": "native-cancellation", "boundary": "tool-failure", "executionAcceptsCancellation": false},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "java-interruption-not-cancellation",
+      "coverage": ["cancellation"],
+      "description": "Java interruption alone is not proof that the owning execution accepted cancellation.",
+      "input": {"failure": "native-cancellation", "boundary": "hook-failure", "executionAcceptsCancellation": false},
+      "expect": {"code": "HOOK_FAILED", "category": "internal", "operation": "hook.invoke"}
+    },
+    {
+      "id": "legacy-abort-preserved",
+      "coverage": ["cancellation"],
+      "description": "Existing AGENT_ABORTED identity is preserved and not renamed to cancellation.",
+      "input": {"failure": "native-cancellation", "boundary": "abort", "legacyAbort": true, "executionAcceptsCancellation": true},
+      "expect": {"code": "AGENT_ABORTED", "category": "lifecycle", "operation": "run.execute"}
+    },
+    {
+      "id": "deadline-owned-by-execution",
+      "coverage": ["deadline"],
+      "description": "An execution-owned expired deadline maps to AGENT_DEADLINE_EXCEEDED.",
+      "input": {"failure": "native-deadline", "boundary": "deadline", "deadlineOwnedByExecution": true},
+      "expect": {"code": "AGENT_DEADLINE_EXCEEDED", "category": "lifecycle", "operation": "run.execute"}
+    },
+    {
+      "id": "nested-deadline-not-proven",
+      "coverage": ["deadline"],
+      "description": "An un-owned nested deadline falls back instead of claiming an execution deadline.",
+      "input": {"failure": "native-deadline", "boundary": "model-failure", "deadlineOwnedByExecution": false},
+      "expect": {"code": "AGENT_MODEL_FAILED", "category": "model", "operation": "model.generate"}
+    },
+    {
+      "id": "generic-timeout-not-deadline",
+      "coverage": ["deadline"],
+      "description": "A generic timeout is not accepted as execution deadline evidence.",
+      "input": {"failure": "generic-timeout", "boundary": "model-failure"},
+      "expect": {"code": "AGENT_MODEL_FAILED", "category": "model", "operation": "model.generate"}
+    },
+    {
+      "id": "unknown-remote-code-fallback",
+      "coverage": ["unknown-remote"],
+      "description": "An unrecognized remote framework code falls back without turning failure into success.",
+      "input": {"failure": "unknown-remote-code"},
+      "expect": {"code": "EXECUTION_INTERNAL", "category": "internal", "operation": "run.execute"}
+    },
+    {
+      "id": "middleware-forward-preserves-inner",
+      "coverage": ["cause"],
+      "description": "Middleware forwarding a model failure keeps the inner classification.",
+      "input": {"failure": "middleware-forward", "knownCode": "MODEL_RESPONSE", "operation": "model.generate", "boundary": "middleware-failure"},
+      "expect": {"code": "MODEL_RESPONSE", "category": "model", "operation": "model.generate"}
+    },
+    {
+      "id": "candidate-forward-preserves-inner",
+      "coverage": ["cause"],
+      "description": "A trusted classified candidate error retains its owning operation through middleware.",
+      "input": {"failure": "middleware-forward", "knownCode": "TOOL_INVOCATION_FAILED", "operation": "tool.invoke", "boundary": "middleware-failure"},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "stream-origin-preserved",
+      "coverage": ["cause"],
+      "description": "A wrapped streaming response error does not default to model.generate.",
+      "input": {"failure": "middleware-forward", "knownCode": "MODEL_RESPONSE", "operation": "model.stream"},
+      "expect": {"code": "MODEL_RESPONSE", "category": "model", "operation": "model.stream"}
+    },
+    {
+      "id": "middleware-own-failure",
+      "coverage": ["cause"],
+      "description": "A middleware callback's own failure uses the middleware boundary.",
+      "input": {"failure": "callback-own", "boundary": "middleware-failure"},
+      "expect": {"code": "MIDDLEWARE_FAILED", "category": "internal", "operation": "middleware.invoke"}
+    },
+    {
+      "id": "hook-own-failure",
+      "coverage": ["cause"],
+      "description": "A lifecycle hook callback's own failure uses the hook boundary.",
+      "input": {"failure": "callback-own", "boundary": "hook-failure"},
+      "expect": {"code": "HOOK_FAILED", "category": "internal", "operation": "hook.invoke"}
+    },
+    {
+      "id": "cleanup-own-failure",
+      "coverage": ["cause"],
+      "description": "An otherwise unclassified cleanup failure uses the cleanup boundary.",
+      "input": {"failure": "callback-own", "boundary": "cleanup-failure"},
+      "expect": {"code": "EXECUTION_CLEANUP_FAILED", "category": "lifecycle", "operation": "run.cleanup"}
+    },
+    {
+      "id": "sink-delivery-failure",
+      "coverage": ["cause"],
+      "description": "Event sink delivery failure is classified at the sink boundary.",
+      "input": {"failure": "callback-own", "boundary": "sink-failure"},
+      "expect": {"code": "SINK_DELIVERY_FAILED", "category": "transport", "operation": "sink.emit"}
+    },
+    {
+      "id": "stream-delivery-failure",
+      "coverage": ["cause"],
+      "description": "Consumer stream delivery failure is distinct from provider stream failure.",
+      "input": {"failure": "unclassified", "boundary": "stream-delivery-failure"},
+      "expect": {"code": "STREAM_DELIVERY_FAILED", "category": "transport", "operation": "stream.deliver"}
+    },
+    {
+      "id": "precedence-primary-survives",
+      "coverage": ["precedence"],
+      "description": "The first execution failure survives a secondary cleanup failure.",
+      "input": {
+        "primary": {"failure": "unclassified", "boundary": "tool-failure"},
+        "secondary": [{"failure": "callback-own", "boundary": "cleanup-failure"}]
+      },
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "privacy-default-projection",
+      "coverage": ["privacy"],
+      "description": "The default projection allowlists code, category, and operation only.",
+      "input": {"failure": "known-framework-code", "knownCode": "AGENT_MAX_STEPS", "boundary": "step-limit"},
+      "expect": {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute"}
+    }
+  ]
+}

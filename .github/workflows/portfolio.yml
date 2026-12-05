@@ -335,6 +335,7 @@ jobs:
       - run: mkdir -p language/elixir/build/ebin
       - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_tests.exs
+      - run: elixir -pa language/elixir/build/ebin language/elixir/tests/governance_candidate.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/conformance/run.exs
 
   erlang-conformance:
@@ -804,6 +805,7 @@ jobs:
       - run: Rscript language/r/conformance/run.R
       - run: Rscript language/r/api-snapshot.R --check
       - run: Rscript language/r/tests/run_tests.R
+      - run: Rscript language/r/tests/governance_candidate.R
 
   powershell-core:
     runs-on: ubuntu-latest

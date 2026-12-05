@@ -155,7 +155,7 @@ func runGovernedWorkspace(ctx context.Context, opts agent.Options, session agent
 		}
 		return nil
 	}
-	ag, err := agent.New(opts)
+	ag, err := agent.NewLegacy(opts)
 	if err != nil {
 		return nil, err
 	}

@@ -19,7 +19,7 @@ func TestRunValidatesBeforeSuccessProjections(t *testing.T) {
 			var checkpoints []Result
 			var completed, after int
 			invalid := errors.New("invalid output")
-			ag := &Agent{
+			ag := &Agent{validated: true,
 				Model: simpleModel{}, Memory: store,
 				Middleware: []Middleware{{AfterRun: func(context.Context, *Result, error) error {
 					after++
@@ -68,7 +68,7 @@ func TestRunRepairsBeforeSuccessProjections(t *testing.T) {
 	var checkpoint Result
 	var hookOutput string
 	var repairs int
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:  &stubModel{response: model.Response{Message: model.Message{Content: "invalid"}}},
 		Memory: store,
 		StructuredOutput: &StructuredOutput{
@@ -112,7 +112,7 @@ func TestRunCompletionCallbackFailureHasSingleTerminalEvent(t *testing.T) {
 			failure := errors.New("completion failed")
 			var events []string
 			var after, errorHooks int
-			ag := &Agent{
+			ag := &Agent{validated: true,
 				Model: simpleModel{}, Memory: memory.NewMemoryStore(),
 				Middleware: []Middleware{{AfterRun: func(context.Context, *Result, error) error {
 					after++
@@ -186,7 +186,7 @@ func TestRunCompletionHookCannotRewriteValidatedResult(t *testing.T) {
 	store := memory.NewMemoryStore()
 	var checkpoint Result
 	var startedID, completedID string
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:            &stubModel{response: model.Response{Message: model.Message{Content: output}}},
 		Memory:           store,
 		StructuredOutput: &StructuredOutput{Name: "answer", Schema: answerSchema()},
@@ -234,7 +234,7 @@ func TestRunCompletionHookCannotRewriteValidatedResult(t *testing.T) {
 func TestRunCompletionOrder(t *testing.T) {
 	var order []string
 	store := memory.NewMemoryStore()
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: simpleModel{},
 		Memory: completionStore{Store: store, put: func(ctx context.Context, id string, record memory.Record) error {
 			order = append(order, "memory")
@@ -273,7 +273,7 @@ func TestRunFailurePreservesOriginalError(t *testing.T) {
 	failure := errors.New("model failed")
 	cleanupFailure := errors.New("cleanup failed")
 	var after int
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: &stubModel{err: failure},
 		Middleware: []Middleware{{AfterRun: func(_ context.Context, result *Result, err error) error {
 			after++
@@ -292,7 +292,7 @@ func TestRunFailurePreservesOriginalError(t *testing.T) {
 func TestRunPanicDoesNotAttemptCompletion(t *testing.T) {
 	failure := errors.New("step panicked")
 	var after, completed int
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: simpleModel{},
 		Middleware: []Middleware{{AfterRun: func(context.Context, *Result, error) error {
 			after++

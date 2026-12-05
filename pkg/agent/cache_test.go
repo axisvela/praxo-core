@@ -9,7 +9,7 @@ import (
 
 func TestAgentPromptCacheHint(t *testing.T) {
 	m := &requestModel{}
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: m,
 		PromptCache: func(messages []model.Message) *model.CacheHint {
 			return &model.CacheHint{StablePrefix: 1, TTL: "5m"}
@@ -25,7 +25,7 @@ func TestAgentPromptCacheHint(t *testing.T) {
 
 func TestAgentPromptCacheAbsent(t *testing.T) {
 	m := &requestModel{}
-	ag := &Agent{Model: m}
+	ag := &Agent{validated: true, Model: m}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "hi"); err != nil {
 		t.Fatal(err)
 	}

@@ -226,3 +226,4 @@ jobs:
       - run: Rscript language/r/conformance/run.R
       - run: Rscript language/r/api-snapshot.R --check
       - run: Rscript language/r/tests/run_tests.R
+      - run: Rscript language/r/tests/governance_candidate.R

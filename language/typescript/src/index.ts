@@ -1,9 +1,10 @@
-export const SDK_VERSION = "0.13.2";
-export const SPEC_VERSION = "0.2.0";
+export const SDK_VERSION = "0.14.0";
+export const SPEC_VERSION = "0.3.0";
 
 export * from "./adapters";
 export * from "./agent";
 export * from "./checkpoint";
+export * from "./classify";
 export * from "./context";
 export * from "./delegation";
 export * from "./errors";

@@ -325,11 +325,13 @@ nav:
       - Release: project/release/index.md
       - Release Process: project/release/releasing.md
       - v2 Migration: project/release/migration-v2.md
+      - Governed Defaults Migration: project/release/migration-governance.md
       - Evaluation: project/evaluation/index.md
       - Verification Evidence: project/evaluation/verification-evidence.md
       - Core And Execution Evidence: project/evaluation/verification-core-and-execution.md
       - Application Evidence: project/evaluation/verification-applications.md
       - Execution Correctness Evidence: project/evaluation/execution-correctness-evidence.md
+      - SDK Stability Evidence: project/evaluation/sdk-stability-evidence.md
       - Adoption Baseline: project/evaluation/adoption-baseline.md
       - Comparison: project/evaluation/comparison.md
       - Benchmarks: project/evaluation/benchmarks.md
@@ -343,5 +345,5 @@ nav:
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.14.0.md
+      - Latest Release: releases/2.15.0.md
       - Release Process: project/release/releasing.md

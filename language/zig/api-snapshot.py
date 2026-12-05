@@ -13,10 +13,14 @@ PUB_RE = re.compile(r"^pub (?:const|fn)\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "src" / "conformance.zig").read_text(encoding="utf-8")
+    match = re.search(r'const praxo_spec_version = "([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Zig contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):
-        if path.name == "conformance.zig":
+        if path.name in ("conformance.zig", "kelivela.zig"):
             continue
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
@@ -45,7 +49,7 @@ def main() -> int:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)
             return 1
-        if target.read_text(encoding="utf-8") != content:
+        if target.read_text(encoding="utf-8").replace("\\r\\n", "\\n") != content:
             print(f"snapshot is stale: {target}", file=sys.stderr)
             return 1
         print(f"snapshot is current: {target}")

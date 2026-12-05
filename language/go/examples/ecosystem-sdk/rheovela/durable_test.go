@@ -106,7 +106,7 @@ func TestDurableWorkerFailsOnPanic(t *testing.T) {
 }
 
 func TestAgentRunner(t *testing.T) {
-	ag, err := agent.New(agent.Options{Model: finalModel{}, MaxSteps: 2})
+	ag, err := agent.NewLegacy(agent.Options{Model: finalModel{}, MaxSteps: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

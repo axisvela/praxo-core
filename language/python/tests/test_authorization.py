@@ -69,7 +69,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel([response(calls=[call("echo", {"text": "ok"})])]),
                 tools=registry,
                 policy=hook,
@@ -96,7 +96,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             before_tool=lambda item: setattr(item.call, "name", "admin")
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(
                     [
                         response(calls=[call("echo")]),
@@ -121,7 +121,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
         registry.register(tool)
         hook = RecordingHook()
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(
                     [
                         response(calls=[call("echo", {"text": "ok"})]),
@@ -150,7 +150,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(
                     [response(calls=[call("echo", {"enabled": 1})])]
                 ),
@@ -182,7 +182,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             before_tool=lambda item: setattr(item.call, "arguments", {"n": 1.0})
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(
                     [response(calls=[call("echo", {"n": 1})])]
                 ),
@@ -216,7 +216,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel(
                     [response(calls=[call("echo", {"items": [{"flag": 0}]})])]
                 ),
@@ -238,7 +238,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             before_tool=lambda item: self.fail("middleware should not run")
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel([response(calls=[call("echo")])]),
                 tools=registry,
                 policy=hook,
@@ -258,7 +258,7 @@ class AuthorizationTest(unittest.IsolatedAsyncioTestCase):
             before_tool=lambda item: setattr(item.call, "name", "admin")
         )
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=ScriptModel([response(calls=[call("echo")])]),
                 tools=registry,
                 allowed_tools=["echo"],

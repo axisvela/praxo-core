@@ -86,8 +86,19 @@ func selectContractDirectory(root, version, kind string) (string, error) {
 
 func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, vectorDir, "old-vectors")
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	oldDir := filepath.Join(root, vectorDir, "old-vectors")
+	newDir := filepath.Join(root, vectorDir, "new-vectors")
+	for _, dir := range []string{oldDir, newDir} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldDir, err := filepath.EvalSymlinks(oldDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newDir, err = filepath.EvalSymlinks(newDir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0\n"), 0600); err != nil {
@@ -96,20 +107,20 @@ func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 	writeContractCatalog(t, root, `{"schema":1,"versions":{
 		"0.2.0":{"status":"supported","vectors":"old-vectors"},
 		"0.3.0":{"status":"active","vectors":"new-vectors"}}}`)
-	got, err := selectVectorDirectory(root, referenceContractVersion)
-	want, wantErr := filepath.EvalSymlinks(dir)
-	if wantErr != nil {
-		t.Fatal(wantErr)
+	got, err := selectVectorDirectory(root, "0.2.0")
+	if err != nil || got != oldDir {
+		t.Fatalf("directory=%q error=%v, want %q", got, err, oldDir)
 	}
-	if err != nil || got != want {
-		t.Fatalf("directory=%q error=%v, want %q", got, err, want)
+	got, err = selectVectorDirectory(root, referenceContractVersion)
+	if err != nil || got != newDir {
+		t.Fatalf("directory=%q error=%v, want %q", got, err, newDir)
 	}
 	for _, file := range loadVectorFiles(t, repoRoot(t)) {
 		data, err := json.Marshal(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, file.Group+".json"), data, 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(newDir, file.Group+".json"), data, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -163,8 +174,19 @@ func writeContractCatalog(t *testing.T, root, content string) {
 
 func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, vectorDir, "old-wire")
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	oldDir := filepath.Join(root, vectorDir, "old-wire")
+	newDir := filepath.Join(root, vectorDir, "new-wire")
+	for _, dir := range []string{oldDir, newDir} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldDir, err := filepath.EvalSymlinks(oldDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newDir, err = filepath.EvalSymlinks(newDir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0"), 0600); err != nil {
@@ -173,16 +195,16 @@ func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 	writeContractCatalog(t, root, `{"schema":1,"versions":{
 		"0.2.0":{"status":"supported","vectors":"vectors","wire":"old-wire"},
 		"0.3.0":{"status":"active","vectors":"new-vectors","wire":"new-wire"}}}`)
-	got, err := selectContractDirectory(root, referenceContractVersion, "wire")
-	want, wantErr := filepath.EvalSymlinks(dir)
-	if wantErr != nil {
-		t.Fatal(wantErr)
+	got, err := selectContractDirectory(root, "0.2.0", "wire")
+	if err != nil || got != oldDir {
+		t.Fatalf("wire=%q error=%v, want %q", got, err, oldDir)
 	}
-	if err != nil || got != want {
-		t.Fatalf("wire=%q error=%v, want %q", got, err, want)
+	got, err = selectContractDirectory(root, referenceContractVersion, "wire")
+	if err != nil || got != newDir {
+		t.Fatalf("wire=%q error=%v, want %q", got, err, newDir)
 	}
 	for _, kind := range []string{"missing", "vectors"} {
-		if _, err := selectContractDirectory(root, referenceContractVersion, kind); err == nil {
+		if _, err := selectContractDirectory(root, "0.2.0", kind); err == nil {
 			t.Fatalf("missing or unknown directory accepted: %s", kind)
 		}
 	}

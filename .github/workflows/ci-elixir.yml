@@ -161,6 +161,7 @@ jobs:
       - run: mkdir -p language/elixir/build/ebin
       - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_tests.exs
+      - run: elixir -pa language/elixir/build/ebin language/elixir/tests/governance_candidate.exs
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: axisvela/kelivela-open

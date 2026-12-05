@@ -139,7 +139,7 @@ public final class AgentHitlSelfTest {
             com.axisvela.praxo.hitl.InterruptHandler handler) {
         Registry tools = new Registry();
         tools.register(tool);
-        AgentOptions options = new AgentOptions(new ScriptModel());
+        AgentOptions options = AgentOptions.legacy(new ScriptModel());
         options.tools = tools;
         options.interruptOn.add("echo");
         options.onInterruptDecision = handler;

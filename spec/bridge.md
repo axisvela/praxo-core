@@ -1,6 +1,6 @@
 # Bridge Contract
 
-**Status:** implemented for Shell and PowerShell; `SPEC_VERSION` `0.2.0`.
+**Status:** implemented for Shell and PowerShell; `SPEC_VERSION` `0.3.0`.
 **Implementation:** Go bridge CLI (`cmd/praxo-bridge`).
 
 Bridge languages must not reimplement the agent loop. They call a maintained

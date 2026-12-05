@@ -67,13 +67,14 @@ internal static class Program
         return 1;
     }
 
-    internal static List<string> RunAll(string root)
+    internal static List<string> RunAll(string root) => RunAll(root, ContractSelection.Version);
+
+    internal static List<string> RunAll(string root, string version)
     {
-        var version = ContractSelection.Version;
         string vectorsDirectory;
         try
         {
-            vectorsDirectory = ContractSelection.Vectors(root);
+            vectorsDirectory = ContractSelection.Vectors(root, version);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
             or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)

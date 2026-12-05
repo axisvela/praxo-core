@@ -83,7 +83,7 @@ internal static class RepresentativeChainTests
         var tools = new ToolRegistry();
         tools.Register(record);
         tools.Register(new DelegateTool(record, childModel, effects, events));
-        var options = new AgentOptions(parentModel)
+        var options = new AgentOptions.Legacy(parentModel)
         {
             Tools = tools,
             AllowedTools = new List<string> { "record", "delegate" },
@@ -129,7 +129,7 @@ internal static class RepresentativeChainTests
                 new[] { Call("denied-record", "record", Target("safe")) },
             },
             "UNEXPECTED");
-        var options = new AgentOptions(model)
+        var options = new AgentOptions.Legacy(model)
         {
             Tools = tools,
             AllowedTools = new List<string> { "record" },
@@ -425,7 +425,7 @@ internal static class RepresentativeChainTests
         {
             var registry = new ToolRegistry();
             registry.Register(_record);
-            var options = new AgentOptions(_childModel)
+            var options = new AgentOptions.Legacy(_childModel)
             {
                 Tools = registry,
                 AllowedTools = new List<string> { "record" },

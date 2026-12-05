@@ -1,5 +1,13 @@
 # Rust Core Release Notes
 
+## 0.15.0 - 2026-12-05
+
+Source tag `rust/v0.15.0`; crates.io publication follows.
+
+- Adopt `SPEC_VERSION` 0.3.0 with governed defaults, stable execution
+  classification, and explicit independent opt-outs. Retain the 0.2.0 vectors
+  for unmigrated implementations.
+
 ## Unreleased
 
 - Apply configured model middleware to streaming requests, including request and

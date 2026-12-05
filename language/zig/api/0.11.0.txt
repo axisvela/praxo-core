@@ -45,7 +45,6 @@ MetadataEntry
 Model
 MultiSink
 OtelError
-PROTOCOL_VERSION
 ParsedToolCall
 PathChecker
 PathGrant
@@ -94,7 +93,6 @@ apply
 approve
 array
 asModel
-attachSandbox
 beforeModel
 beforeTool
 boolean
@@ -103,12 +101,9 @@ callTool
 check
 clone
 close
-closeSandbox
 compact
-createSandbox
 decide
 delegation
-deleteFile
 emit
 equals
 errorCode
@@ -119,20 +114,15 @@ filter
 generate
 generateStream
 get
-getSandbox
-getString
 handler
 harmovela
 has
-info
 init
-initWithTransport
 integer
 integerStrict
 invoke
 json
 jsonschema
-listEntries
 listTools
 marshal
 mcp
@@ -152,7 +142,6 @@ parseToolCall
 payload
 providerCode
 put
-readFile
 redact
 register
 reject
@@ -173,7 +162,6 @@ string
 stringify
 stripMarkup
 subagentRun
-submitOperation
 tools
 transport
 truncateToTokens
@@ -181,6 +169,3 @@ unmarshal
 usagePlus
 utf8Length
 validate
-waitOperation
-waitSandbox
-writeFile

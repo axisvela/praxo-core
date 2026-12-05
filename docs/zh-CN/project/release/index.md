@@ -6,3 +6,4 @@
 | --- | --- |
 | [发布流程](releasing.md) | 发布要求与操作步骤 |
 | [v2 迁移](migration-v2.md) | 从 v1 迁移到 v2 |
+| [受治理默认值迁移](migration-governance.md) | 迁移到受治理默认值与 legacy 逃生口 |

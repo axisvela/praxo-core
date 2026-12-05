@@ -21,7 +21,7 @@ func (m *structuredToolModel) Generate(context.Context, model.Request) (model.Re
 }
 
 func TestStructuredOutputToolStrategyCompletesRun(t *testing.T) {
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: &structuredToolModel{},
 		StructuredOutput: &StructuredOutput{
 			Name:     "answer",

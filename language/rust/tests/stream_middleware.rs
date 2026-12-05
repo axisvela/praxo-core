@@ -78,7 +78,7 @@ fn options(trace: Arc<Mutex<Vec<String>>>, failure: bool) -> AgentOptions {
         failure,
         caller: std::thread::current().id(),
     });
-    let mut options = AgentOptions::new(model.clone());
+    let mut options = AgentOptions::legacy(model.clone());
     options.streaming_model = Some(model);
     options
 }
@@ -428,7 +428,7 @@ impl StreamingModel for IgnoringCallbackModel {
 #[test]
 fn callback_error_survives_provider_ignoring_it() {
     let model = Arc::new(IgnoringCallbackModel);
-    let mut options = AgentOptions::new(model.clone());
+    let mut options = AgentOptions::legacy(model.clone());
     options.streaming_model = Some(model);
     options.model_middleware.push(Box::new(|next| next));
     let mut callbacks = 0;

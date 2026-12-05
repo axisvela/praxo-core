@@ -11,20 +11,20 @@ const model = {
 
 test("requirePolicy rejects a missing policy", () => {
   assert.throws(
-    () => new praxo.Agent({ model, requirePolicy: true }),
+    () => new praxo.Agent({ legacy: true, model, requirePolicy: true }),
     /require policy/
   );
 });
 
 test("requireToolScope rejects an empty scope", () => {
   assert.throws(
-    () => new praxo.Agent({ model, requireToolScope: true }),
+    () => new praxo.Agent({ legacy: true, model, requireToolScope: true }),
     /require tool scope/
   );
 });
 
 test("safe defaults accept explicit configuration", () => {
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model,
     allowedTools: ["echo"],
     policy: { authorize: () => ({ allowed: true }) },

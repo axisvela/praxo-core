@@ -51,7 +51,7 @@ func (t *recordingTool) Invoke(_ context.Context, args map[string]any) (any, err
 func interruptAgent(model model.Model, toolImpl tool.Tool, decision func(context.Context, Interrupt) (InterruptDecision, error)) *Agent {
 	registry := tool.NewRegistry()
 	registry.Register(toolImpl)
-	return &Agent{
+	return &Agent{validated: true,
 		Model:               model,
 		Tools:               registry,
 		MaxSteps:            4,

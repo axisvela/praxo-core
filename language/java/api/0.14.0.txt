@@ -1,6 +1,15 @@
 # PRAXO-CORE Java API 0.14.0
 # SPEC_VERSION 0.2.0
 
+ErrorClassifier
+ErrorClassifier.ErrorClass
+ErrorClassifier.ErrorClass.category
+ErrorClassifier.ErrorClass.code
+ErrorClassifier.ErrorClass.equals
+ErrorClassifier.ErrorClass.hashCode
+ErrorClassifier.ErrorClass.operation
+ErrorClassifier.ErrorClass.toString
+ErrorClassifier.classify
 PraxoException
 PraxoException.aborted
 PraxoException.approvalDenied
@@ -211,6 +220,7 @@ adapters.OtelSink.emit
 agent.Agent
 agent.Agent.run
 agent.AgentOptions
+agent.AgentOptions.allowNoPolicy
 agent.AgentOptions.allowedTools
 agent.AgentOptions.cancellation
 agent.AgentOptions.compactor
@@ -218,6 +228,7 @@ agent.AgentOptions.context
 agent.AgentOptions.events
 agent.AgentOptions.fallbackModel
 agent.AgentOptions.interruptOn
+agent.AgentOptions.legacy
 agent.AgentOptions.maxParallelTools
 agent.AgentOptions.maxSteps
 agent.AgentOptions.maxTokens
@@ -236,6 +247,7 @@ agent.AgentOptions.policy
 agent.AgentOptions.requirePolicy
 agent.AgentOptions.requireToolScope
 agent.AgentOptions.responseFormat
+agent.AgentOptions.scope
 agent.AgentOptions.structuredOutput
 agent.AgentOptions.systemPrompt
 agent.AgentOptions.toolCallLimit
@@ -255,6 +267,19 @@ agent.Session.id
 agent.Session.messages
 agent.Session.tenantId
 agent.Session.workspaceId
+agent.ToolScope
+agent.ToolScope.Mode
+agent.ToolScope.Mode.ALL_REGISTERED
+agent.ToolScope.Mode.NAMED
+agent.ToolScope.Mode.NONE
+agent.ToolScope.Mode.UNSPECIFIED
+agent.ToolScope.Mode.valueOf
+agent.ToolScope.Mode.values
+agent.ToolScope.allRegistered
+agent.ToolScope.mode
+agent.ToolScope.named
+agent.ToolScope.names
+agent.ToolScope.none
 agent.delegation.ControllableRunner
 agent.delegation.ControllableRunner.update
 agent.delegation.SubagentManager

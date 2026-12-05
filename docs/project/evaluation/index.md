@@ -7,6 +7,7 @@ They do not expand the public API or promise production readiness.
 | --- | --- |
 | [Verification Evidence](verification-evidence.md) | Exact runs, revisions, commands, and limits |
 | [Execution Correctness Evidence](execution-correctness-evidence.md) | Evidence for correctness requirements |
+| [SDK Stability Evidence](sdk-stability-evidence.md) | STAB-01..09 status and packaged-consumer evidence |
 | [Adoption Baseline](adoption-baseline.md) | Adoption gates and baseline measurements |
 | [Comparison](comparison.md) | Framework comparison |
 | [Benchmarks](benchmarks.md) | Benchmark results |

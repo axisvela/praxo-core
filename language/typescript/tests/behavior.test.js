@@ -29,7 +29,7 @@ test("model call limit fails closed", async () => {
   }
   const tools = new praxo.Registry();
   tools.register(new praxo.FuncTool("echo", "Echo", (args) => args));
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     modelCallLimit: 1,
@@ -57,7 +57,7 @@ test("tool call limit fails closed", async () => {
   }
   const tools = new praxo.Registry();
   tools.register(new praxo.FuncTool("echo", "Echo", (args) => args));
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     toolCallLimit: 1,
@@ -132,7 +132,7 @@ test("maxParallelTools starts tools concurrently and keeps order", async () => {
   const tools = new praxo.Registry();
   tools.register(tool);
   const model = new Model();
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model,
     tools,
     maxParallelTools: 2,
@@ -174,7 +174,7 @@ test("stream callback failure aborts run", async () => {
       return { message: { role: "assistant", content: "done" } };
     }
   }
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     onDelta: () => {
       throw new Error("stream down");
@@ -184,7 +184,7 @@ test("stream callback failure aborts run", async () => {
 });
 
 test("context budget fails closed", async () => {
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       async generate() {
         return { message: { role: "assistant", content: "done" } };
@@ -201,7 +201,7 @@ test("context budget fails closed", async () => {
 
 test("startup event failure runs afterRun cleanup", async () => {
   const trace = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       async generate() {
         throw new Error("model must not run");
@@ -228,7 +228,7 @@ test("startup event failure runs afterRun cleanup", async () => {
 
 test("concurrent runs keep unique run ids", async () => {
   const ids = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       async generate() {
         return { message: { role: "assistant", content: "ok" } };

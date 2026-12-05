@@ -21,8 +21,12 @@ main = do
     spec <- case arguments of
         [path] -> pure path
         _ -> fail "usage: praxo-haskell-conformance <spec-directory>"
+    catalog <- readFile (spec ++ "/contract-versions.json")
+    parsedCatalog <- either fail pure (parseJson catalog)
+    let entry = field specVersion (field "versions" parsedCatalog)
+    let vectorsDir = spec ++ "/" ++ asString (field "vectors" entry)
     failures <- fmap concat $ forM (words "toolcall jsonschema plugin memory event stream checkpoint policy context middleware agent-loop") $ \group -> do
-        withFile (spec ++ "/vectors/" ++ group ++ ".json") ReadMode $ \handle -> do
+        withFile (vectorsDir ++ "/" ++ group ++ ".json") ReadMode $ \handle -> do
             hSetEncoding handle utf8
             text <- hGetContents handle
             fixture <- either fail pure (parseJson text)

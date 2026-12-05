@@ -83,7 +83,7 @@ func runAgentLoop(v vectorCase) error {
 		registry.Register(&specTool{name: def.Name, desc: def.Description, calls: &calls})
 	}
 	sink := &recordingSink{}
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:     &scriptedModel{steps: in.Script},
 		Tools:     registry,
 		Events:    sink,

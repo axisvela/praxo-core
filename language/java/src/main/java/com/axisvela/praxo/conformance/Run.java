@@ -56,10 +56,13 @@ public final class Run {
     }
 
     static List<String> runAll(Path root) throws Exception {
-        String version = com.axisvela.praxo.Version.SPEC_VERSION;
+        return runAll(root, com.axisvela.praxo.Version.SPEC_VERSION);
+    }
+
+    static List<String> runAll(Path root, String version) throws Exception {
         List<Path> paths;
         try {
-            paths = ConformanceUtil.vectorFiles(root);
+            paths = ConformanceUtil.vectorFiles(root, version);
         } catch (Exception error) {
             return List.of("contract: " + error.getMessage());
         }

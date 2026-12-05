@@ -3,12 +3,17 @@ root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 implementation = fullfile(root, 'language', 'matlab-octave-core');
 addpath(implementation);
 addpath(fullfile(implementation, 'tests'));
-spec = strtrim(fileread(fullfile(root, 'spec', 'SPEC_VERSION')));
-assert(strcmp(spec, '0.2.0'));
+spec = praxo.spec_version();
+catalog = praxo.parse_json(fileread(fullfile(root, 'spec', 'contract-versions.json')));
+versions = field_value(catalog, 'versions');
+index = find(strcmp(versions.value(:, 1), spec), 1, 'last');
+assert(~isempty(index));
+entry = versions.value{index, 2};
+vectors = fullfile(root, 'spec', field_value(entry, 'vectors').value);
 groups = {'toolcall', 'jsonschema', 'plugin', 'memory', 'event', 'stream', ...
     'checkpoint', 'policy', 'context', 'middleware', 'agent-loop'};
 for i = 1:numel(groups)
-    document = praxo.parse_json(fileread(fullfile(root, 'spec', 'vectors', [groups{i} '.json'])));
+    document = praxo.parse_json(fileread(fullfile(vectors, [groups{i} '.json'])));
     assert(strcmp(field_value(document, 'specVersion').value, spec));
     assert(strcmp(field_value(document, 'group').value, groups{i}));
     cases = field_value(document, 'vectors');

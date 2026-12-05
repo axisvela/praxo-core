@@ -54,7 +54,7 @@ async def check_allow_deny() -> None:
     tools.register(FuncTool("echo", "echo", lambda args: seen.append(args) or "ok"))
 
     allowed = Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=ToolModel("echo"),
             tools=tools,
             policy=FuncHook(lambda action: Decision(True)),
@@ -66,7 +66,7 @@ async def check_allow_deny() -> None:
 
     seen.clear()
     denied = Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=ToolModel("echo"),
             tools=tools,
             policy=FuncHook(
@@ -87,11 +87,11 @@ async def check_allow_deny() -> None:
 
 
 async def main() -> None:
-    assert praxo.__version__ == "0.14.0"
-    assert praxo.SPEC_VERSION == "0.2.0"
+    assert praxo.__version__ == "0.15.0"
+    assert praxo.SPEC_VERSION == "0.3.0"
     location = Path(praxo.__file__).resolve()
     assert "site-packages" in location.parts, location
-    result = await Agent(AgentOptions(model=StaticModel())).run(
+    result = await Agent(AgentOptions(legacy=True, model=StaticModel())).run(
         Session(id="installed"), "hello"
     )
     assert result.output == "installed"

@@ -92,7 +92,7 @@ func TestResumeFromCheckpoint(t *testing.T) {
 	}
 	session := agent.Session{ID: "session-1", Messages: toModelMessages(loaded.Messages)}
 	scripted := &captureModel{reply: "Your order is 42."}
-	instance, err := agent.New(agent.Options{Model: scripted, MaxSteps: 2})
+	instance, err := agent.NewLegacy(agent.Options{Model: scripted, MaxSteps: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -180,7 +180,7 @@ func runScenario(ctx context.Context, shipment string, simulateFailure bool) out
 	tools.Register(readShipmentTool{source: source})
 	tools.Register(draftCustomsTool{calls: &draftCalls})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{shipment: shipment},
 		SystemPrompt:     "You validate one fixed customs shipment. Read and draft only.",
 		Tools:            tools,

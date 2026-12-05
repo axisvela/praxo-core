@@ -28,7 +28,7 @@ public final class AgentConcurrencySelfTest {
             virtual.set(Thread.currentThread().isVirtual());
             return Response.of(Message.assistant("ok", List.of()));
         };
-        Result result = new Agent(new AgentOptions(model))
+        Result result = new Agent(AgentOptions.legacy(model))
                 .run(new Session("s1"), "hi");
         check(result.output.equals("ok"), "output");
         check(virtual.get(), "model did not run on a virtual thread");
@@ -40,7 +40,7 @@ public final class AgentConcurrencySelfTest {
             return Response.of(Message.assistant("late", List.of()));
         };
         CancellationToken token = new CancellationToken();
-        AgentOptions options = new AgentOptions(slow);
+        AgentOptions options = AgentOptions.legacy(slow);
         options.cancellation = token;
         Thread canceller = Thread.ofVirtual().start(() -> {
             try {
@@ -97,7 +97,7 @@ public final class AgentConcurrencySelfTest {
             return Response.of(Message.assistant("done", List.of()));
         };
         List<String> order = new ArrayList<>();
-        AgentOptions options = new AgentOptions(model);
+        AgentOptions options = AgentOptions.legacy(model);
         options.tools = tools;
         options.maxParallelTools = 2;
         options.middleware.add(new Middleware() {
@@ -117,7 +117,7 @@ public final class AgentConcurrencySelfTest {
     private static void runIdsAreUnique() throws Exception {
         java.util.Set<String> ids =
                 java.util.concurrent.ConcurrentHashMap.newKeySet();
-        AgentOptions options = new AgentOptions(
+        AgentOptions options = AgentOptions.legacy(
                 request -> Response.of(Message.assistant("ok", List.of())));
         options.events = event -> {
             if (event.type().equals("run.started") && !ids.add(event.runId())) {

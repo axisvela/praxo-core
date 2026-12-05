@@ -120,7 +120,7 @@ fn build(
     extra: impl FnOnce(&mut AgentOptions),
 ) -> (Agent, Arc<Mutex<Vec<Map<String, Value>>>>) {
     let invoked = Arc::new(Mutex::new(Vec::new()));
-    let mut options = AgentOptions::new(Arc::new(ScriptedModel::new(vec![
+    let mut options = AgentOptions::legacy(Arc::new(ScriptedModel::new(vec![
         tool_response(),
         final_response("final"),
     ])));
@@ -204,7 +204,7 @@ fn respond_skips_tool() {
         })
     });
     let invoked = Arc::new(Mutex::new(Vec::new()));
-    let mut options = AgentOptions::new(Arc::new(RespondModel {
+    let mut options = AgentOptions::legacy(Arc::new(RespondModel {
         calls: Mutex::new(0),
     }));
     options.tools = Some(Arc::new(registry(invoked.clone())));
