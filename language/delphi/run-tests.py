@@ -16,13 +16,15 @@ GROUPS = (
 
 
 def validate_vectors():
-    spec = REPO / "spec"
-    version = (spec / "SPEC_VERSION").read_text(encoding="utf-8").strip()
-    available = {path.stem for path in (spec / "vectors").glob("*.json")}
+    from contract import declared_version, vectors
+
+    version = declared_version()
+    vector_dir = vectors()
+    available = {path.stem for path in vector_dir.glob("*.json")}
     if available != set(GROUPS):
         raise SystemExit(f"vector group inventory changed: {sorted(available ^ set(GROUPS))}")
     for group in GROUPS:
-        data = json.loads((spec / "vectors" / f"{group}.json").read_text(encoding="utf-8"))
+        data = json.loads((vector_dir / f"{group}.json").read_text(encoding="utf-8"))
         if data.get("specVersion") != version or data.get("group") != group:
             raise SystemExit(f"invalid vector metadata: {group}")
         if not data.get("vectors"):
