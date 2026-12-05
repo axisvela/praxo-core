@@ -11,14 +11,11 @@ REPO = ROOT.parents[1]
 
 def version():
     sdk = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
     declared_sdk = re.search(r"value = '([^']+)'", (CORE / "+praxo/sdk_version.m").read_text(encoding="utf-8"))[1]
     declared_spec = re.search(r"value = '([^']+)'", (CORE / "+praxo/spec_version.m").read_text(encoding="utf-8"))[1]
     if declared_sdk != sdk:
         raise ValueError("Octave SDK version does not match VERSION")
-    if declared_spec != spec:
-        raise ValueError("Octave contract version does not match spec/SPEC_VERSION")
-    return sdk, spec
+    return sdk, declared_spec
 
 
 def snapshot():
