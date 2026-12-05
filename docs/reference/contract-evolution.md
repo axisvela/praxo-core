@@ -132,6 +132,11 @@ TypeScript now matches this default: `AgentOptions` is governed unless
 `legacy: true` is set. `scope` selects `none`/`named`/`all-registered`, and
 `allowNoPolicy` is the independent policy opt-out.
 
+Rust now matches this default: `AgentOptions::new` is governed and
+`AgentOptions::legacy` keeps the previous permissive behavior. `ToolScope`
+selects `none`/`named`/`all-registered`, and `allow_no_policy` is the policy
+opt-out.
+
 ### Binding And Migration
 
 The target Agent derives Policy presence from the actual configured dependency,

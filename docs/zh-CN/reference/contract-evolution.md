@@ -112,6 +112,10 @@ TypeScript 现在同样是默认治理：除非设置 `legacy: true`，`AgentOpt
 模式。`scope` 选择 `none`/`named`/`all-registered`，`allowNoPolicy` 是独立的 Policy
 退出项。
 
+Rust 现在同样是默认治理：`AgentOptions::new` 采用受治理模式，
+`AgentOptions::legacy` 保留旧的宽松行为。`ToolScope` 选择
+`none`/`named`/`all-registered`，`allow_no_policy` 是 Policy 退出项。
+
 ### 依赖绑定与迁移
 
 目标 Agent 从实际依赖判断 Policy 是否存在，不接受调用者提供的布尔证明。
