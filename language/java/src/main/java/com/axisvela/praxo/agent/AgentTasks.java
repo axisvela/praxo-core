@@ -101,9 +101,19 @@ final class AgentTasks {
                 }));
             }
             List<T> out = new ArrayList<>();
+            Exception firstError = null;
             for (int index = 0; index < prepared.size(); index++) {
-                out.add(finish.finish(prepared.get(index),
-                        await(futures.get(index), token)));
+                try {
+                    out.add(finish.finish(prepared.get(index),
+                            await(futures.get(index), token)));
+                } catch (Exception error) {
+                    if (firstError == null) {
+                        firstError = error;
+                    }
+                }
+            }
+            if (firstError != null) {
+                throw firstError;
             }
             return out;
         } finally {
