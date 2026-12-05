@@ -109,6 +109,17 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: language/typescript/package-lock.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'typescript')
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Build KELIVELA Open SDK
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'typescript')
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          echo "PRAXO_KELIVELA_SDK=$sdk" >> "$GITHUB_ENV"
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.compatibility_languages), 'java')
         with:
@@ -158,6 +169,17 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: language/typescript/package-lock.json
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'typescript')
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - name: Build KELIVELA Open SDK
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'typescript')
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          echo "PRAXO_KELIVELA_SDK=$sdk" >> "$GITHUB_ENV"
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'java')
         with:
@@ -202,6 +224,10 @@ jobs:
       - run: python -m unittest discover -s scripts -t . -p "test_behavior_lab.py" -v
       - run: npm ci
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'typescript')
+        working-directory: language/typescript
+      - name: Install KELIVELA Open SDK
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'typescript')
+        run: npm install --no-save --no-audit --no-fund "$PRAXO_KELIVELA_SDK"
         working-directory: language/typescript
       - run: npm run build
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.behavior_languages), 'typescript')
