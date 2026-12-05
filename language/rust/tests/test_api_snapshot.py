@@ -10,6 +10,21 @@ SPEC.loader.exec_module(API)
 
 
 class RustApiTests(unittest.TestCase):
+    def test_snapshot_version_is_bound_to_sdk_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "spec").mkdir()
+            (root / "spec/SPEC_VERSION").write_text("0.3.0", encoding="utf-8")
+            source = root / "src/lib.rs"
+            source.write_text('pub const SPEC_VERSION: &str = "0.2.0";\n', encoding="utf-8")
+            self.assertEqual(API.sdk_contract_version(root), "0.2.0")
+            for text in ('', '// pub const SPEC_VERSION: &str = "0.2.0";',
+                         'pub const SPEC_VERSION: &str = "0.2.0";\n' * 2):
+                source.write_text(text, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "SPEC_VERSION"):
+                    API.sdk_contract_version(root)
+
     def parse(self, body):
         parser = API.Rustdoc()
         parser.feed('<section id="main-content">' + body + '</section>')
