@@ -137,7 +137,7 @@ async def run_case(matter: str = MATTER_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(timeline)
     tools.register(outline)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(matter),
         tools=tools,
         max_steps=4,

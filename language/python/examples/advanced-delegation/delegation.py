@@ -83,7 +83,7 @@ def build_child(record: RecordTool) -> Agent:
         return Decision(False, "unsupported action")
 
     return Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=FixtureModel(
                 "record",
                 {"target": "delegated"},
@@ -134,7 +134,7 @@ def build_parent(record: RecordTool) -> Agent:
         return Decision(False, "unsupported action")
 
     return Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=FixtureModel(
                 "delegate",
                 {"task": "record the delegated result"},
@@ -167,7 +167,7 @@ async def run(output: TextIO) -> None:
     direct.register(record)
     try:
         denied = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=FixtureModel("record", {"target": "parent"}, "unexpected"),
                 tools=direct,
                 max_steps=3,

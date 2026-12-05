@@ -124,7 +124,7 @@ class GovernanceCandidateTest(unittest.IsolatedAsyncioTestCase):
             registry.register(CountingTool(name, invocations))
         sink = RecordingSink()
         policy = CandidatePolicy(vector.get("policy") or {})
-        options = AgentOptions(
+        options = AgentOptions(legacy=True, 
             model=ScriptModel(vector["script"]),
             tools=registry,
             events=sink,

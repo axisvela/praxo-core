@@ -133,7 +133,7 @@ async def run_diligence(applicant: str = APPLICANT_ID, simulate_failure: bool = 
     tools = Registry()
     tools.register(read_tool)
     tools.register(memo_tool)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(applicant),
         tools=tools,
         max_steps=4,

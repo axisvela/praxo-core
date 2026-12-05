@@ -139,7 +139,7 @@ async def run_case(campaign: str = CAMPAIGN_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(segments)
     tools.register(content)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(campaign),
         tools=tools,
         max_steps=4,

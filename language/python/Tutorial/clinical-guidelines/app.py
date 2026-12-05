@@ -139,7 +139,7 @@ async def run_clinical(query: str = "chest pain ecg", scope: str = "public",
     tools = Registry()
     tools.register(search)
     tools.register(review)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(query, scope),
         tools=tools,
         max_steps=4,

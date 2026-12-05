@@ -222,7 +222,7 @@ def create_agent(
         )
     )
     return Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=selected,
             tools=tools,
             system_prompt="You are a concise service assistant. Use tools when they help.",

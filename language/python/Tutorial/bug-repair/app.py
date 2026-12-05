@@ -185,7 +185,7 @@ async def run_repair(repo: str = REPO_ID, simulate_failure: bool = False):
     tools.register(read)
     tools.register(patch)
     tools.register(tests)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(repo),
         tools=tools,
         max_steps=5,

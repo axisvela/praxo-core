@@ -108,7 +108,7 @@ async def run_qa(query: str, scope: str = "public", simulate_failure: bool = Fal
     tool = SearchTool(simulate_failure=simulate_failure)
     tools = Registry()
     tools.register(tool)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(query, scope),
         tools=tools,
         max_steps=3,

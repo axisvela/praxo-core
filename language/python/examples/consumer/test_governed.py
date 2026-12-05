@@ -18,7 +18,7 @@ def governed_agent(target, hook, allowed, middleware=None, interrupt_on=None, de
     tool = RecordTool()
     tools = Registry()
     tools.register(tool)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(target),
         tools=tools,
         max_steps=3,

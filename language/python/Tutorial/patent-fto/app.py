@@ -129,7 +129,7 @@ async def run_fto(portfolio: str = PORTFOLIO_ID, simulate_failure: bool = False)
     tools = Registry()
     tools.register(compare)
     tools.register(draft)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(portfolio),
         tools=tools,
         max_steps=4,

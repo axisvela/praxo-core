@@ -81,7 +81,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
     async def test_pii_redacts_model_messages(self) -> None:
         model = ScriptModel([response("done")])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 pii_redactor=PIIRedactor(default_pii_rules()),
             )
@@ -130,7 +130,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
             [response(calls=[call("echo")]), response("done")]
         )
         agent = Agent(
-            AgentOptions(model=model, tools=registry, model_call_limit=1)
+            AgentOptions(legacy=True, model=model, tools=registry, model_call_limit=1)
         )
         with self.assertRaises(ModelCallLimitError):
             await agent.run(Session(id="s1"), "go")
@@ -140,7 +140,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         registry.register(EchoTool())
         model = ScriptModel([response(calls=[call("echo"), call("echo")])])
         agent = Agent(
-            AgentOptions(model=model, tools=registry, tool_call_limit=1)
+            AgentOptions(legacy=True, model=model, tools=registry, tool_call_limit=1)
         )
         with self.assertRaises(ToolCallLimitError):
             await agent.run(Session(id="s1"), "go")
@@ -171,7 +171,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         primary = ScriptModel([RuntimeError("primary")])
         fallback = ScriptModel([response("fallback")])
         agent = Agent(
-            AgentOptions(model=primary, fallback_model=fallback)
+            AgentOptions(legacy=True, model=primary, fallback_model=fallback)
         )
         result = await agent.run(Session(id="s1"), "go")
         self.assertEqual(result.output, "fallback")
@@ -182,7 +182,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         registry.register(EchoTool("other"))
         model = ScriptModel([response("done")])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 tools=registry,
                 tool_selector=FixedSelector(["echo"]),
@@ -198,7 +198,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         registry.register(EchoTool("other"))
         model = ScriptModel([response(calls=[call("echo")])])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 tools=registry,
                 tool_selector=FixedSelector(["other"]),
@@ -215,7 +215,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         }
         model = ScriptModel([response('{"value":1}')])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 structured_output=StructuredOutput(schema=schema),
             )
@@ -231,7 +231,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         }
         model = ScriptModel([response('{"value":"bad"}')])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 structured_output=StructuredOutput(
                     schema=schema,
@@ -246,7 +246,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
     async def test_structured_output_invalid(self) -> None:
         model = ScriptModel([response("not json")])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 structured_output=StructuredOutput(schema={"type": "object"}),
             )
@@ -265,7 +265,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
             return "[offloaded]"
 
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 tools=registry,
                 offloader=OffloadFunc(offload),
@@ -286,7 +286,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
             path.write_text("alpha instructions", encoding="utf-8")
             model = ScriptModel([response("done")])
             agent = Agent(
-                AgentOptions(model=model, memory_files=[str(path)])
+                AgentOptions(legacy=True, model=model, memory_files=[str(path)])
             )
             await agent.run(Session(id="s1"), "go")
             system = model.requests[0].messages[0]
@@ -296,7 +296,7 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
     async def test_context_budget_fails_closed(self) -> None:
         model = ScriptModel([response("done")])
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 system_prompt="x" * 1000,
                 context=ContextBudget(max_tokens=10),

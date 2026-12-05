@@ -176,7 +176,8 @@ class AgentOptions:
     require_tool_scope: bool = False
     scope: ToolScope | None = None
     allow_no_policy: bool = False
-    governed: bool = False
+    governed: bool = True
+    legacy: bool = False
 
 
 def _resolve_governed(options: AgentOptions) -> set[str]:
@@ -212,7 +213,7 @@ def _resolve_governed(options: AgentOptions) -> set[str]:
 
 class Agent:
     def __init__(self, options: AgentOptions) -> None:
-        if options.governed:
+        if options.governed and not options.legacy:
             self.governed_tools: set[str] | None = _resolve_governed(options)
         else:
             if options.require_policy and options.policy is None:

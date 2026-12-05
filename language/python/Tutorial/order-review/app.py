@@ -65,7 +65,7 @@ async def review(base_url, token, order, allowed_order="order-100", key="python-
         return Decision(allowed=action.kind == "model.generate" or (
             action.kind == "tool.invoke" and action.tool_name == "review_order"
             and action.arguments.get("order_id") == allowed_order), reason="fixed order scope")
-    agent = Agent(AgentOptions(model=model or FixtureModel(order), tools=tools, max_steps=3,
+    agent = Agent(AgentOptions(legacy=True, model=model or FixtureModel(order), tools=tools, max_steps=3,
                               allowed_tools=["review_order"], policy=FuncHook(authorize)))
     result = await agent.run(Session(id="order-review"), f"Review {order}; create a draft only.")
     return result.output

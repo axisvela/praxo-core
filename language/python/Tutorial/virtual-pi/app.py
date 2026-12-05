@@ -128,7 +128,7 @@ async def run_project(project: str = PROJECT_ID, simulate_failure: bool = False)
     tools = Registry()
     tools.register(tasks)
     tools.register(draft)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(project),
         tools=tools,
         max_steps=4,

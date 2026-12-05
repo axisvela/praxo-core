@@ -33,7 +33,7 @@ def create_agent(model, all_sink: Sink, tool_sink: Sink) -> Agent:
         ]
     )
     return Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=model,
             tools=tools,
             events=events,

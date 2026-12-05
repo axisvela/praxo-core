@@ -104,7 +104,7 @@ def build_agent(decision=None, *, events=None, policy=None, approval=None):
     tool = RecordingTool()
     registry = Registry()
     registry.register(tool)
-    options = AgentOptions(
+    options = AgentOptions(legacy=True, 
         model=ScriptModel([response(calls=[call()]), response("final")]),
         tools=registry,
         events=events,
@@ -159,7 +159,7 @@ class HitlTest(unittest.IsolatedAsyncioTestCase):
         registry = Registry()
         registry.register(tool)
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=EchoModel(),
                 tools=registry,
                 interrupt_on={"echo"},

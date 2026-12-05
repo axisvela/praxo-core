@@ -159,7 +159,7 @@ async def run_claim(claim_id: str = CLAIM_ID, simulate_failure: bool = False, mo
     tools = Registry()
     tools.register(read_tool)
     tools.register(draft_tool)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(claim_id),
         tools=tools,
         max_steps=4,

@@ -187,8 +187,14 @@ class GovernanceTest(unittest.IsolatedAsyncioTestCase):
                 )
             )
 
-    async def test_legacy_default_unchanged(self):
-        agent = Agent(AgentOptions(model=ScriptModel([content("ok")])))
+    def test_default_is_governed(self):
+        with self.assertRaises(ValueError):
+            Agent(AgentOptions(model=ScriptModel([content("ok")])))
+
+    async def test_legacy_option_restores_permissive(self):
+        agent = Agent(
+            AgentOptions(model=ScriptModel([content("ok")]), legacy=True)
+        )
         result = await agent.run(Session(id="s1"), "go")
         self.assertEqual(result.output, "ok")
 

@@ -131,7 +131,7 @@ async def run_case(session: str = SESSION_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(analysis)
     tools.register(notes)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(session),
         tools=tools,
         max_steps=4,

@@ -50,7 +50,7 @@ async def run() -> None:
         messages=to_checkpoint(session.messages),
     ))
 
-    agent = Agent(AgentOptions(model=TurnModel(), max_steps=2))
+    agent = Agent(AgentOptions(legacy=True, model=TurnModel(), max_steps=2))
     loaded = store.load(session.id)
     if loaded is None:
         raise RuntimeError("checkpoint not found")

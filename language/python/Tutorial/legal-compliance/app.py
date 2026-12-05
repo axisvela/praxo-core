@@ -143,7 +143,7 @@ async def run_memo(
     tools = Registry()
     tools.register(search)
     tools.register(publish)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(query, scope),
         tools=tools,
         max_steps=4,

@@ -130,7 +130,7 @@ async def run_case(book: str = BOOK_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(plan)
     tools.register(mix)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(book),
         tools=tools,
         max_steps=4,

@@ -128,7 +128,7 @@ async def run_tracing(region: str = REGION_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(sensors)
     tools.register(draft)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(region),
         tools=tools,
         max_steps=4,

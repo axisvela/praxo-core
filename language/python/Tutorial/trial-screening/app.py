@@ -143,7 +143,7 @@ async def run_screening(trial: str = TRIAL_ID, simulate_failure: bool = False, m
     tools = Registry()
     tools.register(evaluate)
     tools.register(screening)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=model or FixtureModel(trial),
         tools=tools,
         max_steps=4,

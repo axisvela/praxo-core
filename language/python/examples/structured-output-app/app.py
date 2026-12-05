@@ -42,7 +42,7 @@ class FixtureModel:
 
 async def triage(text: str, model) -> str:
     agent = Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=model,
             system_prompt=(
                 "Turn the document into JSON with title, summary, and tags. "

@@ -138,7 +138,7 @@ async def run_match(role: str = ROLE_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(reader)
     tools.register(draft)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(role),
         tools=tools,
         max_steps=4,

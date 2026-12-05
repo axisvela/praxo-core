@@ -5,7 +5,7 @@ from praxo.agent import Agent, AgentOptions, Session
 
 def create_agent(primary, fallback) -> Agent:
     return Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=primary,
             fallback_model=fallback,
             system_prompt="You are a concise assistant.",

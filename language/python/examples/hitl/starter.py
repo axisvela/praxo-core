@@ -65,7 +65,7 @@ def build_agent(decision: InterruptDecision) -> tuple[Agent, WriteNoteTool]:
     tool = WriteNoteTool()
     tools = Registry()
     tools.register(tool)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(),
         tools=tools,
         max_steps=3,

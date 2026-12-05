@@ -125,7 +125,7 @@ async def run_alerts(region: str = REGION_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(observations)
     tools.register(review)
-    agent = Agent(AgentOptions(
+    agent = Agent(AgentOptions(legacy=True, 
         model=FixtureModel(region),
         tools=tools,
         max_steps=4,

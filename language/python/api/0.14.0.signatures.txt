@@ -18,7 +18,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -51,7 +51,8 @@ field require_policy: bool = False
 field require_tool_scope: bool = False
 field scope: ToolScope | None = None
 field allow_no_policy: bool = False
-field governed: bool = False
+field governed: bool = True
+field legacy: bool = False
 
 ## Allowlist
 class Allowlist
@@ -733,7 +734,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -766,7 +767,8 @@ field require_policy: bool = False
 field require_tool_scope: bool = False
 field scope: ToolScope | None = None
 field allow_no_policy: bool = False
-field governed: bool = False
+field governed: bool = True
+field legacy: bool = False
 
 ## INTERRUPT_APPROVE
 constant INTERRUPT_APPROVE: str = 'approve'
