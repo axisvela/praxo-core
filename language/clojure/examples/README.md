@@ -24,7 +24,7 @@ CI installs Clojure and runs the same sample.
     (generate [_ request]
       (Response/of (Message/of "assistant" "hello")))))
 
-(def result (.run (Agent. (AgentOptions. model)) (Session. "demo") "hello"))
+(def result (.run (Agent. (AgentOptions/legacy model)) (Session. "demo") "hello"))
 (println (.output result))
 ```
 

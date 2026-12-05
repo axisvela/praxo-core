@@ -15,15 +15,15 @@ public final class AgentSafeDefaultsSelfTest {
     public static void main(String[] args) throws Exception {
         Model model = request -> Response.of(Message.assistant("ok", List.of()));
 
-        AgentOptions missingPolicy = new AgentOptions(model);
+        AgentOptions missingPolicy = AgentOptions.legacy(model);
         missingPolicy.requirePolicy = true;
         expectInvalid(missingPolicy, "require policy");
 
-        AgentOptions missingScope = new AgentOptions(model);
+        AgentOptions missingScope = AgentOptions.legacy(model);
         missingScope.requireToolScope = true;
         expectInvalid(missingScope, "require tool scope");
 
-        AgentOptions allowed = new AgentOptions(model);
+        AgentOptions allowed = AgentOptions.legacy(model);
         allowed.requirePolicy = true;
         allowed.requireToolScope = true;
         allowed.allowedTools = List.of("echo");

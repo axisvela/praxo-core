@@ -13,7 +13,7 @@ import (
 func TestRunCleansUpAfterMiddlewareFailure(t *testing.T) {
 	failure := errors.New("validation failed")
 	var cleaned int
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: simpleModel{},
 		Middleware: []Middleware{
 			{AfterRun: func(context.Context, *Result, error) error { return failure }},
@@ -38,7 +38,7 @@ func TestRunCleansUpEnteredMiddlewareOnStartFailure(t *testing.T) {
 			failure := errors.New("before run failed")
 			var entered, cleaned []int
 			var events []string
-			ag := &Agent{Model: simpleModel{}}
+			ag := &Agent{validated: true, Model: simpleModel{}}
 			for i := 0; i < 3; i++ {
 				ag.Middleware = append(ag.Middleware, Middleware{
 					BeforeRun: func(context.Context, *RunState) error {
@@ -82,7 +82,7 @@ func TestRunCleansUpEnteredMiddlewareOnStartFailure(t *testing.T) {
 func TestRunBuiltInStateCleansUpAfterFailedModel(t *testing.T) {
 	failure := errors.New("model failed")
 	var id string
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: &stubModel{err: failure}, ModelCallLimit: 1,
 		ToolSelector: &fakeSelector{names: []string{"echo"}},
 		Middleware: []Middleware{{

@@ -51,8 +51,17 @@ public final class AgentOptions {
     public InterruptApproval onInterrupt;
     public boolean requirePolicy;
     public boolean requireToolScope;
+    public ToolScope scope;
+    public boolean allowNoPolicy;
+    public boolean legacy;
 
     public AgentOptions(Model model) {
         this.model = model;
+    }
+
+    public static AgentOptions legacy(Model model) {
+        AgentOptions options = new AgentOptions(model);
+        options.legacy = true;
+        return options;
     }
 }

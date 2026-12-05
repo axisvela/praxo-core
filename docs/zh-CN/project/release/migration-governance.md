@@ -1,0 +1,53 @@
+# 受治理默认值迁移
+
+**状态：** 预备源码，2026-12-05。这些默认值尚未发布，当前 `SPEC_VERSION` 仍为
+`0.2.0`。升级前请固定版本。参见[执行契约演进](../../reference/contract-evolution.md)
+与[执行错误](../../reference/execution-errors.md)。
+
+迁移有两种形态：默认受治理，以及一个保留旧宽松行为的显式逃生口。逃生口是临时
+迁移手段，不是目标设计。
+
+## Go
+
+- `agent.New` 默认受治理：未设置 `AllowNoPolicy` 时要求 Policy，并要求显式
+  `Scope *agent.ToolScope`。
+- `agent.NewLegacy` 保留旧的宽松行为。
+- `ToolScopeAllRegistered` 在组装时快照名称；`ToolScopeNone` 暴露零工具；
+  `ToolScopeNamed` 必须引用已注册工具。
+- 运行入口拒绝直接构造的 `agent.Agent`。
+- `internal/governance.ClassifyError` 是内部参考分类器，不是公开 API。
+
+## Python
+
+- 除非 `legacy=True`，`AgentOptions` 默认受治理。
+- `scope=ToolScope(ToolScopeMode.NONE | NAMED | ALL_REGISTERED)` 与
+  `allow_no_policy=True` 选择范围与独立的 Policy 退出项。
+- `praxo.classify_error` / `ErrorClass` 对类型化异常分类。
+
+## TypeScript
+
+- 除非 `legacy: true`，`AgentOptions` 默认受治理。
+- `scope: { mode: "none" | "named" | "all-registered", names }` 与
+  `allowNoPolicy` 选择范围与 Policy 退出项。
+- `classifyError` / `ErrorClass` 对已知编码与边界降级分类。
+
+## Rust
+
+- `AgentOptions::new` 默认受治理；`AgentOptions::legacy(model)` 保留旧行为。
+- `ToolScope { mode, names }` 与 `allow_no_policy` 选择范围与 Policy 退出项。
+- `classify_error` / `ErrorClass` 对清单编码与边界分类。
+
+## Java
+
+- `AgentOptions` 默认受治理；`AgentOptions.legacy(model)` 保留旧行为。
+- `ToolScope.none()`、`ToolScope.named(...)` 或 `ToolScope.allRegistered()` 与
+  `allowNoPolicy` 选择范围与 Policy 退出项。
+- `ErrorClassifier.classify` / `ErrorClass` 对已知编码与边界分类。
+
+## 规则
+
+- 设置 Policy 退出项后，已配置的 Policy 仍会被调用；退出项只允许缺省。
+- `none` 表示零工具；`named` 要求已注册工具；`all-registered` 在组装时快照。
+- 不要同时使用旧 `AllowedTools` / `allowed_tools` 与新范围。
+- 直接构造与 legacy 构造器是迁移逃生口，不是目标设计。
+- 错误分类保留身份，不声称各 SDK 原生异常行为一致。

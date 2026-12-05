@@ -41,7 +41,7 @@ func TestRunCancellationDuringAfterRunStopsCompletion(t *testing.T) {
 	var events []string
 	var checkpoints, memoryHooks, completed int
 	var onRunErr error
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:  simpleModel{},
 		Memory: store,
 		Middleware: []Middleware{{AfterRun: func(cbCtx context.Context, _ *Result, _ error) error {
@@ -106,7 +106,7 @@ func TestRunCancellationKeepsOriginalErrorOverAfterRunError(t *testing.T) {
 	var after, completed int
 	var events []string
 	var onRunErr error
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: model,
 		Middleware: []Middleware{{AfterRun: func(cbCtx context.Context, result *Result, runErr error) error {
 			after++
@@ -163,7 +163,7 @@ func TestRunCancellationDuringRepairStopsCompletion(t *testing.T) {
 			var events []string
 			var checkpoints, memoryHooks, completed int
 			var onRunErr error
-			ag, err := New(Options{
+			ag, err := NewLegacy(Options{
 				Model:  &stubModel{response: model.Response{Message: model.Message{Content: "invalid"}}},
 				Memory: store,
 				StructuredOutput: &StructuredOutput{
@@ -259,7 +259,7 @@ func TestRunCancellationDuringCompletionHasSingleTerminalEvent(t *testing.T) {
 				}
 				return store.Put(cbCtx, sessionID, record)
 			}}
-			ag := &Agent{
+			ag := &Agent{validated: true,
 				Model:  simpleModel{},
 				Memory: mem,
 				Events: event.FuncSink(func(cbCtx context.Context, e event.Event) error {

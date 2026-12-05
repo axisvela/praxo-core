@@ -108,7 +108,7 @@ function New-PraxoSession {
 function New-PraxoAgentOptions {
     param([Parameter(Mandatory = $true)]$Model)
     Import-PraxoCoreAssembly
-    [Praxo.Core.AgentOptions]::new($Model)
+    [Praxo.Core.AgentOptions+Legacy]::new($Model)
 }
 
 function New-PraxoInterruptDecision {

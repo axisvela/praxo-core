@@ -1,5 +1,8 @@
 {
   "group": "governance-candidate",
+  "seams": {
+    "on-tool-call": "Go post-approval OnToolCall hook; not a required shared seam"
+  },
   "vectors": [
     {
       "id": "final-reauthorization-denied",
@@ -21,6 +24,7 @@
       "expect": {
         "error": true,
         "errorContains": "denied",
+        "errorCode": "AGENT_POLICY_DENIED",
         "toolInvocations": 0
       }
     },
@@ -41,11 +45,13 @@
         "allowArgument": "value",
         "allowValues": ["original", "blocked"]
       },
+      "requiresSeam": "on-tool-call",
       "afterApprovalPatch": {"value": "blocked"},
       "maxSteps": 4,
       "expect": {
         "error": true,
         "errorContains": "arguments changed after approval",
+        "errorCode": "AGENT_APPROVAL_DENIED",
         "toolInvocations": 0
       }
     },
@@ -71,6 +77,7 @@
       "expect": {
         "error": true,
         "errorContains": "denied",
+        "errorCode": "AGENT_POLICY_DENIED",
         "toolInvocations": 0
       }
     },
@@ -95,6 +102,7 @@
       "expect": {
         "error": true,
         "errorContains": "denied by approval",
+        "errorCode": "AGENT_APPROVAL_DENIED",
         "toolInvocations": 0
       }
     },

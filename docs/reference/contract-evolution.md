@@ -65,6 +65,109 @@ the run. Changes require a new assembly or run; callbacks must not mutate
 retained configuration asynchronously. No diagnostic should serialize Policy,
 credentials, raw arguments or identity claims just to report the chosen mode.
 
+### Candidate Scope And Opt-Out Shape
+
+This subsection proposes concrete shapes for the table above. It is candidate
+design for E6 review, not an active contract; names may change.
+
+| Concern | Candidate representation | Default |
+| --- | --- | --- |
+| Policy requirement | required unless explicitly opted out | required |
+| Policy opt-out | explicit `allow-no-policy` flag | off |
+| Tool scope | scope object: `unspecified`, `none`, `named`, `all-registered` | `unspecified` |
+
+- `unspecified` scope and missing Policy reject before model or tool access; they
+  are errors, not skipped checks.
+- `none` is valid and exposes zero tools; model-only runs remain valid.
+- `all-registered` snapshots names at assembly; later registration cannot widen it.
+- There is no separate scope opt-out: choosing `all-registered` is already explicit.
+- Opt-outs are independent. Allowing no Policy does not widen tool scope, and
+  allowing all registered tools does not skip Policy, schema validation, HITL,
+  cancellation or host containment.
+- Run entry revalidates the frozen effective configuration. A direct constructor
+  or zero-value instance cannot bypass required controls.
+- Diagnostics report the chosen mode, not Policy contents, credentials, arguments
+  or identity claims.
+
+Candidate Go shape:
+
+```go
+type ToolScopeMode int
+
+const (
+    ToolScopeUnspecified ToolScopeMode = iota
+    ToolScopeNone
+    ToolScopeNamed
+    ToolScopeAllRegistered
+)
+
+type ToolScope struct {
+    Mode  ToolScopeMode
+    Names []string
+}
+```
+
+`Options` would carry `Scope *ToolScope` and `AllowNoPolicy bool`.
+`agent.New` validates and freezes them; `Run`
+revalidates the frozen value. A nil `Scope` means `unspecified`, never "all".
+
+A configuration-resolution prototype with tests lives in `internal/governance`.
+Its private fields and defensive-copy accessors protect the resolved name set.
+`PolicyPresent` is a synthetic test input, not proof that an Agent holds or
+enforces a Policy. This prototype implements neither run-entry validation nor
+runtime authorization and does not establish GOV-04 acceptance.
+
+Go now wires this into the default constructor. `agent.New` requires a Policy
+unless `AllowNoPolicy` is set, requires an explicit `ToolScope`, snapshots
+`AllRegistered` names at construction, and filters both advertised and invokable
+tools. A named scope must reference registered tools. `agent.NewLegacy` keeps the
+previous permissive defaults for migration. Rejecting directly constructed agents
+at run entry is still pending.
+
+Python now matches this default: `AgentOptions` is governed unless `legacy=True`
+is set. `ToolScope` selects `none`/`named`/`all-registered`, and
+`allow_no_policy` is the independent policy opt-out.
+
+TypeScript now matches this default: `AgentOptions` is governed unless
+`legacy: true` is set. `scope` selects `none`/`named`/`all-registered`, and
+`allowNoPolicy` is the independent policy opt-out.
+
+Rust now matches this default: `AgentOptions::new` is governed and
+`AgentOptions::legacy` keeps the previous permissive behavior. `ToolScope`
+selects `none`/`named`/`all-registered`, and `allow_no_policy` is the policy
+opt-out.
+
+Java now matches this default: `AgentOptions` is governed unless
+`AgentOptions.legacy(model)` is used. `ToolScope` selects
+`none`/`named`/`all-registered`, and `allowNoPolicy` is the policy opt-out.
+
+### Binding And Migration
+
+The target Agent derives Policy presence from the actual configured dependency,
+not a caller-supplied boolean. `AllowNoPolicy` permits absence only: a configured
+Policy is still called, and its denial or error blocks execution. Model-only
+applications may explicitly choose `none` and opt out of Policy without supplying
+a dummy authorizer.
+
+Assembly binds authorized names to registered tool instances; later same-name
+replacement must not silently change the execution target. New registration or
+rebinding requires a new assembly. The internal prototype models this as
+`Effective.Bind(registered)` returning a `RunScope`; binding rejects names that
+are no longer registered, and `RunScope.Allows` authorizes only bound names.
+Freezing copies framework configuration and
+retains dependency references; it cannot freeze mutable application-owned Policy
+internals or establish OS isolation. Callback mutation cannot widen a run's scope.
+
+During migration, do not silently intersect, union or prioritize legacy
+`AllowedTools` against `Scope`: reject simultaneous use. Explicit legacy
+`RequirePolicy=true` must conflict with `AllowNoPolicy=true`; enabling
+`RequireToolScope` must not reinterpret `none` as omitted. Go's legacy booleans
+cannot distinguish omitted from explicit false, so false cannot be a new opt-out.
+After activation, legacy empty `AllowedTools` must not mean all tools: callers
+must select an explicit scope. Versioned migration guidance and unchanged-consumer
+tests are required before activation, not a perpetual permissive fallback. The
+internal prototype encodes the conflict checks as `ValidateMigration`.
+
 ## Execution Invariants
 
 The original model proposal remains available for application-owned audit. The
@@ -134,6 +237,28 @@ exists or its own version was increased. Existing artifacts retain their origina
 binding; do not retroactively relabel their conformance.
 
 ## Acceptance
+
+### Staged Language Migration
+
+Specification versions, SDK package versions and SDK 1.0 acceptance are separate
+decisions. Adopting specification 0.3.0 does not promote an SDK to 1.0.
+
+Migrate independent implementations in batches. Unmigrated releases retain their
+original specification and evidence; shared-runtime wrappers verify their host
+version range and wrapper behavior, while samples do not receive independent
+SDK versions. No implementation inherits a new contract from a global version
+edit or a passing legacy vector suite.
+
+Before activation, provide version-specific vector selection and explicit
+implementation/release bindings, with rejection tests for missing, unknown and
+mismatched versions. Retain the 0.2.0 suite for unmigrated implementations.
+The contract catalog is preparation, not proof that runners support concurrent
+versions. Do not change the active version until that runner isolation exists.
+
+A merge containing changed constructor defaults must include the corresponding
+contract activation and migration evidence, or defer those default changes.
+Other languages may migrate after that merge only when their old contract gates
+remain enforceable. Merging does not authorize tags or publication.
 
 Acceptance must cover missing controls without effects, each independent opt-out,
 model-only empty scope, registration after assembly, direct run entry, final

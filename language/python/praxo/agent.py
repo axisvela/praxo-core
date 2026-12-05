@@ -5,6 +5,7 @@ import copy
 import json
 import time
 from dataclasses import dataclass, field
+from enum import IntEnum
 from typing import Any, Callable
 
 from .context import (
@@ -128,6 +129,19 @@ class Result:
     usage: Usage = field(default_factory=Usage)
 
 
+class ToolScopeMode(IntEnum):
+    UNSPECIFIED = 0
+    NONE = 1
+    NAMED = 2
+    ALL_REGISTERED = 3
+
+
+@dataclass
+class ToolScope:
+    mode: ToolScopeMode
+    names: list[str] = field(default_factory=list)
+
+
 @dataclass
 class AgentOptions:
     model: Model
@@ -160,16 +174,55 @@ class AgentOptions:
     on_interrupt: InterruptApproval | None = None
     require_policy: bool = False
     require_tool_scope: bool = False
+    scope: ToolScope | None = None
+    allow_no_policy: bool = False
+    governed: bool = True
+    legacy: bool = False
+
+
+def _resolve_governed(options: AgentOptions) -> set[str]:
+    if options.policy is None and not options.allow_no_policy:
+        raise ValueError("agent: policy required unless explicitly allowed absent")
+    if options.require_policy and options.allow_no_policy:
+        raise ValueError("agent: require policy conflicts with allow no policy")
+    if options.scope is not None and options.allowed_tools:
+        raise ValueError("agent: legacy allowed_tools and scope must not be combined")
+    scope = options.scope
+    if scope is None:
+        if not options.allowed_tools:
+            raise ValueError("agent: explicit tool scope required")
+        scope = ToolScope(ToolScopeMode.NAMED, list(options.allowed_tools))
+    if scope.mode is ToolScopeMode.NONE:
+        return set()
+    if scope.mode is ToolScopeMode.NAMED:
+        if not scope.names:
+            raise ValueError("agent: named scope requires at least one name")
+        if options.tools is None:
+            raise ValueError("agent: named scope requires a tool registry")
+        registered = {spec.name for spec in options.tools.specs()}
+        for name in scope.names:
+            if name not in registered:
+                raise ValueError(f"agent: scoped tool {name!r} is not registered")
+        return set(scope.names)
+    if scope.mode is ToolScopeMode.ALL_REGISTERED:
+        if options.tools is None:
+            return set()
+        return {spec.name for spec in options.tools.specs()}
+    raise ValueError(f"agent: unknown tool scope mode {scope.mode!r}")
 
 
 class Agent:
     def __init__(self, options: AgentOptions) -> None:
-        if options.require_policy and options.policy is None:
-            raise ValueError("agent: require policy: policy is required")
-        if options.require_tool_scope and not options.allowed_tools:
-            raise ValueError(
-                "agent: require tool scope: allowed_tools must not be empty"
-            )
+        if options.governed and not options.legacy:
+            self.governed_tools: set[str] | None = _resolve_governed(options)
+        else:
+            if options.require_policy and options.policy is None:
+                raise ValueError("agent: require policy: policy is required")
+            if options.require_tool_scope and not options.allowed_tools:
+                raise ValueError(
+                    "agent: require tool scope: allowed_tools must not be empty"
+                )
+            self.governed_tools = None
         self.options = options
         system_prompt = options.system_prompt
         memory = load_agents_md(options.memory_files)
@@ -221,6 +274,7 @@ class Agent:
                 pass
             raise
         after_run_invoked = False
+        completion_started = False
         try:
             await self._emit(Event("run.started", session.id, run_id))
             for step in range(1, max_steps + 1):
@@ -258,8 +312,8 @@ class Agent:
                     > self.options.max_tokens
                 ):
                     raise MaxTokensError("agent: max tokens exceeded")
-                messages.append(response.message)
                 if not response.message.tool_calls:
+                    messages.append(response.message)
                     result = Result(
                         run_id=run_id,
                         output=response.message.content,
@@ -270,15 +324,17 @@ class Agent:
                     cleanup_error = await self._after_run(entered, result, None)
                     if cleanup_error is not None:
                         raise cleanup_error
+                    completion_started = True
                     await self._emit(
                         Event("run.completed", session.id, run_id)
                     )
                     return result
-                messages.extend(
-                    await self._invoke_tools(
-                        response.message.tool_calls, run_id, session.id
-                    )
+                tool_messages, effective_calls = await self._invoke_tools(
+                    response.message.tool_calls, run_id, session.id
                 )
+                response.message.tool_calls = effective_calls
+                messages.append(response.message)
+                messages.extend(tool_messages)
             raise MaxStepsError("agent: max steps exceeded")
         except BaseException as exc:
             if not after_run_invoked:
@@ -286,12 +342,13 @@ class Agent:
                     await self._after_run(entered, None, exc)
                 except BaseException:
                     pass
-            try:
-                await self._emit(
-                    Event("run.failed", session.id, run_id, {"error": str(exc)})
-                )
-            except BaseException:
-                pass
+            if not completion_started:
+                try:
+                    await self._emit(
+                        Event("run.failed", session.id, run_id, {"error": str(exc)})
+                    )
+                except BaseException:
+                    pass
             raise
 
     async def _compact(self, messages: list[Message]) -> list[Message]:
@@ -312,12 +369,16 @@ class Agent:
         if self.options.tools is None:
             return []
         specs = self.options.tools.specs()
+        if self.governed_tools is not None:
+            return [spec for spec in specs if spec.name in self.governed_tools]
         if self.options.allowed_tools:
             allowed = set(self.options.allowed_tools)
             specs = [spec for spec in specs if spec.name in allowed]
         return specs
 
     def _tool_allowed(self, name: str) -> bool:
+        if self.governed_tools is not None:
+            return name in self.governed_tools
         return not self.options.allowed_tools or name in self.options.allowed_tools
 
     async def _generate(self, request: Request) -> Response:
@@ -337,12 +398,15 @@ class Agent:
 
     async def _invoke_tools(
         self, calls: list[Any], run_id: str, session_id: str
-    ) -> list[Message]:
+    ) -> tuple[list[Message], list[Any]]:
         if self.options.max_parallel_tools <= 1 or len(calls) <= 1:
-            return [
-                await self._invoke_tool(call, run_id, session_id)
-                for call in calls
-            ]
+            messages_out: list[Message] = []
+            effective: list[Any] = []
+            for call in calls:
+                message, active = await self._invoke_tool(call, run_id, session_id)
+                messages_out.append(message)
+                effective.append(active)
+            return messages_out, effective
         prepared = [
             await self._prepare_tool(call, run_id, session_id)
             for call in calls
@@ -355,17 +419,25 @@ class Agent:
                 return await self._execute_tool(item)
 
         results = await asyncio.gather(*(run(item) for item in prepared))
-        return [
-            await self._finish_tool(item, result)
-            for item, result in zip(prepared, results)
-        ]
+        messages_out: list[Message] = []
+        first_error: BaseException | None = None
+        for item, result in zip(prepared, results):
+            try:
+                messages_out.append(await self._finish_tool(item, result))
+            except BaseException as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
+        return messages_out, [item.call for item in prepared]
 
     async def _invoke_tool(
         self, call: Any, run_id: str, session_id: str
-    ) -> Message:
+    ) -> tuple[Message, Any]:
         prepared = await self._prepare_tool(call, run_id, session_id)
         result = await self._execute_tool(prepared)
-        return await self._finish_tool(prepared, result)
+        message = await self._finish_tool(prepared, result)
+        return message, prepared.call
 
     async def _prepare_tool(
         self, call: Any, run_id: str, session_id: str

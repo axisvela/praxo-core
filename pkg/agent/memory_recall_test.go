@@ -27,7 +27,7 @@ func TestMemoryRecallAcrossRunsPreservesRoleAndToolDenial(t *testing.T) {
 			tools := tool.NewRegistry()
 			tools.Register(echo)
 			calls := 0
-			first := &Agent{
+			first := &Agent{validated: true,
 				Memory: store, Tools: tools, Policy: allowPolicy{}, MaxSteps: 3,
 				Model: recallProbeModel(func(context.Context, model.Request) (model.Response, error) {
 					calls++
@@ -70,7 +70,7 @@ func TestMemoryRecallAcrossRunsPreservesRoleAndToolDenial(t *testing.T) {
 			}
 			effectsBeforeRecall := echo.calls
 			sawRecall := false
-			second := &Agent{
+			second := &Agent{validated: true,
 				Memory: store, Recall: true, Tools: tools, AllowedTools: []string{"echo"},
 				Policy: denyToolPolicy{}, MaxSteps: 3,
 				Model: recallProbeModel(func(_ context.Context, req model.Request) (model.Response, error) {

@@ -10,6 +10,19 @@ with `status: proposed` and `baseSpecVersion: 0.2.0`. It changes no active wire,
 API or version. Its validation tests establish catalog consistency, not SDK
 implementation or cross-language acceptance.
 
+The candidate classification rules are exercised by language-neutral
+[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+with a reference classifier in `scripts/validation/execution_error_classify.py`.
+The vectors cover cancellation, classification preservation, privacy projection, deadline,
+precedence and unknown-remote fallback. They validate the design rules only; a
+passing vector run is not an SDK conformance result.
+
+Here, cause coverage means classification propagation, not native cause-chain
+retention. The reference classifiers select only the primary classification;
+they do not retain secondary exceptions or test real event/metric exports.
+Native wrapping, cause identity, secondary-error retention and runtime privacy
+remain separate acceptance work.
+
 ## Stable Classification
 
 Compare stable codes, never human-readable messages or exception class names.
@@ -120,6 +133,18 @@ trusted framework identity. Middleware forwarding a model/tool failure retains
 that classification; its own exception uses the middleware boundary. Hook or
 middleware failures during cleanup retain callback classification rather than
 becoming generic cleanup failures.
+
+Catalog `origin` records provenance, not trust. A new candidate classification
+created by the framework is as preservable as an existing identity. SDK adapters
+must establish trust using a framework-owned native type or internal record, not
+a string supplied by a tool. The reference fixture's `known-framework-code` and
+`middleware-forward` inputs assert that trust; they do not implement it.
+
+`operation` is the original owning failure stage, not the current wrapper or
+observer. Preserve it through forwarding. A multi-operation code requires explicit
+context; selecting the first listed operation is invalid. Boundary labels alone
+cannot establish cancellation or deadline ownership; contradictory inputs are
+rejected rather than classified by generic fallback.
 
 Go `context.Canceled`, Python `asyncio.CancelledError`, a TypeScript aborted
 signal, Java cancellation/interruption and Rust cancellation state map to

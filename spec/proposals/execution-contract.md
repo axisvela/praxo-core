@@ -53,6 +53,12 @@ preserves inventoried SDK-specific identities, and assigns finite categories,
 operations and minimal boundary classifications. It is not an active wire schema
 or evidence that any SDK implements the proposed mapping.
 
+[execution-error-vectors.json](execution-error-vectors.json) adds language-neutral
+classification vectors for cancellation, cause preservation, privacy projection,
+deadline, precedence and unknown-remote fallback, exercised by the reference
+classifier in `scripts/validation/execution_error_classify.py`. Vector
+consistency is design evidence, not SDK conformance.
+
 ERR-01 uses the catalog's `codes`, `sdkMappings` and `boundaries`. Distinct reasons
 MUST NOT become aliases: Policy denial is not approval denial, selector exclusion
 is not scope denial, missing scope is not explicit empty scope, and unsupported
@@ -75,6 +81,16 @@ and effect certainty. No code alone authorizes retries or proves zero effects.
 Unknown remote framework codes fall back to `EXECUTION_INTERNAL` without turning
 failure into success. Active plugin call-envelope codes remain a separate
 namespace; `NOT_ACTIVE` is not silently renamed `PLUGIN_NOT_ACTIVE`.
+
+Catalog origin is provenance, not trust. Trusted classified candidate errors
+retain their original code and owning operation through wrapping; arbitrary user
+code properties do not establish identity. Multi-operation codes require explicit
+operation context. Generic boundary fallback cannot establish cancellation,
+deadline or legacy abort identity without execution evidence or trusted identity.
+
+The vector runners test classification propagation and primary selection, not
+native cause-chain retention, secondary-error storage or real exporter privacy.
+Those require native runtime tests before acceptance.
 
 The catalog unit test checks design consistency, not runtime conformance. New
 constants, native cause support, event fields, mapping vectors and SDK acceptance

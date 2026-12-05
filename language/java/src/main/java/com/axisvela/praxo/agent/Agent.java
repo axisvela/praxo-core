@@ -32,6 +32,7 @@ import com.axisvela.praxo.util.Json;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,17 +73,23 @@ public final class Agent {
     private final String systemPrompt;
     private final List<Middleware> middleware;
     private final List<Middleware.ModelMiddleware> modelMiddleware;
+    private final Set<String> governedTools;
 
     public Agent(AgentOptions options) {
-        if (options.requirePolicy && options.policy == null) {
-            throw new PraxoException(
-                    "AGENT_INVALID_OPTIONS",
-                    "agent: require policy: policy is required");
-        }
-        if (options.requireToolScope && options.allowedTools.isEmpty()) {
-            throw new PraxoException(
-                    "AGENT_INVALID_OPTIONS",
-                    "agent: require tool scope: allowedTools must not be empty");
+        if (options.legacy) {
+            if (options.requirePolicy && options.policy == null) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: require policy: policy is required");
+            }
+            if (options.requireToolScope && options.allowedTools.isEmpty()) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: require tool scope: allowedTools must not be empty");
+            }
+            this.governedTools = null;
+        } else {
+            this.governedTools = resolveGoverned(options);
         }
         this.options = options;
         String memory = Contexts.loadAgentsMd(options.memoryFiles);
@@ -133,11 +140,13 @@ public final class Agent {
             afterRun(entered, null, error);
             throw error;
         }
-        boolean afterRunInvoked = false;
+            boolean afterRunInvoked = false;
+            boolean completionStarted = false;
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         try {
             emit(new Event("run.started", session.id, runId, null, null));
             for (int step = 1; step <= maxSteps; step++) {
+                throwIfCancelled();
                 authorize(Action.of("model.generate", session.id));
                 messages = new ArrayList<>(compact(messages));
                 Request request = new Request(
@@ -162,8 +171,8 @@ public final class Agent {
                         && usage.inputTokens() + usage.outputTokens() > options.maxTokens) {
                     throw PraxoException.maxTokens();
                 }
-                messages.add(response.message());
                 if (response.message().toolCalls().isEmpty()) {
+                    messages.add(response.message());
                     Result result = new Result(
                             runId, response.message().content(), step, usage);
                     afterRunInvoked = true;
@@ -177,24 +186,35 @@ public final class Agent {
                     if (cleanupError != null) {
                         throw new RuntimeException(cleanupError);
                     }
+                    throwIfCancelled();
+                    completionStarted = true;
                     emit(new Event("run.completed", session.id, runId, null, null));
                     return result;
                 }
-                messages.addAll(invokeTools(
+                ToolBatch batch = invokeTools(
                         response.message().toolCalls(), runId, session.id,
-                        executor));
+                        executor);
+                messages.add(new Message(
+                        response.message().role(),
+                        response.message().content(),
+                        response.message().contentBlocks(),
+                        batch.calls(),
+                        response.message().toolId()));
+                messages.addAll(batch.messages());
             }
             throw PraxoException.maxSteps();
         } catch (Exception error) {
             if (!afterRunInvoked) {
                 afterRun(entered, null, error);
             }
-            try {
-                Map<String, Object> data = new LinkedHashMap<>();
-                data.put("error", error.getMessage());
-                emit(new Event("run.failed", session.id, runId, data, null));
-            } catch (Exception ignored) {
-                // event sinks must not mask the run error
+            if (!completionStarted) {
+                try {
+                    Map<String, Object> data = new LinkedHashMap<>();
+                    data.put("error", error.getMessage());
+                    emit(new Event("run.failed", session.id, runId, data, null));
+                } catch (Exception ignored) {
+                    // event sinks must not mask the run error
+                }
             }
             throw error;
         } finally {
@@ -219,11 +239,89 @@ public final class Agent {
         return result.messages();
     }
 
+    private static Set<String> resolveGoverned(AgentOptions options) {
+        if (options.policy == null && !options.allowNoPolicy) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: policy required unless explicitly allowed absent");
+        }
+        if (options.requirePolicy && options.allowNoPolicy) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: require policy conflicts with allow no policy");
+        }
+        if (options.scope != null && !options.allowedTools.isEmpty()) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: legacy allowedTools and scope must not be combined");
+        }
+        ToolScope scope = options.scope;
+        if (scope == null) {
+            if (options.allowedTools.isEmpty()) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: explicit tool scope required");
+            }
+            scope = ToolScope.named(options.allowedTools.toArray(new String[0]));
+        }
+        switch (scope.mode) {
+            case NONE:
+                return Set.of();
+            case NAMED: {
+                if (scope.names.isEmpty()) {
+                    throw new PraxoException(
+                            "AGENT_INVALID_OPTIONS",
+                            "agent: named scope requires at least one name");
+                }
+                if (options.tools == null) {
+                    throw new PraxoException(
+                            "AGENT_INVALID_OPTIONS",
+                            "agent: named scope requires a tool registry");
+                }
+                Set<String> registered = new HashSet<>();
+                for (ToolSpec spec : options.tools.specs()) {
+                    registered.add(spec.name());
+                }
+                for (String name : scope.names) {
+                    if (!registered.contains(name)) {
+                        throw new PraxoException(
+                                "AGENT_INVALID_OPTIONS",
+                                "agent: scoped tool " + name + " is not registered");
+                    }
+                }
+                return Set.copyOf(scope.names);
+            }
+            case ALL_REGISTERED: {
+                if (options.tools == null) {
+                    return Set.of();
+                }
+                Set<String> all = new HashSet<>();
+                for (ToolSpec spec : options.tools.specs()) {
+                    all.add(spec.name());
+                }
+                return all;
+            }
+            default:
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: explicit tool scope required");
+        }
+    }
+
     private List<ToolSpec> toolSpecs() {
         if (options.tools == null) {
             return List.of();
         }
         List<ToolSpec> specs = options.tools.specs();
+        if (governedTools != null) {
+            List<ToolSpec> out = new ArrayList<>();
+            for (ToolSpec spec : specs) {
+                if (governedTools.contains(spec.name())) {
+                    out.add(spec);
+                }
+            }
+            return out;
+        }
         if (options.allowedTools.isEmpty()) {
             return specs;
         }
@@ -238,6 +336,9 @@ public final class Agent {
     }
 
     private boolean toolAllowed(String name) {
+        if (governedTools != null) {
+            return governedTools.contains(name);
+        }
         return options.allowedTools.isEmpty()
                 || options.allowedTools.contains(name);
     }
@@ -246,31 +347,47 @@ public final class Agent {
         return Json.asObject(Json.parse(Json.stringify(arguments)));
     }
 
-    private List<Message> invokeTools(
+    private record ToolBatch(List<Message> messages, List<ToolCall> calls) {
+    }
+
+    private record ToolOutcome(Message message, ToolCall call) {
+    }
+
+    private ToolBatch invokeTools(
             List<ToolCall> calls, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         if (options.maxParallelTools <= 1 || calls.size() <= 1) {
             List<Message> out = new ArrayList<>();
+            List<ToolCall> effective = new ArrayList<>();
             for (ToolCall call : calls) {
-                out.add(invokeTool(call, runId, sessionId, executor));
+                ToolOutcome item = invokeTool(call, runId, sessionId, executor);
+                out.add(item.message());
+                effective.add(item.call());
             }
-            return out;
+            return new ToolBatch(out, effective);
         }
         List<PreparedTool> prepared = new ArrayList<>();
         for (ToolCall call : calls) {
             prepared.add(prepareTool(call, runId, sessionId));
         }
-        return AgentTasks.parallel(prepared, options.maxParallelTools, executor,
-                options.cancellation, this::executePrepared, this::finishTool);
+        List<Message> messages = AgentTasks.parallel(prepared,
+                options.maxParallelTools, executor, options.cancellation,
+                this::executePrepared, this::finishTool);
+        List<ToolCall> effective = new ArrayList<>();
+        for (PreparedTool item : prepared) {
+            effective.add(item.active);
+        }
+        return new ToolBatch(messages, effective);
     }
 
-    private Message invokeTool(
+    private ToolOutcome invokeTool(
             ToolCall call, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         PreparedTool prepared = prepareTool(call, runId, sessionId);
         ToolResult result = AgentTasks.await(executor.submit(
                 () -> executePrepared(prepared)), options.cancellation);
-        return finishTool(prepared, result);
+        Message message = finishTool(prepared, result);
+        return new ToolOutcome(message, prepared.active);
     }
 
     private PreparedTool prepareTool(
@@ -482,6 +599,12 @@ public final class Agent {
                     "AGENT_POLICY_DENIED",
                     "agent: " + action.kind() + " denied: "
                             + (decision.reason() == null ? "" : decision.reason()));
+        }
+    }
+
+    private void throwIfCancelled() {
+        if (options.cancellation != null && options.cancellation.isCancelled()) {
+            throw PraxoException.aborted();
         }
     }
 

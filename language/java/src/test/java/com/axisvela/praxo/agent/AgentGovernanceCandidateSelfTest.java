@@ -1,0 +1,278 @@
+package com.axisvela.praxo.agent;
+
+import com.axisvela.praxo.event.Event;
+import com.axisvela.praxo.hitl.InterruptAction;
+import com.axisvela.praxo.hitl.InterruptDecision;
+import com.axisvela.praxo.middleware.Middleware;
+import com.axisvela.praxo.middleware.MiddlewareToolCall;
+import com.axisvela.praxo.model.Message;
+import com.axisvela.praxo.model.Model;
+import com.axisvela.praxo.model.Request;
+import com.axisvela.praxo.model.Response;
+import com.axisvela.praxo.model.ToolCall;
+import com.axisvela.praxo.policy.Action;
+import com.axisvela.praxo.policy.Decision;
+import com.axisvela.praxo.policy.Hook;
+import com.axisvela.praxo.tool.Registry;
+import com.axisvela.praxo.tool.Tool;
+import com.axisvela.praxo.util.Json;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class AgentGovernanceCandidateSelfTest {
+    private static final Set<String> SUPPORTED_SEAMS = Set.of();
+
+    private static final Map<String, String> SEAM_REASON = Map.of(
+            "on-tool-call",
+            "java has no post-approval tool-call hook seam; HITL edit covers argument-change reauthorization");
+
+    private AgentGovernanceCandidateSelfTest() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path root = findRoot();
+        Map<String, Object> fixture = Json.object(Files.readString(
+                root.resolve("internal/spec/testdata/governance-candidate.json")));
+        Map<String, Object> seams = Json.asObject(fixture.getOrDefault("seams", Map.of()));
+        List<Object> vectors = Json.asArray(fixture.get("vectors"));
+        Set<String> required = new HashSet<>();
+        for (Object node : vectors) {
+            Object seam = Json.asObject(node).get("requiresSeam");
+            if (seam != null) {
+                required.add((String) seam);
+            }
+        }
+        for (String seam : required) {
+            check(seams.containsKey(seam), "undeclared seam " + seam);
+            if (!SUPPORTED_SEAMS.contains(seam)) {
+                check(SEAM_REASON.containsKey(seam), "no reason for seam " + seam);
+            }
+        }
+
+        int passed = 0;
+        for (Object node : vectors) {
+            Map<String, Object> vector = Json.asObject(node);
+            String seam = (String) vector.get("requiresSeam");
+            if (seam != null && !SUPPORTED_SEAMS.contains(seam)) {
+                continue;
+            }
+            runVector(vector);
+            passed++;
+        }
+        System.out.println("agent governance candidate ok ("
+                + passed + ", skipped " + (vectors.size() - passed) + ")");
+    }
+
+    private static void runVector(Map<String, Object> vector) throws Exception {
+        String id = (String) vector.get("id");
+        List<Map<String, Object>> invocations = new ArrayList<>();
+        Registry registry = new Registry();
+        for (Object item : Json.asArray(vector.get("tools"))) {
+            String name = (String) item;
+            registry.register(new Tool() {
+                @Override
+                public String name() {
+                    return name;
+                }
+
+                @Override
+                public String description() {
+                    return name;
+                }
+
+                @Override
+                public Object invoke(Map<String, Object> arguments) {
+                    invocations.add(new LinkedHashMap<>(arguments));
+                    return arguments;
+                }
+            });
+        }
+
+        List<Event> events = new ArrayList<>();
+        AgentOptions options = AgentOptions.legacy(new ScriptModel(Json.asArray(vector.get("script"))));
+        options.tools = registry;
+        options.policy = new CandidatePolicy(Json.asObject(vector.getOrDefault("policy", Map.of())));
+        options.events = events::add;
+        options.maxSteps = intValue(vector.get("maxSteps"), 8);
+
+        Object patch = vector.get("beforeToolPatch");
+        if (patch != null) {
+            Map<String, Object> changes = Json.asObject(patch);
+            options.middleware.add(new Middleware() {
+                @Override
+                public void beforeTool(MiddlewareToolCall call) {
+                    Map<String, Object> arguments = new LinkedHashMap<>(call.call.arguments());
+                    arguments.putAll(changes);
+                    call.call = new ToolCall(call.call.id(), call.call.name(), arguments);
+                }
+            });
+        }
+
+        String interrupt = (String) vector.get("interrupt");
+        if (interrupt != null) {
+            String toolName = (String) vector.getOrDefault(
+                    "interruptTool", Json.asArray(vector.get("tools")).get(0));
+            Map<String, Object> arguments = vector.get("interruptArguments") == null
+                    ? null
+                    : Json.asObject(vector.get("interruptArguments"));
+            options.interruptOn.add(toolName);
+            options.onInterruptDecision = ignored -> decisionFor(interrupt, arguments);
+        }
+
+        Result result = null;
+        Throwable error = null;
+        try {
+            result = new Agent(options).run(new Session("s1"), "go");
+        } catch (Throwable failure) {
+            error = failure;
+        }
+
+        Map<String, Object> expect = Json.asObject(vector.get("expect"));
+        boolean wantsError = Boolean.TRUE.equals(expect.get("error"));
+        if (wantsError) {
+            check(error != null, id + ": expected an error");
+            String contains = (String) expect.get("errorContains");
+            if (contains != null) {
+                check(error.getMessage().contains(contains),
+                        id + ": error " + error.getMessage() + " lacks " + contains);
+            }
+        } else {
+            check(error == null, id + ": unexpected error "
+                    + (error == null ? "" : error.getMessage()));
+        }
+
+        String output = (String) expect.get("output");
+        if (output != null) {
+            check(result != null && output.equals(result.output), id + ": output");
+        }
+        int wantedCalls = intValue(expect.get("toolInvocations"), 0);
+        check(invocations.size() == wantedCalls,
+                id + ": invocations " + invocations.size() + " != " + wantedCalls);
+
+        Object expectedEvents = expect.get("events");
+        if (expectedEvents != null) {
+            List<String> actual = new ArrayList<>();
+            for (Event event : events) {
+                actual.add(event.type());
+            }
+            List<String> wanted = new ArrayList<>();
+            for (Object event : Json.asArray(expectedEvents)) {
+                wanted.add((String) event);
+            }
+            check(actual.equals(wanted), id + ": events " + actual + " != " + wanted);
+        }
+    }
+
+    private static InterruptDecision decisionFor(
+            String action, Map<String, Object> arguments) {
+        return switch (action) {
+            case "approve" -> new InterruptDecision(
+                    InterruptAction.APPROVE, null, "", "");
+            case "edit" -> new InterruptDecision(
+                    InterruptAction.EDIT, arguments == null ? Map.of() : arguments, "", "");
+            case "reject" -> new InterruptDecision(
+                    InterruptAction.REJECT, null, "", "candidate reject");
+            case "respond" -> new InterruptDecision(
+                    InterruptAction.RESPOND, null, "human answer", "");
+            default -> throw new IllegalArgumentException("unknown interrupt " + action);
+        };
+    }
+
+    private static int intValue(Object value, int fallback) {
+        return value instanceof Number number ? number.intValue() : fallback;
+    }
+
+    private static Path findRoot() {
+        Path directory = Paths.get("").toAbsolutePath();
+        while (directory != null) {
+            if (Files.exists(directory.resolve("spec").resolve("SPEC_VERSION"))) {
+                return directory;
+            }
+            directory = directory.getParent();
+        }
+        throw new IllegalStateException("repository root not found");
+    }
+
+    private static void check(boolean condition, String detail) {
+        if (!condition) {
+            throw new AssertionError(detail);
+        }
+    }
+
+    private static final class ScriptModel implements Model {
+        private final List<Object> steps;
+        private int next;
+
+        ScriptModel(List<Object> steps) {
+            this.steps = steps;
+        }
+
+        @Override
+        public Response generate(Request request) {
+            if (next >= steps.size()) {
+                throw new IllegalStateException("script exhausted");
+            }
+            Map<String, Object> step = Json.asObject(steps.get(next++));
+            List<ToolCall> calls = new ArrayList<>();
+            Object rawCalls = step.get("toolCalls");
+            if (rawCalls != null) {
+                for (Object node : Json.asArray(rawCalls)) {
+                    Map<String, Object> call = Json.asObject(node);
+                    Object arguments = call.get("arguments");
+                    calls.add(new ToolCall(
+                            (String) call.get("id"),
+                            (String) call.get("name"),
+                            arguments == null ? Map.of() : Json.asObject(arguments)));
+                }
+            }
+            return Response.of(Message.assistant(
+                    (String) step.getOrDefault("content", ""), calls));
+        }
+    }
+
+    private static final class CandidatePolicy implements Hook {
+        private final String allowArgument;
+        private final Set<Object> allowValues;
+        private final Set<String> denyTools;
+
+        CandidatePolicy(Map<String, Object> spec) {
+            allowArgument = (String) spec.get("allowArgument");
+            allowValues = spec.get("allowValues") == null
+                    ? Set.of()
+                    : new HashSet<>(Json.asArray(spec.get("allowValues")));
+            denyTools = spec.get("denyTools") == null
+                    ? Set.of()
+                    : new HashSet<>((List<String>) (List<?>) Json.asArray(spec.get("denyTools")));
+        }
+
+        @Override
+        public Decision authorize(Action action) {
+            if (action.kind().equals("model.generate")) {
+                return Decision.allow("ok");
+            }
+            if (!action.kind().equals("tool.invoke")) {
+                return Decision.deny("unsupported action");
+            }
+            if (denyTools.contains(action.toolName())) {
+                return Decision.deny("candidate deny");
+            }
+            if (allowArgument != null) {
+                Object value = action.arguments() == null
+                        ? null
+                        : action.arguments().get(allowArgument);
+                return allowValues.contains(value)
+                        ? Decision.allow("ok")
+                        : Decision.deny("candidate value denied");
+            }
+            return Decision.allow("ok");
+        }
+    }
+}

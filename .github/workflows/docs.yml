@@ -105,7 +105,7 @@ jobs:
       - name: Run documentation and metadata tests
         run: >-
           python -m unittest -v scripts.validation.test_docs_content scripts.validation.test_docs_consumers scripts.validation.test_docs_build scripts.validation.test_roadmap
-          scripts.validation.test_layout scripts.validation.test_execution_error_catalog scripts.checks.test_adapter_status
+          scripts.validation.test_layout scripts.validation.test_execution_design_docs scripts.validation.test_execution_error_catalog scripts.validation.test_execution_error_vectors scripts.checks.test_adapter_status
           scripts.discovery.test_language_registry_docs scripts.discovery.test_discovery
           scripts.checks.test_registry_state scripts.checks.test_registry_pages
           scripts.checks.test_consumer_pins scripts.checks.test_language_releases

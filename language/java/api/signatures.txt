@@ -1,5 +1,17 @@
 # PRAXO-CORE Java current API signatures
 
+com.axisvela.praxo.ErrorClassifier :: extends java.lang.Object
+com.axisvela.praxo.ErrorClassifier :: public final class com.axisvela.praxo.ErrorClassifier
+com.axisvela.praxo.ErrorClassifier :: public static com.axisvela.praxo.ErrorClassifier$ErrorClass com.axisvela.praxo.ErrorClassifier.classify(java.lang.Throwable,java.lang.String)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: extends java.lang.Record
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public com.axisvela.praxo.ErrorClassifier$ErrorClass(java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final boolean com.axisvela.praxo.ErrorClassifier$ErrorClass.equals(java.lang.Object)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final int com.axisvela.praxo.ErrorClassifier$ErrorClass.hashCode()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.toString()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.category()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.code()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.operation()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public static final record com.axisvela.praxo.ErrorClassifier$ErrorClass
 com.axisvela.praxo.PraxoException :: extends java.lang.RuntimeException
 com.axisvela.praxo.PraxoException :: public class com.axisvela.praxo.PraxoException
 com.axisvela.praxo.PraxoException :: public com.axisvela.praxo.PraxoException(java.lang.String,java.lang.String)
@@ -281,10 +293,13 @@ com.axisvela.praxo.agent.Agent :: public com.axisvela.praxo.agent.Agent(com.axis
 com.axisvela.praxo.agent.Agent :: public com.axisvela.praxo.agent.Result com.axisvela.praxo.agent.Agent.run(com.axisvela.praxo.agent.Session,java.lang.String) throws java.lang.Exception
 com.axisvela.praxo.agent.Agent :: public final class com.axisvela.praxo.agent.Agent
 com.axisvela.praxo.agent.AgentOptions :: extends java.lang.Object
+com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.allowNoPolicy
+com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.legacy
 com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.requirePolicy
 com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.requireToolScope
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.AgentOptions(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.CancellationToken com.axisvela.praxo.agent.AgentOptions.cancellation
+com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.AgentOptions.scope
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.context.ContextBudget com.axisvela.praxo.agent.AgentOptions.context
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.context.ContextCompactor com.axisvela.praxo.agent.AgentOptions.compactor
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.context.Offloader com.axisvela.praxo.agent.AgentOptions.offloader
@@ -314,6 +329,7 @@ com.axisvela.praxo.agent.AgentOptions :: public java.util.List<java.lang.String>
 com.axisvela.praxo.agent.AgentOptions :: public java.util.List<java.lang.String> com.axisvela.praxo.agent.AgentOptions.memoryFiles
 com.axisvela.praxo.agent.AgentOptions :: public java.util.function.Consumer<java.lang.String> com.axisvela.praxo.agent.AgentOptions.onDelta
 com.axisvela.praxo.agent.AgentOptions :: public long com.axisvela.praxo.agent.AgentOptions.maxTokens
+com.axisvela.praxo.agent.AgentOptions :: public static com.axisvela.praxo.agent.AgentOptions com.axisvela.praxo.agent.AgentOptions.legacy(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.agent.CancellationToken :: extends java.lang.Object
 com.axisvela.praxo.agent.CancellationToken :: public boolean com.axisvela.praxo.agent.CancellationToken.isCancelled()
 com.axisvela.praxo.agent.CancellationToken :: public com.axisvela.praxo.agent.CancellationToken()
@@ -333,6 +349,22 @@ com.axisvela.praxo.agent.Session :: public final java.lang.String com.axisvela.p
 com.axisvela.praxo.agent.Session :: public java.lang.String com.axisvela.praxo.agent.Session.tenantId
 com.axisvela.praxo.agent.Session :: public java.lang.String com.axisvela.praxo.agent.Session.workspaceId
 com.axisvela.praxo.agent.Session :: public java.util.List<com.axisvela.praxo.model.Message> com.axisvela.praxo.agent.Session.messages
+com.axisvela.praxo.agent.ToolScope :: extends java.lang.Object
+com.axisvela.praxo.agent.ToolScope :: public com.axisvela.praxo.agent.ToolScope(com.axisvela.praxo.agent.ToolScope$Mode,java.util.List<java.lang.String>)
+com.axisvela.praxo.agent.ToolScope :: public final class com.axisvela.praxo.agent.ToolScope
+com.axisvela.praxo.agent.ToolScope :: public final com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope.mode
+com.axisvela.praxo.agent.ToolScope :: public final java.util.List<java.lang.String> com.axisvela.praxo.agent.ToolScope.names
+com.axisvela.praxo.agent.ToolScope :: public static com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.ToolScope.allRegistered()
+com.axisvela.praxo.agent.ToolScope :: public static com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.ToolScope.named(java.lang.String...)
+com.axisvela.praxo.agent.ToolScope :: public static com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.ToolScope.none()
+com.axisvela.praxo.agent.ToolScope$Mode :: extends java.lang.Enum<com.axisvela.praxo.agent.ToolScope$Mode>
+com.axisvela.praxo.agent.ToolScope$Mode :: public static com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope$Mode.valueOf(java.lang.String)
+com.axisvela.praxo.agent.ToolScope$Mode :: public static com.axisvela.praxo.agent.ToolScope$Mode[] com.axisvela.praxo.agent.ToolScope$Mode.values()
+com.axisvela.praxo.agent.ToolScope$Mode :: public static final com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope$Mode.ALL_REGISTERED
+com.axisvela.praxo.agent.ToolScope$Mode :: public static final com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope$Mode.NAMED
+com.axisvela.praxo.agent.ToolScope$Mode :: public static final com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope$Mode.NONE
+com.axisvela.praxo.agent.ToolScope$Mode :: public static final com.axisvela.praxo.agent.ToolScope$Mode com.axisvela.praxo.agent.ToolScope$Mode.UNSPECIFIED
+com.axisvela.praxo.agent.ToolScope$Mode :: public static final enum com.axisvela.praxo.agent.ToolScope$Mode
 com.axisvela.praxo.agent.delegation.ControllableRunner :: implements com.axisvela.praxo.agent.delegation.SubagentRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract interface com.axisvela.praxo.agent.delegation.ControllableRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract void com.axisvela.praxo.agent.delegation.ControllableRunner.update(java.lang.String,java.lang.String) throws java.lang.Exception

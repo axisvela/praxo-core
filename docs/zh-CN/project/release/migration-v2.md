@@ -64,3 +64,23 @@ require github.com/axisvela/praxo-core/v2 v2.0.0
 
 在 PRAXOVELA/open 和 EE 拥有通过完整测试套件的 v2 分支之前，不要发布
 `v2.0.0`。
+
+## 受治理默认值（预备源码）
+
+预备源码改变了 Go 默认构造器。`agent.New` 现在在未设置 `AllowNoPolicy` 时要求
+Policy，要求显式 `ToolScope`，组装时快照 `AllRegistered`，并在运行入口拒绝直接
+构造的 Agent。
+
+迁移步骤：
+
+1. 提供 `policy.Hook`，或对纯模型运行设置 `AllowNoPolicy: true`。
+2. 用显式 scope 替换旧 `AllowedTools`：
+   - 子集：`&agent.ToolScope{Mode: agent.ToolScopeNamed, Names: ...}`；
+   - 零工具：`&agent.ToolScope{Mode: agent.ToolScopeNone}`；
+   - 全部：`&agent.ToolScope{Mode: agent.ToolScopeAllRegistered}`。
+3. 不要同时使用旧 `AllowedTools` 与 `Scope`。
+4. 把直接构造的 `agent.Agent` 改为 `agent.New` 或 `agent.NewLegacy`；`Run` 会拒绝
+   未校验的值。
+5. 迁移期若确实需要旧的宽松默认，使用 `agent.NewLegacy`。它是临时逃生口，不是目标设计。
+
+这是破坏性默认变更；升级前请固定版本。

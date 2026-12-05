@@ -204,7 +204,7 @@ class StreamingAgentTest(unittest.IsolatedAsyncioTestCase):
 
         deltas: list[str] = []
         agent = Agent(
-            AgentOptions(model=Model(), on_delta=deltas.append)
+            AgentOptions(legacy=True, model=Model(), on_delta=deltas.append)
         )
         result = await agent.run(Session(id="s1"), "hi")
         self.assertEqual(result.output, "hello")
@@ -224,7 +224,7 @@ class StreamingAgentTest(unittest.IsolatedAsyncioTestCase):
         def fail(delta: str) -> None:
             raise RuntimeError("stream down")
 
-        agent = Agent(AgentOptions(model=Model(), on_delta=fail))
+        agent = Agent(AgentOptions(legacy=True, model=Model(), on_delta=fail))
         with self.assertRaisesRegex(RuntimeError, "stream down"):
             await agent.run(Session(id="s1"), "hi")
 

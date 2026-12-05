@@ -18,7 +18,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -49,6 +49,10 @@ field on_interrupt_decision: InterruptHandler | None = None
 field on_interrupt: InterruptApproval | None = None
 field require_policy: bool = False
 field require_tool_scope: bool = False
+field scope: ToolScope | None = None
+field allow_no_policy: bool = False
+field governed: bool = True
+field legacy: bool = False
 
 ## Allowlist
 class Allowlist
@@ -140,6 +144,13 @@ field content: str
 field metadata: dict[str, str] = <factory>
 field score: float = 0.0
 method to_wire() -> 'dict[str, object]'
+
+## ErrorClass
+class ErrorClass
+constructor(code: 'str', category: 'str', operation: 'str') -> None
+field code: str
+field category: str
+field operation: str
 
 ## Event
 class Event
@@ -513,6 +524,21 @@ constructor(value: 'Any' = None, error: 'BaseException | None' = None) -> None
 field value: Any = None
 field error: BaseException | None = None
 
+## ToolScope
+class ToolScope
+constructor(mode: 'ToolScopeMode', names: 'list[str]' = <factory>) -> None
+field mode: ToolScopeMode
+field names: list[str] = <factory>
+
+## ToolScopeMode
+class ToolScopeMode
+bases: IntEnum
+constructor(*values)
+attribute UNSPECIFIED: ToolScopeMode = <ToolScopeMode.UNSPECIFIED: 0>
+attribute NONE: ToolScopeMode = <ToolScopeMode.NONE: 1>
+attribute NAMED: ToolScopeMode = <ToolScopeMode.NAMED: 2>
+attribute ALL_REGISTERED: ToolScopeMode = <ToolScopeMode.ALL_REGISTERED: 3>
+
 ## ToolSpec
 class ToolSpec
 constructor(name: 'str', description: 'str' = '', parameters: 'dict[str, Any] | None' = None, risk: 'str | None' = None) -> None
@@ -532,6 +558,9 @@ method to_wire() -> 'dict[str, Any]'
 
 ## call_limit_middleware
 function call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+
+## classify_error
+function classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
 
 ## default_pii_rules
 function default_pii_rules() -> 'list[PIIRule]'
@@ -715,7 +744,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -746,6 +775,10 @@ field on_interrupt_decision: InterruptHandler | None = None
 field on_interrupt: InterruptApproval | None = None
 field require_policy: bool = False
 field require_tool_scope: bool = False
+field scope: ToolScope | None = None
+field allow_no_policy: bool = False
+field governed: bool = True
+field legacy: bool = False
 
 ## INTERRUPT_APPROVE
 constant INTERRUPT_APPROVE: str = 'approve'
@@ -783,6 +816,21 @@ field id: str
 field tenant_id: str = 'default'
 field workspace_id: str = ''
 field messages: list[Message] = <factory>
+
+## ToolScope
+class ToolScope
+constructor(mode: 'ToolScopeMode', names: 'list[str]' = <factory>) -> None
+field mode: ToolScopeMode
+field names: list[str] = <factory>
+
+## ToolScopeMode
+class ToolScopeMode
+bases: IntEnum
+constructor(*values)
+attribute UNSPECIFIED: ToolScopeMode = <ToolScopeMode.UNSPECIFIED: 0>
+attribute NONE: ToolScopeMode = <ToolScopeMode.NONE: 1>
+attribute NAMED: ToolScopeMode = <ToolScopeMode.NAMED: 2>
+attribute ALL_REGISTERED: ToolScopeMode = <ToolScopeMode.ALL_REGISTERED: 3>
 
 # module praxo.checkpoint
 ## Allowlist

@@ -24,7 +24,7 @@ pub fn run_agent_loop(vector: &Value) -> std::result::Result<(), String> {
         }
     }
     let sink = Arc::new(RecordingSink::default());
-    let mut options = AgentOptions::new(Arc::new(ScriptedModel::new(steps)));
+    let mut options = AgentOptions::legacy(Arc::new(ScriptedModel::new(steps)));
     options.tools = Some(Arc::new(registry));
     options.events = Some(sink.clone());
     options.max_steps = input["maxSteps"].as_u64().unwrap_or(0) as usize;

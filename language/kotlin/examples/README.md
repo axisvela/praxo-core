@@ -25,7 +25,7 @@ val model = object : Model {
         Response.of(Message.of("assistant", "hello"))
 }
 
-val result = Agent(AgentOptions(model)).run(Session("demo"), "hello")
+val result = Agent(AgentOptions.legacy(model)).run(Session("demo"), "hello")
 println(result.output)
 ```
 

@@ -8,6 +8,16 @@
 标记 `status: proposed`、`baseSpecVersion: 0.2.0`。不修改当前 wire、API 或版本。
 目录测试只证明设计一致性，不证明 SDK 实现或跨语言验收通过。
 
+候选分类规则由语言中立的
+[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+和参考分类器 `scripts/validation/execution_error_classify.py` 执行。向量覆盖取消、
+分类保留、隐私投影、deadline、优先级和未知远端降级。它们只验证设计规则；向量通过
+不是 SDK 一致性验收结果。
+
+这里的原因覆盖只指分类传播，不证明原生原因链保留。参考分类器只选择主错误分类，
+不保存次级异常，也不测试真实事件或指标导出。原生包装、cause 身份、次级错误留存和
+运行时隐私仍是独立验收工作。
+
 ## 稳定分类
 
 比较错误码，不比较人类可读消息或异常类名称。保留 `AGENT_MAX_STEPS`、
@@ -96,6 +106,15 @@ Go 当前还有普通配置/拒绝错误，并转发模型、工具、hook、中
 优先保留可信框架编码，再应用通用边界降级。用户异常任意 `code` 属性不自动成为
 可信框架编码。中间件转发的模型/工具失败保留原分类；中间件自身异常归其自身边界。
 清理过程中的 hook/中间件自身失败仍归回调分类，不变成通用清理失败。
+
+目录 `origin` 记录来源，不代表信任。框架产生的新候选分类与历史身份一样可被保留。
+SDK 必须通过框架拥有的原生类型或内部记录建立信任，不能相信工具提供的任意字符串。
+参考夹具的 `known-framework-code` 与 `middleware-forward` 输入是假定可信来源，
+不是信任判断实现。
+
+`operation` 是最初所属失败阶段，不是当前包装者或观察者位置；转发时必须保留。
+多个 operation 的编码需要显式上下文，不允许选择列表首项。boundary 标签本身不能
+证明取消或 deadline 归属；矛盾输入应拒绝，不能借通用降级生成取消或 deadline 编码。
 
 Go `context.Canceled`、Python `asyncio.CancelledError`、TypeScript 已取消 signal、
 Java cancellation/interruption、Rust 取消状态，只有在所属执行接受取消时才映射为

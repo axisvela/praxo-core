@@ -13,7 +13,7 @@ func TestAgentStreamsTypedParts(t *testing.T) {
 	registry := tool.NewRegistry()
 	registry.Register(&echoTool{})
 	var parts []StreamPart
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:    &fakeModel{},
 		Tools:    registry,
 		MaxSteps: 4,
@@ -41,7 +41,7 @@ func TestAgentStreamsTypedParts(t *testing.T) {
 
 func TestAgentStreamErrorAbortsRun(t *testing.T) {
 	sentinel := errors.New("stream down")
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: &fakeModel{},
 		OnStream: func(StreamPart) error {
 			return sentinel
@@ -56,7 +56,7 @@ func TestAgentStreamMessageData(t *testing.T) {
 	registry := tool.NewRegistry()
 	registry.Register(&echoTool{})
 	var message model.Message
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: &fakeModel{},
 		Tools: registry,
 		OnStream: func(part StreamPart) error {

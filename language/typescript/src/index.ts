@@ -4,6 +4,7 @@ export const SPEC_VERSION = "0.2.0";
 export * from "./adapters";
 export * from "./agent";
 export * from "./checkpoint";
+export * from "./classify";
 export * from "./context";
 export * from "./delegation";
 export * from "./errors";

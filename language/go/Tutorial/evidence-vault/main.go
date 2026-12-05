@@ -234,7 +234,7 @@ func runScenario(ctx context.Context, path string, simulateFailure bool) (outcom
 	tools.Register(read)
 	tools.Register(draftFindingTool{calls: &drafts})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{path: path},
 		Tools:            tools,
 		MaxSteps:         5,

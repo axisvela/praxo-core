@@ -47,7 +47,7 @@ async function main() {
     })
   );
   const allowEvents = [];
-  const allowAgent = new praxo.Agent({
+  const allowAgent = new praxo.Agent({ legacy: true,
     model: new ToolCallingModel("echo", { text: "hi" }),
     tools: allowTools,
     events: { async emit(event) { allowEvents.push(event.type); } },
@@ -73,7 +73,7 @@ async function main() {
       return args;
     })
   );
-  const denyAgent = new praxo.Agent({
+  const denyAgent = new praxo.Agent({ legacy: true,
     model: new ToolCallingModel("blocked", {}),
     tools: denyTools,
     policy: {

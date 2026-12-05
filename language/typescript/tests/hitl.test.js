@@ -42,7 +42,7 @@ function buildAgent(decision, extra = {}) {
   const calls = [];
   const tools = new praxo.Registry();
   tools.register(new EchoTool(calls));
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new ScriptModel([toolResponse(), finalResponse()]),
     tools,
     interruptOn: ["echo"],
@@ -116,7 +116,7 @@ test("respond skips the tool and feeds the response back", async () => {
       return finalResponse(message ? message.content : "final");
     }
   }
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new RespondModel(),
     tools,
     interruptOn: ["echo"],
@@ -154,7 +154,7 @@ test("unhandled interrupt fails", async () => {
   const calls = [];
   const tools = new praxo.Registry();
   tools.register(new EchoTool(calls));
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new ScriptModel([toolResponse(), finalResponse()]),
     tools,
     interruptOn: ["echo"],
@@ -203,7 +203,7 @@ test("approval cannot rename around allowedTools", async () => {
       return args;
     })
   );
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new ScriptModel([toolResponse(), finalResponse()]),
     tools,
     allowedTools: ["echo"],

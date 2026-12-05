@@ -63,7 +63,7 @@ class ParallelToolTest(unittest.IsolatedAsyncioTestCase):
         registry.register(tool)
         model = Model()
         agent = Agent(
-            AgentOptions(
+            AgentOptions(legacy=True, 
                 model=model,
                 tools=registry,
                 max_parallel_tools=2,

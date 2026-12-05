@@ -183,7 +183,7 @@ func runScenario(ctx context.Context, event string, simulateFailure bool) outcom
 	tools.Register(readEventTool{source: source})
 	tools.Register(draftAllocationTool{calls: &draftCalls})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{event: event},
 		SystemPrompt:     "You plan relief routes for one fixed emergency event. Read and draft only.",
 		Tools:            tools,

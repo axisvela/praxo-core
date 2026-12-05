@@ -49,6 +49,7 @@
           <include>REGISTRY.md</include>
           <include>llms.txt</include>
           <include>llms.md</include>
+          <include>LICENSE</include>
         </includes>
       </resource>
     </resources>

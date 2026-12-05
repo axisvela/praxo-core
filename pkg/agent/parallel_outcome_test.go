@@ -57,7 +57,7 @@ func TestParallelToolFailureStillReportsEveryOutcome(t *testing.T) {
 
 	var streamed, results []string
 	var okValue any
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: &parallelOutcomeModel{}, Tools: registry, MaxParallelTools: 2,
 		OnStream: func(part StreamPart) error {
 			if part.Kind != StreamTasks {

@@ -71,7 +71,7 @@ func (m *longRunModel) Generate(_ context.Context, req model.Request) (model.Res
 
 func TestAgentContextBudgetCompactsRequest(t *testing.T) {
 	m := &requestModel{}
-	ag := &Agent{Model: m, Context: &ContextBudget{MaxTokens: 250, KeepRecent: 2}}
+	ag := &Agent{validated: true, Model: m, Context: &ContextBudget{MaxTokens: 250, KeepRecent: 2}}
 	session := Session{ID: "s1"}
 	for i := 0; i < 10; i++ {
 		session.Messages = append(session.Messages, model.Message{Role: model.RoleUser, Content: strings.Repeat("u", 400)})
@@ -102,7 +102,7 @@ func TestAgentContextBudgetCompactsRequest(t *testing.T) {
 }
 
 func TestAgentContextBudgetFailsClosed(t *testing.T) {
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:        &requestModel{},
 		Context:      &ContextBudget{MaxTokens: 3},
 		SystemPrompt: strings.Repeat("x", 1000),
@@ -116,7 +116,7 @@ func TestAgentContextBudgetFailsClosed(t *testing.T) {
 func TestAgentContextBudgetAppliesSameLengthCompaction(t *testing.T) {
 	m := &requestModel{}
 	budget := &ContextBudget{MaxTokens: 30, KeepRecent: 1}
-	ag := &Agent{Model: m, Context: budget}
+	ag := &Agent{validated: true, Model: m, Context: budget}
 	session := Session{ID: "session", Messages: []model.Message{{Role: model.RoleUser, Content: strings.Repeat("s", 1000)}}}
 	want, ok := budget.Compact(append(append([]model.Message(nil), session.Messages...), model.Message{Role: model.RoleUser, Content: "now"}))
 	if !ok || len(want) != 2 {
@@ -141,7 +141,7 @@ func TestAgentContextBudgetAppliesSameLengthCompaction(t *testing.T) {
 func TestAgentUsesCompactor(t *testing.T) {
 	m := &requestModel{}
 	sm := &summaryModel{summary: "summarized"}
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:     m,
 		Context:   &ContextBudget{MaxTokens: 250, KeepRecent: 2},
 		Compactor: ModelSummarizer{Model: sm, MaxSummaryTokens: 32},
@@ -174,7 +174,7 @@ func TestLongRunContextParity(t *testing.T) {
 	summaries := &summaryModel{summary: "prior tool work compressed"}
 	var offloads, compactions, offloadHooks int
 
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:                 runModel,
 		Tools:                 reg,
 		MaxSteps:              10,
@@ -223,7 +223,7 @@ func TestAgentOffloadsLargeToolResult(t *testing.T) {
 	var offloaded []byte
 	var hookBytes int
 	tm := &toolThenFinalModel{}
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: tm,
 		Tools: reg,
 		Offloader: OffloadFunc(func(_ context.Context, _ string, _ string, data []byte) (string, error) {
@@ -249,7 +249,7 @@ func TestAgentOffloadsLargeToolResult(t *testing.T) {
 func TestAgentOffloadRejectsEmptyPlaceholder(t *testing.T) {
 	reg := tool.NewRegistry()
 	reg.Register(bigTool{})
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:                 &toolThenFinalModel{},
 		Tools:                 reg,
 		Offloader:             OffloadFunc(func(context.Context, string, string, []byte) (string, error) { return "", nil }),
@@ -266,7 +266,7 @@ func TestNewInjectsAgentsMD(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := &requestModel{}
-	ag, err := New(Options{Model: m, SystemPrompt: "base", MemoryFiles: []string{p}})
+	ag, err := NewLegacy(Options{Model: m, SystemPrompt: "base", MemoryFiles: []string{p}})
 	if err != nil {
 		t.Fatal(err)
 	}

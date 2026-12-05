@@ -64,7 +64,7 @@ func run(ctx context.Context, stdout, stderr io.Writer) error {
 	tools.Register(timeTool{})
 
 	streamed := false
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model: openaicompat.Adapter{
 			BaseURL: baseURL,
 			APIKey:  os.Getenv("PRAXO_API_KEY"),

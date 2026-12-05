@@ -25,7 +25,7 @@ async def _run_agent_loop(vector: dict[str, Any]) -> None:
         )
     sink = _RecordingSink()
     agent = Agent(
-        AgentOptions(
+        AgentOptions(legacy=True, 
             model=_ScriptedModel(inp.get("script", [])),
             tools=registry,
             events=sink,

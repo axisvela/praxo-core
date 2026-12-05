@@ -12,6 +12,6 @@ def model = new Model() {
     }
 }
 
-def result = new Agent(new AgentOptions(model)).run(new Session("demo"), "hello")
+def result = new Agent(AgentOptions.legacy(model)).run(new Session("demo"), "hello")
 assert result.output == "hello from Groovy"
 println "Groovy sample passed: ${result.output}"

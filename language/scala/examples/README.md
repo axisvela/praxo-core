@@ -25,7 +25,7 @@ val model = new Model:
   override def generate(request: Request): Response =
     Response.of(Message.of("assistant", "hello"))
 
-val result = new Agent(new AgentOptions(model)).run(new Session("demo"), "hello")
+val result = new Agent(AgentOptions.legacy(model)).run(new Session("demo"), "hello")
 println(result.output)
 ```
 

@@ -1,4 +1,5 @@
-from .agent import Agent, AgentOptions, Result, Session
+from .agent import Agent, AgentOptions, Result, Session, ToolScope, ToolScopeMode
+from .classify import ErrorClass, classify_error
 from .checkpoint import Allowlist, Checkpoint, Message as CheckpointMessage
 from .context import (
     ContextBudget,
@@ -86,6 +87,7 @@ __all__ = [
     "ContextCompactor",
     "Decision",
     "Document",
+    "ErrorClass",
     "Event",
     "FilterSink",
     "FuncHook",
@@ -140,9 +142,12 @@ __all__ = [
     "Tool",
     "ToolCall",
     "ToolResult",
+    "ToolScope",
+    "ToolScopeMode",
     "ToolSpec",
     "Usage",
     "call_limit_middleware",
+    "classify_error",
     "default_pii_rules",
     "estimate_tokens",
     "fallback_model",

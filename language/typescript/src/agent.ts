@@ -87,6 +87,13 @@ export interface Result {
   usage: Usage;
 }
 
+export type ToolScopeMode = "none" | "named" | "all-registered";
+
+export interface ToolScope {
+  mode: ToolScopeMode;
+  names?: string[];
+}
+
 export interface AgentOptions {
   model: Model;
   tools?: Registry;
@@ -119,6 +126,53 @@ export interface AgentOptions {
   onInterrupt?: InterruptApproval;
   requirePolicy?: boolean;
   requireToolScope?: boolean;
+  scope?: ToolScope;
+  allowNoPolicy?: boolean;
+  governed?: boolean;
+  legacy?: boolean;
+}
+
+function resolveGoverned(options: AgentOptions): Set<string> {
+  if (!options.policy && !options.allowNoPolicy) {
+    throw new Error("agent: policy required unless explicitly allowed absent");
+  }
+  if (options.requirePolicy && options.allowNoPolicy) {
+    throw new Error("agent: require policy conflicts with allow no policy");
+  }
+  if (options.scope && (options.allowedTools ?? []).length > 0) {
+    throw new Error("agent: legacy allowedTools and scope must not be combined");
+  }
+  const scope =
+    options.scope ??
+    ((options.allowedTools ?? []).length > 0
+      ? { mode: "named" as const, names: [...(options.allowedTools ?? [])] }
+      : undefined);
+  if (!scope) {
+    throw new Error("agent: explicit tool scope required");
+  }
+  if (scope.mode === "none") {
+    return new Set();
+  }
+  if (scope.mode === "named") {
+    const names = scope.names ?? [];
+    if (!names.length) {
+      throw new Error("agent: named scope requires at least one name");
+    }
+    if (!options.tools) {
+      throw new Error("agent: named scope requires a tool registry");
+    }
+    const registered = new Set(options.tools.specs().map((spec) => spec.name));
+    for (const name of names) {
+      if (!registered.has(name)) {
+        throw new Error(`agent: scoped tool ${JSON.stringify(name)} is not registered`);
+      }
+    }
+    return new Set(names);
+  }
+  if (scope.mode === "all-registered") {
+    return new Set((options.tools?.specs() ?? []).map((spec) => spec.name));
+  }
+  throw new Error(`agent: unknown tool scope mode ${JSON.stringify(scope.mode)}`);
 }
 
 interface PreparedTool {
@@ -136,13 +190,19 @@ export class Agent {
   private readonly middleware: Middleware[];
   private readonly modelMiddleware: ModelMiddleware[];
   private readonly interruptOn: Set<string>;
+  private readonly governedTools: Set<string> | null;
 
   constructor(readonly options: AgentOptions) {
-    if (options.requirePolicy && !options.policy) {
-      throw new Error("agent: require policy: policy is required");
-    }
-    if (options.requireToolScope && !(options.allowedTools ?? []).length) {
-      throw new Error("agent: require tool scope: allowedTools must not be empty");
+    if ((options.governed ?? true) && !options.legacy) {
+      this.governedTools = resolveGoverned(options);
+    } else {
+      if (options.requirePolicy && !options.policy) {
+        throw new Error("agent: require policy: policy is required");
+      }
+      if (options.requireToolScope && !(options.allowedTools ?? []).length) {
+        throw new Error("agent: require tool scope: allowedTools must not be empty");
+      }
+      this.governedTools = null;
     }
     this.interruptOn = new Set(options.interruptOn ?? []);
     const memory = loadAgentsMd(options.memoryFiles ?? []);
@@ -210,6 +270,7 @@ export class Agent {
       throw error;
     }
     let afterRunInvoked = false;
+    let completionStarted = false;
     try {
       await this.emit({ type: "run.started", sessionId: session.id, runId });
       for (let step = 1; step <= maxSteps; step += 1) {
@@ -261,8 +322,8 @@ export class Agent {
         ) {
           throw new MaxTokensError();
         }
-        messages.push(response.message);
         if (!response.message.toolCalls?.length) {
+          messages.push(response.message);
           const result: Result = {
             runId,
             output: response.message.content ?? "",
@@ -274,6 +335,8 @@ export class Agent {
           if (cleanupError) {
             throw cleanupError;
           }
+          this.throwIfAborted();
+          completionStarted = true;
           await this.emit({
             type: "run.completed",
             sessionId: session.id,
@@ -281,13 +344,14 @@ export class Agent {
           });
           return result;
         }
-        messages.push(
-          ...(await this.invokeTools(
-            response.message.toolCalls,
-            runId,
-            session.id
-          ))
+        const batch = await this.invokeTools(
+          response.message.toolCalls,
+          runId,
+          session.id
         );
+        response.message.toolCalls = batch.calls;
+        messages.push(response.message);
+        messages.push(...batch.messages);
       }
       throw new MaxStepsError();
     } catch (error) {
@@ -298,15 +362,17 @@ export class Agent {
           // preserve the original run error
         }
       }
-      try {
-        await this.emit({
-          type: "run.failed",
-          sessionId: session.id,
-          runId,
-          data: { error: error instanceof Error ? error.message : String(error) },
-        });
-      } catch {
-        // event sinks must not mask the run error
+      if (!completionStarted) {
+        try {
+          await this.emit({
+            type: "run.failed",
+            sessionId: session.id,
+            runId,
+            data: { error: error instanceof Error ? error.message : String(error) },
+          });
+        } catch {
+          // event sinks must not mask the run error
+        }
       }
       throw error;
     } finally {
@@ -331,6 +397,9 @@ export class Agent {
 
   private toolSpecs(): ToolSpec[] {
     const specs = this.options.tools?.specs() ?? [];
+    if (this.governedTools !== null) {
+      return specs.filter((spec) => this.governedTools!.has(spec.name));
+    }
     const allowed = this.options.allowedTools ?? [];
     if (!allowed.length) return specs;
     const set = new Set(allowed);
@@ -338,6 +407,9 @@ export class Agent {
   }
 
   private toolAllowed(name: string): boolean {
+    if (this.governedTools !== null) {
+      return this.governedTools.has(name);
+    }
     const allowed = this.options.allowedTools ?? [];
     return !allowed.length || allowed.includes(name);
   }
@@ -364,14 +436,17 @@ export class Agent {
     calls: ToolCall[],
     runId: string,
     sessionId: string
-  ): Promise<Message[]> {
+  ): Promise<{ messages: Message[]; calls: ToolCall[] }> {
     const limit = this.options.maxParallelTools ?? 1;
     if (limit <= 1 || calls.length <= 1) {
       const out: Message[] = [];
+      const effective: ToolCall[] = [];
       for (const call of calls) {
-        out.push(await this.invokeTool(call, runId, sessionId));
+        const item = await this.invokeTool(call, runId, sessionId);
+        out.push(item.message);
+        effective.push(item.call);
       }
-      return out;
+      return { messages: out, calls: effective };
     }
     const prepared: PreparedTool[] = [];
     for (const call of calls) {
@@ -391,20 +466,31 @@ export class Agent {
       })
     );
     const out: Message[] = [];
+    let firstError: unknown;
+    let failed = false;
     for (let index = 0; index < prepared.length; index += 1) {
-      out.push(await this.finishTool(prepared[index], results[index]));
+      try {
+        out.push(await this.finishTool(prepared[index], results[index]));
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          firstError = error;
+        }
+      }
     }
-    return out;
+    if (failed) throw firstError;
+    return { messages: out, calls: prepared.map((item) => item.active) };
   }
 
   private async invokeTool(
     call: ToolCall,
     runId: string,
     sessionId: string
-  ): Promise<Message> {
+  ): Promise<{ message: Message; call: ToolCall }> {
     const prepared = await this.prepareTool(call, runId, sessionId);
     const result = await this.executePrepared(prepared);
-    return this.finishTool(prepared, result);
+    const message = await this.finishTool(prepared, result);
+    return { message, call: prepared.active };
   }
 
   private async prepareTool(

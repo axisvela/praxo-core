@@ -36,7 +36,7 @@ func (f *fakeSelector) Select(_ context.Context, query string, tools []model.Too
 
 func TestNewWiresParityMiddleware(t *testing.T) {
 	redactor := NewPIIRedactor(DefaultPIIRules()...)
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:            &stubModel{},
 		StructuredOutput: &StructuredOutput{Name: "answer", Schema: answerSchema()},
 		ToolSelector:     &fakeSelector{names: []string{"echo"}},
@@ -90,16 +90,16 @@ func (m *toolOnceModel) Generate(context.Context, model.Request) (model.Response
 }
 
 func TestNewRequiresPolicyAndToolScope(t *testing.T) {
-	if _, err := New(Options{Model: &stubModel{}, RequirePolicy: true}); err == nil {
+	if _, err := NewLegacy(Options{Model: &stubModel{}, RequirePolicy: true}); err == nil {
 		t.Fatal("expected missing policy error")
 	}
-	if _, err := New(Options{Model: &stubModel{}, RequireToolScope: true}); err == nil {
+	if _, err := NewLegacy(Options{Model: &stubModel{}, RequireToolScope: true}); err == nil {
 		t.Fatal("expected empty tool scope error")
 	}
 	hook := policy.FuncHook(func(context.Context, policy.Action) (policy.Decision, error) {
 		return policy.Decision{Allowed: true}, nil
 	})
-	if _, err := New(Options{
+	if _, err := NewLegacy(Options{
 		Model:            &stubModel{},
 		Policy:           hook,
 		AllowedTools:     []string{"echo"},
@@ -114,7 +114,7 @@ func TestAgentToolRetry(t *testing.T) {
 	registry := tool.NewRegistry()
 	flaky := &retryOnceTool{}
 	registry.Register(flaky)
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:     &toolOnceModel{},
 		Tools:     registry,
 		ToolRetry: &tool.RetryPolicy{Attempts: 2},

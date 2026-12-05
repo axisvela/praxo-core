@@ -188,7 +188,7 @@ func runScenario(ctx context.Context, incident string, simulateFailure bool) out
 	tools.Register(draftUpdateTool{writes: &writes})
 
 	var events []string
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{incident: incident},
 		SystemPrompt:     "You coordinate one incident. Use tools and never mutate the incident.",
 		Tools:            tools,

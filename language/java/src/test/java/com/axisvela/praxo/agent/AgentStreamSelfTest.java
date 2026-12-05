@@ -31,7 +31,7 @@ public final class AgentStreamSelfTest {
                 return Response.of(Message.assistant("done", List.of()));
             }
         };
-        AgentOptions options = new AgentOptions(model);
+        AgentOptions options = AgentOptions.legacy(model);
         options.onDelta = delta -> {
             throw new IllegalStateException("stream down");
         };

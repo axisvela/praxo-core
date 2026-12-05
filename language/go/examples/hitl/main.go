@@ -81,7 +81,7 @@ func runScenario(ctx context.Context, decision agent.InterruptDecision) (string,
 	impl := &writeNoteTool{}
 	tools := tool.NewRegistry()
 	tools.Register(impl)
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:        fixtureModel{},
 		Tools:        tools,
 		MaxSteps:     3,

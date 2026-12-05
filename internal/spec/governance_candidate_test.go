@@ -142,7 +142,7 @@ func runGovernanceCandidate(t *testing.T, vector governanceVector) {
 			}
 		}
 	}
-	instance, err := agent.New(options)
+	instance, err := agent.NewLegacy(options)
 	if err != nil {
 		t.Fatal(err)
 	}

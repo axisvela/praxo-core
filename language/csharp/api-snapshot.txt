@@ -23,6 +23,8 @@ Praxo.Core.PiiRedactor PiiRedactor { get; set; }
 Praxo.Core.ResponseFormat ResponseFormat { get; set; }
 Praxo.Core.StructuredOutput StructuredOutput { get; set; }
 Praxo.Core.ToolRegistry Tools { get; set; }
+Praxo.Core.ToolScope Scope { get; set; }
+System.Boolean AllowNoPolicy { get; set; }
 System.Boolean RequirePolicy { get; set; }
 System.Boolean RequireToolScope { get; set; }
 System.Collections.Generic.List`1[Praxo.Core.IMiddleware] Middleware { get; set; }
@@ -38,6 +40,8 @@ System.Int64 MaxTokens { get; set; }
 System.String SystemPrompt { get; set; }
 System.String ToolChoice { get; set; }
 System.Threading.CancellationToken CancellationToken { get; set; }
+### Praxo.Core.AgentOptions+Legacy
+Legacy(Praxo.Core.IModel model)
 ### Praxo.Core.AnthropicModel
 AnthropicModel(System.Net.Http.HttpClient client, Praxo.Core.AnthropicOptions options)
 Praxo.Core.Response Generate(Praxo.Core.Request request)
@@ -137,6 +141,19 @@ System.String ParentSessionId { get; set; }
 System.Boolean Terminal(Praxo.Core.Delegation.SubagentStatus status)
 System.String Wire(Praxo.Core.Delegation.SubagentMode mode)
 System.String Wire(Praxo.Core.Delegation.SubagentStatus status)
+### Praxo.Core.ErrorClass
+ErrorClass(System.String Code, System.String Category, System.String Operation)
+Praxo.Core.ErrorClass <Clone>$()
+System.Boolean Equals(Praxo.Core.ErrorClass other)
+System.Boolean Equals(System.Object obj)
+System.Int32 GetHashCode()
+System.String Category { get; set; }
+System.String Code { get; set; }
+System.String Operation { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& Code, System.String& Category, System.String& Operation)
+### Praxo.Core.ErrorClassifier
+Praxo.Core.ErrorClass Classify(System.Exception error, System.String operation)
 ### Praxo.Core.Event
 Event(System.String type, System.String sessionId)
 Praxo.Core.Event WithData(System.Text.Json.Nodes.JsonObject data)
@@ -633,6 +650,17 @@ ToolRegistry()
 Praxo.Core.PraxoException Error { get; set; }
 System.Text.Json.Nodes.JsonNode Value { get; set; }
 ToolResult()
+### Praxo.Core.ToolScope
+Praxo.Core.ToolScope AllRegistered()
+Praxo.Core.ToolScope Named(System.String[] names)
+Praxo.Core.ToolScope None()
+Praxo.Core.ToolScopeMode Mode { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] Names { get; }
+### Praxo.Core.ToolScopeMode
+Praxo.Core.ToolScopeMode AllRegistered
+Praxo.Core.ToolScopeMode Named
+Praxo.Core.ToolScopeMode None
+System.Int32 value__
 ### Praxo.Core.ToolSelectionMiddleware
 System.String LastUserMessage(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages)
 System.String Name { get; }

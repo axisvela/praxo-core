@@ -186,7 +186,7 @@ func (c *childScope) run(ctx context.Context, m model.Model, tools *tool.Registr
 	for _, apply := range configure {
 		apply(&opts)
 	}
-	ag, err := agent.New(opts)
+	ag, err := agent.NewLegacy(opts)
 	if err != nil {
 		return nil, err
 	}

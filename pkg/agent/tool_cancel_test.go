@@ -57,7 +57,7 @@ func TestRunStopsStartingToolsAfterCancellation(t *testing.T) {
 		registry := tool.NewRegistry()
 		registry.Register(block)
 		registry.Register(count)
-		agent := &Agent{
+		agent := &Agent{validated: true,
 			Model: &cancelToolModel{tools: []model.ToolCall{
 				{ID: "one", Name: "block"},
 				{ID: "two", Name: "count"},
@@ -99,7 +99,7 @@ func TestRunStopsStartingToolsAfterCancellation(t *testing.T) {
 		registry.Register(first)
 		registry.Register(second)
 		registry.Register(count)
-		agent := &Agent{
+		agent := &Agent{validated: true,
 			Model: &cancelToolModel{tools: []model.ToolCall{
 				{ID: "one", Name: "first"},
 				{ID: "two", Name: "second"},

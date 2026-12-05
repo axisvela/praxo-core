@@ -3,7 +3,7 @@ Imports Praxo.Core
 Module Program
     Sub Main()
         Dim model As New StaticModel("hello from VB")
-        Dim agent As New Agent(New AgentOptions(model))
+        Dim agent As New Agent(New AgentOptions.Legacy(model))
         Dim result = agent.Run(New Session("vb"), "hello")
         If result.Output <> "hello from VB" Then
             Throw New InvalidOperationException("unexpected output: " & result.Output)

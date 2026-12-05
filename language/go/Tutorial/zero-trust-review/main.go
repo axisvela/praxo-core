@@ -212,7 +212,7 @@ func runScenario(ctx context.Context, tenant string, simulateFailure bool) outco
 	tools := tool.NewRegistry()
 	tools.Register(readEventsTool{source: source})
 	tools.Register(draftChangeTool{drafts: &drafts})
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{tenant: tenant},
 		Tools:            tools,
 		MaxSteps:         5,
