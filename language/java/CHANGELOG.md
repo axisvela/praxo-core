@@ -1,5 +1,15 @@
 # Java Core Release Notes
 
+## 0.15.1 - 2026-12-05
+
+Source tag `java/v0.15.1`; Maven Central publication follows.
+
+- Cancel outstanding parallel tool futures after the first tool failure while
+  preserving that first error. This fixes the cancellation sibling regression in
+  0.15.0 without changing the public API or contract version.
+- Publish the first Java 0.15.x artifact under 0.15.1 because the protected
+  `java/v0.15.0` tag cannot be moved.
+
 ## 0.15.0 - 2026-12-05
 
 Source tag `java/v0.15.0`; Maven Central publication follows.
