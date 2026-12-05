@@ -4,6 +4,8 @@ import os
 import praxo
 import x.json2
 
+const praxo_spec_version = '0.2.0'
+
 const groups = [
 	'agent-loop',
 	'checkpoint',
@@ -440,12 +442,59 @@ fn run_vector(group string, vector json2.Any) ! {
 	}
 }
 
+fn contract_vectors() !string {
+	catalog := praxo.parse_json(read_text('spec/contract-versions.json'))!
+	schema := praxo.as_int(praxo.get(catalog, 'schema') or { return error('missing schema') }) or {
+		return error('invalid schema')
+	}
+	if schema != 1 {
+		return error('unsupported contract catalog schema')
+	}
+	versions := praxo.as_object(praxo.get(catalog, 'versions') or {
+		return error('missing contract versions')
+	})
+	active := read_text('spec/SPEC_VERSION').trim_space()
+	mut selected := []string{}
+	for key, value in versions {
+		if (praxo.get_string(value, 'status') or { '' }) == 'active' {
+			selected << key
+		}
+	}
+	selected.sort()
+	if selected.len != 1 || selected[0] != active {
+		return error('contract catalog does not match SPEC_VERSION')
+	}
+	entry := versions[praxo_spec_version] or {
+		return error('SDK contract is not active or supported')
+	}
+	status := praxo.get_string(entry, 'status') or { '' }
+	if status != 'active' && status != 'supported' {
+		return error('SDK contract is not active or supported')
+	}
+	directory := praxo.get_string(entry, 'vectors') or {
+		return error('missing contract vector directory')
+	}
+	if directory == '' || directory.starts_with('/') || directory.starts_with('\\') ||
+		directory.contains('..') {
+		return error('invalid contract vector directory')
+	}
+	vectors := 'spec/${directory}'
+	if !os.is_dir(vectors) {
+		return error('invalid contract vector directory')
+	}
+	return vectors
+}
+
 fn main() {
-	version := read_text('spec/SPEC_VERSION').trim_space()
+	version := praxo_spec_version
+	vectors_dir := contract_vectors() or {
+		eprintln('contract: ${err.msg()}')
+		exit(1)
+	}
 	mut failures := []string{}
 	mut seen := map[string]string{}
 	for group in groups {
-		content := read_text('spec/vectors/${group}.json')
+		content := read_text('${vectors_dir}/${group}.json')
 		file := praxo.parse_json(content) or {
 			failures << '${group}: invalid vector file'
 			continue

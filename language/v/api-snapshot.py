@@ -16,7 +16,11 @@ CONST_RE = re.compile(r"^pub const ([A-Za-z_][A-Za-z0-9_]*)")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "conformance" / "run.v").read_text(encoding="utf-8")
+    match = re.search(r"const praxo_spec_version = '([^']+)'", source)
+    if not match:
+        raise ValueError("missing V contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "praxo").glob("*.v")):
         for raw in path.read_text(encoding="utf-8").splitlines():
