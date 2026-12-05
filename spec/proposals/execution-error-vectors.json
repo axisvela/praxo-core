@@ -2,7 +2,7 @@
   "status": "proposed",
   "baseSpecVersion": "0.2.0",
   "kind": "execution-error-vectors",
-  "scope": "Candidate classification vectors for the execution error catalog. This fixture exercises the cause rules with a reference classifier only; it is not an active wire envelope, public API, or evidence that a declared SDK implements the mapping.",
+  "scope": "Candidate classification vectors for the execution error catalog. Reference inputs assert trusted classification or execution evidence; they do not prove native cause-chain retention, secondary-error storage or runtime exporter privacy. This is not an active wire envelope, public API, or SDK implementation evidence.",
   "requiredCoverage": ["cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"],
   "vectors": [
     {
@@ -100,8 +100,22 @@
       "id": "middleware-forward-preserves-inner",
       "coverage": ["cause"],
       "description": "Middleware forwarding a model failure keeps the inner classification.",
-      "input": {"failure": "middleware-forward", "knownCode": "MODEL_RESPONSE", "boundary": "middleware-failure"},
+      "input": {"failure": "middleware-forward", "knownCode": "MODEL_RESPONSE", "operation": "model.generate", "boundary": "middleware-failure"},
       "expect": {"code": "MODEL_RESPONSE", "category": "model", "operation": "model.generate"}
+    },
+    {
+      "id": "candidate-forward-preserves-inner",
+      "coverage": ["cause"],
+      "description": "A trusted classified candidate error retains its owning operation through middleware.",
+      "input": {"failure": "middleware-forward", "knownCode": "TOOL_INVOCATION_FAILED", "operation": "tool.invoke", "boundary": "middleware-failure"},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
+      "id": "stream-origin-preserved",
+      "coverage": ["cause"],
+      "description": "A wrapped streaming response error does not default to model.generate.",
+      "input": {"failure": "middleware-forward", "knownCode": "MODEL_RESPONSE", "operation": "model.stream"},
+      "expect": {"code": "MODEL_RESPONSE", "category": "model", "operation": "model.stream"}
     },
     {
       "id": "middleware-own-failure",

@@ -82,6 +82,16 @@ Unknown remote framework codes fall back to `EXECUTION_INTERNAL` without turning
 failure into success. Active plugin call-envelope codes remain a separate
 namespace; `NOT_ACTIVE` is not silently renamed `PLUGIN_NOT_ACTIVE`.
 
+Catalog origin is provenance, not trust. Trusted classified candidate errors
+retain their original code and owning operation through wrapping; arbitrary user
+code properties do not establish identity. Multi-operation codes require explicit
+operation context. Generic boundary fallback cannot establish cancellation,
+deadline or legacy abort identity without execution evidence or trusted identity.
+
+The vector runners test classification propagation and primary selection, not
+native cause-chain retention, secondary-error storage or real exporter privacy.
+Those require native runtime tests before acceptance.
+
 The catalog unit test checks design consistency, not runtime conformance. New
 constants, native cause support, event fields, mapping vectors and SDK acceptance
 remain activation work.

@@ -134,6 +134,12 @@ func TestExecutionErrorCandidateBoundaryCoverage(t *testing.T) {
 				Failure:  "unclassified",
 				Boundary: boundary.Boundary,
 			})
+			if boundary.Boundary == "cancel" || boundary.Boundary == "deadline" || boundary.Boundary == "abort" {
+				if err == nil {
+					t.Fatal("context-dependent identity inferred from boundary")
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -177,17 +183,20 @@ func TestExecutionErrorCandidatePrivacyProjection(t *testing.T) {
 	}
 }
 
-func TestExecutionErrorCandidateRejectsNewCandidateIdentity(t *testing.T) {
+func TestExecutionErrorCandidateRejectsMissingContext(t *testing.T) {
 	root := repoRoot(t)
 	var catalog executionErrorCatalog
 	readJSONFile(t, filepath.Join(root, "spec", "proposals", "execution-errors.json"), &catalog)
-	_, err := classifyExecutionError(catalog, executionErrorInput{
-		Failure:   "known-framework-code",
-		KnownCode: "AGENT_MODEL_FAILED",
-		Boundary:  "model-failure",
-	})
-	if err == nil {
-		t.Fatal("expected new-candidate known identity to be rejected")
+	for _, input := range []executionErrorInput{
+		{Failure: "native-cancellation", Boundary: "cancel"},
+		{Failure: "native-deadline", Boundary: "deadline"},
+		{Failure: "generic-timeout", Boundary: "deadline"},
+		{Failure: "known-framework-code", KnownCode: "MODEL_RESPONSE"},
+		{Failure: "known-framework-code", KnownCode: "UNKNOWN"},
+	} {
+		if _, err := classifyExecutionError(catalog, input); err == nil {
+			t.Fatalf("missing context accepted: %+v", input)
+		}
 	}
 }
 
@@ -204,6 +213,9 @@ func classifyExecutionError(catalog executionErrorCatalog, input executionErrorI
 		boundaries[boundary.Boundary] = boundary
 	}
 	fallback := func() (executionClassification, error) {
+		if input.Boundary == "cancel" || input.Boundary == "deadline" || input.Boundary == "abort" {
+			return executionClassification{}, fmt.Errorf("execution context or trusted classification required")
+		}
 		boundary, ok := boundaries[input.Boundary]
 		if !ok {
 			return executionClassification{}, fmt.Errorf("unknown boundary %q", input.Boundary)
@@ -218,9 +230,6 @@ func classifyExecutionError(catalog executionErrorCatalog, input executionErrorI
 		code, ok := codes[input.KnownCode]
 		if !ok {
 			return executionClassification{}, fmt.Errorf("unknown known code %q", input.KnownCode)
-		}
-		if code.Origin == "new-candidate" {
-			return executionClassification{}, fmt.Errorf("known error %q is not an existing identity", code.Code)
 		}
 		operation := input.Operation
 		if operation == "" {
@@ -277,8 +286,8 @@ func executionErrorResult(codes map[string]executionErrorCode, code, operation s
 		return executionClassification{}, fmt.Errorf("unknown code %q", code)
 	}
 	if operation == "" {
-		if len(entry.Operations) == 0 {
-			return executionClassification{}, fmt.Errorf("code %q has no operations", code)
+		if len(entry.Operations) != 1 {
+			return executionClassification{}, fmt.Errorf("owning operation required for %q", code)
 		}
 		operation = entry.Operations[0]
 	} else if !containsString(entry.Operations, operation) {

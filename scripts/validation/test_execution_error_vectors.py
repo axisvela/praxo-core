@@ -55,7 +55,6 @@ class ExecutionErrorVectorTests(unittest.TestCase):
                 self.assertIn(item["boundary"], self.boundaries)
             if "knownCode" in item:
                 self.assertIn(item["knownCode"], self.codes)
-                self.assertNotEqual(self.codes[item["knownCode"]]["origin"], "new-candidate")
             if "primary" in item:
                 walk(item["primary"])
             for secondary in item.get("secondary", []):
@@ -77,6 +76,10 @@ class ExecutionErrorVectorTests(unittest.TestCase):
     def test_every_catalog_boundary_classifies(self):
         for row in self.catalog["boundaries"]:
             with self.subTest(boundary=row["boundary"]):
+                if row["boundary"] in {"cancel", "deadline", "abort"}:
+                    with self.assertRaises(ClassificationError):
+                        classify(self.catalog, {"failure": "unclassified", "boundary": row["boundary"]})
+                    continue
                 got = classify(
                     self.catalog,
                     {"failure": "unclassified", "boundary": row["boundary"]},
@@ -104,12 +107,29 @@ class ExecutionErrorVectorTests(unittest.TestCase):
         reordered["secondary"] = [{"failure": "callback-own", "boundary": "sink-failure"}]
         self.assertEqual(classify(self.catalog, reordered), vector["expect"])
 
-    def test_new_candidate_cannot_be_used_as_known_identity(self):
-        with self.assertRaises(ClassificationError):
-            classify(
-                self.catalog,
-                {"failure": "known-framework-code", "knownCode": "AGENT_MODEL_FAILED", "boundary": "model-failure"},
-            )
+    def test_context_cannot_be_inferred_from_boundary(self):
+        for item in (
+            {"failure": "native-cancellation", "boundary": "cancel"},
+            {"failure": "native-deadline", "boundary": "deadline"},
+            {"failure": "generic-timeout", "boundary": "deadline"},
+            {"failure": "known-framework-code", "knownCode": "MODEL_RESPONSE"},
+            {"failure": "known-framework-code", "knownCode": "UNKNOWN"},
+        ):
+            with self.subTest(item=item), self.assertRaises(ClassificationError):
+                classify(self.catalog, item)
+
+    def test_arbitrary_code_does_not_establish_identity(self):
+        got = classify(self.catalog, {"failure": "unclassified", "boundary": "tool-failure", "knownCode": "AGENT_CANCELLED"})
+        self.assertEqual(got["code"], "TOOL_INVOCATION_FAILED")
+
+    def test_projection_rejects_unbounded_classification(self):
+        for code, category, operation in (
+            ("UNKNOWN", "internal", "run.execute"),
+            ("EXECUTION_INTERNAL", "message", "run.execute"),
+            ("EXECUTION_INTERNAL", "internal", "unbounded"),
+        ):
+            with self.subTest(code=code, category=category, operation=operation), self.assertRaises(ClassificationError):
+                project(self.catalog, dict(code=code, category=category, operation=operation))
 
     def test_unknown_boundary_is_rejected(self):
         with self.assertRaises(ClassificationError):

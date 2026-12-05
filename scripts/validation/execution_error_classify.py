@@ -20,6 +20,8 @@ def _index(catalog):
 def _operation(codes, code, operation):
     allowed = codes[code]["operations"]
     if operation is None:
+        if len(allowed) != 1:
+            raise ClassificationError("owning operation required")
         return allowed[0]
     if operation not in allowed:
         raise ClassificationError(f"operation {operation!r} not declared for {code}")
@@ -43,6 +45,8 @@ def _fallback(catalog, item):
     if name not in boundaries:
         raise ClassificationError(f"unknown boundary {name!r}")
     row = boundaries[name]
+    if name in {"cancel", "deadline", "abort"}:
+        raise ClassificationError("execution context or trusted classification required")
     return _result(catalog, row["code"], item.get("operation") or row["operation"])
 
 
@@ -52,8 +56,8 @@ def _known(catalog, item):
         raise ClassificationError("missing knownCode for known error")
     _, boundaries = _index(catalog)
     codes = {row["code"]: row for row in catalog["codes"]}
-    if codes[code]["origin"] == "new-candidate":
-        raise ClassificationError(f"known error {code!r} is not an existing identity")
+    if code not in codes:
+        raise ClassificationError(f"unknown code {code!r}")
     operation = item.get("operation")
     if operation is None:
         boundary = boundaries.get(item.get("boundary"))
@@ -99,4 +103,7 @@ def _fallback_operation(catalog, item):
 def project(catalog, classification):
     """Apply the candidate default projection allowlist."""
     projection = catalog["projection"]
-    return {field: classification[field] for field in projection["defaultFields"]}
+    validated = _result(catalog, classification["code"], classification["operation"])
+    if classification["category"] != validated["category"]:
+        raise ClassificationError("category mismatch")
+    return {field: validated[field] for field in projection["defaultFields"]}
