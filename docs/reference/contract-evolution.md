@@ -141,7 +141,8 @@ During migration, do not silently intersect, union or prioritize legacy
 cannot distinguish omitted from explicit false, so false cannot be a new opt-out.
 After activation, legacy empty `AllowedTools` must not mean all tools: callers
 must select an explicit scope. Versioned migration guidance and unchanged-consumer
-tests are required before activation, not a perpetual permissive fallback.
+tests are required before activation, not a perpetual permissive fallback. The
+internal prototype encodes the conflict checks as `ValidateMigration`.
 
 ## Execution Invariants
 

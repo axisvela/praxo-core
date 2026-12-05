@@ -116,7 +116,7 @@ type ToolScope struct {
 `RequireToolScope` 不得把 `none` 误判为未配置。Go 旧布尔字段无法区分未指定和
 显式 false，因此 false 不能成为新的退出项。激活后，旧空 `AllowedTools` 不再表示
 全部工具，调用者必须选择显式范围。激活前需版本化迁移指南与未修改消费者测试，
-不能长期保留宽松回退。
+不能长期保留宽松回退。内部原型以 `ValidateMigration` 编码这些冲突检查。
 
 ## 执行不变量
 
