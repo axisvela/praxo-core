@@ -109,6 +109,10 @@ final class AgentTasks {
                 } catch (Exception error) {
                     if (firstError == null) {
                         firstError = error;
+                        stopped.set(true);
+                        for (Future<R> future : futures) {
+                            future.cancel(true);
+                        }
                     }
                 }
             }
