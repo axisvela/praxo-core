@@ -332,7 +332,7 @@ internal static class VectorRunners
                 () => invocations++));
         }
         var sink = new RecordingSink();
-        var options = new AgentOptions(new ScriptedModel(script))
+        var options = new AgentOptions.Legacy(new ScriptedModel(script))
         {
             Tools = registry,
             Events = sink,

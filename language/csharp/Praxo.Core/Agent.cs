@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Praxo.Core;
 
-public sealed class AgentOptions
+public class AgentOptions
 {
     public IModel Model { get; }
 
@@ -61,9 +61,23 @@ public sealed class AgentOptions
 
     public bool RequireToolScope { get; set; }
 
+    public bool AllowNoPolicy { get; set; }
+
+    public ToolScope? Scope { get; set; }
+
+    internal bool LegacyMode { get; set; }
+
     public AgentOptions(IModel model)
     {
         Model = model;
+    }
+
+    public sealed class Legacy : AgentOptions
+    {
+        public Legacy(IModel model) : base(model)
+        {
+            LegacyMode = true;
+        }
     }
 }
 
@@ -75,18 +89,41 @@ public sealed class Agent
     private readonly string _systemPrompt;
     private readonly List<IMiddleware> _middleware;
     private readonly List<ModelMiddleware> _modelMiddleware;
+    private readonly HashSet<string>? _governedTools;
 
     public Agent(AgentOptions options)
     {
-        if (options.RequirePolicy && options.Policy == null)
+        if (!options.LegacyMode)
         {
-            throw new InvalidOperationException(
-                "agent: require policy: Policy is required");
+            if (!options.AllowNoPolicy && options.Policy == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: policy is required unless AllowNoPolicy is set");
+            }
+            if (options.Scope == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: explicit tool scope required");
+            }
+            if (options.AllowedTools.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "agent: legacy AllowedTools and Scope must not be combined");
+            }
+            _governedTools = ResolveScope(options.Scope, options.Tools);
         }
-        if (options.RequireToolScope && options.AllowedTools.Count == 0)
+        else
         {
-            throw new InvalidOperationException(
-                "agent: require tool scope: AllowedTools must not be empty");
+            if (options.RequirePolicy && options.Policy == null)
+            {
+                throw new InvalidOperationException(
+                    "agent: require policy: Policy is required");
+            }
+            if (options.RequireToolScope && options.AllowedTools.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "agent: require tool scope: AllowedTools must not be empty");
+            }
         }
         _options = options;
         var memory = LoadAgentsMd(options.MemoryFiles);
@@ -273,6 +310,10 @@ public sealed class Agent
             return new List<ToolSpec>();
         }
         var specs = _options.Tools.Specs();
+        if (_governedTools != null)
+        {
+            return specs.Where(spec => _governedTools.Contains(spec.Name)).ToList();
+        }
         if (_options.AllowedTools.Count == 0)
         {
             return specs.ToList();
@@ -281,7 +322,40 @@ public sealed class Agent
     }
 
     private bool ToolAllowed(string name)
-        => _options.AllowedTools.Count == 0 || _options.AllowedTools.Contains(name);
+    {
+        if (_governedTools != null)
+        {
+            return _governedTools.Contains(name);
+        }
+        return _options.AllowedTools.Count == 0 || _options.AllowedTools.Contains(name);
+    }
+
+    private static HashSet<string> ResolveScope(ToolScope scope, ToolRegistry? tools)
+    {
+        if (scope.Mode == ToolScopeMode.None)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+        if (tools == null)
+        {
+            throw new InvalidOperationException(
+                "agent: tool scope requires a tool registry");
+        }
+        if (scope.Mode == ToolScopeMode.AllRegistered)
+        {
+            return new HashSet<string>(
+                tools.Specs().Select(spec => spec.Name), StringComparer.Ordinal);
+        }
+        foreach (var name in scope.Names)
+        {
+            if (!tools.Contains(name))
+            {
+                throw new InvalidOperationException(
+                    $"agent: tool scope names unregistered tool: {name}");
+            }
+        }
+        return new HashSet<string>(scope.Names, StringComparer.Ordinal);
+    }
 
     private Response Generate(Request request, Action<string>? onDelta = null)
     {

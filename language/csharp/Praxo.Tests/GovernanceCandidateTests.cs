@@ -67,7 +67,7 @@ internal static class GovernanceCandidateTests
         }
 
         var sink = new RecordingSink();
-        var options = new AgentOptions(new ScriptModel(vector["script"]!.AsArray()))
+        var options = new AgentOptions.Legacy(new ScriptModel(vector["script"]!.AsArray()))
         {
             Tools = registry,
             Events = sink,

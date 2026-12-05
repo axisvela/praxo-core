@@ -21,7 +21,7 @@ internal static class LifecycleContractTests
     {
         var sink = new FailingSink { FailTerminal = true };
         var middleware = new CountingMiddleware();
-        var options = new AgentOptions(new ContentModel()) { Events = sink };
+        var options = new AgentOptions.Legacy(new ContentModel()) { Events = sink };
         options.Middleware.Add(middleware);
         var error = Capture(() => new Agent(options).Run(new Session("s1"), "go"));
         Check(error is InvalidOperationException, "completion sink error");
@@ -33,7 +33,7 @@ internal static class LifecycleContractTests
     {
         var sink = new RecordingSink();
         var middleware = new CountingMiddleware { Throw = true };
-        var options = new AgentOptions(new FailingModel()) { Events = sink };
+        var options = new AgentOptions.Legacy(new FailingModel()) { Events = sink };
         options.Middleware.Add(middleware);
         var error = Capture(() => new Agent(options).Run(new Session("s1"), "go"));
         Check(error is PraxoException praxo && praxo.Code == "PRIMARY", "primary error preserved");
@@ -56,7 +56,7 @@ internal static class LifecycleContractTests
             return args.DeepClone();
         }));
         var middleware = new RecordingAfterTool();
-        var options = new AgentOptions(new TwoCallModel())
+        var options = new AgentOptions.Legacy(new TwoCallModel())
         {
             Tools = tools,
             MaxParallelTools = 2,
@@ -77,7 +77,7 @@ internal static class LifecycleContractTests
             return args.DeepClone();
         }));
         var model = new HistoryModel();
-        var options = new AgentOptions(model) { Tools = tools };
+        var options = new AgentOptions.Legacy(model) { Tools = tools };
         options.Middleware.Add(new PatchMiddleware());
         var result = new Agent(options).Run(new Session("s1"), "go");
         Check(result.Output == "final", "history output");
@@ -91,7 +91,7 @@ internal static class LifecycleContractTests
         using var source = new CancellationTokenSource();
         var sink = new RecordingSink();
         var middleware = new CancelingAfterRun(source);
-        var options = new AgentOptions(new ContentModel())
+        var options = new AgentOptions.Legacy(new ContentModel())
         {
             Events = sink,
             CancellationToken = source.Token,
@@ -114,7 +114,7 @@ internal static class LifecycleContractTests
             source.Cancel();
             return new JsonObject();
         }));
-        var options = new AgentOptions(new CancelToolModel())
+        var options = new AgentOptions.Legacy(new CancelToolModel())
         {
             Tools = tools,
             Events = sink,
@@ -132,7 +132,7 @@ internal static class LifecycleContractTests
     {
         var order = new List<string>();
         var deltas = new List<string>();
-        var options = new AgentOptions(new StreamingModel(order));
+        var options = new AgentOptions.Legacy(new StreamingModel(order));
         options.ModelMiddleware.Add(next => request =>
         {
             order.Add("outer-before");
