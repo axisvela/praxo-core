@@ -289,6 +289,76 @@ fn cancellation_during_after_run_stops_completion() {
     );
 }
 
+struct CancelToolModel {
+    step: Mutex<usize>,
+}
+
+impl Model for CancelToolModel {
+    fn generate(&self, _request: &Request) -> Result<Response> {
+        let mut step = self.step.lock().expect("step");
+        *step += 1;
+        if *step == 1 {
+            return Ok(Response {
+                message: Message::assistant(
+                    "",
+                    vec![ToolCall {
+                        id: "c1".to_string(),
+                        name: "cancel".to_string(),
+                        arguments: Map::new(),
+                    }],
+                ),
+                usage: Usage::default(),
+                finish_reason: None,
+            });
+        }
+        Ok(Response {
+            message: Message::assistant("done", Vec::new()),
+            usage: Usage::default(),
+            finish_reason: None,
+        })
+    }
+}
+
+#[test]
+fn cancellation_during_tool_execution_has_single_terminal_event() {
+    let sink = Arc::new(RecordingSink {
+        types: Mutex::new(Vec::new()),
+        fail_terminal: false,
+    });
+    let token = CancellationToken::new();
+    let invoked = Arc::new(Mutex::new(0usize));
+    let mut tools = Registry::new();
+    let cancel = token.clone();
+    let count = invoked.clone();
+    tools.register(Arc::new(FuncTool::new("cancel", "cancel", move |_args| {
+        *count.lock().expect("invoked") += 1;
+        cancel.cancel();
+        Ok(Value::Null)
+    })));
+    let model = Arc::new(CancelToolModel {
+        step: Mutex::new(0),
+    });
+    let mut options = AgentOptions::legacy(model);
+    options.tools = Some(Arc::new(tools));
+    options.events = Some(sink.clone());
+    options.cancellation = Some(token);
+    let agent = Agent::new(options).expect("agent");
+    let error = match agent.run(&Session::new("s1"), "go") {
+        Ok(_) => panic!("expected cancellation"),
+        Err(error) => error,
+    };
+    assert_eq!(error.code, "AGENT_CANCELLED");
+    assert_eq!(*invoked.lock().expect("invoked"), 1);
+    assert_eq!(
+        *sink.types.lock().expect("events"),
+        vec![
+            "run.started".to_string(),
+            "tool.call".to_string(),
+            "run.failed".to_string()
+        ]
+    );
+}
+
 #[test]
 fn completion_delivery_failure_has_single_terminal_event() {
     let sink = Arc::new(RecordingSink {
