@@ -18,7 +18,7 @@
 main() -> main(["../../spec"]).
 
 main([SpecDir]) ->
-    Version = string:trim(element(2, file:read_file(filename:join(SpecDir, "SPEC_VERSION")))),
+    Version = praxo_models:spec_version(),
     {Failures, _Seen} = lists:foldl(
         fun(Group, {Failures0, Seen0}) ->
             Path = filename:join([SpecDir, "vectors", binary_to_list(Group) ++ ".json"]),
