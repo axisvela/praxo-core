@@ -259,11 +259,95 @@ static bool seen_id(char (*seen_ids)[MAX_VECTOR_ID_LEN], size_t count,
     return false;
 }
 
-static int run_file(const char *root, const VectorGroup *group,
+static int conformance_vectors(const char *root, char *out, size_t size) {
+    char path[2400];
+    snprintf(path, sizeof(path), "%s/spec/contract-versions.json", root);
+    char *text = px_read_file(path);
+    if (text == NULL) {
+        fprintf(stderr, "spec/contract-versions.json: cannot read\n");
+        return 1;
+    }
+    PxArena arena;
+    px_arena_init(&arena);
+    PxValue *catalog = px_parse(&arena, text);
+    free(text);
+    if (catalog == NULL || catalog->type != PX_OBJ
+            || px_get_num(catalog, "schema", 0) != 1) {
+        fprintf(stderr, "spec/contract-versions.json: invalid catalog\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    PxValue *versions = px_obj_get(catalog, "versions");
+    if (versions == NULL || versions->type != PX_OBJ) {
+        fprintf(stderr, "spec/contract-versions.json: missing versions\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    snprintf(path, sizeof(path), "%s/spec/SPEC_VERSION", root);
+    char *active_text = px_read_file(path);
+    if (active_text == NULL) {
+        fprintf(stderr, "spec/SPEC_VERSION: cannot read\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    char active[64];
+    snprintf(active, sizeof(active), "%s", active_text);
+    free(active_text);
+    size_t length = strlen(active);
+    while (length > 0 && (active[length - 1] == '\n' || active[length - 1] == '\r'
+            || active[length - 1] == ' ' || active[length - 1] == '\t')) {
+        active[--length] = '\0';
+    }
+    int active_count = 0;
+    const char *selected = NULL;
+    for (size_t index = 0; index < versions->as.object.len; index++) {
+        PxPair *pair = &versions->as.object.pairs[index];
+        if (pair->value->type == PX_OBJ
+                && px_get_str(pair->value, "status") != NULL
+                && strcmp(px_get_str(pair->value, "status"), "active") == 0) {
+            active_count++;
+            selected = pair->key;
+        }
+    }
+    if (active_count != 1 || selected == NULL || strcmp(selected, active) != 0) {
+        fprintf(stderr, "spec/contract-versions.json: active version mismatch\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    PxValue *entry = px_obj_get(versions, PRAXO_SPEC_VERSION);
+    const char *status = entry == NULL ? NULL : px_get_str(entry, "status");
+    if (entry == NULL || entry->type != PX_OBJ || status == NULL
+            || (strcmp(status, "active") != 0 && strcmp(status, "supported") != 0)) {
+        fprintf(stderr, "C contract is not active or supported\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    const char *directory = px_get_str(entry, "vectors");
+    if (directory == NULL || directory[0] == '\0' || directory[0] == '/'
+            || directory[0] == '\\' || strstr(directory, "..") != NULL) {
+        fprintf(stderr, "invalid contract vector directory\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    snprintf(out, size, "%s/spec/%s", root, directory);
+    char probe[2600];
+    snprintf(probe, sizeof(probe), "%s/toolcall.json", out);
+    char *probe_text = px_read_file(probe);
+    if (probe_text == NULL) {
+        fprintf(stderr, "invalid contract vector directory\n");
+        px_arena_free(&arena);
+        return 1;
+    }
+    free(probe_text);
+    px_arena_free(&arena);
+    return 0;
+}
+
+static int run_file(const char *vectors_dir, const VectorGroup *group,
         const char *spec_version, char (*seen_ids)[MAX_VECTOR_ID_LEN],
         size_t *seen_count) {
     char path[2400];
-    snprintf(path, sizeof(path), "%s/spec/vectors/%s", root, group->file);
+    snprintf(path, sizeof(path), "%s/%s", vectors_dir, group->file);
     char *text = px_read_file(path);
     if (text == NULL) {
         fprintf(stderr, "%s: cannot read\n", group->file);
@@ -368,33 +452,17 @@ static int run_file(const char *root, const VectorGroup *group,
 }
 
 int px_run_conformance(const char *root) {
-    char path[2400];
-    snprintf(path, sizeof(path), "%s/spec/SPEC_VERSION", root);
-    char *version_text = px_read_file(path);
-    if (version_text == NULL) {
-        fprintf(stderr, "spec/SPEC_VERSION: cannot read\n");
+    char vectors_dir[2400];
+    if (conformance_vectors(root, vectors_dir, sizeof(vectors_dir)) != 0) {
         return 1;
     }
-    char spec_version[64];
-    snprintf(spec_version, sizeof(spec_version), "%s", version_text);
-    free(version_text);
-    size_t length = strlen(spec_version);
-    while (length > 0 && (spec_version[length - 1] == '\n'
-            || spec_version[length - 1] == '\r'
-            || spec_version[length - 1] == ' '
-            || spec_version[length - 1] == '\t')) {
-        spec_version[--length] = '\0';
-    }
-    if (length == 0) {
-        fprintf(stderr, "spec/SPEC_VERSION: empty\n");
-        return 1;
-    }
+    const char *spec_version = PRAXO_SPEC_VERSION;
 
     int failures = 0;
     char seen_ids[MAX_VECTOR_IDS][MAX_VECTOR_ID_LEN];
     size_t seen_count = 0;
     for (size_t index = 0; index < sizeof(GROUPS) / sizeof(GROUPS[0]); index++) {
-        failures += run_file(root, &GROUPS[index], spec_version, seen_ids,
+        failures += run_file(vectors_dir, &GROUPS[index], spec_version, seen_ids,
                 &seen_count);
     }
     if (failures == 0) {
