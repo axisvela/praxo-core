@@ -73,3 +73,26 @@ use `language/` when referring to the current checkout.
 
 Do not publish `v2.0.0` until PRAXOVELA/open and EE have a v2 branch that
 passes their full test suites.
+
+## Governed Defaults (prepared source)
+
+Prepared source changes the default Go constructor. `agent.New` now requires a
+Policy unless `AllowNoPolicy` is set, requires an explicit `ToolScope`, snapshots
+`AllRegistered` names at assembly, and rejects directly constructed agents at run
+entry.
+
+Migration steps:
+
+1. Provide a `policy.Hook`, or set `AllowNoPolicy: true` for model-only use.
+2. Replace legacy `AllowedTools` with an explicit scope:
+   - `&agent.ToolScope{Mode: agent.ToolScopeNamed, Names: ...}` for a subset;
+   - `&agent.ToolScope{Mode: agent.ToolScopeNone}` for zero tools;
+   - `&agent.ToolScope{Mode: agent.ToolScopeAllRegistered}` for all tools.
+3. Do not combine legacy `AllowedTools` with `Scope`.
+4. Replace directly constructed `agent.Agent` values with `agent.New` or
+   `agent.NewLegacy`; `Run` rejects unvalidated values.
+5. If the previous permissive defaults are intentionally required during
+   migration, use `agent.NewLegacy`. It is a temporary escape hatch, not a target
+   design.
+
+This is a breaking default change. Pin a version before upgrading.
