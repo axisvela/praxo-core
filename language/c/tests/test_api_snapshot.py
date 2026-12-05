@@ -42,7 +42,7 @@ class ApiSnapshotTests(unittest.TestCase):
 
     def test_current_baseline_matches_headers(self):
         version, content = self.snapshot()
-        self.assertEqual(version, "0.16.0")
+        self.assertEqual(version, "0.17.0")
         self.assertEqual(content, (ROOT / "api" / f"{version}.txt").read_text(encoding="utf-8"))
         self.assertIn("## include/praxo.h", content)
         self.assertIn("## include/praxo_core.h", content)
@@ -116,7 +116,7 @@ class ApiSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SPEC_VERSION"):
             self.snapshot()
         shutil.copyfile(ROOT / "include" / "praxo.h", self.root / "include" / "praxo.h")
-        self.change("praxo_core.h", 'PRAXO_CORE_VERSION "0.16.0"', 'PRAXO_CORE_VERSION "0.5.0"')
+        self.change("praxo_core.h", 'PRAXO_CORE_VERSION "0.17.0"', 'PRAXO_CORE_VERSION "0.5.0"')
         with self.assertRaisesRegex(ValueError, "CORE_VERSION"):
             self.snapshot()
 
@@ -140,7 +140,7 @@ class ApiSnapshotTests(unittest.TestCase):
         target = self.root / "api" / "0.16.0.txt"
         original = target.read_bytes()
         for header in ("praxo.h", "praxo_core.h"):
-            self.change(header, '"0.16.0"', '"0.10.1"')
+            self.change(header, '"0.17.0"', '"0.10.1"')
         self.assertEqual(self.run_main(), 0)
         self.assertTrue((self.root / "api" / "0.10.1.txt").exists())
         self.assertEqual(target.read_bytes(), original)
