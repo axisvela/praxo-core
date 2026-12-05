@@ -422,13 +422,28 @@ def generate_group(root, destination, group, data):
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def contract_vectors(root):
+    spec = root.parent.parent / "spec"
+    catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
+    entry = catalog.get("versions", {}).get("0.2.0")
+    if not isinstance(entry, dict) or entry.get("status") not in {"active", "supported"}:
+        raise ValueError("COBOL contract is not active or supported")
+    directory = entry.get("vectors")
+    if not isinstance(directory, str) or not directory:
+        raise ValueError("missing COBOL contract vector directory")
+    path = (spec / directory).resolve()
+    if not path.is_relative_to(spec.resolve()) or not path.is_dir():
+        raise ValueError("invalid COBOL contract vector directory")
+    return path
+
 def generate_all(root, build):
-    available = {path.stem for path in (root.parent.parent / "spec" / "vectors").glob("*.json")}
+    vectors = contract_vectors(root)
+    available = {path.stem for path in vectors.glob("*.json")}
     if set(GROUPS) != available:
         raise ValueError(f"vector group inventory changed: {sorted(available ^ set(GROUPS))}")
     outputs = []
     for group in GROUPS:
-        data = json.loads((root.parent.parent / "spec" / "vectors" / f"{group}.json").read_text(encoding="utf-8"))
+        data = json.loads((vectors / f"{group}.json").read_text(encoding="utf-8"))
         if data["specVersion"] != "0.2.0" or data["group"] != group:
             raise ValueError(f"unsupported contract: {group}")
         destination = build / f"fixture_{group.replace('-', '_')}.cob"
