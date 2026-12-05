@@ -154,7 +154,8 @@ public sealed class Agent
             AfterRun(entered, null, AsPraxoException(startupError));
             throw;
         }
-        var afterRunInvoked = false;
+            var afterRunInvoked = false;
+            var completionStarted = false;
         try
         {
             Emit("run.started", session.Id, runId, null);
@@ -222,6 +223,7 @@ public sealed class Agent
                     {
                         throw cleanupError;
                     }
+                    completionStarted = true;
                     Emit("run.completed", session.Id, runId, null);
                     return result;
                 }
@@ -236,10 +238,13 @@ public sealed class Agent
             {
                 AfterRun(entered, null, AsPraxoException(error));
             }
-            Emit("run.failed", session.Id, runId, new JsonObject
+            if (!completionStarted)
             {
-                ["error"] = error.Message,
-            });
+                Emit("run.failed", session.Id, runId, new JsonObject
+                {
+                    ["error"] = error.Message,
+                });
+            }
             throw;
         }
     }
