@@ -199,5 +199,60 @@ class EffectiveHistoryTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(model.observed, {"value": "edited"})
 
 
+class DualModel:
+    def __init__(self):
+        self.calls = []
+
+    async def generate(self, request):
+        self.calls.append("generate")
+        return content("ok")
+
+    async def generate_stream(self, request, on_delta):
+        self.calls.append("stream")
+        return content("ok")
+
+
+def recording_model_middleware(name, order):
+    def middleware(next_handler):
+        async def handler(request):
+            order.append(f"{name}:before")
+            response = await next_handler(request)
+            order.append(f"{name}:after")
+            return response
+
+        return handler
+
+    return middleware
+
+
+class StreamingMiddlewareOrderTest(unittest.IsolatedAsyncioTestCase):
+    async def test_streaming_and_non_streaming_share_middleware_order(self):
+        async def run_once(streaming):
+            order = []
+            model = DualModel()
+            options = AgentOptions(
+                model=model,
+                model_middleware=[
+                    recording_model_middleware("outer", order),
+                    recording_model_middleware("inner", order),
+                ],
+                legacy=True,
+            )
+            if streaming:
+                options.on_delta = lambda delta: None
+            agent = Agent(options)
+            result = await agent.run(Session(id="s1"), "go")
+            self.assertEqual(result.output, "ok")
+            return order, model.calls
+
+        non_stream_order, non_stream_calls = await run_once(False)
+        stream_order, stream_calls = await run_once(True)
+        expected = ["outer:before", "inner:before", "inner:after", "outer:after"]
+        self.assertEqual(non_stream_order, expected)
+        self.assertEqual(stream_order, expected)
+        self.assertEqual(non_stream_calls, ["generate"])
+        self.assertEqual(stream_calls, ["stream"])
+
+
 if __name__ == "__main__":
     unittest.main()
