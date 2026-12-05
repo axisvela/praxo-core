@@ -270,6 +270,7 @@ export class Agent {
       throw error;
     }
     let afterRunInvoked = false;
+    let completionStarted = false;
     try {
       await this.emit({ type: "run.started", sessionId: session.id, runId });
       for (let step = 1; step <= maxSteps; step += 1) {
@@ -334,6 +335,7 @@ export class Agent {
           if (cleanupError) {
             throw cleanupError;
           }
+          completionStarted = true;
           await this.emit({
             type: "run.completed",
             sessionId: session.id,
@@ -358,15 +360,17 @@ export class Agent {
           // preserve the original run error
         }
       }
-      try {
-        await this.emit({
-          type: "run.failed",
-          sessionId: session.id,
-          runId,
-          data: { error: error instanceof Error ? error.message : String(error) },
-        });
-      } catch {
-        // event sinks must not mask the run error
+      if (!completionStarted) {
+        try {
+          await this.emit({
+            type: "run.failed",
+            sessionId: session.id,
+            runId,
+            data: { error: error instanceof Error ? error.message : String(error) },
+          });
+        } catch {
+          // event sinks must not mask the run error
+        }
       }
       throw error;
     } finally {
