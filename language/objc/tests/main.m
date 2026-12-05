@@ -456,13 +456,7 @@ int main(int argc, const char *argv[]) {
         NSString *spec = argc > 1
             ? [NSString stringWithUTF8String:argv[1]]
             : @"../../spec";
-        NSError *versionError = nil;
-        NSString *version = [NSString stringWithContentsOfFile:
-            [spec stringByAppendingPathComponent:@"SPEC_VERSION"]
-            encoding:NSUTF8StringEncoding error:&versionError];
-        if (version == nil) return 1;
-        version = [version stringByTrimmingCharactersInSet:
-            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        NSString *version = PXRSpecVersion;
         {
             id decoded = nil;
             NSError *jsonError = nil;
