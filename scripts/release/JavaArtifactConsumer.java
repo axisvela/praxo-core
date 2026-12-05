@@ -27,6 +27,7 @@ public final class JavaArtifactConsumer {
                     ? Message.assistant("", List.of(new ToolCall("call", "echo", Map.of())))
                     : Message.assistant("done", List.of())));
             options.tools = tools;
+            options.scope = ToolScope.named("echo");
             options.policy = action -> {
                 if ("model.generate".equals(action.kind())) return Decision.allow("consumer");
                 if (!"tool.invoke".equals(action.kind()) || !"echo".equals(action.toolName())) {

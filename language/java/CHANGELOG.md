@@ -1,5 +1,13 @@
 # Java Core Release Notes
 
+## 0.15.2 - 2026-12-05
+
+Target tag `java/v0.15.2`; Maven Central publication pending.
+
+- Configure an explicit named tool scope in the isolated final-JAR consumer.
+  The 0.15.1 release stopped at this pre-publication check; its tag is retained.
+  Runtime behavior and contract 0.3.0 are unchanged from 0.15.1.
+
 ## 0.15.1 - 2026-12-05
 
 Source tag `java/v0.15.1`; Maven Central publication follows.
