@@ -223,6 +223,7 @@ public sealed class Agent
                     {
                         throw cleanupError;
                     }
+                    ThrowIfCancelled();
                     completionStarted = true;
                     Emit("run.completed", session.Id, runId, null);
                     return result;

@@ -11,7 +11,8 @@ internal static class LifecycleContractTests
         PrimaryErrorSurvivesCleanupFailure();
         LaterBatchOutcomesAreObserved();
         HistoryRecordsFinalEffectiveArguments();
-        return 4;
+        CancellationDuringAfterRunStopsCompletion();
+        return 5;
     }
 
     private static void CompletionDeliveryFailureHasSingleTerminalEvent()
@@ -81,6 +82,22 @@ internal static class LifecycleContractTests
         Check(invoked.Count == 1, "echo invoked");
         Check(invoked[0]["value"]?.GetValue<string>() == "edited", "invoked effective args");
         Check(model.Observed?["value"]?.GetValue<string>() == "edited", "history effective args");
+    }
+
+    private static void CancellationDuringAfterRunStopsCompletion()
+    {
+        using var source = new CancellationTokenSource();
+        var sink = new RecordingSink();
+        var middleware = new CancelingAfterRun(source);
+        var options = new AgentOptions(new ContentModel())
+        {
+            Events = sink,
+            CancellationToken = source.Token,
+        };
+        options.Middleware.Add(middleware);
+        var error = Capture(() => new Agent(options).Run(new Session("s1"), "go"));
+        Check(error is OperationCanceledException, "cancellation error");
+        Check(string.Join(",", sink.Types) == "run.started,run.failed", "single failed terminal");
     }
 
     private static Exception Capture(System.Action action)
@@ -208,6 +225,21 @@ internal static class LifecycleContractTests
         public void BeforeTool(MiddlewareToolCall call)
         {
             call.Call.Arguments = new JsonObject { ["value"] = "edited" };
+        }
+    }
+
+    private sealed class CancelingAfterRun : IMiddleware
+    {
+        private readonly CancellationTokenSource _source;
+
+        public CancelingAfterRun(CancellationTokenSource source)
+        {
+            _source = source;
+        }
+
+        public void AfterRun(RunResult? result, PraxoException? error)
+        {
+            _source.Cancel();
         }
     }
 
