@@ -1,14 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
+const { sdkContractVersion } = require("./sdk-contract-version");
 
 const root = __dirname;
 const pkg = JSON.parse(
   fs.readFileSync(path.join(root, "package.json"), "utf8")
 );
-const specVersion = fs
-  .readFileSync(path.join(root, "..", "..", "spec", "SPEC_VERSION"), "utf8")
-  .trim();
+const specVersion = sdkContractVersion(root);
 
 function snapshot() {
   const config = ts.readConfigFile(
