@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "versions": {
+    "0.2.0": {
+      "status": "active",
+      "vectors": "vectors"
+    },
+    "0.3.0": {
+      "status": "proposed",
+      "proposal": "proposals/execution-contract.md"
+    }
+  }
+}
