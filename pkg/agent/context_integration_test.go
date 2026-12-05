@@ -266,7 +266,7 @@ func TestNewInjectsAgentsMD(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := &requestModel{}
-	ag, err := New(Options{Model: m, SystemPrompt: "base", MemoryFiles: []string{p}})
+	ag, err := NewLegacy(Options{Model: m, SystemPrompt: "base", MemoryFiles: []string{p}})
 	if err != nil {
 		t.Fatal(err)
 	}

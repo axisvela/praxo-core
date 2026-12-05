@@ -259,7 +259,7 @@ func runScenario(ctx context.Context, workspace string, simulateFailure bool) ou
 	tools.Register(applyEditTool{workspace: source, calls: &editCalls})
 	tools.Register(inspectDiagnosticsTool{workspace: source, calls: &diagnosticCalls})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:            &fixtureModel{workspace: workspace},
 		SystemPrompt:     "You plan and edit one allowlisted fixture workspace. No deployment.",
 		Tools:            tools,

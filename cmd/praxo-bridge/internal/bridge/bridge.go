@@ -106,7 +106,7 @@ func runCommand(args []string, input []byte, emit func(any)) (any, error) {
 	if maxSteps == 0 {
 		maxSteps = envInt("PRAXO_MAX_STEPS", 8)
 	}
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:    model,
 		MaxSteps: maxSteps,
 	})
@@ -145,7 +145,7 @@ func eventCommand(args []string, input []byte, emit func(any)) (any, error) {
 	}
 	var events []any
 	sink := &recordingSink{emit: emit, events: &events}
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:    model,
 		Events:   sink,
 		MaxSteps: maxSteps,

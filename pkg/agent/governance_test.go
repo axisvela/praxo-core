@@ -48,6 +48,13 @@ func governedRegistry(names ...string) (*tool.Registry, map[string]*namedTool) {
 	return registry, tracked
 }
 
+func TestNewDefaultsToGoverned(t *testing.T) {
+	_, err := New(Options{Model: simpleModel{}})
+	if err == nil || !strings.Contains(err.Error(), "policy required") {
+		t.Fatalf("New should require policy by default: %v", err)
+	}
+}
+
 func TestNewGovernedRequiresPolicy(t *testing.T) {
 	_, err := NewGoverned(Options{Model: simpleModel{}, Scope: &ToolScope{Mode: ToolScopeNone}})
 	if err == nil || !strings.Contains(err.Error(), "policy required") {

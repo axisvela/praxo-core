@@ -163,7 +163,7 @@ func TestRunCancellationDuringRepairStopsCompletion(t *testing.T) {
 			var events []string
 			var checkpoints, memoryHooks, completed int
 			var onRunErr error
-			ag, err := New(Options{
+			ag, err := NewLegacy(Options{
 				Model:  &stubModel{response: model.Response{Message: model.Message{Content: "invalid"}}},
 				Memory: store,
 				StructuredOutput: &StructuredOutput{

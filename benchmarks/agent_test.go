@@ -48,7 +48,7 @@ func newAgent(b *testing.B, responses []model.Response, tools *tool.Registry, op
 	for _, apply := range opts {
 		apply(&options)
 	}
-	instance, err := agent.New(options)
+	instance, err := agent.NewLegacy(options)
 	if err != nil {
 		b.Fatal(err)
 	}

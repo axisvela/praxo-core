@@ -68,7 +68,7 @@ func TestRunRepairsBeforeSuccessProjections(t *testing.T) {
 	var checkpoint Result
 	var hookOutput string
 	var repairs int
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:  &stubModel{response: model.Response{Message: model.Message{Content: "invalid"}}},
 		Memory: store,
 		StructuredOutput: &StructuredOutput{
@@ -186,7 +186,7 @@ func TestRunCompletionHookCannotRewriteValidatedResult(t *testing.T) {
 	store := memory.NewMemoryStore()
 	var checkpoint Result
 	var startedID, completedID string
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:            &stubModel{response: model.Response{Message: model.Message{Content: output}}},
 		Memory:           store,
 		StructuredOutput: &StructuredOutput{Name: "answer", Schema: answerSchema()},

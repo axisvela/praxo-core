@@ -53,7 +53,7 @@ func main() {
 	resumed.Messages = toModelMessages(loaded.Messages)
 
 	scripted := &captureModel{reply: "Your order is 42."}
-	ag, err := agent.New(agent.Options{Model: scripted, MaxSteps: 2})
+	ag, err := agent.NewLegacy(agent.Options{Model: scripted, MaxSteps: 2})
 	if err != nil {
 		log.Fatal(err)
 	}

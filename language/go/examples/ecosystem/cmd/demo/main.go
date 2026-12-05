@@ -75,7 +75,7 @@ func main() {
 		tools.Register(gatewayTool)
 	}
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:        noetivela,
 		SystemPrompt: "Use the lookup tool when status is requested.",
 		Tools:        tools,

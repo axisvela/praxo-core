@@ -260,7 +260,7 @@ func newAgent(idx *fixtureModel, source ShipmentSource, drafts *int) (*agent.Age
 	tools := tool.NewRegistry()
 	tools.Register(readShipmentTool{source: source})
 	tools.Register(draftRerouteTool{drafts: drafts})
-	return agent.New(agent.Options{
+	return agent.NewLegacy(agent.Options{
 		Model:            idx,
 		Tools:            tools,
 		MaxSteps:         5,

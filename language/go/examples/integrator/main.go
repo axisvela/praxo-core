@@ -52,7 +52,7 @@ func main() {
 	tools := tool.NewRegistry()
 	tools.Register(lookupTool{})
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:        &scriptedModel{},
 		SystemPrompt: "You are an external integrator example.",
 		Tools:        tools,

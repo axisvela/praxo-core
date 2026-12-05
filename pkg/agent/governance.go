@@ -27,11 +27,20 @@ type ToolScope struct {
 	Names []string
 }
 
-// NewGoverned builds an agent with the target default governance: a missing
-// Policy rejects unless explicitly allowed away, and an omitted tool scope
-// rejects. The resolved scope is snapshotted at construction.
-//
-// New remains the legacy permissive constructor for existing callers.
+// New builds an agent with the target default governance: a missing Policy
+// rejects unless explicitly allowed away, and an omitted tool scope rejects.
+// The resolved scope is snapshotted at construction.
+func New(opts Options) (*Agent, error) {
+	return NewGoverned(opts)
+}
+
+// NewLegacy builds an agent with the previous permissive defaults. It exists
+// for callers that intentionally keep the old behavior during migration.
+func NewLegacy(opts Options) (*Agent, error) {
+	return newLegacy(opts)
+}
+
+// NewGoverned is the explicit governed constructor. New delegates to it.
 func NewGoverned(opts Options) (*Agent, error) {
 	if opts.Policy == nil && !opts.AllowNoPolicy {
 		return nil, errors.New("agent: policy required unless explicitly allowed absent")
@@ -58,7 +67,7 @@ func NewGoverned(opts Options) (*Agent, error) {
 	opts.AllowedTools = nil
 	opts.RequirePolicy = false
 	opts.RequireToolScope = false
-	agent, err := New(opts)
+	agent, err := newLegacy(opts)
 	if err != nil {
 		return nil, err
 	}

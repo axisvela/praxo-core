@@ -136,8 +136,10 @@ type Options struct {
 	OnDelta   func(delta string)
 }
 
-// New validates options and builds an agent.
-func New(opts Options) (*Agent, error) {
+// newLegacy is the legacy permissive constructor. New delegates to NewGoverned;
+// existing callers that intentionally rely on the old permissive defaults use
+// NewLegacy.
+func newLegacy(opts Options) (*Agent, error) {
 	if opts.Profile != nil {
 		opts = opts.Profile.Apply(opts)
 	}

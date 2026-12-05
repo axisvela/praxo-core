@@ -82,7 +82,7 @@ func TestRunCleansUpEnteredMiddlewareOnStartFailure(t *testing.T) {
 func TestRunBuiltInStateCleansUpAfterFailedModel(t *testing.T) {
 	failure := errors.New("model failed")
 	var id string
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: &stubModel{err: failure}, ModelCallLimit: 1,
 		ToolSelector: &fakeSelector{names: []string{"echo"}},
 		Middleware: []Middleware{{

@@ -52,7 +52,7 @@ func main() {
 		},
 	}
 
-	ag, err := agent.New(agent.Options{
+	ag, err := agent.NewLegacy(agent.Options{
 		Model:        modelAdapter,
 		SystemPrompt: "Report the current status.",
 		Memory:       memory.NewMemoryStore(),

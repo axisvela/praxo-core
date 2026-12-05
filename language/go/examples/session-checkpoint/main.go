@@ -60,7 +60,7 @@ func main() {
 		Messages: toCheckpoint(session.Messages),
 	})
 
-	ag, err := agent.New(agent.Options{Model: turnModel{}, MaxSteps: 2})
+	ag, err := agent.NewLegacy(agent.Options{Model: turnModel{}, MaxSteps: 2})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

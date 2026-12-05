@@ -522,13 +522,13 @@ func TestRememberMarksAssistantMemoryUntrusted(t *testing.T) {
 }
 
 func TestNewRequiresModel(t *testing.T) {
-	if _, err := New(Options{}); err == nil {
+	if _, err := NewLegacy(Options{}); err == nil {
 		t.Fatal("expected a model error")
 	}
 }
 
 func TestNewAppliesOptions(t *testing.T) {
-	ag, err := New(Options{Model: simpleModel{}, SystemPrompt: "be terse", MaxSteps: 3})
+	ag, err := NewLegacy(Options{Model: simpleModel{}, SystemPrompt: "be terse", MaxSteps: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -539,7 +539,7 @@ func TestNewAppliesOptions(t *testing.T) {
 
 func TestSystemPromptPrepended(t *testing.T) {
 	m := &requestModel{}
-	ag, err := New(Options{Model: m, SystemPrompt: "be terse"})
+	ag, err := NewLegacy(Options{Model: m, SystemPrompt: "be terse"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -557,7 +557,7 @@ func (f fakeSkills) Skills(context.Context, string) ([]Skill, error) { return f.
 
 func TestSkillsInjected(t *testing.T) {
 	m := &requestModel{}
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:  m,
 		Skills: fakeSkills{skills: []Skill{{Name: "go", Content: "use gofmt"}}},
 	})
@@ -581,7 +581,7 @@ func TestSkillsInjected(t *testing.T) {
 func TestResponseFormatForwarded(t *testing.T) {
 	m := &requestModel{}
 	format := &model.ResponseFormat{Name: "answer", Schema: map[string]any{"type": "object"}}
-	ag, err := New(Options{Model: m, ResponseFormat: format})
+	ag, err := NewLegacy(Options{Model: m, ResponseFormat: format})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -597,7 +597,7 @@ func TestInterruptApprovesTool(t *testing.T) {
 	tools := tool.NewRegistry()
 	echo := &echoTool{}
 	tools.Register(echo)
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:       &toolCallModel{name: "echo"},
 		Tools:       tools,
 		InterruptOn: map[string]bool{"echo": true},
@@ -618,7 +618,7 @@ func TestInterruptDeniesTool(t *testing.T) {
 	tools := tool.NewRegistry()
 	echo := &echoTool{}
 	tools.Register(echo)
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:       &toolCallModel{name: "echo"},
 		Tools:       tools,
 		InterruptOn: map[string]bool{"echo": true},
@@ -639,7 +639,7 @@ func TestInterruptDeniesTool(t *testing.T) {
 func TestInterruptRequiresHandler(t *testing.T) {
 	tools := tool.NewRegistry()
 	tools.Register(&echoTool{})
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:       &toolCallModel{name: "echo"},
 		Tools:       tools,
 		InterruptOn: map[string]bool{"echo": true},
@@ -654,7 +654,7 @@ func TestInterruptRequiresHandler(t *testing.T) {
 
 func TestRunContextVisibleToHooks(t *testing.T) {
 	var seen RunContext
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: simpleModel{},
 		Hooks: Hooks{OnStep: func(ctx context.Context, _ string, _ int, _ []model.Message) error {
 			seen = RunContextFrom(ctx)
@@ -673,7 +673,7 @@ func TestRunContextVisibleToHooks(t *testing.T) {
 }
 
 func TestProfileFillsDefaults(t *testing.T) {
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:   simpleModel{},
 		Profile: &Profile{SystemPrompt: "profile", MaxSteps: 5, MaxTokens: 100},
 	})
@@ -686,7 +686,7 @@ func TestProfileFillsDefaults(t *testing.T) {
 }
 
 func TestProfileDoesNotOverrideExplicit(t *testing.T) {
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:        simpleModel{},
 		SystemPrompt: "explicit",
 		MaxSteps:     2,
@@ -710,7 +710,7 @@ func TestModelMiddlewareOrder(t *testing.T) {
 			}
 		}
 	}
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model:           simpleModel{},
 		ModelMiddleware: []ModelMiddleware{mw("outer"), mw("inner")},
 	})
@@ -730,7 +730,7 @@ func TestMiddlewareSkipsTool(t *testing.T) {
 	tools := tool.NewRegistry()
 	echo := &echoTool{}
 	tools.Register(echo)
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: &toolCallModel{name: "echo"},
 		Tools: tools,
 		Middleware: []Middleware{{
@@ -754,7 +754,7 @@ func TestMiddlewareSkipsTool(t *testing.T) {
 
 func TestMiddlewareSkipsModel(t *testing.T) {
 	m := &countingModel{}
-	ag, err := New(Options{
+	ag, err := NewLegacy(Options{
 		Model: m,
 		Middleware: []Middleware{{
 			BeforeModel: func(_ context.Context, call *ModelCall) error {
@@ -789,7 +789,7 @@ func TestMiddlewareNameReplaces(t *testing.T) {
 			},
 		}
 	}
-	ag, err := New(Options{Model: simpleModel{}, Middleware: []Middleware{mw("first"), mw("second")}})
+	ag, err := NewLegacy(Options{Model: simpleModel{}, Middleware: []Middleware{mw("first"), mw("second")}})
 	if err != nil {
 		t.Fatal(err)
 	}
