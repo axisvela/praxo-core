@@ -37,7 +37,10 @@ pub fn run_all() -> Vec<String> {
 }
 
 pub(super) fn run_all_at(root: &Path) -> Vec<String> {
-    let version = crate::SPEC_VERSION;
+    run_all_at_version(root, crate::SPEC_VERSION)
+}
+
+pub(super) fn run_all_at_version(root: &Path, version: &str) -> Vec<String> {
     let vectors = match super::contract::select_vectors(root, version) {
         Ok(vectors) => vectors,
         Err(error) => return vec![format!("contract: {error}")],

@@ -15,8 +15,8 @@ except ModuleNotFoundError:
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOG = ROOT / "spec/proposals/execution-errors.json"
-VECTORS = ROOT / "spec/proposals/execution-error-vectors.json"
+CATALOG = ROOT / "spec/execution/errors.json"
+VECTORS = ROOT / "spec/execution/error-vectors.json"
 COVERAGE = {"cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"}
 SECRET = re.compile(
     r"(?i)(?:api[_-]?key|password|secret|authorization)\s*[=:]\s*\S+|"
@@ -34,10 +34,10 @@ class ExecutionErrorVectorTests(unittest.TestCase):
         cls.boundaries = {row["boundary"]: row for row in cls.catalog["boundaries"]}
 
     def test_fixture_is_proposal_only(self):
-        self.assertEqual(self.fixture["status"], "proposed")
-        self.assertEqual(self.fixture["baseSpecVersion"], "0.2.0")
+        self.assertEqual(self.fixture["status"], "active")
+        self.assertEqual(self.fixture["baseSpecVersion"], "0.3.0")
         self.assertEqual(self.fixture["kind"], "execution-error-vectors")
-        self.assertIn("not an active wire", self.fixture["scope"])
+        self.assertIn("Execution classification vectors", self.fixture["scope"])
 
     def test_every_vector_classifies_as_expected(self):
         self.assertTrue(self.fixture["vectors"])

@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.2.0",
+  "specVersion": "0.3.0",
   "kind": "model",
   "source": "pkg/model",
   "roles": ["system", "user", "assistant", "tool"],

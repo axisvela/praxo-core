@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.2.0",
+  "specVersion": "0.3.0",
   "status": "Public package map for coding agents. Re-check the registry before installing; registry pages are release snapshots and may lag source documentation.",
   "languages": [
     {

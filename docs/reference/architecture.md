@@ -1,7 +1,8 @@
 # PRAXO-CORE Architecture
 
-For the proposed next contract, see [Execution Contract Evolution](contract-evolution.md).
-It does not change the active Go v2 defaults or current SDK conformance claims.
+For the active execution contract, see [Execution Contract Evolution](contract-evolution.md).
+It defines governed defaults and per-SDK adoption; each SDK claims support only
+through its own conformance and release binding.
 
 ## Layers
 

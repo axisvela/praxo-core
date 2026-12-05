@@ -1,18 +1,18 @@
 # 执行错误设计
 
-**状态：** 跨语言错误架构提案，2026-12-04。当前 0.2.0 契约仍以
-`spec/wire/errors.json` 为准。下列字段与新增分类不是已生效 wire 格式。
+**状态：** 已在 `SPEC_VERSION` 0.3.0 生效。现有哨兵错误码的身份仍以
+`spec/wire/errors.json` 为准。
 
-确切候选目录为
-[`spec/proposals/execution-errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-errors.json)，
-标记 `status: proposed`、`baseSpecVersion: 0.2.0`。不修改当前 wire、API 或版本。
-目录测试只证明设计一致性，不证明 SDK 实现或跨语言验收通过。
+确切清单为
+[`spec/execution/errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/errors.json)，
+标记 `status: active`、`baseSpecVersion: 0.3.0`。它定义契约使用的执行分类。
+各 SDK 清单覆盖执行边界与核心错误工厂，不覆盖全部适配器领域。
 
-候选分类规则由语言中立的
-[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+分类规则由语言中立的
+[`spec/execution/error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/error-vectors.json)
 和参考分类器 `scripts/validation/execution_error_classify.py` 执行。向量覆盖取消、
-分类保留、隐私投影、deadline、优先级和未知远端降级。它们只验证设计规则；向量通过
-不是 SDK 一致性验收结果。
+分类保留、隐私投影、deadline、优先级和未知远端降级。向量通过本身不是 SDK
+一致性验收结果。
 
 这里的原因覆盖只指分类传播，不证明原生原因链保留。参考分类器只选择主错误分类，
 不保存次级异常，也不测试真实事件或指标导出。原生包装、cause 身份、次级错误留存和
@@ -24,7 +24,7 @@
 `AGENT_APPROVAL_DENIED` 等已存在编码。各语言使用原生异常、错误链和取消机制，
 统一分类操作供返回值、事件、bridge 与监控投影使用。
 
-| 候选字段 | 含义 |
+| 字段 | 含义 |
 | --- | --- |
 | `code` | 稳定、有限的机器可读原因 |
 | `category` | configuration、governance、model、tool、resource、transport、lifecycle、internal |
@@ -47,7 +47,7 @@ run/session/tool-call ID 是关联上下文，配置错误不必携带它们。
 因无关嵌套原因误判取消。上游 HTTP 状态与供应商 code 独立于框架编码。
 未知远端 code 采用文档化降级，不能把失败改成成功。
 
-目录的 `boundaries` 给出确切候选 code/operation，`codes` 保留全部 19 个已生效
+目录的 `boundaries` 给出确切 code/operation，`codes` 保留全部 19 个已生效
 sentinel。限额归 `resource`；审批拒绝、无效决定、rubric 不通过、工具选择排除、
 checkpoint 类型拒绝归 `governance`；缺少审批 handler 归 `configuration`；
 结构化输出校验归 `model`；子代理和插件状态及 drain 归 `lifecycle`；插件 inflight
@@ -55,9 +55,9 @@ checkpoint 类型拒绝归 `governance`；缺少审批 handler 归 `configuratio
 
 ### 有限新增编码
 
-仅以下 15 个字符串是新增候选。其他边界复用已有 sentinel 或 SDK 编码，不新增同义别名。
+仅以下 15 个字符串是新增编码。其他边界复用已有 sentinel 或 SDK 编码，不新增同义别名。
 
-| 新增候选 code | category | 所属 operation / 原因 |
+| 新增 code | category | 所属 operation / 原因 |
 | --- | --- | --- |
 | `AGENT_MODEL_REQUIRED` | configuration | run.validate：缺少框架模型 |
 | `AGENT_POLICY_REQUIRED` | configuration | run.validate：缺少 Policy 且未独立显式退出 |
@@ -78,13 +78,13 @@ checkpoint 类型拒绝归 `governance`；缺少审批 handler 归 `configuratio
 ### 已有 SDK 编码
 
 机器目录以 `sdkMappings` 显式列出映射，`evidence` 标出源码路径。这些是已观察到的
-编码及候选保留规则，不声称各语言原生行为一致。范围是核心错误工厂和执行边界，
+编码及保留规则，不声称各语言原生行为一致。范围是核心错误工厂和执行边界，
 不是所有可选适配器的领域编码。
 
-| 已有编码 | 证据与候选处理 |
+| 已有编码 | 证据与处理 |
 | --- | --- |
 | `AGENT_ABORTED` | Rust `PraxoError::aborted()`、TS `AbortError`、Java `PraxoException.aborted()` 已定义。原样保留，不改名为取消或 deadline；存在工厂不证明所有取消路径使用它。 |
-| `AGENT_CANCELLED` | Rust 执行取消已有编码。作为候选原生取消目标，与 legacy abort 分开。 |
+| `AGENT_CANCELLED` | Rust 执行取消已有编码。作为原生取消目标，与 legacy abort 分开。 |
 | `AGENT_INVALID_OPTIONS` | Java/Rust 必需控制检查使用的宽泛编码。保留；未来检查可发出具体缺失编码，不解析消息。 |
 | `AGENT_POLICY_DENIED` | Python/TS 已定义，Java/Rust 授权路径发出。是 Policy 拒绝决定，不是授权器失败或审批拒绝。 |
 | `POLICY_ERROR` | Python/TS/Java/Rust 保留配置/评估的 legacy 编码，不映射为拒绝，也不从文本推断细分原因。 |
@@ -98,7 +98,7 @@ checkpoint 类型拒绝归 `governance`；缺少审批 handler 归 `configuratio
 
 Go 当前还有普通配置/拒绝错误，并转发模型、工具、hook、中间件错误，不是所有边界
 都有稳定 sentinel。Python OpenAI-compatible 适配器可能抛出无框架编码的原生异常。
-这些缺口是候选映射的动机，不声称已经补齐。当前插件 call-envelope 编码仍属于
+这些缺口是映射的动机，不声称已经补齐。当前插件 call-envelope 编码仍属于
 独立命名空间，不是 sentinel 别名。
 
 ### 原因映射规则
@@ -107,7 +107,7 @@ Go 当前还有普通配置/拒绝错误，并转发模型、工具、hook、中
 可信框架编码。中间件转发的模型/工具失败保留原分类；中间件自身异常归其自身边界。
 清理过程中的 hook/中间件自身失败仍归回调分类，不变成通用清理失败。
 
-目录 `origin` 记录来源，不代表信任。框架产生的新候选分类与历史身份一样可被保留。
+目录 `origin` 记录来源，不代表信任。框架产生的新分类与历史身份一样可被保留。
 SDK 必须通过框架拥有的原生类型或内部记录建立信任，不能相信工具提供的任意字符串。
 参考夹具的 `known-framework-code` 与 `middleware-forward` 输入是假定可信来源，
 不是信任判断实现。
@@ -126,7 +126,7 @@ timeout 不证明执行 deadline 到期。
 未知远端框架编码降级为 `EXECUTION_INTERNAL`、operation 为 `run.execute`，原编码
 只保存在受限本地诊断。供应商 HTTP/RPC code 独立保留。原生错误链在支持时本地保留；
 Rust 当前 `PraxoError` 仅保存 code/message，不保存原生原因链。补充原因链与版本化
-投影仍是激活工作。可生成各语言常量与映射测试，不生成原生控制流。
+投影仍是后续独立证据。可生成各语言常量与映射测试，不生成原生控制流。
 
 ## 错误优先级
 
@@ -148,7 +148,7 @@ Rust 当前 `PraxoError` 仅保存 code/message，不保存原生原因链。补
 日志和追踪关联 ID 遵守应用隐私策略。
 
 默认不导出参数、凭据、原始 cause 和供应商响应体，先脱敏再投影。
-候选默认投影只允许 `code`、`category`、`operation`；消息、堆栈、任意 details、
+默认投影只允许 `code`、`category`、`operation`；消息、堆栈、任意 details、
 远端 code 默认仅本地保存。可选诊断导出需单独白名单和脱敏。
 OTel 使用支持的语义约定，但异常名称不等于框架稳定错误码。
 给现有事件、流和插件 envelope 增字段，必须经过共享 wire 兼容性审查与制品消费者测试。

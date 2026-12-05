@@ -1,5 +1,12 @@
 # Python Core Release Notes
 
+## 0.15.0 - 2026-12-05
+
+Source tag `python/v0.15.0`; PyPI publication follows.
+
+- Adopt `SPEC_VERSION` 0.3.0 with governed defaults, stable execution
+  classification, and explicit independent opt-outs. Retain the 0.2.0 vectors
+  for unmigrated implementations.
 ## 0.14.0 - 2026-12-04
 
 Source tag `python/v0.14.0`; PyPI publication follows.

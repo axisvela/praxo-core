@@ -220,14 +220,14 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.14.0` 是当前源码发布版本，包含可选 KELIVELA sandbox 边界，以及授权快照、
-上下文、插件限制、子 Agent 取消和历史对齐修复。安装为
+Go `2.15.0` 是当前源码发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
+稳定执行分类和按发行版绑定。安装已发布版本仍使用
 `go get github.com/axisvela/praxo-core/v2@v2.14.0`。Go 模块路径仍为
 `github.com/axisvela/praxo-core/v2`。GitHub Release 包含源码包、SBOM、发布清单与
 校验和。可选适配器发布与根发布分开处理。
 
-- [2.14.0 发布说明](docs/zh-CN/releases/2.14.0.md)
-- [上一版本说明](docs/zh-CN/releases/2.13.0.md)
+- [2.15.0 发布说明](docs/zh-CN/releases/2.15.0.md)
+- [上一版本说明](docs/zh-CN/releases/2.14.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)
 - [v2 迁移](docs/zh-CN/project/release/migration-v2.md)

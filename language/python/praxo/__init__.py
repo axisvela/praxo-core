@@ -69,8 +69,8 @@ from .retriever import Document, FuncRetriever, Retriever
 from .tool import FuncTool, Gateway, GatewayInfo, GatewayTool, Registry, Tool
 from .toolcall import parse_tool_call, strip_tool_call_markup
 
-__version__ = "0.14.0"
-SPEC_VERSION = "0.2.0"
+__version__ = "0.15.0"
+SPEC_VERSION = "0.3.0"
 
 __all__ = [
     "Action",

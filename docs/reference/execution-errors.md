@@ -1,21 +1,20 @@
 # Execution Errors
 
-**Status:** proposed cross-language error architecture, 2026-12-04. Existing
-codes in `spec/wire/errors.json` remain authoritative for contract 0.2.0. Names
-and fields below are candidate additions, not a new active wire envelope.
+**Status:** active in `SPEC_VERSION` 0.3.0. Existing codes in
+`spec/wire/errors.json` remain authoritative for existing sentinel identities.
 
-The exact candidate inventory is
-[`spec/proposals/execution-errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-errors.json),
-with `status: proposed` and `baseSpecVersion: 0.2.0`. It changes no active wire,
-API or version. Its validation tests establish catalog consistency, not SDK
-implementation or cross-language acceptance.
+The active inventory is
+[`spec/execution/errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/errors.json),
+with `status: active` and `baseSpecVersion: 0.3.0`. It defines the execution
+classification used by the contract. SDK-specific inventories cover execution
+boundaries and core error factories, not every adapter domain.
 
-The candidate classification rules are exercised by language-neutral
-[`spec/proposals/execution-error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/execution-error-vectors.json)
+The classification rules are exercised by language-neutral
+[`spec/execution/error-vectors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/error-vectors.json)
 with a reference classifier in `scripts/validation/execution_error_classify.py`.
 The vectors cover cancellation, classification preservation, privacy projection, deadline,
-precedence and unknown-remote fallback. They validate the design rules only; a
-passing vector run is not an SDK conformance result.
+precedence and unknown-remote fallback. A passing vector run is not by itself an
+SDK conformance result.
 
 Here, cause coverage means classification propagation, not native cause-chain
 retention. The reference classifiers select only the primary classification;
@@ -65,7 +64,7 @@ misclassify an unrelated nested cause as cancellation. Keep upstream HTTP status
 and provider codes separate from the framework code. Unknown remote codes must
 produce a documented fallback without changing a failed operation into success.
 
-The catalog's `boundaries` gives exact candidate code/operation pairs, and `codes`
+The catalog's `boundaries` gives exact code/operation pairs, and `codes`
 categorizes all 19 active sentinels without renaming them. Limits are `resource`;
 approval denial, invalid decisions, rubric rejection, selector exclusion and
 checkpoint type rejection are `governance`; missing approval handler is
@@ -75,10 +74,10 @@ and drain errors are `lifecycle`; plugin inflight underflow is `internal`.
 
 ### Limited New Codes
 
-Only these 15 strings are new candidates. Other boundary targets reuse existing
+Only these 15 strings are new. Other boundary targets reuse existing
 sentinel or SDK-specific strings, not new synonyms.
 
-| New candidate code | Category | Owning operation / reason |
+| New code | Category | Owning operation / reason |
 | --- | --- | --- |
 | `AGENT_MODEL_REQUIRED` | configuration | run.validate: framework model absent |
 | `AGENT_POLICY_REQUIRED` | configuration | run.validate: Policy absent without explicit independent opt-out |
@@ -99,11 +98,11 @@ sentinel or SDK-specific strings, not new synonyms.
 ### Existing SDK Identities
 
 The machine catalog lists explicit `sdkMappings`, with source paths in `evidence`.
-These are observed code identities and candidate preservation rules, not a claim
+These are observed code identities and preservation rules, not a claim
 of uniform native behavior. Inventory scope is core error factories and execution
 boundaries, not every optional adapter's domain codes.
 
-| Existing identity | Evidence and candidate treatment |
+| Existing identity | Evidence and treatment |
 | --- | --- |
 | `AGENT_ABORTED` | Rust `PraxoError::aborted()`, TS `AbortError`, Java `PraxoException.aborted()` already define it. Preserve it, do not rename to cancellation or deadline. A factory does not prove all cancellation paths use it. |
 | `AGENT_CANCELLED` | Rust execution cancellation already uses it. Candidate native cancellation target, distinct from legacy abort. |
@@ -121,7 +120,7 @@ boundaries, not every optional adapter's domain codes.
 Go currently also has plain validation/denial errors and forwards model, tool,
 hook and middleware errors; not every boundary has a stable sentinel. Python's
 OpenAI-compatible adapter can raise native exceptions without a framework code.
-These gaps motivate candidate boundary mapping; the catalog does not claim they
+These gaps motivate boundary mapping; the catalog does not claim they
 are already closed. Existing plugin call-envelope codes in the active spec remain
 in their own namespace, not aliases of sentinel codes.
 
@@ -134,7 +133,7 @@ that classification; its own exception uses the middleware boundary. Hook or
 middleware failures during cleanup retain callback classification rather than
 becoming generic cleanup failures.
 
-Catalog `origin` records provenance, not trust. A new candidate classification
+Catalog `origin` records provenance, not trust. A new classification
 created by the framework is as preservable as an existing identity. SDK adapters
 must establish trust using a framework-owned native type or internal record, not
 a string supplied by a tool. The reference fixture's `known-framework-code` and
@@ -158,7 +157,7 @@ An unknown remote framework code maps to `EXECUTION_INTERNAL` at `run.execute`;
 keep the original code only in restricted local diagnostics. Provider HTTP/RPC
 codes stay separate. Native chains remain local where supported; Rust's current
 `PraxoError` stores code/message, not a native cause chain. Adding cause support
-and versioned projections remains activation work. Generate constants and tests
+and versioned projections remain separate evidence. Generate constants and tests
 where useful, not native control flow.
 
 ## Failure Precedence
@@ -197,10 +196,10 @@ bodies. Redaction occurs before projection. Test both error-code consistency and
 negative disclosure cases. OTel adapters map to supported semantic conventions
 without claiming that an exception name is the framework's stable code.
 
-The candidate default projection allowlists only `code`, `category`, `operation`.
+The active default projection allowlists only `code`, `category`, `operation`.
 Messages, stacks, arbitrary details and remote codes are local-only by default;
 optional diagnostic exports require separate allowlisting and redaction.
 
 Adding fields to `run.failed`, stream output or plugin envelopes requires
 shared-wire compatibility review and packaged-consumer tests. Do not silently
-insert this proposed structure into existing events.
+insert this active structure into existing events.

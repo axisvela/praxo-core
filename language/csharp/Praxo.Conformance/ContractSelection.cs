@@ -4,9 +4,11 @@ namespace Praxo.Conformance;
 
 internal static class ContractSelection
 {
-    internal const string Version = "0.2.0";
+    internal const string Version = "0.3.0";
 
-    internal static string Vectors(string root)
+    internal static string Vectors(string root) => Vectors(root, Version);
+
+    internal static string Vectors(string root, string version)
     {
         var spec = Path.GetFullPath(Path.Combine(root, "spec"));
         var catalog = JsonNode.Parse(File.ReadAllText(Path.Combine(spec, "contract-versions.json")));
@@ -23,7 +25,7 @@ internal static class ContractSelection
         {
             throw new InvalidOperationException("contract catalog does not match SPEC_VERSION");
         }
-        var entry = versions[Version];
+        var entry = versions[version];
         if (entry?["status"]?.GetValue<string>() is not ("active" or "supported"))
         {
             throw new InvalidOperationException("SDK contract is not active or supported");

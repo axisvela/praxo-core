@@ -1,9 +1,9 @@
 # SDK Stability Evidence
 
-**Status:** public evidence summary, 2026-12-05. Active specification remains
-`0.2.0`. This page does not activate a new contract, raise an SDK version, or
-claim release acceptance. Gate definitions are in
-[SDK Stability Acceptance](../../contributing/sdk-stability.md).
+**Status:** public evidence summary, 2026-12-05. Source contract `0.3.0` is
+active; the packaged evidence below covers published `0.2.0` artifacts. This page
+does not publish a new SDK version or claim release acceptance for `0.3.0`.
+Gate definitions are in [SDK Stability Acceptance](../../contributing/sdk-stability.md).
 
 Revision: `1ed0f3079c5374034ef9faf7719346b8f769ef7f`. All CI workflows passed
 for this revision. Evidence below is repository and packaged-artifact evidence,
