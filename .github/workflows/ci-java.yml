@@ -179,6 +179,7 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.ErrorClassifierSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleContractSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGuardrailSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentStreamSelfTest

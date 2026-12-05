@@ -140,7 +140,8 @@ public final class Agent {
             afterRun(entered, null, error);
             throw error;
         }
-        boolean afterRunInvoked = false;
+            boolean afterRunInvoked = false;
+            boolean completionStarted = false;
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         try {
             emit(new Event("run.started", session.id, runId, null, null));
@@ -184,6 +185,7 @@ public final class Agent {
                     if (cleanupError != null) {
                         throw new RuntimeException(cleanupError);
                     }
+                    completionStarted = true;
                     emit(new Event("run.completed", session.id, runId, null, null));
                     return result;
                 }
@@ -196,12 +198,14 @@ public final class Agent {
             if (!afterRunInvoked) {
                 afterRun(entered, null, error);
             }
-            try {
-                Map<String, Object> data = new LinkedHashMap<>();
-                data.put("error", error.getMessage());
-                emit(new Event("run.failed", session.id, runId, data, null));
-            } catch (Exception ignored) {
-                // event sinks must not mask the run error
+            if (!completionStarted) {
+                try {
+                    Map<String, Object> data = new LinkedHashMap<>();
+                    data.put("error", error.getMessage());
+                    emit(new Event("run.failed", session.id, runId, data, null));
+                } catch (Exception ignored) {
+                    // event sinks must not mask the run error
+                }
             }
             throw error;
         } finally {
