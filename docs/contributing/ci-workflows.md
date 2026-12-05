@@ -1,7 +1,7 @@
 # CI Workflows
 
 CI is split by path so a language-only change does not run the full matrix.
-`ci.yml` remains the core/shared and scheduled full-matrix entry point.
+`ci.yml` is the small release gate; `portfolio.yml` owns scheduled full runs.
 
 ## Workflow Map
 
@@ -42,7 +42,12 @@ checks without starting runtime portfolios.
 Discovery JSON and SDK documentation Markdown, README, REGISTRY, and llms entries
 also stay in docs/mirror/catalog checks, including nested tutorial READMEs.
 Markdown under normative `spec/` is still a shared contract input, except the
-documentation-only implementation status page `spec/languages.md`. Markdown in
+documentation-only implementation status page `spec/languages.md`. The exact
+release bindings in `spec/implementation-bindings.json` are also metadata: they
+run contract-catalog and binding validators in `docs.yml`, not SDK matrices.
+Changing them together with an SDK manifest still runs that SDK and its actual
+shared-runtime dependents. Adding a wire/vector or `SPEC_VERSION` change to the
+same commit restores full shared-contract verification. Markdown in
 source directories, such as embedded prompts, retains runtime checks unless it
 matches a conventional documentation filename or documentation directory.
 Package/build manifests still select runtime
@@ -50,6 +55,11 @@ gates because they can change actual dependencies.
 Each test workflow also runs fully when its own workflow file changes or when
 manually dispatched. Other workflow changes do not request a global full run.
 Scheduled runs remain full runs.
+
+Generated trigger, concurrency, and change-filter-only edits run routing checks
+without rerunning unchanged runtime jobs. The classifier compares the workflow
+at the event's base and head commits; changed execution steps, runners, or
+permissions still select runtime checks. Missing revisions fail closed.
 
 Root README and ordinary documentation-only changes are handled by `docs.yml`.
 Tutorial catalog documentation also runs the catalog check, not every tutorial.
@@ -61,11 +71,18 @@ and routing checks without selecting its runtime portfolio. Dedicated SDK gates
 remain scoped. Mirror pull-request checks are isolated from serialized mirror
 writes.
 
+C# Core releases pack, validate, and upload only the exact `Praxo.Core` version;
+they do not rebuild or republish an unchanged optional adapter. C# publication
+runs are serialized and never cancelled midway through registry writes.
+
 Jobs are filtered before expanding their matrices. SDK source changes select that SDK's
 tests, consumers, packaging, and dependent shared-runtime
 samples. Example changes select the example bundle only for the changed SDK;
 tutorial changes select tutorial jobs; application-only changes select application jobs, not SDK or consumer
 jobs. Go/core changes retain Go, bridge, adapter, security, and quality coverage.
+Their paths are excluded from unrelated SDK workflow triggers, so even their
+`changes` filter runners are not allocated. OCaml packaging likewise excludes
+release-binding metadata, proposals, and generated coding-agent introductions.
 Ordinary push/PR jobs belong to their dedicated workflows. Duplicate portfolio
 jobs in `ci.yml` run only for full requests; unique portfolio gates remain scoped.
 Labs run for lab/core changes, schedule, or manual dispatch. Lab language arguments are intersections with the selected languages, and their
@@ -89,7 +106,8 @@ and event/ref; manual and scheduled runs are not cancelled by those runs.
 3. Run `python -m scripts.ci.sync_ci_routing` to regenerate triggers and job filters.
 4. Run `python -m scripts.ci.sync_ci_routing --check` and
    `python -m unittest discover -s scripts -t . -p test_ci_changes.py -v`, plus
-   `python -m unittest discover -s scripts -t . -p test_ci_execution.py -v` (PyYAML).
+   `python -m unittest discover -s scripts -t . -p test_ci_execution.py -v` (PyYAML),
+   and `python -m unittest scripts.ci.test_ci_release_routing -v`.
 5. Review indirect dependencies in `scripts/ci/ci_changes.py`. The generator reads
    explicit language paths, consumer job names, scoped scripts, and lab selections;
    dependencies hidden inside other scripts need explicit routing and tests.
