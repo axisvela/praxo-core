@@ -28,7 +28,7 @@ class ToolCallingModel {
 
 async function main() {
   assert.equal(praxo.SDK_VERSION, pkg.version);
-  assert.equal(praxo.SPEC_VERSION, "0.2.0");
+  assert.equal(praxo.SPEC_VERSION, "0.3.0");
   const resolved = require.resolve("@axisvela/praxo-core");
   const expected = process.env.PRAXO_CONSUMER_ROOT;
   if (expected) {
