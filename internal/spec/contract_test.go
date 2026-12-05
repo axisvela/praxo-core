@@ -93,6 +93,14 @@ func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	oldDir, err := filepath.EvalSymlinks(oldDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newDir, err = filepath.EvalSymlinks(newDir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -172,6 +180,14 @@ func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
+	}
+	oldDir, err := filepath.EvalSymlinks(oldDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newDir, err = filepath.EvalSymlinks(newDir)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0"), 0600); err != nil {
 		t.Fatal(err)
