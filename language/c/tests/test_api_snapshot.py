@@ -124,7 +124,7 @@ class ApiSnapshotTests(unittest.TestCase):
         self.assertEqual(self.run_main("--check"), 1)
         self.assertFalse((self.root / "api").exists())
         self.assertEqual(self.run_main(), 0)
-        target = self.root / "api" / "0.16.0.txt"
+        target = self.root / "api" / "0.17.0.txt"
         original = target.read_bytes()
         stat = target.stat()
         self.assertEqual(self.run_main("--check"), 0)
@@ -137,7 +137,7 @@ class ApiSnapshotTests(unittest.TestCase):
 
     def test_new_version_preserves_historical_baseline(self):
         self.assertEqual(self.run_main(), 0)
-        target = self.root / "api" / "0.16.0.txt"
+        target = self.root / "api" / "0.17.0.txt"
         original = target.read_bytes()
         for header in ("praxo.h", "praxo_core.h"):
             self.change(header, '"0.17.0"', '"0.10.1"')
