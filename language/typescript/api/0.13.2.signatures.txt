@@ -57,6 +57,9 @@ onInterruptDecision?: InterruptHandler | undefined
 onInterrupt?: InterruptApproval | undefined
 requirePolicy?: boolean | undefined
 requireToolScope?: boolean | undefined
+scope?: ToolScope | undefined
+allowNoPolicy?: boolean | undefined
+governed?: boolean | undefined
 
 ## Allowlist
 class Allowlist
@@ -1192,6 +1195,14 @@ cause?: unknown
 interface ToolResult
 value?: unknown
 error?: unknown
+
+## ToolScope
+interface ToolScope
+mode: ToolScopeMode
+names?: string[] | undefined
+
+## ToolScopeMode
+type ToolScopeMode = ToolScopeMode
 
 ## toolSelectionMiddleware
 function toolSelectionMiddleware

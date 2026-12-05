@@ -87,6 +87,13 @@ export interface Result {
   usage: Usage;
 }
 
+export type ToolScopeMode = "none" | "named" | "all-registered";
+
+export interface ToolScope {
+  mode: ToolScopeMode;
+  names?: string[];
+}
+
 export interface AgentOptions {
   model: Model;
   tools?: Registry;
@@ -119,6 +126,52 @@ export interface AgentOptions {
   onInterrupt?: InterruptApproval;
   requirePolicy?: boolean;
   requireToolScope?: boolean;
+  scope?: ToolScope;
+  allowNoPolicy?: boolean;
+  governed?: boolean;
+}
+
+function resolveGoverned(options: AgentOptions): Set<string> {
+  if (!options.policy && !options.allowNoPolicy) {
+    throw new Error("agent: policy required unless explicitly allowed absent");
+  }
+  if (options.requirePolicy && options.allowNoPolicy) {
+    throw new Error("agent: require policy conflicts with allow no policy");
+  }
+  if (options.scope && (options.allowedTools ?? []).length > 0) {
+    throw new Error("agent: legacy allowedTools and scope must not be combined");
+  }
+  const scope =
+    options.scope ??
+    ((options.allowedTools ?? []).length > 0
+      ? { mode: "named" as const, names: [...(options.allowedTools ?? [])] }
+      : undefined);
+  if (!scope) {
+    throw new Error("agent: explicit tool scope required");
+  }
+  if (scope.mode === "none") {
+    return new Set();
+  }
+  if (scope.mode === "named") {
+    const names = scope.names ?? [];
+    if (!names.length) {
+      throw new Error("agent: named scope requires at least one name");
+    }
+    if (!options.tools) {
+      throw new Error("agent: named scope requires a tool registry");
+    }
+    const registered = new Set(options.tools.specs().map((spec) => spec.name));
+    for (const name of names) {
+      if (!registered.has(name)) {
+        throw new Error(`agent: scoped tool ${JSON.stringify(name)} is not registered`);
+      }
+    }
+    return new Set(names);
+  }
+  if (scope.mode === "all-registered") {
+    return new Set((options.tools?.specs() ?? []).map((spec) => spec.name));
+  }
+  throw new Error(`agent: unknown tool scope mode ${JSON.stringify(scope.mode)}`);
 }
 
 interface PreparedTool {
@@ -136,13 +189,19 @@ export class Agent {
   private readonly middleware: Middleware[];
   private readonly modelMiddleware: ModelMiddleware[];
   private readonly interruptOn: Set<string>;
+  private readonly governedTools: Set<string> | null;
 
   constructor(readonly options: AgentOptions) {
-    if (options.requirePolicy && !options.policy) {
-      throw new Error("agent: require policy: policy is required");
-    }
-    if (options.requireToolScope && !(options.allowedTools ?? []).length) {
-      throw new Error("agent: require tool scope: allowedTools must not be empty");
+    if (options.governed) {
+      this.governedTools = resolveGoverned(options);
+    } else {
+      if (options.requirePolicy && !options.policy) {
+        throw new Error("agent: require policy: policy is required");
+      }
+      if (options.requireToolScope && !(options.allowedTools ?? []).length) {
+        throw new Error("agent: require tool scope: allowedTools must not be empty");
+      }
+      this.governedTools = null;
     }
     this.interruptOn = new Set(options.interruptOn ?? []);
     const memory = loadAgentsMd(options.memoryFiles ?? []);
@@ -331,6 +390,9 @@ export class Agent {
 
   private toolSpecs(): ToolSpec[] {
     const specs = this.options.tools?.specs() ?? [];
+    if (this.governedTools !== null) {
+      return specs.filter((spec) => this.governedTools!.has(spec.name));
+    }
     const allowed = this.options.allowedTools ?? [];
     if (!allowed.length) return specs;
     const set = new Set(allowed);
@@ -338,6 +400,9 @@ export class Agent {
   }
 
   private toolAllowed(name: string): boolean {
+    if (this.governedTools !== null) {
+      return this.governedTools.has(name);
+    }
     const allowed = this.options.allowedTools ?? [];
     return !allowed.length || allowed.includes(name);
   }
