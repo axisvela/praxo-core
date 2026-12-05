@@ -49,7 +49,7 @@ def main() -> int:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)
             return 1
-        if target.read_text(encoding="utf-8") != content:
+        if target.read_text(encoding="utf-8").replace("\\r\\n", "\\n") != content:
             print(f"snapshot is stale: {target}", file=sys.stderr)
             return 1
         print(f"snapshot is current: {target}")
