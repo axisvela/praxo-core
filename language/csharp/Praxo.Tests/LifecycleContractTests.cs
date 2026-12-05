@@ -12,7 +12,8 @@ internal static class LifecycleContractTests
         LaterBatchOutcomesAreObserved();
         HistoryRecordsFinalEffectiveArguments();
         CancellationDuringAfterRunStopsCompletion();
-        return 5;
+        CancellationDuringToolExecutionHasSingleTerminalEvent();
+        return 6;
     }
 
     private static void CompletionDeliveryFailureHasSingleTerminalEvent()
@@ -100,6 +101,32 @@ internal static class LifecycleContractTests
         Check(string.Join(",", sink.Types) == "run.started,run.failed", "single failed terminal");
     }
 
+    private static void CancellationDuringToolExecutionHasSingleTerminalEvent()
+    {
+        using var source = new CancellationTokenSource();
+        var sink = new RecordingSink();
+        var tools = new ToolRegistry();
+        var invoked = 0;
+        tools.Register(new FuncTool("cancel", "cancel", _ =>
+        {
+            invoked += 1;
+            source.Cancel();
+            return new JsonObject();
+        }));
+        var options = new AgentOptions(new CancelToolModel())
+        {
+            Tools = tools,
+            Events = sink,
+            CancellationToken = source.Token,
+        };
+        var error = Capture(() => new Agent(options).Run(new Session("s1"), "go"));
+        Check(error is OperationCanceledException, "tool cancellation error");
+        Check(invoked == 1, "cancel tool invoked once");
+        Check(
+            string.Join(",", sink.Types) == "run.started,tool.call,run.failed",
+            "single failed terminal after tool cancellation");
+    }
+
     private static Exception Capture(System.Action action)
     {
         try
@@ -125,6 +152,27 @@ internal static class LifecycleContractTests
     {
         public Response Generate(Request request)
             => new() { Message = Message.Assistant("done") };
+    }
+
+    private sealed class CancelToolModel : IModel
+    {
+        private int _step;
+
+        public Response Generate(Request request)
+        {
+            _step += 1;
+            if (_step == 1)
+            {
+                return new Response
+                {
+                    Message = Message.Assistant("", new[]
+                    {
+                        new ToolCall { Id = "c1", Name = "cancel", Arguments = new JsonObject() },
+                    }),
+                };
+            }
+            return new Response { Message = Message.Assistant("done") };
+        }
     }
 
     private sealed class FailingModel : IModel
