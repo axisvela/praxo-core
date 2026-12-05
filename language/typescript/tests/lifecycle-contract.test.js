@@ -91,6 +91,59 @@ test("later batch outcomes are observed after an earlier failure", async () => {
   assert.equal(calls.ok, 1);
 });
 
+test("history records final effective arguments", async () => {
+  const invoked = [];
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "echo",
+    description: "echo",
+    async invoke(args) {
+      invoked.push(args);
+      return args;
+    },
+  });
+  let step = 0;
+  let observed;
+  const model = {
+    async generate(request) {
+      step += 1;
+      if (step === 1) {
+        return {
+          message: {
+            role: "assistant",
+            content: "",
+            toolCalls: [{ id: "c1", name: "echo", arguments: { value: "original" } }],
+          },
+        };
+      }
+      for (let index = request.messages.length - 1; index >= 0; index -= 1) {
+        const message = request.messages[index];
+        if (message.role === "assistant" && message.toolCalls?.length) {
+          observed = message.toolCalls[0].arguments;
+          break;
+        }
+      }
+      return content("final");
+    },
+  };
+  const agent = new praxo.Agent({
+    legacy: true,
+    model,
+    tools,
+    middleware: [
+      {
+        beforeTool(call) {
+          call.call.arguments = { value: "edited" };
+        },
+      },
+    ],
+  });
+  const result = await agent.run({ id: "s1" }, "go");
+  assert.equal(result.output, "final");
+  assert.deepEqual(invoked, [{ value: "edited" }]);
+  assert.deepEqual(observed, { value: "edited" });
+});
+
 test("primary error survives cleanup failure", async () => {
   const primary = new Error("primary failed");
   const types = [];

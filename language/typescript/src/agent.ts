@@ -322,8 +322,8 @@ export class Agent {
         ) {
           throw new MaxTokensError();
         }
-        messages.push(response.message);
         if (!response.message.toolCalls?.length) {
+          messages.push(response.message);
           const result: Result = {
             runId,
             output: response.message.content ?? "",
@@ -343,13 +343,14 @@ export class Agent {
           });
           return result;
         }
-        messages.push(
-          ...(await this.invokeTools(
-            response.message.toolCalls,
-            runId,
-            session.id
-          ))
+        const batch = await this.invokeTools(
+          response.message.toolCalls,
+          runId,
+          session.id
         );
+        response.message.toolCalls = batch.calls;
+        messages.push(response.message);
+        messages.push(...batch.messages);
       }
       throw new MaxStepsError();
     } catch (error) {
@@ -434,14 +435,17 @@ export class Agent {
     calls: ToolCall[],
     runId: string,
     sessionId: string
-  ): Promise<Message[]> {
+  ): Promise<{ messages: Message[]; calls: ToolCall[] }> {
     const limit = this.options.maxParallelTools ?? 1;
     if (limit <= 1 || calls.length <= 1) {
       const out: Message[] = [];
+      const effective: ToolCall[] = [];
       for (const call of calls) {
-        out.push(await this.invokeTool(call, runId, sessionId));
+        const item = await this.invokeTool(call, runId, sessionId);
+        out.push(item.message);
+        effective.push(item.call);
       }
-      return out;
+      return { messages: out, calls: effective };
     }
     const prepared: PreparedTool[] = [];
     for (const call of calls) {
@@ -474,17 +478,18 @@ export class Agent {
       }
     }
     if (failed) throw firstError;
-    return out;
+    return { messages: out, calls: prepared.map((item) => item.active) };
   }
 
   private async invokeTool(
     call: ToolCall,
     runId: string,
     sessionId: string
-  ): Promise<Message> {
+  ): Promise<{ message: Message; call: ToolCall }> {
     const prepared = await this.prepareTool(call, runId, sessionId);
     const result = await this.executePrepared(prepared);
-    return this.finishTool(prepared, result);
+    const message = await this.finishTool(prepared, result);
+    return { message, call: prepared.active };
   }
 
   private async prepareTool(
