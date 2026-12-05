@@ -27,6 +27,7 @@ public final class AgentLifecycleContractSelfTest {
         primaryErrorSurvivesCleanupFailure();
         laterBatchOutcomesAreObserved();
         historyRecordsFinalEffectiveArguments();
+        cancellationDuringAfterRunStopsCompletion();
         System.out.println("agent lifecycle contract ok");
     }
 
@@ -134,6 +135,20 @@ public final class AgentLifecycleContractSelfTest {
                 "history effective args");
     }
 
+    private static void cancellationDuringAfterRunStopsCompletion() {
+        CancellationToken token = new CancellationToken();
+        FailingSink sink = new FailingSink(false);
+        AgentOptions options = AgentOptions.legacy(new ContentModel());
+        options.cancellation = token;
+        options.events = sink;
+        options.middleware.add(new CancelAfterRun(token));
+        Throwable error = capture(options);
+        check(error instanceof PraxoException praxo && praxo.code.equals("AGENT_ABORTED"),
+                "cancellation error");
+        check(sink.types.equals(List.of("run.started", "run.failed")),
+                "single failed terminal");
+    }
+
     private static Throwable capture(AgentOptions options) {
         try {
             new Agent(options).run(new Session("s1"), "go");
@@ -231,6 +246,19 @@ public final class AgentLifecycleContractSelfTest {
         public void beforeTool(MiddlewareToolCall call) {
             call.call = new ToolCall(
                     call.call.id(), call.call.name(), Map.of("value", "edited"));
+        }
+    }
+
+    private static final class CancelAfterRun implements Middleware {
+        private final CancellationToken token;
+
+        CancelAfterRun(CancellationToken token) {
+            this.token = token;
+        }
+
+        @Override
+        public void afterRun(Object result, Throwable error) {
+            token.cancel();
         }
     }
 

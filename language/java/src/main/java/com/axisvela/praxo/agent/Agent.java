@@ -185,6 +185,7 @@ public final class Agent {
                     if (cleanupError != null) {
                         throw new RuntimeException(cleanupError);
                     }
+                    throwIfCancelled();
                     completionStarted = true;
                     emit(new Event("run.completed", session.id, runId, null, null));
                     return result;
@@ -597,6 +598,12 @@ public final class Agent {
                     "AGENT_POLICY_DENIED",
                     "agent: " + action.kind() + " denied: "
                             + (decision.reason() == null ? "" : decision.reason()));
+        }
+    }
+
+    private void throwIfCancelled() {
+        if (options.cancellation != null && options.cancellation.isCancelled()) {
+            throw PraxoException.aborted();
         }
     }
 
