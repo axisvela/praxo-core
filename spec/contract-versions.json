@@ -3,7 +3,8 @@
   "versions": {
     "0.2.0": {
       "status": "active",
-      "vectors": "vectors"
+      "vectors": "vectors",
+      "wire": "wire"
     },
     "0.3.0": {
       "status": "proposed",
