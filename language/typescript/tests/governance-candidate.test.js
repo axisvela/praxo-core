@@ -131,6 +131,7 @@ async function runVector(vector) {
     options.interruptOn = [vector.interruptTool || vector.tools[0]];
     options.onInterruptDecision = () => decisionFor(vector);
   }
+  options.legacy = true;
   let result;
   let error;
   try {

@@ -107,7 +107,7 @@ async function runTutor(learner, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new TutorModel(learner),
     tools,
     maxSteps: 4,

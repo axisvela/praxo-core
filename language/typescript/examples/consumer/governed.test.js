@@ -57,6 +57,7 @@ function governedOptions(hook, allowed, extra = {}) {
       maxSteps: 3,
       policy: hook,
       allowedTools: [...allowed],
+      legacy: true,
       ...extra,
     },
   };

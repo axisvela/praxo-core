@@ -129,6 +129,7 @@ export interface AgentOptions {
   scope?: ToolScope;
   allowNoPolicy?: boolean;
   governed?: boolean;
+  legacy?: boolean;
 }
 
 function resolveGoverned(options: AgentOptions): Set<string> {
@@ -192,7 +193,7 @@ export class Agent {
   private readonly governedTools: Set<string> | null;
 
   constructor(readonly options: AgentOptions) {
-    if (options.governed) {
+    if ((options.governed ?? true) && !options.legacy) {
       this.governedTools = resolveGoverned(options);
     } else {
       if (options.requirePolicy && !options.policy) {

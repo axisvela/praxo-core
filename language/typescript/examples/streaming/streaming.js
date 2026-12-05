@@ -18,7 +18,7 @@ class StreamingModel {
 }
 
 async function run(model, onDelta, prompt = "Check the status.") {
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model,
     onDelta,
     systemPrompt: "Answer with the current status.",

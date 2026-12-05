@@ -110,7 +110,7 @@ async function runSales(call, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new SalesModel(call),
     tools,
     maxSteps: 4,

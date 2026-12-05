@@ -123,7 +123,7 @@ async function runBooking(tripId, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new BookingModel(tripId),
     tools,
     maxSteps: 4,

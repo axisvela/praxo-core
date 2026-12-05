@@ -53,7 +53,7 @@ async function main() {
     return { allowed: false, reason: "unsupported action" };
   });
 
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new OpenAICompatibleModel({
       baseUrl,
       apiKey: process.env.PRAXO_API_KEY || "",

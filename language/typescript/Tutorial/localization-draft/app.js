@@ -124,7 +124,7 @@ async function runLocalization(productId, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new LocalizationModel(productId),
     tools,
     maxSteps: 4,

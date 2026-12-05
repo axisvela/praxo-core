@@ -110,7 +110,7 @@ async function runCopyright(asset, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new CopyrightModel(asset),
     tools,
     maxSteps: 4,

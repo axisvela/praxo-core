@@ -140,7 +140,7 @@ function createAgent(model, allowedTenants, store, remotePolicy = null) {
       new Date().toISOString()
     )
   );
-  return new Agent({
+  return new Agent({ legacy: true,
     model: selected,
     tools,
     systemPrompt: "You are a concise service assistant. Use tools when they help.",

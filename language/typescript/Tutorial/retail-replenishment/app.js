@@ -138,7 +138,7 @@ async function runReplenishment(sku, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new ReplenishmentModel(sku),
     tools,
     maxSteps: 4,

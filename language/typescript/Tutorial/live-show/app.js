@@ -108,7 +108,7 @@ async function runShow(show, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new LiveShowModel(show),
     tools,
     maxSteps: 4,

@@ -69,7 +69,7 @@ function buildAgent(target) {
     }
     return { allowed: false, reason: "unsupported action" };
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new FixtureModel(target),
     tools,
     maxSteps: 3,

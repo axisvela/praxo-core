@@ -174,8 +174,17 @@ test("policy conflict", () => {
   );
 });
 
-test("legacy default unchanged", async () => {
-  const agent = new praxo.Agent({ model: new ScriptModel([content("ok")]) });
+test("default is governed", () => {
+  assert.throws(() =>
+    new praxo.Agent({ model: new ScriptModel([content("ok")]) })
+  );
+});
+
+test("legacy option restores permissive", async () => {
+  const agent = new praxo.Agent({
+    legacy: true,
+    model: new ScriptModel([content("ok")]),
+  });
   const result = await agent.run({ id: "s1" }, "go");
   assert.equal(result.output, "ok");
 });

@@ -33,7 +33,7 @@ function createAgent(model, allSink, toolSink) {
     allSink,
     new FilterSink(toolSink, (event) => event.type === "tool.call"),
   ]);
-  return new Agent({
+  return new Agent({ legacy: true,
     model,
     tools,
     events,

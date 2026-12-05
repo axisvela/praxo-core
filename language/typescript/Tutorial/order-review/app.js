@@ -42,7 +42,7 @@ async function review(baseUrl, token, order, allowedOrder = "order-100") {
       && action.toolName === "review_order" && action.arguments?.order_id === allowedOrder),
     reason: "fixed order scope",
   }));
-  const result = await new Agent({ model, tools, maxSteps: 3, allowedTools: ["review_order"], policy })
+  const result = await new Agent({ legacy: true, model, tools, maxSteps: 3, allowedTools: ["review_order"], policy })
     .run({ id: "order-review" }, `Review ${order}; create a draft only.`);
   return result.output;
 }

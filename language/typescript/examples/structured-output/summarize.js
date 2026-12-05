@@ -30,7 +30,7 @@ async function summarize(text, model) {
       model: envOr("PRAXO_MODEL", "llama3.2"),
     });
 
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: selected,
     systemPrompt:
       "Summarize the supplied text as JSON with title, summary, and tags. Return only JSON.",

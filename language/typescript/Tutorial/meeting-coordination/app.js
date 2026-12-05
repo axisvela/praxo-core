@@ -106,7 +106,7 @@ async function runMeeting(meeting, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new MeetingModel(meeting),
     tools,
     maxSteps: 4,

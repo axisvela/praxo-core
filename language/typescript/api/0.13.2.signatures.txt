@@ -60,6 +60,7 @@ requireToolScope?: boolean | undefined
 scope?: ToolScope | undefined
 allowNoPolicy?: boolean | undefined
 governed?: boolean | undefined
+legacy?: boolean | undefined
 
 ## Allowlist
 class Allowlist

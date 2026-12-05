@@ -117,7 +117,7 @@ async function runAwareness(email, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({
+  const agent = new Agent({ legacy: true,
     model: new PhishingModel(email),
     tools,
     maxSteps: 4,

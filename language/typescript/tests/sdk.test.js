@@ -72,7 +72,7 @@ test("agent runs a tool and returns the final answer", async () => {
   tools.register(new praxo.FuncTool("echo", "Echo", (args) => args));
   const events = [];
   const sink = { async emit(event) { events.push(event.type); } };
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new ScriptedModel(),
     tools,
     events: sink,
@@ -254,7 +254,7 @@ test("middleware argument changes are reauthorized", async () => {
       };
     },
   };
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     policy: hook,
@@ -314,7 +314,7 @@ test("middleware name changes use the final tool and authorization", async () =>
   tools.register(original);
   tools.register(replacement);
   const actions = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     policy: {
@@ -371,7 +371,7 @@ test("execution uses the authorized argument snapshot", async () => {
     })
   );
   let retained;
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     middleware: [
@@ -428,7 +428,7 @@ test("unchanged tool is authorized once", async () => {
   const tools = new praxo.Registry();
   tools.register(tool);
   const actions = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     policy: {
@@ -482,7 +482,7 @@ test("final name must remain allowed", async () => {
   tools.register(original);
   tools.register(replacement);
   let middlewareRan = false;
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     allowedTools: ["echo"],
@@ -528,7 +528,7 @@ test("initial policy denial prevents middleware and effect", async () => {
   const tools = new praxo.Registry();
   tools.register(tool);
   let middlewareRan = false;
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: new Model(),
     tools,
     policy: {
@@ -580,7 +580,7 @@ test("startup failure cleans entered middleware without run events", async () =>
       calls.push("third.after");
     },
   };
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: { generate: async () => ({ message: { role: "assistant", content: "done" } }) },
     events: { emit: async (event) => events.push(event.type) },
     middleware: [first, second, third],
@@ -597,7 +597,7 @@ test("startup failure cleans entered middleware without run events", async () =>
 
 test("cleanup continues and preserves the run error", async () => {
   const calls = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       generate: async () => {
         throw new Error("run failed");
@@ -624,7 +624,7 @@ test("cleanup continues and preserves the run error", async () => {
 test("cleanup error after success fails closed", async () => {
   const calls = [];
   const events = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: { generate: async () => ({ message: { role: "assistant", content: "done" } }) },
     events: { emit: async (event) => events.push(event.type) },
     middleware: [
@@ -654,7 +654,7 @@ test("cancellation runs after-run and emits failed", async () => {
   });
   const calls = [];
   const events = [];
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       async generate() {
         start();
@@ -710,7 +710,7 @@ test("tool cancellation runs after-run and emits failed", async () => {
   const tools = new praxo.Registry();
   tools.register(tool);
   let step = 0;
-  const agent = new praxo.Agent({
+  const agent = new praxo.Agent({ legacy: true,
     model: {
       async generate() {
         step += 1;
