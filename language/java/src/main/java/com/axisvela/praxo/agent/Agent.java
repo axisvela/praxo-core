@@ -32,6 +32,7 @@ import com.axisvela.praxo.util.Json;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,17 +73,23 @@ public final class Agent {
     private final String systemPrompt;
     private final List<Middleware> middleware;
     private final List<Middleware.ModelMiddleware> modelMiddleware;
+    private final Set<String> governedTools;
 
     public Agent(AgentOptions options) {
-        if (options.requirePolicy && options.policy == null) {
-            throw new PraxoException(
-                    "AGENT_INVALID_OPTIONS",
-                    "agent: require policy: policy is required");
-        }
-        if (options.requireToolScope && options.allowedTools.isEmpty()) {
-            throw new PraxoException(
-                    "AGENT_INVALID_OPTIONS",
-                    "agent: require tool scope: allowedTools must not be empty");
+        if (options.legacy) {
+            if (options.requirePolicy && options.policy == null) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: require policy: policy is required");
+            }
+            if (options.requireToolScope && options.allowedTools.isEmpty()) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: require tool scope: allowedTools must not be empty");
+            }
+            this.governedTools = null;
+        } else {
+            this.governedTools = resolveGoverned(options);
         }
         this.options = options;
         String memory = Contexts.loadAgentsMd(options.memoryFiles);
@@ -219,11 +226,89 @@ public final class Agent {
         return result.messages();
     }
 
+    private static Set<String> resolveGoverned(AgentOptions options) {
+        if (options.policy == null && !options.allowNoPolicy) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: policy required unless explicitly allowed absent");
+        }
+        if (options.requirePolicy && options.allowNoPolicy) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: require policy conflicts with allow no policy");
+        }
+        if (options.scope != null && !options.allowedTools.isEmpty()) {
+            throw new PraxoException(
+                    "AGENT_INVALID_OPTIONS",
+                    "agent: legacy allowedTools and scope must not be combined");
+        }
+        ToolScope scope = options.scope;
+        if (scope == null) {
+            if (options.allowedTools.isEmpty()) {
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: explicit tool scope required");
+            }
+            scope = ToolScope.named(options.allowedTools.toArray(new String[0]));
+        }
+        switch (scope.mode) {
+            case NONE:
+                return Set.of();
+            case NAMED: {
+                if (scope.names.isEmpty()) {
+                    throw new PraxoException(
+                            "AGENT_INVALID_OPTIONS",
+                            "agent: named scope requires at least one name");
+                }
+                if (options.tools == null) {
+                    throw new PraxoException(
+                            "AGENT_INVALID_OPTIONS",
+                            "agent: named scope requires a tool registry");
+                }
+                Set<String> registered = new HashSet<>();
+                for (ToolSpec spec : options.tools.specs()) {
+                    registered.add(spec.name());
+                }
+                for (String name : scope.names) {
+                    if (!registered.contains(name)) {
+                        throw new PraxoException(
+                                "AGENT_INVALID_OPTIONS",
+                                "agent: scoped tool " + name + " is not registered");
+                    }
+                }
+                return Set.copyOf(scope.names);
+            }
+            case ALL_REGISTERED: {
+                if (options.tools == null) {
+                    return Set.of();
+                }
+                Set<String> all = new HashSet<>();
+                for (ToolSpec spec : options.tools.specs()) {
+                    all.add(spec.name());
+                }
+                return all;
+            }
+            default:
+                throw new PraxoException(
+                        "AGENT_INVALID_OPTIONS",
+                        "agent: explicit tool scope required");
+        }
+    }
+
     private List<ToolSpec> toolSpecs() {
         if (options.tools == null) {
             return List.of();
         }
         List<ToolSpec> specs = options.tools.specs();
+        if (governedTools != null) {
+            List<ToolSpec> out = new ArrayList<>();
+            for (ToolSpec spec : specs) {
+                if (governedTools.contains(spec.name())) {
+                    out.add(spec);
+                }
+            }
+            return out;
+        }
         if (options.allowedTools.isEmpty()) {
             return specs;
         }
@@ -238,6 +323,9 @@ public final class Agent {
     }
 
     private boolean toolAllowed(String name) {
+        if (governedTools != null) {
+            return governedTools.contains(name);
+        }
         return options.allowedTools.isEmpty()
                 || options.allowedTools.contains(name);
     }

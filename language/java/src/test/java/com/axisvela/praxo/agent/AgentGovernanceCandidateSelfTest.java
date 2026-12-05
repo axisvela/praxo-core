@@ -97,7 +97,7 @@ public final class AgentGovernanceCandidateSelfTest {
         }
 
         List<Event> events = new ArrayList<>();
-        AgentOptions options = new AgentOptions(new ScriptModel(Json.asArray(vector.get("script"))));
+        AgentOptions options = AgentOptions.legacy(new ScriptModel(Json.asArray(vector.get("script"))));
         options.tools = registry;
         options.policy = new CandidatePolicy(Json.asObject(vector.getOrDefault("policy", Map.of())));
         options.events = events::add;

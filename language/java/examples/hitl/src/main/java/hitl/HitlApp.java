@@ -64,7 +64,7 @@ public final class HitlApp {
     static AgentOptions options(WriteNoteTool tool, InterruptHandler handler) {
         Registry registry = new Registry();
         registry.register(tool);
-        AgentOptions options = new AgentOptions(new ScriptModel());
+        AgentOptions options = AgentOptions.legacy(new ScriptModel());
         options.tools = registry;
         options.maxSteps = 3;
         options.allowedTools = List.of("write_note");

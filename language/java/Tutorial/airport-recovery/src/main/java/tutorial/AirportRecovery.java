@@ -86,7 +86,7 @@ public final class AirportRecovery {
         };
         Registry tools = new Registry();
         tools.register(new FixtureTool(reads, simulateFailure));
-        AgentOptions options = new AgentOptions(fixture);
+        AgentOptions options = AgentOptions.legacy(fixture);
         options.tools = tools;
         options.maxSteps = 3;
         options.allowedTools = List.of(TOOL);

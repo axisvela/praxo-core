@@ -38,7 +38,7 @@ public final class StreamingExample {
     public static void main(String[] args) throws Exception {
         List<String> chunks = List.of("status: ", "green");
         List<String> received = new ArrayList<>();
-        AgentOptions options = new AgentOptions(new FakeStreamingModel(chunks));
+        AgentOptions options = AgentOptions.legacy(new FakeStreamingModel(chunks));
         options.onDelta = received::add;
         options.systemPrompt = "Answer with the current status.";
         options.maxSteps = 2;

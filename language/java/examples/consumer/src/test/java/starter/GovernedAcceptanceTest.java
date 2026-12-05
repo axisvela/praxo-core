@@ -36,7 +36,7 @@ class GovernedAcceptanceTest {
         Registry tools = new Registry();
         App.RecordTool tool = new App.RecordTool();
         tools.register(tool);
-        AgentOptions options = new AgentOptions(new App.FixtureModel("public"));
+        AgentOptions options = AgentOptions.legacy(new App.FixtureModel("public"));
         options.tools = tools;
         options.maxSteps = 3;
         options.policy = hook;

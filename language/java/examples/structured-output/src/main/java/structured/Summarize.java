@@ -36,7 +36,7 @@ public final class Summarize {
                         Map.of()))
                 : model;
 
-        AgentOptions options = new AgentOptions(selected);
+        AgentOptions options = AgentOptions.legacy(selected);
         options.systemPrompt =
                 "Summarize the supplied text as JSON with title, summary, and tags. "
                         + "Return only JSON.";

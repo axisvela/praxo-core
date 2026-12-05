@@ -40,7 +40,7 @@ public final class AgentAuthorizationSelfTest {
             actions.add(action);
             return decision(action);
         };
-        AgentOptions options = new AgentOptions(scriptModel("echo"));
+        AgentOptions options = AgentOptions.legacy(scriptModel("echo"));
         options.tools = tools;
         options.policy = hook;
         options.middleware.add(new Middleware() {
@@ -72,7 +72,7 @@ public final class AgentAuthorizationSelfTest {
         tools.register(original);
         tools.register(replacement);
         List<Action> actions = new ArrayList<>();
-        AgentOptions options = new AgentOptions(scriptModel("echo"));
+        AgentOptions options = AgentOptions.legacy(scriptModel("echo"));
         options.tools = tools;
         options.policy = action -> {
             actions.add(action);
@@ -102,7 +102,7 @@ public final class AgentAuthorizationSelfTest {
         Registry tools = new Registry();
         tools.register(tool);
         List<Action> actions = new ArrayList<>();
-        AgentOptions options = new AgentOptions(scriptModel("echo"));
+        AgentOptions options = AgentOptions.legacy(scriptModel("echo"));
         options.tools = tools;
         options.policy = action -> {
             actions.add(action);
@@ -119,7 +119,7 @@ public final class AgentAuthorizationSelfTest {
         Registry tools = new Registry();
         tools.register(tool);
         AtomicBoolean middleware = new AtomicBoolean();
-        AgentOptions options = new AgentOptions(scriptModel("echo"));
+        AgentOptions options = AgentOptions.legacy(scriptModel("echo"));
         options.tools = tools;
         options.policy = action -> Decision.deny("fixture");
         options.middleware.add(new Middleware() {
@@ -143,7 +143,7 @@ public final class AgentAuthorizationSelfTest {
         Registry tools = new Registry();
         tools.register(new RecordingTool("echo"));
         tools.register(replacement);
-        AgentOptions options = new AgentOptions(scriptModel("echo"));
+        AgentOptions options = AgentOptions.legacy(scriptModel("echo"));
         options.tools = tools;
         options.allowedTools = List.of("echo");
         options.middleware.add(new Middleware() {

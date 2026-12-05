@@ -57,7 +57,7 @@ public final class RetryExample {
     }
 
     static String run(Model model) throws Exception {
-        AgentOptions options = new AgentOptions(model);
+        AgentOptions options = AgentOptions.legacy(model);
         options.modelMiddleware.add(retry(3));
         options.maxSteps = 2;
         return new Agent(options)

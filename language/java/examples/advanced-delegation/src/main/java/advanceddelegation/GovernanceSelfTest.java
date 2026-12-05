@@ -102,7 +102,7 @@ final class GovernanceSelfTest {
             for (String name : authority.allowed) {
                 scoped.register(new BudgetedTool(tools.get(name), authority.budget));
             }
-            AgentOptions options = new AgentOptions(model);
+            AgentOptions options = AgentOptions.legacy(model);
             options.tools = scoped;
             options.maxSteps = 3;
             options.allowedTools = List.copyOf(authority.allowed);

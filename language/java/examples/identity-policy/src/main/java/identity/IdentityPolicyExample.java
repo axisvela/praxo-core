@@ -87,7 +87,7 @@ public final class IdentityPolicyExample {
             calls.incrementAndGet();
             return "recorded";
         }));
-        AgentOptions options = new AgentOptions(new ClaimingModel(claimedTenant, claimedRole));
+        AgentOptions options = AgentOptions.legacy(new ClaimingModel(claimedTenant, claimedRole));
         options.tools = tools;
         options.policy = policy(principal);
         options.allowedTools = List.of("record");

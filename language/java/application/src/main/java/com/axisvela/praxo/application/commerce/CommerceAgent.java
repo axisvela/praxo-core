@@ -193,7 +193,7 @@ public final class CommerceAgent {
         }
 
         TracingModel tracing = new TracingModel(baseModel);
-        AgentOptions options = new AgentOptions(tracing);
+        AgentOptions options = AgentOptions.legacy(tracing);
         options.tools = registry;
         options.allowedTools = List.of(
                 "search_catalog",

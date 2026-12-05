@@ -157,7 +157,7 @@ public final class AgentCancellationSelfTest {
         });
         List<ToolCall> calls = java.util.stream.IntStream.range(0, count)
                 .mapToObj(index -> new ToolCall("c" + index, "work", Map.of("index", index))).toList();
-        AgentOptions options = new AgentOptions(request ->
+        AgentOptions options = AgentOptions.legacy(request ->
                 Response.of(Message.assistant("", calls)));
         options.tools = tools;
         options.maxParallelTools = 2;

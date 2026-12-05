@@ -202,7 +202,7 @@ public final class RepresentativeChain {
         public Object invoke(Map<String, Object> args) throws Exception {
             Registry registry = new Registry();
             registry.register(record);
-            AgentOptions options = new AgentOptions(childModel);
+            AgentOptions options = AgentOptions.legacy(childModel);
             options.tools = registry;
             options.allowedTools = new ArrayList<>(List.of("record"));
             options.policy = new ComposedPolicy(List.of(parentPolicy(), childOnlyPolicy()));
@@ -326,7 +326,7 @@ public final class RepresentativeChain {
             Registry tools = new Registry();
             tools.register(record);
             tools.register(new DelegateTool(record, childModel, effects, sinks));
-            AgentOptions options = new AgentOptions(parentModel);
+            AgentOptions options = AgentOptions.legacy(parentModel);
             options.tools = tools;
             options.allowedTools = new ArrayList<>(List.of("record", "delegate"));
             options.policy = parentPolicy();
@@ -358,7 +358,7 @@ public final class RepresentativeChain {
                     call.call.arguments().put("target", "blocked");
                 }
             };
-            AgentOptions options = new AgentOptions(model);
+            AgentOptions options = AgentOptions.legacy(model);
             options.tools = tools;
             options.allowedTools = new ArrayList<>(List.of("record"));
             options.policy = parentPolicy();

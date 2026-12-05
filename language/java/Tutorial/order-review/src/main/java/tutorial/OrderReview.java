@@ -95,7 +95,7 @@ public final class OrderReview {
         };
         Registry tools = new Registry();
         tools.register(new ReviewTool(baseUrl, token));
-        AgentOptions options = new AgentOptions(fixture);
+        AgentOptions options = AgentOptions.legacy(fixture);
         options.tools = tools;
         options.maxSteps = 3;
         options.allowedTools = List.of("review_order");

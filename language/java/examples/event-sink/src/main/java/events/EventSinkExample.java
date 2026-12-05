@@ -38,7 +38,7 @@ public final class EventSinkExample {
         Registry tools = new Registry();
         tools.register(new FuncTool("lookup", "Look up a status value.",
                 args -> Map.of("key", args.getOrDefault("key", ""), "value", "green")));
-        AgentOptions options = new AgentOptions(model);
+        AgentOptions options = AgentOptions.legacy(model);
         options.tools = tools;
         options.events = Sink.multi(List.of(
                 allSink,

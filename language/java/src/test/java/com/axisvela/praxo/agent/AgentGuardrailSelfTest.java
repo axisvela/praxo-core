@@ -64,7 +64,7 @@ public final class AgentGuardrailSelfTest {
 
     private static void contextBudgetFailsClosed() throws Exception {
         Model model = request -> Response.of(Message.assistant("done", List.of()));
-        AgentOptions options = new AgentOptions(model);
+        AgentOptions options = AgentOptions.legacy(model);
         options.systemPrompt = "x".repeat(1000);
         options.context = new ContextBudget(10, 0);
         try {
