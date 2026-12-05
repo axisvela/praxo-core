@@ -15,6 +15,7 @@ import {
   PluginError,
   PolicyError,
   Sink,
+  SPEC_VERSION,
   STREAM_KINDS,
   TypeNotAllowedError,
   estimateTokens,
@@ -28,6 +29,7 @@ import {
 import { runAgentLoop } from "./agent_loop";
 import { runMiddleware } from "./middleware";
 import { checkParity } from "./parity";
+import { selectVectors } from "./contract";
 
 export interface Vector {
   id: string;
@@ -67,12 +69,19 @@ export function repoRoot(): string {
 }
 
 export async function runAll(root = repoRoot()): Promise<VectorFailure[]> {
-  const specDir = path.join(root, "spec");
-  const version = fs
-    .readFileSync(path.join(specDir, "SPEC_VERSION"), "utf8")
-    .trim();
+  const version = SPEC_VERSION;
+  let vectorsDir: string;
+  try {
+    vectorsDir = selectVectors(root, version);
+  } catch (error) {
+    return [{
+      vectorId: "contract",
+      group: "contract",
+      detail: error instanceof Error ? error.message : String(error),
+    }];
+  }
   const files = fs
-    .readdirSync(path.join(specDir, "vectors"))
+    .readdirSync(vectorsDir)
     .filter((name) => name.endsWith(".json"))
     .sort();
   const failures: VectorFailure[] = [];
@@ -80,7 +89,7 @@ export async function runAll(root = repoRoot()): Promise<VectorFailure[]> {
   const seenGroups = new Set<string>();
   for (const name of files) {
     const file = JSON.parse(
-      fs.readFileSync(path.join(specDir, "vectors", name), "utf8")
+      fs.readFileSync(path.join(vectorsDir, name), "utf8")
     ) as VectorFile;
     seenGroups.add(file.group || name.replace(/\.json$/, ""));
     if (file.specVersion !== version) {

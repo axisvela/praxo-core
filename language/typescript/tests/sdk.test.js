@@ -28,6 +28,10 @@ test("missing required vector group fails", async () => {
       path.join(root, "spec", "SPEC_VERSION")
     );
     fs.copyFileSync(
+      path.join(source, "spec", "contract-versions.json"),
+      path.join(root, "spec", "contract-versions.json")
+    );
+    fs.copyFileSync(
       path.join(source, "spec", "vectors", "toolcall.json"),
       path.join(root, "spec", "vectors", "toolcall.json")
     );
