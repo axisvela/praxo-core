@@ -312,8 +312,8 @@ class Agent:
                     > self.options.max_tokens
                 ):
                     raise MaxTokensError("agent: max tokens exceeded")
-                messages.append(response.message)
                 if not response.message.tool_calls:
+                    messages.append(response.message)
                     result = Result(
                         run_id=run_id,
                         output=response.message.content,
@@ -329,11 +329,12 @@ class Agent:
                         Event("run.completed", session.id, run_id)
                     )
                     return result
-                messages.extend(
-                    await self._invoke_tools(
-                        response.message.tool_calls, run_id, session.id
-                    )
+                tool_messages, effective_calls = await self._invoke_tools(
+                    response.message.tool_calls, run_id, session.id
                 )
+                response.message.tool_calls = effective_calls
+                messages.append(response.message)
+                messages.extend(tool_messages)
             raise MaxStepsError("agent: max steps exceeded")
         except BaseException as exc:
             if not after_run_invoked:
@@ -397,12 +398,15 @@ class Agent:
 
     async def _invoke_tools(
         self, calls: list[Any], run_id: str, session_id: str
-    ) -> list[Message]:
+    ) -> tuple[list[Message], list[Any]]:
         if self.options.max_parallel_tools <= 1 or len(calls) <= 1:
-            return [
-                await self._invoke_tool(call, run_id, session_id)
-                for call in calls
-            ]
+            messages_out: list[Message] = []
+            effective: list[Any] = []
+            for call in calls:
+                message, active = await self._invoke_tool(call, run_id, session_id)
+                messages_out.append(message)
+                effective.append(active)
+            return messages_out, effective
         prepared = [
             await self._prepare_tool(call, run_id, session_id)
             for call in calls
@@ -425,14 +429,15 @@ class Agent:
                     first_error = exc
         if first_error is not None:
             raise first_error
-        return messages_out
+        return messages_out, [item.call for item in prepared]
 
     async def _invoke_tool(
         self, call: Any, run_id: str, session_id: str
-    ) -> Message:
+    ) -> tuple[Message, Any]:
         prepared = await self._prepare_tool(call, run_id, session_id)
         result = await self._execute_tool(prepared)
-        return await self._finish_tool(prepared, result)
+        message = await self._finish_tool(prepared, result)
+        return message, prepared.call
 
     async def _prepare_tool(
         self, call: Any, run_id: str, session_id: str

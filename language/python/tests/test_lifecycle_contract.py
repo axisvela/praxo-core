@@ -152,5 +152,52 @@ class BatchObservationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([name for name, _ in after_tool], ["boom", "ok"])
 
 
+class HistoryModel:
+    def __init__(self):
+        self.step = 0
+        self.observed = None
+
+    async def generate(self, request):
+        self.step += 1
+        if self.step == 1:
+            return Response(
+                message=Message(
+                    role="assistant",
+                    tool_calls=[
+                        ToolCall(id="c1", name="echo", arguments={"value": "original"})
+                    ],
+                )
+            )
+        for message in reversed(request.messages):
+            if message.role == "assistant" and message.tool_calls:
+                self.observed = message.tool_calls[0].arguments
+                break
+        return content("final")
+
+
+class EffectiveHistoryTest(unittest.IsolatedAsyncioTestCase):
+    async def test_history_records_final_effective_arguments(self):
+        tool = RecordingTool("echo")
+        tools = Registry()
+        tools.register(tool)
+        model = HistoryModel()
+
+        def patch(item):
+            item.call.arguments = {"value": "edited"}
+
+        agent = Agent(
+            AgentOptions(
+                model=model,
+                tools=tools,
+                middleware=[Middleware(before_tool=patch)],
+                legacy=True,
+            )
+        )
+        result = await agent.run(Session(id="s1"), "go")
+        self.assertEqual(result.output, "final")
+        self.assertEqual(tool.calls, [{"value": "edited"}])
+        self.assertEqual(model.observed, {"value": "edited"})
+
+
 if __name__ == "__main__":
     unittest.main()
