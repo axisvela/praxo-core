@@ -188,16 +188,9 @@ public sealed class Agent
                     response = call.Response ?? throw new PraxoException(
                         "AGENT_MIDDLEWARE", "agent: model middleware skipped without a response");
                 }
-                else if (onDelta != null)
-                {
-                    var streaming = _options.Model as IStreamingModel
-                        ?? throw new PraxoException(
-                            "AGENT_STREAM", "agent: model does not support streaming");
-                    response = streaming.GenerateStream(call.Request, onDelta);
-                }
                 else
                 {
-                    response = Generate(call.Request);
+                    response = Generate(call.Request, onDelta);
                 }
                 ThrowIfCancelled();
                 AfterModel(call, response);
@@ -290,9 +283,20 @@ public sealed class Agent
     private bool ToolAllowed(string name)
         => _options.AllowedTools.Count == 0 || _options.AllowedTools.Contains(name);
 
-    private Response Generate(Request request)
+    private Response Generate(Request request, Action<string>? onDelta = null)
     {
-        ModelHandler handler = _options.Model.Generate;
+        ModelHandler handler;
+        if (onDelta == null)
+        {
+            handler = _options.Model.Generate;
+        }
+        else
+        {
+            var streaming = _options.Model as IStreamingModel
+                ?? throw new PraxoException(
+                    "AGENT_STREAM", "agent: model does not support streaming");
+            handler = req => streaming.GenerateStream(req, onDelta);
+        }
         foreach (var middleware in _modelMiddleware.AsEnumerable().Reverse())
         {
             handler = middleware(handler);

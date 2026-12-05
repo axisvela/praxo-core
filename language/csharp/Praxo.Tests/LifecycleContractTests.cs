@@ -13,7 +13,8 @@ internal static class LifecycleContractTests
         HistoryRecordsFinalEffectiveArguments();
         CancellationDuringAfterRunStopsCompletion();
         CancellationDuringToolExecutionHasSingleTerminalEvent();
-        return 6;
+        StreamingUsesModelMiddlewareOrder();
+        return 7;
     }
 
     private static void CompletionDeliveryFailureHasSingleTerminalEvent()
@@ -127,6 +128,35 @@ internal static class LifecycleContractTests
             "single failed terminal after tool cancellation");
     }
 
+    private static void StreamingUsesModelMiddlewareOrder()
+    {
+        var order = new List<string>();
+        var deltas = new List<string>();
+        var options = new AgentOptions(new StreamingModel(order));
+        options.ModelMiddleware.Add(next => request =>
+        {
+            order.Add("outer-before");
+            var response = next(request);
+            order.Add("outer-after");
+            return response;
+        });
+        options.ModelMiddleware.Add(next => request =>
+        {
+            order.Add("inner-before");
+            var response = next(request);
+            order.Add("inner-after");
+            return response;
+        });
+        var result = new Agent(options).RunStream(
+            new Session("s1"), "go", delta => deltas.Add(delta));
+        Check(result.Output == "streamed", "stream output");
+        Check(
+            string.Join(",", order) ==
+                "outer-before,inner-before,model,inner-after,outer-after",
+            "streaming middleware order");
+        Check(string.Join(",", deltas) == "he,llo", "stream deltas");
+    }
+
     private static Exception Capture(System.Action action)
     {
         try
@@ -152,6 +182,27 @@ internal static class LifecycleContractTests
     {
         public Response Generate(Request request)
             => new() { Message = Message.Assistant("done") };
+    }
+
+    private sealed class StreamingModel : IStreamingModel
+    {
+        private readonly List<string> _order;
+
+        public StreamingModel(List<string> order)
+        {
+            _order = order;
+        }
+
+        public Response Generate(Request request)
+            => new() { Message = Message.Assistant("nonstream") };
+
+        public Response GenerateStream(Request request, Action<string> onDelta)
+        {
+            _order.Add("model");
+            onDelta("he");
+            onDelta("llo");
+            return new Response { Message = Message.Assistant("streamed") };
+        }
     }
 
     private sealed class CancelToolModel : IModel
