@@ -274,6 +274,7 @@ class Agent:
                 pass
             raise
         after_run_invoked = False
+        completion_started = False
         try:
             await self._emit(Event("run.started", session.id, run_id))
             for step in range(1, max_steps + 1):
@@ -323,6 +324,7 @@ class Agent:
                     cleanup_error = await self._after_run(entered, result, None)
                     if cleanup_error is not None:
                         raise cleanup_error
+                    completion_started = True
                     await self._emit(
                         Event("run.completed", session.id, run_id)
                     )
@@ -339,12 +341,13 @@ class Agent:
                     await self._after_run(entered, None, exc)
                 except BaseException:
                     pass
-            try:
-                await self._emit(
-                    Event("run.failed", session.id, run_id, {"error": str(exc)})
-                )
-            except BaseException:
-                pass
+            if not completion_started:
+                try:
+                    await self._emit(
+                        Event("run.failed", session.id, run_id, {"error": str(exc)})
+                    )
+                except BaseException:
+                    pass
             raise
 
     async def _compact(self, messages: list[Message]) -> list[Message]:
