@@ -191,7 +191,6 @@ func parseParityRows(t *testing.T, md string) []parityRow {
 func TestSplitParity(t *testing.T) {
 	root := repoRoot(t)
 	version := strings.TrimSpace(string(readFile(t, filepath.Join(root, "VERSION"))))
-	specVersion := strings.TrimSpace(string(readFile(t, filepath.Join(root, vectorDir, "SPEC_VERSION"))))
 	api := string(readFile(t, filepath.Join(root, "api", version+".txt")))
 	symbols := parseAPISymbols(api)
 	inventories, problems := discoverSplitParity(root)
@@ -200,6 +199,10 @@ func TestSplitParity(t *testing.T) {
 	}
 	for name, text := range inventories {
 		t.Run(name, func(t *testing.T) {
+			specVersion, err := splitParityContract(root, name, text)
+			if err != nil {
+				t.Fatal(err)
+			}
 			for _, problem := range validateSplitParity(text, specVersion, symbols) {
 				t.Error(problem)
 			}

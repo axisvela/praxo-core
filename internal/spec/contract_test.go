@@ -10,6 +10,10 @@ import (
 )
 
 func selectVectorDirectory(root, version string) (string, error) {
+	return selectContractDirectory(root, version, "vectors")
+}
+
+func selectContractDirectory(root, version, kind string) (string, error) {
 	spec := filepath.Join(root, vectorDir)
 	data, err := os.ReadFile(filepath.Join(spec, "contract-versions.json"))
 	if err != nil {
@@ -20,6 +24,7 @@ func selectVectorDirectory(root, version string) (string, error) {
 		Versions map[string]struct {
 			Status  string `json:"status"`
 			Vectors string `json:"vectors"`
+			Wire    string `json:"wire"`
 		} `json:"versions"`
 	}
 	if err := json.Unmarshal(data, &catalog); err != nil {
@@ -48,10 +53,16 @@ func selectVectorDirectory(root, version string) (string, error) {
 	if !ok || (entry.Status != "active" && entry.Status != "supported") {
 		return "", fmt.Errorf("reference contract %q is not active or supported", version)
 	}
-	if entry.Vectors == "" || filepath.IsAbs(entry.Vectors) {
+	directory := entry.Vectors
+	if kind == "wire" {
+		directory = entry.Wire
+	} else if kind != "vectors" {
+		return "", fmt.Errorf("unknown contract directory kind %q", kind)
+	}
+	if directory == "" || filepath.IsAbs(directory) {
 		return "", fmt.Errorf("invalid contract vector directory")
 	}
-	dir, err := filepath.EvalSymlinks(filepath.Join(spec, entry.Vectors))
+	dir, err := filepath.EvalSymlinks(filepath.Join(spec, directory))
 	if err != nil {
 		return "", err
 	}
@@ -143,5 +154,28 @@ func writeContractCatalog(t *testing.T, root, content string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(root, vectorDir, "contract-versions.json"), []byte(content), 0600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, vectorDir, "old-wire")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	writeContractCatalog(t, root, `{"schema":1,"versions":{
+		"0.2.0":{"status":"supported","vectors":"vectors","wire":"old-wire"},
+		"0.3.0":{"status":"active","vectors":"new-vectors","wire":"new-wire"}}}`)
+	got, err := selectContractDirectory(root, referenceContractVersion, "wire")
+	if err != nil || got != dir {
+		t.Fatalf("wire=%q error=%v", got, err)
+	}
+	for _, kind := range []string{"missing", "vectors"} {
+		if _, err := selectContractDirectory(root, referenceContractVersion, kind); err == nil {
+			t.Fatalf("missing or unknown directory accepted: %s", kind)
+		}
 	}
 }
