@@ -1,6 +1,15 @@
 # PRAXO-CORE Java API 0.14.0
 # SPEC_VERSION 0.2.0
 
+ErrorClassifier
+ErrorClassifier.ErrorClass
+ErrorClassifier.ErrorClass.category
+ErrorClassifier.ErrorClass.code
+ErrorClassifier.ErrorClass.equals
+ErrorClassifier.ErrorClass.hashCode
+ErrorClassifier.ErrorClass.operation
+ErrorClassifier.ErrorClass.toString
+ErrorClassifier.classify
 PraxoException
 PraxoException.aborted
 PraxoException.approvalDenied

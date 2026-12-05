@@ -1,5 +1,17 @@
 # PRAXO-CORE Java current API signatures
 
+com.axisvela.praxo.ErrorClassifier :: extends java.lang.Object
+com.axisvela.praxo.ErrorClassifier :: public final class com.axisvela.praxo.ErrorClassifier
+com.axisvela.praxo.ErrorClassifier :: public static com.axisvela.praxo.ErrorClassifier$ErrorClass com.axisvela.praxo.ErrorClassifier.classify(java.lang.Throwable,java.lang.String)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: extends java.lang.Record
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public com.axisvela.praxo.ErrorClassifier$ErrorClass(java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final boolean com.axisvela.praxo.ErrorClassifier$ErrorClass.equals(java.lang.Object)
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final int com.axisvela.praxo.ErrorClassifier$ErrorClass.hashCode()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public final java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.toString()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.category()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.code()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.operation()
+com.axisvela.praxo.ErrorClassifier$ErrorClass :: public static final record com.axisvela.praxo.ErrorClassifier$ErrorClass
 com.axisvela.praxo.PraxoException :: extends java.lang.RuntimeException
 com.axisvela.praxo.PraxoException :: public class com.axisvela.praxo.PraxoException
 com.axisvela.praxo.PraxoException :: public com.axisvela.praxo.PraxoException(java.lang.String,java.lang.String)
