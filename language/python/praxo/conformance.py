@@ -79,11 +79,13 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-def run_all(root: Path | None = None) -> list[VectorFailure]:
-    from . import SPEC_VERSION
+def run_all(root: Path | None = None, version: str | None = None) -> list[VectorFailure]:
+    if version is None:
+        from . import SPEC_VERSION
+
+        version = SPEC_VERSION
 
     root = root or repo_root()
-    version = SPEC_VERSION
     try:
         vectors_root = select_vectors(root, version)
     except (OSError, ValueError) as error:

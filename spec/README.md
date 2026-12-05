@@ -69,7 +69,7 @@ experimental profile may reference these contracts but cannot relax them.
 
 ## Versioning
 
-- `SPEC_VERSION` starts at `0.1.0`; the current contract is `0.2.0`.
+- `SPEC_VERSION` starts at `0.1.0`; the current contract is `0.3.0`.
 - Additive contract changes bump the minor version.
 - Removing or renaming a wire artifact bumps the major version.
 - `spec/vX.Y.Z` tags never move.

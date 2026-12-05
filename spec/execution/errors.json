@@ -1,8 +1,8 @@
 {
-  "status": "proposed",
-  "baseSpecVersion": "0.2.0",
+  "status": "active",
+  "baseSpecVersion": "0.3.0",
   "kind": "execution-error-catalog",
-  "scope": "Candidate classification only; not an active wire envelope, API, implementation claim, or version change. SDK-specific inventory covers execution boundaries and core error factories, not every adapter domain.",
+  "scope": "Active execution classification for contract 0.3.0. SDK-specific inventory covers execution boundaries and core error factories, not every adapter domain.",
   "categories": ["configuration", "governance", "model", "tool", "resource", "transport", "lifecycle", "internal"],
   "operations": ["run.validate", "run.execute", "policy.authorize", "tool.authorize", "approval.decide", "model.generate", "model.stream", "tool.resolve", "tool.validate", "tool.invoke", "tool.result", "context.prepare", "subagent.update", "evaluation.grade", "middleware.invoke", "hook.invoke", "sink.emit", "stream.deliver", "run.cleanup", "checkpoint.decode", "checkpoint.store", "http.read", "plugin.validate", "plugin.transition", "plugin.drain", "plugin.release", "mcp.call"],
   "origins": ["active-sentinel", "existing-sdk", "new-candidate"],

@@ -1,6 +1,6 @@
 # Public Roadmap
 
-Current core release: `2.14.0`.
+Current core release: `2.15.0`.
 
 ## Go 2.14 Released
 

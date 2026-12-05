@@ -1,7 +1,7 @@
 """Reference classifier for the candidate execution error catalog.
 
 This module is a proposal-stage reference. It implements the catalog cause
-rules so the language-neutral vectors in ``spec/proposals`` can be exercised
+rules so the language-neutral vectors in ``spec/execution`` can be exercised
 before any SDK activates the contract. It is not an active wire schema, public
 `pkg/` API, or evidence that a declared SDK implements the mapping.
 """

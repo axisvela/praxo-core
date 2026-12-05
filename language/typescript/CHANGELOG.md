@@ -1,5 +1,12 @@
 # TypeScript Core Release Notes
 
+## 0.14.0 - 2026-12-05
+
+Source tag `typescript/v0.14.0`; npm publication follows.
+
+- Adopt `SPEC_VERSION` 0.3.0 with governed defaults, stable execution
+  classification, and explicit independent opt-outs. Retain the 0.2.0 vectors
+  for unmigrated implementations.
 ## 0.13.2 - 2026-12-04
 
 Source tag `typescript/v0.13.2`; npm publication follows.

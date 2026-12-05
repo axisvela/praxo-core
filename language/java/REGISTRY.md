@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Java, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.14.0; source tag java/v0.14.0. Source version `0.14.0`, source
-tag `java/v0.14.0`. Published registry version: `0.14.0`. Registry
+**Status:** published 0.14.0; source tag java/v0.15.0. Source version `0.15.0`, source
+tag `java/v0.15.0`. Published registry version: `0.14.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,13 +14,13 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `com.axisvela:praxo-core` |
 | Registry | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/) |
-| Source version | `0.14.0` |
+| Source version | `0.15.0` |
 | Published registry version | `0.14.0` |
 | Install (published) | `Maven: com.axisvela:praxo-core:0.14.0` |
 | Install (source/release prepared) | `Maven source build (see README)` |
-| Source tag | `java/v0.14.0` |
+| Source tag | `java/v0.15.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.2.0` |
+| Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/java/ |
 
 ## Get Started

@@ -58,7 +58,7 @@ SINK_DELIVERY_FAILED STREAM_DELIVERY_FAILED EXECUTION_CLEANUP_FAILED EXECUTION_I
 
 def validate_catalog(catalog, active):
     errors = []
-    if catalog.get("status") != "proposed" or catalog.get("baseSpecVersion") != "0.2.0":
+    if catalog.get("status") != "active" or catalog.get("baseSpecVersion") != "0.3.0":
         errors.append("proposal status/base version")
     for field, allowed in (("categories", CATEGORIES), ("operations", OPERATIONS)):
         values = catalog[field]
@@ -143,7 +143,7 @@ def validate_catalog(catalog, active):
 class ExecutionErrorCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = json.loads((ROOT / "spec/proposals/execution-errors.json").read_text(encoding="utf-8"))
+        cls.catalog = json.loads((ROOT / "spec/execution/errors.json").read_text(encoding="utf-8"))
         cls.active = json.loads((ROOT / "spec/wire/errors.json").read_text(encoding="utf-8"))
 
     def test_real_catalog(self):
@@ -180,7 +180,7 @@ class ExecutionErrorCatalogTests(unittest.TestCase):
             "incompatible boundary operation": lambda c: c["boundaries"][0].update(operation="sink.emit"),
             "incomplete minimal boundaries": lambda c: c["boundaries"].pop(),
             "limited new codes": lambda c: c["codes"][-1].update(origin="existing-sdk"),
-            "proposal status/base version": lambda c: c.update(status="active"),
+            "proposal status/base version": lambda c: c.update(status="proposed"),
             "incomplete cause rules": lambda c: c["causeRules"].pop("nativeDeadline"),
             "unsafe projection": lambda c: c["projection"]["defaultFields"].append("cause"),
             "unsafe diagnostics": lambda c: c["projection"]["localOnly"].remove("credentials"),

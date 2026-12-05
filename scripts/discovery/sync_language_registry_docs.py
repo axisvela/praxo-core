@@ -15,12 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 BLOCK_START = "## Registry and Coding-Agent Entry"
 BLOCK_END = "## "
 LANGUAGES = [
-    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.14.0", "source_version": "v2.14.0", "published_version": "v2.14.0", "tag": "v2.14.0", "install": "go get github.com/axisvela/praxo-core/v2@v2.14.0", "source_install": "Source checkout: . (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2", "status": "published v2.14.0; source tag v2.14.0", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
-    {"dir": "language/python", "name": "Python", "package": "praxo-core", "registry": "PyPI", "version": "0.14.0", "source_version": "0.14.0", "published_version": "0.14.0", "tag": "python/v0.14.0", "install": "pip install praxo-core==0.14.0", "source_install": "pip install ./language/python", "url": "https://pypi.org/project/praxo-core/0.14.0/", "status": "published 0.14.0; source tag python/v0.14.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/python/"},
-    {"dir": "language/typescript", "name": "TypeScript", "package": "@axisvela/praxo-core", "registry": "npm", "version": "0.13.2", "source_version": "0.13.2", "published_version": "0.13.2", "tag": "typescript/v0.13.2", "install": "npm install @axisvela/praxo-core@0.13.2", "source_install": "npm install ./language/typescript", "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2", "status": "published 0.13.2; source tag typescript/v0.13.2", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/typescript/"},
-    {"dir": "language/java", "name": "Java", "package": "com.axisvela:praxo-core", "registry": "Maven Central", "version": "0.14.0", "source_version": "0.14.0", "published_version": "0.14.0", "tag": "java/v0.14.0", "install": "Maven: com.axisvela:praxo-core:0.14.0", "source_install": "Maven source build (see README)", "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/", "status": "published 0.14.0; source tag java/v0.14.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/java/"},
-    {"dir": "language/rust", "name": "Rust", "package": "praxo-core", "registry": "crates.io", "version": "0.14.1", "source_version": "0.14.1", "published_version": "0.14.1", "tag": "rust/v0.14.1", "install": "cargo add praxo-core@0.14.1", "source_install": "cargo add --path language/rust", "url": "https://crates.io/crates/praxo-core/0.14.1", "status": "published 0.14.1; source tag rust/v0.14.1", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/rust/"},
-    {"dir": "language/csharp", "name": "C#", "package": "Praxo.Core", "registry": "NuGet", "version": "0.14.0", "source_version": "0.14.0", "published_version": "0.14.0", "tag": "csharp/v0.14.0", "install": "dotnet add package Praxo.Core --version 0.14.0", "source_install": "ProjectReference to language/csharp/Praxo.Core", "url": "https://www.nuget.org/packages/Praxo.Core/0.14.0", "status": "published 0.14.0 on NuGet; source tag csharp/v0.14.0; Praxo.Core.Kelivela 0.1.0 published", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/csharp/"},
+    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.14.0", "source_version": "v2.15.0", "published_version": "v2.14.0", "tag": "v2.15.0", "install": "go get github.com/axisvela/praxo-core/v2@v2.14.0", "source_install": "Source checkout: . (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2", "status": "published v2.14.0; source tag v2.15.0", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
+    {"dir": "language/python", "name": "Python", "package": "praxo-core", "registry": "PyPI", "version": "0.14.0", "source_version": "0.15.0", "published_version": "0.14.0", "tag": "python/v0.15.0", "install": "pip install praxo-core==0.14.0", "source_install": "pip install ./language/python", "url": "https://pypi.org/project/praxo-core/0.14.0/", "status": "published 0.14.0; source tag python/v0.15.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/python/"},
+    {"dir": "language/typescript", "name": "TypeScript", "package": "@axisvela/praxo-core", "registry": "npm", "version": "0.13.2", "source_version": "0.14.0", "published_version": "0.13.2", "tag": "typescript/v0.14.0", "install": "npm install @axisvela/praxo-core@0.13.2", "source_install": "npm install ./language/typescript", "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2", "status": "published 0.13.2; source tag typescript/v0.14.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/typescript/"},
+    {"dir": "language/java", "name": "Java", "package": "com.axisvela:praxo-core", "registry": "Maven Central", "version": "0.14.0", "source_version": "0.15.0", "published_version": "0.14.0", "tag": "java/v0.15.0", "install": "Maven: com.axisvela:praxo-core:0.14.0", "source_install": "Maven source build (see README)", "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/", "status": "published 0.14.0; source tag java/v0.15.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/java/"},
+    {"dir": "language/rust", "name": "Rust", "package": "praxo-core", "registry": "crates.io", "version": "0.14.1", "source_version": "0.15.0", "published_version": "0.14.1", "tag": "rust/v0.15.0", "install": "cargo add praxo-core@0.14.1", "source_install": "cargo add --path language/rust", "url": "https://crates.io/crates/praxo-core/0.14.1", "status": "published 0.14.1; source tag rust/v0.15.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/rust/"},
+    {"dir": "language/csharp", "name": "C#", "package": "Praxo.Core", "registry": "NuGet", "version": "0.14.0", "source_version": "0.15.0", "published_version": "0.14.0", "tag": "csharp/v0.15.0", "install": "dotnet add package Praxo.Core --version 0.14.0", "source_install": "ProjectReference to language/csharp/Praxo.Core", "url": "https://www.nuget.org/packages/Praxo.Core/0.14.0", "status": "published 0.14.0 on NuGet; source tag csharp/v0.15.0; Praxo.Core.Kelivela 0.1.0 published", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/csharp/"},
     {"dir": "language/ruby", "name": "Ruby", "package": "praxo-core", "registry": "RubyGems", "version": "0.13.0", "source_version": "0.13.0", "published_version": "0.13.0", "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.13.0.gem", "tag": "ruby/v0.13.0", "install": "gem install praxo-core -v 0.13.0", "url": "https://rubygems.org/gems/praxo-core/versions/0.13.0", "status": "published 0.13.0; source tag ruby/v0.13.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/ruby/"},
     {"dir": "language/php", "name": "PHP", "package": "axisvela/praxo-core", "registry": "Packagist", "version": "0.13.0", "source_version": "0.13.0", "published_version": "0.13.0", "source_install": "Composer path repository: language/php", "tag": "php/v0.13.0", "install": "composer require axisvela/praxo-core:0.13.0", "url": "https://packagist.org/packages/axisvela/praxo-core/0.13.0", "status": "published 0.13.0 on Packagist; source tag php/v0.13.0; split v0.13.0 indexed; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/php/"},
     {"dir": "language/dart", "name": "Dart", "package": "praxo_core", "registry": "pub.dev", "version": "0.10.0", "source_version": "0.10.0", "published_version": "0.10.0", "source_install": "dart pub add praxo_core --path language/dart", "tag": "dart/v0.10.0", "install": "dart pub add praxo_core:0.10.0", "url": "https://pub.dev/packages/praxo_core/versions/0.10.0", "status": "published 0.10.0; source tag dart/v0.10.0", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/dart/"},
@@ -54,6 +54,7 @@ for entry in LANGUAGES:
     entry.setdefault("source_version", entry["version"])
     entry.setdefault("source_install", entry["install"])
     entry.setdefault("published_version", "")
+    entry["spec_version"] = "0.3.0" if entry["name"] in {"Go", "Python", "TypeScript", "Java", "Rust", "C#"} else "0.2.0"
 
 MANIFEST = ROOT / "language" / "registry-metadata.json"
 ADAPTER_STATUS = ROOT / "docs" / "languages" / "adapter-status.md"
@@ -151,7 +152,7 @@ def published_install_label(entry: dict) -> str:
 
 def manifest_data() -> dict[str, dict]:
     fields = (
-        "dir", "package", "registry", "source_version", "published_version",
+        "dir", "package", "registry", "source_version", "published_version", "spec_version",
         "install", "source_install", "tag", "status", "docs", "url", "tier",
     )
     return {
@@ -253,7 +254,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Install (source/release prepared) | `{entry['source_install']}` |
 | Source tag | `{entry['tag'] or 'not tagged'}` |
 | Tier | {entry['tier']} |
-| Contract | `SPEC_VERSION` `0.2.0` |
+| Contract | `SPEC_VERSION` `{entry['spec_version']}` |
 | Documentation | {entry['docs']} |
 
 ## Get Started
@@ -308,7 +309,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - install_source: `{entry['source_install']}`
 - source_tag: `{entry['tag'] or 'not tagged'}`
 - tier: {entry['tier']}
-- contract: `SPEC_VERSION` `0.2.0`
+- contract: `SPEC_VERSION` `{entry['spec_version']}`
 - documentation: {entry['docs']}
 
 ## Start

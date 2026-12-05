@@ -1,5 +1,12 @@
 # Java Core Release Notes
 
+## 0.15.0 - 2026-12-05
+
+Source tag `java/v0.15.0`; Maven Central publication follows.
+
+- Adopt `SPEC_VERSION` 0.3.0 with governed defaults, stable execution
+  classification, and explicit independent opt-outs. Retain the 0.2.0 vectors
+  for unmigrated implementations.
 ## 0.14.0 - 2026-12-04
 
 Source tag `java/v0.14.0`; Maven Central publishes `0.14.0`.

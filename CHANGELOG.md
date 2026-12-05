@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.15.0] - 2026-12-05
+
+Source tag `v2.15.0`.
+
+### Changed
+
+- Activate `SPEC_VERSION` 0.3.0: governed-by-default execution, stable execution
+  classification, explicit independent opt-outs, and per-release contract
+  bindings. Retain the 0.2.0 vectors and wire snapshots for unmigrated
+  implementations.
+- Bind Go `v2.15.0` to the 0.3.0 contract in the implementation release catalog.
 ## [2.14.0] - 2026-12-04
 
 Source tag `v2.14.0`.

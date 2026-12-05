@@ -11,11 +11,17 @@ internal static class ContractSelectionTests
         {
             Check(Program.RunAll(root).Count > 0, "missing catalog accepted");
             var spec = Path.Combine(root, "spec");
-            var vectors = Path.Combine(spec, "vectors");
-            Directory.CreateDirectory(vectors);
+            var oldVectors = Path.Combine(spec, "vectors");
+            var newVectors = Path.Combine(spec, "new-vectors");
+            Directory.CreateDirectory(oldVectors);
+            Directory.CreateDirectory(newVectors);
+            foreach (var file in Directory.GetFiles(ContractSelection.Vectors(source, "0.2.0"), "*.json"))
+            {
+                File.Copy(file, Path.Combine(oldVectors, Path.GetFileName(file)));
+            }
             foreach (var file in Directory.GetFiles(ContractSelection.Vectors(source), "*.json"))
             {
-                File.Copy(file, Path.Combine(vectors, Path.GetFileName(file)));
+                File.Copy(file, Path.Combine(newVectors, Path.GetFileName(file)));
             }
             File.WriteAllText(Path.Combine(spec, "SPEC_VERSION"), "0.3.0");
             var versions = new JsonObject
@@ -24,8 +30,9 @@ internal static class ContractSelectionTests
                 ["0.2.0"] = new JsonObject { ["status"] = "supported", ["vectors"] = "vectors" },
             };
             WriteCatalog(spec, versions);
-            Check(Program.RunAll(root).Count == 0, "old SDK followed global version");
-            var fixture = Path.Combine(vectors, "toolcall.json");
+            Check(Program.RunAll(root, "0.2.0").Count == 0, "old SDK followed global version");
+            Check(Program.RunAll(root).Count == 0, "active contract failed");
+            var fixture = Path.Combine(newVectors, "toolcall.json");
             var original = JsonNode.Parse(File.ReadAllText(fixture))!.AsObject();
             foreach (var mutation in new[] { "version", "unknown", "empty", "duplicate" })
             {
@@ -54,11 +61,11 @@ internal static class ContractSelectionTests
             {
                 versions["0.2.0"] = entry;
                 WriteCatalog(spec, versions);
-                Check(Program.RunAll(root)[0].StartsWith("contract:"), "invalid contract accepted");
+                Check(Program.RunAll(root, "0.2.0")[0].StartsWith("contract:"), "invalid contract accepted");
             }
             versions.Remove("0.2.0");
             WriteCatalog(spec, versions);
-            Check(Program.RunAll(root)[0].StartsWith("contract:"), "unknown contract accepted");
+            Check(Program.RunAll(root, "0.2.0")[0].StartsWith("contract:"), "unknown contract accepted");
             File.WriteAllText(Path.Combine(spec, "SPEC_VERSION"), "9.0.0");
             Check(Program.RunAll(root)[0].StartsWith("contract:"), "catalog mismatch accepted");
         }

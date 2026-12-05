@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.2.0",
+  "specVersion": "0.3.0",
   "kind": "tools",
   "source": "pkg/model.ToolSpec, pkg/tool.GatewayInfo, pkg/toolcall.ToolCall",
   "toolSpec": {

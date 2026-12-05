@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.2.0",
+  "specVersion": "0.3.0",
   "kind": "plugin-process-host",
   "protocolVersion": 1,
   "transport": "json-lines-over-stdio",

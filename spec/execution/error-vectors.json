@@ -1,8 +1,8 @@
 {
-  "status": "proposed",
-  "baseSpecVersion": "0.2.0",
+  "status": "active",
+  "baseSpecVersion": "0.3.0",
   "kind": "execution-error-vectors",
-  "scope": "Candidate classification vectors for the execution error catalog. Reference inputs assert trusted classification or execution evidence; they do not prove native cause-chain retention, secondary-error storage or runtime exporter privacy. This is not an active wire envelope, public API, or SDK implementation evidence.",
+  "scope": "Execution classification vectors for contract 0.3.0. Reference inputs assert trusted classification or execution evidence; they do not prove native cause-chain retention, secondary-error storage or runtime exporter privacy.",
   "requiredCoverage": ["cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"],
   "vectors": [
     {

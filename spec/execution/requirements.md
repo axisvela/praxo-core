@@ -1,16 +1,15 @@
-# Candidate Execution Contract
+# Execution Contract Requirements
 
-**Status:** proposed; not part of active `SPEC_VERSION 0.2.0`. Requirement IDs
-below identify target acceptance, not current conformance. No existing runner
-may claim these requirements merely by passing the current eleven groups.
+**Status:** active in `SPEC_VERSION 0.3.0`. Requirement IDs define contract
+acceptance; an SDK claims them only through its own conformance and evidence.
 
 Design: [architecture](../../docs/reference/contract-evolution.md),
 [errors](../../docs/reference/execution-errors.md),
 [stability acceptance](../../docs/contributing/sdk-stability.md).
 
-## Candidate Requirements
+## Normative Requirements
 
-MUST and MUST NOT in this section describe the candidate contract only.
+MUST and MUST NOT in this section describe the active execution contract.
 
 | ID | Requirement | Negative acceptance |
 | --- | --- | --- |
@@ -31,33 +30,32 @@ MUST and MUST NOT in this section describe the candidate contract only.
 | OBS-01 | Metrics MUST use bounded classifications, not raw messages or correlation IDs | Unique run IDs do not create metric series |
 | SPEC-01 | Claimed optional capabilities MUST satisfy their complete declared behavior | Unsupported is not reported as pass |
 
-## Activation Requirements
+## Acceptance Requirements
 
-Before promoting a requirement, resolve exact semantics, implement reference and
-affected SDK paths, add positive/negative vectors or a deterministic native
-test protocol, update parity and API declarations, classify compatibility,
-publish migration guidance, and run final-artifact consumers. A test path alone
-is not a passing evidence record.
+Accepting a requirement requires exact semantics, reference and affected SDK
+paths, positive/negative vectors or a deterministic native test protocol,
+parity and API updates, compatibility classification, migration guidance, and
+final-artifact consumers. A test path alone is not a passing evidence record.
 
-Do not add candidate fixture groups to current runners without coordinated
-inventory changes. Code fixes that restore an already documented behavior may
-land independently with regression tests; that does not activate this entire
-proposal. Go v2 permissive defaults remain unchanged until explicit migration
-activation; the owner chose to keep the v2 module line for that migration.
+Do not add fixture groups to runners without coordinated inventory changes. Code
+fixes that restore already documented behavior may land independently with
+regression tests; that alone does not establish an SDK acceptance claim. Go v2
+permissive defaults follow the migration guidance and are not implied by the
+contract alone.
 
-## Candidate Error Catalog
+## Error Catalog
 
-[execution-errors.json](execution-errors.json) is the proposed catalog against
-base spec `0.2.0`. It enumerates every active sentinel unchanged, explicitly
-preserves inventoried SDK-specific identities, and assigns finite categories,
-operations and minimal boundary classifications. It is not an active wire schema
-or evidence that any SDK implements the proposed mapping.
+[errors.json](errors.json) is the active catalog for `0.3.0`. It enumerates
+every active sentinel unchanged, explicitly preserves inventoried SDK-specific
+identities, and assigns finite categories, operations and minimal boundary
+classifications. It defines classification, not a wire schema, and is not by
+itself SDK implementation evidence.
 
-[execution-error-vectors.json](execution-error-vectors.json) adds language-neutral
-classification vectors for cancellation, cause preservation, privacy projection,
-deadline, precedence and unknown-remote fallback, exercised by the reference
-classifier in `scripts/validation/execution_error_classify.py`. Vector
-consistency is design evidence, not SDK conformance.
+[error-vectors.json](error-vectors.json) provides language-neutral classification
+vectors for cancellation, cause preservation, privacy projection, deadline,
+precedence and unknown-remote fallback, exercised by the reference classifier in
+`scripts/validation/execution_error_classify.py`. Vector consistency is design
+evidence, not SDK conformance.
 
 ERR-01 uses the catalog's `codes`, `sdkMappings` and `boundaries`. Distinct reasons
 MUST NOT become aliases: Policy denial is not approval denial, selector exclusion
@@ -67,7 +65,7 @@ TypeScript and Java MUST retain its identity; it is not a new code or an alias f
 `AGENT_CANCELLED`. Ambiguous legacy codes such as Rust `AGENT_STREAM` and
 `AGENT_INVALID_OPTIONS` MUST NOT be split by parsing messages.
 
-ERR-02 uses `causeRules` and the candidate `projection` allowlist. Preserve known
+ERR-02 uses `causeRules` and the active `projection` allowlist. Preserve known
 framework classifications through wrapping; classify unknown failures at their
 owning boundary. Native cancellation/deadline mapping requires execution-context
 evidence, not arbitrary nested timeout/cancellation causes. Retain native causes
@@ -82,9 +80,9 @@ Unknown remote framework codes fall back to `EXECUTION_INTERNAL` without turning
 failure into success. Active plugin call-envelope codes remain a separate
 namespace; `NOT_ACTIVE` is not silently renamed `PLUGIN_NOT_ACTIVE`.
 
-Catalog origin is provenance, not trust. Trusted classified candidate errors
-retain their original code and owning operation through wrapping; arbitrary user
-code properties do not establish identity. Multi-operation codes require explicit
+Catalog origin is provenance, not trust. Trusted classified errors retain their
+original code and owning operation through wrapping; arbitrary user code
+properties do not establish identity. Multi-operation codes require explicit
 operation context. Generic boundary fallback cannot establish cancellation,
 deadline or legacy abort identity without execution evidence or trusted identity.
 
@@ -92,13 +90,12 @@ The vector runners test classification propagation and primary selection, not
 native cause-chain retention, secondary-error storage or real exporter privacy.
 Those require native runtime tests before acceptance.
 
-The catalog unit test checks design consistency, not runtime conformance. New
-constants, native cause support, event fields, mapping vectors and SDK acceptance
-remain activation work.
+The catalog unit test checks design consistency, not runtime conformance. Native
+cause support, event fields, mapping vectors, and per-SDK acceptance remain
+separate evidence.
 
 ## Open Compatibility Work
 
-The candidate catalog and projections still require review before activation.
-Existing codes remain stable. Event delivery and terminal-state semantics require explicit
-compatibility review across SDKs. The next spec version is assigned at activation,
-not preselected as a promise that every implementation is ready.
+Existing codes remain stable. Event delivery and terminal-state semantics require
+explicit compatibility review across SDKs. Future wire changes require a new
+contract version; they are not implied by this activation.

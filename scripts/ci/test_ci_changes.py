@@ -135,8 +135,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["core"], "true")
 
     def test_spec_proposals_are_docs_only(self):
-        for file in ("spec/proposals/execution-contract.md", "spec/proposals/execution-errors.json",
-                     "spec/proposals/execution-error-vectors.json", "spec/proposals/nested/future.md"):
+        for file in ("spec/proposals/nested/future.md",):
             with self.subTest(file=file):
                 values = classify([file])
                 self.assertEqual(values["docs"], "true")
@@ -153,8 +152,16 @@ class CiChangesTests(unittest.TestCase):
                             if path.name != "ci.yml" or event != "push":
                                 self.assertFalse(workflow_triggered([file], path.name, event))
 
+    def test_spec_execution_contract_runs_full_matrix(self):
+        for file in ("spec/execution/requirements.md", "spec/execution/errors.json",
+                     "spec/execution/error-vectors.json"):
+            with self.subTest(file=file):
+                values = classify([file])
+                self.assertEqual(values["full"], "true")
+                self.assertEqual(values["core"], "true")
+
     def test_spec_proposals_do_not_mask_active_contract_changes(self):
-        proposals = ("spec/proposals/execution-contract.md", "spec/proposals/execution-error-vectors.json")
+        proposals = ("spec/execution/requirements.md", "spec/execution/error-vectors.json")
         for proposal in proposals:
             for active in ("spec/wire.md", "spec/vectors/agent.json"):
                 for files in ([proposal, active], [active, proposal]):

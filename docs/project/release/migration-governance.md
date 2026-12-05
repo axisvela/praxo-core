@@ -1,7 +1,8 @@
 # Governed Defaults Migration
 
-**Status:** prepared source, 2026-12-05. These defaults are not published and the
-active `SPEC_VERSION` remains `0.2.0`. Pin a version before upgrading. See
+**Status:** active source contract, 2026-12-05. These defaults are active in
+`SPEC_VERSION` `0.3.0`; published packages may still implement `0.2.0`. Pin a
+version before upgrading. See
 [Execution Contract Evolution](../../reference/contract-evolution.md) and
 [Execution Errors](../../reference/execution-errors.md).
 
