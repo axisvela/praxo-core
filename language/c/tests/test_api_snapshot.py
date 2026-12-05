@@ -112,10 +112,10 @@ class ApiSnapshotTests(unittest.TestCase):
         self.assertEqual(original, self.snapshot())
 
     def test_version_mismatches_fail(self):
-        self.spec.write_text("0.5.0\n", encoding="utf-8")
+        self.change("praxo.h", 'PRAXO_SPEC_VERSION "0.2.0"', 'PRAXO_SPEC_VERSION "9.9.9"')
         with self.assertRaisesRegex(ValueError, "SPEC_VERSION"):
             self.snapshot()
-        self.spec.write_text("0.2.0\n", encoding="utf-8")
+        shutil.copyfile(ROOT / "include" / "praxo.h", self.root / "include" / "praxo.h")
         self.change("praxo_core.h", 'PRAXO_CORE_VERSION "0.17.0"', 'PRAXO_CORE_VERSION "0.5.0"')
         with self.assertRaisesRegex(ValueError, "CORE_VERSION"):
             self.snapshot()
