@@ -124,6 +124,10 @@ tools. A named scope must reference registered tools. `agent.NewLegacy` keeps th
 previous permissive defaults for migration. Rejecting directly constructed agents
 at run entry is still pending.
 
+Python mirrors the resolver behind `AgentOptions(governed=True)` with a
+`ToolScope` and `allow_no_policy`; its default remains permissive pending the same
+migration.
+
 ### Binding And Migration
 
 The target Agent derives Policy presence from the actual configured dependency,
