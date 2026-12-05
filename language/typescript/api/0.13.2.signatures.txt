@@ -124,6 +124,10 @@ message: string
 stack?: string | undefined
 cause?: unknown
 
+## classifyError
+function classifyError
+classifyError(error: unknown, operation: string): ErrorClass
+
 ## COMPACT_MARKER_PREFIX
 const COMPACT_MARKER_PREFIX: "[context compacted:"
 
@@ -198,6 +202,12 @@ score?: number | undefined
 interface Envelope
 type: string
 data: unknown
+
+## ErrorClass
+interface ErrorClass
+code: string
+category: string
+operation: string
 
 ## estimateTokens
 function estimateTokens

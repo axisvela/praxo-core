@@ -28,6 +28,7 @@ Decision
 Document
 EVENT_KINDS
 Envelope
+ErrorClass
 Event
 EventPredicate
 FRAME_CONSTRAINT
@@ -189,6 +190,7 @@ TypeNotAllowedError
 Usage
 ValidationError
 callLimitMiddleware
+classifyError
 contentBlockFromWire
 contentBlockToWire
 defaultPiiRules
