@@ -6,7 +6,7 @@ use praxo_core::event::{Event, Sink};
 use praxo_core::middleware::{Middleware, MiddlewareToolCall, ToolResult};
 use praxo_core::model::{Message, Model, Request, Response, ToolCall, Usage};
 use praxo_core::tool::{FuncTool, Registry};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 struct ContentModel;
 
@@ -159,6 +159,93 @@ fn later_batch_outcomes_are_observed_after_an_earlier_failure() {
     assert_eq!(
         *names.lock().expect("after tool"),
         vec!["boom".to_string(), "ok".to_string()]
+    );
+}
+
+struct PatchMiddleware;
+
+impl Middleware for PatchMiddleware {
+    fn before_tool(&self, call: &mut MiddlewareToolCall) -> Result<()> {
+        call.call.arguments = Map::from_iter([(
+            "value".to_string(),
+            Value::String("edited".to_string()),
+        )]);
+        Ok(())
+    }
+}
+
+struct HistoryModel {
+    step: Mutex<usize>,
+    observed: Arc<Mutex<Option<Map<String, Value>>>>,
+}
+
+impl Model for HistoryModel {
+    fn generate(&self, request: &Request) -> Result<Response> {
+        let mut step = self.step.lock().expect("step");
+        *step += 1;
+        if *step == 1 {
+            return Ok(Response {
+                message: Message::assistant(
+                    "",
+                    vec![ToolCall {
+                        id: "c1".to_string(),
+                        name: "echo".to_string(),
+                        arguments: Map::from_iter([(
+                            "value".to_string(),
+                            Value::String("original".to_string()),
+                        )]),
+                    }],
+                ),
+                usage: Usage::default(),
+                finish_reason: None,
+            });
+        }
+        for message in request.messages.iter().rev() {
+            if !message.tool_calls.is_empty() {
+                *self.observed.lock().expect("observed") =
+                    Some(message.tool_calls[0].arguments.clone());
+                break;
+            }
+        }
+        Ok(Response {
+            message: Message::assistant("final", Vec::new()),
+            usage: Usage::default(),
+            finish_reason: None,
+        })
+    }
+}
+
+#[test]
+fn history_records_final_effective_arguments() {
+    let invoked = Arc::new(Mutex::new(Vec::<Map<String, Value>>::new()));
+    let observed = Arc::new(Mutex::new(None));
+    let mut tools = Registry::new();
+    let recorded = invoked.clone();
+    tools.register(Arc::new(FuncTool::new("echo", "echo", move |args| {
+        recorded.lock().expect("invoked").push(args.clone());
+        Ok(Value::Object(args.clone()))
+    })));
+    let mut options = AgentOptions::legacy(Arc::new(HistoryModel {
+        step: Mutex::new(0),
+        observed: observed.clone(),
+    }));
+    options.tools = Some(Arc::new(tools));
+    options.middleware.push(Box::new(PatchMiddleware));
+    let agent = Agent::new(options).expect("agent");
+    let result = agent.run(&Session::new("s1"), "go").expect("run");
+    assert_eq!(result.output, "final");
+    let invoked = invoked.lock().expect("invoked");
+    assert_eq!(invoked.len(), 1);
+    assert_eq!(
+        invoked[0].get("value"),
+        Some(&Value::String("edited".to_string()))
+    );
+    assert_eq!(
+        observed.lock().expect("observed").clone(),
+        Some(Map::from_iter([(
+            "value".to_string(),
+            Value::String("edited".to_string())
+        )]))
     );
 }
 

@@ -376,7 +376,7 @@ impl Agent {
                     response: None,
                 };
                 self.before_model(&mut call)?;
-                let response = if call.skip {
+                let mut response = if call.skip {
                     call.response.take().ok_or_else(|| {
                         PraxoError::new(
                             "AGENT_MIDDLEWARE",
@@ -396,8 +396,8 @@ impl Agent {
                 {
                     return Err(PraxoError::max_tokens());
                 }
-                messages.push(response.message.clone());
                 if response.message.tool_calls.is_empty() {
+                    messages.push(response.message.clone());
                     let mut result = RunResult {
                         run_id: run_id.clone(),
                         output: response.message.content.unwrap_or_default(),
@@ -412,11 +412,14 @@ impl Agent {
                     self.emit("run.completed", &session.id, &run_id, None)?;
                     return Ok(result);
                 }
-                messages.extend(self.invoke_tools(
+                let (tool_messages, effective_calls) = self.invoke_tools(
                     &response.message.tool_calls,
                     &run_id,
                     &session.id,
-                )?);
+                )?;
+                response.message.tool_calls = effective_calls;
+                messages.push(response.message);
+                messages.extend(tool_messages);
             }
             Err(PraxoError::max_steps())
         })();
@@ -568,13 +571,16 @@ impl Agent {
         calls: &[ToolCall],
         run_id: &str,
         session_id: &str,
-    ) -> Result<Vec<Message>> {
+    ) -> Result<(Vec<Message>, Vec<ToolCall>)> {
         if self.options.max_parallel_tools <= 1 || calls.len() <= 1 {
             let mut out = Vec::new();
+            let mut effective = Vec::new();
             for call in calls {
-                out.push(self.invoke_tool(call, run_id, session_id)?);
+                let (message, active) = self.invoke_tool(call, run_id, session_id)?;
+                out.push(message);
+                effective.push(active);
             }
-            return Ok(out);
+            return Ok((out, effective));
         }
         let mut prepared = Vec::new();
         for call in calls {
@@ -612,13 +618,21 @@ impl Agent {
                 }
             }
         }
-        first_error.map_or(Ok(out), Err)
+        let effective = prepared.iter().map(|item| item.active.clone()).collect();
+        first_error.map_or(Ok((out, effective)), Err)
     }
 
-    fn invoke_tool(&self, call: &ToolCall, run_id: &str, session_id: &str) -> Result<Message> {
+    fn invoke_tool(
+        &self,
+        call: &ToolCall,
+        run_id: &str,
+        session_id: &str,
+    ) -> Result<(Message, ToolCall)> {
         let prepared = self.prepare_tool(call, run_id, session_id)?;
+        let active = prepared.active.clone();
         let result = self.execute_prepared(&prepared);
-        self.finish_tool(&prepared, result)
+        let message = self.finish_tool(&prepared, result)?;
+        Ok((message, active))
     }
 
     fn prepare_tool(
