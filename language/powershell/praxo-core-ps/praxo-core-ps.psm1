@@ -66,7 +66,6 @@ namespace Praxo.Core
 function Get-PraxoCoreInfo {
     Import-PraxoCoreAssembly
     $versionPath = Join-Path $PSScriptRoot '../VERSION'
-    $specPath = Join-Path $PSScriptRoot '../../../spec/SPEC_VERSION'
     $manifestPath = Join-Path $PSScriptRoot 'praxo-core-ps.psd1'
     $manifest = Import-PowerShellDataFile $manifestPath
     $version = if (Test-Path $versionPath) {
@@ -74,10 +73,9 @@ function Get-PraxoCoreInfo {
     } else {
         [string]$manifest.ModuleVersion
     }
-    $specVersion = if (Test-Path $specPath) {
-        (Get-Content $specPath -Raw).Trim()
-    } else {
-        [string]$manifest.PrivateData.PraxoSpecVersion
+    $specVersion = [string]$manifest.PrivateData.PraxoSpecVersion
+    if ([string]::IsNullOrWhiteSpace($specVersion)) {
+        throw 'module manifest is missing PraxoSpecVersion'
     }
     [pscustomobject]@{
         Name = 'PraxoCore'
