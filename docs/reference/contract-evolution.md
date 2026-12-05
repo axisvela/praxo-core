@@ -137,6 +137,10 @@ Rust now matches this default: `AgentOptions::new` is governed and
 selects `none`/`named`/`all-registered`, and `allow_no_policy` is the policy
 opt-out.
 
+Java now matches this default: `AgentOptions` is governed unless
+`AgentOptions.legacy(model)` is used. `ToolScope` selects
+`none`/`named`/`all-registered`, and `allowNoPolicy` is the policy opt-out.
+
 ### Binding And Migration
 
 The target Agent derives Policy presence from the actual configured dependency,
