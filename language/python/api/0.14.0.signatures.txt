@@ -145,6 +145,13 @@ field metadata: dict[str, str] = <factory>
 field score: float = 0.0
 method to_wire() -> 'dict[str, object]'
 
+## ErrorClass
+class ErrorClass
+constructor(code: 'str', category: 'str', operation: 'str') -> None
+field code: str
+field category: str
+field operation: str
+
 ## Event
 class Event
 constructor(type: 'str', session_id: 'str', run_id: 'str' = '', data: 'dict[str, Any]' = <factory>, at: 'datetime' = <factory>) -> None
@@ -551,6 +558,9 @@ method to_wire() -> 'dict[str, Any]'
 
 ## call_limit_middleware
 function call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+
+## classify_error
+function classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
 
 ## default_pii_rules
 function default_pii_rules() -> 'list[PIIRule]'

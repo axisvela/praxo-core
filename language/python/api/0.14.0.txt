@@ -15,6 +15,7 @@ praxo.ContextCompactor
 praxo.ControllableRunner
 praxo.Decision
 praxo.Document
+praxo.ErrorClass
 praxo.Event
 praxo.FilterSink
 praxo.FuncHook
@@ -74,6 +75,7 @@ praxo.ToolScopeMode
 praxo.ToolSpec
 praxo.Usage
 praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+praxo.classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
 praxo.default_pii_rules() -> 'list[PIIRule]'
 praxo.estimate_tokens(messages: 'list[Message]') -> 'int'
 praxo.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
