@@ -329,9 +329,21 @@ public sealed class Agent
             .ToArray();
         Task.WaitAll(tasks);
         var messages = new List<Message>();
+        Exception? firstError = null;
         for (var index = 0; index < prepared.Count; index++)
         {
-            messages.Add(FinishTool(prepared[index], results[index]));
+            try
+            {
+                messages.Add(FinishTool(prepared[index], results[index]));
+            }
+            catch (Exception error)
+            {
+                firstError ??= error;
+            }
+        }
+        if (firstError != null)
+        {
+            throw firstError;
         }
         return messages;
     }

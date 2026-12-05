@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Praxo.Core;
 
 namespace Praxo.Tests;
@@ -8,7 +9,8 @@ internal static class LifecycleContractTests
     {
         CompletionDeliveryFailureHasSingleTerminalEvent();
         PrimaryErrorSurvivesCleanupFailure();
-        return 2;
+        LaterBatchOutcomesAreObserved();
+        return 3;
     }
 
     private static void CompletionDeliveryFailureHasSingleTerminalEvent()
@@ -32,6 +34,33 @@ internal static class LifecycleContractTests
         var error = Capture(() => new Agent(options).Run(new Session("s1"), "go"));
         Check(error is PraxoException praxo && praxo.Code == "PRIMARY", "primary error preserved");
         Check(string.Join(",", sink.Types) == "run.started,run.failed", "failure terminal event");
+    }
+
+    private static void LaterBatchOutcomesAreObserved()
+    {
+        var boomCalls = 0;
+        var okCalls = 0;
+        var tools = new ToolRegistry();
+        tools.Register(new FuncTool("boom", "boom", _ =>
+        {
+            boomCalls += 1;
+            throw new InvalidOperationException("tool failed");
+        }));
+        tools.Register(new FuncTool("ok", "ok", args =>
+        {
+            okCalls += 1;
+            return args.DeepClone();
+        }));
+        var middleware = new RecordingAfterTool();
+        var options = new AgentOptions(new TwoCallModel())
+        {
+            Tools = tools,
+            MaxParallelTools = 2,
+        };
+        options.Middleware.Add(middleware);
+        Capture(() => new Agent(options).Run(new Session("s1"), "go"));
+        Check(boomCalls == 1 && okCalls == 1, "both tools invoked");
+        Check(string.Join(",", middleware.Names) == "boom,ok", "later outcome observed");
     }
 
     private static Exception Capture(System.Action action)
@@ -85,6 +114,38 @@ internal static class LifecycleContractTests
 
     private sealed class FailingSink : RecordingSink
     {
+    }
+
+    private sealed class TwoCallModel : IModel
+    {
+        private int _step;
+
+        public Response Generate(Request request)
+        {
+            _step += 1;
+            if (_step == 1)
+            {
+                return new Response
+                {
+                    Message = Message.Assistant("", new[]
+                    {
+                        new ToolCall { Id = "c1", Name = "boom", Arguments = new JsonObject() },
+                        new ToolCall { Id = "c2", Name = "ok", Arguments = new JsonObject() },
+                    }),
+                };
+            }
+            return new Response { Message = Message.Assistant("final") };
+        }
+    }
+
+    private sealed class RecordingAfterTool : IMiddleware
+    {
+        public List<string> Names { get; } = new();
+
+        public void AfterTool(MiddlewareToolCall call, ToolResult result)
+        {
+            Names.Add(call.Call.Name);
+        }
     }
 
     private sealed class CountingMiddleware : IMiddleware
