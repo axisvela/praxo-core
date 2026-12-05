@@ -69,6 +69,8 @@ praxo.SubagentUpdateUnsupported
 praxo.Tool
 praxo.ToolCall
 praxo.ToolResult
+praxo.ToolScope
+praxo.ToolScopeMode
 praxo.ToolSpec
 praxo.Usage
 praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
@@ -118,6 +120,8 @@ praxo.agent.ROLE_TOOL
 praxo.agent.ROLE_USER
 praxo.agent.Result
 praxo.agent.Session
+praxo.agent.ToolScope
+praxo.agent.ToolScopeMode
 
 ## praxo.checkpoint
 praxo.checkpoint.Allowlist

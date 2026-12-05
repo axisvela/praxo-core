@@ -1,4 +1,4 @@
-from .agent import Agent, AgentOptions, Result, Session
+from .agent import Agent, AgentOptions, Result, Session, ToolScope, ToolScopeMode
 from .checkpoint import Allowlist, Checkpoint, Message as CheckpointMessage
 from .context import (
     ContextBudget,
@@ -140,6 +140,8 @@ __all__ = [
     "Tool",
     "ToolCall",
     "ToolResult",
+    "ToolScope",
+    "ToolScopeMode",
     "ToolSpec",
     "Usage",
     "call_limit_middleware",

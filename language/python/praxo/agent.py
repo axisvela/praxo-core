@@ -5,6 +5,7 @@ import copy
 import json
 import time
 from dataclasses import dataclass, field
+from enum import IntEnum
 from typing import Any, Callable
 
 from .context import (
@@ -128,6 +129,19 @@ class Result:
     usage: Usage = field(default_factory=Usage)
 
 
+class ToolScopeMode(IntEnum):
+    UNSPECIFIED = 0
+    NONE = 1
+    NAMED = 2
+    ALL_REGISTERED = 3
+
+
+@dataclass
+class ToolScope:
+    mode: ToolScopeMode
+    names: list[str] = field(default_factory=list)
+
+
 @dataclass
 class AgentOptions:
     model: Model
@@ -160,16 +174,54 @@ class AgentOptions:
     on_interrupt: InterruptApproval | None = None
     require_policy: bool = False
     require_tool_scope: bool = False
+    scope: ToolScope | None = None
+    allow_no_policy: bool = False
+    governed: bool = False
+
+
+def _resolve_governed(options: AgentOptions) -> set[str]:
+    if options.policy is None and not options.allow_no_policy:
+        raise ValueError("agent: policy required unless explicitly allowed absent")
+    if options.require_policy and options.allow_no_policy:
+        raise ValueError("agent: require policy conflicts with allow no policy")
+    if options.scope is not None and options.allowed_tools:
+        raise ValueError("agent: legacy allowed_tools and scope must not be combined")
+    scope = options.scope
+    if scope is None:
+        if not options.allowed_tools:
+            raise ValueError("agent: explicit tool scope required")
+        scope = ToolScope(ToolScopeMode.NAMED, list(options.allowed_tools))
+    if scope.mode is ToolScopeMode.NONE:
+        return set()
+    if scope.mode is ToolScopeMode.NAMED:
+        if not scope.names:
+            raise ValueError("agent: named scope requires at least one name")
+        if options.tools is None:
+            raise ValueError("agent: named scope requires a tool registry")
+        registered = {spec.name for spec in options.tools.specs()}
+        for name in scope.names:
+            if name not in registered:
+                raise ValueError(f"agent: scoped tool {name!r} is not registered")
+        return set(scope.names)
+    if scope.mode is ToolScopeMode.ALL_REGISTERED:
+        if options.tools is None:
+            return set()
+        return {spec.name for spec in options.tools.specs()}
+    raise ValueError(f"agent: unknown tool scope mode {scope.mode!r}")
 
 
 class Agent:
     def __init__(self, options: AgentOptions) -> None:
-        if options.require_policy and options.policy is None:
-            raise ValueError("agent: require policy: policy is required")
-        if options.require_tool_scope and not options.allowed_tools:
-            raise ValueError(
-                "agent: require tool scope: allowed_tools must not be empty"
-            )
+        if options.governed:
+            self.governed_tools: set[str] | None = _resolve_governed(options)
+        else:
+            if options.require_policy and options.policy is None:
+                raise ValueError("agent: require policy: policy is required")
+            if options.require_tool_scope and not options.allowed_tools:
+                raise ValueError(
+                    "agent: require tool scope: allowed_tools must not be empty"
+                )
+            self.governed_tools = None
         self.options = options
         system_prompt = options.system_prompt
         memory = load_agents_md(options.memory_files)
@@ -312,12 +364,16 @@ class Agent:
         if self.options.tools is None:
             return []
         specs = self.options.tools.specs()
+        if self.governed_tools is not None:
+            return [spec for spec in specs if spec.name in self.governed_tools]
         if self.options.allowed_tools:
             allowed = set(self.options.allowed_tools)
             specs = [spec for spec in specs if spec.name in allowed]
         return specs
 
     def _tool_allowed(self, name: str) -> bool:
+        if self.governed_tools is not None:
+            return name in self.governed_tools
         return not self.options.allowed_tools or name in self.options.allowed_tools
 
     async def _generate(self, request: Request) -> Response:
