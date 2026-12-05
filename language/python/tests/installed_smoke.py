@@ -87,8 +87,8 @@ async def check_allow_deny() -> None:
 
 
 async def main() -> None:
-    assert praxo.__version__ == "0.14.0"
-    assert praxo.SPEC_VERSION == "0.2.0"
+    assert praxo.__version__ == "0.15.0"
+    assert praxo.SPEC_VERSION == "0.3.0"
     location = Path(praxo.__file__).resolve()
     assert "site-packages" in location.parts, location
     result = await Agent(AgentOptions(legacy=True, model=StaticModel())).run(

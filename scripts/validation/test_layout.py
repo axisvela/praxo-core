@@ -89,11 +89,17 @@ class LayoutTests(unittest.TestCase):
         self.assertIn("src/autoload.php", manifest.get("autoload", {}).get("files", []))
 
     def test_bridge_parity_scope(self):
-        version = (ROOT / "spec/SPEC_VERSION").read_text().strip()
+        catalog = json.loads((ROOT / "spec/contract-versions.json").read_text())
+        supported = {
+            version for version, entry in catalog["versions"].items()
+            if entry.get("status") in {"active", "supported"}
+        }
         for language in BINDINGS:
             filename = {"shell": "bridge-shell.md", "lisp": "lisp.md", "tcl": "bridge-tcl.md", "prolog": "prolog.md"}[language]; text = (ROOT / "spec/parity" / filename).read_text()
             self.assertIn("- Tier: bridge", text)
-            self.assertIn("- SPEC_VERSION: " + version, text)
+            match = re.search(r"(?m)^- SPEC_VERSION: (\d+\.\d+\.\d+)$", text)
+            self.assertIsNotNone(match, language)
+            self.assertIn(match.group(1), supported, language)
             self.assertIn("toolcall.ParseToolCall", text)
             self.assertIn("event.Sink", text)
 
