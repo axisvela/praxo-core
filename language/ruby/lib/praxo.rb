@@ -1,3 +1,4 @@
+require_relative 'praxo/contract'
 require_relative 'praxo/errors'
 require_relative 'praxo/json'
 require_relative 'praxo/models'

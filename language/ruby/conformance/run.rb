@@ -4,6 +4,7 @@ require 'json'
 require 'tmpdir'
 require 'fileutils'
 require_relative '../lib/praxo'
+require_relative 'contract'
 
 ROOT = File.expand_path('../../..', __dir__)
 J = Praxo::Json
@@ -337,40 +338,103 @@ def run_vector(group, vector)
   end
 end
 
-failures = []
-seen = {}
-groups = {}
-version = File.read(File.join(ROOT, 'spec', 'SPEC_VERSION')).strip
-Dir.glob(File.join(ROOT, 'spec', 'vectors', '*.json')).sort.each do |path|
-  name = File.basename(path, '.json')
+def run_all(root = ROOT)
+  version = Praxo::SPEC_VERSION
   begin
-    file = J.parse(File.read(path))
-  rescue StandardError => e
-    failures << "#{name}: invalid vector file: #{e.message}"
-    next
+    vectors_dir = Praxo::Conformance.vectors(root)
+  rescue StandardError => error
+    return ["contract: #{error.message}"]
   end
-  group = J.string(file, 'group').to_s
-  groups[group] = true
-  failures << "#{name}: specVersion mismatch" unless J.string(file, 'specVersion') == version
-  failures << "#{name}: group mismatch" unless name == group
-  vectors = J.array(file, 'vectors')
-  failures << "#{group}: empty vector group" if vectors.empty?
-  vectors.each do |vector|
-    id = J.string(vector, 'id').to_s
-    if seen.key?(id)
-      failures << "#{group}/#{id}: duplicate id with #{seen[id]}"
-    end
-    seen[id] = group
+  failures = []
+  seen = {}
+  groups = {}
+  Dir.glob(File.join(vectors_dir, '*.json')).sort.each do |path|
+    name = File.basename(path, '.json')
     begin
-      run_vector(group, vector)
+      file = J.parse(File.read(path))
     rescue StandardError => e
-      failures << "#{group}/#{id}: #{e.message}"
+      failures << "#{name}: invalid vector file: #{e.message}"
+      next
+    end
+    group = J.string(file, 'group').to_s
+    unless REQUIRED_GROUPS.include?(group)
+      failures << "#{name}: unknown vector group"
+      next
+    end
+    groups[group] = true
+    failures << "#{name}: specVersion mismatch" unless J.string(file, 'specVersion') == version
+    failures << "#{name}: group mismatch" unless name == group
+    vectors = J.array(file, 'vectors')
+    failures << "#{group}: empty vector group" if vectors.empty?
+    vectors.each do |vector|
+      id = J.string(vector, 'id').to_s
+      if seen.key?(id)
+        failures << "#{group}/#{id}: duplicate id with #{seen[id]}"
+      end
+      seen[id] = group
+      begin
+        run_vector(group, vector)
+      rescue StandardError => e
+        failures << "#{group}/#{id}: #{e.message}"
+      end
     end
   end
+  REQUIRED_GROUPS.each do |group|
+    failures << "missing required vector group: #{group}" unless groups[group]
+  end
+  failures
 end
-REQUIRED_GROUPS.each do |group|
-  failures << "missing required vector group: #{group}" unless groups[group]
+
+def test_contract_selection
+  Dir.mktmpdir do |root|
+    spec = File.join(root, 'spec')
+    FileUtils.mkdir_p(File.join(spec, 'vectors'))
+    check(!run_all(root).empty?, 'missing catalog accepted')
+    source = Praxo::Conformance.vectors(ROOT)
+    Dir.glob(File.join(source, '*.json')).each do |file|
+      FileUtils.cp(file, File.join(spec, 'vectors', File.basename(file)))
+    end
+    File.write(File.join(spec, 'SPEC_VERSION'), '0.3.0')
+    catalog = {
+      'schema' => 1,
+      'versions' => {
+        '0.2.0' => { 'status' => 'supported', 'vectors' => 'vectors' },
+        '0.3.0' => { 'status' => 'active', 'vectors' => 'new-vectors' }
+      }
+    }
+    File.write(File.join(spec, 'contract-versions.json'), JSON.generate(catalog))
+    check(run_all(root).empty?, 'old contract followed global version')
+    fixture = File.join(spec, 'vectors', 'toolcall.json')
+    original = JSON.parse(File.read(fixture))
+    mutations = {
+      'version' => ->(data) { data['specVersion'] = '9.0.0' },
+      'unknown' => ->(data) { data['group'] = 'unknown' },
+      'empty' => ->(data) { data['vectors'] = [] },
+      'duplicate' => ->(data) { data['vectors'] << data['vectors'][0] }
+    }
+    mutations.each do |name, mutate|
+      data = JSON.parse(JSON.generate(original))
+      mutate.call(data)
+      File.write(fixture, JSON.generate(data))
+      check(!run_all(root).empty?, "accepted mutation: #{name}")
+    end
+    File.delete(fixture)
+    check(run_all(root).any? { |failure| failure.start_with?('missing required vector group:') },
+          'missing group accepted')
+    [nil, { 'status' => 'proposed' }, { 'status' => 'supported', 'vectors' => '' },
+     { 'status' => 'supported', 'vectors' => '..' }].each do |entry|
+      catalog['versions']['0.2.0'] = entry
+      File.write(File.join(spec, 'contract-versions.json'), JSON.generate(catalog))
+      check(run_all(root).first.start_with?('contract:'), 'invalid contract accepted')
+    end
+    File.write(File.join(spec, 'SPEC_VERSION'), '9.0.0')
+    check(run_all(root).first.start_with?('contract:'), 'catalog mismatch accepted')
+  end
+  puts 'contract selection self-tests passed'
 end
+
+test_contract_selection
+failures = run_all
 
 if failures.empty?
   puts 'all spec vectors passed'
