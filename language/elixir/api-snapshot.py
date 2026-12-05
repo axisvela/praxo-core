@@ -15,7 +15,11 @@ DEF_RE = re.compile(r"^\s{2}def\s+([a-z_][A-Za-z0-9_!?]*)")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "conformance" / "contract.exs").read_text(encoding="utf-8")
+    match = re.search(r'@spec_version\s+"([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Elixir contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "lib" / "praxo").rglob("*.ex")):
         module = ""

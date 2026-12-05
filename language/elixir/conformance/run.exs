@@ -1,3 +1,5 @@
+Code.require_file("contract.exs", __DIR__)
+
 defmodule Praxo.Conformance do
   alias Praxo.{
     Agent,
@@ -28,9 +30,10 @@ defmodule Praxo.Conformance do
   ]
 
   def main do
-    version = "spec/SPEC_VERSION" |> File.read!() |> String.trim()
+    version = Praxo.Conformance.Contract.spec_version()
+    vectors_dir = Praxo.Conformance.Contract.vectors(".")
     {failures, _seen} = Enum.reduce(@groups, {[], MapSet.new()}, fn group, {failures, seen} ->
-      content = File.read!("spec/vectors/#{group}.json")
+      content = File.read!(Path.join(vectors_dir, "#{group}.json"))
       file = Json.parse!(content)
       failures = check_meta(failures, group, file, version)
       vectors = Json.get_array(file, "vectors")
