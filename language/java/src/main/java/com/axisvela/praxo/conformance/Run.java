@@ -56,12 +56,17 @@ public final class Run {
     }
 
     static List<String> runAll(Path root) throws Exception {
-        String version = ConformanceUtil.readString(
-                root.resolve("spec").resolve("SPEC_VERSION")).trim();
+        String version = com.axisvela.praxo.Version.SPEC_VERSION;
+        List<Path> paths;
+        try {
+            paths = ConformanceUtil.vectorFiles(root);
+        } catch (Exception error) {
+            return List.of("contract: " + error.getMessage());
+        }
         List<String> failures = new ArrayList<>();
         Map<String, String> seen = new HashMap<>();
         Set<String> found = new LinkedHashSet<>();
-        for (Path path : ConformanceUtil.vectorFiles(root)) {
+        for (Path path : paths) {
             Map<String, Object> file = Json.object(
                     ConformanceUtil.readString(path));
             String group = ConformanceUtil.string(file, "group");
