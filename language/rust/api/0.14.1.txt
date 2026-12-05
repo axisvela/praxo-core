@@ -167,6 +167,9 @@ impl PartialEq for InterruptAction
 ## fn praxo_core::adapters::openai_compat::parse_stream
 pub fn parse_stream<R: BufRead>( reader: R, on_delta: &mut dyn FnMut(&str) -> Result<()>, ) -> Result<Response>
 
+## fn praxo_core::classify::classify_error
+pub fn classify_error(error: &PraxoError, operation: &str) -> ErrorClass
+
 ## fn praxo_core::conformance::run_all
 pub fn run_all() -> Vec<String>
 
@@ -240,6 +243,8 @@ pub fn strip_markup(content: &str) -> String
 ## module praxo_core::agent
 
 ## module praxo_core::checkpoint
+
+## module praxo_core::classify
 
 ## module praxo_core::conformance
 
@@ -437,6 +442,13 @@ method pub fn marshal(&self, name: &str, value: Value) -> Result<String>
 method pub fn new() -> Self
 method pub fn register( &self, name: &str, factory: impl Fn() -> Value + Send + Sync + 'static, ) -> Result<()>
 method pub fn unmarshal(&self, data: &str) -> Result<Value>
+
+## struct praxo_core::classify::ErrorClass
+pub struct ErrorClass { pub code: String, pub category: String, pub operation: String, }
+impl Clone for ErrorClass
+impl Debug for ErrorClass
+impl Eq for ErrorClass
+impl PartialEq for ErrorClass
 
 ## struct praxo_core::context::ContextBudget
 pub struct ContextBudget { pub max_tokens: usize, pub keep_recent: usize, }

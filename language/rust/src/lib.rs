@@ -1,6 +1,7 @@
 pub mod adapters;
 pub mod agent;
 pub mod checkpoint;
+pub mod classify;
 pub mod conformance;
 pub mod context;
 pub mod delegation;
@@ -20,6 +21,7 @@ pub mod tool;
 pub mod toolcall;
 
 pub use adapters::{harmovela, mcp, openai_compat, otel};
+pub use classify::{classify_error, ErrorClass};
 
 pub const SDK_VERSION: &str = "0.14.1";
 pub const SPEC_VERSION: &str = "0.2.0";
