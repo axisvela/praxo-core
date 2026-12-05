@@ -213,7 +213,7 @@ public sealed class DelegateChainTool : ITool
     {
         var tools = new ToolRegistry();
         tools.Register(_record);
-        var options = new AgentOptions(_childModel)
+        var options = new AgentOptions.Legacy(_childModel)
         {
             Tools = tools,
             AllowedTools = new List<string> { "record" },
