@@ -14,14 +14,18 @@
 
 | SDK | 01 契约 | 02 治理 | 03 错误 | 04 生命周期 | 05 API | 06 运行时 | 07 产物 | 08 交付 | 09 维护 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Go | pending | pass | pass | pass | pass | pass | pending | partial | pass |
-| Python | pending | pass | pass | pass | pass | pass | partial | partial | pass |
-| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | pass |
-| Rust | pending | pass | pass | pass | pass | partial | partial | partial | pass |
-| C# | pending | pass | pass | pass | pass | partial | partial | partial | pass |
-| Java | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| Go | pending | partial | partial | partial | partial | partial | pending | partial | pass |
+| Python | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| TypeScript | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| Rust | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| C# | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| Java | pending | partial | partial | partial | partial | partial | partial | partial | pass |
 
-STAB-01 尚未激活发布到规范的绑定。STAB-08 尚未在发布后复核 registry 元数据与
+局部治理/生命周期测试、分类器与快照一致不等于完整门槛验收。原生原因/脱敏覆盖、
+上一版本 API 兼容审查、候选源码最低运行时/平台证据仍需逐项关联。下方矩阵包含
+已发布包消费者，不能自动作为候选源码运行时通过证据。
+
+STAB-01 尚未激活新发布到规范的绑定。STAB-08 尚未在发布后复核 registry 元数据与
 provenance。STAB-09 在组织级别通过：`MAINTAINERS.md` 将 AxisVela 指定为维护责任方，支持范围与迁移策略均已记录。
 
 ## STAB-06 运行时矩阵
@@ -41,7 +45,7 @@ Rust 与 C# 当前未在本仓库声明更广的 CI 运行时矩阵。
 
 ## STAB-07 打包消费者
 
-以下产物在记录的修订上构建，安装或解包到 checkout 之外，并从临时消费者运行。
+以下本地候选产物在开发过程中构建，安装或解包到 checkout 之外，并从临时消费者运行。
 每次运行覆盖：受治理构造、legacy 执行、缺 Policy 拒绝、named scope 下允许工具执行，
 以及 deny 后工具不被调用。
 
@@ -53,6 +57,8 @@ Rust 与 C# 当前未在本仓库声明更广的 CI 运行时矩阵。
 | TypeScript | `axisvela-praxo-core-0.13.2.tgz` | `D0618F30B0DB8062347B783C843FE50F31B411660426F91B8B189F20E3F08EE8` |
 | Rust | `praxo-core-0.14.1.crate` | `521B2663CB77A1DBCA3EF6E52633FC588422A4D3814EE5FCD8C2242E7D721788` |
 
+并非每个产物都记录了构建 revision，不能将其哈希归属于上方 CI revision。这些产物
+沿用现有版本标签，但不是同名同版本的已发布不可变包，不得覆盖已发布包。
 Rust 使用解包后的 crate 作为 path 依赖，不是 registry 安装。首次运行与 registry
 安装消费者场景仍待完成。
 
@@ -67,8 +73,8 @@ TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据
 - Go proxy `v2.14.0`：标签 `v2.14.0`，origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`。
 - PyPI `0.14.0`：`License-Expression: MIT`；wheel SHA-256
   `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`。
-  `0.14.0` 文件未附带发布 provenance attestation；发布工作流现已为后续发布启用
-  PEP 740 attestations。
+  尚未通过 PyPI integrity API 验证 attestation；普通 JSON 缺少字段不证明 attestation 不存在。
+  工作流显式请求 attestations，也不证明此前发布关闭了 action 的默认行为。
 - npm `0.13.2`：MIT，带 provenance attestation 与 integrity。
 - crates.io `0.14.1`：MIT，checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`，
   带 trusted-publishing 数据。

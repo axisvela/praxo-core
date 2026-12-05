@@ -17,14 +17,20 @@ acceptance decision has been made.
 
 | SDK | 01 Contract | 02 Governance | 03 Errors | 04 Lifecycle | 05 API | 06 Runtime | 07 Artifact | 08 Delivery | 09 Maintenance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Go | pending | pass | pass | pass | pass | pass | pending | partial | pass |
-| Python | pending | pass | pass | pass | pass | pass | partial | partial | pass |
-| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | pass |
-| Rust | pending | pass | pass | pass | pass | partial | partial | partial | pass |
-| C# | pending | pass | pass | pass | pass | partial | partial | partial | pass |
-| Java | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| Go | pending | partial | partial | partial | partial | partial | pending | partial | pass |
+| Python | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| TypeScript | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| Rust | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| C# | pending | partial | partial | partial | partial | partial | partial | partial | pass |
+| Java | pending | partial | partial | partial | partial | partial | partial | partial | pass |
 
-STAB-01 is pending because no release-to-spec binding is active. STAB-08 is
+Full-gate acceptance is not established by focused governance/lifecycle tests,
+classifiers, or snapshot equality. Native-cause/disclosure coverage, review
+against previous APIs, and candidate-source minimum-runtime/platform coverage
+remain to be traced. Matrix passes below include released-package consumers;
+they are not automatically candidate-source runtime passes.
+
+STAB-01 is pending because no new release-to-spec binding is active. STAB-08 is
 partial because registry metadata and published provenance were not re-audited.
 STAB-09 passes at organization level: `MAINTAINERS.md` names AxisVela as the
 maintenance owner, and support scope and migration policy are documented.
@@ -47,7 +53,7 @@ repository.
 
 ## STAB-07 Packaged Consumers
 
-These artifacts were built from the recorded revision, installed or extracted
+These local candidate artifacts were built during development, installed or extracted
 outside the checkout, and exercised from a temporary consumer. Each run covered
 governed construction, legacy execution, missing-policy rejection, allowed tool
 execution under a named scope, and denied tool authorization without invocation.
@@ -60,6 +66,9 @@ execution under a named scope, and denied tool authorization without invocation.
 | TypeScript | `axisvela-praxo-core-0.13.2.tgz` | `D0618F30B0DB8062347B783C843FE50F31B411660426F91B8B189F20E3F08EE8` |
 | Rust | `praxo-core-0.14.1.crate` | `521B2663CB77A1DBCA3EF6E52633FC588422A4D3814EE5FCD8C2242E7D721788` |
 
+Their individual build revisions were not all captured; do not attribute their
+hashes to the CI revision above. They reuse existing version labels but are not
+the immutable published packages with those labels and must not replace them.
 Rust used the extracted crate as a path dependency, not a registry install.
 First-run and registry-installation consumer scenarios remain pending.
 
@@ -75,8 +84,10 @@ Registry audit on 2026-12-05:
 - Go proxy `v2.14.0`: tag `v2.14.0`, origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`.
 - PyPI `0.14.0`: `License-Expression: MIT`; wheel SHA-256
   `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`.
-  No publish provenance attestation is attached to the `0.14.0` files; the
-  release workflow now enables PEP 740 attestations for future publications.
+  Attestation status has not been verified through PyPI's integrity API;
+  absence of a field in ordinary package JSON is not evidence of absence.
+  The release workflow explicitly requests attestations; this alone does not
+  establish that earlier publications disabled the action's defaults.
 - npm `0.13.2`: MIT, provenance attestation, integrity present.
 - crates.io `0.14.1`: MIT, checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`,
   trusted-publishing data present.

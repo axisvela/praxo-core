@@ -238,6 +238,28 @@ binding; do not retroactively relabel their conformance.
 
 ## Acceptance
 
+### Staged Language Migration
+
+Specification versions, SDK package versions and SDK 1.0 acceptance are separate
+decisions. Adopting specification 0.3.0 does not promote an SDK to 1.0.
+
+Migrate independent implementations in batches. Unmigrated releases retain their
+original specification and evidence; shared-runtime wrappers verify their host
+version range and wrapper behavior, while samples do not receive independent
+SDK versions. No implementation inherits a new contract from a global version
+edit or a passing legacy vector suite.
+
+Before activation, provide version-specific vector selection and explicit
+implementation/release bindings, with rejection tests for missing, unknown and
+mismatched versions. Retain the 0.2.0 suite for unmigrated implementations.
+The contract catalog is preparation, not proof that runners support concurrent
+versions. Do not change the active version until that runner isolation exists.
+
+A merge containing changed constructor defaults must include the corresponding
+contract activation and migration evidence, or defer those default changes.
+Other languages may migrate after that merge only when their old contract gates
+remain enforceable. Merging does not authorize tags or publication.
+
 Acceptance must cover missing controls without effects, each independent opt-out,
 model-only empty scope, registration after assembly, direct run entry, final
 call/history correspondence, streaming middleware, partial batch failure,
