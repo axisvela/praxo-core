@@ -56,6 +56,8 @@ public final class ConformanceInventorySelfTest {
                 Files.copy(file, vectors.resolve(file.getFileName()));
             }
             Files.writeString(spec.resolve("SPEC_VERSION"), "0.3.0");
+            String api = ApiSnapshot.snapshot(root, Path.of("target", "classes"));
+            check(api.contains("# SPEC_VERSION 0.2.0\n"), "API snapshot followed global version");
             Map<String, Object> versions = new java.util.LinkedHashMap<>();
             versions.put("0.3.0", Map.of("status", "active", "vectors", "new-vectors"));
             versions.put("0.2.0", Map.of("status", "supported", "vectors", "vectors"));

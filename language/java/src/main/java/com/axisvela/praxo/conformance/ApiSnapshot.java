@@ -51,7 +51,7 @@ public final class ApiSnapshot {
         System.out.println("wrote " + target);
     }
 
-    private static String snapshot(Path root, Path classes) throws Exception {
+    static String snapshot(Path root, Path classes) throws Exception {
         List<Path> files;
         try (var stream = Files.walk(classes)) {
             files = stream.filter(path -> path.toString().endsWith(".class"))
@@ -97,9 +97,7 @@ public final class ApiSnapshot {
                 }
             }
         }
-        String specVersion = Files.readString(
-                root.resolve("spec").resolve("SPEC_VERSION"),
-                StandardCharsets.UTF_8).trim();
+        String specVersion = Version.SPEC_VERSION;
         List<String> out = new ArrayList<>();
         out.add("# PRAXO-CORE Java API " + Version.SDK_VERSION);
         out.add("# SPEC_VERSION " + specVersion);
