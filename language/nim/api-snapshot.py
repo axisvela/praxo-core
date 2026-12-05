@@ -16,7 +16,11 @@ LET_RE = re.compile(r"^(?:let|const)\s+([A-Za-z_][A-Za-z0-9_]*)\*")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "conformance" / "contract.nim").read_text(encoding="utf-8")
+    match = re.search(r'const praxoSpecVersion\* = "([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Nim contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "src" / "praxo").glob("*.nim"))
     paths.append(ROOT / "src" / "praxo.nim")
