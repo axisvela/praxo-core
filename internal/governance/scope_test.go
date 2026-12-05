@@ -173,6 +173,30 @@ func TestNoneScopeAllowsNothing(t *testing.T) {
 	}
 }
 
+func TestMigrationRejectsRequirePolicyOptOutConflict(t *testing.T) {
+	if err := ValidateMigration(Migration{LegacyRequirePolicy: true, AllowNoPolicy: true}); err == nil {
+		t.Fatal("expected require-policy and allow-no-policy conflict")
+	}
+}
+
+func TestMigrationRejectsLegacyAndCandidateScope(t *testing.T) {
+	if err := ValidateMigration(Migration{
+		LegacyScopeSet: true,
+		Scope:          &ToolScope{Mode: ToolScopeNone},
+	}); err == nil {
+		t.Fatal("expected legacy and candidate scope conflict")
+	}
+}
+
+func TestMigrationAcceptsConsistentConfiguration(t *testing.T) {
+	if err := ValidateMigration(Migration{
+		LegacyRequirePolicy: true,
+		Scope:               &ToolScope{Mode: ToolScopeNamed, Names: []string{"a"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestNamedScopeRequiresName(t *testing.T) {
 	if _, err := Resolve(Config{
 		PolicyPresent: true,

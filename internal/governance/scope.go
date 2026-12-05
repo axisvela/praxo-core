@@ -96,6 +96,23 @@ func Resolve(config Config) (Effective, error) {
 	}, nil
 }
 
+type Migration struct {
+	LegacyRequirePolicy bool
+	LegacyScopeSet      bool
+	AllowNoPolicy       bool
+	Scope               *ToolScope
+}
+
+func ValidateMigration(m Migration) error {
+	if m.LegacyRequirePolicy && m.AllowNoPolicy {
+		return fmt.Errorf("governance: require-policy conflicts with allow-no-policy")
+	}
+	if m.LegacyScopeSet && m.Scope != nil {
+		return fmt.Errorf("governance: legacy tool scope conflicts with candidate scope")
+	}
+	return nil
+}
+
 func snapshot(names []string) []string {
 	seen := make(map[string]struct{}, len(names))
 	out := make([]string, 0, len(names))
