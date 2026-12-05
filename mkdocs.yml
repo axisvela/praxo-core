@@ -331,6 +331,7 @@ nav:
       - Core And Execution Evidence: project/evaluation/verification-core-and-execution.md
       - Application Evidence: project/evaluation/verification-applications.md
       - Execution Correctness Evidence: project/evaluation/execution-correctness-evidence.md
+      - SDK Stability Evidence: project/evaluation/sdk-stability-evidence.md
       - Adoption Baseline: project/evaluation/adoption-baseline.md
       - Comparison: project/evaluation/comparison.md
       - Benchmarks: project/evaluation/benchmarks.md

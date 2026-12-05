@@ -1,0 +1,80 @@
+# SDK 稳定性证据
+
+**状态：** 公开证据摘要，2026-12-05。当前生效规范仍为 `0.2.0`。本页不激活新契约，
+不提高任何 SDK 版本，也不宣称发布验收。门槛定义见
+[SDK 稳定性验收](../../contributing/sdk-stability.md)。
+
+修订：`1ed0f3079c5374034ef9faf7719346b8f769ef7f`。该修订的全部 CI 工作流通过。
+以下证据是仓库与打包产物证据，不是独立生产验证。
+
+## 门槛状态
+
+`pass` 表示在所述范围内有证据支持；`partial` 表示已有部分证据但仍缺明确条件；
+`pending` 表示尚未作出验收决定。
+
+| SDK | 01 契约 | 02 治理 | 03 错误 | 04 生命周期 | 05 API | 06 运行时 | 07 产物 | 08 交付 | 09 维护 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Go | pending | pass | pass | pass | pass | pass | pending | partial | partial |
+| Python | pending | pass | pass | pass | pass | pass | partial | partial | partial |
+| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | partial |
+| Rust | pending | pass | pass | pass | pass | partial | partial | partial | partial |
+| C# | pending | pass | pass | pass | pass | partial | partial | partial | partial |
+| Java | pending | pass | pass | pass | pass | pass | partial | partial | partial |
+
+STAB-01 尚未激活发布到规范的绑定。STAB-08 尚未在发布后复核 registry 元数据与
+provenance。STAB-09 尚未指定各 SDK 的具名维护责任。
+
+## STAB-06 运行时矩阵
+
+以下 CI 系统在记录的修订上通过。
+
+| SDK | 系统 | 运行时版本 | 状态 |
+| --- | --- | --- | --- |
+| Go | Ubuntu、Windows、macOS | Go 1.26.11 | pass |
+| Python | Ubuntu、Windows、macOS | Python 3.11、3.12 | pass |
+| TypeScript | Ubuntu、Windows、macOS | Node 20、22 | pass |
+| Java | Ubuntu、Windows、macOS | Java 21；Ubuntu 另有 23 | pass |
+| Rust | Ubuntu | stable | partial |
+| C# | Ubuntu | .NET 8.0.x | partial |
+
+Rust 与 C# 当前未在本仓库声明更广的 CI 运行时矩阵。
+
+## STAB-07 打包消费者
+
+以下产物在记录的修订上构建，安装或解包到 checkout 之外，并从临时消费者运行。
+每次运行覆盖：受治理构造、legacy 执行、缺 Policy 拒绝、named scope 下允许工具执行，
+以及 deny 后工具不被调用。
+
+| SDK | 产物 | SHA-256 |
+| --- | --- | --- |
+| C# | `Praxo.Core.0.14.0.nupkg` | `78AAC59D33025DF034A54C6948D8D1CBB515A38436DDC4009CDAFA62104B1DF1` |
+| Python | `praxo_core-0.14.0-py3-none-any.whl` | `1914CF245F5F7051B128D0849C2E33DB1AE2B7D53E4F3E9B623A1768ADBC2565` |
+| Java | `praxo-core-0.14.0.jar` | `C5F5454DA5379ED62A8150C2AA99FDCEBFEB1AE0DA0C9A3B70DEBD607166A4A1` |
+| TypeScript | `axisvela-praxo-core-0.13.2.tgz` | `D0618F30B0DB8062347B783C843FE50F31B411660426F91B8B189F20E3F08EE8` |
+| Rust | `praxo-core-0.14.1.crate` | `521B2663CB77A1DBCA3EF6E52633FC588422A4D3814EE5FCD8C2242E7D721788` |
+
+Rust 使用解包后的 crate 作为 path 依赖，不是 registry 安装。首次运行与 registry
+安装消费者场景仍待完成。
+
+## STAB-08 交付审计
+
+六个 Core SDK 的版本字段、包内容、安装文档与许可证声明在本地一致。Go、Python、
+TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据，以及 README/registry
+文档。Java jar 现已包含 `LICENSE`。
+
+该门槛保持 partial，直到发布后完成 registry 元数据、渲染页面与 provenance 审计。
+
+## STAB-09 维护
+
+- 支持范围：[语言实现支持](../../languages/support.md) 与
+  [兼容性策略](../status/compatibility-policy.md)。
+- 迁移策略：[执行契约演进](../../reference/contract-evolution.md)、
+  [v2 迁移](../release/migration-v2.md) 与
+  [受治理默认值迁移](../release/migration-governance.md)。
+- 安全报告与范围：仓库根目录 `SECURITY.md`。
+- 缺失：各 SDK 的具名维护责任。
+
+## 限制
+
+本页仅汇总证据，不承诺生产就绪、独立安全验证、registry 可用性，或与下一版规范的兼容性。
+证据级别见[测试与证据分类](test-and-evidence-taxonomy.md)。
