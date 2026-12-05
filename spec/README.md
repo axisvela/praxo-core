@@ -90,6 +90,13 @@ Selection requires both implementation name and exact release tag; unknown
 releases have no global fallback. This is release metadata, not permission for
 candidate working-tree code to claim a published release's conformance.
 
+Contract entries may bind a separate `wire` directory. Go reference wire checks
+use that version's directory, and split-parity metadata is checked against the
+implementation's exact release binding rather than the global active version.
+API snapshot headers must describe the SDK's declared contract, not whichever
+specification is currently active in the repository. These checks preserve old
+contracts; they do not authorize candidate defaults or new release bindings.
+
 ## Running Vectors
 
 Every Core implementation provides a runner that consumes `vectors/**/*.json` and reports

@@ -29,6 +29,15 @@ class ContractVersionTests(unittest.TestCase):
     def test_repository(self):
         validate(ROOT)
 
+    def test_wire_directory_is_version_scoped(self):
+        (self.spec / "wire").mkdir()
+        self.catalog["versions"]["0.2.0"]["wire"] = "wire"
+        self.check()
+        for directory in ("", "../outside", "missing"):
+            self.catalog["versions"]["0.2.0"]["wire"] = directory
+            with self.assertRaisesRegex(ValueError, "wire directory"):
+                self.check()
+
     def test_active_and_candidate(self):
         self.check()
 
