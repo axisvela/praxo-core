@@ -8,6 +8,8 @@ import WinSDK
 import Foundation
 import PraxoCore
 
+let praxoSpecVersion = "0.2.0"
+
 let requiredGroups: Set<String> = [
     "agent-loop", "checkpoint", "context", "event", "jsonschema",
     "memory", "middleware", "plugin", "policy", "stream", "toolcall",
@@ -113,16 +115,41 @@ func runVector(_ group: String, _ vector: Any?) throws {
     }
 }
 
+func contractVectors(_ root: String) -> String? {
+    let spec = root + "/spec"
+    guard let data = FileManager.default.contents(atPath: spec + "/contract-versions.json"),
+          let catalog = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let schema = catalog["schema"] as? Int, schema == 1,
+          let versions = catalog["versions"] as? [String: Any],
+          let activeText = try? String(contentsOfFile: spec + "/SPEC_VERSION", encoding: .utf8),
+          let entry = versions[praxoSpecVersion] as? [String: Any],
+          let status = entry["status"] as? String, status == "active" || status == "supported",
+          let directory = entry["vectors"] as? String, !directory.isEmpty,
+          !directory.hasPrefix("/"), !directory.contains("..") else {
+        return nil
+    }
+    let active = activeText.trimmingCharacters(in: .whitespacesAndNewlines)
+    let selected = versions
+        .filter { (($0.value as? [String: Any])?["status"] as? String) == "active" }
+        .keys.sorted()
+    if selected != [active] {
+        return nil
+    }
+    let vectors = spec + "/" + directory
+    guard FileManager.default.fileExists(atPath: vectors + "/toolcall.json") else {
+        return nil
+    }
+    return vectors
+}
+
 func runAll() -> [String] {
     guard let root = repoRoot() else {
         return ["cannot find repository root"]
     }
-    let versionPath = root + "/spec/SPEC_VERSION"
-    guard let version = try? String(contentsOfFile: versionPath, encoding: .utf8)
-        .trimmingCharacters(in: .whitespacesAndNewlines) else {
-        return ["cannot read SPEC_VERSION"]
+    let version = praxoSpecVersion
+    guard let vectorDir = contractVectors(root) else {
+        return ["invalid contract catalog or vectors"]
     }
-    let vectorDir = root + "/spec/vectors"
     guard let files = try? FileManager.default.contentsOfDirectory(atPath: vectorDir) else {
         return ["cannot read spec/vectors"]
     }
