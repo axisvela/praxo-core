@@ -7,6 +7,7 @@ import std.file : exists, readText;
 import std.string : strip;
 import std.stdio : stderr, writeln;
 import praxo.agent;
+import contract;
 import praxo.errors : PraxoError, errorCode;
 import praxo.jsonschema;
 import praxo.json;
@@ -380,10 +381,11 @@ void runVector(string group, JSONValue vector) {
 void main() {
     string[] groups = ["toolcall", "jsonschema", "plugin", "memory", "event", "stream",
         "checkpoint", "policy", "context", "middleware", "agent-loop"];
-    auto specVersion = readSpec("spec/SPEC_VERSION").strip();
+    auto specVersion = praxoSpecVersion;
+    auto vectorsDir = contractVectors();
     string[] failures;
     foreach (group; groups) {
-        auto file = parse(readSpec("spec/vectors/" ~ group ~ ".json"));
+        auto file = parse(readSpec(vectorsDir ~ "/" ~ group ~ ".json"));
         if (getString(file, "group") != group) failures ~= group ~ ": group mismatch";
         if (getString(file, "specVersion") != specVersion) failures ~= group ~ ": specVersion mismatch";
         auto vectors = getArray(file, "vectors");
