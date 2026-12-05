@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
@@ -33,15 +33,19 @@ const REQUIRED_GROUPS: [&str; 11] = [
 ];
 
 pub fn run_all() -> Vec<String> {
-    let root = repo_root();
-    let version = fs::read_to_string(root.join("spec").join("SPEC_VERSION"))
-        .expect("read SPEC_VERSION")
-        .trim()
-        .to_string();
+    run_all_at(&repo_root())
+}
+
+pub(super) fn run_all_at(root: &Path) -> Vec<String> {
+    let version = crate::SPEC_VERSION;
+    let vectors = match super::contract::select_vectors(root, version) {
+        Ok(vectors) => vectors,
+        Err(error) => return vec![format!("contract: {error}")],
+    };
     let mut failures = Vec::new();
     let mut seen = HashMap::new();
     let mut groups = HashSet::new();
-    let mut paths: Vec<PathBuf> = fs::read_dir(root.join("spec").join("vectors"))
+    let mut paths: Vec<PathBuf> = fs::read_dir(vectors)
         .expect("read vectors")
         .filter_map(Result::ok)
         .map(|entry| entry.path())

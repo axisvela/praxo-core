@@ -1,4 +1,5 @@
 mod agent_loop;
+mod contract;
 mod middleware;
 mod run;
 
