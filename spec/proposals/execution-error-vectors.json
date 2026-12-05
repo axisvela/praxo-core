@@ -20,6 +20,13 @@
       "expect": {"code": "AGENT_POLICY_DENIED", "category": "governance", "operation": "policy.authorize"}
     },
     {
+      "id": "candidate-known-preserved",
+      "coverage": ["cause"],
+      "description": "A trusted candidate classification is preserved when raised directly.",
+      "input": {"failure": "known-framework-code", "knownCode": "TOOL_INVOCATION_FAILED", "operation": "tool.invoke", "boundary": "tool-failure"},
+      "expect": {"code": "TOOL_INVOCATION_FAILED", "category": "tool", "operation": "tool.invoke"}
+    },
+    {
       "id": "unclassified-tool-invocation",
       "coverage": ["cause"],
       "description": "An unknown user tool exception maps at the tool invocation boundary.",
