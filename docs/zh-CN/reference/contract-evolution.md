@@ -104,8 +104,9 @@ Go 已把目标接入默认构造器：`agent.New` 在未设置 `AllowNoPolicy` 
 工具；命名范围必须引用已注册工具。`agent.NewLegacy` 保留旧的宽松默认供迁移。
 运行入口拒绝直接构造 Agent 仍待完成。
 
-Python 通过 `AgentOptions(governed=True)`、`ToolScope` 与 `allow_no_policy` 提供同一
-解析器；其默认仍保持宽松，等待同样的迁移。
+Python 现在同样是默认治理：除非设置 `legacy=True`，`AgentOptions` 采用受治理模式。
+`ToolScope` 选择 `none`/`named`/`all-registered`，`allow_no_policy` 是独立的 Policy
+退出项。
 
 ### 依赖绑定与迁移
 
