@@ -348,7 +348,8 @@ impl Agent {
             let _ = self.after_run_entered(&entered, None, Some(&error));
             return Err(error);
         }
-        let mut after_run_invoked = false;
+            let mut after_run_invoked = false;
+            let mut completion_started = false;
         let outcome = (|| -> Result<RunResult> {
             self.emit("run.started", &session.id, &run_id, None)?;
             for step in 1..=max_steps {
@@ -407,6 +408,7 @@ impl Agent {
                     if let Some(error) = self.after_run_entered(&entered, Some(&mut result), None) {
                         return Err(error);
                     }
+                    completion_started = true;
                     self.emit("run.completed", &session.id, &run_id, None)?;
                     return Ok(result);
                 }
@@ -425,9 +427,11 @@ impl Agent {
                 if !after_run_invoked {
                     let _ = self.after_run_entered(&entered, None, Some(&error));
                 }
-                let mut data = Map::new();
-                data.insert("error".to_string(), Value::String(error.message.clone()));
-                let _ = self.emit("run.failed", &session.id, &run_id, Some(data));
+                if !completion_started {
+                    let mut data = Map::new();
+                    data.insert("error".to_string(), Value::String(error.message.clone()));
+                    let _ = self.emit("run.failed", &session.id, &run_id, Some(data));
+                }
                 Err(error)
             }
         }
