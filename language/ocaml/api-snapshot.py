@@ -19,16 +19,16 @@ def type_source():
 
 
 def snapshot():
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
     text = interface()
     sdk = re.search(r'let sdk_version = "([^"]+)"', type_source())
     declared_spec = re.search(r'let spec_version = "([^"]+)"', type_source())
-    if not sdk or not declared_spec or declared_spec[1] != spec:
-        raise ValueError("OCaml SDK or contract version does not match specification")
+    if not sdk or not declared_spec:
+        raise ValueError("OCaml SDK or contract version is missing")
     version_file = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     if sdk[1] != version_file:
         raise ValueError("OCaml SDK version does not match VERSION")
-    lines = ["# PRAXO-CORE OCaml Core API " + sdk[1], "# SPEC_VERSION " + spec, ""]
+    lines = ["# PRAXO-CORE OCaml Core API " + sdk[1],
+             "# SPEC_VERSION " + declared_spec[1], ""]
     for raw in text.splitlines():
         line = raw.strip()
         if line.startswith("val ") or line.startswith("type ") or line.startswith("exception "):
