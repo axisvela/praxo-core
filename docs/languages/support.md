@@ -94,7 +94,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Go | `v2.15.0` | Go proxy `v2.14.0` | Source tag v2.15.0; published registry v2.14.0; new consumer smoke pending |
 | Python | `python/v0.15.0` | PyPI `praxo-core==0.14.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | TypeScript | `typescript/v0.14.0` | npm `@axisvela/praxo-core@0.13.2` published as `latest` | Source 0.14.0 prepared; 0.14.0 publish pending |
-| Java | `java/v0.15.1` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
+| Java | `java/v0.15.2` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.15.2 prepared; 0.15.2 publish pending |
 | Rust | `rust/v0.15.0` | crates.io `praxo-core==0.14.1` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
@@ -126,7 +126,7 @@ its latest version matches the manifest at the release tag.
 | Go | 2.15.0 | Go proxy `v2.14.0` | source 2.15.0; registry 2.14.0 |
 | Python | 0.15.0 | PyPI `0.14.0` | source 0.15.1; registry 0.14.0 published 2026-11-30 |
 | TypeScript | 0.14.0 | npm `0.13.2` | source 0.14.0; registry 0.13.2 |
-| Java | 0.15.1 | Maven Central `0.14.0` | source 0.15.1; registry 0.14.0 published 2026-11-29 |
+| Java | 0.15.2 | Maven Central `0.14.0` | source 0.15.2; registry 0.14.0 published 2026-11-29 |
 | Rust | 0.15.0 | crates.io `0.14.1` | source 0.15.0; registry 0.14.1 |
 | C# | 0.15.1 | NuGet `0.14.0` | source 0.15.1; registry 0.14.0; adapter 0.1.0 |
 | Elixir | 0.13.0 | Hex `0.13.0` | source 0.13.0; registry 0.13.0 |
