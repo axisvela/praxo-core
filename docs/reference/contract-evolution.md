@@ -72,15 +72,15 @@ design for E6 review, not an active contract; names may change.
 
 | Concern | Candidate representation | Default |
 | --- | --- | --- |
-| Policy requirement | policy mode `require` | `require` |
+| Policy requirement | required unless explicitly opted out | required |
 | Policy opt-out | explicit `allow-no-policy` flag | off |
 | Tool scope | scope object: `unspecified`, `none`, `named`, `all-registered` | `unspecified` |
-| Scope opt-out | explicit `allow-all-registered` flag, snapshot at assembly | off |
 
 - `unspecified` scope and missing Policy reject before model or tool access; they
   are errors, not skipped checks.
 - `none` is valid and exposes zero tools; model-only runs remain valid.
 - `all-registered` snapshots names at assembly; later registration cannot widen it.
+- There is no separate scope opt-out: choosing `all-registered` is already explicit.
 - Opt-outs are independent. Allowing no Policy does not widen tool scope, and
   allowing all registered tools does not skip Policy, schema validation, HITL,
   cancellation or host containment.
@@ -107,13 +107,38 @@ type ToolScope struct {
 }
 ```
 
-`Options` would carry `Scope *ToolScope`, `AllowNoPolicy bool` and
-`AllowAllRegistered bool`. `agent.New` validates and freezes them; `Run`
+`Options` would carry `Scope *ToolScope` and `AllowNoPolicy bool`.
+`agent.New` validates and freezes them; `Run`
 revalidates the frozen value. A nil `Scope` means `unspecified`, never "all".
 
-A candidate reference with tests lives in `internal/governance` (`scope.go`,
-`scope_test.go`). It is internal, not a public API, and does not change runtime
-behavior.
+A configuration-resolution prototype with tests lives in `internal/governance`.
+Its private fields and defensive-copy accessors protect the resolved name set.
+`PolicyPresent` is a synthetic test input, not proof that an Agent holds or
+enforces a Policy. This prototype implements neither run-entry validation nor
+runtime authorization and does not establish GOV-04 acceptance.
+
+### Binding And Migration
+
+The target Agent derives Policy presence from the actual configured dependency,
+not a caller-supplied boolean. `AllowNoPolicy` permits absence only: a configured
+Policy is still called, and its denial or error blocks execution. Model-only
+applications may explicitly choose `none` and opt out of Policy without supplying
+a dummy authorizer.
+
+Assembly binds authorized names to registered tool instances; later same-name
+replacement must not silently change the execution target. New registration or
+rebinding requires a new assembly. Freezing copies framework configuration and
+retains dependency references; it cannot freeze mutable application-owned Policy
+internals or establish OS isolation. Callback mutation cannot widen a run's scope.
+
+During migration, do not silently intersect, union or prioritize legacy
+`AllowedTools` against `Scope`: reject simultaneous use. Explicit legacy
+`RequirePolicy=true` must conflict with `AllowNoPolicy=true`; enabling
+`RequireToolScope` must not reinterpret `none` as omitted. Go's legacy booleans
+cannot distinguish omitted from explicit false, so false cannot be a new opt-out.
+After activation, legacy empty `AllowedTools` must not mean all tools: callers
+must select an explicit scope. Versioned migration guidance and unchanged-consumer
+tests are required before activation, not a perpetual permissive fallback.
 
 ## Execution Invariants
 

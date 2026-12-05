@@ -17,18 +17,21 @@ type ToolScope struct {
 }
 
 type Config struct {
-	PolicyPresent      bool
-	AllowNoPolicy      bool
-	Scope              *ToolScope
-	AllowAllRegistered bool
-	Registered         []string
+	PolicyPresent bool
+	AllowNoPolicy bool
+	Scope         *ToolScope
+	Registered    []string
 }
 
 type Effective struct {
-	PolicyEnforced bool
-	ScopeMode      ToolScopeMode
-	AllowedTools   []string
+	policyRequired bool
+	scopeMode      ToolScopeMode
+	allowedTools   []string
 }
+
+func (e Effective) PolicyRequired() bool     { return e.policyRequired }
+func (e Effective) ScopeMode() ToolScopeMode { return e.scopeMode }
+func (e Effective) AllowedTools() []string   { return append([]string{}, e.allowedTools...) }
 
 func Resolve(config Config) (Effective, error) {
 	if !config.PolicyPresent && !config.AllowNoPolicy {
@@ -41,11 +44,7 @@ func Resolve(config Config) (Effective, error) {
 	var allowed []string
 	switch mode {
 	case ToolScopeUnspecified:
-		if !config.AllowAllRegistered {
-			return Effective{}, fmt.Errorf("governance: tool scope required unless explicitly allowed all")
-		}
-		mode = ToolScopeAllRegistered
-		allowed = snapshot(config.Registered)
+		return Effective{}, fmt.Errorf("governance: explicit tool scope required")
 	case ToolScopeNone:
 		allowed = []string{}
 	case ToolScopeNamed:
@@ -59,9 +58,9 @@ func Resolve(config Config) (Effective, error) {
 		return Effective{}, fmt.Errorf("governance: unknown tool scope mode %d", mode)
 	}
 	return Effective{
-		PolicyEnforced: config.PolicyPresent,
-		ScopeMode:      mode,
-		AllowedTools:   allowed,
+		policyRequired: !config.AllowNoPolicy,
+		scopeMode:      mode,
+		allowedTools:   allowed,
 	}, nil
 }
 

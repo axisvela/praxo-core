@@ -23,34 +23,34 @@ func TestPolicyOptOutIsIndependentOfScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if effective.PolicyEnforced {
-		t.Fatal("policy opt-out should leave policy unenforced when absent")
+	if effective.PolicyRequired() {
+		t.Fatal("policy opt-out should permit absent policy")
 	}
-	if len(effective.AllowedTools) != 0 {
-		t.Fatalf("allowed tools = %v, want none", effective.AllowedTools)
+	if len(effective.AllowedTools()) != 0 {
+		t.Fatalf("allowed tools = %v, want none", effective.AllowedTools())
 	}
 }
 
-func TestScopeOptOutIsIndependentOfPolicy(t *testing.T) {
-	if _, err := Resolve(Config{AllowAllRegistered: true}); err == nil {
-		t.Fatal("scope opt-out must not disable the policy requirement")
+func TestAllRegisteredIsIndependentOfPolicy(t *testing.T) {
+	if _, err := Resolve(Config{Scope: &ToolScope{Mode: ToolScopeAllRegistered}}); err == nil {
+		t.Fatal("all-registered scope must not disable the policy requirement")
 	}
 	effective, err := Resolve(Config{
-		PolicyPresent:      true,
-		AllowAllRegistered: true,
-		Registered:         []string{"a", "b"},
+		PolicyPresent: true,
+		Scope:         &ToolScope{Mode: ToolScopeAllRegistered},
+		Registered:    []string{"a", "b"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !effective.PolicyEnforced {
-		t.Fatal("scope opt-out must not disable policy")
+	if !effective.PolicyRequired() {
+		t.Fatal("all-registered scope must not disable policy")
 	}
-	if !reflect.DeepEqual(effective.AllowedTools, []string{"a", "b"}) {
-		t.Fatalf("allowed tools = %v", effective.AllowedTools)
+	if !reflect.DeepEqual(effective.AllowedTools(), []string{"a", "b"}) {
+		t.Fatalf("allowed tools = %v", effective.AllowedTools())
 	}
-	if effective.ScopeMode != ToolScopeAllRegistered {
-		t.Fatalf("scope mode = %v", effective.ScopeMode)
+	if effective.ScopeMode() != ToolScopeAllRegistered {
+		t.Fatalf("scope mode = %v", effective.ScopeMode())
 	}
 }
 
@@ -63,8 +63,8 @@ func TestExplicitEmptyScopeAllowsZeroTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if effective.AllowedTools == nil || len(effective.AllowedTools) != 0 {
-		t.Fatalf("allowed tools = %#v, want explicit empty", effective.AllowedTools)
+	if effective.AllowedTools() == nil || len(effective.AllowedTools()) != 0 {
+		t.Fatalf("allowed tools = %#v, want explicit empty", effective.AllowedTools())
 	}
 }
 
@@ -74,11 +74,11 @@ func TestNamedScopeSnapshotsAndDeduplicates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(effective.AllowedTools, []string{"a", "b"}) {
-		t.Fatalf("allowed tools = %v", effective.AllowedTools)
+	if !reflect.DeepEqual(effective.AllowedTools(), []string{"a", "b"}) {
+		t.Fatalf("allowed tools = %v", effective.AllowedTools())
 	}
 	scope.Names[0] = "mutated"
-	if effective.AllowedTools[0] != "a" {
+	if effective.AllowedTools()[0] != "a" {
 		t.Fatal("named scope was not snapshotted")
 	}
 }
@@ -94,8 +94,13 @@ func TestAllRegisteredSnapshotIsFrozen(t *testing.T) {
 		t.Fatal(err)
 	}
 	registered[0] = "mutated"
-	if !reflect.DeepEqual(effective.AllowedTools, []string{"a", "b"}) {
-		t.Fatalf("allowed tools = %v", effective.AllowedTools)
+	if !reflect.DeepEqual(effective.AllowedTools(), []string{"a", "b"}) {
+		t.Fatalf("allowed tools = %v", effective.AllowedTools())
+	}
+	returned := effective.AllowedTools()
+	returned[0] = "mutated"
+	if effective.AllowedTools()[0] != "a" {
+		t.Fatal("returned slice changed effective scope")
 	}
 }
 
@@ -114,5 +119,18 @@ func TestUnknownModeRejected(t *testing.T) {
 		Scope:         &ToolScope{Mode: ToolScopeMode(42)},
 	}); err == nil {
 		t.Fatal("expected unknown scope mode to be rejected")
+	}
+}
+
+func TestPolicyOptOutOnlyChangesRequirement(t *testing.T) {
+	effective, err := Resolve(Config{PolicyPresent: true, AllowNoPolicy: true, Scope: &ToolScope{Mode: ToolScopeNone}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if effective.PolicyRequired() {
+		t.Fatal("absence should be permitted")
+	}
+	if effective.ScopeMode() != ToolScopeNone {
+		t.Fatal("policy opt-out widened scope")
 	}
 }

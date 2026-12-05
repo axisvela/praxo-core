@@ -10,6 +10,17 @@ DOCS = ROOT / 'docs'
 
 
 class ExecutionDesignDocumentationTests(unittest.TestCase):
+    def test_candidate_governance_keeps_one_scope_choice_and_prototype_limits(self):
+        for prefix in ('', 'zh-CN/'):
+            with self.subTest(language=prefix):
+                text = (DOCS / prefix / 'reference/contract-evolution.md').read_text(encoding='utf-8')
+                for name in ('ToolScopeUnspecified', 'ToolScopeNone', 'ToolScopeNamed',
+                             'ToolScopeAllRegistered', 'AllowNoPolicy', 'PolicyPresent',
+                             'RequirePolicy', 'RequireToolScope', 'GOV-04'):
+                    self.assertIn(name, text)
+                self.assertNotIn('AllowAllRegistered', text)
+                self.assertNotIn('allow-all-registered', text)
+
     def test_profile_levels_are_bilingual_and_do_not_claim_implementation(self):
         for prefix in ('', 'zh-CN/'):
             with self.subTest(language=prefix):
