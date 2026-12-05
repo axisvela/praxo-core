@@ -127,7 +127,10 @@ a dummy authorizer.
 
 Assembly binds authorized names to registered tool instances; later same-name
 replacement must not silently change the execution target. New registration or
-rebinding requires a new assembly. Freezing copies framework configuration and
+rebinding requires a new assembly. The internal prototype models this as
+`Effective.Bind(registered)` returning a `RunScope`; binding rejects names that
+are no longer registered, and `RunScope.Allows` authorizes only bound names.
+Freezing copies framework configuration and
 retains dependency references; it cannot freeze mutable application-owned Policy
 internals or establish OS isolation. Callback mutation cannot widen a run's scope.
 
