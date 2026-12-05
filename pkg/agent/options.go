@@ -176,7 +176,7 @@ func newLegacy(opts Options) (*Agent, error) {
 	if opts.FallbackModel != nil {
 		modelMiddleware = append(modelMiddleware, FallbackModel(opts.FallbackModel))
 	}
-	return &Agent{
+	agent := &Agent{
 		Middleware:            mergeMiddleware(middleware),
 		ModelMiddleware:       modelMiddleware,
 		Model:                 opts.Model,
@@ -209,5 +209,7 @@ func newLegacy(opts Options) (*Agent, error) {
 		Hooks:                 opts.Hooks,
 		OnStream:              opts.OnStream,
 		OnDelta:               opts.OnDelta,
-	}, nil
+	}
+	agent.validated = true
+	return agent, nil
 }

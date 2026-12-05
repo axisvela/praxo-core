@@ -48,6 +48,14 @@ func governedRegistry(names ...string) (*tool.Registry, map[string]*namedTool) {
 	return registry, tracked
 }
 
+func TestDirectAgentConstructionRejectedAtRun(t *testing.T) {
+	ag := &Agent{Model: simpleModel{}}
+	_, err := ag.Run(context.Background(), Session{ID: "s1"}, "go")
+	if err == nil || !strings.Contains(err.Error(), "build with") {
+		t.Fatalf("direct construction should be rejected: %v", err)
+	}
+}
+
 func TestNewDefaultsToGoverned(t *testing.T) {
 	_, err := New(Options{Model: simpleModel{}})
 	if err == nil || !strings.Contains(err.Error(), "policy required") {

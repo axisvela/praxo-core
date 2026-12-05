@@ -18,7 +18,7 @@ func TestModelMiddlewareRequestReplacement(t *testing.T) {
 		t.Run(fmt.Sprint(skip), func(t *testing.T) {
 			replacement := &model.Request{ToolChoice: "none"}
 			m := &flakyModel{failures: 1, err: errors.New("transient")}
-			ag := &Agent{Model: m, Retry: RetryPolicy{Attempts: 2}}
+			ag := &Agent{validated: true, Model: m, Retry: RetryPolicy{Attempts: 2}}
 			ag.Middleware = []Middleware{{BeforeModel: func(_ context.Context, call *ModelCall) error {
 				call.Request = replacement
 				call.Skip = skip

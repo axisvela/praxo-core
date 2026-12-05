@@ -20,7 +20,10 @@ func (echoModel) Generate(_ context.Context, req model.Request) (model.Response,
 }
 
 func main() {
-	ag := &agent.Agent{Model: echoModel{}, MaxSteps: 2}
+	ag, err := agent.NewLegacy(agent.Options{Model: echoModel{}, MaxSteps: 2})
+	if err != nil {
+		log.Fatal(err)
+	}
 	result, err := ag.Run(context.Background(), agent.Session{ID: "example", TenantID: "local"}, "hello")
 	if err != nil {
 		log.Fatal(err)

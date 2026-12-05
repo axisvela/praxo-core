@@ -15,7 +15,7 @@ func TestEventSinkFailureBeforeToolPreventsInvocation(t *testing.T) {
 	impl := &echoTool{}
 	registry := tool.NewRegistry()
 	registry.Register(impl)
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: &fakeModel{},
 		Tools: registry,
 		Events: event.FuncSink(func(_ context.Context, e event.Event) error {
@@ -44,7 +44,7 @@ func (m failingModel) Generate(context.Context, model.Request) (model.Response, 
 
 func TestFailedEventSinkFailureDoesNotMaskOriginalError(t *testing.T) {
 	original := errors.New("model failed")
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: failingModel{err: original},
 		Events: event.FuncSink(func(_ context.Context, e event.Event) error {
 			if e.Type == "run.failed" {

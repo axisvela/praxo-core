@@ -86,6 +86,7 @@ type Agent struct {
 
 	governed      bool
 	governedTools map[string]struct{}
+	validated     bool
 }
 
 // Run executes the loop until the model returns a final answer.
@@ -98,6 +99,9 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 	ctx = WithRunContext(ctx, rc)
 	if a.Model == nil {
 		return nil, errors.New("agent: model is required")
+	}
+	if !a.validated {
+		return nil, errors.New("agent: build with agent.New or agent.NewLegacy")
 	}
 	maxSteps := a.MaxSteps
 	if maxSteps <= 0 {

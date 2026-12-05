@@ -64,7 +64,7 @@ func TestRunExecutesToolAndCompletes(t *testing.T) {
 	tools.Register(echo)
 	var events []string
 
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:  &fakeModel{},
 		Tools:  tools,
 		Policy: allowPolicy{},
@@ -93,14 +93,14 @@ func TestRunExecutesToolAndCompletes(t *testing.T) {
 }
 
 func TestRunFailsClosedOnPolicyDenial(t *testing.T) {
-	ag := &Agent{Model: &fakeModel{}, Policy: denyPolicy{}}
+	ag := &Agent{validated: true, Model: &fakeModel{}, Policy: denyPolicy{}}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it"); err == nil {
 		t.Fatal("expected policy denial")
 	}
 }
 
 func TestRunRequiresModel(t *testing.T) {
-	ag := &Agent{}
+	ag := &Agent{validated: true}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it"); err == nil {
 		t.Fatal("expected an error")
 	}
@@ -124,7 +124,7 @@ func (f *flakyModel) Generate(context.Context, model.Request) (model.Response, e
 
 func TestRetryPolicyRetriesTransientErrors(t *testing.T) {
 	m := &flakyModel{failures: 2, err: errors.New("transient")}
-	ag := &Agent{Model: m, Retry: RetryPolicy{Attempts: 3}}
+	ag := &Agent{validated: true, Model: m, Retry: RetryPolicy{Attempts: 3}}
 	result, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it")
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +137,7 @@ func TestRetryPolicyRetriesTransientErrors(t *testing.T) {
 func TestRetryPolicyHonorsShouldRetry(t *testing.T) {
 	sentinel := errors.New("permanent")
 	m := &flakyModel{failures: 1, err: sentinel}
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: m,
 		Retry: RetryPolicy{
 			Attempts:    3,
@@ -170,7 +170,7 @@ func (s *streamingModel) GenerateStream(_ context.Context, _ model.Request, onDe
 func TestRunStreamsDeltas(t *testing.T) {
 	m := &streamingModel{deltas: []string{"he", "llo"}}
 	var got []string
-	ag := &Agent{Model: m, OnDelta: func(d string) { got = append(got, d) }}
+	ag := &Agent{validated: true, Model: m, OnDelta: func(d string) { got = append(got, d) }}
 	result, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it")
 	if err != nil {
 		t.Fatal(err)
@@ -188,7 +188,7 @@ func (simpleModel) Generate(context.Context, model.Request) (model.Response, err
 
 func TestRunInvokesHooksInOrder(t *testing.T) {
 	var order []string
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model: simpleModel{},
 		Hooks: Hooks{
 			OnRunStart: func(context.Context, string, Session) error {
@@ -228,7 +228,7 @@ func TestRunInvokesHooksInOrder(t *testing.T) {
 }
 
 func TestRunDoesNotMutateMaxSteps(t *testing.T) {
-	ag := &Agent{Model: simpleModel{}}
+	ag := &Agent{validated: true, Model: simpleModel{}}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it"); err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestRunInvokesToolsInParallel(t *testing.T) {
 
 	tools := tool.NewRegistry()
 	tools.Register(barrier)
-	ag := &Agent{Model: &multiCallModel{}, Tools: tools, MaxParallelTools: 2}
+	ag := &Agent{validated: true, Model: &multiCallModel{}, Tools: tools, MaxParallelTools: 2}
 
 	done := make(chan error, 1)
 	go func() {
@@ -325,7 +325,7 @@ func (panicModel) Generate(context.Context, model.Request) (model.Response, erro
 func TestToolPanicBecomesError(t *testing.T) {
 	tools := tool.NewRegistry()
 	tools.Register(panicTool{})
-	ag := &Agent{Model: panicModel{}, Tools: tools}
+	ag := &Agent{validated: true, Model: panicModel{}, Tools: tools}
 	_, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it")
 	if err == nil || !strings.Contains(err.Error(), "panicked") {
 		t.Fatalf("err = %v", err)
@@ -346,7 +346,7 @@ func TestToolChoiceAndAllowedTools(t *testing.T) {
 	tools.Register(&echoTool{})
 	tools.Register(&barrierTool{started: make(chan struct{}, 1), release: make(chan struct{})})
 	m := &requestModel{}
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:        m,
 		Tools:        tools,
 		ToolChoice:   model.ToolChoiceRequired,
@@ -382,7 +382,7 @@ func (m *toolCallModel) Generate(context.Context, model.Request) (model.Response
 func TestAllowedToolsBlocksInvocation(t *testing.T) {
 	tools := tool.NewRegistry()
 	tools.Register(&echoTool{})
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:        &toolCallModel{name: "echo"},
 		Tools:        tools,
 		AllowedTools: []string{"other"},
@@ -404,7 +404,7 @@ func (m *tokenModel) Generate(context.Context, model.Request) (model.Response, e
 
 func TestMaxTokensStopsRun(t *testing.T) {
 	m := &tokenModel{}
-	ag := &Agent{Model: m, MaxTokens: 100}
+	ag := &Agent{validated: true, Model: m, MaxTokens: 100}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "do it"); !errors.Is(err, ErrMaxTokens) {
 		t.Fatalf("err = %v", err)
 	}
@@ -436,7 +436,7 @@ func TestRecallInjectsMemoryAsUntrustedUserData(t *testing.T) {
 		},
 	}}}
 	m := &requestModel{}
-	ag := &Agent{Model: m, Memory: mem, Recall: true}
+	ag := &Agent{validated: true, Model: m, Memory: mem, Recall: true}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "style?"); err != nil {
 		t.Fatal(err)
 	}
@@ -471,7 +471,7 @@ func TestMemoryStoreWithoutRecallDoesNotInject(t *testing.T) {
 		Content: "use tabs",
 	}}}
 	m := &requestModel{}
-	ag := &Agent{Model: m, Memory: mem}
+	ag := &Agent{validated: true, Model: m, Memory: mem}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "style?"); err != nil {
 		t.Fatal(err)
 	}
@@ -490,7 +490,7 @@ func TestRecallCannotElevateToolAuthorization(t *testing.T) {
 	tools := tool.NewRegistry()
 	echo := &echoTool{}
 	tools.Register(echo)
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:    &fakeModel{},
 		Tools:    tools,
 		Memory:   mem,
@@ -508,7 +508,7 @@ func TestRecallCannotElevateToolAuthorization(t *testing.T) {
 
 func TestRememberMarksAssistantMemoryUntrusted(t *testing.T) {
 	mem := &fakeMemory{}
-	ag := &Agent{Model: simpleModel{}, Memory: mem}
+	ag := &Agent{validated: true, Model: simpleModel{}, Memory: mem}
 	if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "remember"); err != nil {
 		t.Fatal(err)
 	}
@@ -811,7 +811,7 @@ func (m *countingModel) Generate(context.Context, model.Request) (model.Response
 func TestMemoryWriteHook(t *testing.T) {
 	mem := &fakeMemory{}
 	var written []memory.Record
-	ag := &Agent{
+	ag := &Agent{validated: true,
 		Model:  simpleModel{},
 		Memory: mem,
 		Hooks: Hooks{
