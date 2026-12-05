@@ -108,6 +108,9 @@ Python 现在同样是默认治理：除非设置 `legacy=True`，`AgentOptions`
 `ToolScope` 选择 `none`/`named`/`all-registered`，`allow_no_policy` 是独立的 Policy
 退出项。
 
+TypeScript 通过 `AgentOptions.governed`、`ToolScope` 与 `allowNoPolicy` 提供同一
+解析器；其默认仍保持宽松，等待同样的迁移。
+
 ### 依赖绑定与迁移
 
 目标 Agent 从实际依赖判断 Policy 是否存在，不接受调用者提供的布尔证明。
