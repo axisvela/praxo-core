@@ -232,6 +232,15 @@ func (a *Agent) toolSpecs() []model.ToolSpec {
 			specs = append(specs, a.StructuredOutput.ToolSpec())
 		}
 	}
+	if a.governed {
+		filtered := specs[:0]
+		for _, spec := range specs {
+			if _, ok := a.governedTools[spec.Name]; ok {
+				filtered = append(filtered, spec)
+			}
+		}
+		return filtered
+	}
 	if len(a.AllowedTools) == 0 {
 		return specs
 	}
@@ -249,6 +258,10 @@ func (a *Agent) toolSpecs() []model.ToolSpec {
 }
 
 func (a *Agent) toolAllowed(name string) bool {
+	if a.governed {
+		_, ok := a.governedTools[name]
+		return ok
+	}
 	if len(a.AllowedTools) == 0 {
 		return true
 	}

@@ -107,13 +107,17 @@ type Options struct {
 	PromptCache           func([]model.Message) *model.CacheHint
 	ToolChoice            string
 	AllowedTools          []string
-	ResponseFormat        *model.ResponseFormat
-	Recall                bool
-	RecallLimit           int
-	InterruptOn           map[string]bool
-	OnInterrupt           func(ctx context.Context, interrupt Interrupt) (bool, error)
-	OnInterruptDecision   InterruptHandler
-	Retry                 RetryPolicy
+	// Scope is the explicit tool scope enforced by NewGoverned.
+	Scope *ToolScope
+	// AllowNoPolicy explicitly permits a missing Policy in NewGoverned.
+	AllowNoPolicy       bool
+	ResponseFormat      *model.ResponseFormat
+	Recall              bool
+	RecallLimit         int
+	InterruptOn         map[string]bool
+	OnInterrupt         func(ctx context.Context, interrupt Interrupt) (bool, error)
+	OnInterruptDecision InterruptHandler
+	Retry               RetryPolicy
 	// StructuredOutput validates and optionally repairs the final output.
 	StructuredOutput *StructuredOutput
 	// FallbackModel is used when the primary model call fails.

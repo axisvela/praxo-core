@@ -106,9 +106,13 @@ type Agent struct {
 	Hooks     Hooks
 	OnStream func(StreamPart) error
 	OnDelta func(delta string)
+
 }
 
 func New(opts Options) (*Agent, error)
+
+func NewGoverned(opts Options) (*Agent, error)
+
 
 func (a *Agent) Run(ctx context.Context, session Session, prompt string) (*Result, error)
 
@@ -191,13 +195,15 @@ type Options struct {
 	PromptCache           func([]model.Message) *model.CacheHint
 	ToolChoice            string
 	AllowedTools          []string
-	ResponseFormat        *model.ResponseFormat
-	Recall                bool
-	RecallLimit           int
-	InterruptOn           map[string]bool
-	OnInterrupt           func(ctx context.Context, interrupt Interrupt) (bool, error)
-	OnInterruptDecision   InterruptHandler
-	Retry                 RetryPolicy
+	Scope *ToolScope
+	AllowNoPolicy       bool
+	ResponseFormat      *model.ResponseFormat
+	Recall              bool
+	RecallLimit         int
+	InterruptOn         map[string]bool
+	OnInterrupt         func(ctx context.Context, interrupt Interrupt) (bool, error)
+	OnInterruptDecision InterruptHandler
+	Retry               RetryPolicy
 	StructuredOutput *StructuredOutput
 	FallbackModel model.Model
 	ToolSelector ToolSelector
@@ -312,6 +318,19 @@ type ToolCall = agenttypes.ToolCall
 
 type ToolResult = agenttypes.ToolResult
 
+type ToolScope struct {
+	Mode  ToolScopeMode
+	Names []string
+}
+
+type ToolScopeMode int
+
+const (
+	ToolScopeUnspecified ToolScopeMode = iota
+	ToolScopeNone
+	ToolScopeNamed
+	ToolScopeAllRegistered
+)
 type ToolSelector = agentmiddleware.ToolSelector
 
 

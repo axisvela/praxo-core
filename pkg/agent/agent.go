@@ -83,6 +83,9 @@ type Agent struct {
 	// OnDelta receives streamed text fragments when Model implements
 	// model.StreamingModel. It may be nil.
 	OnDelta func(delta string)
+
+	governed      bool
+	governedTools map[string]struct{}
 }
 
 // Run executes the loop until the model returns a final answer.
