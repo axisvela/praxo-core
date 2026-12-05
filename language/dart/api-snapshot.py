@@ -14,7 +14,11 @@ FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_<>,? ]*\s+([a-zA-Z_][A-Za-z0-9_]*)\s
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "conformance" / "run.dart").read_text(encoding="utf-8")
+    match = re.search(r"const contractVersion = '([^']+)'", source)
+    if not match:
+        raise ValueError("missing Dart contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "lib" / "src").rglob("*.dart")):
         for raw in path.read_text(encoding="utf-8").splitlines():
