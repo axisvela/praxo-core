@@ -14,15 +14,15 @@
 
 | SDK | 01 契约 | 02 治理 | 03 错误 | 04 生命周期 | 05 API | 06 运行时 | 07 产物 | 08 交付 | 09 维护 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Go | pending | pass | pass | pass | pass | pass | pending | partial | partial |
-| Python | pending | pass | pass | pass | pass | pass | partial | partial | partial |
-| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | partial |
-| Rust | pending | pass | pass | pass | pass | partial | partial | partial | partial |
-| C# | pending | pass | pass | pass | pass | partial | partial | partial | partial |
-| Java | pending | pass | pass | pass | pass | pass | partial | partial | partial |
+| Go | pending | pass | pass | pass | pass | pass | pending | partial | pass |
+| Python | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| Rust | pending | pass | pass | pass | pass | partial | partial | partial | pass |
+| C# | pending | pass | pass | pass | pass | partial | partial | partial | pass |
+| Java | pending | pass | pass | pass | pass | pass | partial | partial | pass |
 
 STAB-01 尚未激活发布到规范的绑定。STAB-08 尚未在发布后复核 registry 元数据与
-provenance。STAB-09 尚未指定各 SDK 的具名维护责任。
+provenance。STAB-09 在组织级别通过：`MAINTAINERS.md` 将 AxisVela 指定为维护责任方，支持范围与迁移策略均已记录。
 
 ## STAB-06 运行时矩阵
 
@@ -62,6 +62,7 @@ Rust 使用解包后的 crate 作为 path 依赖，不是 registry 安装。首�
 TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据，以及 README/registry
 文档。Java jar 现已包含 `LICENSE`。
 
+该修订的标签、清单、发布说明、语言矩阵、支持页面、适配器状态与镜像同步检查均通过。
 该门槛保持 partial，直到发布后完成 registry 元数据、渲染页面与 provenance 审计。
 
 ## STAB-09 维护
@@ -72,7 +73,7 @@ TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据
   [v2 迁移](../release/migration-v2.md) 与
   [受治理默认值迁移](../release/migration-governance.md)。
 - 安全报告与范围：仓库根目录 `SECURITY.md`。
-- 缺失：各 SDK 的具名维护责任。
+- 具名维护责任：仓库根目录 `MAINTAINERS.md` 指定 AxisVela。发布时可按 SDK 追加维护者。
 
 ## 限制
 

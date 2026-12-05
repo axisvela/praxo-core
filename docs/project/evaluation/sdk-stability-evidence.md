@@ -17,17 +17,17 @@ acceptance decision has been made.
 
 | SDK | 01 Contract | 02 Governance | 03 Errors | 04 Lifecycle | 05 API | 06 Runtime | 07 Artifact | 08 Delivery | 09 Maintenance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Go | pending | pass | pass | pass | pass | pass | pending | partial | partial |
-| Python | pending | pass | pass | pass | pass | pass | partial | partial | partial |
-| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | partial |
-| Rust | pending | pass | pass | pass | pass | partial | partial | partial | partial |
-| C# | pending | pass | pass | pass | pass | partial | partial | partial | partial |
-| Java | pending | pass | pass | pass | pass | pass | partial | partial | partial |
+| Go | pending | pass | pass | pass | pass | pass | pending | partial | pass |
+| Python | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| TypeScript | pending | pass | pass | pass | pass | pass | partial | partial | pass |
+| Rust | pending | pass | pass | pass | pass | partial | partial | partial | pass |
+| C# | pending | pass | pass | pass | pass | partial | partial | partial | pass |
+| Java | pending | pass | pass | pass | pass | pass | partial | partial | pass |
 
 STAB-01 is pending because no release-to-spec binding is active. STAB-08 is
 partial because registry metadata and published provenance were not re-audited.
-STAB-09 is partial because per-SDK named maintenance responsibility is not
-assigned.
+STAB-09 passes at organization level: `MAINTAINERS.md` names AxisVela as the
+maintenance owner, and support scope and migration policy are documented.
 
 ## STAB-06 Runtime Matrix
 
@@ -70,8 +70,10 @@ agree locally for the six Core SDKs. Go, Python, TypeScript, Java, C# and Rust
 artifacts include their license terms or equivalent package metadata and their
 README/registry documentation. The Java jar now bundles `LICENSE`.
 
-The gate remains partial until registry metadata, rendered pages and published
-provenance are audited after publication.
+Release metadata checks for tags, manifests, release notes, the language matrix,
+the support page, adapter status and mirror synchronization pass at this
+revision. The gate remains partial until registry metadata, rendered pages and
+published provenance are audited after publication.
 
 ## STAB-09 Maintenance
 
@@ -81,7 +83,8 @@ provenance are audited after publication.
   [v2 Migration](../release/migration-v2.md) and
   [Governed Defaults Migration](../release/migration-governance.md).
 - Security reporting and scope: repository `SECURITY.md`.
-- Missing: a per-SDK named maintenance responsibility.
+- Named maintenance responsibility: repository `MAINTAINERS.md` names AxisVela.
+  Per-SDK maintainers may be added when a release assigns them.
 
 ## Limits
 
