@@ -5,7 +5,10 @@ $modulePath = Join-Path $PSScriptRoot 'praxo-core-ps/praxo-core-ps.psd1'
 $manifest = Import-PowerShellDataFile $modulePath
 
 $version = (Get-Content (Join-Path $PSScriptRoot 'VERSION') -Raw).Trim()
-$spec = (Get-Content (Join-Path $PSScriptRoot '../../spec/SPEC_VERSION') -Raw).Trim()
+$spec = [string]$manifest.PrivateData.PraxoSpecVersion
+if ([string]::IsNullOrWhiteSpace($spec)) {
+    throw 'module manifest is missing PraxoSpecVersion'
+}
 $module = Import-Module $modulePath -Force -PassThru
 $functions = [string[]]@($module.ExportedFunctions.Keys)
 $differences = @(Compare-Object -ReferenceObject @($manifest.FunctionsToExport) -DifferenceObject $functions)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -57,6 +58,25 @@ def command(label: str, cwd: Path, *argv: str) -> Command:
     return Command(label, tuple(argv), cwd)
 
 
+def typescript_install(typescript_dir: Path) -> tuple[Command, ...]:
+    commands = [command("npm ci", typescript_dir, "npm", "ci")]
+    kelivela = os.environ.get("PRAXO_KELIVELA_SDK")
+    if kelivela:
+        commands.append(
+            command(
+                "install kelivela sdk",
+                typescript_dir,
+                "npm",
+                "install",
+                "--no-save",
+                "--no-audit",
+                "--no-fund",
+                kelivela,
+            )
+        )
+    return tuple(commands)
+
+
 def language_definitions() -> dict[str, Language]:
     python_dir = ROOT / "language" / "python"
     typescript_dir = ROOT / "language" / "typescript"
@@ -80,7 +100,7 @@ def language_definitions() -> dict[str, Language]:
             "typescript",
             "TypeScript",
             ("node", "--version"),
-            (command("npm ci", typescript_dir, "npm", "ci"),),
+            typescript_install(typescript_dir),
             (
                 command("build", typescript_dir, "npm", "run", "build"),
                 command("api check", typescript_dir, "npm", "run", "api:check"),

@@ -10,15 +10,14 @@ REPO = ROOT.parents[1]
 
 def version():
     sdk = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
     models = (ROOT / "src/praxo_models.erl").read_text(encoding="utf-8")
     sdk_match = re.search(r'sdk_version\(\)\s*->\s*<<"([^"]+)">>', models)
     spec_match = re.search(r'spec_version\(\)\s*->\s*<<"([^"]+)">>', models)
     if not sdk_match or sdk_match[1] != sdk:
         raise ValueError("Erlang SDK version does not match VERSION")
-    if not spec_match or spec_match[1] != spec:
-        raise ValueError("Erlang contract version does not match spec/SPEC_VERSION")
-    return sdk, spec
+    if not spec_match:
+        raise ValueError("Erlang contract version is missing")
+    return sdk, spec_match[1]
 
 
 def snapshot():

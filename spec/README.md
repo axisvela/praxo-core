@@ -75,6 +75,21 @@ experimental profile may reference these contracts but cannot relax them.
 - `spec/vX.Y.Z` tags never move.
 - Each Core implementation release declares the `SPEC_VERSION` it implements.
 
+`contract-versions.json` distinguishes active, supported and proposed contracts.
+Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
+entry cannot declare active vectors. This catalog does not yet select fixtures
+for individual SDK runners; concurrent-version runner isolation and explicit
+release bindings are prerequisites for staged activation. Never relabel an
+unmigrated SDK by changing only the global version.
+
+`implementation-bindings.json` records the source release tags currently listed
+in the language matrix. Samples and bridges record their baseline contract
+context, not independent Core conformance. Run
+`python -m scripts.checks.check_implementation_bindings` to check matrix coverage.
+Selection requires both implementation name and exact release tag; unknown
+releases have no global fallback. This is release metadata, not permission for
+candidate working-tree code to claim a published release's conformance.
+
 ## Running Vectors
 
 Every Core implementation provides a runner that consumes `vectors/**/*.json` and reports

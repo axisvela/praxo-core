@@ -15,7 +15,11 @@ CONST_RE = re.compile(r"M\.([A-Za-z_][A-Za-z0-9_]*)\s*=")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "praxo" / "spec.lua").read_text(encoding="utf-8")
+    match = re.search(r'version\s*=\s*"([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Lua contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "praxo").rglob("*.lua")):
         for raw in path.read_text(encoding="utf-8").splitlines():

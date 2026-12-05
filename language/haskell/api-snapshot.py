@@ -33,10 +33,8 @@ def snapshot():
 def parity_errors():
     repository = ROOT.parents[1]
     wire = (ROOT / "src/Praxo/Wire.hs").read_text(encoding="utf-8")
-    spec = (repository / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    spec = re.search(r'^specVersion = "([^"]+)"$', wire, re.MULTILINE)[1]
     errors = []
-    if f'specVersion = "{spec}"' not in wire:
-        errors.append("Haskell contract version does not match spec/SPEC_VERSION")
     version = re.search(r'^version:\s*(\S+)', (ROOT / "praxo-core.cabal").read_text(encoding="utf-8"), re.MULTILINE)[1]
     if f'sdkVersion = "{version}"' not in wire:
         errors.append("Haskell SDK version does not match Cabal metadata")

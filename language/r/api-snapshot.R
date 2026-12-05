@@ -6,7 +6,8 @@ root <- normalizePath(file.path(script_dir, "..", ".."))
 
 version <- sub("^Version:\\s*", "",
                grep("^Version:", readLines(file.path(script_dir, "DESCRIPTION")), value = TRUE)[1])
-spec <- trimws(readLines(file.path(root, "spec", "SPEC_VERSION"), warn = FALSE)[1])
+source(file.path(script_dir, "conformance", "contract.R"))
+spec <- praxo_contract_version
 
 files <- sort(list.files(file.path(script_dir, "R"), pattern = "\\.R$", full.names = TRUE))
 symbols <- character()

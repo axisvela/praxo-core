@@ -1,11 +1,11 @@
 #!/usr/bin/env ruby
 
 require 'fileutils'
+require_relative 'lib/praxo/contract'
 
 ROOT = File.expand_path(__dir__)
-REPO = File.expand_path('../..', ROOT)
 VERSION = File.read(File.join(ROOT, 'VERSION')).strip
-SPEC = File.read(File.join(REPO, 'spec', 'SPEC_VERSION')).strip
+SPEC = Praxo::SPEC_VERSION
 
 entries = []
 Dir.glob(File.join(ROOT, 'lib', 'praxo', '*.rb')).sort.each do |path|

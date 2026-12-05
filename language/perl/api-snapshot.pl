@@ -3,8 +3,10 @@
 use strict;
 use warnings;
 use FindBin;
+use lib "$FindBin::Bin/lib";
 use File::Spec;
 use Cwd qw(abs_path);
+use Praxo::Core ();
 
 my $SELF = abs_path($FindBin::Bin);
 my $ROOT = abs_path(File::Spec->catdir($SELF, '..', '..'));
@@ -20,8 +22,7 @@ sub read_text {
 
 my $version = read_text(File::Spec->catfile($SELF, 'VERSION'));
 $version =~ s/^\s+|\s+$//g;
-my $spec = read_text(File::Spec->catfile($ROOT, 'spec', 'SPEC_VERSION'));
-$spec =~ s/^\s+|\s+$//g;
+my $spec = Praxo::Core::spec_version();
 
 my @entries;
 for my $path (sort glob(File::Spec->catfile($SELF, 'lib', 'Praxo', '*.pm'))) {

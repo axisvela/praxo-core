@@ -1,0 +1,70 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from scripts.checks.check_contract_versions import ROOT, validate
+
+
+class ContractVersionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.spec = self.root / "spec"
+        (self.spec / "vectors").mkdir(parents=True)
+        (self.spec / "vectors" / "test.json").write_text("{}", encoding="utf-8")
+        (self.spec / "proposal.md").write_text("proposed", encoding="utf-8")
+        (self.spec / "SPEC_VERSION").write_text("0.2.0\n", encoding="utf-8")
+        self.catalog = {"schema": 1, "versions": {
+            "0.2.0": {"status": "active", "vectors": "vectors"},
+            "0.3.0": {"status": "proposed", "proposal": "proposal.md"},
+        }}
+
+    def check(self):
+        (self.spec / "contract-versions.json").write_text(
+            json.dumps(self.catalog), encoding="utf-8")
+        validate(self.root)
+
+    def test_repository(self):
+        validate(ROOT)
+
+    def test_active_and_candidate(self):
+        self.check()
+
+    def test_rejects_unbound_active_version(self):
+        (self.spec / "SPEC_VERSION").write_text("0.3.0", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "must match"):
+            self.check()
+
+    def test_rejects_unknown_status(self):
+        self.catalog["versions"]["0.3.0"]["status"] = "complete"
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            self.check()
+
+    def test_rejects_proposal_vectors(self):
+        self.catalog["versions"]["0.3.0"]["vectors"] = "vectors"
+        with self.assertRaisesRegex(ValueError, "proposal"):
+            self.check()
+
+    def test_rejects_missing_and_empty_vectors(self):
+        for path in (None, "empty"):
+            with self.subTest(path=path):
+                (self.spec / "empty").mkdir(exist_ok=True)
+                self.catalog["versions"]["0.2.0"]["vectors"] = path
+                with self.assertRaises(ValueError):
+                    self.check()
+
+    def test_rejects_path_escape(self):
+        self.catalog["versions"]["0.2.0"]["vectors"] = "../outside"
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            self.check()
+
+    def test_rejects_multiple_active_versions(self):
+        self.catalog["versions"]["0.3.0"] = {"status": "active", "vectors": "vectors"}
+        with self.assertRaisesRegex(ValueError, "must match"):
+            self.check()
+
+
+if __name__ == "__main__":
+    unittest.main()

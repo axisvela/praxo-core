@@ -21,7 +21,11 @@ INIT_RE = re.compile(r"^public\s+init\s*\(")
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "Sources" / "PraxoConformance" / "main.swift").read_text(encoding="utf-8")
+    match = re.search(r'let praxoSpecVersion = "([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Swift contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "Sources" / "PraxoCore").rglob("*.swift")):
         current = ""

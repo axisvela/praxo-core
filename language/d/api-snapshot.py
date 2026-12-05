@@ -14,7 +14,11 @@ FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_!<>,.\[\] ]*\s+([A-Za-z_][A-Za-z0-9_
 
 def snapshot() -> str:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    spec = (REPO / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "source" / "contract.d").read_text(encoding="utf-8")
+    match = re.search(r'immutable string praxoSpecVersion = "([^"]+)"', source)
+    if not match:
+        raise ValueError("missing D contract version")
+    spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "source" / "praxo").glob("*.d")):
         for raw in path.read_text(encoding="utf-8").splitlines():

@@ -9,6 +9,7 @@ function check(condition::Bool, message::String)
 end
 
 include(joinpath(@__DIR__, "core.jl"))
+include(joinpath(@__DIR__, "contract.jl"))
 
 function run_toolcall(input, expect)
     operation = Json.getstring(input, "operation", "")
@@ -92,13 +93,23 @@ function run_vector(group, vector)
     end
 end
 
-function run_all()
-    version = strip(read(joinpath(ROOT, "spec", "SPEC_VERSION"), String))
+function run_all(root=ROOT)
+    version = PRAXO_CONTRACT_VERSION
+    vectors_dir = try
+        contract_vectors(root)
+    catch error_value
+        return ["contract: $(error_value)"]
+    end
+    required = [
+        "agent-loop", "checkpoint", "context", "event", "jsonschema", "memory",
+        "middleware", "plugin", "policy", "stream", "toolcall",
+    ]
     failures = String[]
     seen = Dict{String,String}()
-    for file in sort(filter(name -> endswith(name, ".json"), readdir(joinpath(ROOT, "spec", "vectors"))))
+    groups = Set{String}()
+    for file in sort(filter(name -> endswith(name, ".json"), readdir(vectors_dir)))
         name = replace(file, ".json" => "")
-        path = joinpath(ROOT, "spec", "vectors", file)
+        path = joinpath(vectors_dir, file)
         file_data = try
             JSON.parse(read(path, String))
         catch
@@ -106,10 +117,17 @@ function run_all()
             continue
         end
         group = get(file_data, "group", "")
+        if !(group in required)
+            push!(failures, "$(name): unknown vector group")
+            continue
+        end
+        push!(groups, group)
         get(file_data, "specVersion", "") == version ||
             push!(failures, "$(name): specVersion mismatch")
         name == group || push!(failures, "$(name): group mismatch")
-        for vector in get(file_data, "vectors", Any[])
+        vectors = get(file_data, "vectors", Any[])
+        isempty(vectors) && push!(failures, "$(group): empty vector group")
+        for vector in vectors
             id = get(vector, "id", "")
             if haskey(seen, id)
                 push!(failures, "$(group)/$(id): duplicate id with $(seen[id])")
@@ -122,9 +140,72 @@ function run_all()
             end
         end
     end
+    for group in required
+        group in groups || push!(failures, "missing required vector group: $(group)")
+    end
     return failures
 end
 
+function test_contract_selection()
+    mktempdir() do work
+        spec = joinpath(work, "spec")
+        mkpath(joinpath(spec, "vectors"))
+        check(!isempty(run_all(work)), "missing catalog accepted")
+        source = contract_vectors(ROOT)
+        for file in readdir(source)
+            endswith(file, ".json") && cp(joinpath(source, file), joinpath(spec, "vectors", file))
+        end
+        write(joinpath(spec, "SPEC_VERSION"), "0.3.0")
+        catalog = Dict(
+            "schema" => 1,
+            "versions" => Dict(
+                "0.2.0" => Dict("status" => "supported", "vectors" => "vectors"),
+                "0.3.0" => Dict("status" => "active", "vectors" => "new-vectors"),
+            ),
+        )
+        catalog_path = joinpath(spec, "contract-versions.json")
+        write(catalog_path, JSON.json(catalog))
+        check(isempty(run_all(work)), "old contract followed global version")
+        fixture = joinpath(spec, "vectors", "toolcall.json")
+        original = JSON.parse(read(fixture, String))
+        mutations = [
+            "version" => data -> (data["specVersion"] = "9.0.0"),
+            "unknown" => data -> (data["group"] = "unknown"),
+            "empty" => data -> (data["vectors"] = Any[]),
+            "duplicate" => data -> push!(data["vectors"], data["vectors"][1]),
+        ]
+        for (name, mutate) in mutations
+            data = JSON.parse(JSON.json(original))
+            mutate(data)
+            write(fixture, JSON.json(data))
+            check(!isempty(run_all(work)), "accepted mutation: $(name)")
+        end
+        rm(fixture)
+        failures = run_all(work)
+        check(any(failure -> startswith(failure, "missing required vector group:"), failures),
+              "missing group accepted")
+        for entry in Any[nothing, Dict("status" => "proposed"),
+                         Dict("status" => "supported", "vectors" => ""),
+                         Dict("status" => "supported", "vectors" => "..")]
+            if entry === nothing
+                delete!(catalog["versions"], "0.2.0")
+            else
+                catalog["versions"]["0.2.0"] = entry
+            end
+            write(catalog_path, JSON.json(catalog))
+            failures = run_all(work)
+            check(!isempty(failures) && startswith(failures[1], "contract:"),
+                  "invalid contract accepted")
+        end
+        write(joinpath(spec, "SPEC_VERSION"), "9.0.0")
+        failures = run_all(work)
+        check(!isempty(failures) && startswith(failures[1], "contract:"),
+              "catalog mismatch accepted")
+    end
+    println("contract selection self-tests passed")
+end
+
+test_contract_selection()
 failures = run_all()
 if isempty(failures)
     println("all spec vectors passed")

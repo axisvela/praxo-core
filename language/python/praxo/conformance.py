@@ -9,6 +9,7 @@ from typing import Any
 
 from .checkpoint import Allowlist
 from .conformance_agent import run_agent_loop
+from .conformance_contract import select_vectors
 from .context import ContextBudget, estimate_tokens
 from .errors import (
     PluginError,
@@ -79,12 +80,18 @@ def repo_root() -> Path:
 
 
 def run_all(root: Path | None = None) -> list[VectorFailure]:
+    from . import SPEC_VERSION
+
     root = root or repo_root()
-    version = (root / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    version = SPEC_VERSION
+    try:
+        vectors_root = select_vectors(root, version)
+    except (OSError, ValueError) as error:
+        return [VectorFailure("contract", "contract", str(error))]
     failures: list[VectorFailure] = []
     seen: dict[str, str] = {}
     seen_groups: set[str] = set()
-    for path in sorted((root / "spec" / "vectors").glob("*.json")):
+    for path in sorted(vectors_root.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         group = data.get("group", "") if isinstance(data, dict) else ""
         seen_groups.add(group or path.stem)

@@ -10,6 +10,13 @@ DOCS = ROOT / 'docs'
 
 
 class ExecutionDesignDocumentationTests(unittest.TestCase):
+    def test_contract_catalog_keeps_proposal_separate(self):
+        from scripts.checks.check_contract_versions import validate
+        from scripts.checks.check_implementation_bindings import check_inventory
+
+        validate(ROOT)
+        check_inventory(ROOT)
+
     def test_profile_levels_are_bilingual_and_do_not_claim_implementation(self):
         for prefix in ('', 'zh-CN/'):
             with self.subTest(language=prefix):

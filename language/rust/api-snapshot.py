@@ -160,6 +160,14 @@ def parity_errors(symbols, text, spec):
     return errors
 
 
+def sdk_contract_version(root):
+    library = (root / "src/lib.rs").read_text(encoding="utf-8")
+    versions = re.findall(r'^pub const SPEC_VERSION: &str = "(\d+\.\d+\.\d+)";', library, re.MULTILINE)
+    if len(versions) != 1:
+        raise ValueError("SDK must declare exactly one SPEC_VERSION")
+    return versions[0]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -167,11 +175,10 @@ def main():
     metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], cwd=ROOT))
     package = next(item for item in metadata["packages"] if Path(item["manifest_path"]).resolve() == ROOT / "Cargo.toml")
     crate = next(target["name"] for target in package["targets"] if "lib" in target["kind"])
-    spec = (ROOT.parents[1] / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    spec = sdk_contract_version(ROOT)
     library = (ROOT / "src/lib.rs").read_text(encoding="utf-8")
-    for name, value in (("SDK_VERSION", package["version"]), ("SPEC_VERSION", spec)):
-        if not re.search(r"pub const " + name + r': &str = "' + re.escape(value) + r'";', library):
-            raise ValueError(name + " does not match package/spec version")
+    if not re.search(r'pub const SDK_VERSION: &str = "' + re.escape(package["version"]) + r'";', library):
+        raise ValueError("SDK_VERSION does not match package version")
     subprocess.run(["cargo", "doc", "--locked", "--no-deps", "--lib"], cwd=ROOT, check=True)
     declarations, symbols = collect_api(Path(metadata["target_directory"]) / "doc" / crate, crate)
     errors = parity_errors(symbols, (ROOT.parents[1] / "spec/parity/rust.md").read_text(encoding="utf-8"), spec)

@@ -5,6 +5,7 @@ import std/os
 import std/strutils
 
 import praxo
+import contract
 
 const groups = [
   "agent-loop",
@@ -352,11 +353,12 @@ proc runVector(group: string, vector: JsonNode) =
     raise newException(ValueError, "no runner for group " & group)
 
 proc main() =
-  let version = readText("spec/SPEC_VERSION").strip()
+  let version = praxoSpecVersion
+  let vectorsDir = contractVectors()
   var failures: seq[string] = @[]
   var seen: seq[string] = @[]
   for group in groups:
-    let content = readText("spec/vectors/" & group & ".json")
+    let content = readText(vectorsDir / (group & ".json"))
     var file: JsonNode
     try:
       file = parseJson(content)

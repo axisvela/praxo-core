@@ -41,11 +41,8 @@ def source_version(name):
 
 
 def snapshot():
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    spec = source_version("PXRSpecVersion")
     sdk = source_version("PXRSDKVersion")
-    declared = source_version("PXRSpecVersion")
-    if declared != spec:
-        raise ValueError("Objective-C contract version does not match specification")
     symbols = declared_symbols()
     if not any("PXRParseToolCall" in item for item in symbols):
         raise ValueError("no public Objective-C declarations found")
@@ -62,7 +59,7 @@ def snapshot():
 
 def parity_errors():
     text = (REPO / "spec/parity/objc.md").read_text(encoding="utf-8")
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    spec = source_version("PXRSpecVersion")
     header = header_text()
     errors = []
     if "- SPEC_VERSION: " + spec not in text.splitlines():

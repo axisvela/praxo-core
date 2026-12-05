@@ -20,6 +20,7 @@
 #include "praxo/plugin.hpp"
 #include "praxo/runtime.hpp"
 #include "praxo/toolcall.hpp"
+#include "contract.hpp"
 
 namespace {
 
@@ -471,12 +472,10 @@ void run_vector(const std::string& group, const Json& vector) {
 int run_conformance() {
     try {
         auto root = repo_root();
-        std::string version = read_file(root / "spec" / "SPEC_VERSION");
-        while (!version.empty() && std::isspace(static_cast<unsigned char>(version.back()))) {
-            version.pop_back();
-        }
+        std::string version = conformance::kSpecVersion;
+        const auto vectors_dir = conformance::contract_vectors(root);
         std::vector<fs::path> files;
-        for (const auto& entry : fs::directory_iterator(root / "spec" / "vectors")) {
+        for (const auto& entry : fs::directory_iterator(vectors_dir)) {
             if (entry.path().extension() == ".json") files.push_back(entry.path());
         }
         std::sort(files.begin(), files.end());
