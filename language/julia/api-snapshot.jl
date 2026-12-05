@@ -1,6 +1,7 @@
 using PraxoCore
 
 root = normpath(joinpath(@__DIR__, "..", ".."))
+include(joinpath(@__DIR__, "conformance", "contract.jl"))
 
 function version_of(path)
     for line in eachline(path)
@@ -12,7 +13,7 @@ end
 
 function snapshot()
     version = version_of(joinpath(@__DIR__, "Project.toml"))
-    spec = strip(read(joinpath(root, "spec", "SPEC_VERSION"), String))
+    spec = PRAXO_CONTRACT_VERSION
     names_list = sort!(
         String[
             String(name) for name in names(PraxoCore)
