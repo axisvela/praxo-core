@@ -325,6 +325,7 @@ nav:
       - Release: project/release/index.md
       - Release Process: project/release/releasing.md
       - v2 Migration: project/release/migration-v2.md
+      - Governed Defaults Migration: project/release/migration-governance.md
       - Evaluation: project/evaluation/index.md
       - Verification Evidence: project/evaluation/verification-evidence.md
       - Core And Execution Evidence: project/evaluation/verification-core-and-execution.md
