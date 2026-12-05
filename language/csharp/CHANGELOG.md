@@ -1,5 +1,14 @@
 # C# Core Release Notes
 
+## 0.15.1 - 2026-12-05
+
+Source tag `csharp/v0.15.1`; NuGet publication follows.
+
+- Release the first C# 0.15.x artifact under 0.15.1 because the protected
+  `csharp/v0.15.0` tag cannot be moved.
+- The isolated `.nupkg` consumer now declares an explicit all-registered tool
+  scope for governed defaults. No public API or contract change.
+
 ## 0.15.0 - 2026-12-05
 
 Source tag `csharp/v0.15.0`; NuGet publication follows.

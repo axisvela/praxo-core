@@ -51,7 +51,7 @@
         "TypeScript": "typescript/v0.14.0",
         "Java": "java/v0.15.1",
         "Rust": "rust/v0.15.0",
-        "C#": "csharp/v0.15.0"
+        "C#": "csharp/v0.15.1"
       }
     }
   ]
