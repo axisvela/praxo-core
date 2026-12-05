@@ -310,7 +310,7 @@ static int conformance_vectors(const char *root, char *out, size_t size) {
         }
     }
     if (active_count != 1 || selected == NULL || strcmp(selected, active) != 0) {
-        fprintf(stderr, "spec/contract-versions.json: active version mismatch\n");
+        fprintf(stderr, "specVersion mismatch: contract catalog active version\n");
         px_arena_free(&arena);
         return 1;
     }
