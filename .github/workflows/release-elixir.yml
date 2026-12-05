@@ -56,6 +56,7 @@ jobs:
           mkdir -p build/ebin
           elixirc -o build/ebin lib/praxo/*.ex lib/praxo/adapters/*.ex
           elixir -pa build/ebin tests/run_tests.exs
+          elixir -pa build/ebin tests/governance_candidate.exs
           cd ../..
           elixir -pa language/elixir/build/ebin language/elixir/conformance/run.exs
       - name: Build package and docs
