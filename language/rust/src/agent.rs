@@ -408,6 +408,7 @@ impl Agent {
                     if let Some(error) = self.after_run_entered(&entered, Some(&mut result), None) {
                         return Err(error);
                     }
+                    self.throw_if_cancelled()?;
                     completion_started = true;
                     self.emit("run.completed", &session.id, &run_id, None)?;
                     return Ok(result);

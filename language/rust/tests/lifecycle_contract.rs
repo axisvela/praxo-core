@@ -1,6 +1,8 @@
 use std::sync::{Arc, Mutex};
 
-use praxo_core::agent::{Agent, AgentOptions, RunResult, Session};
+use praxo_core::agent::{
+    Agent, AgentOptions, CancellationToken, RunResult, Session,
+};
 use praxo_core::errors::{PraxoError, Result};
 use praxo_core::event::{Event, Sink};
 use praxo_core::middleware::{Middleware, MiddlewareToolCall, ToolResult};
@@ -246,6 +248,44 @@ fn history_records_final_effective_arguments() {
             "value".to_string(),
             Value::String("edited".to_string())
         )]))
+    );
+}
+
+struct CancelMiddleware {
+    token: CancellationToken,
+}
+
+impl Middleware for CancelMiddleware {
+    fn after_run(
+        &self,
+        _result: Option<&mut RunResult>,
+        _error: Option<&PraxoError>,
+    ) -> Result<()> {
+        self.token.cancel();
+        Ok(())
+    }
+}
+
+#[test]
+fn cancellation_during_after_run_stops_completion() {
+    let sink = Arc::new(RecordingSink {
+        types: Mutex::new(Vec::new()),
+        fail_terminal: false,
+    });
+    let token = CancellationToken::new();
+    let mut options = AgentOptions::legacy(Arc::new(ContentModel));
+    options.events = Some(sink.clone());
+    options.cancellation = Some(token.clone());
+    options.middleware.push(Box::new(CancelMiddleware { token }));
+    let agent = Agent::new(options).expect("agent");
+    let error = match agent.run(&Session::new("s1"), "go") {
+        Ok(_) => panic!("expected cancellation"),
+        Err(error) => error,
+    };
+    assert_eq!(error.code, "AGENT_CANCELLED");
+    assert_eq!(
+        *sink.types.lock().expect("events"),
+        vec!["run.started".to_string(), "run.failed".to_string()]
     );
 }
 
