@@ -134,7 +134,7 @@ async def run_case(hunt: str = HUNT_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(search)
     tools.register(timeline)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(hunt),
         tools=tools,
         max_steps=4,

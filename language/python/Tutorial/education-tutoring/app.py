@@ -171,7 +171,7 @@ async def run_tutoring(
     tools = Registry()
     tools.register(SearchLessonsTool(retriever))
     tools.register(draft)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=model or FixtureModel(query, scope),
         tools=tools,
         max_steps=4,

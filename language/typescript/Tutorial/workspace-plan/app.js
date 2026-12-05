@@ -151,7 +151,7 @@ async function runWorkspace(workspaceId, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new WorkspaceModel(workspaceId),
     tools,
     maxSteps: 6,

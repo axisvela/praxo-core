@@ -126,7 +126,7 @@ async function runNegotiation(sessionId, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new NegotiationModel(sessionId),
     tools,
     maxSteps: 4,

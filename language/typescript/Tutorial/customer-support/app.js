@@ -113,7 +113,7 @@ async function runSupport(orderId, { simulateFailure = false, onDelta = () => {}
       return { scope: "public", matches: [POLICY] };
     },
   });
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new SupportModel(orderId),
     tools,
     maxSteps: 4,

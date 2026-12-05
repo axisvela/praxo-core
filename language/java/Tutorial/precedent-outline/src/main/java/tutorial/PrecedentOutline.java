@@ -86,7 +86,7 @@ public final class PrecedentOutline {
         };
         Registry tools = new Registry();
         tools.register(new FixtureTool(reads, simulateFailure));
-        AgentOptions options = AgentOptions.legacy(fixture);
+        AgentOptions options = new AgentOptions(fixture);
         options.tools = tools;
         options.maxSteps = 3;
         options.allowedTools = List.of(TOOL);

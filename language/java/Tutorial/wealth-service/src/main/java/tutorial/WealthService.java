@@ -161,7 +161,7 @@ public final class WealthService {
         Registry tools = new Registry();
         tools.register(new ReadPortfolioTool(reads, simulateFailure));
         tools.register(new DraftRebalanceTool(reads));
-        AgentOptions options = AgentOptions.legacy(new FixtureModel(account));
+        AgentOptions options = new AgentOptions(new FixtureModel(account));
         options.tools = tools;
         options.allowedTools = List.of("read_portfolio", "draft_rebalance");
         options.policy = action -> authorize(action)

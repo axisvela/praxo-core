@@ -130,7 +130,7 @@ async def run_case(review: str = REVIEW_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(abstracts)
     tools.register(hypotheses)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(review),
         tools=tools,
         max_steps=4,

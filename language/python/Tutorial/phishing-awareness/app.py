@@ -128,7 +128,7 @@ async def run_phishing(email: str = EMAIL_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(analyze)
     tools.register(draft)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(email),
         tools=tools,
         max_steps=4,

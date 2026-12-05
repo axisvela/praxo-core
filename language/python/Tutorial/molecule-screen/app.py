@@ -128,7 +128,7 @@ async def run_screen(target: str = TARGET_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(ranking)
     tools.register(review)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(target),
         tools=tools,
         max_steps=4,

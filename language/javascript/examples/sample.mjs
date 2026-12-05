@@ -15,6 +15,7 @@ registry.register(
 );
 
 const agent = new praxo.Agent({
+  legacy: true,
   model,
   tools: registry,
   maxSteps: 4,

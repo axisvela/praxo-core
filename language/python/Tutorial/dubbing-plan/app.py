@@ -126,7 +126,7 @@ async def run_dubbing(media: str = MEDIA_ID, simulate_failure: bool = False):
     tools = Registry()
     tools.register(reader)
     tools.register(draft)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(media),
         tools=tools,
         max_steps=4,

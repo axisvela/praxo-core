@@ -107,7 +107,7 @@ async function runPrevis(scene, { simulateFailure = false } = {}) {
       };
     },
   });
-  const agent = new Agent({ legacy: true,
+  const agent = new Agent({
     model: new PrevisModel(scene),
     tools,
     maxSteps: 4,

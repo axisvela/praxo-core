@@ -131,7 +131,7 @@ async def run_exercise(session: str = SESSION_ID, crisis: bool = False,
     tools = Registry()
     tools.register(exercise)
     tools.register(summary)
-    agent = Agent(AgentOptions(legacy=True, 
+    agent = Agent(AgentOptions(
         model=FixtureModel(session),
         tools=tools,
         max_steps=4,
