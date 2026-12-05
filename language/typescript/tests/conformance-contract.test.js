@@ -10,7 +10,10 @@ test("old SDK contract survives a newer active version", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "praxo-contract-"));
   try {
     const spec = path.join(root, "spec");
-    fs.cpSync(path.join(source, "spec", "vectors"), path.join(spec, "vectors"), {
+    fs.cpSync(path.join(source, "spec", "vectors-0.2.0"), path.join(spec, "vectors"), {
+      recursive: true,
+    });
+    fs.cpSync(path.join(source, "spec", "vectors"), path.join(spec, "new-vectors"), {
       recursive: true,
     });
     fs.writeFileSync(path.join(spec, "SPEC_VERSION"), "0.3.0");
@@ -21,11 +24,12 @@ test("old SDK contract survives a newer active version", async () => {
         "0.3.0": { status: "active", vectors: "new-vectors" },
       },
     }));
+    assert.deepEqual(await runAll(root, "0.2.0"), []);
     assert.deepEqual(await runAll(root), []);
-    const fixture = path.join(spec, "vectors", "toolcall.json");
+    const fixture = path.join(spec, "new-vectors", "toolcall.json");
     const original = JSON.parse(fs.readFileSync(fixture, "utf8"));
     for (const [name, mutate] of Object.entries({
-      version: (data) => { data.specVersion = "0.3.0"; },
+      version: (data) => { data.specVersion = "9.0.0"; },
       unknown: (data) => { data.group = "unknown"; },
       empty: (data) => { data.vectors = []; },
       duplicate: (data) => { data.vectors.push(data.vectors[0]); },

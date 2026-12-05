@@ -68,8 +68,7 @@ export function repoRoot(): string {
   return path.resolve(__dirname, "../../../..");
 }
 
-export async function runAll(root = repoRoot()): Promise<VectorFailure[]> {
-  const version = SPEC_VERSION;
+export async function runAll(root = repoRoot(), version = SPEC_VERSION): Promise<VectorFailure[]> {
   let vectorsDir: string;
   try {
     vectorsDir = selectVectors(root, version);
