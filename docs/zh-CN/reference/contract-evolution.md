@@ -99,6 +99,11 @@ type ToolScope struct {
 `PolicyPresent` 是合成测试输入，不证明真实 Agent 持有或执行 Policy。
 该原型不实现运行入口校验或运行时授权，不能作为 GOV-04 验收。
 
+Go 另提供真实受治理构造器：`agent.NewGoverned` 在未设置 `AllowNoPolicy` 时要求
+Policy，要求显式 `ToolScope`，组装时快照 `AllRegistered` 名称，并同时过滤展示与
+可执行工具；命名范围必须引用已注册工具。`agent.New` 仍是旧的宽松构造器；翻转
+默认构造器与拒绝直接构造 Agent 仍待完成。
+
 ### 依赖绑定与迁移
 
 目标 Agent 从实际依赖判断 Policy 是否存在，不接受调用者提供的布尔证明。

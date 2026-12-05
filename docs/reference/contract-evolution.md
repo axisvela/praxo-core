@@ -117,6 +117,13 @@ Its private fields and defensive-copy accessors protect the resolved name set.
 enforces a Policy. This prototype implements neither run-entry validation nor
 runtime authorization and does not establish GOV-04 acceptance.
 
+Go also has a real governed constructor: `agent.NewGoverned` requires a Policy
+unless `AllowNoPolicy` is set, requires an explicit `ToolScope`, snapshots
+`AllRegistered` names at construction, and filters both advertised and invokable
+tools. A named scope must reference registered tools. `agent.New` remains the
+legacy permissive constructor; flipping the default constructor and enforcing
+rejection of directly constructed agents are still pending.
+
 ### Binding And Migration
 
 The target Agent derives Policy presence from the actual configured dependency,
