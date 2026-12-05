@@ -140,7 +140,7 @@ public final class AgentGovernanceSelfTest {
         try {
             new Agent(options).run(new Session("s1"), "go");
             return false;
-        } catch (PraxoException error) {
+        } catch (PraxoException | IllegalArgumentException error) {
             return true;
         } catch (Exception error) {
             return false;

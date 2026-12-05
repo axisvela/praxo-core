@@ -17,7 +17,7 @@ fun main() {
     val registry = Registry()
     registry.register(FuncTool("echo", "Echo arguments") { arguments -> arguments })
 
-    val options = AgentOptions(model)
+    val options = AgentOptions.legacy(model)
     options.tools = registry
     options.maxSteps = 4
 
