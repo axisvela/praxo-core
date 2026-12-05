@@ -62,8 +62,19 @@ Rust 使用解包后的 crate 作为 path 依赖，不是 registry 安装。首�
 TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据，以及 README/registry
 文档。Java jar 现已包含 `LICENSE`。
 
+2026-12-05 registry 审计：
+
+- Go proxy `v2.14.0`：标签 `v2.14.0`，origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`。
+- PyPI `0.14.0`：`License-Expression: MIT`；wheel SHA-256
+  `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`。
+- npm `0.13.2`：MIT，带 provenance attestation 与 integrity。
+- crates.io `0.14.1`：MIT，checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`，
+  带 trusted-publishing 数据。
+- NuGet `0.14.0`：MIT expression，README，仓库提交 `a8aa0de468288120279496fdf2ded6fbe09b94b5`。
+- Maven Central `0.14.0`：MIT，标签 `java/v0.14.0`；已发布 jar 早于本地 `LICENSE` 打包修复。
+
 该修订的标签、清单、发布说明、语言矩阵、支持页面、适配器状态与镜像同步检查均通过。
-该门槛保持 partial，直到发布后完成 registry 元数据、渲染页面与 provenance 审计。
+该门槛保持 partial，直到下一次发布包含 LICENSE 修复，并完成渲染页面与 provenance 复审。
 
 ## STAB-09 维护
 

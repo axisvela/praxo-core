@@ -70,10 +70,22 @@ agree locally for the six Core SDKs. Go, Python, TypeScript, Java, C# and Rust
 artifacts include their license terms or equivalent package metadata and their
 README/registry documentation. The Java jar now bundles `LICENSE`.
 
+Registry audit on 2026-12-05:
+
+- Go proxy `v2.14.0`: tag `v2.14.0`, origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`.
+- PyPI `0.14.0`: `License-Expression: MIT`; wheel SHA-256
+  `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`.
+- npm `0.13.2`: MIT, provenance attestation, integrity present.
+- crates.io `0.14.1`: MIT, checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`,
+  trusted-publishing data present.
+- NuGet `0.14.0`: MIT expression, README, repository commit `a8aa0de468288120279496fdf2ded6fbe09b94b5`.
+- Maven Central `0.14.0`: MIT, tag `java/v0.14.0`; the published jar predates
+  the local `LICENSE` bundling fix.
+
 Release metadata checks for tags, manifests, release notes, the language matrix,
 the support page, adapter status and mirror synchronization pass at this
-revision. The gate remains partial until registry metadata, rendered pages and
-published provenance are audited after publication.
+revision. The gate remains partial until the next publication includes the
+LICENSE fix and the rendered pages and published provenance are re-audited.
 
 ## STAB-09 Maintenance
 
