@@ -108,8 +108,9 @@ Python 现在同样是默认治理：除非设置 `legacy=True`，`AgentOptions`
 `ToolScope` 选择 `none`/`named`/`all-registered`，`allow_no_policy` 是独立的 Policy
 退出项。
 
-TypeScript 通过 `AgentOptions.governed`、`ToolScope` 与 `allowNoPolicy` 提供同一
-解析器；其默认仍保持宽松，等待同样的迁移。
+TypeScript 现在同样是默认治理：除非设置 `legacy: true`，`AgentOptions` 采用受治理
+模式。`scope` 选择 `none`/`named`/`all-registered`，`allowNoPolicy` 是独立的 Policy
+退出项。
 
 ### 依赖绑定与迁移
 

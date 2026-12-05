@@ -128,9 +128,9 @@ Python now matches this default: `AgentOptions` is governed unless `legacy=True`
 is set. `ToolScope` selects `none`/`named`/`all-registered`, and
 `allow_no_policy` is the independent policy opt-out.
 
-TypeScript exposes the same resolver behind `AgentOptions.governed` with a
-`ToolScope` and `allowNoPolicy`; its default remains permissive pending the same
-migration.
+TypeScript now matches this default: `AgentOptions` is governed unless
+`legacy: true` is set. `scope` selects `none`/`named`/`all-registered`, and
+`allowNoPolicy` is the independent policy opt-out.
 
 ### Binding And Migration
 
