@@ -10,6 +10,7 @@ import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.Response;
+import com.axisvela.praxo.model.StreamingModel;
 import com.axisvela.praxo.model.ToolCall;
 import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.tool.Tool;
@@ -17,6 +18,7 @@ import com.axisvela.praxo.tool.Tool;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public final class AgentLifecycleContractSelfTest {
     private AgentLifecycleContractSelfTest() {
@@ -29,6 +31,7 @@ public final class AgentLifecycleContractSelfTest {
         historyRecordsFinalEffectiveArguments();
         cancellationDuringAfterRunStopsCompletion();
         cancellationDuringToolExecutionHasSingleTerminalEvent();
+        streamingUsesModelMiddlewareOrder();
         System.out.println("agent lifecycle contract ok");
     }
 
@@ -185,6 +188,31 @@ public final class AgentLifecycleContractSelfTest {
                 "single failed terminal after tool cancellation");
     }
 
+    private static void streamingUsesModelMiddlewareOrder() throws Exception {
+        List<String> order = new ArrayList<>();
+        List<String> deltas = new ArrayList<>();
+        AgentOptions options = AgentOptions.legacy(new StreamingOrderModel(order));
+        options.onDelta = deltas::add;
+        options.modelMiddleware.add(next -> request -> {
+            order.add("outer-before");
+            Response response = next.handle(request);
+            order.add("outer-after");
+            return response;
+        });
+        options.modelMiddleware.add(next -> request -> {
+            order.add("inner-before");
+            Response response = next.handle(request);
+            order.add("inner-after");
+            return response;
+        });
+        Result result = new Agent(options).run(new Session("s1"), "go");
+        check(result.output.equals("streamed"), "stream output");
+        check(String.join(",", order).equals(
+                "outer-before,inner-before,model,inner-after,outer-after"),
+                "streaming middleware order");
+        check(String.join(",", deltas).equals("he,llo"), "stream deltas");
+    }
+
     private static Throwable capture(AgentOptions options) {
         try {
             new Agent(options).run(new Session("s1"), "go");
@@ -243,6 +271,27 @@ public final class AgentLifecycleContractSelfTest {
                         new ToolCall("c2", "ok", Map.of()))));
             }
             return Response.of(Message.assistant("final", List.of()));
+        }
+    }
+
+    private static final class StreamingOrderModel implements StreamingModel {
+        private final List<String> order;
+
+        StreamingOrderModel(List<String> order) {
+            this.order = order;
+        }
+
+        @Override
+        public Response generate(Request request) {
+            return Response.of(Message.assistant("nonstream", List.of()));
+        }
+
+        @Override
+        public Response generateStream(Request request, Consumer<String> onDelta) {
+            order.add("model");
+            onDelta.accept("he");
+            onDelta.accept("llo");
+            return Response.of(Message.assistant("streamed", List.of()));
         }
     }
 
