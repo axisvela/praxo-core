@@ -75,7 +75,8 @@ Registry audit on 2026-12-05:
 - Go proxy `v2.14.0`: tag `v2.14.0`, origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`.
 - PyPI `0.14.0`: `License-Expression: MIT`; wheel SHA-256
   `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`.
-  No publish provenance attestation is attached to the `0.14.0` files.
+  No publish provenance attestation is attached to the `0.14.0` files; the
+  release workflow now enables PEP 740 attestations for future publications.
 - npm `0.13.2`: MIT, provenance attestation, integrity present.
 - crates.io `0.14.1`: MIT, checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`,
   trusted-publishing data present.

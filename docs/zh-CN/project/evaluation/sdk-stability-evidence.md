@@ -67,7 +67,8 @@ TypeScript、Java、C# 与 Rust 产物包含许可证条款或等效包元数据
 - Go proxy `v2.14.0`：标签 `v2.14.0`，origin `ce4c6db193d8931aaed238348e053ac8ada1b28b`。
 - PyPI `0.14.0`：`License-Expression: MIT`；wheel SHA-256
   `7f90dc292b8fb51cb6c853501eaf562251fc718bfede47d2e5fa16dfa943a71c`。
-  `0.14.0` 文件未附带发布 provenance attestation。
+  `0.14.0` 文件未附带发布 provenance attestation；发布工作流现已为后续发布启用
+  PEP 740 attestations。
 - npm `0.13.2`：MIT，带 provenance attestation 与 integrity。
 - crates.io `0.14.1`：MIT，checksum `ad3c81a8143dd6ccb2ade481f8062ad0c0414bbd4f41d22bb8a16584b0479dd6`，
   带 trusted-publishing 数据。
