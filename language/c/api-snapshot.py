@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import json
 import re
 import shutil
 import subprocess
@@ -9,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SPEC = ROOT.parent.parent / "spec" / "SPEC_VERSION"
+CONTRACTS = ROOT.parent.parent / "spec" / "contract-versions.json"
 TOKEN = re.compile(
     r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|'
     r'(?:\d|\.\d)(?:[eEpP][+-]|[\w.])*|\w+|'
@@ -32,7 +33,7 @@ def compiler_path(compiler: str | None = None) -> str:
     raise ValueError("API snapshot requires GCC or Clang; pass --compiler PATH")
 
 
-def snapshot(root: Path = ROOT, spec: Path = SPEC, compiler: str | None = None) -> tuple[str, str]:
+def snapshot(root: Path = ROOT, spec: Path | None = None, compiler: str | None = None) -> tuple[str, str]:
     headers = sorted((root / "include").glob("*.h"))
     if not headers:
         raise ValueError("no public headers found")
@@ -72,8 +73,10 @@ def snapshot(root: Path = ROOT, spec: Path = SPEC, compiler: str | None = None) 
         if not match:
             raise ValueError(f"missing or invalid {name}")
         versions[name] = match.group(1)
-    if versions["PRAXO_SPEC_VERSION"] != spec.read_text(encoding="utf-8").strip():
-        raise ValueError("PRAXO_SPEC_VERSION does not match spec/SPEC_VERSION")
+    catalog = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+    contract = catalog.get("versions", {}).get(versions["PRAXO_SPEC_VERSION"])
+    if not isinstance(contract, dict) or contract.get("status") not in {"active", "supported"}:
+        raise ValueError("PRAXO_SPEC_VERSION is not an active or supported contract")
     version = versions["PRAXO_SDK_VERSION"]
     if versions["PRAXO_CORE_VERSION"] != version:
         raise ValueError("PRAXO_CORE_VERSION does not match PRAXO_SDK_VERSION")
@@ -100,7 +103,7 @@ def snapshot(root: Path = ROOT, spec: Path = SPEC, compiler: str | None = None) 
     return version, "\n".join(output)
 
 
-def main(argv: list[str] | None = None, root: Path = ROOT, spec: Path = SPEC) -> int:
+def main(argv: list[str] | None = None, root: Path = ROOT, spec: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description="Snapshot C11 public headers using GCC or Clang")
     parser.add_argument("--check", action="store_true", help="compare without writing files")
     parser.add_argument("--compiler", help="GCC or Clang executable path")
