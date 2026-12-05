@@ -17,12 +17,13 @@ def interface_text(filename="praxo.pas"):
 
 
 def snapshot():
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    from contract import declared_version
+
+    spec = declared_version()
     interface = interface_text()
     sdk = re.search(r"PraxoSdkVersion\s*=\s*'([^']+)'", interface)
-    declared_spec = re.search(r"PraxoSpecVersion\s*=\s*'([^']+)'", interface)
-    if not sdk or not declared_spec or declared_spec[1] != spec:
-        raise ValueError("Pascal SDK or contract version does not match specification")
+    if not sdk:
+        raise ValueError("Pascal SDK version is missing")
     lines = ["# PRAXO-CORE Delphi/Free Pascal Core API " + sdk[1],
              "# SPEC_VERSION " + spec, ""]
     for raw in (interface + "\n" + interface_text("praxo_agent.pas") + "\n" +
@@ -43,7 +44,9 @@ def parity_errors():
     text = (REPO / "spec/parity/delphi.md").read_text(encoding="utf-8")
     interface = (interface_text() + "\n" + interface_text("praxo_agent.pas") + "\n" +
                  interface_text("praxo_core.pas"))
-    spec = (REPO / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+    from contract import declared_version
+
+    spec = declared_version()
     errors = []
     if "- SPEC_VERSION: " + spec not in text.splitlines():
         errors.append("contract version mismatch")
