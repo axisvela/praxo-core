@@ -60,7 +60,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Lua | LuaRocks | `0.11.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.11.0-1 | published 0.11.0-1; source tag `lua/v0.11.0` |
 | PHP | Packagist | `0.13.0` | https://packagist.org/packages/axisvela/praxo-core#v0.13.0 | published; split tag `v0.11.0` pushed; indexing pending |
 | Dart | pub.dev | `0.10.0` | https://pub.dev/packages/praxo_core/versions/0.10.0 | published; public API has dartdoc coverage |
-| D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | published; source tag `d/v0.10.0`; DMD plugin-process tests pass |
+| D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | published; source tag `d/v0.11.0`; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.10.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.10.0`; consumer install smoke not recorded |
@@ -97,10 +97,10 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | Language | Source tag | Registry state |
 | --- | --- | --- |
 | Fortran | `fortran/v0.15.0` | fpm registry upstream paused |
-| COBOL | `cobol/v0.10.0` | no mainstream registry |
+| COBOL | `cobol/v0.11.0` | no mainstream registry |
 | OCaml | `ocaml/v0.14.0` | not published to opam; replacement submission pending; split source aligned to `0.11.1` and validated locally; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
 | Objective-C | `objc/v0.11.0` | CocoaPods publication deferred; requires macOS/Xcode and a Trunk token |
-| Zig | `zig/v0.11.0` | no central registry |
+| Zig | `zig/v0.12.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
 
 Use the [support policy](support.md) for maturity, behavior evidence, and

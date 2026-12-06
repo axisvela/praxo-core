@@ -11,16 +11,11 @@
         "JavaScript": "javascript/v0.8.0",
         "Kotlin": "kotlin/v0.10.0",
         "Scala": "scala/v0.10.0",
-        "Nim": "nim/v0.11.0",
-        "V": "v/v0.10.0",
-        "D": "d/v0.10.0",
         "F#": "fsharp/v0.9.1",
         "Clojure": "clojure/v0.10.0",
         "OpenCL": "opencl/v0.10.0",
         "Groovy": "groovy/v0.10.0",
         "TCL": "tcl/v0.1.0",
-        "Zig": "zig/v0.11.0",
-        "COBOL": "cobol/v0.10.0",
         "Prolog": "prolog/v0.1.1"
       }
     },
@@ -51,7 +46,12 @@
         "OCaml / Caml": "ocaml/v0.14.0",
         "Objective-C": "objc/v0.11.0",
         "Elixir": "elixir/v0.14.0",
-        "Erlang": "erlang/v0.13.0"
+        "Erlang": "erlang/v0.13.0",
+        "Nim": "nim/v0.12.0",
+        "V": "v/v0.11.0",
+        "D": "d/v0.11.0",
+        "Zig": "zig/v0.12.0",
+        "COBOL": "cobol/v0.11.0"
       }
     }
   ]
