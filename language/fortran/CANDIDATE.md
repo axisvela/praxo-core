@@ -1,18 +1,16 @@
 # Fortran Execution Candidate
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Fortran acceptance of spec 0.3.0. The shipped
-Fortran SDK remains 0.14.0, its `VERSION` remains 0.14.0, and the released
-`api/0.14.0.txt` snapshot is unchanged. The candidate target is declared only as
-`PRAXO_CANDIDATE_TARGET_SPEC_VERSION = '0.3.0'` and
-`PRAXO_CANDIDATE_VERSION = '0.15.0'`. Do not publish this working tree as the
-existing release.
+Superseded by the `0.15.0` release. The released execution contract 0.3.0 entry
+is `execution_run` in `praxo_execution_run`; its primitives live in
+`praxo_execution`, and both are part of the released `api/0.15.0.txt` snapshot.
+This file documents the earlier opt-in `praxo_candidate` runner, which remains
+available but is outside the released declaration inventory. `VERSION` is now
+0.15.0 and the released contract is `SPEC_VERSION` 0.3.0.
 
 The candidate surface lives in `src/praxo_candidate.f90` and
-`src/praxo_candidate_errors.f90`. Its additive snapshot is
-`api/candidate-0.15.0.txt`, generated with `api-snapshot.py --candidate`; the
-default API check excludes `praxo_candidate*.f90` and stays green against the
-released snapshot.
+`src/praxo_candidate_errors.f90`. `api-snapshot.py --candidate` produces
+`api/candidate-0.15.0.txt`; the default API check includes the classification
+module and excludes only `praxo_candidate.f90`.
 
 ## Opt In
 

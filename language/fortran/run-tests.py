@@ -58,7 +58,7 @@ def main():
         link.append(f"-Wl,-rpath,{origin}/re2-install/lib")
     sources = [root / "src" / f"praxo_{name}.f90"
                for name in ("types", "unicode", "interfaces", "json", "openai", "anthropic", "gemini", "pattern", "schema", "context", "stream",
-                            "middleware", "agent", "candidate_errors", "candidate", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
+                            "middleware", "agent", "candidate_errors", "candidate", "execution", "execution_run", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
                             "harmovela", "kelivela_types", "kelivela_ops", "kelivela",
                             "mcp", "otel", "retriever",
                             "delegation")]
@@ -78,6 +78,7 @@ def main():
               "governance-tests": root / "tests" / "governance.f90",
               "selection-tests": root / "tests" / "selection.f90",
               "candidate-tests": root / "tests" / "candidate.f90",
+              "execution-tests": root / "tests" / "execution.f90",
               "representative-chain-tests": root / "tests" / "representative_chain.f90"}
     for name, main_source in suites.items():
         executable = build / (name + (".exe" if os.name == "nt" else ""))

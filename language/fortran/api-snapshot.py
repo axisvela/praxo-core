@@ -32,7 +32,7 @@ def snapshot(root, candidate=False):
     sources = sorted((root / "src").glob("*.f90"))
     if not candidate:
         sources = [source for source in sources
-                   if not source.name.startswith("praxo_candidate")]
+                   if source.name != "praxo_candidate.f90"]
     for source in sources:
         lines = logical_lines(source)
         module = re.fullmatch(r"module (\w+)", lines[0], re.I).group(1)

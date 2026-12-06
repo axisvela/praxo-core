@@ -288,6 +288,143 @@ type(sdk_error), intent(out) :: error
 type(subagent_task) :: task
 end interface declaration
 
+module praxo_execution
+public :: EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN, PRAXO_EXECUTION_SPEC_VERSION, execution_copy_names, execution_effective_message, execution_ledger, execution_ledger_failed, execution_ledger_init, execution_ledger_primary, execution_ledger_reported, execution_ledger_secondary, execution_metric, execution_metric_for, execution_metric_labels_valid, execution_outcome, execution_outcome_from_evidence, execution_restrict_scope, execution_snapshot_names, execution_terminal, execution_terminal_begin, execution_terminal_cancel, execution_terminal_commit, execution_terminal_committed, execution_terminal_init, execution_terminal_state, execution_valid_scope
+character(*), parameter :: PRAXO_EXECUTION_SPEC_VERSION = '0.3.0'
+character(*), parameter :: EFFECT_COMMITTED = 'committed'
+character(*), parameter :: EFFECT_NO_EFFECT = 'no-effect'
+character(*), parameter :: EFFECT_UNKNOWN = 'unknown'
+type :: execution_outcome
+character(:), allocatable :: state, reason, effect
+end type
+type :: execution_ledger
+character(:), allocatable :: primary, primary_boundary
+character(:), allocatable :: secondary(:)
+end type
+type :: execution_terminal
+character(:), allocatable :: state
+logical :: cancel_requested = .false.
+logical :: committed = .false.
+end type
+type :: execution_metric
+character(:), allocatable :: code, category, operation
+end type
+subroutine execution_outcome_from_evidence(state, reason, evidence, outcome)
+character(*), intent(in) :: state, reason, evidence
+type(execution_outcome), intent(out) :: outcome
+end interface declaration
+subroutine execution_ledger_init(self)
+class(execution_ledger), intent(out) :: self
+end interface declaration
+subroutine execution_ledger_primary(self, code, boundary)
+class(execution_ledger), intent(inout) :: self
+character(*), intent(in) :: code
+character(*), intent(in), optional :: boundary
+end interface declaration
+subroutine execution_ledger_secondary(self, code)
+class(execution_ledger), intent(inout) :: self
+character(*), intent(in) :: code
+end interface declaration
+logical function execution_ledger_failed(self)
+class(execution_ledger), intent(in) :: self
+end interface declaration
+function execution_ledger_reported(self) result(code)
+class(execution_ledger), intent(in) :: self
+character(:), allocatable :: code
+end interface declaration
+subroutine execution_terminal_init(self)
+class(execution_terminal), intent(out) :: self
+end interface declaration
+subroutine execution_terminal_begin(self)
+class(execution_terminal), intent(inout) :: self
+end interface declaration
+subroutine execution_terminal_cancel(self)
+class(execution_terminal), intent(inout) :: self
+end interface declaration
+logical function execution_terminal_commit(self, kind) result(accepted)
+class(execution_terminal), intent(inout) :: self
+character(*), intent(in) :: kind
+end interface declaration
+logical function execution_terminal_committed(self)
+class(execution_terminal), intent(in) :: self
+end interface declaration
+function execution_terminal_state(self) result(state)
+class(execution_terminal), intent(in) :: self
+character(:), allocatable :: state
+end interface declaration
+logical function execution_metric_labels_valid(names) result(valid)
+character(*), intent(in) :: names(:)
+end interface declaration
+function execution_metric_for(code, category, operation) result(metric)
+character(*), intent(in) :: code, category, operation
+type(execution_metric) :: metric
+end interface declaration
+function execution_effective_message(proposal, calls) result(item)
+type(message), intent(in) :: proposal
+type(tool_call), intent(in) :: calls(:)
+type(message) :: item
+end interface declaration
+function execution_snapshot_names(registry_ptr) result(names)
+type(registry), pointer, intent(in) :: registry_ptr
+character(:), allocatable :: names(:)
+end interface declaration
+function execution_copy_names(source) result(names)
+character(*), intent(in) :: source(:)
+character(:), allocatable :: names(:)
+end interface declaration
+logical function execution_valid_scope(names) result(valid)
+character(*), intent(in) :: names(:)
+end interface declaration
+function execution_restrict_scope(names, legacy) result(out)
+character(*), intent(in) :: names(:)
+character(:), allocatable, intent(in), optional :: legacy(:)
+character(:), allocatable :: out(:)
+end interface declaration
+
+module praxo_execution_run
+public :: execution_options, execution_run
+abstract interface
+subroutine execution_complete_hook(ctx, result, error)
+import :: sdk_error, run_result
+class(*), pointer, intent(in) :: ctx
+type(run_result), intent(in) :: result
+type(sdk_error), intent(inout) :: error
+end subroutine
+subroutine execution_deliver_hook(ctx, result, error)
+import :: sdk_error, run_result
+class(*), pointer, intent(in) :: ctx
+type(run_result), intent(in) :: result
+type(sdk_error), intent(inout) :: error
+end subroutine
+subroutine execution_observer_hook(ctx, call, status, output, code)
+import :: tool_call
+class(*), pointer, intent(in) :: ctx
+type(tool_call), intent(in) :: call
+character(*), intent(in) :: status, output, code
+end subroutine
+end interface
+type :: execution_options
+type(agent_options) :: base
+logical :: allow_no_policy = .false.
+logical :: allow_all_tools = .false.
+logical :: scope_provided = .false.
+character(:), allocatable :: scope(:)
+procedure(execution_complete_hook), pointer, nopass :: on_complete => null()
+class(*), pointer :: complete_ctx => null()
+procedure(execution_deliver_hook), pointer, nopass :: on_deliver => null()
+class(*), pointer :: deliver_ctx => null()
+procedure(execution_observer_hook), pointer, nopass :: observer => null()
+class(*), pointer :: observer_ctx => null()
+end type
+subroutine execution_run(options, state, prompt, run_id, result, failure, delivery)
+type(execution_options), intent(in) :: options
+type(session), intent(in) :: state
+character(*), intent(in) :: prompt, run_id
+type(run_result), intent(out) :: result
+type(candidate_failure), intent(out) :: failure
+type(candidate_failure), intent(out) :: delivery
+end interface declaration
+
 module praxo_gemini
 public :: gemini_compatible, gemini_transport
 abstract interface
