@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - Execution 0.3.0 candidate
+
+- Add an opt-in Octave candidate under `language/octave/+praxo` targeting
+  execution contract 0.3.0. It is unreleased and does not change `VERSION`,
+  `SPEC_VERSION` 0.2.0, released API snapshots, or the permissive default
+  `praxo.agent_run` path.
+- Add `execute_controls`-style `praxo.execution_controls`,
+  `praxo.candidate_agent`, `praxo.candidate_run`, and
+  `praxo.candidate_failure` for independent Policy/tool-scope opt-outs,
+  assembly-time all-registered name snapshots, run-entry revalidation and
+  configuration copies, and finite boundary error classification with local
+  native-cause retention and `code`/`category`/`operation`-only projection.
+- Add `language/octave/tests/test_candidate.m`, candidate API snapshot
+  `api/candidate-0.12.0.txt`, and `CANDIDATE.md`. See the candidate document for
+  opt-in usage, limits, and remaining evidence gaps.
+
 ## 0.11.0 - 2026-12-04
 
 Source tag `octave/v0.11.0`; Octave Packages remains `0.9.0`.

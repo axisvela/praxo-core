@@ -49,6 +49,30 @@ call limits, and tool selection; fallback models are supported.
 | `agent/hitl.InterruptDecision` | `praxo.agent_run` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `praxo.agent_run` | parity | P2 |
 | `agent.Options.OnInterrupt` | `praxo.agent_options` | parity | P2 |
+
+## Execution 0.3.0 Candidate
+
+`language/octave/+praxo` adds an unreleased, opt-in candidate over the shipped
+`0.2.0` binding. It does not change `SPEC_VERSION`, `VERSION`, the released API
+snapshot, or the default permissive `praxo.agent_run` path. Candidate version
+`0.12.0` and target contract `0.3.0` are reported by `praxo.candidate_version`.
+The candidate is assembled by `praxo.candidate_agent` and entered through
+`praxo.candidate_run`; both can throw the classified candidate failure
+described by `praxo.candidate_failure`.
+
+Candidate surface (opt-in, unreleased):
+
+- Controls and scope: `praxo.execution_controls`, `praxo.candidate_agent`, `praxo.candidate_version`, `praxo.candidate_specs`, `praxo.candidate_tool_allowed`.
+- Governed entry and loop: `praxo.candidate_run`, `praxo.candidate_execute`.
+- Failure and projection: `praxo.candidate_failure`, `praxo.candidate_registry`.
+
+GOV-01 through GOV-05 and ERR-01/ERR-02 are implemented for the candidate
+boundaries covered by `language/octave/tests/test_candidate.m`. Candidate
+projection exposes only `code`, `category` and `operation`; native causes are
+kept in a local in-process registry. Unsupported streaming is distinct from
+stream delivery failure and provider stream failure. The candidate is not an
+Octave acceptance claim for contract `0.3.0`; see `language/octave/CANDIDATE.md`.
+
 ## Optional Process Host
 
 `praxo.PluginProcess` is a Java-backed text-payload host. Windows Octave tests
