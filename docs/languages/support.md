@@ -99,9 +99,9 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Elixir | `elixir/v0.13.0` | Hex `praxo_core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
 | Erlang | `erlang/v0.12.0` | Hex `praxo_core_erlang==0.12.0` published | 0.12.0 published; consumer smoke not rerun |
-| Ruby | `ruby/v0.13.0` | RubyGems `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
-| Lua | `lua/v0.11.0` | LuaRocks `praxo-core==0.11.0-1` published | 0.11.0-1 published; consumer smoke not rerun |
-| PHP | `php/v0.13.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
+| Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.13.0` published | source 0.14.0; registry 0.13.0 published; consumer smoke not rerun |
+| Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.11.0-1` published | source 0.12.0-1; registry 0.11.0-1 published; consumer smoke not rerun |
+| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | source 0.14.0; registry 0.13.0; Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
 | Dart | `dart/v0.10.0` | pub.dev `praxo_core==0.10.0` published | Source 0.11.0 prepared; publish pending |
 | D | `d/v0.10.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.12.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
@@ -131,9 +131,9 @@ its latest version matches the manifest at the release tag.
 | C# | 0.15.1 | NuGet `0.14.0` | source 0.15.1; registry 0.14.0; adapter 0.1.0 |
 | Elixir | 0.13.0 | Hex `0.13.0` | source 0.13.0; registry 0.13.0 |
 | Erlang | 0.12.0 | Hex `0.12.0` | source 0.12.0; registry 0.12.0 |
-| Ruby | 0.13.0 | RubyGems `0.13.0` | source 0.13.0; registry 0.13.0 |
-| PHP | 0.13.0 | Packagist `0.13.0` | source 0.13.0; split tag 0.11.0; registry 0.13.0 |
-| Lua | 0.11.0-1 | LuaRocks `0.11.0-1` | source 0.11.0-1; registry 0.11.0-1 |
+| Ruby | 0.14.0 | RubyGems `0.13.0` | source 0.14.0; registry 0.13.0 |
+| PHP | 0.14.0 | Packagist `0.13.0` | source 0.14.0; split tag 0.11.0; registry 0.13.0 |
+| Lua | 0.12.0-1 | LuaRocks `0.11.0-1` | source 0.12.0-1; registry 0.11.0-1 |
 | Dart | 0.10.0 | pub.dev `0.10.0` | source 0.10.0; registry 0.10.0 |
 | Julia | 0.12.0 | not registered; General Registry PR #178224 pending | mirror tag `0.10.0`; merge pending |
 | MATLAB | 0.11.0 | File Exchange `185166` (`0.10.0`) | source tag `matlab/v0.11.0`; MATLAB runtime unverified |
