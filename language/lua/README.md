@@ -63,7 +63,7 @@ Install the prepared `0.12.0-1` release, or the current published `0.11.0-1`
 pin:
 
 ```bash
-luarocks install praxo-core 0.12.0-1
+luarocks install praxo-core 0.11.0-1
 ```
 
 Then run the smallest deterministic example:
@@ -98,7 +98,7 @@ Runnable examples live under [`language/lua/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-luarocks install praxo-core 0.12.0-1
+luarocks install praxo-core 0.11.0-1
 ```
 
 ## Scope

@@ -8,13 +8,13 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [Hex](https://hex.pm/packages/praxo_core/0.13.0)
-- source_version: `0.13.0`
+- source_version: `0.14.0`
 - published_version: `0.13.0`
 - install_published: `{:praxo_core, "~> 0.13.0"}`
 - install_source: `{:praxo_core, path: "language/elixir"}`
-- source_tag: `elixir/v0.13.0`
+- source_tag: `elixir/v0.14.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.2.0`
+- contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/elixir/
 
 ## Start

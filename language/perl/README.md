@@ -63,6 +63,7 @@ Install the published package:
 
 ```bash
 cpanm Praxo::Core@0.11.0
+cpanm Praxo::Core@0.10.0
 ```
 
 Then run the smallest deterministic example:
