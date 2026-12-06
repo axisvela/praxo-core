@@ -1,9 +1,10 @@
-# R Execution Candidate
+# R Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not R acceptance of spec 0.3.0. The package
-version remains 0.14.0 and the shipped conformance binding remains 0.2.0. Do not
-publish this working tree as the existing release.
+R releases execution contract `SPEC_VERSION` 0.3.0 in package version `0.15.0`.
+The governed path is `candidate_options`, `candidate_run`, and `candidate_runner`;
+the shipped `agent_run` function remains the permissive compatibility path. The
+released API snapshot `language/r/api/0.15.0.txt` includes the former
+candidate-only symbols.
 
 ## Opt In
 
@@ -54,14 +55,31 @@ restricts candidate scope.
 error identities are unchanged. Candidate controls do not infer scope from
 legacy `allowed_tools`.
 
+## Execution Behavior
+
+- `candidate_options(model_middleware = )` declares ordered model middleware.
+  Both streaming and non-streaming calls compose the same wrappers around one
+  base model call.
+- `candidate_options(on_tool_result = )` observes every started batch outcome,
+  including outcomes that follow an earlier failure. The first error stays
+  primary.
+- The recorded assistant tool calls and tool-result ids are rewritten to the
+  final authorized name/id/arguments after middleware replacement, HITL edit, and
+  HITL respond. The original proposal is not mutated.
+- Pre-commit cancellation prevents completion with exactly one terminal event; a
+  committed completion is not overwritten.
+- The first primary error survives secondary cleanup and reporting failures.
+- A failed `run.completed` delivery is reported as `SINK_DELIVERY_FAILED` without
+  rollback or an opposite `run.failed`.
+
 ## Compatibility And Freeze
 
 At candidate run entry, the effective option record, scoped tool bindings,
-advertised specs, limits, callback references, model, Policy, sink and event
-dependencies are selected before middleware callbacks. Mutating the options
-environment during a run cannot swap those references, widen scope, replace
-boundary tools, or change the copied limits. Later runs take a new configuration
-copy and repeat validation.
+advertised specs, limits, callback references, model, Policy, sink, model
+middleware wrappers and tool-result observer are selected before middleware
+callbacks. Mutating the options environment during a run cannot swap those
+references, widen scope, replace boundary tools, or change the copied limits.
+Later runs take a new configuration copy and repeat validation.
 
 Configuration containers are copied; caller-owned service objects (models,
 tools, policies, middleware, selectors, redactors, closures and sinks) are not
@@ -69,12 +87,12 @@ deep-cloned or made thread-safe. Their internal mutable state remains their own
 responsibility. This prevents claiming complete GOV-04 acceptance or a general
 immutable runtime.
 
-The candidate loop reuses `agent_run` with two additive, default-null seams:
-`tool_serializer` classifies tool-result serialization and `error_projector`
-provides the allowlisted `run.failed` projection. Default `agent_run` behavior is
-unchanged. `candidate_run` wraps Policy evaluation, model generation and
-streaming, tool invocation, approval handlers, middleware callbacks, event-sink
-emission and stream-consumer delivery in a finite boundary classifier.
+The candidate loop reuses `agent_run` with additive, default-null seams including
+`model_middleware`, `on_tool_result`, `tool_serializer`, and `error_projector`.
+Default `agent_run` behavior is unchanged. `candidate_run` wraps Policy
+evaluation, model generation and streaming, tool invocation, approval handlers,
+middleware callbacks, event-sink emission and stream-consumer delivery in a
+finite boundary classifier.
 
 ## Candidate Errors
 
@@ -99,29 +117,36 @@ Candidate `run.failed` events use this projection, never raw messages or causes.
 Failure reporting through a sink does not replace an existing primary failure.
 Unknown or untrusted classifications fall back to `EXECUTION_INTERNAL`.
 
-## Verification And Gaps
+`candidate_effects`, `candidate_outcome`, and `candidate_execution_outcome`
+expose execution state, reason code, and effect certainty as independent fields.
+Certainty is `committed`, `no-effect`, or `unknown` and defaults to `unknown`; a
+code never authorizes retry. Retry requires verified effect certainty plus
+explicit retry safety. `candidate_metric_labels` and
+`candidate_metric_labels_from_error` allow only `code`, `category`, and
+`operation`.
+
+## Verification
 
 ```powershell
 & D:/dev/R/bin/Rscript.exe language/r/tests/run_tests.R
 & D:/dev/R/bin/Rscript.exe language/r/conformance/run.R
 & D:/dev/R/bin/Rscript.exe language/r/api-snapshot.R --check
 & D:/dev/R/bin/Rscript.exe language/r/api-snapshot.R --candidate --check
+& D:/dev/R/bin/Rscript.exe language/r/tests/package_consumer.R
 ```
 
-The candidate snapshot is additive at `language/r/api/candidate-0.15.0.txt`;
-released snapshots are untouched and `--check` continues to validate
-`api/0.14.0.txt`. Candidate regressions live in
-`language/r/tests/helpers/candidate_tests.R` and run within
-`language/r/tests/run_tests.R`. The eleven conformance groups remain the shipped
-0.2.0 baseline; no new fixture groups or release declarations are implied.
+The named execution regressions live in
+`language/r/tests/helpers/execution_tests.R` and run within
+`language/r/tests/run_tests.R`. `language/r/tests/package_consumer.R` installs
+the package into an isolated temporary library and runs allow plus Policy-deny
+governance from the installed namespace.
 
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-hook/error propagation, complete legacy and adapter mappings, and separate
-execution/delivery/effect outcomes. Completion-delivery safeguards are limited;
-a failing `run.completed` delivery can still surface the loop's failure path.
-No retries or zero-effects guarantee can be inferred from any code. Default
-error projection alone does not establish metrics/exporter conformance or full
-ERR/OBS acceptance.
+## Remaining Gaps
+
+Not claimed here: exporter-specific metrics emission, durable effects or an
+effect ledger, execution-deadline integration, remote framework code handling,
+secondary-error storage, full Go hook parity, live provider verification, and
+external registry publication. R parallel tool execution uses
+`parallel::mclapply` or a PSOCK cluster; caller tool closures must be
+serializable to worker processes. The Go reference tests remain reference
+evidence; the native R tests establish the R behavior.

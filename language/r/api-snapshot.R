@@ -21,8 +21,9 @@ if (candidate_mode) {
 }
 
 files <- sort(list.files(file.path(script_dir, "R"), pattern = "\\.R$", full.names = TRUE))
-candidate_files <- grepl("^candidate(_|\\.)", basename(files))
-files <- if (candidate_mode) files[candidate_files] else files[!candidate_files]
+if (candidate_mode) {
+  files <- files[grepl("^candidate(_|\\.)", basename(files))]
+}
 symbols <- character()
 for (file in files) {
   lines <- readLines(file, warn = FALSE, encoding = "UTF-8")

@@ -147,3 +147,123 @@ candidate_call <- function(operation, expr) {
     candidate_raise(candidate_classify(error, operation), cause = error)
   })
 }
+
+candidate_effect_certainty <- c("committed", "no-effect", "unknown")
+candidate_execution_states <- c("completed", "failed", "cancelled")
+candidate_metric_fields <- c("code", "category", "operation")
+
+candidate_effects <- function(effect_verified = FALSE, pre_effect_verified = FALSE,
+                              retry_safe = FALSE) {
+  flags <- list(
+    effect_verified = effect_verified,
+    pre_effect_verified = pre_effect_verified,
+    retry_safe = retry_safe
+  )
+  for (name in names(flags)) {
+    value <- flags[[name]]
+    if (!(is.logical(value) && length(value) == 1L && !is.na(value))) {
+      stop(paste0("candidate: ", name, " must be boolean"), call. = FALSE)
+    }
+  }
+  if (isTRUE(effect_verified) && isTRUE(pre_effect_verified)) {
+    stop("candidate: contradictory effect evidence", call. = FALSE)
+  }
+  certainty <- if (isTRUE(effect_verified)) {
+    "committed"
+  } else if (isTRUE(pre_effect_verified)) {
+    "no-effect"
+  } else {
+    "unknown"
+  }
+  list(
+    effectCertainty = certainty,
+    retryAuthorized = isTRUE(retry_safe) && !identical(certainty, "unknown")
+  )
+}
+
+candidate_execution_outcome <- function(execution_state, reason_code,
+                                        effect_certainty,
+                                        retry_authorized = FALSE) {
+  if (!(is.character(execution_state) && length(execution_state) == 1L &&
+        !is.na(execution_state) && execution_state %in% candidate_execution_states)) {
+    stop("candidate: invalid execution state", call. = FALSE)
+  }
+  if (!(is.character(reason_code) && length(reason_code) == 1L &&
+        !is.na(reason_code) && nzchar(reason_code))) {
+    stop("candidate: reason code required", call. = FALSE)
+  }
+  if (!(is.character(effect_certainty) && length(effect_certainty) == 1L &&
+        !is.na(effect_certainty) && effect_certainty %in% candidate_effect_certainty)) {
+    stop("candidate: invalid effect certainty", call. = FALSE)
+  }
+  if (!(is.logical(retry_authorized) && length(retry_authorized) == 1L &&
+        !is.na(retry_authorized))) {
+    stop("candidate: retry_authorized must be boolean", call. = FALSE)
+  }
+  if (isTRUE(retry_authorized) && identical(effect_certainty, "unknown")) {
+    stop("candidate: retry requires verified effect certainty", call. = FALSE)
+  }
+  list(
+    executionState = execution_state,
+    reasonCode = reason_code,
+    effectCertainty = effect_certainty,
+    retryAuthorized = isTRUE(retry_authorized)
+  )
+}
+
+candidate_outcome <- function(execution_state = "failed", reason_code = NULL,
+                              effect_verified = FALSE, pre_effect_verified = FALSE,
+                              retry_safe = FALSE) {
+  effects <- candidate_effects(
+    effect_verified = effect_verified,
+    pre_effect_verified = pre_effect_verified,
+    retry_safe = retry_safe
+  )
+  candidate_execution_outcome(
+    execution_state, reason_code,
+    effects$effectCertainty, effects$retryAuthorized
+  )
+}
+
+candidate_metric_labels <- function(labels) {
+  if (!is.list(labels)) {
+    stop("candidate: metric labels must be a list", call. = FALSE)
+  }
+  keys <- names(labels)
+  if (is.null(keys) || any(!nzchar(keys))) {
+    stop("candidate: metric labels must be named", call. = FALSE)
+  }
+  extra <- setdiff(keys, candidate_metric_fields)
+  if (length(extra) > 0L) {
+    stop(paste0("candidate: unbounded metric label(s): ",
+                paste(extra, collapse = ", ")), call. = FALSE)
+  }
+  missing <- setdiff(candidate_metric_fields, keys)
+  if (length(missing) > 0L) {
+    stop(paste0("candidate: missing metric label(s): ",
+                paste(missing, collapse = ", ")), call. = FALSE)
+  }
+  for (field in candidate_metric_fields) {
+    value <- labels[[field]]
+    if (!(is.character(value) && length(value) == 1L && !is.na(value) && nzchar(value))) {
+      stop("candidate: metric labels must be nonempty strings", call. = FALSE)
+    }
+  }
+  code <- labels$code
+  known <- candidate_known[[code]]
+  if (is.null(known)) {
+    stop("candidate: unknown metric code", call. = FALSE)
+  }
+  multi <- candidate_multi[[code]]
+  allowed <- if (!is.null(multi)) multi else known$operation
+  if (!identical(labels$category, known$category) ||
+      !(labels$operation %in% allowed)) {
+    stop("candidate: metric labels do not match the catalog", call. = FALSE)
+  }
+  list(code = code, category = labels$category, operation = labels$operation)
+}
+
+candidate_metric_labels_from_error <- function(error) {
+  classified <- candidate_classify(error, "run.execute")
+  candidate_metric_labels(classified[c("code", "category", "operation")])
+}

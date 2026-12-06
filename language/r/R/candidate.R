@@ -1,5 +1,6 @@
 candidate_version <- "0.15.0"
 candidate_target_spec_version <- "0.3.0"
+candidate_released_spec_version <- "0.3.0"
 candidate_empty_scope_token <- "\u0001praxo-candidate-empty-scope"
 
 candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L,
@@ -12,7 +13,8 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
                               on_interrupt_decision = NULL, on_interrupt = NULL,
                               messages = NULL, allow_no_policy = FALSE,
                               allow_all_tools = FALSE, require_policy = FALSE,
-                              require_tool_scope = FALSE) {
+                              require_tool_scope = FALSE,
+                              model_middleware = list(), on_tool_result = NULL) {
   options <- new.env(parent = emptyenv())
   options$model <- model
   options$tools <- tools
@@ -36,6 +38,8 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
   options$allow_all_tools <- allow_all_tools
   options$require_policy <- require_policy
   options$require_tool_scope <- require_tool_scope
+  options$model_middleware <- model_middleware
+  options$on_tool_result <- on_tool_result
   options$registered_snapshot <- if (isTRUE(allow_all_tools) && is.null(scope)) {
     candidate_tool_names(tools)
   } else {
@@ -119,6 +123,23 @@ candidate_wrap_middleware <- function(items) {
     }
     out
   })
+}
+
+candidate_wrap_model_middleware <- function(items) {
+  if (is.null(items)) return(list())
+  lapply(items, function(item) {
+    factory <- item
+    function(next_call) {
+      force(next_call)
+      layer <- factory(next_call)
+      function(request_value) candidate_call("middleware.invoke", layer(request_value))
+    }
+  })
+}
+
+candidate_wrap_observer <- function(handler) {
+  if (is.null(handler)) return(NULL)
+  function(call, value, error) candidate_call("hook.invoke", handler(call, value, error))
 }
 
 candidate_wrap_sink <- function(sink) {
@@ -270,6 +291,8 @@ candidate_prepare <- function(source) {
     messages = source$messages,
     require_policy = FALSE,
     require_tool_scope = FALSE,
+    model_middleware = candidate_wrap_model_middleware(source$model_middleware),
+    on_tool_result = candidate_wrap_observer(source$on_tool_result),
     tool_serializer = function(value) {
       candidate_call("tool.result", json_encode(value))
     },

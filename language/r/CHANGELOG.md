@@ -1,27 +1,47 @@
 # R Core Release Notes
 
-## Unreleased - candidate
+## 0.15.0 - 2026-12-06
 
-- Add an unreleased, opt-in R candidate integration toward execution contract
-  0.3.0. The released `SPEC_VERSION` remains 0.2.0 and the shipped permissive
-  `agent_run` path is unchanged.
+Source tag `r/v0.15.0`; r-universe publication pending. Releases the execution
+contract bound to `SPEC_VERSION` 0.3.0.
+
+- Release the execution contract 0.3.0 governance path. `candidate_options`,
+  `candidate_run`, and `candidate_runner` are the governed entry points;
+  `agent_run` remains the permissive compatibility path. `candidate_version`,
+  `candidate_target_spec_version`, and `candidate_released_spec_version` report
+  the coherent 0.15.0 / 0.3.0 metadata.
 - `candidate_options` adds independent `allow_no_policy` and `allow_all_tools`
-  opt-outs, explicit empty scope, and reference-style option mutation.
+  opt-outs, explicit empty scope, `model_middleware`, and `on_tool_result`.
   `candidate_all_registered_tools` snapshots registry names at assembly time.
-- `candidate_run` and `candidate_runner` revalidate required Policy and scope on
-  every run entry and copy the effective configuration before callbacks, model
-  calls, Policy evaluation or tools.
+- Rewrite recorded assistant tool calls and tool-result ids to the final
+  authorized name/id/arguments after middleware replacement, HITL edit, and HITL
+  respond; the original proposal is not mutated.
+- Compose the declared `model_middleware` ordering around one base model call for
+  both streaming and non-streaming runs.
+- Observe every started batch outcome through `on_tool_result` after an earlier
+  failure while keeping the first error primary.
+- Keep cancellation and terminal commit ordered: pre-commit cancellation yields a
+  single `run.failed`, and a committed completion is not overwritten.
+- Preserve the first primary error across cleanup and reporting failures, and
+  report a failed `run.completed` delivery as `SINK_DELIVERY_FAILED` without an
+  opposite `run.failed` or rollback.
+- Add ERR-03 effect certainty (`committed`, `no-effect`, `unknown`) independent
+  of reason codes, with retry gated on verified effects and explicit retry
+  safety, and OBS-01 bounded metric labels limited to
+  `code`/`category`/`operation`.
 - Candidate errors retain native causes locally and provide a finite boundary
   classifier plus an allowlisted `code`/`category`/`operation` projection used
-  for `run.failed` events. Unsupported streaming is distinct from stream
-  delivery failure.
-- `agent_run` gains additive default-null `tool_serializer` and `error_projector`
-  seams; default behavior, limits, approvals and error identities are unchanged.
-- API metadata is additive at `api/candidate-0.15.0.txt`; the released
-  `api/0.14.0.txt` snapshot is untouched. `api-snapshot.R` supports
-  `--candidate` and normalizes line endings when checking.
-- See `CANDIDATE.md` for scope, supported boundaries and remaining evidence
-  gaps.
+  for `run.failed` events.
+- `agent_run` gains additive default-null `model_middleware` and
+  `on_tool_result` seams; default permissive behavior, limits, approvals, and
+  error identities are unchanged.
+- The released API snapshot `api/0.15.0.txt` includes the former candidate
+  symbols and is verified by the default `api-snapshot.R --check`;
+  `api/candidate-0.15.0.txt` remains coherent at the same version.
+- Add the isolated packaged consumer `tests/package_consumer.R`, which installs
+  into a temporary library and runs allow plus Policy-deny governance from the
+  installed namespace.
+- See `CANDIDATE.md` for scope, supported boundaries, and remaining gaps.
 
 ## 0.14.0 - 2026-12-03
 

@@ -355,6 +355,7 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
                       interrupt_on = character(), on_interrupt_decision = NULL,
                       on_interrupt = NULL, session = NULL, messages = NULL,
                       require_policy = FALSE, require_tool_scope = FALSE,
+                      model_middleware = list(), on_tool_result = NULL,
                       tool_serializer = NULL, error_projector = NULL) {
   if (isTRUE(require_policy) && is.null(policy)) {
     praxo_error("AGENT_INVALID_OPTIONS",
@@ -464,7 +465,24 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     after_run(NULL, startup_error)
     stop(startup_error)
   }
+  model_call <- function(request_value) {
+    if (!is.null(on_delta) && !is.null(streaming_model)) {
+      streaming_model(request_value, on_delta)
+    } else {
+      model(request_value)
+    }
+  }
+  if (length(model_middleware) > 0L) {
+    compose_model_middleware <- function(factory, next_call) {
+      force(next_call)
+      factory(next_call)
+    }
+    for (index in rev(seq_along(model_middleware))) {
+      model_call <- compose_model_middleware(model_middleware[[index]], model_call)
+    }
+  }
   after_run_invoked <- FALSE
+  completion_started <- FALSE
   tryCatch({
     emit("run.started")
     for (step in seq_len(max_steps)) {
@@ -474,23 +492,21 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         tool_spec(tool$name, tool$description %||% "", tool$parameters %||% NULL)
       })
       request_value <- request(messages, specs)
-      result <- if (!is.null(on_delta) && !is.null(streaming_model)) {
-        streaming_model(request_value, on_delta)
-      } else {
-        model(request_value)
-      }
+      result <- model_call(request_value)
       check_cancel()
       total <- usage_plus(total, result$usage)
       if (max_tokens > 0L && total$inputTokens + total$outputTokens > max_tokens) {
         praxo_error("AGENT_MAX_TOKENS", "token budget exceeded")
       }
-      messages[[length(messages) + 1L]] <- result$message
       if (length(result$message$toolCalls) == 0L) {
+        messages[[length(messages) + 1L]] <- result$message
         outcome <- run_result(run_id, result$message$content %||% "", step, total,
                               messages = messages)
         after_run_invoked <- TRUE
         cleanup_error <- after_run(outcome, NULL)
+        check_cancel()
         if (!is.null(cleanup_error)) stop(cleanup_error)
+        completion_started <- TRUE
         emit("run.completed")
         return(outcome)
       }
@@ -531,6 +547,9 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         emit("tool.call", list(name = call$name, arguments = call$arguments))
         prepared[[length(prepared) + 1L]] <- list(tool = tool, call = call)
       }
+      recorded <- result$message
+      recorded$toolCalls <- lapply(prepared, function(item) item$call)
+      messages[[length(messages) + 1L]] <- recorded
       execute <- function(item) {
         if (isTRUE(item$skip)) {
           return(list(value = item$value))
@@ -558,26 +577,42 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
       } else {
         lapply(prepared, execute)
       }
+      first_error <- NULL
       for (index in seq_along(prepared)) {
         outcome <- values[[index]]
-        if (!is.null(outcome$error)) stop(outcome$error)
+        call <- prepared[[index]]$call
+        if (!is.null(on_tool_result)) {
+          observed <- tryCatch({
+            on_tool_result(call, outcome$value, outcome$error)
+            NULL
+          }, error = function(caught) caught)
+          if (!is.null(observed) && is.null(first_error)) first_error <- observed
+        }
+        if (!is.null(outcome$error)) {
+          if (is.null(first_error)) first_error <- outcome$error
+          next
+        }
+        if (!is.null(first_error)) next
         encoded <- if (is.null(tool_serializer)) json_encode(outcome$value) else tool_serializer(outcome$value)
         messages[[length(messages) + 1L]] <- message(
-          roles$tool, encoded, tool_id = prepared[[index]]$call$id)
+          roles$tool, encoded, tool_id = call$id)
       }
+      if (!is.null(first_error)) stop(first_error)
     }
     praxo_error("AGENT_MAX_STEPS", "maximum steps exceeded")
   }, error = function(error) {
     if (!after_run_invoked) after_run(NULL, error)
-    data <- list(error = conditionMessage(error))
-    if (!is.null(error_projector)) {
-      projected <- tryCatch(error_projector(error), error = function(ignored) NULL)
-      if (!is.null(projected)) data <- projected
+    if (!completion_started) {
+      data <- list(error = conditionMessage(error))
+      if (!is.null(error_projector)) {
+        projected <- tryCatch(error_projector(error), error = function(ignored) NULL)
+        if (!is.null(projected)) data <- projected
+      }
+      tryCatch(
+        emit("run.failed", data),
+        error = function(ignored) NULL
+      )
     }
-    tryCatch(
-      emit("run.failed", data),
-      error = function(ignored) NULL
-    )
     stop(error)
   })
 }
