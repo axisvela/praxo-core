@@ -1,5 +1,13 @@
 # V Core Release Notes
 
+## Unreleased
+
+- Add an opt-in `candidate` V module toward execution contract 0.3.0 with
+  required Policy and tool-scope controls, independent opt-outs, assembly-time
+  tool-name snapshots, run-entry revalidation, and bounded error classification
+  with allowlisted `run.failed` projection. The shipped `praxo` module, `VERSION`
+  `0.10.0`, released API snapshot, and `SPEC_VERSION` `0.2.0` are unchanged.
+
 ## 0.10.0 - 2026-12-04
 
 Source tag `v/v0.10.0`.

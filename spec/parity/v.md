@@ -48,3 +48,17 @@ streaming wire encodings, and plugin hosts are not provided.
 | `agent/hitl.InterruptDecision` | `praxo.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `praxo.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.on_interrupt` / `on_interrupt_decision` | parity | P2 |
+
+## Candidate (unreleased, 0.3.0 target)
+
+The `candidate` module is a separate, unpublished opt-in path. It does not change
+the released `praxo` 0.10.0 API snapshot, `VERSION`, or the 0.2.0 conformance
+binding. See `language/v/CANDIDATE.md`.
+
+Candidate surface (opt-in, unreleased):
+
+- Assembly and controls: `candidate.assemble_candidate`, `candidate.CandidateControls`, `candidate.candidate_controls`.
+- Governed entry: `candidate.Candidate.run`.
+- Classification: `candidate.CandidateError`, `candidate.candidate_failure`, `candidate.candidate_classify`.
+- Projection: `candidate.candidate_project`.
+- Target version: `candidate.candidate_target_spec_version`.
