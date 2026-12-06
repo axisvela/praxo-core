@@ -20,6 +20,7 @@ def is_candidate_path(path: Path) -> bool:
 
 
 def snapshot(candidate: bool) -> str:
+    released = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
     version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     source = (ROOT / "praxo" / "spec.lua").read_text(encoding="utf-8")
@@ -29,8 +30,6 @@ def snapshot(candidate: bool) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "praxo").rglob("*.lua")):
-        if not candidate and is_candidate_path(path):
-            continue
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             for pattern in (FUNC_RE, ASSIGN_RE):
@@ -46,7 +45,7 @@ def snapshot(candidate: bool) -> str:
         f"# PRAXO-CORE Lua API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
+    if candidate and version != released:
         header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join(
         [

@@ -36,14 +36,14 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.2.0`
-- Core version: `0.11.0-1`
+- `SPEC_VERSION`: `0.3.0`
+- Core version: `0.12.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
-- LuaRocks page: `praxo-core@0.11.0-1` published with the optional
-  OpenAI-compatible adapter. Releases are built and published by
-  `.github/workflows/release-lua.yml`
+- LuaRocks page: `praxo-core@0.11.0-1` remains the published release;
+  `0.12.0-1` is prepared for the next release. Releases are built and published
+  by `.github/workflows/release-lua.yml`
 
 ## Registry and Coding-Agent Entry
 
@@ -59,10 +59,11 @@ reference implementation.
 
 ## Get started
 
-Install the published package:
+Install the prepared `0.12.0-1` release, or the current published `0.11.0-1`
+pin:
 
 ```bash
-luarocks install praxo-core 0.11.0-1
+luarocks install praxo-core 0.12.0-1
 ```
 
 Then run the smallest deterministic example:
@@ -97,14 +98,17 @@ Runnable examples live under [`language/lua/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-luarocks install praxo-core 0.11.0-1
+luarocks install praxo-core 0.12.0-1
 ```
 
 ## Scope
 
-The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
-memory, event, stream, checkpoint, policy, context, middleware, and the agent
-loop. It includes a public API snapshot and a dependency-free test runner.
+The Core implements all eleven `0.3.0` vector groups: toolcall, JSON Schema,
+plugin, memory, event, stream, checkpoint, policy, context, middleware, and the
+agent loop. It includes a public API snapshot and a dependency-free test runner.
+The execution acceptance for EXEC-01 through EXEC-06, ERR-03 effect certainty,
+and OBS-01 bounded metric labels is exercised by named native tests in
+`tests/execution.lua`; `praxo.candidate` is part of the released API.
 
 Optional agent options add cancellation, stream callbacks, and caller-provided
 batch tool dispatch. `batch_invoke` receives the prepared calls and the maximum
@@ -187,7 +191,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.11.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `lua/v0.12.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

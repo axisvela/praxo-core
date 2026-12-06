@@ -92,13 +92,40 @@ local function wrap_tool(tool)
   return wrapped
 end
 
+local function is_cancelled(state)
+  local value = state.cancellation
+  if type(value) == "function" then
+    local ok, result = pcall(value)
+    if not ok then return false end
+    value = result
+  end
+  return value and true or false
+end
+
 local function make_events(sink, state)
   if not sink then return nil end
   local proxy = {}
   proxy.emit = function(event)
-    if type(event) == "table" and event.type == "run.failed" then
+    if type(event) ~= "table" then
+      return Boundary.call("sink.emit", function() return sink.emit(event) end)
+    end
+    if event.type == "run.failed" then
+      if state.committed then return nil end
       state.pending = { sink = sink, event = event }
-      return
+      return nil
+    end
+    if event.type == "run.completed" then
+      if state.committed then return nil end
+      if is_cancelled(state) then
+        Boundary.raise("AGENT_CANCELLED", "run.execute",
+          "run cancelled before terminal commit")
+      end
+      state.committed = true
+      local ok, err = pcall(function()
+        return Boundary.call("sink.emit", function() return sink.emit(event) end)
+      end)
+      if not ok then state.completion_delivery_error = err end
+      return nil
     end
     return Boundary.call("sink.emit", function() return sink.emit(event) end)
   end
@@ -244,18 +271,51 @@ local function snapshot(source, state)
     effective.on_interrupt_decision = nil
   end
 
+  if (source.max_parallel_tools or 1) > 1 then
+    effective.batch_invoke = function(prepared, _max_parallel)
+      local values = {}
+      local first_error = nil
+      for index, entry in ipairs(prepared) do
+        local ok, value = pcall(entry.tool.invoke, deep_copy(entry.call.arguments))
+        local err = nil
+        if ok then
+          values[index] = value
+        else
+          err = value
+        end
+        if effective.on_tool_result then
+          pcall(effective.on_tool_result, entry.call, ok and value or nil, err)
+        end
+        if err ~= nil and first_error == nil then first_error = err end
+      end
+      if first_error ~= nil then error(first_error, 0) end
+      return values
+    end
+  end
+
   return effective
 end
 
 function M.run(options, session, prompt)
-  local state = { pending = nil }
+  local state = {
+    pending = nil,
+    committed = false,
+    completion_delivery_error = nil,
+    cancellation = options and options.cancellation,
+  }
   local effective = Boundary.call("run.validate", function()
     validate(options)
     return snapshot(options, state)
   end)
 
   local ok, result = pcall(agent.run_agent, effective, session, prompt)
-  if ok then return result end
+  if ok then
+    if state.completion_delivery_error ~= nil then
+      local delivery = Boundary.classify(state.completion_delivery_error, "sink.emit")
+      error(delivery, 0)
+    end
+    return result
+  end
 
   local classified = Boundary.classify(result, "run.execute")
   local pending = state.pending

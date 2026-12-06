@@ -1,16 +1,28 @@
-# Lua Execution Candidate
+# Lua Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Lua acceptance of spec 0.3.0. The Lua package
-version remains 0.11.0, `praxo.spec.version` remains 0.2.0, and the shipped
-conformance binding still targets the eleven 0.2.0 vector groups. Do not publish
-this working tree as the existing release.
+This document records the Lua migration to execution contract `0.3.0`. The
+release is Lua package `0.12.0-1`, `praxo.spec.version` is `0.3.0`, source tag
+`lua/v0.12.0`, and `api/0.12.0.txt` is the released public API snapshot.
 
-Candidate API metadata is `language/lua/CANDIDATE_VERSION` (`0.12.0`) and
-`candidate.VERSION`; the additive snapshot is `language/lua/api/0.12.0.txt`.
-These values do not select a rock release or contract binding.
+`require('praxo.candidate')` remains the stable entry for governed execution.
+The name is retained for compatibility; it is no longer an unreleased opt-in.
+Missing Policy and omitted scope are rejected, explicit empty scope authorizes
+zero tools, and assembly snapshots registered tool names.
 
-## Opt In
+## Migrate From 0.11.0
+
+The legacy path is unchanged:
+
+```lua
+local agent = require("praxo.agent")
+local result = agent.run_agent(
+  agent.agent_options(agent.static_model("done")),
+  models.session({ id = "legacy" }),
+  "go")
+```
+
+That path keeps permissive defaults. To adopt required governance and execution
+classification, start with `candidate.options` and `candidate.run`:
 
 ```lua
 package.path = "language/lua/?.lua;language/lua/?/init.lua;" .. package.path
@@ -23,71 +35,60 @@ local options = candidate.options(agent.static_model("No tools are available."))
 options.policy = function(_action) return models.decision({ allowed = true }) end
 options.allowed_tools = {}
 
-local result = candidate.run(
-  options, models.session({ id = "example" }), "Hello")
+local result = candidate.run(options, models.session({ id = "example" }), "Hello")
 print(result.output)
 ```
 
-`require('praxo.agent')` with `agent.agent_options` and `agent.run_agent` remains
-the explicit legacy compatibility path. It retains shipped permissive defaults,
-including an empty legacy `allowed_tools` list meaning all tools. Do not pass
-legacy options to `candidate.run`; it rejects them with `AGENT_INVALID_OPTIONS`.
+`candidate.options` inherits the legacy surface through `agent.agent_options`.
+Set `allowed_tools = nil` for omitted scope, `{}` for explicit empty scope, and a
+name list for a bounded scope. Set `allow_no_policy = true` or
+`allow_all_tools = true` only as independent explicit opt-outs. Both must be
+booleans; neither disables a configured Policy, cancellation, approval, or the
+other control.
 
-## Governance Changes
+Do not pass legacy options to `candidate.run`; it rejects them with
+`AGENT_INVALID_OPTIONS`. Direct `candidate.run` calls repeat validation and copy
+the effective configuration before callbacks.
 
-- Missing model, missing Policy and omitted scope fail at every direct
-  `candidate.run` entry, before middleware, model calls, tools or event delivery.
-- Candidate `allowed_tools = nil` means omitted. `allowed_tools = {}` explicitly
-  authorizes and advertises zero tools. A nonempty list authorizes only its names.
-- Set `allow_no_policy = true` to permit missing Policy independently. Separately,
-  set `allow_all_tools = true` with omitted `allowed_tools` to opt out of explicit
-  scope. Both flags must be booleans. Neither disables a configured Policy,
-  cancellation, approval, or the other required control. Legacy `require_policy`
-  and `require_tool_scope` still enforce their respective controls when enabled.
-- `candidate.all_registered_tools(options)` snapshots registry names at assembly
-  time without calling tool `spec` implementations. Later registrations do not
-  widen this Agent's authority, even if the snapshot was empty. A scope and the
-  all-tools opt-out cannot be combined. Scope names must be nonempty strings; an
-  unregistered but explicitly scoped name still fails lookup with
-  `TOOL_NOT_FOUND` when used.
-- At run entry, the effective option record, registry membership, configuration
-  containers, callbacks and scoped tool bindings are copied before callbacks.
-  Mutating the source options during a run cannot swap these references, widen
-  scope, replace registry entries, or change the copied configuration. Later runs
-  take a new copy and repeat validation.
+## Execution Behavior
 
-Models, tools, policies, middleware, hook handlers and sinks remain caller-owned
-service objects. Their internal mutable state is not deep-cloned or made
-thread-safe; these dependencies must enforce their own invariants. This prevents
-claiming complete GOV-04 acceptance or a general immutable runtime.
+- EXEC-01 rewrites the recorded assistant `tool_calls` to final authorized
+  names, ids, and arguments after middleware and approval edits. Tool results
+  pair by the final id, and the original proposal is not mutated.
+- EXEC-02 applies one declared `model_middleware` chain to both streaming and
+  non-streaming calls. Each entry receives `(kind, request, callback, next_call)`.
+- EXEC-03 observes every started parallel batch outcome, including after an
+  earlier tool failure, and keeps the first error primary.
+- EXEC-04 checks cancellation before the terminal commit. Pre-commit
+  cancellation prevents completion; committed completion is not overwritten,
+  and exactly one terminal event is delivered.
+- EXEC-05 keeps the first primary error through cleanup, reporting, and event
+  sink failures.
+- EXEC-06 reports a `run.completed` delivery failure without emitting
+  `run.failed` or claiming rollback.
 
-## Candidate Errors
+`on_tool_result(call, value, error)` observes batch outcomes. When
+`max_parallel_tools > 1`, the release runs its bounded batch observer so all
+started entries are attempted; the Core still does not create threads.
 
-`praxo.candidate.errors` provides candidate-only error records with `code`,
-`category`, `operation`, a locally retained `cause`, and a `projection` table
-containing only `code`, `category`, and `operation`. The existing `praxo.errors`
-API is unchanged; `errors.code` still reads the stable `code` field.
+## Errors, Effects And Metrics
 
-Covered unclassified failures receive stable catalog codes at Policy evaluation,
-model generation/provider streaming, tool invocation, tool-result serialization,
-middleware, approval hooks, event-sink emission and stream-consumer delivery.
-Unsupported streaming has its own code, distinct from delivery failure. Native
-timeouts and arbitrary `code` properties do not establish deadline,
-cancellation or trusted framework identity. Framework errors carry local
-provenance from `errors.raise`; classifications retain known identities through
-wrapping and require explicit operation context for multi-operation codes.
-Candidate error records use a private metatable token; deliberate forging of the
-internal framework provenance marker is outside the tested trust model.
+`praxo.candidate.errors` provides candidate error records with `code`,
+`category`, `operation`, a locally retained `cause`, and an allowlisted
+`projection` with only `code`, `category`, and `operation`.
 
-Candidate `run.failed` events use the allowlisted projection, never raw exception
-messages. Failure-reporting sink errors do not replace an existing primary
-failure. Failure delivering `run.completed` does not emit an opposite
-`run.failed` event. These are limited safeguards, not an execution
-outcome/effect-certainty protocol. Tool-call events can still contain arguments
-under the existing event contract; this change is not a blanket redaction of
-every event or adapter exporter.
+`candidate.effects(args)` and `candidate.outcome(args)` keep execution state,
+reason code, and effect certainty independent. Effect certainty is
+`committed`, `no-effect`, or `unknown`; it is never inferred from a code.
+Cancellation, deadline, and generic timeout leave effects `unknown`. Retry is
+authorized only with verified effect evidence and explicit `retry_safe = true`.
 
-## Verification And Gaps
+`candidate.metric_labels(args)` accepts only `code`, `category`, and
+`operation`. Run/session ids, messages, tool names, URLs, arguments, and causes
+are rejected. These are bounded projection helpers, not an exporter
+implementation.
+
+## Verification
 
 ```powershell
 & D:/dev/lua/bin/lua.exe language/lua/tests/run.lua
@@ -96,21 +97,24 @@ every event or adapter exporter.
 & C:/Python314/python.exe language/lua/api-snapshot.py --candidate --check
 ```
 
-Generate only the candidate API with
-`python language/lua/api-snapshot.py --candidate`; do not overwrite released
-snapshots. Default `--check` still verifies the untouched released snapshot.
+The named EXEC/ERR/OBS tests run inside `language/lua/tests/run.lua`. Default
+`--check` verifies the released `api/0.12.0.txt`; `--candidate` is a compatibility
+alias because `CANDIDATE_VERSION` now equals the released `VERSION`.
 
-The existing conformance command still runs exactly eleven 0.2.0 fixture groups.
-Candidate regressions run within the native suite and add no fixture groups or
-published release declarations.
+Packaged consumer verification builds the prepared rock into an isolated tree,
+copies `examples/consumer/candidate_starter.lua` and
+`examples/consumer/test_candidate_starter.lua` outside the repository, and runs
+the candidate test with `LUA_PATH` pointing only at that tree.
 
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings,
-`on_stream` part delivery classification, execution deadline integration,
-remote-code handling, and separate execution/delivery/effect outcomes. No
-retries or zero-effects guarantee can be inferred from any code. Default error
-projection alone does not establish metrics/exporter conformance or full ERR/OBS
-acceptance.
+## Boundaries
+
+- Models, tools, policies, middleware, hook handlers, and sinks remain
+  caller-owned service objects. Their internal mutable state is not deep-cloned
+  or made thread-safe.
+- Parallel tools are a bounded batch observer in this release; the Core does
+  not create native threads.
+- Effect certainty and metric labels are structures the application supplies or
+  projects. The Core does not provide durable execution, exactly-once effects,
+  an effect ledger, or exporter-specific privacy.
+- Go remains the reference implementation. Go v2 permissive defaults are not
+  implied by this contract.

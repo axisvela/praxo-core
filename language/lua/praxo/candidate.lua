@@ -1,11 +1,15 @@
 local agent = require("praxo.agent")
 local runner = require("praxo.candidate.runner")
 local Boundary = require("praxo.candidate.errors")
+local outcome = require("praxo.candidate.outcome")
 
 local M = {}
 
 M.VERSION = "0.12.0"
 M.TARGET_SPEC_VERSION = "0.3.0"
+M.RELEASED_SPEC_VERSION = "0.3.0"
+M.EFFECT_CERTAINTY = outcome.EFFECT_CERTAINTY
+M.EXECUTION_STATES = outcome.EXECUTION_STATES
 
 function M.options(model)
   local options = agent.agent_options(model)
@@ -36,6 +40,18 @@ end
 
 function M.project(value, operation)
   return Boundary.project(value, operation)
+end
+
+function M.effects(args)
+  return outcome.effects(args)
+end
+
+function M.outcome(args)
+  return outcome.outcome(args)
+end
+
+function M.metric_labels(args)
+  return outcome.metric_labels(args)
 end
 
 return M

@@ -1,12 +1,14 @@
 # Lua Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-`lua/v0.1.0` ships the core loop. The Core passes all eleven vector groups, its
-core tests, and its public API snapshot. `partial` marks a surface that covers
-the vector behavior and common path but not every optional Go hook or provider
-adapter.
+`lua/v0.1.0` ships the core loop; `lua/v0.12.0` releases the `0.3.0` execution
+contract. The Core passes all eleven vector groups, its core and execution
+tests, its public API snapshot, and an isolated packaged consumer. `partial`
+marks a surface that covers the vector behavior and common path but not every
+optional Go hook or provider adapter. `n/a` marks a Go surface with no Lua
+equivalent claim.
 
 | Go symbol | Lua symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -45,20 +47,31 @@ adapter.
 | `agent/hitl.InterruptDecision` | `models.interrupt_decision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `agent_options.on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `agent_options.on_interrupt` | parity | P2 |
-| `agent.Options.Scope` | `candidate.options` `allowed_tools` (opt-in candidate only) | partial | P2 |
-| `agent.Options.AllowNoPolicy` | `candidate.options` `allow_no_policy` (opt-in candidate only) | partial | P2 |
-| `agent.ToolScopeAllRegistered` | `candidate.all_registered_tools` (assembly-time name snapshot) | partial | P2 |
+| `agent.Options.Scope` | `candidate.options` `allowed_tools` | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `candidate.options` `allow_no_policy` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `candidate.all_registered_tools` (assembly-time name snapshot) | parity | P2 |
+Released execution acceptance (not additional Go symbols):
 
-## Execution 0.3.0 Candidate
+- EXEC-01 effective call history: `agent.run_agent` records final `tool_calls` and pairs results by final id.
+- EXEC-02 model middleware ordering: `agent_options.model_middleware`.
+- EXEC-03 batch outcome observation: `agent_options.on_tool_result` with a bounded batch observer.
+- EXEC-04 cancellation/terminal ordering: `candidate.run` terminal-event proxy.
+- EXEC-05 primary error precedence: `candidate.run` cleanup and reporting path.
+- EXEC-06 completion delivery: `candidate.run` `SINK_DELIVERY_FAILED` path.
+- ERR-03 effect certainty: `candidate.effects` / `candidate.outcome`.
+- OBS-01 bounded metric labels: `candidate.metric_labels`.
+- Metrics exporter emission and secondary-error storage remain documented gaps, not accepted here.
 
-The released contract binding above remains 0.2.0. Lua candidate API version
-0.12.0 is opt-in through `require('praxo.candidate')`, with coherent metadata in
-`language/lua/CANDIDATE_VERSION`, the `candidate.VERSION` field, and the additive
-`language/lua/api/0.12.0.txt` snapshot. It is not a release or full acceptance.
-Migration and remaining gaps: `language/lua/CHANGELOG.md` and
-`language/lua/CANDIDATE.md`.
+## Execution 0.3.0 Release
 
-Candidate public symbol inventory beyond the rows above:
+Lua package `0.12.0-1` releases contract `SPEC_VERSION` `0.3.0`. The stable
+governed entry is `require('praxo.candidate')`, with coherent metadata in
+`language/lua/CANDIDATE_VERSION`, `candidate.VERSION`,
+`candidate.TARGET_SPEC_VERSION`, `candidate.RELEASED_SPEC_VERSION`, and the
+released `language/lua/api/0.12.0.txt` snapshot. Migration and remaining
+boundaries: `language/lua/CHANGELOG.md` and `language/lua/CANDIDATE.md`.
+
+Released public symbol inventory beyond the rows above:
 
 - `candidate.options` inherits the legacy option surface through
   `agent.agent_options`, with omitted scope represented by `nil`, explicit empty
@@ -72,31 +85,36 @@ Candidate public symbol inventory beyond the rows above:
   without calling tool `spec` implementations. Later registrations do not widen
   authority.
 - `praxo.candidate.errors` exposes `KNOWN`, `MULTI`, `FALLBACK`, `new`, `raise`,
-  `classify`, `call` and `project`. Candidate error records carry `code`,
-  `category`, `operation`, a locally retained `cause`, and an allowlisted
-  `projection` with only `code`, `category` and `operation`.
+  `classify`, `call` and `project`. Error records carry `code`, `category`,
+  `operation`, a locally retained `cause`, and an allowlisted `projection` with
+  only `code`, `category` and `operation`.
 - `candidate.classify` and `candidate.project` expose the same boundary
   classification and projection for tests and optional local diagnostics.
-- `candidate.VERSION` and `candidate.TARGET_SPEC_VERSION` distinguish candidate
-  API metadata and target contract from the unchanged released `SPEC_VERSION`.
+- `candidate.effects`, `candidate.outcome`, and `candidate.metric_labels` expose
+  ERR-03 effect certainty and OBS-01 bounded metric labels. Effect certainty is
+  `committed`, `no-effect`, or `unknown`; retry requires verified evidence and
+  explicit retry safety. Metric labels accept only `code`, `category`, and
+  `operation`.
+- `agent.agent_options` adds `model_middleware` and `on_tool_result`. The former
+  applies the same declared ordering to streaming and non-streaming calls; the
+  latter observes bounded batch outcomes.
 
-Deterministic candidate protocol: `language/lua/tests/candidate.lua`, required by
-`language/lua/tests/run.lua`, covers GOV-01 missing Policy before access; GOV-02
-omitted versus empty scope; GOV-03 assembly-time name snapshot; GOV-04 per-entry
-validation and configuration copying; GOV-05 independent opt-outs, configured
-denial, approval and cancellation checks. ERR-01/02 coverage exercises boundary
-identity independent of message, native causes, trusted identity propagation,
-untrusted code properties, provider timeout handling, tool result failure and
-privacy projection. The same tests check candidate metadata, catalog category and
-operation mappings, and this parity inventory. This is implementation evidence,
-not requirement acceptance or final-artifact consumer evidence.
+Deterministic protocol: `language/lua/tests/candidate.lua` covers GOV-01 through
+GOV-05 and ERR-01/02. `language/lua/tests/execution.lua`, required by
+`language/lua/tests/run.lua`, adds named native tests for EXEC-01 through
+EXEC-06, ERR-03, and OBS-01. `language/lua/tests/run.lua` and
+`language/lua/conformance/run.lua` target `0.3.0`. The isolated packaged
+consumer in `language/lua/examples/consumer` loads the built rock and checks
+allow and deny governance.
 
-The established API generator supports `--candidate` for the additive snapshot;
-default `--check` still verifies the untouched released snapshot.
+The API generator's default `--check` verifies released `api/0.12.0.txt`.
+`--candidate` remains a compatibility alias because `CANDIDATE_VERSION` equals
+the released `VERSION`.
 
-EXEC-01 through EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy,
-execution deadline integration, remote-code handling, secondary-error storage,
-`on_stream` part delivery classification and final-artifact consumers remain
-incomplete or unverified. No 0.3.0 vector groups or release bindings were added
-or changed.
+Honest gaps: the Lua Core does not create threads or own a parallel scheduler;
+`max_parallel_tools > 1` uses a bounded batch observer. It does not implement an
+exporter-specific metrics pipeline, durable effects, an effect ledger,
+exactly-once execution, secondary-error storage, execution-deadline
+integration, remote-code handling, or full Go hook parity. These remain
+`partial` or `n/a` above rather than accepted.
 

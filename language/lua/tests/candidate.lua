@@ -49,9 +49,12 @@ end
 
 local function metadata_tests()
   local version = read_file("language/lua/CANDIDATE_VERSION"):gsub("%s+$", "")
+  local released = read_file("language/lua/VERSION"):gsub("%s+$", "")
   check(version == candidate.VERSION, "candidate version metadata mismatch")
+  check(released == candidate.VERSION, "released version metadata mismatch")
   check(candidate.TARGET_SPEC_VERSION == "0.3.0", "candidate target mismatch")
-  check(spec.version == "0.2.0", "release spec binding changed")
+  check(spec.version == "0.3.0", "release spec binding changed")
+  check(candidate.RELEASED_SPEC_VERSION == spec.version, "candidate release binding mismatch")
 
   local catalog = json.parse(read_file("spec/execution/errors.json"))
   local entries = {}
@@ -94,7 +97,9 @@ local function metadata_tests()
   for _, name in ipairs({
     "candidate.options", "candidate.run", "candidate.all_registered_tools",
     "candidate.classify", "candidate.project", "candidate.VERSION",
-    "candidate.TARGET_SPEC_VERSION", "praxo.candidate.errors",
+    "candidate.TARGET_SPEC_VERSION", "candidate.RELEASED_SPEC_VERSION",
+    "candidate.effects", "candidate.outcome", "candidate.metric_labels",
+    "praxo.candidate.errors",
   }) do
     check(parity:find(name, 1, true) ~= nil, "parity missing " .. name)
   end
@@ -487,7 +492,7 @@ local function error_tests()
   local legacy = agent.run_agent(agent.agent_options(agent.static_model("legacy")),
     models.session({ id = "legacy" }), "go")
   check(legacy.output == "legacy", "legacy permissive path unchanged")
-  check(spec.version == "0.2.0", "release binding unchanged")
+  check(spec.version == "0.3.0", "release binding changed")
 end
 
 metadata_tests()
