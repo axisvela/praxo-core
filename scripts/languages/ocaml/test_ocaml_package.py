@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 import tarfile
 import tempfile
@@ -13,9 +12,10 @@ import unittest
 from unittest.mock import patch
 
 from scripts.languages.ocaml import build_ocaml_package as package
+from scripts.languages.ocaml.ocaml_package_runtime_checks import OcamlPackageRuntimeChecks
 
 
-class OcamlPackageTests(unittest.TestCase):
+class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.version, cls.files = package.payload()
@@ -58,9 +58,9 @@ class OcamlPackageTests(unittest.TestCase):
             if os.name != "nt":
                 self.assertEqual(target.stat().st_mode & 0o777, 0o644, name)
         sdk = package.ROOT / "language/ocaml"
-        for name in (["praxo_core.ml", "praxo_core.mli"] +
-                     [module + ".ml" for module in package.SRC_MODULES + package.OPTIONAL_MODULES]):
-            self.assertEqual((self.output / "src" / name).read_bytes(), (sdk / "src" / name).read_bytes())
+        for source in (sdk / "src").glob("*"):
+            if source.suffix in (".ml", ".mli") and source.stem in package.SRC_MODULES + package.OPTIONAL_MODULES:
+                self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
         for name in ("praxo_tests.ml", "praxo_adapter_tests.ml"):
             self.assertEqual((self.output / "tests" / name).read_bytes(), (sdk / "tests" / name).read_bytes())
         for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
@@ -78,11 +78,14 @@ class OcamlPackageTests(unittest.TestCase):
         project = self.files["dune-project"].decode()
         self.assertEqual(project, f"(lang dune 3.0)\n(name praxo_core)\n(version {self.version})\n(generate_opam_files false)\n")
         library = self.files["src/dune"].decode()
-        for field in ("(public_name praxo-core)", "(wrapped false)", "(modules praxo_core",
+        for field in ("(public_name praxo-core)", "(wrapped false)",
                       "(private_modules praxo_types", "(libraries unix)"):
             self.assertIn(field, library)
+        modules = library.split("(modules ", 1)[1].split(")", 1)[0].split()
+        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES)
         self.assertIn("praxo_kelivela", library)
         private = library.split("(private_modules ", 1)[1].split(")", 1)[0]
+        self.assertEqual(set(private.split()), set(package.SRC_MODULES) - {"praxo_core", "praxo_candidate"})
         self.assertNotIn("praxo_kelivela", private)
         tests = self.files["tests/dune"].decode()
         self.assertIn("(modules praxo_tests praxo_adapter_tests)", tests)
@@ -436,54 +439,6 @@ class OcamlPackageTests(unittest.TestCase):
         with patch.object(package, "git", side_effect=AssertionError("No split git checks in default mode")):
             self.stage()
         self.assertEqual((self.output / "untracked.txt").read_bytes(), b"local notes")
-
-    def test_offline_full_payload_with_ocaml_compiler(self):
-        compiler = shutil.which(os.environ.get("OCAMLC", "ocamlc"))
-        runtime = shutil.which("ocamlrun")
-        if not compiler or not runtime:
-            self.skipTest("OCaml compiler/runtime not on PATH")
-        self.stage()
-        env = dict(os.environ, PYTHON=sys.executable)
-
-        def run(args, cwd=self.output):
-            result = subprocess.run(args, cwd=cwd, env=env, capture_output=True,
-                                    stdin=subprocess.DEVNULL, timeout=120)
-            self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace") + result.stderr.decode(errors="replace"))
-            return result.stdout
-
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.mli"])
-        for module in package.SRC_MODULES:
-            run([compiler, "-g", "-I", "src", "-I", "tests", "-c", f"src/{module}.ml"])
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.ml"])
-        for module in package.OPTIONAL_MODULES:
-            run([compiler, "-g", "-I", "src", "-I", "tests", "-c", f"src/{module}.ml"])
-        for source in ("tests/praxo_adapter_tests.ml", "tests/praxo_tests.ml"):
-            run([compiler, "-g", "-I", "src", "-I", "tests", "-c", source])
-        executable = self.output / "offline-tests.exe"
-        plugin = self.output / "tests" / "build" / "process_plugin.exe"
-        plugin.parent.mkdir(parents=True, exist_ok=True)
-        core_modules = ([f"src/{module}.cmo" for module in package.SRC_MODULES] +
-                        ["src/praxo_core.cmo"] +
-                        [f"src/{module}.cmo" for module in package.OPTIONAL_MODULES])
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(plugin), "unix.cma",
-             *[f"src/{module}.cmo" for module in package.SRC_MODULES],
-             "src/praxo_core.cmo", "tests/process_plugin.ml"])
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(executable), "unix.cma",
-             *core_modules, "tests/praxo_adapter_tests.cmo", "tests/praxo_tests.cmo"])
-        output = run([runtime, str(executable), "spec", str(plugin)], self.output / "tests")
-        self.assertIn(b"OCaml Core tests passed", output)
-
-    def test_dune_build_and_runtest_when_available(self):
-        dune = shutil.which("dune")
-        if not dune:
-            self.skipTest("Dune not on PATH")
-        self.stage()
-        build = ["build", "--profile", "release", "src/praxo_core.cma"] if os.name == "nt" else ["build", "-p", "praxo-core"]
-        for arguments in (build, ["runtest", "-p", "praxo-core"]):
-            result = subprocess.run([dune, *arguments], cwd=self.output,
-                                    env=dict(os.environ, PYTHON=sys.executable), capture_output=True,
-                                    stdin=subprocess.DEVNULL, timeout=120)
-            self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace") + result.stderr.decode(errors="replace"))
 
     def test_ci_installs_package_and_checks_external_consumer(self):
         workflow = (package.ROOT / ".github/workflows/ocaml-package.yml").read_text(encoding="utf-8")

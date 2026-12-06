@@ -13,7 +13,7 @@ let () =
     in
     Praxo_core.decision_make allowed "Only the public document may be read"
   in
-  let run document_id =
+  let run governed document_id =
     let call = Praxo_core.tool_invocation_make "read-1" "read_document"
       (Praxo_core.Object ["document_id", Praxo_core.String document_id]) in
     let respond message = Praxo_core.response_make message (Praxo_core.usage_make 0 0) in
@@ -29,17 +29,28 @@ let () =
       agent_require_tool_scope = true;
       agent_max_steps = 3;
     } in
-    Praxo_core.run_agent options (Praxo_core.session_make "consumer" [])
-      "Prepare a review-only support draft"
+    let session = Praxo_core.session_make "consumer" [] in
+    if governed then
+      Praxo_candidate.run { (Praxo_candidate.options model) with
+        base = options;
+        scope = Some ["read_document"];
+      } session "Prepare a review-only support draft"
+    else Praxo_core.run_agent options session "Prepare a review-only support draft"
   in
-  let allowed = run "public" in
-  check (allowed.Praxo_core.result_output = "Review-only support draft") "allow output";
-  check (!reads = 1) "allow must read exactly once";
-  let denied =
-    try ignore (run "private"); false
-    with Praxo_core.Core_error ("AGENT_POLICY_DENIED", _) -> true
-  in
-  check denied "private document must be denied";
-  check (!reads = 1) "denied request must not read";
+  List.iter (fun governed ->
+    reads := 0;
+    let allowed = run governed "public" in
+    check (allowed.Praxo_core.result_output = "Review-only support draft") "allow output";
+    check (!reads = 1) "allow must read exactly once";
+    let denied =
+      try ignore (run governed "private"); false
+      with Praxo_core.Core_error ("AGENT_POLICY_DENIED", _) when not governed -> true
+         | Praxo_candidate.Execution_failure failure when governed ->
+             failure.failure_code = "AGENT_POLICY_DENIED" &&
+             failure.failure_category = "governance" &&
+             failure.failure_operation = "policy.authorize"
+    in
+    check denied "private document must be denied";
+    check (!reads = 1) "denied request must not read") [false; true];
   Printf.printf "Installed OCaml package %s: governed allow/deny consumer passed\n"
     Praxo_core.sdk_version
