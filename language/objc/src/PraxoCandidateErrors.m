@@ -192,3 +192,55 @@ NSString *PXRExecutionCategory(NSError *error) {
 NSString *PXRExecutionOperation(NSError *error) {
     return PXRIsExecutionFailure(error) ? error.userInfo[PXRCandidateOperationKey] : nil;
 }
+
+NSDictionary<NSString *, NSString *> *PXRCandidateMetricLabels(
+    NSDictionary<NSString *, id> *labels, NSError **error) {
+    NSSet<NSString *> *allowed = [NSSet setWithArray:@[@"code", @"category", @"operation"]];
+    for (NSString *key in labels) {
+        if (![allowed containsObject:key]) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"AGENT_INVALID_OPTIONS",
+                                      [@"unbounded metric label: " stringByAppendingString:key]);
+            }
+            return nil;
+        }
+    }
+    id code = labels[@"code"];
+    id category = labels[@"category"];
+    id operation = labels[@"operation"];
+    if (![code isKindOfClass:[NSString class]] ||
+        ![category isKindOfClass:[NSString class]] ||
+        ![operation isKindOfClass:[NSString class]]) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_INVALID_OPTIONS", @"missing metric label");
+        }
+        return nil;
+    }
+    NSArray *entry = PXRKnownCodes()[code];
+    if (entry == nil) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_INVALID_OPTIONS", @"unknown metric code");
+        }
+        return nil;
+    }
+    if (![entry[0] isEqualToString:category]) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_INVALID_OPTIONS", @"metric category mismatch");
+        }
+        return nil;
+    }
+    id owner = entry[1];
+    BOOL valid = NO;
+    if ([owner isKindOfClass:[NSString class]]) {
+        valid = [owner isEqualToString:operation];
+    } else if (entry.count > 2 && [entry[2] isKindOfClass:[NSArray class]]) {
+        valid = PXRListContains(entry[2], operation);
+    }
+    if (!valid) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_INVALID_OPTIONS", @"metric operation mismatch");
+        }
+        return nil;
+    }
+    return @{@"code": code, @"category": category, @"operation": operation};
+}

@@ -48,20 +48,21 @@ def source_version(name):
 
 
 def snapshot(candidate=False):
+    released = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     spec = source_version("PXRSpecVersion")
     sdk = (
         (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
         if candidate
         else source_version("PXRSDKVersion")
     )
-    symbols = declared_symbols(candidate)
+    symbols = declared_symbols(candidate or sdk == released)
     if not any("PXRParseToolCall" in item for item in symbols):
         raise ValueError("no public Objective-C declarations found")
     lines = [
         "# PRAXO-CORE Objective-C Core API " + sdk,
         "# SPEC_VERSION " + spec,
     ]
-    if candidate:
+    if candidate and sdk != released:
         lines.append("# Candidate only; target execution contract 0.3.0; not accepted")
     lines.extend(["", *symbols, ""])
     return "\n".join(lines)

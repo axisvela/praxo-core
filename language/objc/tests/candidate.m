@@ -478,8 +478,8 @@ void runCandidateTests(void (*check)(BOOL, NSString *)) {
                    [legacyResult[@"output"] isEqualToString:@"legacy"] &&
                    legacyError == nil,
                    @"legacy permissive default unchanged");
-    candidateCheck([PXRSpecVersion isEqualToString:@"0.2.0"],
-                   @"release binding unchanged");
+    candidateCheck([PXRSpecVersion isEqualToString:@"0.3.0"],
+                   @"release binding");
     candidateCheck([PXRCandidateVersion isEqualToString:@"0.11.0"] &&
                    [PXRCandidateTargetSpecVersion isEqualToString:@"0.3.0"],
                    @"candidate metadata");

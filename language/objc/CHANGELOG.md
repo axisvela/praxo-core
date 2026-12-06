@@ -1,15 +1,44 @@
 # Objective-C Core Release Notes
 
-## Unreleased candidate
+## 0.11.0 - 2026-12-06
 
-- Add an opt-in `PXRCandidateOptions` and `PXRCandidateRunner` path toward
-  execution contract 0.3.0. The shipped `PXRAgentRun` default and
-  `SPEC_VERSION` remain 0.2.0. Candidate controls require an explicit Policy and
-  tool scope unless independently opted out, snapshot all-registered names at
-  runner assembly, revalidate and copy effective configuration at run entry, and
-  classify covered boundary failures with a stable code, category, operation and
-  local native cause. Candidate API metadata is 0.11.0 in `CANDIDATE_VERSION`;
-  see `CANDIDATE.md`.
+Source tag `objc/v0.11.0`; CocoaPods publication is a separate step. This release
+promotes the governed entry to the `0.3.0` execution contract with
+`SPEC_VERSION` `0.3.0`.
+
+### Added
+
+- Release `PraxoCandidate.h` with `PXRCandidateOptions` and
+  `PXRCandidateRunner` as the stable governed entry.
+- Require Policy and a declared tool scope at candidate run entry unless
+  independently opted out, with explicit empty scope permitting zero tools.
+- Snapshot all-registered tool names at assembly and freeze effective run
+  configuration at each entry.
+- Reconcile recorded `toolCalls` with final authorized ids, names and arguments
+  after HITL and middleware edits and pair results by final id (EXEC-01).
+- Apply one declared `modelMiddleware` ordering to streaming and non-streaming
+  calls (EXEC-02).
+- Observe every started batch outcome through `onToolResult` with a bounded
+  `maxParallelTools` observer and keep the first error primary (EXEC-03).
+- Check `cancellation` before model access and before terminal commit; pre-commit
+  cancellation prevents completion and exactly one terminal event is delivered
+  (EXEC-04).
+- Keep the first primary error through `afterRun` cleanup and sink reporting
+  failures (EXEC-05).
+- Report `SINK_DELIVERY_FAILED` for `run.completed` delivery without emitting
+  `run.failed` (EXEC-06).
+- Add `PXRCandidateAssessEffects`, `PXRCandidateOutcomeCreate`,
+  `PXRCandidateEffectCertaintyValues` and `PXRCandidateExecutionStateValues` for
+  independent execution state, reason code and effect certainty (ERR-03).
+- Add `PXRCandidateMetricLabels` for bounded metric labels (OBS-01).
+- Add an isolated packaged allow/deny consumer under
+  `language/objc/examples/consumer`.
+
+### Compatibility
+
+- `PXRAgentRun` remains the permissive legacy path. Adopting
+  `PXRCandidateRunner` is explicit and can introduce earlier rejections. The
+  conformance runner now targets `0.3.0`. No shared wire or Go API change.
 
 ## 0.10.0 - 2026-12-04
 

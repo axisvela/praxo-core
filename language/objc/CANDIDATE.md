@@ -1,9 +1,9 @@
-# Objective-C Execution Candidate
+# Objective-C Execution Release
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Objective-C acceptance of spec 0.3.0. The pod
-version remains 0.10.0 and the shipped conformance binding remains 0.2.0. Do not
-publish this working tree as the existing release.
+Objective-C Core `0.11.0` releases execution contract `0.3.0` through
+`PraxoCandidate.h`. The governed entry is `PXRCandidateRunner`; `PXRAgentRun`
+remains the permissive legacy compatibility path. The pod version is `0.11.0`
+and `PXRSpecVersion` is `0.3.0`. CocoaPods publication is a separate step.
 
 ## Opt In
 
@@ -41,6 +41,29 @@ all-tools opt-out cannot be combined. Scope names must be nonempty strings; an
 unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
 when used. This is a name snapshot, not a permanent binding to tool identities.
 
+## Execution Contract
+
+`PXRCandidateRunner` reconciles the recorded assistant `toolCalls` with the final
+authorized ids, names and arguments after HITL and middleware edits, and pairs
+each tool result with the final id (EXEC-01). The original proposal is not
+mutated.
+
+`PXRCandidateOptions.modelMiddleware` receives `(kind, request, onDelta, next)`
+and applies one declared chain to both streaming and non-streaming calls
+(EXEC-02). A wrapper cannot silently disappear in stream mode.
+
+`PXRCandidateOptions.onToolResult` observes every outcome of a started batch when
+`maxParallelTools` is greater than one. The Core does not create threads; it runs
+a bounded sequential batch, attempts every started entry, and keeps the first
+error primary (EXEC-03).
+
+`PXRCandidateOptions.cancellation` is checked before model access and before
+terminal commit. Pre-commit cancellation prevents `run.completed` and delivers
+exactly one terminal event (EXEC-04). `afterRun` cleanup and sink reporting
+failures cannot replace a primary failure (EXEC-05). A `run.completed` delivery
+failure reports `SINK_DELIVERY_FAILED` without emitting an opposite `run.failed`
+event or claiming rollback (EXEC-06).
+
 ## Compatibility And Freeze
 
 `PXRAgentRun` remains the shipped compatibility path: missing Policy and an empty
@@ -74,9 +97,10 @@ Native causes remain local under `NSUnderlyingErrorKey`. The existing
 
 Covered unclassified failures receive stable catalog codes at Policy evaluation,
 model generation/provider streaming, tool invocation, tool-result serialization,
-event-sink emission and stream-consumer delivery. Unsupported streaming has its
-own candidate code, distinct from delivery failure. Native timeouts and arbitrary
-error code properties do not establish deadline or cancellation identity.
+event-sink emission, stream-consumer delivery, middleware and hooks. Unsupported
+streaming has its own candidate code, distinct from delivery failure. Native
+timeouts and arbitrary error code properties do not establish deadline or
+cancellation identity.
 
 `PXRExecutionClassify` preserves framework-owned `PXRCoreErrorDomain`
 classifications rather than matching messages. Its boundary vocabulary is finite;
@@ -87,10 +111,17 @@ unsupported or ambiguous classifications project as `EXECUTION_INTERNAL`. In
 particular, multi-operation legacy codes are not guessed from messages. The
 original `NSError` remains available locally.
 
-Candidate `run.failed` events use this projection, never raw messages. Failure
-reporting sink errors do not replace an existing primary failure. Failure
-delivering `run.completed` does not emit an opposite `run.failed` event. These are
-limited safeguards, not an execution outcome/effect-certainty protocol. Tool-call
+`PXRCandidateAssessEffects` and `PXRCandidateOutcomeCreate` keep execution state,
+reason code and effect certainty independent (ERR-03). Effect certainty is
+`committed`, `no-effect` or `unknown`; it is never inferred from a code alone,
+and retry requires verified evidence plus explicit retry safety.
+`PXRCandidateMetricLabels` accepts only `code`, `category` and `operation`
+(OBS-01); run/session ids, messages, tool names, URLs, arguments and causes are
+rejected.
+
+Candidate `run.failed` events use the execution projection, never raw messages.
+Failure reporting sink errors do not replace an existing primary failure. Failure
+delivering `run.completed` does not emit an opposite `run.failed` event. Tool-call
 events can still contain arguments under the existing event contract; this change
 is not a blanket redaction of every event or adapter exporter.
 
@@ -99,25 +130,19 @@ is not a blanket redaction of every event or adapter exporter.
 ```powershell
 python language/objc/run-tests.py
 python language/objc/api-snapshot.py --check
-python language/objc/api-snapshot.py --check --candidate
+python language/objc/examples/consumer/packaged_test.py
 ```
 
-`language/objc/tests/candidate.m` runs inside the existing native suite. The
-existing conformance command still runs exactly eleven 0.2.0 fixture groups.
-Candidate regressions add no fixture groups and no published release
-declarations. API candidate metadata in `CANDIDATE_VERSION` selects the
-unreleased 0.11.0 snapshot, leaving released snapshots intact. Regenerate through
-the existing generator:
+`language/objc/tests/candidate.m` covers GOV-01 through GOV-05 and ERR-01/ERR-02.
+`language/objc/tests/execution.m` adds named native tests for EXEC-01 through
+EXEC-06, ERR-03 and OBS-01. The conformance command runs the eleven `0.3.0`
+vector groups. Default `api-snapshot.py --check` verifies the released
+`api/0.11.0.txt`; `--candidate` remains available for the same coherent version.
 
-```powershell
-python language/objc/api-snapshot.py --candidate
-```
-
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, and
-separate execution/delivery/effect outcomes. No retries or zero-effects guarantee
-can be inferred from any code. Default error projection alone does not establish
-metrics/exporter conformance or full ERR/OBS acceptance.
+Honest gaps: the Core does not create threads and runs parallel tools as a
+bounded batch observer. It does not implement an exporter-specific metrics
+pipeline, durable effects, an effect ledger, exactly-once execution,
+secondary-error storage, execution-deadline integration, native remote-code
+handling, SPEC-01, or full Go hook parity. No retries or zero-effects guarantee
+can be inferred from any code. `objc/v0.11.0` is source-prepared; CocoaPods
+publication is a separate step.

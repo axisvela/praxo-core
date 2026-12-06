@@ -172,6 +172,13 @@ static NSError *PXRExceptionError(NSException *exception) {
     config.selection = selection;
     config.onDelta = source.onDelta ?: (void (^)(id))legacy[@"onDelta"];
     config.streamingSupported = source.streamingSupported;
+    config.modelMiddleware = source.modelMiddleware ?: (NSArray<PXRModelMiddleware> *)PXRArray(legacy[@"modelMiddleware"]);
+    config.maxParallelTools = source.maxParallelTools > 0
+        ? source.maxParallelTools : PXRInteger(legacy[@"maxParallelTools"]);
+    config.cancellation = source.cancellation ?: (BOOL (^)(void))legacy[@"cancellation"];
+    config.afterRun = source.afterRun ?: (PXRExecutionAfterRun)legacy[@"afterRun"];
+    config.onToolResult = source.onToolResult ?: (PXRToolResultObserver)legacy[@"onToolResult"];
+    config.afterRunInvoked = NO;
     return config;
 }
 
@@ -228,12 +235,44 @@ static NSError *PXRExceptionError(NSException *exception) {
     }
 }
 
+- (NSError *)invokeAfterRun:(PXRCandidateConfig *)config
+                     result:(NSDictionary<NSString *, id> *)result
+                      error:(NSError *)error {
+    if (config.afterRunInvoked) {
+        return nil;
+    }
+    config.afterRunInvoked = YES;
+    PXRExecutionAfterRun cleanup = config.afterRun;
+    if (cleanup == nil) {
+        return nil;
+    }
+    @try {
+        cleanup(result, error);
+        return nil;
+    } @catch (NSException *exception) {
+        return PXRExceptionError(exception);
+    }
+}
+
+- (BOOL)isCancelled:(PXRCandidateConfig *)config {
+    BOOL (^cancellation)(void) = config.cancellation;
+    if (cancellation == nil) {
+        return NO;
+    }
+    @try {
+        return cancellation() ? YES : NO;
+    } @catch (NSException *exception) {
+        return NO;
+    }
+}
+
 - (NSDictionary *)fail:(PXRCandidateConfig *)config
              sessionId:(NSString *)sessionId
                  runId:(NSString *)runId
                  error:(NSError *)failure
                 target:(NSError **)error {
     NSError *ignored = nil;
+    [self invokeAfterRun:config result:nil error:failure];
     [self emit:config
           event:PXREventCreate(@"run.failed", sessionId, runId,
                                PXRExecutionProjection(failure))

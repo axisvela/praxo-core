@@ -9,14 +9,6 @@ static NSString *PXRString(id value) {
 static NSInteger PXRInteger(id value) {
     return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
 }
-static BOOL PXRListContains(NSArray *values, NSString *value) {
-    for (NSString *candidate in values) {
-        if ([candidate isEqualToString:(value ?: @"")]) {
-            return YES;
-        }
-    }
-    return NO;
-}
 static NSError *PXRExceptionError(NSException *exception) {
     NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
     userInfo[NSLocalizedDescriptionKey] = exception.reason ?: exception.name ?: @"exception";
@@ -24,6 +16,39 @@ static NSError *PXRExceptionError(NSException *exception) {
     return [NSError errorWithDomain:@"io.axisvela.praxo.candidate.native"
                                code:1
                            userInfo:userInfo];
+}
+static NSError *PXRCancelledError(void) {
+    return PXRExecutionClassify(PXRCoreError(@"AGENT_CANCELLED",
+                                             @"candidate: run cancelled"),
+                                @"run.execute");
+}
+static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
+    PXRModelHandler base = ^BOOL(NSString *kind,
+                                 NSDictionary<NSString *, id> *request,
+                                 id onDelta,
+                                 NSDictionary<NSString *, id> * _Nullable * _Nullable response,
+                                 NSError **error) {
+        NSMutableDictionary<NSString *, id> *outbound = [request mutableCopy];
+        if ([kind isEqualToString:@"stream"]) {
+            outbound[@"onDelta"] = onDelta;
+        }
+        PXRModelGenerate model = config.model;
+        return model(outbound, response, error);
+    };
+    PXRModelHandler chain = base;
+    NSArray<PXRModelMiddleware> *middleware = config.modelMiddleware ?: @[];
+    for (NSInteger index = (NSInteger)middleware.count - 1; index >= 0; index--) {
+        PXRModelMiddleware entry = middleware[(NSUInteger)index];
+        PXRModelHandler next = chain;
+        chain = ^BOOL(NSString *kind,
+                      NSDictionary<NSString *, id> *request,
+                      id onDelta,
+                      NSDictionary<NSString *, id> * _Nullable * _Nullable response,
+                      NSError **error) {
+            return entry(kind, request, onDelta, next, response, error);
+        };
+    }
+    return chain;
 }
 
 @implementation PXRCandidateRunner (Execution)
@@ -43,6 +68,7 @@ static NSError *PXRExceptionError(NSException *exception) {
     NSInteger maxSteps = config.maxSteps > 0 ? config.maxSteps : 8;
     NSMutableDictionary<NSString *, id> *limit =
         PXRCallLimitCreate(config.modelCallLimit, config.toolCallLimit);
+    config.limitRef = limit;
     NSDictionary<NSString *, id> *total = PXRUsageCreate(0, 0);
 
     NSError *emitError = nil;
@@ -56,6 +82,13 @@ static NSError *PXRExceptionError(NSException *exception) {
     }
 
     for (NSInteger step = 1; step <= maxSteps; step++) {
+        if ([self isCancelled:config]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRCancelledError()
+                        target:error];
+        }
         NSError *limitError = nil;
         if (!PXRCallLimitModel(limit, &limitError)) {
             return [self fail:config
@@ -117,22 +150,23 @@ static NSError *PXRExceptionError(NSException *exception) {
         NSMutableDictionary *request =
             [PXRRequestCreate(modelMessages, config.specs) mutableCopy];
         BOOL streaming = config.onDelta != nil;
+        if (streaming && !config.streamingSupported) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionFailureAtBoundary(@"model.unsupported", nil)
+                        target:error];
+        }
         __block NSError *deliveryError = nil;
+        id delivery = nil;
         if (streaming) {
-            if (!config.streamingSupported) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionFailureAtBoundary(@"model.unsupported", nil)
-                            target:error];
-            }
-            id delivery = config.onDelta;
-            request[@"onDelta"] = ^(id delta) {
+            void (^onDelta)(id) = config.onDelta;
+            delivery = ^(id delta) {
                 if (deliveryError != nil) {
                     return;
                 }
                 @try {
-                    ((void (^)(id))delivery)(delta);
+                    onDelta(delta);
                 } @catch (NSException *exception) {
                     deliveryError = PXRExceptionError(exception);
                 }
@@ -141,8 +175,10 @@ static NSError *PXRExceptionError(NSException *exception) {
         NSDictionary *response = nil;
         NSError *modelError = nil;
         BOOL modelOk = NO;
+        PXRModelHandler chain = PXRModelChain(config);
         @try {
-            modelOk = config.model(request, &response, &modelError);
+            modelOk = chain(streaming ? @"stream" : @"generate",
+                            request, delivery, &response, &modelError);
         } @catch (NSException *exception) {
             modelError = PXRExceptionError(exception);
             modelOk = NO;
@@ -164,6 +200,13 @@ static NSError *PXRExceptionError(NSException *exception) {
                         error:PXRExecutionClassify(modelError,
                                                    streaming ? @"model.stream"
                                                              : @"model.generate")
+                        target:error];
+        }
+        if ([self isCancelled:config]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRCancelledError()
                         target:error];
         }
         if (![response isKindOfClass:[NSDictionary class]] ||
@@ -191,9 +234,9 @@ static NSError *PXRExceptionError(NSException *exception) {
                         target:error];
         }
         NSDictionary *message = response[@"message"];
-        [messages addObject:message];
         NSArray<NSDictionary<NSString *, id> *> *calls = PXRArray(message[@"toolCalls"]);
         if (calls.count == 0) {
+            [messages addObject:message];
             NSString *output = PXRString(message[@"content"]);
             if (config.structuredOutput != nil) {
                 NSError *structuredError = nil;
@@ -207,6 +250,22 @@ static NSError *PXRExceptionError(NSException *exception) {
                                 target:error];
                 }
             }
+            NSDictionary *result = PXRRunResultCreate(runId, output, step, total);
+            NSError *cleanupError = [self invokeAfterRun:config result:result error:nil];
+            if (cleanupError != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:PXRExecutionClassify(cleanupError, @"run.cleanup")
+                            target:error];
+            }
+            if ([self isCancelled:config]) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:PXRCancelledError()
+                            target:error];
+            }
             NSError *completionError = nil;
             if (![self emit:config
                       event:PXREventCreate(@"run.completed", sessionId, runId, nil)
@@ -216,275 +275,25 @@ static NSError *PXRExceptionError(NSException *exception) {
                 }
                 return nil;
             }
-            return PXRRunResultCreate(runId, output, step, total);
+            return result;
         }
-        for (NSDictionary *call in calls) {
-            NSString *originalName = PXRString(call[@"name"]);
-            NSDictionary *originalArguments =
-                [call[@"arguments"] isKindOfClass:[NSDictionary class]]
-                    ? call[@"arguments"] : @{};
-            if (!PXRListContains(config.scope, originalName)) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(
-                                      PXRCoreError(@"AGENT_TOOL_NOT_ALLOWED",
-                                                   @"candidate: tool is not allowed"),
-                                      @"tool.authorize")
-                            target:error];
-            }
-            NSError *toolPolicyError = nil;
-            if (![self authorize:config
-                          action:@{@"kind": @"tool.invoke",
-                                   @"sessionId": sessionId,
-                                   @"toolName": originalName,
-                                   @"arguments": originalArguments}
-                           error:&toolPolicyError]) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:toolPolicyError
-                            target:error];
-            }
-            NSMutableDictionary *active = [call mutableCopy];
-            active[@"arguments"] = [originalArguments mutableCopy];
-            for (id item in config.middleware) {
-                @try {
-                    ((PXRToolMiddleware)item)(runId, sessionId, active);
-                } @catch (NSException *exception) {
-                    return [self fail:config
-                            sessionId:sessionId
-                                runId:runId
-                                error:PXRExecutionClassify(PXRExceptionError(exception),
-                                                           @"middleware.invoke")
-                                target:error];
-                }
-            }
-            NSString *activeName = PXRString(active[@"name"]);
-            if (!PXRListContains(config.scope, activeName)) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(
-                                      PXRCoreError(@"AGENT_TOOL_NOT_ALLOWED",
-                                                   @"candidate: tool is not allowed"),
-                                      @"tool.authorize")
-                            target:error];
-            }
-            BOOL skip = NO;
-            id responseValue = nil;
-            if (PXRListContains(config.interruptOn, activeName)) {
-                id decisionHandler = config.onInterruptDecision;
-                id approval = config.onInterrupt;
-                if (decisionHandler == nil && approval == nil) {
-                    return [self fail:config
-                            sessionId:sessionId
-                                runId:runId
-                                error:PXRExecutionClassify(
-                                          PXRCoreError(@"AGENT_INTERRUPT_UNHANDLED",
-                                                       @"candidate: approval handler missing"),
-                                          @"approval.decide")
-                                target:error];
-                }
-                NSError *interruptEmitError = nil;
-                if (![self emit:config
-                          event:PXREventCreate(@"tool.interrupt", sessionId, runId,
-                                               @{@"name": activeName,
-                                                 @"arguments": active[@"arguments"] ?: @{}})
-                          error:&interruptEmitError]) {
-                    return [self fail:config
-                            sessionId:sessionId
-                                runId:runId
-                                error:interruptEmitError
-                                target:error];
-                }
-                NSDictionary *interrupt = PXRInterruptCreate(runId, sessionId, active);
-                if (decisionHandler != nil) {
-                    NSDictionary *decision = nil;
-                    @try {
-                        decision = ((PXRInterruptHandler)decisionHandler)(interrupt);
-                    } @catch (NSException *exception) {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(PXRExceptionError(exception),
-                                                               @"hook.invoke")
-                                    target:error];
-                    }
-                    if (![decision isKindOfClass:[NSDictionary class]]) {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(
-                                              PXRCoreError(@"AGENT_INTERRUPT_DECISION_INVALID",
-                                                           @"candidate: invalid decision"),
-                                              @"approval.decide")
-                                    target:error];
-                    }
-                    NSString *action = PXRString(decision[@"action"]);
-                    if ([action isEqualToString:PXRInterruptApprove]) {
-                    } else if ([action isEqualToString:PXRInterruptEdit]) {
-                        NSDictionary *arguments = decision[@"arguments"];
-                        if (![arguments isKindOfClass:[NSDictionary class]]) {
-                            return [self fail:config
-                                    sessionId:sessionId
-                                        runId:runId
-                                        error:PXRExecutionClassify(
-                                                  PXRCoreError(
-                                                      @"AGENT_INTERRUPT_DECISION_INVALID",
-                                                      @"candidate: edit requires arguments"),
-                                                  @"approval.decide")
-                                        target:error];
-                        }
-                        active[@"arguments"] = [arguments mutableCopy];
-                    } else if ([action isEqualToString:PXRInterruptReject]) {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(
-                                              PXRCoreError(@"AGENT_APPROVAL_DENIED",
-                                                           @"candidate: approval denied"),
-                                              @"approval.decide")
-                                    target:error];
-                    } else if ([action isEqualToString:PXRInterruptRespond]) {
-                        skip = YES;
-                        responseValue = decision[@"response"] ?: @"";
-                    } else {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(
-                                              PXRCoreError(@"AGENT_INTERRUPT_DECISION_INVALID",
-                                                           @"candidate: invalid decision"),
-                                              @"approval.decide")
-                                    target:error];
-                    }
-                } else {
-                    BOOL approved = NO;
-                    @try {
-                        approved = ((PXRInterruptApproval)approval)(interrupt);
-                    } @catch (NSException *exception) {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(PXRExceptionError(exception),
-                                                               @"hook.invoke")
-                                    target:error];
-                    }
-                    if (!approved) {
-                        return [self fail:config
-                                sessionId:sessionId
-                                    runId:runId
-                                    error:PXRExecutionClassify(
-                                              PXRCoreError(@"AGENT_APPROVAL_DENIED",
-                                                           @"candidate: approval denied"),
-                                              @"approval.decide")
-                                    target:error];
-                    }
-                }
-            }
-            if (skip) {
-                NSString *encoded = PXRJSONText(@[responseValue ?: [NSNull null]], NULL);
-                NSString *responseContent = encoded.length >= 2
-                    ? [encoded substringWithRange:NSMakeRange(1, encoded.length - 2)]
-                    : @"\"\"";
-                [messages addObject:PXRMessageTool(responseContent,
-                                                    PXRString(active[@"id"]))];
-                continue;
-            }
-            if (![activeName isEqualToString:originalName] ||
-                !PXRJSONEqual(active[@"arguments"], originalArguments)) {
-                NSError *editPolicyError = nil;
-                if (![self authorize:config
-                              action:@{@"kind": @"tool.invoke",
-                                       @"sessionId": sessionId,
-                                       @"toolName": activeName,
-                                       @"arguments": active[@"arguments"] ?: @{}}
-                               error:&editPolicyError]) {
-                    return [self fail:config
-                            sessionId:sessionId
-                                runId:runId
-                                error:editPolicyError
-                                target:error];
-                }
-            }
-            if (config.selection != nil &&
-                [config.selection member:activeName] == nil) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(
-                                      PXRCoreError(@"AGENT_TOOL_NOT_SELECTED",
-                                                   @"candidate: tool not selected"),
-                                      @"tool.authorize")
-                            target:error];
-            }
-            NSDictionary *tool = config.toolsByName[activeName];
-            if (tool == nil) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(
-                                      PXRCoreError(@"TOOL_NOT_FOUND",
-                                                   @"candidate: tool not registered"),
-                                      @"tool.resolve")
-                            target:error];
-            }
-            NSError *toolLimitError = nil;
-            if (!PXRCallLimitTool(limit, &toolLimitError)) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(toolLimitError, @"tool.invoke")
-                            target:error];
-            }
-            NSError *toolEmitError = nil;
-            if (![self emit:config
-                      event:PXREventCreate(@"tool.call", sessionId, runId,
-                                           @{@"name": activeName,
-                                             @"arguments": active[@"arguments"] ?: @{}})
-                      error:&toolEmitError]) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:toolEmitError
-                            target:error];
-            }
-            PXRToolInvoke invoke = tool[@"invoke"];
-            NSError *toolError = nil;
-            id value = nil;
-            @try {
-                value = invoke != nil ? invoke(active[@"arguments"] ?: @{}, &toolError)
-                                      : active[@"arguments"];
-            } @catch (NSException *exception) {
-                toolError = PXRExceptionError(exception);
-                value = nil;
-            }
-            if (toolError != nil) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(toolError, @"tool.invoke")
-                            target:error];
-            }
-            id resultValue = value ?: [NSNull null];
-            NSString *content = nil;
-            NSError *jsonError = nil;
-            if (resultValue == [NSNull null]) {
-                content = @"null";
-            } else {
-                content = PXRJSONText(config.pii ? PXRRedactValue(resultValue) : resultValue,
-                                      &jsonError);
-            }
-            if (content == nil) {
-                return [self fail:config
-                        sessionId:sessionId
-                            runId:runId
-                            error:PXRExecutionClassify(jsonError, @"tool.result")
-                            target:error];
-            }
-            [messages addObject:PXRMessageTool(content, PXRString(active[@"id"]))];
+        NSError *toolFailure = nil;
+        NSDictionary *invoked = [self invokeTools:config
+                                            calls:calls
+                                            runId:runId
+                                        sessionId:sessionId
+                                            error:&toolFailure];
+        if (invoked == nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:toolFailure
+                        target:error];
         }
+        NSMutableDictionary *effectiveMessage = [message mutableCopy];
+        effectiveMessage[@"toolCalls"] = invoked[@"calls"];
+        [messages addObject:effectiveMessage];
+        [messages addObjectsFromArray:invoked[@"messages"]];
     }
     return [self fail:config
             sessionId:sessionId

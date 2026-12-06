@@ -23,6 +23,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) NSMutableSet<NSString *> *selection;
 @property (nonatomic, copy, nullable) void (^onDelta)(id _Nullable delta);
 @property (nonatomic, assign) BOOL streamingSupported;
+@property (nonatomic, copy, nullable) NSArray<PXRModelMiddleware> *modelMiddleware;
+@property (nonatomic, assign) NSInteger maxParallelTools;
+@property (nonatomic, copy, nullable) BOOL (^cancellation)(void);
+@property (nonatomic, copy, nullable) PXRExecutionAfterRun afterRun;
+@property (nonatomic, copy, nullable) PXRToolResultObserver onToolResult;
+@property (nonatomic, assign) BOOL afterRunInvoked;
+@property (nonatomic, strong, nullable) NSMutableDictionary<NSString *, id> *limitRef;
 @end
 
 @interface PXRCandidateRunner ()
@@ -37,6 +44,10 @@ NS_ASSUME_NONNULL_BEGIN
                  runId:(NSString *)runId
                  error:(NSError *)failure
                 target:(NSError **)error;
+- (NSError *)invokeAfterRun:(PXRCandidateConfig *)config
+                     result:(NSDictionary<NSString *, id> * _Nullable)result
+                      error:(NSError * _Nullable)error;
+- (BOOL)isCancelled:(PXRCandidateConfig *)config;
 @end
 
 @interface PXRCandidateRunner (Execution)
@@ -44,6 +55,22 @@ NS_ASSUME_NONNULL_BEGIN
                   session:(NSDictionary<NSString *, id> *)session
                    prompt:(NSString *)prompt
                     error:(NSError **)error;
+@end
+
+@interface PXRCandidateRunner (Tools)
+- (NSDictionary * _Nullable)prepareTool:(PXRCandidateConfig *)config
+                                   call:(NSDictionary<NSString *, id> *)call
+                                  runId:(NSString *)runId
+                              sessionId:(NSString *)sessionId
+                                  error:(NSError **)error;
+- (NSDictionary * _Nullable)runPreparedTool:(PXRCandidateConfig *)config
+                                   prepared:(NSDictionary<NSString *, id> *)prepared
+                                      error:(NSError **)error;
+- (NSDictionary * _Nullable)invokeTools:(PXRCandidateConfig *)config
+                                  calls:(NSArray<NSDictionary<NSString *, id> *> *)calls
+                                  runId:(NSString *)runId
+                              sessionId:(NSString *)sessionId
+                                  error:(NSError **)error;
 @end
 
 NS_ASSUME_NONNULL_END
