@@ -3,6 +3,7 @@ package Praxo::Candidate::Error;
 use strict;
 use warnings;
 use overload '""' => sub { $_[0]->{message} }, fallback => 1;
+use Praxo::Execution ();
 
 our @ISA = ('Praxo::Errors::Error');
 
@@ -29,6 +30,27 @@ sub projection {
         category => $self->{category},
         operation => $self->{operation},
     };
+}
+
+sub outcome {
+    my ($self, %args) = @_;
+    return Praxo::Execution::outcome(
+        state => 'failed',
+        reason => $self->{code},
+        effect_certainty => $args{effect_certainty} // 'unknown',
+        effect_verified => $args{effect_verified},
+        retry_safe => $args{retry_safe},
+    );
+}
+
+sub metric_labels {
+    my ($self, $extra) = @_;
+    return Praxo::Execution::metric_labels(
+        code => $self->{code},
+        category => $self->{category},
+        operation => $self->{operation},
+        extra => $extra // {},
+    );
 }
 
 package Praxo::Candidate::Boundary;

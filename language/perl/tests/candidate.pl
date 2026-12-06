@@ -430,9 +430,10 @@ sub candidate_tests {
         $legacy_options, Praxo::Models::session(id => 'legacy'), 'go',
     );
     is($legacy_result->{output}, 'legacy', 'legacy permissive path unchanged');
-    is(Praxo::Core::spec_version(), '0.2.0', 'release binding unchanged');
+    is(Praxo::Core::spec_version(), '0.3.0', 'release binding is 0.3.0');
+    is(Praxo::Core::version(), '0.11.0', 'release version is 0.11.0');
     is($Praxo::Candidate::TARGET_SPEC_VERSION, '0.3.0', 'candidate target is 0.3.0');
-    is($Praxo::Candidate::VERSION, '0.11.0', 'candidate version is distinct');
+    is($Praxo::Candidate::VERSION, '0.11.0', 'candidate version matches release');
     my $candidate_version_path = File::Spec->catfile(
         $FindBin::Bin, '..', 'CANDIDATE_VERSION',
     );
@@ -451,7 +452,7 @@ sub candidate_tests {
     my $parity = <$parity_fh>;
     close $parity_fh;
     like($parity, qr/Praxo::Candidate::Runner::run/, 'candidate parity row');
-    like($parity, qr/Execution 0\.3\.0 Candidate/, 'candidate parity section');
+    like($parity, qr/Execution Contract 0\.3\.0/, 'execution parity section');
 }
 
 1;

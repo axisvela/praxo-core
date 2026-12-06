@@ -1,12 +1,14 @@
 # Perl Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-`perl/v0.3.0` ships the core loop. The Core passes all eleven vector groups, its
-test suite, and its public API snapshot. `partial` marks a surface that covers
-the vector behavior and common path but not every optional Go hook or provider
-adapter.
+`perl/v0.11.0` ships the core loop and the released execution contract 0.3.0
+governance and candidate path. The Core passes all eleven vector groups at
+`SPEC_VERSION` 0.3.0, its native test suite, and its public API snapshot, which
+now includes the previously candidate-only symbols. `partial` marks a surface
+that covers the vector behavior and common path but not every optional Go hook
+or provider adapter.
 
 | Go symbol | Perl symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -45,53 +47,107 @@ adapter.
 | `agent/hitl.InterruptDecision` | `Praxo::Models::interrupt_decision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions.on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.on_interrupt` | parity | P2 |
-| `agent.Options.Scope` | `Praxo::Candidate::Options` `allowed_tools` (opt-in candidate only) | partial | P2 |
-| `agent.Options.AllowNoPolicy` | `Praxo::Candidate::Options` `allow_no_policy` (opt-in candidate only) | partial | P2 |
-| `agent.ToolScopeAllRegistered` | `Praxo::Candidate::Options::all_registered_tools` (assembly-time name snapshot) | partial | P2 |
-| `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project` limited candidate entry validation, configuration copy and boundary classification | partial | P2 |
+| `agent.Options.Scope` | `Praxo::Candidate::Options` `allowed_tools` (`undef` omitted, `[]` empty, names) | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `Praxo::Candidate::Options` `allow_no_policy` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `Praxo::Candidate::Options::all_registered_tools` (assembly-time name snapshot) | parity | P2 |
+| `agent.Options.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` | parity | P2 |
+| `agent/types.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` ordered wrappers | parity | P2 |
+| `agent/types.Hooks.OnToolResult` | `Praxo::Candidate::Options` `on_tool_result` | parity | P2 |
+| `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project` released governed entry, configuration freeze, final effective-call history, shared stream model middleware, observed batch outcomes, cancellation ordering and error precedence | parity | P2 |
 
-## Execution 0.3.0 Candidate
+## Execution Contract 0.3.0
 
-The released contract binding above remains 0.2.0. The opt-in Perl candidate API
-version is 0.11.0, entered through `use Praxo::Candidate`, with metadata in
-`language/perl/CANDIDATE_VERSION`, `Praxo::Candidate::VERSION` and
-`Praxo::Candidate::TARGET_SPEC_VERSION`. It is not a release or full acceptance.
-Migration and remaining gaps: `language/perl/CANDIDATE.md`.
+`Praxo::Candidate::Options` and `Praxo::Candidate::Runner` are the released
+governed entry point; the `Praxo::Agent` entry point remains the legacy
+permissive compatibility path. The release binds `SPEC_VERSION` 0.3.0 and
+`Praxo::Core::VERSION` 0.11.0.
 
 Candidate public symbol inventory beyond the rows above:
 
 - `Praxo::Candidate::Options` inherits the legacy option surface, with omitted
   scope represented by `undef`, explicit empty scope by `[]`, and independent
   `allow_no_policy` and `allow_all_tools` boolean opt-outs.
-  `all_registered_tools` snapshots registry names at assembly.
 - `Praxo::Candidate::Runner::run` revalidates and copies the effective
   configuration at every entry, including direct construction. It snapshots the
   model, Policy and callback references, configuration containers, scoped tool
-  bindings and advertised specs. Referenced service internals remain caller-owned.
+  bindings, advertised specs, model middleware wrappers, middleware callbacks
+  and tool-result observers. Referenced service internals remain caller-owned.
+- `Praxo::Candidate::Options` `model_middleware` is the declared model
+  middleware seam. Streaming and non-streaming calls compose the same ordered
+  wrappers around one base handler.
+- `Praxo::Candidate::Options` `on_tool_result` observes every started tool
+  outcome, including outcomes that follow an earlier failure in the same batch.
 - `Praxo::Candidate::Error` adds `category`, `operation`, `cause` and
-  `projection` to the inherited `code` and native cause. Projection contains only
-  the three bounded classification fields; candidate `run.failed` events use it.
-- `Praxo::Candidate::Boundary::classify` preserves trusted framework identity
-  and classifies otherwise unknown native failures at their owning boundary;
-  `project` fails closed to `EXECUTION_INTERNAL`.
-- `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION`
-  distinguish candidate API metadata and target contract from the unchanged
-  released `SPEC_VERSION`.
+  `projection` to the inherited `code` and native cause. Projection contains
+  only the three bounded classification fields; candidate `run.failed` events
+  use it.
+- `Praxo::Candidate::Error::outcome` and `Praxo::Execution::outcome` expose
+  execution state, reason code, effect certainty in `committed`, `no-effect` or
+  `unknown`, and `retry_authorized`. Certainty defaults to `unknown`; a code
+  never authorizes retry. Retry requires explicitly verified effects plus
+  explicit retry safety.
+- `Praxo::Candidate::Error::metric_labels` and
+  `Praxo::Execution::metric_labels` allow only `code`, `category` and
+  `operation`. Run/session identifiers, messages, tool names, URLs, arguments
+  and causes are rejected.
+- `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION` track
+  the 0.11.0 API and the 0.3.0 contract binding.
 
-Deterministic candidate protocol: `language/perl/tests/candidate.pl`, included by
-`language/perl/tests/run.pl`, covers GOV-01 missing Policy before access; GOV-02
-omitted versus empty scope; GOV-03 assembly-time name snapshot; GOV-04 per-entry
-validation and configuration copying; GOV-05 independent opt-outs, configured
-denial and retained safety checks. ERR-01/02 coverage exercises boundary identity
-independent of message, native causes, framework identity propagation, untrusted
-code properties, provider timeout handling, privacy projection, tool-result
-serialization, reporting-failure precedence and completion-delivery safeguards.
-This is implementation evidence only, not requirement acceptance or
-final-artifact consumer evidence.
+Requirement acceptance:
 
-The default `api-snapshot.pl --check` still verifies the untouched released
-`api/0.10.0.txt`; candidate modules live outside that snapshot. EXEC-01 through
-EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy, execution deadline
-integration, remote-code handling, secondary-error storage, and final-artifact
-consumers remain incomplete or unverified. No 0.3.0 vector groups or release
-bindings were added or changed.
+- GOV-01 parity: missing Policy rejects with `AGENT_POLICY_REQUIRED` before any
+  event, Policy, model access or tool access unless independently and explicitly
+  opted out.
+- GOV-02 parity: omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`; an
+  explicit empty scope is valid and advertises and permits zero tools.
+- GOV-03 parity: `all_registered_tools` snapshots registry names at assembly; a
+  later registration cannot widen permission.
+- GOV-04 parity: every governed `run` entry revalidates and copies effective
+  configuration, including direct construction.
+- GOV-05 parity: Policy and tool-scope opt-outs are independent and do not
+  disable each other, Policy, approval, selector or resource checks.
+- EXEC-01 parity: middleware replacement, in-place edits, approval edits and
+  approval responses rewrite the recorded assistant tool calls to the final
+  authorized id/name/arguments, pair results by the effective id, and leave the
+  original proposal unmutated.
+- EXEC-02 parity: streaming and non-streaming model calls use the same declared
+  model middleware ordering.
+- EXEC-03 parity: every started batch outcome is observed, including a later
+  success after an earlier failure, while the first tool error stays primary.
+- EXEC-04 parity: accepted pre-commit cancellation prevents completion and emits
+  exactly one terminal event; a committed completion is not overwritten.
+- EXEC-05 parity: the first primary execution error survives failing cleanup and
+  reporting callbacks.
+- EXEC-06 parity: a failed `run.completed` delivery reports
+  `SINK_DELIVERY_FAILED` at `sink.emit` without emitting an opposite
+  `run.failed`.
+- ERR-01/ERR-02 parity: covered boundaries expose a stable code without parsing
+  messages; native causes remain local and the default projection contains only
+  `code`, `category` and `operation`.
+- ERR-03 parity: execution state, reason and effect certainty stay independent;
+  cancellation, deadline and generic timeout leave certainty `unknown`; no code
+  infers an effect or authorizes retry.
+- OBS-01 parity: metric labels are limited to `code`, `category` and
+  `operation`; correlation ids, messages, tool names, URLs, arguments and causes
+  are rejected.
+- SPEC-01: no optional capability is reported as supported beyond the behavior
+  exercised here.
+
+Deterministic native protocol: `language/perl/tests/execution.pl`, included by
+`language/perl/tests/run.pl`, contains named native tests
+`_exec01_effective_call_history`, `_exec02_model_middleware_ordering`,
+`_exec03_batch_outcome_observation`, `_exec04_cancellation_commit_ordering`,
+`_exec05_primary_error_precedence`, `_exec06_completion_delivery_failure`,
+`_err03_effect_certainty` and `_obs01_metric_labels`. GOV-01 through GOV-05 and
+ERR-01/ERR-02 remain covered by `language/perl/tests/candidate.pl`.
+
+The released API snapshot is `language/perl/api/0.11.0.txt`; the default
+`api-snapshot.pl --check` verifies it, including the promoted candidate and
+execution symbols. The conformance runner selects the active 0.3.0 vector
+directory through the bound `SPEC_VERSION`.
+
+Remaining gaps stay partial rather than claimed: full exporter privacy for
+arbitrary application sinks, execution-deadline integration, remote framework
+code handling, secondary-error storage beyond local precedence, live provider
+verification, and external registry publication. The Go reference tests remain
+reference evidence; the native Perl tests above establish the Perl behavior.

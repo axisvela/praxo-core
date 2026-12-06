@@ -9,6 +9,7 @@ use Praxo::Errors ();
 use Praxo::Json ();
 use Praxo::Candidate::Options ();
 use Praxo::Candidate::Errors ();
+use Praxo::Candidate::Tools ();
 
 my $run_sequence = 0;
 
@@ -69,6 +70,19 @@ sub _snapshot {
     $effective{allowed_tools} = \@names;
     $effective{allow_no_policy} = $source->{allow_no_policy} ? 1 : 0;
     $effective{allow_all_tools} = $source->{allow_all_tools} ? 1 : 0;
+    $effective{middleware} = [
+        map { _wrap_middleware($_) } @{ $source->{middleware} // [] }
+    ];
+    $effective{model_middleware} = [ @{ $source->{model_middleware} // [] } ];
+    if ($source->{on_tool_result}) {
+        my $handler = $source->{on_tool_result};
+        $effective{on_tool_result} = sub {
+            my @arguments = @_;
+            return Praxo::Candidate::Boundary::call('hook.invoke', sub {
+                return $handler->(@arguments);
+            });
+        };
+    }
     my $context = $source->{context};
     if (blessed($context)
         && $context->isa('Praxo::Runtime::ContextBudget')) {
@@ -92,6 +106,26 @@ sub _snapshot {
     return bless \%effective, 'Praxo::Candidate::Options';
 }
 
+sub _wrap_middleware {
+    my ($middleware) = @_;
+    my %handlers;
+    if (ref($middleware) eq 'HASH') {
+        for my $name (qw(before_run before_tool after_run)) {
+            $handlers{$name} = $middleware->{$name}
+                if ref($middleware->{$name}) eq 'CODE';
+        }
+        return \%handlers;
+    }
+    if (blessed($middleware)) {
+        for my $name (qw(before_run before_tool after_run)) {
+            if ($middleware->can($name)) {
+                $handlers{$name} = sub { return $middleware->$name(@_); };
+            }
+        }
+    }
+    return \%handlers;
+}
+
 sub _execute {
     my ($options, $session, $prompt) = @_;
     my $max_steps = ($options->{max_steps} // 0) > 0 ? $options->{max_steps} : 8;
@@ -106,11 +140,29 @@ sub _execute {
     my $usage = Praxo::Models::usage();
     my $step = 0;
     my $result;
-    my $completed = 0;
+    my @entered;
+    my $after_run_invoked = 0;
+    my $committed = 0;
+    my $before_ok = eval {
+        _before_run($options, \@entered, $run_id, $prompt);
+        1;
+    };
+    if (!$before_ok) {
+        my $error = $@;
+        my $classified = Praxo::Candidate::Boundary::classify($error, 'run.execute');
+        eval {
+            _after_run($options, \@entered, undef, $error);
+            1;
+        };
+        die $classified;
+    }
     my $ok = eval {
-        _emit($options, 'run.started', $session->{id}, $run_id);
+        Praxo::Candidate::Tools::_emit(
+            $options, 'run.started', $session->{id}, $run_id,
+        );
         for $step (1 .. $max_steps) {
-            _authorize($options, Praxo::Models::action(
+            Praxo::Candidate::Tools::_check_cancelled($options);
+            Praxo::Candidate::Tools::_authorize($options, Praxo::Models::action(
                 kind => 'model.generate', session_id => $session->{id},
             ));
             if ($options->{context}) {
@@ -125,38 +177,63 @@ sub _execute {
                 tool_choice => $options->{tool_choice},
             );
             my $response = _generate($options, $request);
+            Praxo::Candidate::Tools::_check_cancelled($options);
             $usage = Praxo::Models::usage_plus($usage, $response->{usage} // {});
             my $total = ($usage->{inputTokens} // 0) + ($usage->{outputTokens} // 0);
             Praxo::Errors::praxo_error('AGENT_MAX_TOKENS', 'token budget')
                 if ($options->{max_tokens} // 0) > 0 && $total > $options->{max_tokens};
             my $message = $response->{message};
-            push @messages, $message;
             my $calls = $message->{toolCalls} // [];
             if (!@$calls) {
-                $completed = 1;
-                _emit($options, 'run.completed', $session->{id}, $run_id);
                 $result = Praxo::Models::run_result(
                     run_id => $run_id,
                     output => $message->{content} // '',
                     steps => $step,
                     usage => $usage,
                 );
-                last;
+                my $cleanup_error = _after_run($options, \@entered, $result, undef);
+                $after_run_invoked = 1;
+                die $cleanup_error if $cleanup_error;
+                Praxo::Candidate::Tools::_check_cancelled($options);
+                $committed = 1;
+                Praxo::Candidate::Tools::_emit(
+                    $options, 'run.completed', $session->{id}, $run_id,
+                );
+                return $result;
             }
-            for my $call (@$calls) {
-                push @messages, _invoke_tool($options, $call, $run_id, $session->{id});
-            }
+            my ($effective_calls, $tool_messages) =
+                Praxo::Candidate::Tools::invoke(
+                    $options, $calls, $run_id, $session->{id},
+                );
+            push @messages, Praxo::Models::message(
+                role => $message->{role},
+                content => $message->{content},
+                content_blocks => $message->{contentBlocks},
+                tool_calls => $effective_calls,
+                tool_id => $message->{toolId},
+            );
+            push @messages, @$tool_messages;
         }
-        Praxo::Errors::praxo_error('AGENT_MAX_STEPS', 'maximum steps') if !$result;
+        Praxo::Errors::praxo_error('AGENT_MAX_STEPS', 'maximum steps');
         1;
     };
     if (!$ok) {
         my $error = $@;
         my $classified = Praxo::Candidate::Boundary::classify($error, 'run.execute');
-        if (!$completed) {
+        if (!$after_run_invoked) {
             eval {
-                _emit($options, 'run.failed', $session->{id}, $run_id,
-                    $classified->projection);
+                _after_run($options, \@entered, undef, $error);
+                1;
+            };
+            $after_run_invoked = 1;
+        }
+        if (!$committed) {
+            eval {
+                Praxo::Candidate::Tools::_emit(
+                    $options, 'run.failed', $session->{id}, $run_id,
+                    $classified->projection,
+                );
+                1;
             };
         }
         die $classified;
@@ -164,26 +241,72 @@ sub _execute {
     return $result;
 }
 
+sub _before_run {
+    my ($options, $entered, $run_id, $prompt) = @_;
+    my $state = { run_id => $run_id, prompt => $prompt };
+    for my $middleware (@{ $options->{middleware} // [] }) {
+        push @$entered, $middleware;
+        next unless $middleware->{before_run};
+        Praxo::Candidate::Boundary::call('middleware.invoke', sub {
+            return $middleware->{before_run}->($state);
+        });
+    }
+}
+
+sub _after_run {
+    my ($options, $entered, $result, $error) = @_;
+    my $first_error;
+    for my $middleware (@$entered) {
+        next unless $middleware->{after_run};
+        my $ok = eval {
+            Praxo::Candidate::Boundary::call('middleware.invoke', sub {
+                return $middleware->{after_run}->($result, $error);
+            });
+            1;
+        };
+        $first_error //= $@ unless $ok;
+    }
+    return $first_error;
+}
+
 sub _generate {
     my ($options, $request) = @_;
     my $model = $options->{model};
+    my $base;
     if (defined $options->{on_delta}) {
-        return Praxo::Candidate::Boundary::call('model.stream', sub {
-            Praxo::Errors::praxo_error('MODEL_OPERATION_UNSUPPORTED',
-                'streaming unsupported')
-                unless $model->can('generate_stream');
-            my $handler = $options->{on_delta};
-            my $wrapped = sub {
-                my ($delta) = @_;
-                Praxo::Candidate::Boundary::call('stream.deliver', sub {
-                    $handler->($delta);
-                });
-            };
-            return _validate_response($model->generate_stream($request, $wrapped));
+        $base = sub {
+            my ($req) = @_;
+            return Praxo::Candidate::Boundary::call('model.stream', sub {
+                Praxo::Errors::praxo_error('MODEL_OPERATION_UNSUPPORTED',
+                    'streaming unsupported')
+                    unless $model->can('generate_stream');
+                my $handler = $options->{on_delta};
+                my $wrapped = sub {
+                    my ($delta) = @_;
+                    Praxo::Candidate::Boundary::call('stream.deliver', sub {
+                        $handler->($delta);
+                    });
+                };
+                return _validate_response($model->generate_stream($req, $wrapped));
+            });
+        };
+    } else {
+        $base = sub {
+            my ($req) = @_;
+            return Praxo::Candidate::Boundary::call('model.generate', sub {
+                return _validate_response($model->generate($req));
+            });
+        };
+    }
+    my $handler = $base;
+    my @middleware = @{ $options->{model_middleware} // [] };
+    for my $factory (reverse @middleware) {
+        $handler = Praxo::Candidate::Boundary::call('middleware.invoke', sub {
+            return $factory->($handler);
         });
     }
-    return Praxo::Candidate::Boundary::call('model.generate', sub {
-        return _validate_response($model->generate($request));
+    return Praxo::Candidate::Boundary::call('middleware.invoke', sub {
+        return $handler->($request);
     });
 }
 
@@ -192,169 +315,6 @@ sub _validate_response {
     Praxo::Errors::praxo_error('MODEL_RESPONSE', 'invalid model response')
         unless ref($response) eq 'HASH' && ref($response->{message}) eq 'HASH';
     return $response;
-}
-
-sub _authorize {
-    my ($options, $action) = @_;
-    my $policy = $options->{policy};
-    return unless $policy;
-    Praxo::Candidate::Boundary::call('policy.authorize', sub {
-        my $decision = $policy->($action);
-        Praxo::Errors::praxo_error('AGENT_POLICY_FAILED',
-            'policy produced no decision') unless ref($decision) eq 'HASH';
-        Praxo::Errors::praxo_error('AGENT_POLICY_DENIED',
-            'policy denied the action') unless $decision->{allowed};
-        return $decision;
-    });
-}
-
-sub _invoke_tool {
-    my ($options, $call, $run_id, $session_id) = @_;
-    my $original_name = $call->{name};
-    my $original_arguments = _deep_copy($call->{arguments} // {});
-    _authorize_scope($options, $original_name);
-    _authorize_tool($options, $original_name, $original_arguments, $session_id);
-    my ($skip, $result) = _apply_interrupt($options, $call, $run_id, $session_id);
-    if ($skip) {
-        return Praxo::Models::message_tool(
-            Praxo::Json::stringify($result // ''),
-            $call->{id} // '',
-        );
-    }
-    _authorize_scope($options, $call->{name});
-    if ($call->{name} ne $original_name
-        || !Praxo::Json::equals($call->{arguments} // {}, $original_arguments)) {
-        _authorize_tool($options, $call->{name}, $call->{arguments}, $session_id);
-    }
-    my $tool = Praxo::Candidate::Boundary::call('tool.resolve', sub {
-        Praxo::Errors::praxo_error('TOOL_NOT_FOUND', 'tool is not registered')
-            unless $options->{tools};
-        return $options->{tools}->get($call->{name});
-    });
-    _emit($options, 'tool.call', $session_id, $run_id, {
-        name => $call->{name},
-        arguments => _deep_copy($call->{arguments} // {}),
-    });
-    my $value = Praxo::Candidate::Boundary::call('tool.invoke', sub {
-        return $tool->invoke($call->{arguments} // {});
-    });
-    return Praxo::Candidate::Boundary::call('tool.result', sub {
-        return Praxo::Models::message_tool(
-            Praxo::Json::stringify($value),
-            $call->{id} // '',
-        );
-    });
-}
-
-sub _authorize_scope {
-    my ($options, $name) = @_;
-    Praxo::Candidate::Boundary::call('tool.authorize', sub {
-        Praxo::Errors::praxo_error('AGENT_TOOL_NOT_ALLOWED', 'tool not allowed')
-            unless _tool_allowed($options, $name);
-    });
-}
-
-sub _authorize_tool {
-    my ($options, $name, $arguments, $session_id) = @_;
-    _authorize($options, Praxo::Models::action(
-        kind => 'tool.invoke',
-        session_id => $session_id,
-        tool_name => $name,
-        arguments => $arguments,
-    ));
-}
-
-sub _apply_interrupt {
-    my ($options, $call, $run_id, $session_id) = @_;
-    return Praxo::Candidate::Boundary::call('approval.decide', sub {
-        return (0, undef) unless _interrupt_on($options, $call->{name});
-        my $handler = $options->{on_interrupt_decision};
-        my $approval = $options->{on_interrupt};
-        Praxo::Errors::praxo_error('AGENT_INTERRUPT_UNHANDLED',
-            'agent: approval handler not configured: ' . $call->{name})
-            unless $handler || $approval;
-        _emit($options, 'tool.interrupt', $session_id, $run_id, {
-            name => $call->{name},
-            arguments => _deep_copy($call->{arguments} // {}),
-        });
-        my $interrupt = Praxo::Models::interrupt(
-            run_id => $run_id,
-            session_id => $session_id,
-            call => $call,
-        );
-        if ($handler) {
-            my $decision = Praxo::Candidate::Boundary::call('hook.invoke', sub {
-                return $handler->($interrupt);
-            });
-            Praxo::Errors::praxo_error('AGENT_INTERRUPT_DECISION_INVALID',
-                'agent: invalid interrupt decision')
-                unless ref($decision) eq 'HASH';
-            my $action = $decision->{action} // '';
-            if ($action eq Praxo::Models::INTERRUPT_APPROVE()) {
-                return (0, undef);
-            }
-            if ($action eq Praxo::Models::INTERRUPT_EDIT()) {
-                Praxo::Errors::praxo_error('AGENT_INTERRUPT_DECISION_INVALID',
-                    'agent: edit requires arguments')
-                    unless defined $decision->{arguments};
-                $call->{arguments} = _deep_copy($decision->{arguments});
-                return (0, undef);
-            }
-            if ($action eq Praxo::Models::INTERRUPT_REJECT()) {
-                Praxo::Errors::praxo_error('AGENT_APPROVAL_DENIED',
-                    'agent: tool call denied by approval: ' . $call->{name}
-                        . ': ' . ($decision->{reason} // ''));
-            }
-            if ($action eq Praxo::Models::INTERRUPT_RESPOND()) {
-                return (1, $decision->{response} // '');
-            }
-            Praxo::Errors::praxo_error('AGENT_INTERRUPT_DECISION_INVALID',
-                'agent: invalid interrupt decision: ' . $action);
-        }
-        my $approved = Praxo::Candidate::Boundary::call('hook.invoke', sub {
-            return $approval->($interrupt);
-        });
-        Praxo::Errors::praxo_error('AGENT_APPROVAL_DENIED',
-            'agent: tool call denied by approval: ' . $call->{name})
-            unless $approved;
-        return (0, undef);
-    });
-}
-
-sub _tool_allowed {
-    my ($options, $name) = @_;
-    my $allowed = $options->{allowed_tools};
-    return 0 unless ref($allowed) eq 'ARRAY';
-    return scalar grep { defined($_) && $_ eq $name } @$allowed;
-}
-
-sub _interrupt_on {
-    my ($options, $name) = @_;
-    my $on = $options->{interrupt_on};
-    return 0 unless defined $on;
-    return exists $on->{$name} ? 1 : 0 if ref($on) eq 'HASH';
-    return scalar grep { $_ eq $name } @$on if ref($on) eq 'ARRAY';
-    return $on eq $name ? 1 : 0 unless ref($on);
-    return 0;
-}
-
-sub _emit {
-    my ($options, $type, $session_id, $run_id, $data) = @_;
-    return unless $options->{events};
-    Praxo::Candidate::Boundary::call('sink.emit', sub {
-        $options->{events}->emit(Praxo::Models::event(
-            type => $type,
-            session_id => $session_id,
-            run_id => $run_id,
-            data => $data,
-        ));
-    });
-}
-
-sub _deep_copy {
-    my ($value) = @_;
-    return undef unless defined $value;
-    return Praxo::Json::parse(Praxo::Json::stringify($value));
 }
 
 sub _copy {

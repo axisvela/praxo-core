@@ -2,6 +2,7 @@ package Praxo::Candidate;
 
 use strict;
 use warnings;
+require Praxo::Execution;
 require Praxo::Candidate::Errors;
 require Praxo::Candidate::Options;
 require Praxo::Candidate::Runner;

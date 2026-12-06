@@ -482,18 +482,20 @@ sub test_contract_selection {
         my ($name) = $file =~ m{([^/\\]+)$};
         copy($file, File::Spec->catfile($spec, 'vectors', $name)) or die "copy $name: $!\n";
     }
-    write_text(File::Spec->catfile($spec, 'SPEC_VERSION'), '0.3.0');
+    my $sdk = Praxo::Core::spec_version();
+    my $other = $sdk eq '0.2.0' ? '0.3.0' : '0.2.0';
+    write_text(File::Spec->catfile($spec, 'SPEC_VERSION'), $other);
     my $catalog = {
         schema => 1,
         versions => {
-            '0.2.0' => { status => 'supported', vectors => 'vectors' },
-            '0.3.0' => { status => 'active', vectors => 'new-vectors' },
+            $other => { status => 'active', vectors => 'new-vectors' },
+            $sdk => { status => 'supported', vectors => 'vectors' },
         },
     };
     my $catalog_path = File::Spec->catfile($spec, 'contract-versions.json');
     write_text($catalog_path, Praxo::Json::stringify($catalog));
     my @accepted = run_all($work);
-    check(!@accepted, 'old contract followed global version');
+    check(!@accepted, 'SDK followed bound version, not global active version');
     my $fixture = File::Spec->catfile($spec, 'vectors', 'toolcall.json');
     my $original = Praxo::Json::parse(read_text($fixture));
     my %mutations = (
@@ -516,14 +518,16 @@ sub test_contract_selection {
         { status => 'supported', vectors => '' },
         { status => 'supported', vectors => '..' }) {
         if (defined $entry) {
-            $catalog->{versions}{'0.2.0'} = $entry;
+            $catalog->{versions}{$sdk} = $entry;
         } else {
-            delete $catalog->{versions}{'0.2.0'};
+            delete $catalog->{versions}{$sdk};
         }
         write_text($catalog_path, Praxo::Json::stringify($catalog));
         my @failures = run_all($work);
         check(@failures && $failures[0] =~ /\Acontract:/, 'invalid contract accepted');
     }
+    $catalog->{versions}{$sdk} = { status => 'supported', vectors => 'vectors' };
+    write_text($catalog_path, Praxo::Json::stringify($catalog));
     write_text(File::Spec->catfile($spec, 'SPEC_VERSION'), '9.0.0');
     my @mismatch = run_all($work);
     check(@mismatch && $mismatch[0] =~ /\Acontract:/, 'catalog mismatch accepted');
