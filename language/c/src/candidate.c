@@ -10,6 +10,8 @@ typedef struct {
     bool has_primary;
     PxCandidateFailure primary;
     const char *cleanup_code;
+    bool terminal_committed;
+    bool completion_delivery_failed;
 } CandidateState;
 
 typedef struct {
@@ -113,17 +115,60 @@ static PxValue *candidate_invoke(PxArena *arena, const char *name,
     return state->base->invoke(arena, name, arguments, state->base_ctx);
 }
 
-static void candidate_emit(const char *kind, void *ctx) {
+static const char *candidate_deliver(const char *kind, void *ctx) {
     CandidateState *state = ctx;
+    if (same(kind, "run.completed")) {
+        state->terminal_committed = true;
+        if (state->base->deliver_event != NULL) {
+            const char *error = state->base->deliver_event(kind,
+                state->base_ctx);
+            if (error != NULL) {
+                state->completion_delivery_failed = true;
+            }
+            return error;
+        }
+        if (state->base->emit != NULL) {
+            state->base->emit(kind, state->base_ctx);
+        }
+        return NULL;
+    }
     if (same(kind, "run.failed")) {
+        if (state->terminal_committed) {
+            return NULL;
+        }
         if (state->controls != NULL
                 && state->controls->on_run_failed != NULL) {
-            return;
+            return NULL;
         }
+        if (state->base->deliver_event != NULL) {
+            return state->base->deliver_event(kind, state->base_ctx);
+        }
+        if (state->base->emit != NULL) {
+            state->base->emit(kind, state->base_ctx);
+        }
+        return NULL;
+    }
+    if (state->base->deliver_event != NULL) {
+        return state->base->deliver_event(kind, state->base_ctx);
     }
     if (state->base->emit != NULL) {
         state->base->emit(kind, state->base_ctx);
     }
+    return NULL;
+}
+
+static const char *candidate_tool_error(const char *name, PxValue *arguments,
+        void *ctx) {
+    CandidateState *state = ctx;
+    if (state->base->tool_error == NULL) {
+        return NULL;
+    }
+    const char *code = state->base->tool_error(name, arguments,
+        state->base_ctx);
+    if (code != NULL) {
+        record_primary(state, code, "tool.invoke");
+    }
+    return code;
 }
 
 static int candidate_cancelled(void *ctx) {
@@ -345,8 +390,9 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     effective.ctx = &state;
     effective.generate = candidate_generate;
     effective.invoke = frozen.invoke == NULL ? NULL : candidate_invoke;
-    effective.emit = (frozen.emit == NULL && controls->on_run_failed == NULL)
-        ? NULL : candidate_emit;
+    effective.emit = NULL;
+    effective.deliver_event = candidate_deliver;
+    effective.tool_error = frozen.tool_error == NULL ? NULL : candidate_tool_error;
     effective.authorize = candidate_authorize;
     effective.cancelled = frozen.cancelled == NULL ? NULL : candidate_cancelled;
     effective.on_interrupt = frozen.on_interrupt == NULL
@@ -374,6 +420,8 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     px_candidate_failure_init(&classified);
     if (state.has_primary) {
         classified = state.primary;
+    } else if (state.completion_delivery_failed) {
+        px_candidate_classify(raw, "sink.emit", &classified);
     } else if (state.cleanup_code != NULL
             && same(state.cleanup_code, raw)) {
         px_candidate_classify(raw, "middleware.invoke", &classified);
@@ -383,7 +431,14 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     if (failure != NULL) {
         *failure = classified;
     }
-    if (controls->on_run_failed != NULL) {
+    if (state.completion_delivery_failed) {
+        if (controls->on_delivery_failure != NULL) {
+            PxValue *projection = px_candidate_failure_project(arena,
+                &classified);
+            controls->on_delivery_failure("delivery.failed", projection,
+                controls->delivery_ctx);
+        }
+    } else if (!state.terminal_committed && controls->on_run_failed != NULL) {
         PxValue *projection = px_candidate_failure_project(arena, &classified);
         controls->on_run_failed("run.failed", projection, controls->event_ctx);
     }

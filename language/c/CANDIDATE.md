@@ -1,21 +1,19 @@
-# C Execution Candidate
+# C Governed Execution Contract
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not C acceptance of spec 0.3.0. The shipped C SDK
-version remains 0.17.0 and `PRAXO_SPEC_VERSION` remains 0.2.0. The candidate
-target is declared only as `PRAXO_CANDIDATE_SPEC_VERSION "0.3.0"`. Do not
-publish this working tree as the existing release.
+This is the released C implementation of execution contract 0.3.0 for
+praxo-core (praxocore). The shipped C SDK source version is 0.18.0 and
+`PRAXO_SPEC_VERSION` is 0.3.0. The governed surface is declared in
+`include/praxo_execution.h` and is part of the default `api/0.18.0.txt`
+snapshot.
 
-The candidate surface is declared in `src/praxo_candidate.h`, which is compiled
-into the static library and is on the build include path but is intentionally
-not under `include/`. The released `api/0.17.0.txt` snapshot and the public
-`praxo.h`/`praxo_core.h` ABI are unchanged; `api-snapshot.py --check` stays
-green without a new snapshot.
+The repository release binding in `spec/implementation-bindings.json` and the
+`spec/languages.md` matrix are release-operator inputs and are not modified by
+this per-SDK release preparation.
 
-## Opt In
+## Governed Entry
 
 ```c
-#include "praxo_candidate.h"
+#include "praxo_execution.h"
 
 PxCandidateControls controls;
 px_candidate_controls_init(&controls);
@@ -37,23 +35,21 @@ if (error != NULL) {
 For normal governed execution, provide `options.authorize` and an explicit
 `controls.tool_scope` (or `controls.allow_all_registered_tools` with a
 `controls.registered_tools` name list). A missing Policy rejects with
-`AGENT_POLICY_REQUIRED`; omitted candidate scope rejects with
-`AGENT_TOOL_SCOPE_REQUIRED`. Both checks run on every candidate run entry,
-before middleware, Policy, event emission, model calls or tools.
+`AGENT_POLICY_REQUIRED`; omitted scope rejects with
+`AGENT_TOOL_SCOPE_REQUIRED`. Both checks run on every governed run entry, before
+middleware, Policy, event emission, model calls or tools.
 
 `tool_scope_provided = true` with a zero count is explicit empty scope: it is
 valid, advertises and permits zero tools, and still denies every requested tool
-with `AGENT_TOOL_NOT_ALLOWED`. Omitted candidate scope is distinct from explicit
-empty scope. A legacy `options.allowed_tools` list neither satisfies the
-candidate scope requirement nor widens candidate scope; when present it is
-intersected with the candidate scope so it can only further restrict access.
+with `AGENT_TOOL_NOT_ALLOWED`. Omitted scope is distinct from explicit empty
+scope. A legacy `options.allowed_tools` list neither satisfies the governed
+scope requirement nor widens it; when present it is intersected with the
+governed scope so it can only further restrict access.
 
 `allow_without_policy` and `allow_all_registered_tools` are independent,
 explicit boolean opt-outs. Neither disables an existing Policy, approval,
 selector, cancellation, empty-scope denial or resource limit. `require_policy`
-still prevents a missing Policy even with the Policy opt-out. The legacy
-`require_tool_scope` flag does not make an explicitly provided empty candidate
-scope invalid.
+still prevents a missing Policy even with the Policy opt-out.
 
 `allow_all_registered_tools` snapshots the supplied `registered_tools` name
 list into the effective scope at run entry; an empty list permits zero tools.
@@ -63,24 +59,53 @@ a caller-supplied name snapshot, not a binding to tool object identities.
 
 ## Compatibility And Freeze
 
-`px_agent_run` and `PxAgentOptions` keep the shipped permissive behavior:
-missing Policy and an empty `allowed_tools` list remain permissive, and all
-legacy error identities are unchanged. The candidate adds a separate entry;
+`px_agent_run` and `PxAgentOptions` keep the legacy permissive behavior: missing
+Policy and an empty `allowed_tools` list remain permissive, and legacy error
+identities are unchanged. The governed entry adds separate validation;
 adopting `PxCandidateControls` can introduce earlier rejections. Do not switch
 callers implicitly.
 
-At candidate run entry the `PxAgentOptions` record is copied, the candidate
-scope and interrupt-tool name lists are copied into the arena, the middleware
-array is copied, and each wrapper captures the original callback references and
-context. The inner loop receives a frozen effective record. Mutating the source
-options during a run cannot swap `generate`, `authorize`, `invoke`, cancellation,
-interrupt, middleware or scope references, replace registry names, or widen the
-copied scope. Later runs take a new copy and repeat validation.
+At governed run entry the `PxAgentOptions` record is copied, the scope and
+interrupt-tool name lists are copied into the arena, the middleware array is
+copied, and each wrapper captures the original callback references and context.
+The inner loop receives a frozen effective record. Mutating the source options
+during a run cannot swap `generate`, `authorize`, `invoke`, cancellation,
+interrupt, middleware, model middleware, observers, delivery or scope
+references, nor widen the copied scope. Later runs take a new copy and repeat
+validation.
 
-Models, tools, Policies, middleware, interrupt handlers, loops and sinks remain
-caller-owned service objects. Their internal mutable state is not deep-cloned or
-made thread-safe. They must enforce their own invariants; this prevents claiming
-complete GOV-04 acceptance or a general immutable runtime.
+Models, tools, Policies, middleware, interrupt handlers, observers, loops and
+sinks remain caller-owned service objects. Their internal mutable state is not
+deep-cloned or made thread-safe.
+
+## Execution Behavior
+
+- EXEC-01: the loop records the final authorized name, id and arguments for each
+  tool call into the assistant proposal in conversation history, and tool result
+  messages pair with those effective ids. The original model proposal is not
+  mutated.
+- EXEC-02: `PxAgentOptions.model_middleware` is applied in declared order around
+  one base handler. Streaming (`generate_stream` plus `on_delta`) and
+  non-streaming (`generate`) calls share the same ordering.
+- EXEC-03 and EXEC-05: every started outcome is reported through
+  `PxAgentOptions.on_tool_result`, including outcomes after an earlier failure.
+  The first primary error is preserved over secondary cleanup and reporting
+  failures.
+- EXEC-04: cancellation is checked before and after completion cleanup and before
+  completion delivery. A pre-commit cancellation prevents `run.completed`; a
+  committed `run.completed` is not overwritten by a later `run.failed`. Exactly
+  one terminal event is delivered.
+- EXEC-06: `PxAgentOptions.deliver_event` reports delivery failure. A failed
+  `run.completed` delivery is classified as `SINK_DELIVERY_FAILED` and reported
+  through `PxCandidateControls.on_delivery_failure`, without an opposite
+  `run.failed`.
+- ERR-03: `PxExecutionOutcome` keeps state, reason and effect certainty separate.
+  Certainty is `committed`, `no-effect` or `unknown`; it is never inferred from a
+  reason code. Retry is authorized only with a verified effect, explicit retry
+  safety, and a certainty other than `unknown`.
+- OBS-01: `px_metric_labels` accepts only `code`, `category` and `operation`.
+  Run/session identifiers, messages, tool names, URLs, arguments and causes are
+  rejected.
 
 ## Candidate Errors
 
@@ -93,42 +118,25 @@ otherwise unclassified failures at their immediate owning boundary. Unknown
 boundaries and multi-operation codes without usable operation context fall back
 to `EXECUTION_INTERNAL` and report `false`.
 
-The candidate loop classifies validation, Policy denial/failure, out-of-scope
-and empty-scope denial, model invalid response, provider stream failure, stream
-consumer delivery failure, approval decisions, cancellation, step/token limits
-and middleware callback failures. Unsupported streaming is detected separately
-from provider stream failure and consumer delivery failure:
-`MODEL_OPERATION_UNSUPPORTED`, `MODEL_STREAM` and `STREAM_DELIVERY_FAILED` stay
-distinct. Provider timeout and any native timeout string do not establish an
-execution deadline identity.
-
-When `PxCandidateControls.on_run_failed` is supplied, candidate `run.failed`
-events are delivered to it with the allowlisted projection and the base
-`emit("run.failed")` is deferred, so the base callback never receives a raw
-message/cause. The legacy `emit` signature carries only the event kind; there is
-no data channel to redact in that path.
+The governed loop classifies validation, Policy denial/failure, out-of-scope and
+empty-scope denial, model invalid response, provider stream failure, stream
+consumer delivery failure, completion delivery failure, approval decisions,
+cancellation, step/token limits, tool invocation failure, cleanup and middleware
+callback failures. Unsupported streaming stays distinct from provider stream
+failure and consumer delivery failure.
 
 ## Limits And Gaps
 
-- C has no tool registry, advertised tool list, or exception/error type for
-  tool invocation and result serialization. `TOOL_INVOCATION_FAILED`,
-  `TOOL_RESULT`, `SINK_DELIVERY_FAILED`, deadline and some hook boundaries are
-  available through `px_candidate_classify` for callers that own those
-  boundaries, but the C runtime callbacks cannot raise them directly.
-- The `PxAgentOptions.emit` callback carries no payload; projection delivery is
-  opt-in through `PxCandidateControls.on_run_failed`.
+- C has no framework tool registry or advertised tool list. `registered_tools`
+  is a caller-supplied name snapshot.
+- The `PxAgentOptions.emit` callback carries only the event kind; structured
+  failure projections are delivered through `PxCandidateControls`.
 - Native cause retention is a bounded code/message string in the local
   `PxCandidateFailure`, not a preserved native exception chain.
-- No execution deadline, native cancellation mapping, full EXEC-01 through
-  EXEC-06 behavior, secondary-failure storage, uniform middleware/hook/error
-  propagation, complete legacy/adapter mappings, metrics/exporter privacy, or
-  packaged-artifact consumer evidence is added. No code authorizes retries or
-  proves zero effects.
-- Service object internals remain shared and caller-owned, not frozen runtime
-  state.
-
-These limits mean this is implementation and native-test evidence toward spec
-0.3.0, not requirement acceptance.
+- Execution deadlines, full exporter privacy for arbitrary application sinks,
+  secondary-error storage, live provider verification, and external registry
+  publication remain outside this release.
+- No code authorizes retries or proves zero effects.
 
 ## Verification
 
@@ -139,23 +147,9 @@ ctest --test-dir language/c/build --output-on-failure
 python language/c/api-snapshot.py --check
 ```
 
-`tests/test_candidate.c` is registered as `praxo-c-candidate-tests`, and
+`tests/test_candidate.c` is registered as `praxo-c-candidate-tests`,
 `tests/test_candidate_classification.c` as
-`praxo-c-candidate-classification-tests`. Together they cover:
-
-- GOV-01 missing Policy and `require_policy` override, plus Policy/scope opt-out
-  independence.
-- GOV-02 omitted versus explicit empty scope and zero-tool denial.
-- GOV-03 assembly-time registered-name snapshot against later widening.
-- GOV-04 per-entry revalidation, frozen scope, and frozen Policy/model
-  references under source mutation during a run.
-- GOV-05 independent opt-outs that do not disable existing Policy denial.
-- Stable boundary classification, trusted identity preservation, multi-operation
-  context rejection, cause-local projection, and run.failed projection delivery.
-- Unsupported streaming versus provider stream failure versus consumer delivery
-  failure.
-- The unchanged legacy `px_agent_run` permissive default.
-
-The eleven 0.2.0 conformance groups and the released API snapshot remain the
-shipped baseline. No fixture group, release binding, `SPEC_VERSION`, or Go
-package is changed.
+`praxo-c-candidate-classification-tests`, and
+`tests/test_execution_contract.c` as `praxo-c-execution-contract-tests`. They
+cover GOV-01 through GOV-05, stable boundary classification, and the named
+EXEC-01 through EXEC-06, ERR-03 and OBS-01 behaviors.

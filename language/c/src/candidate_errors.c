@@ -190,6 +190,8 @@ void px_candidate_controls_init(PxCandidateControls *controls) {
     controls->require_stream = false;
     controls->on_run_failed = NULL;
     controls->event_ctx = NULL;
+    controls->on_delivery_failure = NULL;
+    controls->delivery_ctx = NULL;
 }
 
 bool px_candidate_boundary(const char *boundary, PxCandidateFailure *out) {

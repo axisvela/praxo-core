@@ -22,6 +22,7 @@ add_library(praxo_core STATIC
     src/core_middleware.c
     src/candidate.c
     src/candidate_errors.c
+    src/execution.c
     src/openai.c
     src/anthropic.c
     src/gemini.c
@@ -49,7 +50,8 @@ install(TARGETS praxo_core
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES include/praxo.h include/praxo_core.h include/praxo_plugin_process.h
+install(FILES include/praxo.h include/praxo_core.h include/praxo_execution.h
+    include/praxo_plugin_process.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT praxo-core-targets
     FILE praxo-core-targets.cmake
@@ -61,7 +63,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-core)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake
-    VERSION 0.17.0
+    VERSION 0.18.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config.cmake
@@ -101,6 +103,10 @@ target_link_libraries(praxo-c-candidate-tests PRIVATE praxo_core)
 add_executable(praxo-c-candidate-classification-tests
     tests/test_candidate_classification.c)
 target_link_libraries(praxo-c-candidate-classification-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-execution-contract-tests
+    tests/test_execution_contract.c)
+target_link_libraries(praxo-c-execution-contract-tests PRIVATE praxo_core)
 
 add_executable(praxo-c-adapter-tests tests/test_vector_adapters.c)
 target_link_libraries(praxo-c-adapter-tests PRIVATE praxo_core)
@@ -149,6 +155,7 @@ if(MSVC)
     target_compile_options(praxo-c-core-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-candidate-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-candidate-classification-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-execution-contract-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-anthropic-tests PRIVATE /UNDEBUG)
@@ -168,6 +175,7 @@ else()
     target_compile_options(praxo-c-core-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-candidate-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-candidate-classification-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-execution-contract-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-anthropic-tests PRIVATE -UNDEBUG)
@@ -190,6 +198,22 @@ add_test(NAME praxo-c-core-tests COMMAND praxo-c-core-tests)
 add_test(NAME praxo-c-candidate-tests COMMAND praxo-c-candidate-tests)
 add_test(NAME praxo-c-candidate-classification-tests
     COMMAND praxo-c-candidate-classification-tests)
+add_test(NAME praxo-c-exec-01-effective-call-history
+    COMMAND praxo-c-execution-contract-tests exec-01)
+add_test(NAME praxo-c-exec-02-model-middleware
+    COMMAND praxo-c-execution-contract-tests exec-02)
+add_test(NAME praxo-c-exec-03-batch-outcomes
+    COMMAND praxo-c-execution-contract-tests exec-03)
+add_test(NAME praxo-c-exec-04-cancel-terminal
+    COMMAND praxo-c-execution-contract-tests exec-04)
+add_test(NAME praxo-c-exec-05-primary-error
+    COMMAND praxo-c-execution-contract-tests exec-05)
+add_test(NAME praxo-c-exec-06-completion-delivery
+    COMMAND praxo-c-execution-contract-tests exec-06)
+add_test(NAME praxo-c-err-03-outcome-effects
+    COMMAND praxo-c-execution-contract-tests err-03)
+add_test(NAME praxo-c-obs-01-metric-labels
+    COMMAND praxo-c-execution-contract-tests obs-01)
 add_test(NAME praxo-c-adapter-tests COMMAND praxo-c-adapter-tests)
 add_test(NAME praxo-c-openai-tests COMMAND praxo-c-openai-tests)
 add_test(NAME praxo-c-anthropic-tests COMMAND praxo-c-anthropic-tests)
