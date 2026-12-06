@@ -1,0 +1,335 @@
+unit praxo_candidate_runtime;
+{$mode objfpc}{$H+}
+
+interface
+
+uses praxo_agent, praxo_candidate_types;
+
+function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8String;
+  const Options: TPraxoCandidateOptions): TPraxoAgentResult;
+
+implementation
+
+uses SysUtils, fpjson, praxo, praxo_candidate_errors, praxo_candidate_controls, praxo_candidate_model, praxo_candidate_context;
+
+procedure FailCode(const Code, Category, Operation: UTF8String);
+begin
+  raise EPraxoCandidateFailure.CreateAt(Code, Category, Operation, Code);
+end;
+
+function ModelString(Obj: TJSONObject; const Name, Operation: UTF8String): UTF8String;
+begin
+  Result := PraxoCandidateModelString(Obj, Name, Operation);
+end;
+
+function ModelTokens(Obj: TJSONObject; const Name, Operation: UTF8String): Int64;
+begin
+  Result := PraxoCandidateModelTokens(Obj, Name, Operation);
+end;
+
+function AllowedTool(const Name: UTF8String; const Tools: TPraxoAgentStringArray): Boolean;
+var
+  I: Integer;
+begin
+  for I := Low(Tools) to High(Tools) do
+    if Tools[I] = Name then
+      Exit(True);
+  Result := False;
+end;
+
+
+procedure RewriteHistoryCall(Assistant: TJSONObject; Index: Integer;
+  Call: TPraxoEffectiveCall);
+var
+  Calls: TJSONArray;
+  Obj: TJSONObject;
+  V: TJSONData;
+begin
+  V := Assistant.Find('toolCalls');
+  if (V = nil) or (V.JSONType <> jtArray) then
+    Exit;
+  Calls := TJSONArray(V);
+  if (Index < 0) or (Index >= Calls.Count) then
+    Exit;
+  Obj := TJSONObject(Calls.Items[Index]);
+  Obj.Strings['id'] := Call.Id;
+  Obj.Strings['name'] := Call.Name;
+  Obj.Delete('arguments');
+  Obj.Add('arguments', Call.Arguments.Clone);
+end;
+
+procedure AddToolMessage(Messages: TJSONArray; const Id, Encoded: UTF8String);
+var
+  Message: TJSONObject;
+begin
+  Message := TJSONObject.Create;
+  Message.Add('role', 'tool');
+  Message.Add('toolId', Id);
+  Message.Add('content', Encoded);
+  Messages.Add(Message);
+end;
+
+procedure ExecuteBatch(Ctx: TRunContext; Calls: TJSONArray; Assistant: TJSONObject);
+var
+  I, J: Integer;
+  RawCall, RawArgs: TJSONObject;
+  Call: TPraxoEffectiveCall;
+  V, ToolResult: TJSONData;
+  Name, Id, Encoded, BeforeArgs, LocalCode: UTF8String;
+  CallFailed: Boolean;
+  Info: TPraxoCandidateClass;
+begin
+  for I := 0 to Calls.Count - 1 do
+  begin
+    if Calls.Items[I].JSONType <> jtObject then
+      FailCode('MODEL_RESPONSE', 'model', Ctx.CurrentOperation);
+    RawCall := TJSONObject(Calls.Items[I]);
+    Name := ModelString(RawCall, 'name', Ctx.CurrentOperation);
+    Id := ModelString(RawCall, 'id', Ctx.CurrentOperation);
+    V := RawCall.Find('arguments');
+    if (Name = '') or (V = nil) or (V.JSONType <> jtObject) then
+      FailCode('MODEL_RESPONSE', 'model', Ctx.CurrentOperation);
+    RawArgs := TJSONObject(V);
+    Call := TPraxoEffectiveCall.Create(Id, Name, TJSONObject(RawArgs.Clone));
+    try
+      Ctx.CurrentOperation := 'tool.authorize';
+      if not AllowedTool(Call.Name, Ctx.Options.AllowedTools) then
+        FailCode('AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+      PraxoCandidateAuthorize(Ctx.Options, 'tool.invoke', Call.Name, Call.Arguments);
+      if PraxoCandidateApplyInterrupt(Ctx.Host, Ctx.Options, Ctx.RunId,
+        Ctx.SessionId, Call) then
+      begin
+        Ctx.CurrentOperation := 'tool.authorize';
+        if not AllowedTool(Call.Name, Ctx.Options.AllowedTools) then
+          FailCode('AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+        PraxoCandidateAuthorize(Ctx.Options, 'tool.invoke', Call.Name, Call.Arguments);
+      end;
+      Ctx.CurrentOperation := 'middleware.invoke';
+      BeforeArgs := PraxoEncodeJSON(Call.Arguments);
+      for J := Low(Ctx.Options.Middleware) to High(Ctx.Options.Middleware) do
+        if Assigned(Ctx.Options.Middleware[J].BeforeTool) then
+          Ctx.Options.Middleware[J].BeforeTool(Call);
+      if (Call.Name <> Name) or (PraxoEncodeJSON(Call.Arguments) <> BeforeArgs) then
+      begin
+        Ctx.CurrentOperation := 'tool.authorize';
+        if not AllowedTool(Call.Name, Ctx.Options.AllowedTools) then
+          FailCode('AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+        PraxoCandidateAuthorize(Ctx.Options, 'tool.invoke', Call.Name, Call.Arguments);
+      end;
+      RewriteHistoryCall(Assistant, I, Call);
+      CallFailed := False;
+      Encoded := '';
+      LocalCode := '';
+      if Call.Skip then
+      begin
+        Encoded := Call.SkipContent;
+        if Assigned(Ctx.Options.OnToolResult) then
+          Ctx.Options.OnToolResult(Call.Id, Call.Name, Encoded, False, '');
+      end
+      else
+      begin
+        ToolResult := nil;
+        try
+          try
+            ToolResult := Ctx.Host.Invoke(Call.Name, Call.Arguments);
+            if ToolResult = nil then
+            begin
+              LocalCode := 'TOOL_INVOCATION_FAILED';
+              Ctx.RecordCode(LocalCode, 'tool', 'tool.invoke');
+              CallFailed := True;
+            end
+            else
+              try
+                Encoded := PraxoEncodeJSON(ToolResult);
+              except
+                on E: Exception do
+                begin
+                  Info := PraxoCandidateClassify(E, 'tool.result');
+                  LocalCode := Info.Code;
+                  Ctx.Captured(E, 'tool.result');
+                  CallFailed := True;
+                end;
+              end;
+          except
+            on E: Exception do
+            begin
+              Info := PraxoCandidateClassify(E, 'tool.invoke');
+              LocalCode := Info.Code;
+              Ctx.Captured(E, 'tool.invoke');
+              CallFailed := True;
+            end;
+          end;
+        finally
+          ToolResult.Free;
+        end;
+        if Assigned(Ctx.Options.OnToolResult) then
+        begin
+          if CallFailed then
+            Ctx.Options.OnToolResult(Call.Id, Call.Name, '', True, LocalCode)
+          else
+            Ctx.Options.OnToolResult(Call.Id, Call.Name, Encoded, False, '');
+        end;
+      end;
+      if not CallFailed then
+        AddToolMessage(Ctx.Messages, Call.Id, Encoded);
+    finally
+      Call.Free;
+    end;
+  end;
+end;
+
+function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8String;
+  const Options: TPraxoCandidateOptions): TPraxoAgentResult;
+var
+  Messages, Calls: TJSONArray;
+  Response, Message, Assistant: TJSONObject;
+  V: TJSONData;
+  Step, MaxSteps: Integer;
+  InputCount, OutputCount: Int64;
+  Content, Operation, SessionId: UTF8String;
+  Attached: Boolean;
+  Ctx: TRunContext;
+  Forward: TDeltaForward;
+begin
+  Result.Output := '';
+  Result.Steps := 0;
+  Result.InputTokens := 0;
+  Result.OutputTokens := 0;
+  Result.Messages := nil;
+  if Host = nil then
+    PraxoCandidateFailCode('AGENT_INVALID_OPTIONS', 'configuration', 'run.validate',
+      'agent host required');
+  if Options.MaxSteps <= 0 then
+    MaxSteps := 8
+  else
+    MaxSteps := Options.MaxSteps;
+  SessionId := Options.SessionId;
+  if SessionId = '' then
+    SessionId := 's1';
+  Messages := TJSONArray.Create;
+  Attached := False;
+  Forward := nil;
+  if Assigned(Options.OnDelta) then
+  begin
+    Forward := TDeltaForward.Create;
+    Forward.Target := Options.OnDelta;
+  end;
+  Ctx := TRunContext.Create(Host, Options, Messages, 'run-1', SessionId);
+  try
+    try
+      Message := TJSONObject.Create;
+      Message.Add('role', 'user');
+      Message.Add('content', Prompt);
+      Messages.Add(Message);
+      Ctx.RunBeforeRun;
+      Ctx.CurrentOperation := 'sink.emit';
+      Ctx.Emit('run.started', nil);
+      for Step := 1 to MaxSteps do
+      begin
+        Ctx.CheckCancelled('run.execute');
+        if Assigned(Options.OnDelta) then
+          Operation := 'model.stream'
+        else
+          Operation := 'model.generate';
+        Ctx.CurrentOperation := Operation;
+        PraxoCandidateAuthorize(Ctx.Options, 'model.generate', '', nil);
+        if Assigned(Options.OnDelta) and (not Options.StreamingSupported) then
+        begin
+          Ctx.RecordCode('MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream');
+          raise EPraxoBatchAbort.Create('unsupported');
+        end;
+        if Forward <> nil then
+          Response := Ctx.Chain.Invoke(Messages, @Forward.Deliver)
+        else
+          Response := Ctx.Chain.Invoke(Messages, nil);
+        if Response = nil then
+        begin
+          Ctx.RecordCode('MODEL_RESPONSE', 'model', Operation);
+          raise EPraxoBatchAbort.Create('response');
+        end;
+        try
+          Content := ModelString(Response, 'content', Operation);
+          InputCount := ModelTokens(Response, 'inputTokens', Operation);
+          OutputCount := ModelTokens(Response, 'outputTokens', Operation);
+          if (InputCount > High(Int64) - Result.InputTokens) or
+            (OutputCount > High(Int64) - Result.OutputTokens) then
+          begin
+            Ctx.RecordCode('MODEL_RESPONSE', 'model', Operation);
+            raise EPraxoBatchAbort.Create('overflow');
+          end;
+          Inc(Result.InputTokens, InputCount);
+          Inc(Result.OutputTokens, OutputCount);
+          if (Options.MaxTokens > 0) and ((Result.InputTokens > Options.MaxTokens) or
+            (Result.OutputTokens > Options.MaxTokens - Result.InputTokens)) then
+          begin
+            Ctx.RecordCode('AGENT_MAX_TOKENS', 'resource', 'run.execute');
+            raise EPraxoBatchAbort.Create('tokens');
+          end;
+          V := Response.Find('toolCalls');
+          if (V <> nil) and (V.JSONType <> jtArray) then
+          begin
+            Ctx.RecordCode('MODEL_RESPONSE', 'model', Operation);
+            raise EPraxoBatchAbort.Create('calls');
+          end;
+          if V <> nil then
+            Calls := TJSONArray(V)
+          else
+            Calls := nil;
+          Assistant := TJSONObject.Create;
+          Assistant.Add('role', 'assistant');
+          Assistant.Add('content', Content);
+          if Calls <> nil then
+            Assistant.Add('toolCalls', Calls.Clone);
+          Messages.Add(Assistant);
+          if (Calls = nil) or (Calls.Count = 0) then
+          begin
+            Result.Output := Content;
+            Result.Steps := Step;
+            Ctx.RunAfterRun(False, '');
+            if Ctx.HasPrimary then
+              raise EPraxoBatchAbort.Create('cleanup');
+            Ctx.CheckCancelled('run.execute');
+            Ctx.CurrentOperation := 'sink.emit';
+            Ctx.TerminalAttempted := True;
+            try
+              Ctx.Emit('run.completed', nil);
+            except
+              on E: Exception do
+              begin
+                Ctx.CompletionDeliveryFailed := True;
+                raise;
+              end;
+            end;
+            Ctx.TerminalCommitted := True;
+            Ctx.CheckCancelled('run.execute');
+            Result.Messages := Messages;
+            Attached := True;
+            Exit;
+          end;
+          ExecuteBatch(Ctx, Calls, Assistant);
+          if Ctx.HasPrimary then
+            raise EPraxoBatchAbort.Create('batch');
+        finally
+          Response.Free;
+        end;
+      end;
+      Ctx.RecordCode('AGENT_MAX_STEPS', 'resource', 'run.execute');
+      raise EPraxoBatchAbort.Create('steps');
+    except
+      on E: Exception do
+      begin
+        if not Ctx.HasPrimary then
+          Ctx.Captured(E, Ctx.CurrentOperation);
+        Ctx.FinalizeFailure;
+        raise Ctx.BuildFailure;
+      end;
+    end;
+  finally
+    if not Attached then
+      Messages.Free;
+    Ctx.Free;
+    Forward.Free;
+  end;
+end;
+
+end.

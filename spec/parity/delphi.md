@@ -1,15 +1,18 @@
 # Delphi / Free Pascal Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-Released source tag `delphi/v0.8.0` ships a native Core implementation verified
-with Free Pascal 3.2.2 on Windows i386. It passes all eleven vector groups, native
-tests, and the public API snapshot. The commercial Delphi compiler and other
-targets are not independently verified. `partial` marks a surface that covers the
-vector behavior and common path but not every optional Go hook or provider
-adapter. Runtime and middleware helpers are provided; the callback-based agent
-loop is synchronous and does not automatically apply every opt-in helper.
+Source version `0.12.0` (`delphi/v0.12.0`) binds `SPEC_VERSION` 0.3.0 and ships
+the governed execution surface described below. It is verified with Free Pascal
+3.2.2 on Windows i386: it passes all eleven vector groups, native candidate and
+execution-contract tests, and the default `api/0.12.0.txt` public API snapshot.
+The commercial Delphi compiler and other targets are not independently verified;
+the release operator applies the source tag and updates the shared matrix.
+`partial` marks a surface that covers the vector behavior and common path but not
+every optional Go hook or provider adapter. Runtime and middleware helpers are
+provided; the callback-based agent loop is synchronous and does not automatically
+apply every opt-in helper.
 
 | Go symbol | Delphi/Free Pascal symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -49,52 +52,58 @@ loop is synchronous and does not automatically apply every opt-in helper.
 | `agent/hitl.InterruptHandler` | `PraxoAgentOptionsNew` | parity | P2 |
 | `agent.Options.OnInterrupt` | `PraxoAgentOptionsNew` | parity | P2 |
 
-## Unreleased Execution 0.3.0 Candidate
+## Execution Contract 0.3.0
 
-The `language/delphi/praxo_candidate*.pas` units are an opt-in, unreleased
-integration toward execution contract 0.3.0. It is not Delphi/Free Pascal
-acceptance of 0.3.0. The shipped `PraxoSpecVersion`, `PraxoSdkVersion`, `VERSION`,
-released API snapshot, and permissive default
-`PraxoRunAgent`/`PraxoRunAgentSession` behavior remain unchanged.
+Source version `0.12.0` releases the governed execution entry point and
+execution-contract helpers in `praxo_candidate*.pas` and `praxo_execution.pas`,
+bound to `SPEC_VERSION` 0.3.0. The legacy permissive `PraxoRunAgent` and
+`PraxoRunAgentSession` compatibility path remains unchanged for callers that have
+not adopted the governed surface.
 
-Candidate surface (opt-in, unreleased):
+Released requirement status (native Delphi/Free Pascal evidence):
 
-- Options and effective controls: `PraxoCandidateOptionsNew`, `PraxoCandidateEffectiveOptions`.
-- All-registered snapshot: `PraxoCandidateAllRegisteredTools`.
-- Governed run entry: `PraxoCandidateRun`.
-- Error projection: `PraxoCandidateProject`.
+- GOV-01 parity P1: missing Policy rejects unless independently opted out.
+- GOV-02 parity P1: omitted scope rejects; explicit empty scope allows zero tools.
+- GOV-03 parity P1: all-registered scope snapshots caller names at assembly.
+- GOV-04 parity P1: governed entry revalidates and freezes effective configuration.
+- GOV-05 parity P1: independent Policy/scope opt-outs do not disable each other.
+- EXEC-01 parity P1: recorded authorized tool calls and result IDs match; proposals stay unmodified.
+- EXEC-02 parity P2: streaming and non-streaming share the declared model middleware ordering.
+- EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
+- EXEC-05 parity P2: the first primary error survives secondary cleanup/reporting failures.
+- EXEC-06 parity P2: a failed run.completed delivery reports separately without an opposite run.failed.
+- ERR-01 parity P1: stable codes classify without message parsing.
+- ERR-02 parity P2: native causes stay local; projections carry only code/category/operation.
+- ERR-03 parity P2: state, reason and effect certainty are independent; retry needs verified effect and explicit safety.
+- OBS-01 parity P2: metric labels are limited to code/category/operation.
+- SPEC-01 partial P3: optional capability claims remain narrower than complete declared behavior.
 
-The candidate record adds `AllowWithoutPolicy` and `AllowAllRegisteredTools` as
-independent explicit opt-outs, a distinct `HasToolScope` flag so an omitted scope
-is not mistaken for an explicit empty scope, `RegisteredTools` for the
-all-registered name snapshot, and `StreamingSupported` for the unsupported-stream
-boundary. `EPraxoCandidateFailure` is a candidate-only exception carrying stable
-`Code`, `Category`, `Operation`, a locally retained native cause, and an
-allowlisted `Projection`.
+New stable Delphi/Free Pascal symbols beyond the legacy table:
 
-Run entry revalidates missing Policy (`AGENT_POLICY_REQUIRED`) and omitted scope
-(`AGENT_TOOL_SCOPE_REQUIRED`), allows an explicit empty scope with zero tools, and
-copies the effective scope, hooks and callbacks so later source mutation cannot
-widen authority. Policy, approval, scope and other safety checks remain
-independent; neither opt-out disables the other. `PraxoCandidateAllRegisteredTools`
-copies registry names at assembly so later registrations do not add permission.
+- `PraxoCandidateRun`, `PraxoCandidateOptionsNew`, `PraxoCandidateEffectiveOptions`
+  and `PraxoCandidateAllRegisteredTools` provide the governed run entry, effective
+  options and assembly-time scope snapshot.
+- `EPraxoCandidateFailure`, `PraxoCandidateProject` and `PraxoCandidateClassify`
+  expose the stable code/category/operation classification and local native cause.
+- `TPraxoEffectiveCall`, `TPraxoMiddleware` and `TPraxoModelMiddlewareHook` are the
+  shared final-call and model middleware seams.
+- `PraxoExecutionOutcomeInit`, `PraxoExecutionOutcomeSet`,
+  `PraxoMetricLabelAllowed` and `PraxoMetricLabels` expose execution outcome and
+  bounded metric-label helpers.
 
-Failures are classified through a finite trusted boundary table into a stable
-code/category/operation. Covered boundaries include Policy evaluation and denial,
-model generation and provider streaming, unsupported streaming (distinct from
-stream delivery), stream-consumer delivery, tool scope, invocation and result
-serialization, event-sink emission, completion delivery and step/token limits.
-Candidate `run.failed` events carry only `code`, `category` and `operation`;
-native messages and causes remain local. A failure while reporting an existing
-primary failure does not replace it, and a failed `run.completed` delivery does not
-emit an opposite `run.failed` event.
+Deterministic native protocol: `language/delphi/tests/candidate_tests.lpr` covers
+GOV-01 through GOV-05 and ERR-01/ERR-02,
+`language/delphi/tests/execution_behavior_tests.lpr` covers the named EXEC-01
+through EXEC-06 behaviors, and
+`language/delphi/tests/execution_outcome_tests.lpr` covers ERR-03 and OBS-01. All
+are compiled and run by `python language/delphi/run-tests.py`. The default
+`api/0.12.0.txt` snapshot includes the released execution surface.
 
-Deterministic protocol: `language/delphi/tests/candidate_tests.lpr`, compiled and
-run by `python language/delphi/run-tests.py`, covers GOV-01 through GOV-05,
-effective-copy isolation, trusted identity preservation, unknown-remote fallback,
-native cause retention, projection allowlisting, stream unsupported/delivery
-separation, and primary-failure precedence. The eleven conformance vector groups
-remain the shipped 0.2.0 baseline. Outstanding evidence includes final packaged
-artifacts, complete ERR-01/02/03 and EXEC-01 through EXEC-06 acceptance, metrics
-and exporter privacy, and full 0.3.0 acceptance records. Service hooks remain
-caller-owned dependencies rather than deeply frozen runtime state.
+Remaining gaps stay explicit: scope names are a caller-supplied snapshot rather
+than a framework tool registry, service hooks remain caller-owned dependencies
+rather than deeply frozen runtime state, and full exporter privacy, execution
+deadlines, secondary-error storage, live provider verification and registry
+publication remain outside this release. The repository release binding and
+`spec/languages.md` matrix are updated by the release operator; they are not
+changed by this per-SDK release preparation. No shared wire or Go package change.

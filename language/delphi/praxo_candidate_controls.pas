@@ -6,11 +6,6 @@ interface
 uses SysUtils, fpjson, praxo_agent, praxo_candidate_types;
 
 type
-  TPraxoCandidateInterruptOutcome = record
-    Skip: Boolean;
-    Edited: Boolean;
-    Content: UTF8String;
-  end;
   TDeltaForward = class
   public
     Target: TPraxoAgentDeltaHook;
@@ -19,16 +14,15 @@ type
 
 procedure PraxoCandidateEmitSink(Host: TPraxoAgentHost; const EventType: UTF8String;
   Data: TJSONObject);
-procedure PraxoCandidateEmitFailure(Host: TPraxoAgentHost; E: Exception);
 procedure PraxoCandidateEmitToolData(Host: TPraxoAgentHost; const EventType, Name: UTF8String;
   Arguments: TJSONObject);
 procedure PraxoCandidateAuthorize(const Options: TPraxoCandidateOptions;
   const Kind, ToolName: UTF8String; Arguments: TJSONObject);
 function PraxoCandidateInterruptEnabled(const Name: UTF8String;
   const Names: TPraxoAgentStringArray): Boolean;
-function PraxoCandidateApplyInterrupt(Host: TPraxoAgentHost; const Options: TPraxoCandidateOptions;
-  const RunId, SessionId, CallId, Name: UTF8String; CurrentArgs: TJSONObject;
-  out NewArgs: TJSONObject): TPraxoCandidateInterruptOutcome;
+function PraxoCandidateApplyInterrupt(Host: TPraxoAgentHost;
+  const Options: TPraxoCandidateOptions; const RunId, SessionId: UTF8String;
+  Call: TPraxoEffectiveCall): Boolean;
 function PraxoCandidateModelString(Obj: TJSONObject; const Name, Operation: UTF8String): UTF8String;
 function PraxoCandidateModelTokens(Obj: TJSONObject; const Name, Operation: UTF8String): Int64;
 
@@ -61,21 +55,6 @@ begin
         raise
       else
         PraxoCandidateFailAt(E, 'sink.emit');
-  end;
-end;
-
-procedure PraxoCandidateEmitFailure(Host: TPraxoAgentHost; E: Exception);
-var
-  Data: TJSONObject;
-begin
-  Data := PraxoCandidateProject(E);
-  try
-    try
-      Host.EmitEvent('run.failed', Data);
-    except
-    end;
-  finally
-    Data.Free;
   end;
 end;
 
@@ -143,28 +122,25 @@ begin
 end;
 
 function PraxoCandidateApplyInterrupt(Host: TPraxoAgentHost;
-  const Options: TPraxoCandidateOptions; const RunId, SessionId, CallId, Name: UTF8String;
-  CurrentArgs: TJSONObject; out NewArgs: TJSONObject): TPraxoCandidateInterruptOutcome;
+  const Options: TPraxoCandidateOptions; const RunId, SessionId: UTF8String;
+  Call: TPraxoEffectiveCall): Boolean;
 var
   Interrupt: TPraxoAgentInterrupt;
   Decision: TPraxoAgentDecision;
   StrData: TJSONString;
 begin
-  Result.Skip := False;
-  Result.Edited := False;
-  Result.Content := '';
-  NewArgs := nil;
-  if not PraxoCandidateInterruptEnabled(Name, Options.InterruptOn) then
+  Result := False;
+  if not PraxoCandidateInterruptEnabled(Call.Name, Options.InterruptOn) then
     Exit;
   if (not Assigned(Options.OnInterruptDecision)) and (not Assigned(Options.OnInterrupt)) then
     PraxoCandidateFailCode('AGENT_INTERRUPT_UNHANDLED', 'configuration', 'approval.decide',
-      'agent: approval handler not configured: ' + Name);
-  PraxoCandidateEmitToolData(Host, 'tool.interrupt', Name, CurrentArgs);
+      'agent: approval handler not configured: ' + Call.Name);
+  PraxoCandidateEmitToolData(Host, 'tool.interrupt', Call.Name, Call.Arguments);
   Interrupt.RunId := RunId;
   Interrupt.SessionId := SessionId;
-  Interrupt.CallId := CallId;
-  Interrupt.Name := Name;
-  Interrupt.Arguments := CurrentArgs;
+  Interrupt.CallId := Call.Id;
+  Interrupt.Name := Call.Name;
+  Interrupt.Arguments := Call.Arguments;
   if Assigned(Options.OnInterruptDecision) then
   begin
     try
@@ -184,22 +160,22 @@ begin
         (Decision.Arguments.JSONType <> jtObject) then
         PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
           'agent: edit requires arguments');
-      NewArgs := TJSONObject(Decision.Arguments.Clone);
-      Result.Edited := True;
+      Call.Arguments := TJSONObject(Decision.Arguments.Clone);
+      Result := True;
       Exit;
     end;
     if Decision.Action = PraxoInterruptReject then
       PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
-        'agent: tool call denied by approval: ' + Name);
+        'agent: tool call denied by approval: ' + Call.Name);
     if Decision.Action = PraxoInterruptRespond then
     begin
       StrData := TJSONString.Create(Decision.Response);
       try
-        Result.Content := PraxoEncodeJSON(StrData);
+        Call.SkipContent := PraxoEncodeJSON(StrData);
       finally
         StrData.Free;
       end;
-      Result.Skip := True;
+      Call.Skip := True;
       Exit;
     end;
     PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
@@ -208,7 +184,7 @@ begin
   try
     if not Options.OnInterrupt(Interrupt) then
       PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
-        'agent: tool call denied by approval: ' + Name);
+        'agent: tool call denied by approval: ' + Call.Name);
   except
     on E: EPraxoCandidateFailure do
       raise;

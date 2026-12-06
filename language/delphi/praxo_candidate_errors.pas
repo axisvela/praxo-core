@@ -6,6 +6,12 @@ interface
 uses SysUtils, fpjson, praxo_agent;
 
 type
+  TPraxoCandidateClass = record
+    Code: UTF8String;
+    Category: UTF8String;
+    Operation: UTF8String;
+  end;
+
   EPraxoCandidateFailure = class(Exception)
   private
     FCode: UTF8String;
@@ -17,6 +23,7 @@ type
       ANativeCause: Exception = nil);
     destructor Destroy; override;
     function Projection: TJSONObject;
+    function DetachNativeCause: Exception;
     property Code: UTF8String read FCode;
     property Category: UTF8String read FCategory;
     property Operation: UTF8String read FOperation;
@@ -24,6 +31,7 @@ type
   end;
 
 function PraxoCandidateProject(E: Exception): TJSONObject;
+function PraxoCandidateClassify(E: Exception; const Operation: UTF8String): TPraxoCandidateClass;
 procedure PraxoCandidateFailCode(const Code, Category, Operation, MessageText: UTF8String);
 procedure PraxoCandidateFailAt(E: Exception; const Operation: UTF8String);
 
@@ -163,6 +171,12 @@ begin
   Result.Add('operation', FOperation);
 end;
 
+function EPraxoCandidateFailure.DetachNativeCause: Exception;
+begin
+  Result := FNativeCause;
+  FNativeCause := nil;
+end;
+
 function FindKnown(const Code: UTF8String; out Category, Operation: UTF8String): Boolean;
 var
   I: Integer;
@@ -226,6 +240,52 @@ begin
   else
     Result := EPraxoCandidateFailure.CreateAt('EXECUTION_INTERNAL', 'internal', 'run.execute',
       'EXECUTION_INTERNAL', NativeCause);
+end;
+
+function PraxoCandidateClassify(E: Exception; const Operation: UTF8String): TPraxoCandidateClass;
+var
+  Code, Category, Owner: UTF8String;
+  Failure: EPraxoCandidateFailure;
+begin
+  if E is EPraxoCandidateFailure then
+  begin
+    Failure := EPraxoCandidateFailure(E);
+    Result.Code := Failure.Code;
+    Result.Category := Failure.Category;
+    Result.Operation := Failure.Operation;
+    Exit;
+  end;
+  if E is EPraxoAgent then
+  begin
+    Code := EPraxoAgent(E).Code;
+    if FindKnown(Code, Category, Owner) then
+    begin
+      if Owner <> '' then
+      begin
+        Result.Code := Code;
+        Result.Category := Category;
+        Result.Operation := Owner;
+        Exit;
+      end;
+      if MultiAllows(Code, Operation) then
+      begin
+        Result.Code := Code;
+        Result.Category := Category;
+        Result.Operation := Operation;
+        Exit;
+      end;
+    end;
+  end;
+  if FindFallback(Operation, Code, Category) then
+  begin
+    Result.Code := Code;
+    Result.Category := Category;
+    Result.Operation := Operation;
+    Exit;
+  end;
+  Result.Code := 'EXECUTION_INTERNAL';
+  Result.Category := 'internal';
+  Result.Operation := 'run.execute';
 end;
 
 procedure PraxoCandidateFailCode(const Code, Category, Operation, MessageText: UTF8String);
