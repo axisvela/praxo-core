@@ -1,5 +1,12 @@
 # Perl Core Release Notes
 
+## 0.11.2 - 2026-12-06
+
+Source tag `perl/v0.11.2`; CPAN publication follows. Patch release: aligns
+`Makefile.PL` `VERSION` with the distribution version, which the release gate
+checks, on top of the 0.11.1 packaged-consumer fix. Public API and the released
+execution contract (`SPEC_VERSION 0.3.0`) are unchanged.
+
 ## 0.11.1 - 2026-12-06
 
 Source tag `perl/v0.11.1`; CPAN publication follows. Patch release: the packaged
