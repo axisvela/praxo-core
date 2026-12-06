@@ -8,16 +8,24 @@ try:
     from scripts.validation.execution_error_classify import (
         ClassificationError,
         classify,
+        effects,
+        metric_labels,
         project,
     )
 except ModuleNotFoundError:
-    from execution_error_classify import ClassificationError, classify, project
+    from execution_error_classify import (
+        ClassificationError,
+        classify,
+        effects,
+        metric_labels,
+        project,
+    )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "spec/execution/errors.json"
 VECTORS = ROOT / "spec/execution/error-vectors.json"
-COVERAGE = {"cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"}
+COVERAGE = {"cancellation", "cause", "privacy", "deadline", "effects", "metrics", "precedence", "unknown-remote"}
 SECRET = re.compile(
     r"(?i)(?:api[_-]?key|password|secret|authorization)\s*[=:]\s*\S+|"
     r"Bearer\s+[A-Za-z0-9._-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
@@ -157,6 +165,57 @@ class ExecutionErrorVectorTests(unittest.TestCase):
     def test_fixture_has_no_secrets_or_private_endpoints(self):
         text = VECTORS.read_text(encoding="utf-8")
         self.assertIsNone(SECRET.search(text))
+
+    def test_effects_are_evidence_based_and_never_inferred_from_code(self):
+        observed = 0
+        for vector in self.fixture["vectors"]:
+            if "expectEffects" not in vector:
+                continue
+            observed += 1
+            with self.subTest(vector=vector["id"]):
+                self.assertEqual(effects(vector["input"]), vector["expectEffects"])
+        self.assertGreater(observed, 0)
+        for item in (
+            {"failure": "native-cancellation", "boundary": "cancel", "executionAcceptsCancellation": True},
+            {"failure": "native-deadline", "boundary": "deadline", "deadlineOwnedByExecution": True},
+            {"failure": "known-framework-code", "knownCode": "AGENT_MAX_STEPS", "boundary": "step-limit"},
+        ):
+            with self.subTest(item=item):
+                result = effects(item)
+                self.assertEqual(result["effectCertainty"], "unknown")
+                self.assertFalse(result["retryAuthorized"])
+
+    def test_effect_evidence_conflict_is_rejected(self):
+        with self.assertRaises(ClassificationError):
+            effects({"effectVerified": True, "preEffectVerified": True})
+
+    def test_metric_labels_are_bounded(self):
+        observed = 0
+        for vector in self.fixture["vectors"]:
+            if "expectMetricLabels" not in vector:
+                continue
+            observed += 1
+            with self.subTest(vector=vector["id"]):
+                self.assertEqual(
+                    metric_labels(self.catalog, vector["expectMetricLabels"]),
+                    vector["expectMetricLabels"],
+                )
+        self.assertGreater(observed, 0)
+        for extra in (
+            {"runId": "r1"},
+            {"message": "secret"},
+            {"tool": "charge"},
+            {"url": "https://x"},
+            {"cause": "c"},
+        ):
+            with self.subTest(label=extra):
+                with self.assertRaises(ClassificationError):
+                    metric_labels(
+                        self.catalog,
+                        {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute", **extra},
+                    )
+        with self.assertRaises(ClassificationError):
+            metric_labels(self.catalog, {"code": "AGENT_MAX_STEPS", "operation": "run.execute"})
 
     def _vector(self, identifier):
         for vector in self.fixture["vectors"]:

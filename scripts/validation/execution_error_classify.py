@@ -107,3 +107,45 @@ def project(catalog, classification):
     if classification["category"] != validated["category"]:
         raise ClassificationError("category mismatch")
     return {field: validated[field] for field in projection["defaultFields"]}
+
+
+def effects(item):
+    """Derive ERR-03 effect certainty from explicit evidence only.
+
+    A classification code never establishes effect certainty. Cancellation,
+    deadline and generic timeout leave effects unknown unless the caller
+    supplies verified evidence. Retry is never authorized by a code alone.
+    """
+    if "primary" in item:
+        return effects(item["primary"])
+    if item.get("effectVerified") is True and item.get("preEffectVerified") is True:
+        raise ClassificationError("contradictory effect evidence")
+    if item.get("effectVerified") is True:
+        certainty = "committed"
+    elif item.get("preEffectVerified") is True:
+        certainty = "no-effect"
+    else:
+        certainty = "unknown"
+    retry = item.get("retrySafe") is True and certainty != "unknown"
+    return {"effectCertainty": certainty, "retryAuthorized": retry}
+
+
+def metric_labels(catalog, labels):
+    """Apply the OBS-01 bounded metric-label allowlist.
+
+    Only finite catalog dimensions are accepted. Run/session IDs, messages,
+    tool names, URLs, arguments, causes and arbitrary details are rejected.
+    """
+    projection = catalog["projection"]
+    allowed = list(projection["metricLabels"])
+    requested = set(labels)
+    missing = set(allowed) - requested
+    if missing:
+        raise ClassificationError(f"missing metric label(s): {sorted(missing)}")
+    extra = requested - set(allowed)
+    if extra:
+        raise ClassificationError(f"unbounded metric label(s): {sorted(extra)}")
+    validated = _result(catalog, labels["code"], labels["operation"])
+    if labels["category"] != validated["category"]:
+        raise ClassificationError("category mismatch")
+    return {field: validated[field] for field in allowed}
