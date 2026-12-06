@@ -15,6 +15,28 @@ Source tag `lua/v0.10.0`.
 
 ## Unreleased
 
+### Added
+
+- Opt-in execution-contract 0.3.0 candidate under
+  `require('praxo.candidate')`, with candidate API metadata `0.12.0` and
+  additive snapshot `api/0.12.0.txt`. Missing Policy rejects with
+  `AGENT_POLICY_REQUIRED`; omitted scope rejects with
+  `AGENT_TOOL_SCOPE_REQUIRED`; explicit empty scope authorizes zero tools.
+  `allow_no_policy` and `allow_all_tools` are independent explicit opt-outs, and
+  `candidate.all_registered_tools` snapshots registry names at assembly.
+- Candidate boundary classification in `praxo.candidate.errors` with stable
+  category/operation, locally retained native causes, trusted identity
+  preservation, and allowlisted `code`/`category`/`operation` projection for
+  candidate `run.failed` events. Unsupported streaming is distinct from stream
+  delivery failure.
+
+### Compatibility
+
+- The legacy `agent.run_agent` path and `praxo.spec.version` `0.2.0` remain
+  unchanged, including permissive defaults. `VERSION` remains `0.11.0`; no
+  release binding, shared wire, Go package or other SDK changed.
+- Migration and remaining gaps: `language/lua/CANDIDATE.md`.
+
 ### Security
 
 - Take a deep argument snapshot, compare arguments structurally, and re-check
