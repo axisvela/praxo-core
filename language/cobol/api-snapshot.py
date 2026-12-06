@@ -42,16 +42,16 @@ def snapshot(root, candidate=False):
     version = (root / version_file).read_text(encoding="utf-8").strip()
     if candidate:
         output = [f"COBOL Candidate API inventory {version}",
-                  "Target execution contract 0.3.0"]
+                  "Candidate surface; released execution contract 0.3.0"]
     else:
         output = [f"COBOL API inventory {version}"]
     for path in sorted((root / "copy").glob("*.cpy")):
-        if not candidate and candidate_part(path):
+        if candidate and not candidate_part(path):
             continue
         output += ["", f"copybook {path.stem}"]
         output += copybook_members(path)
     for path in sorted((root / "src").glob("*.cob")):
-        if not candidate and candidate_part(path):
+        if candidate and not candidate_part(path):
             continue
         output += ["", f"module {path.stem}"]
         output += program_api(path)

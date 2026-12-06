@@ -1,20 +1,12 @@
-# COBOL Execution Candidate
+# COBOL Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not COBOL acceptance of spec 0.3.0. The shipped
-COBOL SDK remains 0.10.0, its `VERSION` remains 0.10.0, and the released
-`api/0.10.0.txt` snapshot is unchanged. The candidate target is declared only as
-`CANDIDATE_VERSION` 0.11.0 and the additive snapshot `api/candidate-0.11.0.txt`.
-Do not publish this working tree as the existing release.
+COBOL 0.11.0 releases execution contract `SPEC_VERSION` 0.3.0. The governed
+`praxo-run-candidate` entry and its validation, model-middleware, tool-observation,
+execution-outcome and metric-label helpers are part of the released API snapshot.
+The shipped `praxo-run` entry remains the permissive compatibility path. This
+document describes the released scope and the boundaries that remain.
 
-The candidate surface lives in `src/candidate-run.cob`,
-`src/candidate-errors.cob`, `src/candidate-project.cob`,
-`copy/candidate.cpy`, and `copy/candidate-request.cpy`. The default API check excludes `candidate*`
-sources and copybooks and stays green against the released snapshot. Generate
-and check the additive snapshot with `api-snapshot.py --update --candidate` and
-`api-snapshot.py --check --candidate`.
-
-## Opt In
+## Governed Entry
 
 ```cobol
        copy "inputs.cpy".
@@ -54,6 +46,54 @@ Scope names must be nonempty and at most 64 bytes. An unregistered but
 explicitly scoped name is never resolved; a requested tool outside the snapshot
 is rejected with `AGENT_TOOL_NOT_ALLOWED` before any tool callback.
 
+## Execution Behavior
+
+The governed path implements the active execution requirements:
+
+- EXEC-01: the recorded effective tool-call id, name and arguments and the
+  tool-result ids are rewritten to the final authorized values after middleware
+  replacement, HITL edit and HITL respond. The original model proposal is not
+  mutated. `px-session` carries the final authorized calls of the current turn in
+  `px-effective-calls`; the bounded record keeps one turn rather than replaying
+  every historical call.
+- EXEC-02: `px-cand-model-mw-count` and `px-cand-model-mw-programs` declare an
+  ordered model middleware chain. The same chain wraps the single model call
+  used for both streamed and non-streamed delivery, so a wrapper cannot silently
+  disappear in stream mode.
+- EXEC-03: `px-cand-tool-observer-program` observes every started tool outcome,
+  including an outcome after an earlier failure in the same batch. The first tool
+  error stays primary. COBOL has no native threads; the batch is dispatched in a
+  deterministic order by the caller or by the sequential loop.
+- EXEC-04: an accepted pre-commit cancellation prevents completion and leaves
+  exactly one terminal event. A committed completion is not overwritten.
+- EXEC-05: the first primary execution error survives secondary cleanup and
+  reporting failures. Cleanup failures classify as `EXECUTION_CLEANUP_FAILED`
+  only when no primary error exists.
+- EXEC-06: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED` at
+  `sink.emit` without rollback or an opposite `run.failed`.
+- ERR-03: `praxo-execution-outcome` keeps execution state, reason code and effect
+  certainty independent. Certainty defaults to `unknown`, is never inferred from
+  a code, and a code never authorizes retry.
+- OBS-01: `praxo-execution-metric-label` accepts only `code`, `category` and
+  `operation`. Run/session identifiers, messages, tool names, URLs, arguments and
+  causes are rejected, so unique run identifiers do not create metric series.
+
+A model middleware program receives the session, the response, a
+`px-cand-model-mw-request` record and the user data:
+
+```cobol
+       procedure division using px-session px-response
+           px-cand-model-mw-request px-user-data px-status.
+           if px-cmmr-phase = "before"
+               ...
+           end-if
+           goback.
+```
+
+The tool-result observer receives a `px-candidate-tool-observation` record with
+the final call id and name, the output or the classified error, and a success
+flag.
+
 ## Compatibility And Freeze
 
 `praxo-run` remains the shipped compatibility path: missing Policy and an empty
@@ -62,19 +102,20 @@ is rejected with `AGENT_TOOL_NOT_ALLOWED` before any tool callback.
 is explicit and can introduce earlier rejections. The candidate does not infer
 scope from legacy `px-allowed-tools`.
 
-At candidate entry, model, tool, Policy, event, stream, cancel programs, step
-and token budgets, and the effective scope are copied into local storage.
-Mutating the source `px-options` or `px-candidate-controls` during a run cannot
-swap the selected programs, widen scope, or change the copied budgets. Later
-runs take a new copy and repeat validation. Service callbacks still own their
-internal state; this is a configuration copy, not a thread-safe runtime.
+At candidate entry, model, tool, Policy, event, stream, cancel and cleanup
+programs, model middleware, step and token budgets, and the effective scope are
+copied into local storage. Mutating the source `px-options` or
+`px-candidate-controls` during a run cannot swap the selected programs, widen
+scope, or change the copied budgets. Later runs take a new copy and repeat
+validation. Service callbacks still own their internal state; this is a
+configuration copy, not a thread-safe runtime.
 
 ## Candidate Errors
 
-COBOL has no exception/raise channel. Candidate validation and classification
-therefore run at the reachable boundaries: run entry, Policy authorization,
-model generation, model response validation, tool authorization, tool
-invocation, tool result, stream delivery, event sink delivery, and cancellation.
+COBOL has no exception/raise channel. Validation and classification therefore run
+at the reachable boundaries: run entry, Policy authorization, model generation,
+model response validation, tool authorization, tool invocation, tool result,
+stream delivery, event sink delivery, cleanup, and cancellation.
 `praxo-candidate-classify` maps a returned status code plus a finite boundary
 label to a stable `code`, `category`, and `operation`.
 
@@ -92,7 +133,7 @@ unclassified tool failure, `SINK_DELIVERY_FAILED` for event delivery, and
 for a `run.failed` report. `px-cand-cause` retains the native status in
 `px-candidate-failure` locally and is not copied into the projection.
 `px-cand-preserved` records whether a trusted identity was preserved. The legacy
-`inputs.cpy` records and the released API are unchanged.
+`inputs.cpy` records and the released API are otherwise unchanged.
 
 ## Limits
 
@@ -101,30 +142,32 @@ data payload. A `run.failed` projection therefore cannot be embedded in the
 existing event without a wire change; it is exposed through
 `px-candidate-failure`. Event-sink failures never replace an existing primary
 failure, and a completion-delivery failure does not emit an opposite
-`run.failed`. These are limited safeguards, not a full execution
-outcome/effect-certainty protocol.
+`run.failed`.
 
-The candidate loop covers model, Policy, tool, stream, event, cancel and budget
-boundaries. It does not add candidate middleware, batch-tool, interrupt, or
-delegation wrappers; those remain on the legacy path. The retained native cause
-is a status string, not a structured cause chain. No code authorizes retries or
-proves zero effects.
+There is no native raise channel, so arbitrary callback exceptions cannot be
+unwrapped; failures are returned status values. There are no native threads, so
+parallel worker execution, concurrent cancellation and thread-atomic commits are
+not available; deterministic single-thread ordering and caller-delegated batch
+dispatch are the reachable contract. The retained native cause is a status
+string, not a structured cause chain. The effective-call record keeps the latest
+authorized turn, not every historical turn. No code authorizes retries or proves
+zero effects.
 
-## Verification And Gaps
+## Verification
 
 ```powershell
 python language/cobol/run-tests.py --compiler D:/dev/gnucobol/bin/cobc.exe
 python language/cobol/api-snapshot.py --check
 python language/cobol/api-snapshot.py --check --candidate
+python language/cobol/packaged-consumer.py --compiler D:/dev/gnucobol/bin/cobc.exe
 ```
 
-`tests/candidate.cob` exercises GOV-01 through GOV-05, error classification and
-projection, cause retention, trusted identity preservation, and the distinct
-unsupported-streaming, provider-stream and delivery paths. It also checks that
-the default permissive `praxo-run` behavior is preserved. The existing
-conformance command still runs exactly eleven 0.2.0 fixture groups; the
-candidate suite is separate and adds no fixture groups.
+`tests/candidate.cob` covers GOV-01 through GOV-05 and error classification.
+`tests/execution.cob` adds named regressions for EXEC-01 through EXEC-06, ERR-03
+and OBS-01. The packaged consumer stages the shipped copybooks and sources in an
+isolated directory outside the checkout and runs governed allow and Policy-deny
+scenarios against the staged artifact.
 
-Outstanding evidence includes final packaged-artifact consumers, complete 0.3.0
-acceptance records, and candidate middleware/hook/batch/interrupt coverage.
-Default projection alone does not establish exporter or metrics conformance.
+Outstanding evidence includes exporter-native metrics emission, a durable effect
+ledger, execution-deadline integration, remote framework code handling, native
+exception cause chains, and native parallel worker cancellation.

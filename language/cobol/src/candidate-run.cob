@@ -8,22 +8,9 @@ data division.
 local-storage section.
 copy "callbacks.cpy".
 copy "candidate-request.cpy".
+copy "effective.cpy".
 01 work-session.
    copy "history.cpy".
-01 effective-options.
-   05 ef-model-program pic x(64).
-   05 ef-tool-program pic x(64).
-   05 ef-policy-program pic x(64).
-   05 ef-event-program pic x(64).
-   05 ef-stream-program pic x(64).
-   05 ef-cancel-program pic x(64).
-   05 ef-max-steps binary-long.
-   05 ef-max-tokens pic s9(15) comp-3.
-   05 ef-require-policy pic 9.
-   05 ef-require-tool-scope pic 9.
-01 effective-scope.
-   05 ef-scope-count binary-long.
-   05 ef-scope-names occurs 8 times pic x(64).
 01 ws-numbers.
    05 step-limit binary-long.
    05 step-number binary-long.
@@ -32,16 +19,45 @@ copy "candidate-request.cpy".
    05 message-number binary-long.
    05 token-total pic 9(17) comp-3.
 01 tool-allowed-flag pic 9.
+01 tool-error-flag pic 9.
+01 tool-succeeded pic 9.
+01 batch-stop pic 9.
+01 cancel-accepted pic 9.
+01 terminal-emitted pic 9.
+01 cleanup-done pic 9.
 01 ws-code pic x(64).
 01 ws-boundary pic x(32).
 01 ws-status pic x(64).
+01 model-boundary pic x(32).
+01 ws-terminal pic x(32).
+01 tool-error-boundary pic x(32).
+01 tool-error-code pic x(64).
+01 obs-failure.
+   05 obs-code pic x(64).
+   05 obs-category pic x(32).
+   05 obs-operation pic x(32).
+   05 obs-cause pic x(64).
+   05 obs-preserved pic 9.
+01 obs-record.
+   05 obs-call-id pic x(64).
+   05 obs-call-name pic x(64).
+   05 obs-call-output pic x(2048).
+   05 obs-call-output-length binary-long.
+   05 obs-call-error-code pic x(64).
+   05 obs-call-error-category pic x(32).
+   05 obs-call-error-operation pic x(32).
+   05 obs-call-error-cause pic x(64).
+   05 obs-call-succeeded pic 9.
 linkage section.
 copy "inputs.cpy".
 copy "candidate.cpy".
 procedure division using px-options px-candidate-controls px-session
     px-prompt px-result px-candidate-failure px-user-data.
     initialize px-result px-candidate-failure
-    perform snapshot-effective
+    move 0 to terminal-emitted cleanup-done cancel-accepted
+    call "praxo-candidate-validate" using px-options
+        px-candidate-controls px-effective-options px-candidate-failure
+    end-call
     if px-cand-code not = spaces
         move px-cand-code to px-result-error
         goback
@@ -61,7 +77,7 @@ procedure division using px-options px-candidate-controls px-session
         perform classify-status
         goback
     end-if
-    move ef-max-steps to step-limit
+    move px-ef-max-steps to step-limit
     if step-limit <= 0 move 8 to step-limit end-if
     add 1 to px-message-count of work-session
     move px-message-count of work-session to message-number
@@ -80,7 +96,10 @@ procedure division using px-options px-candidate-controls px-session
     move px-prompt-text to px-stream-data
     move px-prompt-length to px-stream-data-length
     perform emit-stream
-    if px-cand-code not = spaces goback end-if
+    if px-cand-code not = spaces
+        perform finish-failure
+        goback
+    end-if
     perform varying step-number from 1 by 1
         until step-number > step-limit or px-cand-code not = spaces
         perform check-cancelled
@@ -88,17 +107,8 @@ procedure division using px-options px-candidate-controls px-session
         perform authorize-model
         if px-cand-code not = spaces exit perform end-if
         initialize px-response
-        move spaces to ws-status
-        call ef-model-program using work-session px-response
-            px-user-data ws-status
-            on exception move "MODEL_FAILURE" to ws-status
-        end-call
-        if ws-status not = spaces
-            move ws-status to ws-code
-            move "model.generate" to ws-boundary
-            perform classify-status
-            exit perform
-        end-if
+        perform call-model
+        if px-cand-code not = spaces exit perform end-if
         perform check-cancelled
         if px-cand-code not = spaces exit perform end-if
         move step-number to px-result-steps
@@ -135,7 +145,7 @@ procedure division using px-options px-candidate-controls px-session
         if px-cand-code not = spaces exit perform end-if
         compute token-total = px-result-input-tokens
             + px-result-output-tokens
-        if px-max-tokens > 0 and token-total > px-max-tokens
+        if px-ef-max-tokens > 0 and token-total > px-ef-max-tokens
             move spaces to ws-code
             move "token-limit" to ws-boundary
             perform classify-status
@@ -151,10 +161,16 @@ procedure division using px-options px-candidate-controls px-session
             move px-answer-length to px-stream-data-length
             perform emit-stream
             if px-cand-code = spaces
-                initialize px-event
-                move "run.completed" to px-event-kind
-                perform emit-event
+                perform check-cancelled
             end-if
+            perform after-run-hooks
+            if px-cand-code = spaces
+                move "run.completed" to ws-terminal
+            else
+                move "run.failed" to ws-terminal
+            end-if
+            perform emit-terminal
+            move px-cand-code to px-result-error
             goback
         end-if
         if px-message-count of work-session + 1 + px-call-count > 64
@@ -163,22 +179,21 @@ procedure division using px-options px-candidate-controls px-session
             perform classify-status
             exit perform
         end-if
-        add 1 to px-message-count of work-session
-        move px-message-count of work-session to message-number
-        initialize px-messages of work-session(message-number)
-        move "assistant" to px-role of work-session(message-number)
-        move px-answer to px-content of work-session(message-number)
-        move px-answer-length
-            to px-content-length of work-session(message-number)
+        perform append-assistant
+        move 0 to batch-stop
         perform varying call-number from 1 by 1
-            until call-number > px-call-count
-                or px-cand-code not = spaces
+            until call-number > px-call-count or batch-stop = 1
             move px-calls(call-number) to px-call
             perform check-cancelled
-            if px-cand-code not = spaces exit perform end-if
+            if cancel-accepted = 1
+                move 1 to batch-stop
+                exit perform
+            end-if
             perform invoke-tool
             perform check-cancelled
-            if px-cand-code not = spaces exit perform end-if
+            if cancel-accepted = 1
+                move 1 to batch-stop
+            end-if
         end-perform
     end-perform
     if px-cand-code = spaces
@@ -186,118 +201,106 @@ procedure division using px-options px-candidate-controls px-session
         move "step-limit" to ws-boundary
         perform classify-status
     end-if
-    initialize px-event
-    move "run.failed" to px-event-kind
-    perform emit-event
-    move px-cand-code to px-result-error
+    perform finish-failure
     goback.
 
-snapshot-effective.
-    move px-model-program to ef-model-program
-    move px-tool-program to ef-tool-program
-    move px-policy-program to ef-policy-program
-    move px-event-program to ef-event-program
-    move px-stream-program to ef-stream-program
-    move px-cancel-program to ef-cancel-program
-    move px-max-steps to ef-max-steps
-    move px-max-tokens to ef-max-tokens
-    move px-require-policy to ef-require-policy
-    move px-require-tool-scope to ef-require-tool-scope
-    move 0 to ef-scope-count
-    if ef-model-program = spaces
-        move spaces to ws-code
-        move "run.validate.model" to ws-boundary
+append-assistant.
+    add 1 to px-message-count of work-session
+    move px-message-count of work-session to message-number
+    initialize px-messages of work-session(message-number)
+    move "assistant" to px-role of work-session(message-number)
+    move px-answer to px-content of work-session(message-number)
+    move px-answer-length
+        to px-content-length of work-session(message-number)
+    move px-call-count
+        to px-effective-call-count of work-session
+    perform varying call-number from 1 by 1
+        until call-number > px-call-count
+        move px-call-id(call-number)
+            to px-effective-call-id of work-session(call-number)
+        move px-call-name(call-number)
+            to px-effective-call-name of work-session(call-number)
+        move px-call-input(call-number)
+            to px-effective-call-input of work-session(call-number)
+        move px-call-input-length(call-number)
+            to px-effective-call-input-length of work-session(call-number)
+    end-perform.
+
+call-model.
+    move spaces to ws-status model-boundary
+    call "praxo-candidate-model-call" using work-session px-response
+        px-effective-options px-user-data ws-status model-boundary
+    end-call
+    if ws-status not = spaces
+        move ws-status to ws-code
+        move model-boundary to ws-boundary
         perform classify-status
-        exit paragraph
-    end-if
-    if ef-policy-program = spaces
-        if px-cand-allow-no-policy not = 1
-            or ef-require-policy = 1
-            move spaces to ws-code
-            move "run.validate.policy" to ws-boundary
-            perform classify-status
-            exit paragraph
-        end-if
-    end-if
-    if px-cand-scope-provided = 1 and px-cand-allow-all-tools = 1
-        move spaces to ws-code
-        move "run.validate" to ws-boundary
-        perform classify-status
-        exit paragraph
-    end-if
-    if px-cand-scope-provided = 1
-        if px-cand-scope-count < 0 or > 8
-            move spaces to ws-code
-            move "run.validate" to ws-boundary
-            perform classify-status
-            exit paragraph
-        end-if
-        perform varying allowed-index from 1 by 1
-            until allowed-index > px-cand-scope-count
-            if px-cand-scope-lengths(allowed-index) < 1
-                or px-cand-scope-lengths(allowed-index) > 64
-                move spaces to ws-code
-                move "run.validate" to ws-boundary
-                perform classify-status
-                exit paragraph
-            end-if
-        end-perform
-        move px-cand-scope-count to ef-scope-count
-        perform varying allowed-index from 1 by 1
-            until allowed-index > px-cand-scope-count
-            move px-cand-scope-names(allowed-index)
-                to ef-scope-names(allowed-index)
-        end-perform
-    else
-        if px-cand-allow-all-tools not = 1
-            or ef-require-tool-scope = 1
-            move spaces to ws-code
-            move "run.validate.scope" to ws-boundary
-            perform classify-status
-            exit paragraph
-        end-if
-        if px-cand-registered-count < 0 or > 8
-            move spaces to ws-code
-            move "run.validate" to ws-boundary
-            perform classify-status
-            exit paragraph
-        end-if
-        move px-cand-registered-count to ef-scope-count
-        perform varying allowed-index from 1 by 1
-            until allowed-index > px-cand-registered-count
-            move px-cand-registered-names(allowed-index)
-                to ef-scope-names(allowed-index)
-        end-perform
-    end-if
-    if px-cand-require-stream = 1 and px-cand-model-streams not = 1
-        move spaces to ws-code
-        move "model.unsupported" to ws-boundary
-        perform classify-status
-        exit paragraph
     end-if.
 
+after-run-hooks.
+    if cleanup-done = 1 exit paragraph end-if
+    move 1 to cleanup-done
+    if px-ef-after-run-program not = spaces
+        move spaces to ws-status
+        call px-ef-after-run-program using px-result px-user-data
+            ws-status
+            on exception move "CLEANUP_FAILURE" to ws-status
+        end-call
+        if ws-status not = spaces
+            move ws-status to ws-code
+            move "run.cleanup" to ws-boundary
+            perform classify-status
+        end-if
+    end-if
+    if px-ef-after-run-program-2 not = spaces
+        move spaces to ws-status
+        call px-ef-after-run-program-2 using px-result px-user-data
+            ws-status
+            on exception move "CLEANUP_FAILURE" to ws-status
+        end-call
+        if ws-status not = spaces
+            move ws-status to ws-code
+            move "run.cleanup" to ws-boundary
+            perform classify-status
+        end-if
+    end-if.
+
+finish-failure.
+    perform after-run-hooks
+    move "run.failed" to ws-terminal
+    perform emit-terminal
+    move px-cand-code to px-result-error.
+
+emit-terminal.
+    if terminal-emitted = 1 exit paragraph end-if
+    move 1 to terminal-emitted
+    initialize px-event
+    move ws-terminal to px-event-kind
+    perform emit-event.
+
 check-cancelled.
-    if ef-cancel-program = spaces exit paragraph end-if
+    if px-ef-cancel-program = spaces exit paragraph end-if
     initialize px-action
     move "run.check" to px-action-kind
     move spaces to ws-status
-    call ef-cancel-program using px-action px-user-data ws-status
+    call px-ef-cancel-program using px-action px-user-data ws-status
         on exception move "AGENT_CANCELLED" to ws-status
     end-call
     if ws-status not = spaces
         move ws-status to ws-code
         move "cancel" to ws-boundary
+        move 1 to cancel-accepted
         perform classify-status
     end-if.
 
 authorize-model.
-    if ef-policy-program = spaces exit paragraph end-if
+    if px-ef-policy-program = spaces exit paragraph end-if
     initialize px-action
     move "model.generate" to px-action-kind
     perform call-policy.
 
 authorize-tool.
-    if ef-policy-program = spaces exit paragraph end-if
+    if px-ef-policy-program = spaces exit paragraph end-if
     initialize px-action
     move "tool.invoke" to px-action-kind
     move px-tool-name to px-action-tool
@@ -307,7 +310,7 @@ authorize-tool.
 
 call-policy.
     move spaces to ws-status
-    call ef-policy-program using px-action px-user-data ws-status
+    call px-ef-policy-program using px-action px-user-data ws-status
         on exception move "POLICY_FAILURE" to ws-status
     end-call
     if ws-status not = spaces
@@ -318,10 +321,10 @@ call-policy.
 
 check-tool-allowed.
     move 0 to tool-allowed-flag
-    if ef-scope-count <= 0 exit paragraph end-if
+    if px-ef-scope-count <= 0 exit paragraph end-if
     perform varying allowed-index from 1 by 1
-        until allowed-index > ef-scope-count
-        if function trim(ef-scope-names(allowed-index))
+        until allowed-index > px-ef-scope-count
+        if function trim(px-ef-scope-names(allowed-index))
             = function trim(px-tool-name)
             move 1 to tool-allowed-flag
             exit perform
@@ -329,20 +332,27 @@ check-tool-allowed.
     end-perform.
 
 invoke-tool.
+    move 0 to tool-error-flag tool-succeeded
+    move spaces to tool-error-boundary tool-error-code ws-status
     perform check-tool-allowed
     if tool-allowed-flag = 0
         move spaces to ws-code
         move "tool.authorize" to ws-boundary
         perform classify-status
+        perform record-tool-error
         exit paragraph
     end-if
     perform authorize-tool
-    if px-cand-code not = spaces exit paragraph end-if
+    if ws-status not = spaces
+        perform record-tool-error
+        exit paragraph
+    end-if
     if px-tool-name = spaces
         or px-tool-input-length < 0 or > 2048
         move spaces to ws-code
         move "tool.validate" to ws-boundary
         perform classify-status
+        perform record-tool-error
         exit paragraph
     end-if
     perform check-tool-allowed
@@ -350,22 +360,27 @@ invoke-tool.
         move spaces to ws-code
         move "tool.authorize" to ws-boundary
         perform classify-status
+        perform record-tool-error
         exit paragraph
     end-if
-    if ef-tool-program = spaces
+    if px-ef-tool-program = spaces
         move spaces to ws-code
         move "tool.resolve" to ws-boundary
         perform classify-status
+        perform record-tool-error
         exit paragraph
     end-if
     initialize px-event
     move "tool.call" to px-event-kind
     move px-tool-name to px-event-tool
     perform emit-event
-    if px-cand-code not = spaces exit paragraph end-if
+    if ws-status not = spaces
+        perform record-tool-error
+        exit paragraph
+    end-if
     initialize px-tool-result
     move spaces to ws-status
-    call ef-tool-program using px-call px-tool-result
+    call px-ef-tool-program using px-call px-tool-result
         px-user-data ws-status
         on exception move "TOOL_FAILURE" to ws-status
     end-call
@@ -373,12 +388,16 @@ invoke-tool.
         move ws-status to ws-code
         move "tool.invoke" to ws-boundary
         perform classify-status
+        perform observe-tool
+        perform record-tool-error
         exit paragraph
     end-if
     if px-tool-output-length < 0 or > 2048
         move spaces to ws-code
         move "tool.result" to ws-boundary
         perform classify-status
+        perform observe-tool
+        perform record-tool-error
         exit paragraph
     end-if
     add 1 to px-message-count of work-session
@@ -389,12 +408,47 @@ invoke-tool.
     move px-tool-output-length
         to px-content-length of work-session(message-number)
     move px-tool-id
-        to px-message-call-id of work-session(message-number).
+        to px-message-call-id of work-session(message-number)
+    move 1 to tool-succeeded
+    perform observe-tool.
+
+record-tool-error.
+    move 1 to tool-error-flag
+    if tool-error-boundary = spaces
+        move ws-boundary to tool-error-boundary
+    end-if
+    if tool-error-code = spaces
+        move ws-code to tool-error-code
+    end-if.
+
+observe-tool.
+    if px-ef-tool-observer = spaces exit paragraph end-if
+    initialize obs-record
+    move px-tool-id to obs-call-id
+    move px-tool-name to obs-call-name
+    if tool-succeeded = 1
+        move px-tool-output to obs-call-output
+        move px-tool-output-length to obs-call-output-length
+        move 1 to obs-call-succeeded
+    else
+        initialize obs-failure
+        move ws-code to px-ccr-code
+        move ws-boundary to px-ccr-boundary
+        call "praxo-candidate-classify"
+            using px-candidate-classify-request obs-failure
+        end-call
+        move obs-code to obs-call-error-code
+        move obs-category to obs-call-error-category
+        move obs-operation to obs-call-error-operation
+        move obs-cause to obs-call-error-cause
+    end-if
+    call px-ef-tool-observer using obs-record px-user-data
+    end-call.
 
 emit-stream.
-    if ef-stream-program = spaces exit paragraph end-if
+    if px-ef-stream-program = spaces exit paragraph end-if
     move spaces to ws-status
-    call ef-stream-program using px-stream-part px-user-data ws-status
+    call px-ef-stream-program using px-stream-part px-user-data ws-status
         on exception move "STREAM_DELIVERY_FAILURE" to ws-status
     end-call
     if ws-status not = spaces
@@ -404,18 +458,19 @@ emit-stream.
     end-if.
 
 emit-event.
-    if ef-event-program = spaces exit paragraph end-if
+    if px-ef-event-program = spaces exit paragraph end-if
     move spaces to ws-status
-    call ef-event-program using px-event px-user-data ws-status
+    call px-ef-event-program using px-event px-user-data ws-status
         on exception move "SINK_DELIVERY_FAILURE" to ws-status
     end-call
-    if ws-status not = spaces and px-cand-code = spaces
+    if ws-status not = spaces
         move ws-status to ws-code
         move "sink.emit" to ws-boundary
         perform classify-status
     end-if.
 
 classify-status.
+    if px-cand-code not = spaces exit paragraph end-if
     move ws-code to px-ccr-code
     move ws-boundary to px-ccr-boundary
     call "praxo-candidate-classify"

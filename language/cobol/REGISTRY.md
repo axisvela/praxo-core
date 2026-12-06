@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for COBOL, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only. Source version `0.10.0`, source
-tag `cobol/v0.10.0`. Published registry version: not published. Registry
+**Status:** source-only. Source version `0.11.0`, source
+tag `cobol/v0.11.0`. Published registry version: not published. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,13 +14,13 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core-cobol` |
 | Registry | Source |
-| Source version | `0.10.0` |
+| Source version | `0.11.0` |
 | Published registry version | not published |
 | Install (published) | not published |
 | Install (source/release prepared) | `Source build (see README)` |
-| Source tag | `cobol/v0.10.0` |
+| Source tag | `cobol/v0.11.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.2.0` |
+| Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/cobol/ |
 
 ## Get Started

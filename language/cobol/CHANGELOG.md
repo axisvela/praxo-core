@@ -1,22 +1,31 @@
 # COBOL Core Release Notes
 
-## Unreleased Candidate (target spec 0.3.0)
+## 0.11.0 - 2026-12-06
 
-Not a release. The shipped SDK remains 0.10.0 and `VERSION` is unchanged. The
-candidate target is declared only in `CANDIDATE_VERSION` (0.11.0).
+Source release prepared as `cobol/v0.11.0`. The released contract binding is
+`SPEC_VERSION` 0.3.0. Tag creation and registry publication are separate steps.
 
-- Add the opt-in `praxo-run-candidate` entry point with independent
-  `px-cand-allow-no-policy` and `px-cand-allow-all-tools` opt-outs, explicit
-  scope including a valid empty scope, and all-registered scope snapshotting.
-- Add `praxo-candidate-boundary`, `praxo-candidate-classify`, and
-  `praxo-candidate-project` with a finite boundary table, stable
-  code/category/operation classification, an allowlisted projection, trusted
-  identity preservation, and local native-cause retention.
-- Distinguish unsupported streaming, provider stream failure, and stream
-  delivery failure.
-- Add `tests/candidate.cob` regression coverage for GOV-01 through GOV-05 and
-  error classification, plus the additive `api/candidate-0.11.0.txt` snapshot.
-  The released `api/0.10.0.txt` snapshot is unchanged.
+- Release the governed `praxo-run-candidate` entry and include its validation,
+  model-middleware and error surface in the default `api/0.11.0.txt` snapshot.
+  `praxo-run` remains the permissive compatibility path.
+- Add independent `px-cand-allow-no-policy` and `px-cand-allow-all-tools`
+  opt-outs, explicit scope including a valid empty scope, and all-registered
+  scope snapshotting with per-entry revalidation and configuration freeze.
+- Implement EXEC-01 effective tool-call history: recorded effective calls and
+  tool-result ids follow the final authorized id, name and arguments without
+  mutating the original proposal.
+- Implement EXEC-02 ordered model middleware shared by streamed and non-streamed
+  delivery, and EXEC-03 tool-result observation for every started outcome after
+  an earlier failure.
+- Implement EXEC-04 cancellation/terminal ordering with a single terminal event,
+  EXEC-05 first-primary-error precedence over cleanup and reporting failures, and
+  EXEC-06 `SINK_DELIVERY_FAILED` completion delivery failure without an opposite
+  `run.failed`.
+- Add ERR-03 `praxo-execution-outcome` effect certainty and OBS-01
+  `praxo-execution-metric-label` bounded metric labels.
+- Add the named native execution protocol in `tests/execution.cob`, the
+  `api/0.11.0.txt` released snapshot, and the isolated `packaged-consumer.py`.
+- The conformance runner selects the active 0.3.0 vector directory.
 
 ## 0.10.0 - 2026-12-03
 

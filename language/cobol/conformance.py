@@ -425,7 +425,7 @@ def generate_group(root, destination, group, data):
 def contract_vectors(root):
     spec = root.parent.parent / "spec"
     catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
-    entry = catalog.get("versions", {}).get("0.2.0")
+    entry = catalog.get("versions", {}).get("0.3.0")
     if not isinstance(entry, dict) or entry.get("status") not in {"active", "supported"}:
         raise ValueError("COBOL contract is not active or supported")
     directory = entry.get("vectors")
@@ -444,7 +444,7 @@ def generate_all(root, build):
     outputs = []
     for group in GROUPS:
         data = json.loads((vectors / f"{group}.json").read_text(encoding="utf-8"))
-        if data["specVersion"] != "0.2.0" or data["group"] != group:
+        if data["specVersion"] != "0.3.0" or data["group"] != group:
             raise ValueError(f"unsupported contract: {group}")
         destination = build / f"fixture_{group.replace('-', '_')}.cob"
         generate_group(root, destination, group, data)
