@@ -45,3 +45,28 @@ adapter.
 | `agent/hitl.InterruptDecision` | `praxo.hitl.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `praxo.hitl.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `praxo.agent.AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
+
+## Execution Candidate (Unreleased)
+
+`language/d` adds an opt-in candidate toward execution contract 0.3.0 without
+changing the shipped 0.2.0 binding, `SPEC_VERSION`, or the permissive default
+path. `CANDIDATE_VERSION` and the separate API snapshot identify the candidate
+surface. These rows are not an acceptance claim.
+
+| Go symbol | D symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.Options.Scope` | `praxo.candidate.Options.toolScope`, `toolScopeProvided` (opt-in candidate only) | partial | P2 |
+| `agent.Options.AllowNoPolicy` | `praxo.candidate.Options.allowNoPolicy` (opt-in candidate only) | partial | P2 |
+| `agent.Options.RequirePolicy` | `praxo.candidate.Options.requirePolicy` (opt-in candidate only) | partial | P2 |
+| `agent.Options.RequireToolScope` | `praxo.candidate.Options.requireToolScope` (opt-in candidate only) | partial | P2 |
+| `agent.ToolScopeAllRegistered` | `praxo.candidate.Options.allRegisteredTools` (assembly-time name snapshot, opt-in candidate only) | partial | P2 |
+| `agent.Agent.Run` | `praxo.candidate.Runner.run`, `praxo.candidate.CandidateError`, `classify`, `boundaryCall`, `projection` (opt-in candidate only) | partial | P2 |
+| `agent.Options.OnDelta` | `praxo.candidate.Options.onDelta`, `MODEL_OPERATION_UNSUPPORTED` / `STREAM_DELIVERY_FAILED` (opt-in candidate only) | partial | P2 |
+
+The candidate adds `praxo.candidate.Options` and `praxo.candidate.Runner` while
+the released `praxo.agent.Agent` path remains unchanged. Run-entry validation
+covers GOV-01 through GOV-05; `CandidateError` retains a native local cause and
+exposes only the `{code, category, operation}` projection. Candidate
+`run.failed` events use that projection. Unsupported streaming is distinct from
+stream delivery failure. See `language/d/CANDIDATE.md` and
+`language/d/CHANGELOG.md` for migration, evidence and remaining gaps.

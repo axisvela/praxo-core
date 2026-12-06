@@ -1,5 +1,76 @@
 # D Core Release Notes
 
+## 0.11.0 Candidate Integration (Unreleased)
+
+This is an opt-in execution-contract 0.3.0 candidate, not full acceptance or a
+release. `VERSION` remains `0.10.0`, `contract.d` keeps `praxoSpecVersion` at
+`0.2.0`, and the existing conformance groups still target the released 0.2.0
+contract. `CANDIDATE_VERSION` and the `api/0.11.0.txt` snapshot identify only
+the candidate API. Do not publish this working tree as the existing release.
+
+### Opt In
+
+```d
+import praxo.agent : StaticModel;
+import praxo.candidate : Options, Runner;
+import praxo.models : Session;
+
+auto options = new Options(new StaticModel("No tools are available."));
+options.allowNoPolicy = true;
+options.toolScopeProvided = true;
+options.toolScope = [];
+auto result = (new Runner(options)).run(Session("example"), "Hello");
+```
+
+`praxo.agent.Agent`, `praxo.agent.AgentOptions`, and `praxo.agent.runAgent`
+remain the legacy compatibility path with unchanged permissive defaults,
+including an empty `allowedTools` list meaning all tools.
+
+### Governance Changes
+
+- Missing model, missing Policy, and omitted scope fail at every direct
+  `Runner.run` entry, before middleware, Policy callbacks, event sinks, model
+  calls, or tools. Construction alone is not validation.
+- `toolScopeProvided = false` means omitted. `toolScopeProvided = true` with an
+  empty `toolScope` explicitly authorizes and advertises zero tools. A requested
+  tool outside the effective scope fails with `AGENT_TOOL_NOT_ALLOWED`.
+- `allowNoPolicy` and `allowAllTools` are independent explicit opt-outs. Neither
+  disables a configured Policy, approval, selector, cancellation, or resource
+  limit, and `requirePolicy` / `requireToolScope` still enforce their controls.
+- `allRegisteredTools()` snapshots registry names at assembly; later registration
+  adds no permission. The all-tools opt-out snapshots names at run entry.
+  Explicit scope with the all-tools opt-out is rejected, and scope names must be
+  nonempty strings.
+- Every run revalidates and copies effective configuration at entry. Callback
+  mutation of the source options during a run cannot widen scope or swap bound
+  references. Service objects remain caller-owned and are not deep-cloned.
+
+### Errors And Privacy
+
+`praxo.candidate.CandidateError` extends `PraxoError` and exposes `category`,
+`operation`, `nativeCause`, and `projection`. Trusted framework classifications
+preserve their original code and owning operation. The finite boundary table
+classifies otherwise unclassified failures at Policy, model, tool
+resolve/invoke/result, middleware, approval, sink, and stream-delivery
+boundaries. Unsupported streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
+`STREAM_DELIVERY_FAILED`. Candidate `run.failed` events use the allowlisted
+`{code, category, operation}` projection, not raw messages or causes. Original
+native causes remain local. No code implies effect certainty or retry safety.
+
+### Verification And Remaining Gaps
+
+Run the native suite, conformance, `python api-snapshot.py --check`, and
+`python api-snapshot.py --candidate --check` from `language/d`. Generate only the
+candidate snapshot with `python api-snapshot.py --candidate`; do not overwrite
+released snapshots.
+
+GOV-01 through GOV-05 have deterministic candidate regression coverage, not an
+acceptance claim. Final-artifact consumers and coordinated 0.3.0 conformance
+evidence remain outstanding. EXEC-01 through EXEC-06 are not accepted;
+deadline handling, complete adapter/exporter mappings, secondary-failure
+storage, independent execution/delivery/effect outcomes, and metrics remain
+unimplemented or unverified. No change promotes the release binding to 0.3.0.
+
 ## 0.10.0 - 2026-12-03
 
 Source tag `d/v0.10.0`.

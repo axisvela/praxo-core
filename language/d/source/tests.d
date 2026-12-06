@@ -23,6 +23,7 @@ import praxo.retriever;
 import praxo.runtime;
 import praxo.toolcall;
 
+import candidate_tests : runCandidateTests;
 import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 
@@ -159,6 +160,7 @@ void main() {
     check(runAgent(satisfiedScope, Session("s1"), "go").output == "done",
         "require tool scope accepts allowed tools");
 
+    runCandidateTests();
     runHitlTests();
     runKelivelaTests();
 
