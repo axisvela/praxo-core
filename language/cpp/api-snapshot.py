@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent
 CANDIDATE = ROOT / "api" / "candidate.json"
-CANDIDATE_HEADERS = {"candidate.hpp"}
+CANDIDATE_HEADERS: set[str] = set()
 
 TYPE_RE = re.compile(r"^(?:class|struct|enum class|enum)\s+([A-Za-z_][A-Za-z0-9_]*)")
 USING_RE = re.compile(r"^using\s+([A-Za-z_][A-Za-z0-9_]*)\s*=")

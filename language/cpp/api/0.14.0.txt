@@ -13,10 +13,13 @@ ContentBlock
 ContextBudget
 Decision
 Document
+EffectCertainty
 Event
 EventSink
 ExecutionControls
 ExecutionFailure
+ExecutionOutcome
+ExecutionState
 FilterSink
 FuncTool
 Gemini
@@ -82,6 +85,7 @@ before_run
 before_tool
 bool
 boundary_name
+bounded_metric_labels
 build_payload
 call_tool
 check
@@ -115,8 +119,11 @@ list
 list_tools
 literal
 marshal
+metric_label_allowed
+metric_labels
 name
 now
+outcome_of
 parse
 parse_array
 parse_input_json
@@ -144,6 +151,7 @@ register_type
 reject
 remove
 retriever
+retry_authorized
 run
 run_agent
 runtime_error

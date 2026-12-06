@@ -25,6 +25,12 @@ private:
     Json value_;
 };
 
+struct ToolOutcome {
+    ToolCall call;
+    Json value = Json(nullptr);
+    std::exception_ptr error;
+};
+
 }  // namespace
 
 Agent::Agent(AgentOptions options) : options_(std::move(options)) {
@@ -69,43 +75,128 @@ Response StaticModel::generate(const Request& request) {
     return response;
 }
 
+Response Agent::generate(const Request& request) {
+    ModelHandler handler = [this](const Request& value) -> Response {
+        if (options_.on_delta) {
+            return options_.model->generate_stream(value, options_.on_delta);
+        }
+        return options_.model->generate(value);
+    };
+    for (auto it = options_.model_middleware.rbegin();
+         it != options_.model_middleware.rend(); ++it) {
+        handler = (*it)(handler);
+    }
+    return handler(request);
+}
+
 Message Agent::invoke_tool(const ToolCall& call, const std::string& run_id,
                            const std::string& session_id) {
     auto [tool, active] = prepare_tool(call, run_id, session_id);
     return execute_tool(tool, active);
 }
 
-std::vector<Message> Agent::invoke_tools(const std::vector<ToolCall>& calls,
-                                         const std::string& run_id,
-                                         const std::string& session_id) {
+void Agent::invoke_tools(const std::vector<ToolCall>& calls,
+                         const std::string& run_id,
+                         const std::string& session_id, int step,
+                         std::vector<ToolCall>& effective_calls,
+                         std::vector<Message>& tool_messages) {
+    std::vector<std::pair<std::shared_ptr<Tool>, ToolCall>> prepared;
+    prepared.reserve(calls.size());
+    for (const auto& call : calls) {
+        prepared.push_back(prepare_tool(call, run_id, session_id));
+    }
+    for (const auto& item : prepared) {
+        Json data = Json::object();
+        data["status"] = "start";
+        data["name"] = item.second.name;
+        data["arguments"] = item.second.arguments;
+        emit_stream(run_id, session_id, "tasks", step, data);
+    }
+
+    std::vector<ToolOutcome> outcomes;
     int limit = std::max(1, options_.max_parallel_tools);
-    std::vector<Message> out;
-    for (std::size_t start = 0; start < calls.size();
+    for (std::size_t start = 0; start < prepared.size();
          start += static_cast<std::size_t>(limit)) {
-        check_cancelled();
-        std::size_t end = std::min(calls.size(), start + static_cast<std::size_t>(limit));
-        std::vector<std::pair<std::shared_ptr<Tool>, ToolCall>> prepared;
-        for (std::size_t index = start; index < end; ++index) {
-            prepared.push_back(prepare_tool(calls[index], run_id, session_id));
+        try {
+            check_cancelled();
+        } catch (...) {
+            std::exception_ptr cancelled = std::current_exception();
+            for (std::size_t index = start; index < prepared.size(); ++index) {
+                ToolOutcome outcome;
+                outcome.call = prepared[index].second;
+                outcome.error = cancelled;
+                outcomes.push_back(std::move(outcome));
+            }
+            break;
         }
+        std::size_t end =
+            std::min(prepared.size(), start + static_cast<std::size_t>(limit));
         if (limit <= 1) {
-            for (const auto& item : prepared) {
-                out.push_back(execute_tool(item.first, item.second));
-                check_cancelled();
+            for (std::size_t index = start; index < end; ++index) {
+                ToolOutcome outcome;
+                outcome.call = prepared[index].second;
+                try {
+                    outcome.value =
+                        prepared[index].first->invoke(outcome.call.arguments);
+                } catch (...) {
+                    outcome.error = std::current_exception();
+                }
+                outcomes.push_back(std::move(outcome));
             }
             continue;
         }
-        std::vector<std::future<Message>> futures;
-        futures.reserve(prepared.size());
-        for (const auto& item : prepared) {
+        std::vector<std::future<ToolOutcome>> futures;
+        futures.reserve(end - start);
+        for (std::size_t index = start; index < end; ++index) {
+            auto tool = prepared[index].first;
+            auto call = prepared[index].second;
             futures.push_back(std::async(
-                std::launch::async,
-                [this, item] { return execute_tool(item.first, item.second); }));
+                std::launch::async, [tool, call]() mutable {
+                    ToolOutcome outcome;
+                    outcome.call = call;
+                    try {
+                        outcome.value = tool->invoke(call.arguments);
+                    } catch (...) {
+                        outcome.error = std::current_exception();
+                    }
+                    return outcome;
+                }));
         }
-        for (auto& future : futures) out.push_back(future.get());
-        check_cancelled();
+        for (auto& future : futures) outcomes.push_back(future.get());
     }
-    return out;
+
+    for (const auto& item : prepared) effective_calls.push_back(item.second);
+
+    std::exception_ptr first_error;
+    std::exception_ptr observation_error;
+    for (const auto& outcome : outcomes) {
+        Json data = Json::object();
+        data["status"] = "end";
+        data["name"] = outcome.call.name;
+        if (outcome.error) {
+            data["error"] = "failed";
+        } else {
+            data["result"] = outcome.value;
+        }
+        try {
+            emit_stream(run_id, session_id, "tasks", step, data);
+        } catch (...) {
+            if (!observation_error) observation_error = std::current_exception();
+        }
+        if (options_.on_tool_result) {
+            try {
+                options_.on_tool_result(outcome.call, outcome.value, outcome.error);
+            } catch (...) {
+                if (!observation_error) observation_error = std::current_exception();
+            }
+        }
+        if (outcome.error && !first_error) first_error = outcome.error;
+    }
+    if (first_error) std::rethrow_exception(first_error);
+    if (observation_error) std::rethrow_exception(observation_error);
+    for (const auto& outcome : outcomes) {
+        tool_messages.push_back(tool_message(outcome.value.dump(), outcome.call.id));
+    }
 }
 
 std::pair<std::shared_ptr<Tool>, ToolCall> Agent::prepare_tool(
@@ -313,9 +404,7 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
             Request request;
             request.messages = messages;
             if (options_.tools) request.tools = options_.tools->specs();
-            Response response = options_.on_delta
-                ? options_.model->generate_stream(request, options_.on_delta)
-                : options_.model->generate(request);
+            Response response = generate(request);
             check_cancelled();
             usage = usage.plus(response.usage);
             if (options_.max_tokens > 0 &&
@@ -331,11 +420,16 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
                 if (auto cleanup = after_run(entered, &result, nullptr)) {
                     std::rethrow_exception(cleanup);
                 }
+                check_cancelled();
                 emit("run.completed", session.id, run_id);
                 return result;
             }
-            auto tool_messages = invoke_tools(
-                response.message.tool_calls, run_id, session.id);
+            std::size_t assistant_index = messages.size() - 1;
+            std::vector<ToolCall> effective_calls;
+            std::vector<Message> tool_messages;
+            invoke_tools(response.message.tool_calls, run_id, session.id, step,
+                         effective_calls, tool_messages);
+            messages[assistant_index].tool_calls = std::move(effective_calls);
             messages.insert(messages.end(), tool_messages.begin(),
                             tool_messages.end());
         }

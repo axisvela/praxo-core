@@ -289,6 +289,52 @@ ExecutionFailure classify(std::exception_ptr error, Boundary boundary) {
     return ExecutionFailure("EXECUTION_INTERNAL", "internal", "run.execute", error);
 }
 
+ExecutionOutcome outcome_of(const ExecutionFailure& failure) {
+    ExecutionOutcome outcome;
+    outcome.code = failure.code();
+    outcome.category = failure.category();
+    outcome.operation = failure.operation();
+    outcome.state = (failure.code() == "AGENT_CANCELLED" ||
+                     failure.code() == "AGENT_ABORTED")
+                        ? ExecutionState::Cancelled
+                        : ExecutionState::Failed;
+    outcome.effects = EffectCertainty::Unknown;
+    outcome.evidence_verified = false;
+    return outcome;
+}
+
+ExecutionOutcome outcome_with_effects(const ExecutionFailure& failure,
+                                      EffectCertainty effects,
+                                      bool evidence_verified) {
+    ExecutionOutcome outcome = outcome_of(failure);
+    outcome.effects = effects;
+    outcome.evidence_verified = evidence_verified;
+    return outcome;
+}
+
+bool metric_label_allowed(const std::string& label) {
+    return label == "code" || label == "category" || label == "operation";
+}
+
+Json metric_labels(const ExecutionFailure& failure) {
+    Json out = Json::object();
+    out["code"] = failure.code();
+    out["category"] = failure.category();
+    out["operation"] = failure.operation();
+    return out;
+}
+
+Json bounded_metric_labels(const Json& labels) {
+    Json out = Json::object();
+    if (!labels.is_object()) return out;
+    for (const std::string key : {"code", "category", "operation"}) {
+        if (labels.contains(key) && labels.at(key).is_string()) {
+            out[key] = labels.at(key);
+        }
+    }
+    return out;
+}
+
 ExecutionControls::ExecutionControls(
     std::optional<std::vector<std::string>> tool_scope, bool allow_without_policy,
     bool allow_all_registered_tools)

@@ -1,12 +1,12 @@
-# C++ Execution Candidate
+# C++ Execution Contract
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not C++ acceptance of spec 0.3.0. The package
-version remains 0.13.0, the shipped conformance contract remains 0.2.0, and the
-candidate API snapshot is `api/0.14.0.txt`. Do not publish this working tree as
-the existing release.
+This is the released C++ execution contract surface for `SPEC_VERSION` 0.3.0 in
+praxo-core (praxocore). Package version `0.14.0` ships the `0.3.0` conformance
+contract and the released API snapshot `api/0.14.0.txt`. The header name
+`candidate.hpp` is retained for source compatibility; the surface it declares is
+released and part of the default API snapshot.
 
-## Opt In
+## Use
 
 ```cpp
 #include "praxo/candidate.hpp"
@@ -68,9 +68,9 @@ deep-cloned or made thread-safe; these dependencies must enforce their own
 invariants. This limitation prevents claiming complete GOV-04 acceptance or a
 general immutable runtime.
 
-## Candidate Errors
+## Execution Errors
 
-`ExecutionFailure` is a candidate-only `std::runtime_error` with `code()`,
+`ExecutionFailure` is an execution `std::runtime_error` with `code()`,
 `category()`, `operation()`, `cause()`, and `projection()`. The native cause is
 retained locally through `std::exception_ptr` and is not included in
 `projection()`. `projection()` returns only `code`, `category`, and
@@ -86,43 +86,48 @@ Unsupported streaming has its own `MODEL_OPERATION_UNSUPPORTED` code at
 Provider stream failures at the model boundary classify as model failures, not
 delivery failures.
 
-Candidate `run.failed` events contain only the allowlisted projection. Native
-causes, raw messages, credentials, arguments, and provider bodies stay local.
-A failure delivering `run.completed` does not emit an opposite `run.failed`
-terminal event. Reporting failures do not replace an existing primary failure.
-These are limited safeguards, not a complete execution outcome or effect
-certainty protocol. Tool-call events can still carry arguments under the
-existing event contract; this is not blanket event redaction.
+`run.failed` events contain only the allowlisted projection. Native causes, raw
+messages, credentials, arguments, and provider bodies stay local. A failure
+delivering `run.completed` does not emit an opposite `run.failed` terminal
+event. Reporting failures do not replace an existing primary failure.
+Tool-call events can still carry arguments under the existing event contract;
+this is not blanket event redaction.
 
-Candidate streaming requires a model to implement `candidate::StreamingModel`.
-A plain `Model` is treated as not supporting the declared streaming operation.
+`ExecutionOutcome`, `ExecutionState`, and `EffectCertainty` keep execution
+state, reason, and effect certainty separate. Cancellation, deadline, and
+generic timeout leave effect certainty `unknown`; no code authorizes retry.
+Retry is authorized only by explicit verified no-effect evidence.
+`metric_labels` and `bounded_metric_labels` restrict metric labels to `code`,
+`category`, and `operation`.
 
-## Verification And Gaps
+Streaming requires a model to implement `candidate::StreamingModel`. A plain
+`Model` is treated as not supporting the declared streaming operation. Declared
+`AgentOptions::model_middleware` ordering applies to both generate and stream.
+Final authorized tool calls and result IDs are reconciled into later
+conversation history, and each started tool outcome is observed even after an
+earlier failure.
+
+## Verification
 
 ```powershell
 cmake -S language/cpp -B language/cpp/build
 cmake --build language/cpp/build
 ctest --test-dir language/cpp/build --output-on-failure
 python language/cpp/api-snapshot.py --check
-python language/cpp/api-snapshot.py --candidate --check
 ```
 
-The released conformance command still runs the eleven 0.2.0 vector groups.
-Candidate regressions run in `tests/candidate.cpp` as a separate ctest target;
-no new fixture groups or published release declarations are implied.
-`api/candidate.json` selects the unreleased 0.14.0 snapshot, leaving released
-snapshots intact. Regenerate it with:
+The conformance command runs the eleven 0.3.0 vector groups. Regression tests
+run as named ctest targets, including EXEC-01 through EXEC-06, ERR-03, and
+OBS-01. The released API snapshot is `api/0.14.0.txt` and includes the execution
+surface. Regenerate it with:
 
 ```powershell
-python language/cpp/api-snapshot.py --candidate
+python language/cpp/api-snapshot.py
+python language/cpp/api-snapshot.py --check
 ```
 
-Outstanding evidence includes packaged-artifact consumers and complete 0.3.0
-acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, general secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, and
-separate execution, delivery, and effect outcomes. No retries or zero-effects
-guarantee can be inferred from any candidate code. Default error projection
-alone does not establish metrics/exporter conformance or full ERR/OBS
-acceptance.
+The packaged consumer under `examples/consumer` builds against the installed
+CMake package and verifies an allowed call produces one effect while a Policy
+denial produces none. Remaining optional provider and adapter surfaces stay
+`partial` in the parity inventory; this surface is not a general immutable
+runtime or a blanket metrics/exporter conformance claim.

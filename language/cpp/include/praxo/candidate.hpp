@@ -33,6 +33,32 @@ private:
     std::exception_ptr cause_;
 };
 
+enum class ExecutionState { Succeeded, Failed, Cancelled };
+
+enum class EffectCertainty { Committed, NoEffect, Unknown };
+
+struct ExecutionOutcome {
+    ExecutionState state = ExecutionState::Failed;
+    std::string code;
+    std::string category;
+    std::string operation;
+    EffectCertainty effects = EffectCertainty::Unknown;
+    bool evidence_verified = false;
+
+    bool retry_authorized() const noexcept {
+        return effects == EffectCertainty::NoEffect && evidence_verified;
+    }
+};
+
+ExecutionOutcome outcome_of(const ExecutionFailure& failure);
+ExecutionOutcome outcome_with_effects(const ExecutionFailure& failure,
+                                      EffectCertainty effects,
+                                      bool evidence_verified);
+
+bool metric_label_allowed(const std::string& label);
+Json metric_labels(const ExecutionFailure& failure);
+Json bounded_metric_labels(const Json& labels);
+
 enum class Boundary {
     RunValidate,
     RunExecute,

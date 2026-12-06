@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "praxo/middleware.hpp"
 #include "praxo/models.hpp"
 #include "praxo/runtime.hpp"
 
@@ -107,6 +108,9 @@ public:
     std::function<bool()> cancellation;
     std::function<void(const std::string&)> on_delta;
     std::function<void(const StreamPart&)> on_stream;
+    std::function<void(const ToolCall& call, const Json& value,
+                       std::exception_ptr error)> on_tool_result;
+    std::vector<ModelMiddleware> model_middleware;
     int max_parallel_tools = 1;
     std::vector<std::string> interrupt_on;
     std::function<InterruptDecision(const Interrupt&)> on_interrupt_decision;
@@ -123,9 +127,12 @@ public:
 private:
     Message invoke_tool(const ToolCall& call, const std::string& run_id,
                         const std::string& session_id);
-    std::vector<Message> invoke_tools(const std::vector<ToolCall>& calls,
-                                      const std::string& run_id,
-                                      const std::string& session_id);
+    void invoke_tools(const std::vector<ToolCall>& calls,
+                      const std::string& run_id,
+                      const std::string& session_id, int step,
+                      std::vector<ToolCall>& effective_calls,
+                      std::vector<Message>& tool_messages);
+    Response generate(const Request& request);
     std::pair<std::shared_ptr<Tool>, ToolCall> prepare_tool(
         const ToolCall& call, const std::string& run_id,
         const std::string& session_id);

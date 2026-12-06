@@ -15,7 +15,7 @@ namespace praxo::conformance {
 
 namespace fs = std::filesystem;
 
-inline constexpr const char* kSpecVersion = "0.2.0";
+inline constexpr const char* kSpecVersion = "0.3.0";
 
 inline std::string contract_read(const fs::path& path) {
     std::ifstream stream(path, std::ios::binary);
