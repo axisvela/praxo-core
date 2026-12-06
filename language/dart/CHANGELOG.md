@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased candidate (target contract 0.3.0)
+
+Opt-in, unreleased Dart execution candidate at API version 0.11.0. The published
+package version, shipped 0.2.0 conformance binding and `SPEC_VERSION` are
+unchanged.
+
+### Added
+
+- Add the separate `package:praxo_core/candidate.dart` entry point with
+  `CandidateOptions`, `CandidateRunner`, `CandidateError` and the finite
+  `Boundary` classifier.
+- Require Policy and a declared tool scope at candidate run entry unless
+  independently opted out, with explicit empty scope permitting zero tools.
+- Snapshot all-registered tool names at assembly and freeze effective run
+  configuration at each entry.
+- Project candidate failure events to the allowlisted `code`, `category` and
+  `operation` fields while retaining native causes locally; distinguish
+  unsupported streaming from stream delivery failure.
+- Add `language/dart/CANDIDATE.md`, parity rows, deterministic candidate
+  regressions, `CANDIDATE_VERSION`, and an additive `api/0.11.0.txt` snapshot.
+
+### Compatibility
+
+- `Agent(AgentOptions(...))` remains the permissive shipped path. Adopting
+  `CandidateRunner` is explicit and can introduce earlier rejections. No shared
+  wire, release binding or Go API change.
+
 ## 0.10.0 - 2026-12-03
 
 Source tag `dart/v0.10.0`; pub.dev publication pending.
