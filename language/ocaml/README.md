@@ -1,8 +1,10 @@
 # PRAXO-CORE for OCaml
 
 PRAXO-CORE is an embeddable, MIT-licensed AI agent framework. This package is its
-native OCaml Core with source tag `ocaml/v0.13.0`. It passes all eleven vector
-groups on OCaml 4.14.2 bytecode and includes the native agent loop, memory store,
+native OCaml Core with source tag `ocaml/v0.14.0`, bound to execution contract
+`SPEC_VERSION` `0.3.0`. It passes all eleven vector groups, the core, candidate
+and execution native tests on OCaml 4.14.2 bytecode and includes the native agent
+loop, governed execution entry, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, streaming OpenAI-compatible, Anthropic, and
 Gemini model adapters, and an optional process plugin host. It does not call Go

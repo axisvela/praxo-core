@@ -1,13 +1,17 @@
-(** Unreleased opt-in OCaml candidate for execution contract 0.3.0.
+(** Released OCaml execution contract 0.3.0 surface.
 
-    This surface is separate from the released {!Praxo_core} API and does not
-    change the shipped permissive default or [spec_version]. *)
+    This module is separate from the {!Praxo_core} compatibility API. The
+    released [Praxo_core.spec_version] is [0.3.0]; the permissive legacy loop
+    remains available through {!Praxo_core.run_agent}. *)
 
 val candidate_version : string
-(** Candidate API version, distinct from the released package version. *)
+(** Released API version, distinct from the released contract version. *)
 
 val target_spec_version : string
-(** Target execution contract; the released [Praxo_core.spec_version] is unchanged. *)
+(** Target execution contract, currently [0.3.0]. *)
+
+val released_spec_version : string
+(** Released execution contract bound by this module, currently [0.3.0]. *)
 
 type failure = {
   failure_code : string;
@@ -17,7 +21,7 @@ type failure = {
 }
 
 exception Execution_failure of failure
-(** Candidate-only failure carrying a bounded classification and a local native cause. *)
+(** Failure carrying a bounded classification and a local native cause. *)
 
 module Boundary : sig
   val classify : string -> exn -> failure
@@ -27,21 +31,39 @@ module Boundary : sig
   (** Allowlisted [code]/[category]/[operation] projection; fail closed to [EXECUTION_INTERNAL]. *)
 
   val at : string -> exn -> exn
-  (** Wrap an error at a boundary; an existing candidate failure is returned unchanged. *)
+  (** Wrap an error at a boundary; an existing failure is returned unchanged. *)
 
   val call : string -> (unit -> 'a) -> 'a
   (** Run a thunk, classifying any raised native error at the boundary. *)
 end
+
+type model_middleware = Praxo_core.model -> Praxo_core.model
+(** Declared model wrapper around one base model call. *)
+
+type tool_middleware = Praxo_core.tool_invocation -> Praxo_core.tool_invocation
+(** Declared tool-call rewrite applied before authorization. *)
+
+type tool_result_observer =
+  Praxo_core.tool_invocation -> Praxo_core.json -> exn option -> unit
+(** Batch outcome observer receiving the final call, live value and any classified error. *)
+
+type cleanup = Praxo_core.run_result option -> exn option -> unit
+(** Post-run cleanup callback; failures are secondary to a primary error. *)
 
 type options = {
   base : Praxo_core.agent_options;
   scope : string list option;
   allow_no_policy : bool;
   allow_all_tools : bool;
+  tool_middleware : tool_middleware list;
+  model_middleware : model_middleware list;
+  on_tool_result : tool_result_observer option;
+  cancellation : (unit -> bool) option;
+  cleanups : cleanup list;
 }
 
 val options : Praxo_core.model -> options
-(** Defaults: omitted scope, both opt-outs off; the model is required by type. *)
+(** Defaults: omitted scope, both opt-outs off, no middleware, no cancellation. *)
 
 val all_registered_tools : options -> options
 (** Snapshot registered tool names into an explicit scope at assembly time. *)
@@ -58,3 +80,49 @@ val run : options -> Praxo_core.session -> string -> Praxo_core.run_result
 val run_stream :
   options -> Praxo_core.session -> string -> (string -> unit) -> Praxo_core.run_result
 (** Run with a delivery callback; unsupported streaming is distinct from delivery failure. *)
+
+type effect_certainty = Committed | No_effect | Unknown
+(** Independent effect certainty, never inferred from a reason code. *)
+
+val effect_certainty_name : effect_certainty -> string
+(** Stable [committed], [no-effect] or [unknown] name. *)
+
+val effect_certainties : string list
+(** Bounded effect certainty names. *)
+
+val execution_states : string list
+(** Bounded execution outcome states. *)
+
+val metric_fields : string list
+(** Bounded metric label names: [code], [category], [operation]. *)
+
+type execution_outcome = {
+  outcome_state : string;
+  outcome_reason : string;
+  outcome_certainty : effect_certainty;
+  outcome_retry : bool;
+}
+(** Independent execution state, reason and effect certainty. *)
+
+val effects :
+  ?effect_verified:bool ->
+  ?pre_effect_verified:bool ->
+  ?retry_safe:bool -> unit -> effect_certainty * bool
+(** Derive certainty from explicit evidence; contradictory evidence is rejected. *)
+
+val execution_outcome :
+  string -> string -> effect_certainty -> ?retry_authorized:bool ->
+  unit -> execution_outcome
+(** Combine state, reason and explicit certainty; unknown certainty never authorizes retry. *)
+
+val outcome :
+  ?effect_verified:bool ->
+  ?pre_effect_verified:bool ->
+  ?retry_safe:bool -> string -> string -> execution_outcome
+(** Convenience outcome using {!effects}; a reason code alone never proves certainty. *)
+
+val metric_labels : (string * string) list -> (string * string) list
+(** Allowlisted metric labels validated against the finite catalog. *)
+
+val metric_labels_from_error : exn -> (string * string) list
+(** Bounded metric labels derived from an error projection. *)
