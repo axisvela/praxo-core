@@ -1,7 +1,17 @@
 import Foundation
+#if canImport(CoreFoundation)
 import CoreFoundation
+#endif
 import XCTest
 @testable import PraxoCore
+
+private func isBooleanNumber(_ number: NSNumber) -> Bool {
+#if canImport(CoreFoundation)
+    return CFGetTypeID(number) == CFBooleanGetTypeID()
+#else
+    return String(cString: number.objCType) == "c"
+#endif
+}
 
 private final class BooleanArgumentPolicy: PolicyHook {
     var toolCalls = 0
@@ -11,7 +21,7 @@ private final class BooleanArgumentPolicy: PolicyHook {
         toolCalls += 1
         let values = action.arguments?["values"] as? [Any]
         let number = values?.first as? NSNumber
-        return Decision(allowed: number.map { CFGetTypeID($0) == CFBooleanGetTypeID() } ?? false)
+        return Decision(allowed: number.map(isBooleanNumber) ?? false)
     }
 }
 
