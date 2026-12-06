@@ -201,8 +201,8 @@ class RoadmapTests(unittest.TestCase):
                         self.assertIsNotNone(published)
                         self.assertEqual(source, published[1])
                     if name == "PHP":
-                        self.assertIn("0.13.0", registry)
-                        self.assertIn("0.13.0", status)
+                        self.assertIn(metadata[key]["published_version"], registry)
+                        self.assertIn(metadata[key]["published_version"], status)
                         self.assertIn("split", status)
 
     def test_registry_version_links_are_bilingual(self):
