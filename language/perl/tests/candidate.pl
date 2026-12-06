@@ -447,12 +447,16 @@ sub candidate_tests {
     my $parity_path = File::Spec->catfile(
         $FindBin::Bin, '..', '..', '..', 'spec', 'parity', 'perl.md',
     );
-    open my $parity_fh, '<:raw', $parity_path
-        or die "read $parity_path: $!";
-    my $parity = <$parity_fh>;
-    close $parity_fh;
-    like($parity, qr/Praxo::Candidate::Runner::run/, 'candidate parity row');
-    like($parity, qr/Execution Contract 0\.3\.0/, 'execution parity section');
+    SKIP: {
+        skip 'parity inventory not present outside source checkout', 2
+            unless -f $parity_path;
+        open my $parity_fh, '<:raw', $parity_path
+            or die "read $parity_path: $!";
+        my $parity = <$parity_fh>;
+        close $parity_fh;
+        like($parity, qr/Praxo::Candidate::Runner::run/, 'candidate parity row');
+        like($parity, qr/Execution Contract 0\.3\.0/, 'execution parity section');
+    }
 }
 
 1;
