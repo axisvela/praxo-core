@@ -43,6 +43,8 @@ defmodule Praxo.Candidate.Options do
             require_policy: false,
             require_tool_scope: false,
             entered: [],
+            model_middleware: [],
+            on_tool_result: nil,
             allow_no_policy: false,
             allow_all_tools: false
 

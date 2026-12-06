@@ -39,7 +39,9 @@ defmodule Praxo.AgentOptions do
             on_interrupt: nil,
             require_policy: false,
             require_tool_scope: false,
-            entered: []
+            entered: [],
+            model_middleware: [],
+            on_tool_result: nil
 end
 
 defmodule Praxo.Agent do

@@ -1,23 +1,23 @@
 # Elixir Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-Released source tag `elixir/v0.12.0` ships the core loop with middleware/lifecycle
+Released source tag `elixir/v0.14.0` ships the core loop with middleware/lifecycle
 authorization, cancellation, stream callbacks, a native SSE parser, bounded
-parallel tools, and run-scoped call limits. The Core passes all eleven vector
-groups, its tests, and its public API snapshot. The agent integrates opt-in PII
-redaction, structured output, call limits, and tool selection; fallback models
-are supported. `partial` marks a surface that covers the vector behavior and
-common path but not every optional Go hook or provider adapter. Built-in
-provider configuration and plugin hosts are not provided. A synchronous function
-can serve as a consumer-supplied model and participate in fallback; provider
-state is managed externally and exceptions are not converted to model errors.
-Erlang has its own native Core loop under `language/erlang`.
+parallel tools, run-scoped call limits, and the released execution contract
+0.3.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`
+0.3.0, its tests, the execution-contract tests, and its public API snapshot,
+which now includes the previously candidate-only governance and execution
+symbols. `partial` marks a surface that covers the vector behavior and common
+path but not every optional Go hook or provider adapter. Built-in provider
+configuration and plugin hosts are not provided. A synchronous function can
+serve as a consumer-supplied model and participate in fallback; provider state is
+managed externally and exceptions are not converted to model errors. Erlang has
+its own native Core loop under `language/erlang`.
 
 Local tests, conformance, and the API snapshot passed with Elixir 1.20.4 and
-Erlang/OTP 29. The `elixir-conformance` remote job passed for the integrated
-middleware commit. Toolchain and check instructions are recorded in
+Erlang/OTP 29. Toolchain and check instructions are recorded in
 `language/elixir/SETUP.md`.
 
 | Go symbol | Elixir symbol | Status | Phase |
@@ -59,59 +59,99 @@ middleware commit. Toolchain and check instructions are recorded in
 | `agent/hitl.InterruptDecision` | `Praxo.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions.on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.on_interrupt` | parity | P2 |
-| `agent.Options.Scope` | `Praxo.Candidate.Options.allowed_tools` (opt-in candidate only) | partial | P2 |
-| `agent.Options.AllowNoPolicy` | `Praxo.Candidate.Options.allow_no_policy` (opt-in candidate only) | partial | P2 |
-| `agent.ToolScopeAllRegistered` | `Praxo.Candidate.Options.all_registered_tools/1` (assembly-time name snapshot) | partial | P2 |
-| `agent.Agent.Run` | `Praxo.Candidate.Runner.run` (candidate entry validation and configuration copy) | partial | P2 |
+| `agent.Options.Scope` | `Praxo.Candidate.Options.allowed_tools` (nil omitted, `[]` empty, names) | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `Praxo.Candidate.Options.allow_no_policy` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `Praxo.Candidate.Options.all_registered_tools/1` (assembly-time name snapshot) | parity | P2 |
+| `agent.Agent.Run` | `Praxo.Candidate.Runner.run` (released governed entry validation and configuration copy) | parity | P2 |
+| `agent.Options.ModelMiddleware` | `Praxo.Candidate.Options.model_middleware` | parity | P2 |
+| `agent/types.ModelMiddleware` | `Praxo.Candidate.Options.model_middleware` ordered wrappers | parity | P2 |
+| `agent/types.Hooks.OnToolResult` | `Praxo.Candidate.Options.on_tool_result` | parity | P2 |
 
 Core-local utility with no direct Go contract symbol: `Praxo.SSE.parse` parses
 OpenAI-compatible server-sent-event text and returns `MODEL_STREAM` for
 truncation or malformed half packets. Parallel tool execution uses `Task.async`
-inside `Praxo.Agent`; tool functions remain responsible for their own process
-safety.
+inside `Praxo.Candidate.Tools`; tool functions remain responsible for their own
+process safety.
 
-## Execution 0.3.0 Candidate
+## Execution Contract 0.3.0
 
-The released contract binding above remains 0.2.0. Elixir candidate API version
-0.14.0 is opt-in through `Praxo.Candidate`, with coherent metadata in
-`language/elixir/CANDIDATE_VERSION`, `Praxo.Candidate.version/0`, and the
-additive `language/elixir/api/0.14.0.txt` snapshot. It is not a release or full
-acceptance. Migration and remaining gaps: `language/elixir/CANDIDATE.md`.
+Elixir releases the governed execution symbols as part of the 0.14.0 API, bound
+to `SPEC_VERSION` 0.3.0. `Praxo.Candidate.Options` and
+`Praxo.Candidate.Runner` provide the released governed entry point; the
+`Praxo.Agent` entry point remains the legacy permissive compatibility path.
 
-Candidate public symbol inventory beyond the rows above:
+Released requirement status (native Elixir evidence):
 
-- `Praxo.Candidate.Options` mirrors the legacy option surface, with omitted
+- GOV-01 parity P1: missing Policy rejects unless independently and explicitly opted out.
+- GOV-02 parity P1: omitted scope rejects; explicit empty scope allows zero tools.
+- GOV-03 parity P2: all-registered scope snapshots caller names at assembly; later registration does not add permission.
+- GOV-04 parity P2: the governed entry revalidates and copies the effective configuration at every run.
+- GOV-05 parity P1: independent Policy/scope opt-outs do not disable each other or other checks.
+- EXEC-01 parity P2: recorded authorized tool calls and result IDs match the final edited name/id/arguments; proposals stay unmodified.
+- EXEC-02 parity P2: streaming and non-streaming calls share the declared model middleware ordering.
+- EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
+- EXEC-05 parity P2: the first primary error survives secondary cleanup, observation and reporting failures.
+- EXEC-06 parity P2: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED` without an opposite `run.failed`.
+- ERR-01 parity P1: stable codes classify without message parsing.
+- ERR-02 parity P2: native causes stay local; projections carry only code/category/operation.
+- ERR-03 parity P2: execution state, reason and effect certainty are independent; retry needs a verified effect and explicit safety.
+- OBS-01 parity P2: metric labels are limited to code/category/operation.
+- SPEC-01 partial P3: optional capability claims remain narrower than complete declared behavior.
+
+Released execution symbols beyond the base table:
+
+- `Praxo.Candidate.Options` inherits the legacy option surface, with omitted
   scope represented by `nil`, explicit empty scope by `[]`, and independent
   `allow_no_policy` and `allow_all_tools` boolean opt-outs.
-  `Praxo.Candidate.Options.all_registered_tools/1` snapshots current registry
-  names at assembly.
+- `Praxo.Candidate.Options.model_middleware` is the declared model middleware
+  seam; both streaming and non-streaming calls compose the same ordered wrappers.
+- `Praxo.Candidate.Options.on_tool_result` observes every started tool outcome,
+  including outcomes after an earlier failure in the same batch.
 - `Praxo.Candidate.Runner.run/3` revalidates and copies the effective
-  configuration at every entry. It snapshots model/Policy/callback references,
-  scoped tool bindings, advertised specs and budgets. Referenced service
-  internals remain caller-owned.
+  configuration at every entry, including direct construction.
 - `Praxo.Candidate.Error` exposes `code`, `category`, `operation`, `cause` and
   `projection/1`. Projection contains only the three bounded classification
-  fields; candidate `run.failed` events use it.
+  fields; governed `run.failed` events use it.
+- `Praxo.Candidate.Error.outcome/2` and `Praxo.Candidate.Outcome` expose
+  execution state, reason, effect certainty in `committed`, `no-effect` or
+  `unknown`, and `retry_authorized`. Certainty defaults to `unknown`; a code
+  never authorizes retry.
+- `Praxo.Candidate.Error.metric_labels/2` and `Praxo.Candidate.Metrics` allow
+  only `code`, `category` and `operation`; run/session identifiers, messages,
+  tool names, URLs, arguments and causes are rejected.
 - `Praxo.Candidate.Boundary.classify/2`, `error_for_code/2` and `call/2` provide
   the finite boundary table and stable catalog codes without message parsing.
-- `Praxo.Candidate.version/0` and `Praxo.Candidate.target_spec_version/0`
-  distinguish candidate API metadata and target contract from the unchanged
-  released `SPEC_VERSION`.
 
-Deterministic candidate protocol: `language/elixir/tests/candidate_test.exs`,
-included by `language/elixir/tests/run_tests.exs`, covers GOV-01 missing Policy
-before access; GOV-02 omitted versus explicit empty scope; GOV-03 assembly-time
-name snapshot; GOV-04 per-entry validation and configuration snapshot; GOV-05
-independent opt-outs, configured denial, and retained selector, cancellation and
-resource limits. ERR-01/02 coverage exercises boundary identity independent of
-message, native causes, framework identity propagation, untrusted code
-properties, provider failure handling, unsupported streaming versus delivery
-failure, and privacy projection. This is implementation evidence only, not
-requirement acceptance or final-artifact consumer evidence.
+Deterministic native protocol: `language/elixir/tests/candidate_test.exs` covers
+GOV-01 through GOV-05 and ERR-01/02 classification.
+`language/elixir/tests/execution_contract_test.exs` adds named regressions for
+EXEC-01 through EXEC-06, ERR-03 and OBS-01. EXEC-01 rewrites the recorded
+assistant tool calls to the final authorized name/id/arguments and pairs results
+by effective id. EXEC-02 exercises the same model middleware ordering for
+streaming and non-streaming calls. EXEC-03 observes every started batch outcome
+while keeping the first error primary. EXEC-04 distinguishes pre-commit
+cancellation from committed completion and keeps exactly one terminal event.
+EXEC-05 preserves the first primary error over secondary cleanup, observation and
+reporting failures. EXEC-06 reports `SINK_DELIVERY_FAILED` for a failed
+`run.completed` delivery without emitting `run.failed`. ERR-03 and OBS-01
+exercise the outcome/effect structure and bounded metric labels.
 
-The established API generator supports `--candidate` for the additive snapshot;
-default `--check` still verifies the untouched released snapshot. EXEC-01 through
-EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy, execution deadline
-integration, remote-code handling, secondary-error storage, and final-artifact
-consumers remain incomplete or unverified. No 0.3.0 vector groups or release
-bindings were added or changed.
+`language/elixir/conformance/run.exs` runs the eleven `SPEC_VERSION` 0.3.0
+vector groups. The API generator includes the released candidate and execution
+symbols in the default `api/0.14.0.txt` snapshot; `--candidate` remains coherent
+at the same version.
+
+Packaged consumer: `language/elixir/examples/consumer` pins `praxo_core`
+0.14.0. Release preparation built the Hex package with `mix hex.build --unpack`,
+compiled the unpacked `lib` in an isolated temporary directory, and ran allow,
+Policy-deny, and missing-Policy governance against that artifact with no checkout
+load path.
+
+Remaining gaps stay partial rather than claimed: full exporter privacy for
+arbitrary application sinks, execution-deadline integration, remote framework
+code handling, secondary-error storage, SPEC-01 capability claims, live provider
+verification and external registry publication. The Go reference tests remain
+reference evidence; the native Elixir tests above establish the Elixir behavior.
+The repository release binding and `spec/languages.md` matrix are updated by the
+release operator.

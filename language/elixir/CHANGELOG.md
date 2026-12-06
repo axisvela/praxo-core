@@ -1,31 +1,48 @@
 # Elixir Core Release Notes
 
-## Unreleased candidate (target contract 0.3.0)
+## 0.14.0 - 2026-12-06
 
-Opt-in, unreleased Elixir execution candidate at API version 0.14.0. The
-published package version, shipped 0.2.0 conformance binding and `SPEC_VERSION`
-are unchanged.
+Source tag `elixir/v0.14.0`; declares execution contract `SPEC_VERSION` 0.3.0.
+The default published API snapshot now includes the released execution-contract
+symbols.
 
 ### Added
 
-- `Praxo.Candidate.Options`, `Praxo.Candidate.Runner.run/3`,
-  `Praxo.Candidate.Error` and the finite `Praxo.Candidate.Boundary` classifier
-  for a separate opt-in execution path.
-- Require Policy and a declared tool scope at candidate run entry unless
-  independently opted out, with explicit empty scope permitting zero tools.
-- `Options.all_registered_tools/1` assembly name snapshot and per-entry
-  effective-configuration snapshots.
-- Projection to the allowlisted `code`, `category` and `operation` fields for
-  candidate `run.failed` events with native causes retained locally; distinguish
-  unsupported streaming from stream delivery failure.
-- `language/elixir/CANDIDATE.md`, parity rows, deterministic candidate
-  regressions, `CANDIDATE_VERSION`, and the additive `api/0.14.0.txt` snapshot.
+- Released execution contract 0.3.0 governed path through
+  `Praxo.Candidate.Options` and `Praxo.Candidate.Runner.run/3`: required Policy
+  and declared scope unless independently opted out, explicit empty scope,
+  assembly-time name snapshot, and per-entry revalidation.
+- `Praxo.Candidate.Boundary` finite classifier and `Praxo.Candidate.Error`
+  bounded projection with native causes retained locally.
+- `Praxo.Candidate.Outcome` and `Praxo.Candidate.Error.outcome/2` keep execution
+  state, reason and effect certainty distinct. `committed`, `no-effect` and
+  `unknown` are explicit; no code proves zero effects or authorizes retry.
+- `Praxo.Candidate.Metrics` and `Praxo.Candidate.Error.metric_labels/2` bound
+  metric labels to `code`, `category` and `operation`.
+- Declared model middleware (`Options.model_middleware`) composes the same
+  ordered wrappers for streaming and non-streaming calls.
+- `Options.on_tool_result` observes every started batch outcome, including
+  outcomes after an earlier same-batch failure.
+- EXEC-01 history rewrite records final authorized tool call names, ids and
+  arguments and pairs results by effective id.
+- Atomic completion ordering keeps one terminal event: pre-commit cancellation
+  fails, a committed completion is not overwritten, and a failed `run.completed`
+  delivery reports `SINK_DELIVERY_FAILED` without an opposite `run.failed`.
+- Named native regressions in `language/elixir/tests/execution_contract_test.exs`.
+
+### Changed
+
+- `VERSION` and `mix.exs` are `0.14.0`; `api/0.14.0.txt` is the default released
+  snapshot at `SPEC_VERSION` 0.3.0 and includes the candidate/execution symbols.
+- The conformance binding is now `SPEC_VERSION` 0.3.0 (same eleven vector groups).
 
 ### Compatibility
 
-- `Praxo.Agent.run_agent/3` remains the permissive shipped path. Candidate
-  options are separate and revalidated at every run. No shared wire, release
-  binding or Go API change.
+- `Praxo.Agent.run_agent/3` remains the permissive shipped compatibility path.
+  Adopting `Praxo.Candidate.Runner` is explicit and revalidated per run. No
+  shared wire or Go API change.
+- The Go reference tests remain reference evidence; the native Elixir tests
+  establish the Elixir behavior.
 
 ## 0.13.0 - 2026-12-04
 

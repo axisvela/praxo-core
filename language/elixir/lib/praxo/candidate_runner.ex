@@ -47,7 +47,9 @@ defmodule Praxo.Candidate.Runner do
       on_interrupt: wrap_callback(source.on_interrupt, "hook.invoke"),
       require_policy: source.require_policy,
       require_tool_scope: source.require_tool_scope,
-      entered: []
+      entered: [],
+      model_middleware: Enum.map(source.model_middleware || [], &wrap_model_middleware/1),
+      on_tool_result: wrap_callback3(source.on_tool_result, "hook.invoke")
     }
   end
 
@@ -99,6 +101,27 @@ defmodule Praxo.Candidate.Runner do
   end
 
   defp wrap_callback(fun, _operation), do: fun
+
+  defp wrap_callback3(nil, _operation), do: nil
+
+  defp wrap_callback3(fun, operation) when is_function(fun, 3) do
+    fn call, value, error -> Boundary.call(operation, fn -> fun.(call, value, error) end) end
+  end
+
+  defp wrap_callback3(fun, _operation), do: fun
+
+  defp wrap_model_middleware(factory) when is_function(factory, 1) do
+    fn next ->
+      handler =
+        Boundary.call("middleware.invoke", fn ->
+          factory.(fn request -> Boundary.call("middleware.invoke", fn -> next.(request) end) end)
+        end)
+
+      fn request -> Boundary.call("middleware.invoke", fn -> handler.(request) end) end
+    end
+  end
+
+  defp wrap_model_middleware(other), do: other
 
   defp wrap_middleware(middleware) when is_map(middleware) do
     Map.new(middleware, fn

@@ -2,7 +2,7 @@ defmodule Praxo.Candidate.Execution do
   @moduledoc false
 
   alias Praxo.{Agent, AgentOptions, Middleware, Models, Runtime, Sink, Usage}
-  alias Praxo.Candidate.{Boundary, Error}
+  alias Praxo.Candidate.{Boundary, Error, Tools}
 
   def run(%AgentOptions{} = options, session, prompt) do
     run_id =
@@ -26,7 +26,7 @@ defmodule Praxo.Candidate.Execution do
         {:error, error, options}
 
       {:ok, options} ->
-        case emit_event(options, "run.started", nil, :null) do
+        case emit_event(options, "run.started", run_id, :null) do
           {:error, %Error{} = error} ->
             fail(options, run_id, error)
 
@@ -56,15 +56,22 @@ defmodule Praxo.Candidate.Execution do
 
   defp finish_run(options, result, run_id) do
     case after_run(options, result, nil) do
-      nil ->
-        case emit_event(options, "run.completed", run_id, :null) do
-          {:ok, options} -> {:ok, result, options}
-          {:error, %Error{} = error} -> {:error, error, options}
-        end
-
       %Error{} = error ->
         options = report_failure(options, run_id, error)
         {:error, error, options}
+
+      nil ->
+        case check_cancelled(options) do
+          {:error, %Error{} = error} ->
+            options = report_failure(options, run_id, error)
+            {:error, error, options}
+
+          :ok ->
+            case emit_event(options, "run.completed", run_id, :null) do
+              {:ok, options} -> {:ok, result, options}
+              {:error, %Error{} = error} -> {:error, error, options}
+            end
+        end
     end
   end
 
@@ -183,23 +190,17 @@ defmodule Praxo.Candidate.Execution do
                  total.input_tokens + total.output_tokens > options.max_tokens do
               fail(options, run_id, "AGENT_MAX_TOKENS")
             else
-              messages = messages ++ [response.message]
-
               if response.message.tool_calls == [] do
                 finish_response(options, response, run_id, step, total)
               else
-                case Praxo.Candidate.Tools.invoke_tools(
-                       options,
-                       response.message.tool_calls,
-                       messages,
-                       run_id,
-                       limit
-                     ) do
-                  {:ok, options, messages, limit} ->
-                    loop(options, messages, run_id, step + 1, max_steps, total, limit)
+                case Tools.invoke_tools(options, response.message.tool_calls, run_id, limit) do
+                  {:ok, options, effective_calls, tool_messages, limit} ->
+                    rewritten = %{response.message | tool_calls: effective_calls}
+                    next_messages = messages ++ [rewritten] ++ tool_messages
+                    loop(options, next_messages, run_id, step + 1, max_steps, total, limit)
 
                   {:error, %Error{} = error, options} ->
-                    {:error, error, options}
+                    fail(options, run_id, error)
                 end
               end
             end
@@ -208,6 +209,32 @@ defmodule Praxo.Candidate.Execution do
   end
 
   defp generate(options, request) do
+    base = fn req -> dispatch_model(options, req) end
+    handler = build_model_chain(options.model_middleware, base)
+
+    try do
+      case handler.(request) do
+        {:ok, response, model} -> {:ok, response, model}
+        {:error, %Error{} = error, model} -> {:error, error, model}
+        {:ok, response} -> {:ok, response, options.model}
+        {:error, %Error{} = error} -> {:error, error, options.model}
+        {:error, other} -> {:error, code_error(other, "middleware.invoke"), options.model}
+        other -> {:error, Boundary.classify(other, "middleware.invoke"), options.model}
+      end
+    rescue
+      error in Error -> {:error, error, options.model}
+      error -> {:error, Boundary.classify(error, "middleware.invoke"), options.model}
+    end
+  end
+
+  defp build_model_chain(middleware, base) when is_list(middleware) do
+    Enum.reduce(Enum.reverse(middleware), base, fn factory, next ->
+      handler = factory.(next)
+      fn request -> handler.(request) end
+    end)
+  end
+
+  defp dispatch_model(options, request) do
     cond do
       options.on_delta == nil ->
         invoke_model(

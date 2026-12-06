@@ -59,6 +59,10 @@ defmodule Praxo.Tests do
     test_delegation()
     Code.require_file("candidate_test.exs", __DIR__)
     Praxo.CandidateTests.run()
+    Code.require_file("execution_contract_test.exs", __DIR__)
+    Praxo.ExecutionContractTests.run()
+    Code.require_file("execution_outcome_test.exs", __DIR__)
+    Praxo.ExecutionOutcomeTests.run()
     IO.puts("elixir tests passed")
   end
 

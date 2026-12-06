@@ -19,6 +19,14 @@ defmodule Praxo.Candidate.Error do
   def projection(%__MODULE__{} = error) do
     %{"code" => error.code, "category" => error.category, "operation" => error.operation}
   end
+
+  def outcome(%__MODULE__{} = error, opts \\ []) do
+    Praxo.Candidate.Outcome.from_error(error, opts)
+  end
+
+  def metric_labels(%__MODULE__{} = error, extra \\ %{}) do
+    Praxo.Candidate.Metrics.from_error(error, extra)
+  end
 end
 
 defmodule Praxo.Candidate.Boundary do

@@ -23,11 +23,8 @@ def candidate_version() -> str:
 
 
 def snapshot(candidate: bool) -> str:
-    version = (
-        candidate_version()
-        if candidate
-        else (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    )
+    released_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = candidate_version() if candidate else released_version
     source = (ROOT / "conformance" / "contract.exs").read_text(encoding="utf-8")
     match = re.search(r'@spec_version\s+"([^"]+)"', source)
     if not match:
@@ -35,8 +32,6 @@ def snapshot(candidate: bool) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "lib" / "praxo").rglob("*.ex"))
-    if not candidate:
-        paths = [path for path in paths if not path.name.startswith("candidate")]
     for path in paths:
         module = ""
         for raw in path.read_text(encoding="utf-8").splitlines():
@@ -52,7 +47,7 @@ def snapshot(candidate: bool) -> str:
         f"# PRAXO-CORE Elixir API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
+    if candidate and version != released_version:
         header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join(
         [

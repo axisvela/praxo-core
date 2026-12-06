@@ -4,38 +4,49 @@ defmodule Praxo.Candidate.Tools do
   alias Praxo.{Agent, Json, Middleware, Models}
   alias Praxo.Candidate.{Boundary, Error, Execution}
 
-  def invoke_tools(options, calls, messages, run_id, limit) do
+  def invoke_tools(options, calls, run_id, limit) do
     parallel = if options.max_parallel_tools > 0, do: options.max_parallel_tools, else: 1
-    process_tool_batches(options, calls, messages, run_id, limit, parallel)
+
+    process_batches(options, calls, run_id, limit, parallel, [], [])
   end
 
-  defp process_tool_batches(options, [], messages, _run_id, limit, _parallel) do
-    {:ok, options, messages, limit}
+  defp process_batches(options, [], _run_id, limit, _parallel, effective, messages) do
+    {:ok, options, effective, messages, limit}
   end
 
-  defp process_tool_batches(options, calls, messages, run_id, limit, parallel) do
+  defp process_batches(options, calls, run_id, limit, parallel, effective, messages) do
     case Execution.check_cancelled(options) do
       {:error, %Error{} = error} ->
-        tool_fail(options, run_id, error)
+        {:error, error, options}
 
       :ok ->
         {batch, rest} = Enum.split(calls, parallel)
 
         case prepare_batch(options, batch, run_id, limit) do
+          {:error, %Error{} = error, options} ->
+            {:error, error, options}
+
           {:ok, prepared, options, limit} ->
-            case execute_batch(options, prepared, messages, parallel) do
-              {:ok, options, messages} ->
+            {outcomes, options} = execute_batch(options, prepared, parallel)
+            {observation_error, options} = observe_outcomes(options, outcomes)
+            first_error = Enum.find_value(outcomes, fn outcome -> outcome.error end) || observation_error
+
+            case first_error do
+              nil ->
+                effective = effective ++ Enum.map(outcomes, fn outcome -> outcome.call end)
+                messages = messages ++ Enum.map(outcomes, fn outcome -> outcome.message end)
+
                 case Execution.check_cancelled(options) do
-                  {:error, %Error{} = error} -> tool_fail(options, run_id, error)
-                  :ok -> process_tool_batches(options, rest, messages, run_id, limit, parallel)
+                  {:error, %Error{} = error} ->
+                    {:error, error, options}
+
+                  :ok ->
+                    process_batches(options, rest, run_id, limit, parallel, effective, messages)
                 end
 
               error ->
-                error
+                {:error, ensure_error(error), options}
             end
-
-          error ->
-            error
         end
     end
   end
@@ -58,11 +69,11 @@ defmodule Praxo.Candidate.Tools do
 
     cond do
       not allowed?(options, original_name) ->
-        tool_fail(
-          options,
-          run_id,
-          Boundary.error_for_code("AGENT_TOOL_NOT_ALLOWED", "tool.authorize")
-        )
+        {
+          :error,
+          Boundary.error_for_code("AGENT_TOOL_NOT_ALLOWED", "tool.authorize"),
+          options
+        }
 
       true ->
         case Execution.authorize(
@@ -70,17 +81,17 @@ defmodule Praxo.Candidate.Tools do
                Models.action("tool.invoke", options.session_id, original_name, original_arguments)
              ) do
           {:error, %Error{} = error} ->
-            tool_fail(options, run_id, error)
+            {:error, error, options}
 
           :ok ->
             case run_before_tool(options, call) do
               {:error, %Error{} = error} ->
-                tool_fail(options, run_id, error)
+                {:error, error, options}
 
               {:ok, active} ->
                 case apply_interrupt(options, active, run_id) do
                   {:error, options, %Error{} = error} ->
-                    tool_fail(options, run_id, error)
+                    {:error, error, options}
 
                   {:skip, options, call, value} ->
                     {:ok, options, {nil, interrupt_tool(value), call}, limit}
@@ -103,11 +114,11 @@ defmodule Praxo.Candidate.Tools do
   defp finish_prepare_tool(options, active, original_name, original_arguments, run_id, limit) do
     cond do
       not allowed?(options, active.name) ->
-        tool_fail(
-          options,
-          run_id,
-          Boundary.error_for_code("AGENT_TOOL_NOT_ALLOWED", "tool.authorize")
-        )
+        {
+          :error,
+          Boundary.error_for_code("AGENT_TOOL_NOT_ALLOWED", "tool.authorize"),
+          options
+        }
 
       active.name != original_name or active.arguments != original_arguments ->
         case Execution.authorize(
@@ -115,7 +126,7 @@ defmodule Praxo.Candidate.Tools do
                Models.action("tool.invoke", options.session_id, active.name, active.arguments)
              ) do
           {:error, %Error{} = error} ->
-            tool_fail(options, run_id, error)
+            {:error, error, options}
 
           :ok ->
             prepare_selected_tool(options, active, run_id, limit)
@@ -244,15 +255,15 @@ defmodule Praxo.Candidate.Tools do
     cond do
       match?({:error, _}, selection) ->
         {:error, code} = selection
-        tool_fail(options, run_id, Boundary.error_for_code(code, "tool.authorize"))
+        {:error, Boundary.error_for_code(code, "tool.authorize"), options}
 
       index == nil ->
-        tool_fail(options, run_id, "TOOL_NOT_FOUND")
+        {:error, Boundary.error_for_code("TOOL_NOT_FOUND", "tool.resolve"), options}
 
       true ->
         case Execution.check_tool_limit(limit) do
           {:error, code, _limit} ->
-            tool_fail(options, run_id, Boundary.error_for_code(code, "tool.invoke"))
+            {:error, Boundary.error_for_code(code, "tool.invoke"), options}
 
           {:ok, limit} ->
             tool = Enum.at(options.tools, index)
@@ -270,63 +281,33 @@ defmodule Praxo.Candidate.Tools do
     end
   end
 
-  defp execute_batch(options, prepared, messages, 1) do
-    Enum.reduce_while(prepared, {:ok, options, messages}, fn
-      {index, tool, tool_call}, {:ok, options, messages} ->
-        case execute_one(options, index, tool, tool_call) do
-          {:ok, options, message} -> {:cont, {:ok, options, messages ++ [message]}}
-          {:error, %Error{} = error, options} -> {:halt, {:error, error, options}}
-        end
-    end)
+  defp execute_batch(options, prepared, 1) do
+    outcomes =
+      Enum.map(prepared, fn {index, tool, tool_call} ->
+        execute_task(index, tool, tool_call, options.pii)
+      end)
+
+    {outcomes, apply_tool_updates(options, outcomes)}
   end
 
-  defp execute_batch(options, prepared, messages, _parallel) do
-    pii = options.pii
-
+  defp execute_batch(options, prepared, _parallel) do
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
-        Task.async(fn -> execute_task(index, tool, tool_call, pii) end)
+        Task.async(fn -> execute_task(index, tool, tool_call, options.pii) end)
       end)
 
-    {options, messages, first_error} =
-      Enum.reduce(tasks, {options, messages, nil}, fn task, {options, messages, first} ->
-        case Task.await(task, 30_000) do
-          {:ok, index, updated, message} ->
-            options =
-              if index == nil do
-                options
-              else
-                %{options | tools: List.replace_at(options.tools, index, updated)}
-              end
-
-            {options, messages ++ [message], first}
-
-          {:error, %Error{} = error} ->
-            {options, messages, first || error}
-        end
-      end)
-
-    case first_error do
-      nil -> {:ok, options, messages}
-      %Error{} = error -> {:error, error, options}
-    end
+    outcomes = Enum.map(tasks, fn task -> Task.await(task, 30_000) end)
+    {outcomes, apply_tool_updates(options, outcomes)}
   end
 
-  defp execute_one(options, index, tool, tool_call) do
-    case execute_task(index, tool, tool_call, options.pii) do
-      {:ok, result_index, updated, message} ->
-        options =
-          if result_index == nil do
-            options
-          else
-            %{options | tools: List.replace_at(options.tools, result_index, updated)}
-          end
+  defp apply_tool_updates(options, outcomes) do
+    Enum.reduce(outcomes, options, fn
+      %{index: nil}, acc ->
+        acc
 
-        {:ok, options, message}
-
-      {:error, %Error{} = error} ->
-        {:error, error, options}
-    end
+      %{index: index, tool: updated}, acc ->
+        %{acc | tools: List.replace_at(acc.tools, index, updated)}
+    end)
   end
 
   defp execute_task(index, tool, tool_call, pii) do
@@ -341,17 +322,49 @@ defmodule Praxo.Candidate.Tools do
           Models.message_tool(Json.encode(value), tool_call.id)
         end)
 
-      {:ok, index, updated, message}
+      %{call: tool_call, index: index, tool: updated, value: value, message: message, error: nil}
     rescue
-      error in Error -> {:error, error}
-      error -> {:error, Boundary.classify(error, "tool.invoke")}
+      error in Error ->
+        %{call: tool_call, index: index, tool: tool, value: nil, message: nil, error: error}
+
+      error ->
+        %{
+          call: tool_call,
+          index: index,
+          tool: tool,
+          value: nil,
+          message: nil,
+          error: Boundary.classify(error, "tool.invoke")
+        }
     end
   end
 
-  defp tool_fail(options, run_id, error) do
-    {:error, error_code, options} = Execution.fail(options, run_id, error)
-    {:error, error_code, options}
+  defp observe_outcomes(options, outcomes) do
+    Enum.reduce(outcomes, {nil, options}, fn outcome, {first, options} ->
+      case observe_tool_result(options, outcome) do
+        :ok -> {first, options}
+        {:error, %Error{} = error} -> {first || error, options}
+      end
+    end)
   end
+
+  defp observe_tool_result(%Praxo.AgentOptions{on_tool_result: nil}, _outcome), do: :ok
+
+  defp observe_tool_result(options, outcome) do
+    try do
+      Boundary.call("hook.invoke", fn ->
+        options.on_tool_result.(outcome.call, outcome.value, outcome.error)
+      end)
+
+      :ok
+    rescue
+      error in Error -> {:error, error}
+      error -> {:error, Boundary.classify(error, "hook.invoke")}
+    end
+  end
+
+  defp ensure_error(%Error{} = error), do: error
+  defp ensure_error(other), do: Boundary.classify(other, "tool.invoke")
 
   defp allowed?(options, name), do: name in options.allowed_tools
 end

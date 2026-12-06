@@ -1,6 +1,5 @@
 # PRAXO-CORE Elixir API 0.14.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 Praxo.Action
 Praxo.Agent
@@ -31,6 +30,8 @@ Praxo.Candidate.Boundary.known
 Praxo.Candidate.Boundary.multi
 Praxo.Candidate.Error
 Praxo.Candidate.Error.message
+Praxo.Candidate.Error.metric_labels
+Praxo.Candidate.Error.outcome
 Praxo.Candidate.Error.projection
 Praxo.Candidate.Execution
 Praxo.Candidate.Execution.authorize
@@ -39,8 +40,17 @@ Praxo.Candidate.Execution.check_tool_limit
 Praxo.Candidate.Execution.emit_event
 Praxo.Candidate.Execution.fail
 Praxo.Candidate.Execution.run
+Praxo.Candidate.Metrics
+Praxo.Candidate.Metrics.fields
+Praxo.Candidate.Metrics.from_error
+Praxo.Candidate.Metrics.labels
 Praxo.Candidate.Options
 Praxo.Candidate.Options.all_registered_tools
+Praxo.Candidate.Outcome
+Praxo.Candidate.Outcome.effect_certainties
+Praxo.Candidate.Outcome.from_error
+Praxo.Candidate.Outcome.new
+Praxo.Candidate.Outcome.states
 Praxo.Candidate.Runner
 Praxo.Candidate.Runner.run
 Praxo.Candidate.Tools
