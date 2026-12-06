@@ -109,7 +109,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | MATLAB | `matlab/v0.12.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.11.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.12.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.15.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
-| Perl | `perl/v0.11.0` | CPAN `Praxo-Core==0.10.0` published | 0.10.0 published; consumer smoke not rerun |
+| Perl | `perl/v0.11.1` | CPAN `Praxo-Core==0.10.0` published | 0.10.0 published; consumer smoke not rerun |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.12.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.11.0 prepared; publish pending |
 | OCaml | `ocaml/v0.14.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
@@ -138,7 +138,7 @@ its latest version matches the manifest at the release tag.
 | Julia | `julia/v0.13.0` | not registered; General Registry PR #178224 pending | source 0.13.0; mirror tag `0.10.0`; merge pending |
 | MATLAB | `matlab/v0.12.0` | File Exchange `185166` (`0.10.0`) | source 0.12.0; source tag `matlab/v0.11.0`; MATLAB runtime unverified |
 | Octave | `octave/v0.12.0` | Octave Packages `0.9.0` | source 0.12.0; source tag `octave/v0.11.0`; registry remains `0.9.0`; Octave-only verification |
-| Perl | `perl/v0.11.0` | CPAN `0.10.0` | source 0.11.0; registry 0.10.0 |
+| Perl | `perl/v0.11.1` | CPAN `0.10.0` | source 0.11.1; registry 0.10.0 |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
 | Haskell | `haskell/v0.13.0` | Hackage `0.12.1` | source 0.13.0; registry 0.12.1 |
 | R | `r/v0.15.0` | r-universe `0.14.0` | source 0.15.0; registry 0.14.0 |

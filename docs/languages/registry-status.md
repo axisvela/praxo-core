@@ -66,7 +66,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.12.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.11.3` | https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3 | published 0.11.3 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
-| Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | published 0.10.0; source tag `perl/v0.11.0` |
+| Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | published 0.10.0; source tag `perl/v0.11.1` |
 | Haskell | Hackage | `0.12.1` | https://hackage.haskell.org/package/praxo-core-0.12.1 | published 0.12.1; source tag `haskell/v0.13.0` |
 | R | r-universe | `0.14.0` | https://axisvela.r-universe.dev/praxocore | actual build HEAD `9b417e3`; checks have warnings, not all clean; CRAN not published |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending |
