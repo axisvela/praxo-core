@@ -14,8 +14,9 @@ TYPE_RE = re.compile(r"^\s{2}([A-Za-z_][A-Za-z0-9_]*)\*\s*=")
 LET_RE = re.compile(r"^(?:let|const)\s+([A-Za-z_][A-Za-z0-9_]*)\*")
 
 
-def snapshot() -> str:
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+def snapshot(candidate: bool) -> str:
+    version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
+    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     source = (ROOT / "conformance" / "contract.nim").read_text(encoding="utf-8")
     match = re.search(r'const praxoSpecVersion\* = "([^"]+)"', source)
     if not match:
@@ -23,6 +24,10 @@ def snapshot() -> str:
     spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "src" / "praxo").glob("*.nim"))
+    if candidate:
+        paths += sorted((ROOT / "src" / "praxo" / "candidate").glob("*.nim"))
+    else:
+        paths = [path for path in paths if path.name != "candidate.nim"]
     paths.append(ROOT / "src" / "praxo.nim")
     for path in paths:
         for raw in path.read_text(encoding="utf-8").splitlines():
@@ -36,24 +41,24 @@ def snapshot() -> str:
                 match = TYPE_RE.match(line)
                 if match:
                     entries.add(match.group(1))
-    return "\n".join(
-        [
-            f"# PRAXO-CORE Nim API {version}",
-            f"# SPEC_VERSION {spec}",
-            "",
-            *sorted(entries),
-            "",
-        ]
-    )
+    header = [
+        f"# PRAXO-CORE Nim API {version}",
+        f"# SPEC_VERSION {spec}",
+    ]
+    if candidate:
+        header.append("# Candidate only; target execution contract 0.3.0; not accepted")
+    return "\n".join([*header, "", *sorted(entries), ""])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version_file = "CANDIDATE_VERSION" if args.candidate else "VERSION"
+    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot()
+    content = snapshot(args.candidate)
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

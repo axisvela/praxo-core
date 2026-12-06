@@ -49,3 +49,17 @@ streaming wire encodings, and plugin hosts are not provided.
 | `agent/hitl.InterruptDecision` | `hitl.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `hitl.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
+
+## Execution Candidate (unreleased, target 0.3.0)
+
+`praxo/candidate` is an unreleased opt-in path targeting execution contract
+0.3.0. The shipped `runAgent` path, the `SPEC_VERSION` binding, and the released
+`0.11.0` API snapshot remain 0.2.0. Candidate rows are not acceptance claims.
+
+Candidate surface (opt-in, unreleased):
+
+- Controls and assembly: `CandidateOptions`, `newCandidateOptions` / `newCandidateAgent`.
+- All-registered snapshot: `allRegisteredTools`.
+- Governed run entry: `runCandidate`.
+- Error identity and classification: `CandidateError`, `classify`, `boundary`.
+- Projection allowlist: `projection` / `project`.

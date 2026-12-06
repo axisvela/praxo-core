@@ -1,5 +1,25 @@
 # Nim Core Release Notes
 
+## Unreleased Execution Candidate
+
+- Add opt-in `praxo/candidate` integration toward spec 0.3.0 without changing the
+  shipped `runAgent` path or `SPEC_VERSION`. A missing Policy rejects with
+  `AGENT_POLICY_REQUIRED` and an omitted tool scope rejects with
+  `AGENT_TOOL_SCOPE_REQUIRED` unless independently and explicitly opted out.
+  Explicit empty scope is valid and permits zero tools.
+- Snapshot all-registered tool names at assembly; later registration does not add
+  permission. Revalidate required controls and copy effective configuration on
+  every candidate run entry.
+- Add finite boundary classification with stable code/category/operation, local
+  native causes retained on `CandidateError`, and an allowlisted
+  `{code, category, operation}` projection for `run.failed`. Unsupported
+  streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
+  `STREAM_DELIVERY_FAILED`; a failure delivering `run.completed` does not emit an
+  opposite `run.failed` event.
+- Track the unreleased candidate API as `0.12.0` in `CANDIDATE_VERSION`,
+  `api/0.12.0.txt`, and `api-snapshot.py --candidate`. Released snapshots are not
+  overwritten. See [CANDIDATE.md](CANDIDATE.md).
+
 ## 0.11.0 - 2026-12-04
 
 Source tag `nim/v0.11.0`.

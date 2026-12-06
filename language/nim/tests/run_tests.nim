@@ -7,6 +7,7 @@ import praxo
 import praxo/adapters/anthropic
 import praxo/adapters/gemini
 import praxo/adapters/otel_sink
+import praxo/candidate
 import praxo/retriever
 import praxo/delegation
 
@@ -1023,4 +1024,310 @@ testHarmovelaSink()
 testOtelSink()
 testRetriever()
 testDelegation()
+
+proc candidateBase(): CandidateOptions =
+  result = newCandidateOptions(staticModel("ok"))
+  result.options.policy = proc(action: Action): Decision = newDecision(true)
+  result.toolScope = some(newSeq[string]())
+
+proc expectCandidateError(code, operation: string,
+                          body: proc() {.closure.}): CandidateError =
+  try:
+    body()
+  except CandidateError as error:
+    assert error.code == code, "expected " & code & ", got " & error.code
+    assert error.operation == operation,
+      "expected " & operation & ", got " & error.operation
+    return error
+  assert false, "expected " & code
+  return nil
+
+proc testCandidateGovernance() =
+  var accessed = 0
+  let guarded = callbackModel(proc(request: Request): Response =
+    inc accessed
+    return newResponse(newMessageAssistant("done"))
+  )
+
+  var raw = newCandidateOptions(guarded)
+  var error = expectCandidateError("AGENT_POLICY_REQUIRED", "run.validate", proc() =
+    discard runCandidate(raw, newSession("c1"), "go"))
+  assert error.category == "configuration"
+  assert accessed == 0
+
+  raw.allowNoPolicy = true
+  error = expectCandidateError("AGENT_TOOL_SCOPE_REQUIRED", "run.validate", proc() =
+    discard runCandidate(raw, newSession("c1"), "go"))
+  raw.allowNoPolicy = false
+  raw.allowAllTools = true
+  error = expectCandidateError("AGENT_POLICY_REQUIRED", "run.validate", proc() =
+    discard runCandidate(raw, newSession("c1"), "go"))
+  assert accessed == 0
+
+  raw.allowNoPolicy = true
+  raw.allowAllTools = true
+  assert runCandidate(raw, newSession("c1"), "go").output == "done"
+
+  raw.options.model = nil
+  error = expectCandidateError("AGENT_MODEL_REQUIRED", "run.validate", proc() =
+    discard runCandidate(raw, newSession("c1"), "go"))
+  raw.options.model = guarded
+
+  raw = newCandidateOptions(guarded)
+  raw.allowNoPolicy = true
+  raw.toolScope = some(newSeq[string]())
+  assert runCandidate(raw, newSession("c1"), "go").output == "done"
+
+  let echoTool = newTool("echo", "Echo")
+  let requester = callbackModel(proc(request: Request): Response =
+    return newResponse(newMessageAssistant("",
+      @[newToolCall("c1", "echo", newJObject())])))
+  raw = newCandidateOptions(requester)
+  raw.allowNoPolicy = true
+  raw.options.tools = @[echoTool]
+  raw.toolScope = some(newSeq[string]())
+  error = expectCandidateError("AGENT_TOOL_NOT_ALLOWED", "tool.authorize", proc() =
+    discard runCandidate(raw, newSession("c1"), "go"))
+  assert echoTool.calls == 0
+
+  let assembledTool = newTool("echo", "Echo")
+  var assembled = newCandidateOptions(staticModel("done"))
+  assembled.allowNoPolicy = true
+  assembled.options.tools = @[assembledTool]
+  allRegisteredTools(assembled)
+  assert assembled.toolScope.get() == @["echo"]
+  assembled.options.tools.add(newTool("later", "Later"))
+  assembled.options.model = callbackModel(proc(request: Request): Response =
+    return newResponse(newMessageAssistant("",
+      @[newToolCall("c1", "later", newJObject())])))
+  error = expectCandidateError("AGENT_TOOL_NOT_ALLOWED", "tool.authorize", proc() =
+    discard runCandidate(assembled, newSession("c1"), "go"))
+
+  let strict = newCandidateOptions(staticModel("ok"))
+  strict.allowNoPolicy = true
+  strict.toolScope = some(newSeq[string]())
+  strict.options.requirePolicy = true
+  error = expectCandidateError("AGENT_POLICY_REQUIRED", "run.validate", proc() =
+    discard runCandidate(strict, newSession("c1"), "go"))
+
+  let strictScope = newCandidateOptions(staticModel("ok"))
+  strictScope.allowNoPolicy = true
+  strictScope.allowAllTools = true
+  strictScope.options.requireToolScope = true
+  error = expectCandidateError("AGENT_TOOL_SCOPE_REQUIRED", "run.validate", proc() =
+    discard runCandidate(strictScope, newSession("c1"), "go"))
+
+  let conflict = newCandidateOptions(staticModel("ok"))
+  conflict.allowNoPolicy = true
+  conflict.allowAllTools = true
+  conflict.toolScope = some(@["echo"])
+  error = expectCandidateError("AGENT_INVALID_OPTIONS", "run.validate", proc() =
+    discard runCandidate(conflict, newSession("c1"), "go"))
+
+  let revalidate = newCandidateOptions(staticModel("ok"))
+  revalidate.options.policy = proc(action: Action): Decision = newDecision(true)
+  revalidate.toolScope = some(newSeq[string]())
+  let runner = newCandidateAgent(revalidate)
+  revalidate.options.policy = nil
+  error = expectCandidateError("AGENT_POLICY_REQUIRED", "run.validate", proc() =
+    discard runCandidate(runner, newSession("c1"), "go"))
+
+  let denied = newCandidateOptions(staticModel("ok"))
+  denied.allowAllTools = true
+  denied.options.policy = proc(action: Action): Decision = newDecision(false)
+  error = expectCandidateError("AGENT_POLICY_DENIED", "policy.authorize", proc() =
+    discard runCandidate(denied, newSession("c1"), "go"))
+
+  let pinnedTool = newTool("echo", "Echo")
+  var pinned = candidateBase()
+  pinned.options.tools = @[pinnedTool]
+  pinned.toolScope = some(@["echo"])
+  let pinnedMiddleware: ToolMiddleware = proc(runId: string, sessionId: string,
+                                               call: var ToolCall) =
+    pinned.toolScope = some(@["late"])
+    pinned.options.tools.add(newTool("late", "Late"))
+  pinned.options.middleware = @[pinnedMiddleware]
+  var pinnedSteps = 0
+  pinned.options.model = callbackModel(proc(request: Request): Response =
+    inc pinnedSteps
+    assert request.tools.len == 1 and request.tools[0].name == "echo"
+    if pinnedSteps == 1:
+      return newResponse(newMessageAssistant("",
+        @[newToolCall("c1", "echo", newJObject())]))
+    return newResponse(newMessageAssistant("done"))
+  )
+  assert runCandidate(pinned, newSession("c1"), "go").output == "done"
+  assert pinnedSteps == 2
+
+  assert runAgent(newAgentOptions(staticModel("legacy")), newSession("c1"),
+                  "go").output == "legacy"
+
+proc testCandidateErrors() =
+  let nativePolicy: ref CatchableError = newException(ValueError, "credential-policy")
+  var policyOptions = candidateBase()
+  policyOptions.options.policy = proc(action: Action): Decision =
+    raise nativePolicy
+  var error = expectCandidateError("AGENT_POLICY_FAILED", "policy.authorize", proc() =
+    discard runCandidate(policyOptions, newSession("c1"), "go"))
+  assert error.cause == nativePolicy
+  assert error.category == "governance"
+
+  let nativeModel: ref CatchableError = newException(ValueError, "credential-model")
+  var modelOptions = candidateBase()
+  modelOptions.options.model = callbackModel(proc(request: Request): Response =
+    raise nativeModel)
+  error = expectCandidateError("AGENT_MODEL_FAILED", "model.generate", proc() =
+    discard runCandidate(modelOptions, newSession("c1"), "go"))
+  assert error.cause == nativeModel
+  assert error.category == "model"
+  assert projection(error).hasKey("code")
+  assert projection(error).hasKey("category")
+  assert projection(error).hasKey("operation")
+  assert not projection(error).hasKey("message")
+  assert not projection(error).hasKey("cause")
+
+  let trusted = newCandidateError("MODEL_HTTP", "transport", "model.stream")
+  var trustedOptions = candidateBase()
+  trustedOptions.options.model = callbackModel(proc(request: Request): Response =
+    raise trusted)
+  var trustedCaught: CandidateError
+  try:
+    discard runCandidate(trustedOptions, newSession("c1"), "go")
+  except CandidateError as caught:
+    trustedCaught = caught
+  assert trustedCaught == trusted
+  assert trustedCaught.operation == "model.stream"
+
+  var spoofOptions = candidateBase()
+  spoofOptions.options.model = callbackModel(proc(request: Request): Response =
+    raise newException(ValueError, "AGENT_CANCELLED"))
+  error = expectCandidateError("AGENT_MODEL_FAILED", "model.generate", proc() =
+    discard runCandidate(spoofOptions, newSession("c1"), "go"))
+
+  let nativeMiddleware: ref CatchableError = newException(ValueError, "credential-mw")
+  let middlewareEcho = newTool("echo", "Echo")
+  let middlewareHandler: ToolMiddleware = proc(runId: string, sessionId: string,
+                                                call: var ToolCall) =
+    raise nativeMiddleware
+  var middlewareOptions = candidateBase()
+  middlewareOptions.options.tools = @[middlewareEcho]
+  middlewareOptions.toolScope = some(@["echo"])
+  middlewareOptions.options.middleware = @[middlewareHandler]
+  middlewareOptions.options.model = callbackModel(proc(request: Request): Response =
+    return newResponse(newMessageAssistant("",
+      @[newToolCall("c1", "echo", newJObject())])))
+  error = expectCandidateError("MIDDLEWARE_FAILED", "middleware.invoke", proc() =
+    discard runCandidate(middlewareOptions, newSession("c1"), "go"))
+  assert error.cause == nativeMiddleware
+
+  let nativeTool: ref CatchableError = newException(ValueError, "credential-tool")
+  let failingTool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    raise nativeTool)
+  var toolOptions = candidateBase()
+  toolOptions.options.tools = @[failingTool]
+  toolOptions.toolScope = some(@["echo"])
+  toolOptions.options.model = callbackModel(proc(request: Request): Response =
+    return newResponse(newMessageAssistant("",
+      @[newToolCall("c1", "echo", newJObject())])))
+  error = expectCandidateError("TOOL_INVOCATION_FAILED", "tool.invoke", proc() =
+    discard runCandidate(toolOptions, newSession("c1"), "go"))
+  assert error.cause == nativeTool
+  assert error.category == "tool"
+
+  let nativeSink: ref CatchableError = newException(ValueError, "credential-sink")
+  var sinkOptions = candidateBase()
+  let failingSink = newSink()
+  failingSink.handler = proc(event: Event) =
+    raise nativeSink
+  sinkOptions.options.events = failingSink
+  error = expectCandidateError("SINK_DELIVERY_FAILED", "sink.emit", proc() =
+    discard runCandidate(sinkOptions, newSession("c1"), "go"))
+  assert error.cause == nativeSink
+  assert error.category == "transport"
+
+  var streamOptions = candidateBase()
+  streamOptions.options.onDelta = proc(delta: string) = discard
+  error = expectCandidateError("MODEL_OPERATION_UNSUPPORTED", "model.stream", proc() =
+    discard runCandidate(streamOptions, newSession("c1"), "go"))
+
+  let nativeDelta: ref CatchableError = newException(ValueError, "credential-delta")
+  var deliveryOptions = candidateBase()
+  var streamModel = staticModel("ignored")
+  streamModel.stream = proc(request: Request,
+                            onDelta: proc(delta: string)): Response =
+    onDelta("delta")
+    return newResponse(newMessageAssistant("streamed"))
+  deliveryOptions.options.model = streamModel
+  deliveryOptions.options.onDelta = proc(delta: string) =
+    raise nativeDelta
+  error = expectCandidateError("STREAM_DELIVERY_FAILED", "stream.deliver", proc() =
+    discard runCandidate(deliveryOptions, newSession("c1"), "go"))
+  assert error.cause == nativeDelta
+  assert error.category == "transport"
+
+  var events: seq[Event] = @[]
+  let reportModel: ref CatchableError = newException(ValueError, "credential-report")
+  var reportOptions = candidateBase()
+  reportOptions.options.model = callbackModel(proc(request: Request): Response =
+    raise reportModel)
+  let reportSink = newSink()
+  reportSink.handler = proc(event: Event) =
+    events.add(event)
+  reportOptions.options.events = reportSink
+  try:
+    discard runCandidate(reportOptions, newSession("c1"), "go")
+  except CandidateError:
+    discard
+  assert events.len == 2
+  assert events[^1].kind == "run.failed"
+  assert events[^1].data.hasKey("code")
+  assert events[^1].data.hasKey("category")
+  assert events[^1].data.hasKey("operation")
+  assert not events[^1].data.hasKey("error")
+  assert events[^1].data["code"].getStr == "AGENT_MODEL_FAILED"
+
+  var reportFailOptions = candidateBase()
+  reportFailOptions.options.model = callbackModel(proc(request: Request): Response =
+    raise newException(ValueError, "primary"))
+  let reportFailSink = newSink()
+  reportFailSink.handler = proc(event: Event) =
+    if event.kind == "run.failed":
+      raise newException(ValueError, "report")
+  reportFailOptions.options.events = reportFailSink
+  error = expectCandidateError("AGENT_MODEL_FAILED", "model.generate", proc() =
+    discard runCandidate(reportFailOptions, newSession("c1"), "go"))
+  assert error.cause.msg == "primary"
+
+  var completionKinds: seq[string] = @[]
+  var completionOptions = candidateBase()
+  let completionSink = newSink()
+  completionSink.handler = proc(event: Event) =
+    completionKinds.add(event.kind)
+    if event.kind == "run.completed":
+      raise newException(ValueError, "completion-sink")
+  completionOptions.options.events = completionSink
+  error = expectCandidateError("SINK_DELIVERY_FAILED", "sink.emit", proc() =
+    discard runCandidate(completionOptions, newSession("c1"), "go"))
+  assert "run.failed" notin completionKinds
+
+  let loopTool = newTool("echo", "Echo")
+  var loopOptions = candidateBase()
+  loopOptions.options.tools = @[loopTool]
+  loopOptions.toolScope = some(@["echo"])
+  loopOptions.options.maxSteps = 1
+  loopOptions.options.model = callbackModel(proc(request: Request): Response =
+    return newResponse(newMessageAssistant("",
+      @[newToolCall("c1", "echo", newJObject())])))
+  error = expectCandidateError("AGENT_MAX_STEPS", "run.execute", proc() =
+    discard runCandidate(loopOptions, newSession("c1"), "go"))
+
+  var legacyModelOptions = candidateBase()
+  legacyModelOptions.options.model = callbackModel(proc(request: Request): Response =
+    raisePraxo("MODEL_HTTP", "legacy"))
+  error = expectCandidateError("MODEL_HTTP", "model.generate", proc() =
+    discard runCandidate(legacyModelOptions, newSession("c1"), "go"))
+  assert error.category == "transport"
+
+testCandidateGovernance()
+testCandidateErrors()
 echo "nim tests passed"
