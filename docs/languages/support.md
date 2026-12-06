@@ -101,7 +101,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.12.0` published | 0.12.0 published; consumer smoke not rerun |
 | Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.13.0` published | source 0.14.0; registry 0.13.0 published; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.11.0-1` published | source 0.12.0-1; registry 0.11.0-1 published; consumer smoke not rerun |
-| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.13.0` published; split tag `v0.11.0` pushed, indexing pending | source 0.14.0; registry 0.13.0; Fresh external Composer install and allow/deny passed for `0.13.0` on 2026-11-28 (run `46139709613`); not evidence for newer source/split tags |
+| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` published; split tag `v0.14.0` at `e57e658d` | Fresh registry-dist install, compatibility/governed allow/deny and missing-plugin negative control passed on 2026-12-06; see the PHP publishing evidence |
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.10.0` published | Source 0.11.0 prepared; publish pending |
 | D | `d/v0.11.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.13.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
@@ -132,7 +132,7 @@ its latest version matches the manifest at the release tag.
 | Elixir | `elixir/v0.14.0` | Hex `0.13.0` | source 0.14.0; registry 0.13.0 |
 | Erlang | `erlang/v0.13.0` | Hex `0.12.0` | source 0.13.0; registry 0.12.0 |
 | Ruby | `ruby/v0.14.0` | RubyGems `0.13.0` | source 0.14.0; registry 0.13.0 |
-| PHP | `php/v0.14.0` | Packagist `0.13.0` | source 0.14.0; split tag 0.11.0; registry 0.13.0 |
+| PHP | 0.14.0 | Packagist `0.14.0` | source, split tag and registry 0.14.0; isolated registry consumer verified |
 | Lua | 0.12.0-1 | LuaRocks `0.11.0-1` | source 0.12.0-1; registry 0.11.0-1 |
 | Dart | `dart/v0.11.0` | pub.dev `0.10.0` | source 0.11.0; registry 0.10.0 |
 | Julia | `julia/v0.13.0` | not registered; General Registry PR #178224 pending | source 0.13.0; mirror tag `0.10.0`; merge pending |

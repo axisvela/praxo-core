@@ -71,6 +71,22 @@ integration, and is intentionally not a package keyword.
 
 ## Publication Boundary
 
+### Verified 0.14.0 Publication
+
+On 2026-12-06, split tag `v0.14.0` was published at
+[`e57e658d69554d8ff61e4536664df8774dbcc4b7`](https://github.com/axisvela/praxo-core-php/commit/e57e658d69554d8ff61e4536664df8774dbcc4b7),
+using canonical source tag `php/v0.14.0`. All 49 managed files matched the
+canonical package payload; 68 existing split-only files were preserved.
+Composer metadata omits `version` and canonical-only scripts.
+
+Packagist indexed `axisvela/praxo-core==0.14.0` at that exact commit. A fresh
+temporary Composer home/cache installed the registry dist with `--prefer-dist`,
+without a path repository. The lock reference and `installation-source=dist`
+were checked, rejecting a source fallback. Installed managed-file bytes matched
+the canonical payload. Compatibility and governed allow/deny, plugin-class
+loading, and deletion of `PluginProcessHost.php` as a failing negative control
+all passed. TLS verification remained enabled.
+
 The builder and tests do not publish packages. A corrected artifact requires a
 new patch release with aligned version metadata, API snapshot, and changelog;
 immutable `0.10.1` must not be retagged. Stage the complete payload rather than a

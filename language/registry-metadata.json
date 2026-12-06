@@ -848,17 +848,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/php/",
-    "install": "composer require axisvela/praxo-core:0.13.0",
+    "install": "composer require axisvela/praxo-core:0.14.0",
     "package": "axisvela/praxo-core",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "Packagist",
     "source_install": "Composer path repository: language/php",
     "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Packagist; source tag php/v0.14.0; split v0.13.0 indexed; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install and allow/deny verified",
+    "status": "published 0.14.0 on Packagist; source tag php/v0.14.0; split v0.14.0 indexed at e57e658d; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install, governance allow/deny and missing-plugin negative control verified",
     "tag": "php/v0.14.0",
     "tier": "Core",
-    "url": "https://packagist.org/packages/axisvela/praxo-core/0.13.0"
+    "url": "https://packagist.org/packages/axisvela/praxo-core/0.14.0"
   },
   "Perl": {
     "dir": "language/perl",

@@ -72,7 +72,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.12.0` 已发布 | 0.12.0 已发布；未重跑消费者 smoke |
 | Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.11.0-1` 已发布 | 0.11.0-1 已发布；未重跑消费者 smoke |
-| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.13.0` 已发布；split 标签 `v0.11.0` 已推送，等待索引 | 2026-11-28 的全新外部 Composer 安装与 allow/deny 通过（run `46139709613`）覆盖 `0.13.0`；不证明较新源码/split 标签；`0.10.1` 损坏 |
+| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` 已发布；split 标签 `v0.14.0` 指向 `e57e658d` | 2026-12-06 全新注册表 dist 安装、兼容与治理 allow/deny、缺失 plugin 文件负例均通过；见 PHP 发布证据 |
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.10.0` 已发布 | 公共 API 已有 dartdoc 注释覆盖 |
 | D | `d/v0.11.0` | DUB `praxo-core==0.10.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.13.0` | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引 | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke；split 发布不等于消费者验证 |
@@ -103,7 +103,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Elixir | 0.14.0 | Hex `0.13.0` | 源码 0.13.0；注册表 0.13.0 |
 | Erlang | 0.13.0 | Hex `0.12.0` | 源码 0.12.0；注册表 0.12.0 |
 | Ruby | 0.14.0 | RubyGems `0.13.0` | 源码 0.13.0；注册表 0.13.0 |
-| PHP | 0.14.0 | Packagist `0.13.0` | 源码 0.13.0；split 标签 0.11.0；注册表 0.13.0 |
+| PHP | 0.14.0 | Packagist `0.14.0` | 源码、split 标签、注册表均为 0.14.0；隔离注册表消费者已验证 |
 | Lua | 0.12.0-1 | LuaRocks `0.11.0-1` | 源码 0.11.0-1；注册表 0.11.0-1 |
 | Dart | 0.11.0 | pub.dev `0.10.0` | 源码 0.9.0；注册表 0.10.0 |
 | Julia | 0.13.0 | 未注册；General Registry PR #178224 待合并 | mirror 标签 `0.10.0`；待合并 |
