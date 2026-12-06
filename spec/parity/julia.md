@@ -46,3 +46,39 @@ behavior and common path but not every optional Go hook or provider adapter.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
+| `agent.Options.Scope` | `PraxoCore.Candidate.Options.scope` (opt-in candidate only) | partial | P2 |
+| `agent.Options.AllowNoPolicy` | `PraxoCore.Candidate.Options.allow_no_policy` (opt-in candidate only) | partial | P2 |
+| `agent.ToolScopeAllRegistered` | `PraxoCore.Candidate.all_registered_tools!` (assembly-time name snapshot) | partial | P2 |
+
+Core-local utility with no direct Go contract symbol: `PraxoCore.AgentRuntime.generate_stream`
+selects a provider's declared streaming method; candidate execution treats the
+generic buffered fallback as unsupported streaming instead of delivery failure.
+
+## Execution 0.3.0 Candidate
+
+The released contract binding above remains 0.2.0. Julia candidate API version
+0.13.0 is opt-in through `PraxoCore.Candidate`, with coherent metadata in
+`PraxoCore.Candidate.VERSION` and `PraxoCore.Candidate.TARGET_SPEC_VERSION`. The
+additive `language/julia/api/candidate-0.13.0.txt` snapshot is separate from the
+released API snapshots. It is not a release or full acceptance. Migration and
+remaining gaps: `language/julia/CANDIDATE.md` and `language/julia/CHANGELOG.md`.
+
+Candidate public symbol inventory beyond the rows above:
+
+- `PraxoCore.Candidate.Options` wraps the legacy option surface, with omitted
+  scope represented by `nothing`, explicit empty scope by `String[]`, and
+  independent boolean `allow_no_policy` and `allow_all_tools` opt-outs.
+- `PraxoCore.Candidate.Runner` revalidates and copies the effective
+  configuration at every `run` entry, including direct construction. It snapshots
+  model, Policy and callback references, configuration containers, scoped tool
+  bindings, and advertised specs. Referenced service internals remain
+  caller-owned.
+- `PraxoCore.Candidate.ExecutionFailure` exposes `code`, `category`, `operation`
+  and native `cause`. `PraxoCore.Candidate.projection` and
+  `PraxoCore.Candidate.classify` expose the finite boundary catalog projection.
+  Candidate `run.failed` events use it.
+- `PraxoCore.Candidate.all_registered_tools!` snapshots registry names at
+  assembly time.
+- `PraxoCore.Candidate.VERSION` and
+  `PraxoCore.Candidate.TARGET_SPEC_VERSION` distinguish candidate API metadata
+  and target contract from the unchanged released `SPEC_VERSION`.
