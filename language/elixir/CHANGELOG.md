@@ -1,5 +1,32 @@
 # Elixir Core Release Notes
 
+## Unreleased candidate (target contract 0.3.0)
+
+Opt-in, unreleased Elixir execution candidate at API version 0.14.0. The
+published package version, shipped 0.2.0 conformance binding and `SPEC_VERSION`
+are unchanged.
+
+### Added
+
+- `Praxo.Candidate.Options`, `Praxo.Candidate.Runner.run/3`,
+  `Praxo.Candidate.Error` and the finite `Praxo.Candidate.Boundary` classifier
+  for a separate opt-in execution path.
+- Require Policy and a declared tool scope at candidate run entry unless
+  independently opted out, with explicit empty scope permitting zero tools.
+- `Options.all_registered_tools/1` assembly name snapshot and per-entry
+  effective-configuration snapshots.
+- Projection to the allowlisted `code`, `category` and `operation` fields for
+  candidate `run.failed` events with native causes retained locally; distinguish
+  unsupported streaming from stream delivery failure.
+- `language/elixir/CANDIDATE.md`, parity rows, deterministic candidate
+  regressions, `CANDIDATE_VERSION`, and the additive `api/0.14.0.txt` snapshot.
+
+### Compatibility
+
+- `Praxo.Agent.run_agent/3` remains the permissive shipped path. Candidate
+  options are separate and revalidated at every run. No shared wire, release
+  binding or Go API change.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `elixir/v0.13.0`; Hex publication follows.

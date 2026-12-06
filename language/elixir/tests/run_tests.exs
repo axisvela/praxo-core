@@ -57,6 +57,8 @@ defmodule Praxo.Tests do
     test_otel()
     test_retriever()
     test_delegation()
+    Code.require_file("candidate_test.exs", __DIR__)
+    Praxo.CandidateTests.run()
     IO.puts("elixir tests passed")
   end
 
