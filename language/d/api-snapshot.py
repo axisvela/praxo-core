@@ -12,9 +12,8 @@ TYPE_RE = re.compile(r"^(?:final\s+)?(?:class|struct|interface|enum)\s+([A-Za-z_
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_!<>,.\[\] ]*\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 
 
-def snapshot(candidate: bool) -> str:
-    version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
-    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
+def snapshot() -> str:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     source = (ROOT / "source" / "contract.d").read_text(encoding="utf-8")
     match = re.search(r'immutable string praxoSpecVersion = "([^"]+)"', source)
     if not match:
@@ -22,8 +21,7 @@ def snapshot(candidate: bool) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "source" / "praxo").glob("*.d"))
-    if candidate:
-        paths += sorted((ROOT / "source" / "praxo" / "candidate").glob("*.d"))
+    paths += sorted((ROOT / "source" / "praxo" / "candidate").glob("*.d"))
     for path in paths:
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
@@ -40,20 +38,16 @@ def snapshot(candidate: bool) -> str:
         f"# PRAXO-CORE D API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
-        header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join([*header, "", *sorted(entries), ""])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    version_file = "CANDIDATE_VERSION" if args.candidate else "VERSION"
-    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot(args.candidate)
+    content = snapshot()
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

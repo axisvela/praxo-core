@@ -39,7 +39,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.10.0`
+- Core version: `0.11.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only

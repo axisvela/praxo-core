@@ -1,32 +1,35 @@
 # D Core Release Notes
 
-## 0.11.0 Candidate Integration (Unreleased)
+## 0.11.0 - 2026-12-06
 
-This is an opt-in execution-contract 0.3.0 candidate, not full acceptance or a
-release. `VERSION` remains `0.10.0`, `contract.d` keeps `praxoSpecVersion` at
-`0.2.0`, and the existing conformance groups still target the released 0.2.0
-contract. `CANDIDATE_VERSION` and the `api/0.11.0.txt` snapshot identify only
-the candidate API. Do not publish this working tree as the existing release.
+Source tag `d/v0.11.0`. Released against `SPEC_VERSION` `0.3.0`.
 
-### Opt In
+This release promotes the former opt-in execution candidate to the released D
+surface. `VERSION` is `0.11.0`, `contract.d` declares `praxoSpecVersion = "0.3.0"`,
+conformance runs the active 0.3.0 vectors, and `api/0.11.0.txt` is the released
+API snapshot.
 
-```d
-import praxo.agent : StaticModel;
-import praxo.candidate : Options, Runner;
-import praxo.models : Session;
+### Added
 
-auto options = new Options(new StaticModel("No tools are available."));
-options.allowNoPolicy = true;
-options.toolScopeProvided = true;
-options.toolScope = [];
-auto result = (new Runner(options)).run(Session("example"), "Hello");
-```
+- `praxo.candidate.Options`, `Runner`, `CandidateError`, `ExecutionOutcome`,
+  `Cancellation`, `Metrics`, `ToolCallState`, and `BeforeToolHandler` are now
+  part of the released API.
+- `Options.modelMiddleware` applies the same declared model middleware ordering
+  to stream and non-stream model calls.
+- `Options.onToolResult` observes every started batch outcome, including outcomes
+  after an earlier tool failure, and `Options.cancellation` defines pre-commit
+  cancellation ordering.
+- `Options.onCleanup`, `Options.onRunError`, and `Options.metrics` keep primary
+  failures separate from secondary cleanup/reporting failures and record only
+  bounded `{code, category, operation}` metric labels.
+- `ExecutionOutcome` and `CandidateError.effectCertainty` expose
+  `committed`/`no-effect`/`unknown` as explicit evidence, never inferred from an
+  error code.
+- Final authorized tool call ids, names, and arguments are rewritten into the
+  conversation history and tool result ids after HITL, middleware replacement,
+  and skip decisions.
 
-`praxo.agent.Agent`, `praxo.agent.AgentOptions`, and `praxo.agent.runAgent`
-remain the legacy compatibility path with unchanged permissive defaults,
-including an empty `allowedTools` list meaning all tools.
-
-### Governance Changes
+### Governance And Errors
 
 - Missing model, missing Policy, and omitted scope fail at every direct
   `Runner.run` entry, before middleware, Policy callbacks, event sinks, model
@@ -44,32 +47,31 @@ including an empty `allowedTools` list meaning all tools.
 - Every run revalidates and copies effective configuration at entry. Callback
   mutation of the source options during a run cannot widen scope or swap bound
   references. Service objects remain caller-owned and are not deep-cloned.
+- Trusted framework classifications preserve their original code and owning
+  operation. Unsupported streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
+  `STREAM_DELIVERY_FAILED`. `run.failed` events use the allowlisted
+  `{code, category, operation}` projection, not raw messages or causes.
 
-### Errors And Privacy
+### Verification
 
-`praxo.candidate.CandidateError` extends `PraxoError` and exposes `category`,
-`operation`, `nativeCause`, and `projection`. Trusted framework classifications
-preserve their original code and owning operation. The finite boundary table
-classifies otherwise unclassified failures at Policy, model, tool
-resolve/invoke/result, middleware, approval, sink, and stream-delivery
-boundaries. Unsupported streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
-`STREAM_DELIVERY_FAILED`. Candidate `run.failed` events use the allowlisted
-`{code, category, operation}` projection, not raw messages or causes. Original
-native causes remain local. No code implies effect certainty or retry safety.
+Run from `language/d`:
 
-### Verification And Remaining Gaps
+```powershell
+dmd -i -Isource -O -release source/tests.d -of=build/tests; ./build/tests
+dmd -i -Isource -O -release source/conformance.d -of=build/conformance; ./build/conformance
+python api-snapshot.py --check
+```
 
-Run the native suite, conformance, `python api-snapshot.py --check`, and
-`python api-snapshot.py --candidate --check` from `language/d`. Generate only the
-candidate snapshot with `python api-snapshot.py --candidate`; do not overwrite
-released snapshots.
+The native suite includes named EXEC-01 through EXEC-06, ERR-03, and OBS-01
+tests. Conformance now targets the active 0.3.0 vectors.
 
-GOV-01 through GOV-05 have deterministic candidate regression coverage, not an
-acceptance claim. Final-artifact consumers and coordinated 0.3.0 conformance
-evidence remain outstanding. EXEC-01 through EXEC-06 are not accepted;
-deadline handling, complete adapter/exporter mappings, secondary-failure
-storage, independent execution/delivery/effect outcomes, and metrics remain
-unimplemented or unverified. No change promotes the release binding to 0.3.0.
+### Remaining Gaps
+
+`praxo.agent.Agent`, `praxo.agent.AgentOptions`, and `praxo.agent.runAgent`
+remain the legacy permissive compatibility path, including an empty
+`allowedTools` list meaning all tools. Adapter/deadline mappings beyond the
+in-process runner, exporter privacy, and live-provider effect evidence remain
+outside this release.
 
 ## 0.10.0 - 2026-12-03
 

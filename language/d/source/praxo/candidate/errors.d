@@ -3,17 +3,32 @@ module praxo.candidate.errors;
 import praxo.errors : PraxoError;
 import praxo.json : JSONValue;
 
+enum string EFFECT_COMMITTED = "committed";
+enum string EFFECT_NO_EFFECT = "no-effect";
+enum string EFFECT_UNKNOWN = "unknown";
+
 class CandidateError : PraxoError {
     string category;
     string operation;
     Throwable nativeCause;
+    string effectCertainty = EFFECT_UNKNOWN;
 
     this(string code, string category, string operation, string message,
-        Throwable nativeCause = null) {
+        Throwable nativeCause = null, string effectCertainty = EFFECT_UNKNOWN) {
         super(code, message);
         this.category = category;
         this.operation = operation;
         this.nativeCause = nativeCause;
+        this.effectCertainty = effectCertainty;
+    }
+
+    CandidateError withEffectCertainty(string certainty) {
+        if (certainty != EFFECT_COMMITTED && certainty != EFFECT_NO_EFFECT
+                && certainty != EFFECT_UNKNOWN) {
+            throw new Error("candidate: invalid effect certainty: " ~ certainty);
+        }
+        this.effectCertainty = certainty;
+        return this;
     }
 
     JSONValue projection() {

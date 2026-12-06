@@ -1,6 +1,5 @@
 # PRAXO-CORE D API 0.11.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 Action
 Agent
@@ -10,6 +9,7 @@ AnthropicStreamCall
 ApprovalDeniedError
 CONTROL_SERVICE
 CallLimit
+Cancellation
 CandidateError
 CheckpointAllowlist
 CompactResult
@@ -20,6 +20,7 @@ Decision
 Document
 Event
 EventSink
+ExecutionOutcome
 FilterSink
 FuncRetriever
 FuncTool
@@ -44,6 +45,7 @@ McpTransport
 MemoryRecord
 MemoryStore
 Message
+Metrics
 Model
 ModelHandler
 MultiSink
@@ -78,6 +80,7 @@ SubagentResult
 SubagentTask
 Tool
 ToolCall
+ToolCallState
 ToolSelection
 ToolSpec
 Usage
@@ -95,11 +98,13 @@ bounded
 buildPayload
 call
 callTool
+cancel
 check
 classify
 close
 compact
 contentText
+countFor
 defaultClock
 defaultKey
 defaultPost
@@ -128,6 +133,8 @@ has
 hasKey
 if
 invoke
+isBoundedField
+isCancelled
 kelivelaAttach
 kelivelaClose
 kelivelaDelete
@@ -136,6 +143,7 @@ kelivelaOpen
 kelivelaRead
 kelivelaTools
 kelivelaWrite
+lastOutcome
 listTools
 loopback
 marshal
@@ -157,6 +165,7 @@ postJSON
 postText
 projection
 put
+record
 redact
 redactValue
 register
@@ -170,6 +179,7 @@ runAgent
 runSubagent
 search
 secureTempPath
+seriesCount
 specs
 start
 stop
@@ -187,3 +197,4 @@ utf8Length
 validate
 validateConfig
 waitOperation
+withEffectCertainty

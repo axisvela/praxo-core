@@ -16,6 +16,7 @@
     "source/praxo/anthropic.d",
     "source/praxo/candidate/package.d",
     "source/praxo/candidate/errors.d",
+    "source/praxo/candidate/execution.d",
     "source/praxo/delegation.d",
     "source/praxo/errors.d",
     "source/praxo/gemini.d",

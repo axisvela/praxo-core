@@ -1,12 +1,13 @@
 # D Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-`d/v0.7.0` ships the core loop. The Core passes all eleven vector groups, its
-tests, and its public API snapshot. `partial` marks a surface that covers the
-vector behavior and common path but not every optional Go hook or provider
-adapter.
+`d/v0.11.0` ships the core loop and the released execution-contract 0.3.0
+surface. The Core passes all eleven vector groups, its native tests, and its
+public API snapshot. `partial` marks a surface that covers the vector behavior
+and common path but not every optional Go hook or provider adapter. `n/a` marks a
+requirement the D Core does not claim.
 
 | Go symbol | D symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -46,27 +47,54 @@ adapter.
 | `agent/hitl.InterruptHandler` | `praxo.hitl.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `praxo.agent.AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
 
-## Execution Candidate (Unreleased)
+## Execution Contract (Released 0.3.0)
 
-`language/d` adds an opt-in candidate toward execution contract 0.3.0 without
-changing the shipped 0.2.0 binding, `SPEC_VERSION`, or the permissive default
-path. `CANDIDATE_VERSION` and the separate API snapshot identify the candidate
-surface. These rows are not an acceptance claim.
+`d/v0.11.0` promotes the former opt-in candidate to the released execution
+surface. The legacy `praxo.agent.Agent` path remains the permissive compatibility
+path; governed execution uses `praxo.candidate.Options` and
+`praxo.candidate.Runner`. `CandidateError` retains a native local cause and
+exposes only the `{code, category, operation}` projection. `run.failed` events
+use that projection. Unsupported streaming is distinct from stream delivery
+failure.
 
 | Go symbol | D symbol | Status | Phase |
 | --- | --- | --- | --- |
-| `agent.Options.Scope` | `praxo.candidate.Options.toolScope`, `toolScopeProvided` (opt-in candidate only) | partial | P2 |
-| `agent.Options.AllowNoPolicy` | `praxo.candidate.Options.allowNoPolicy` (opt-in candidate only) | partial | P2 |
-| `agent.Options.RequirePolicy` | `praxo.candidate.Options.requirePolicy` (opt-in candidate only) | partial | P2 |
-| `agent.Options.RequireToolScope` | `praxo.candidate.Options.requireToolScope` (opt-in candidate only) | partial | P2 |
-| `agent.ToolScopeAllRegistered` | `praxo.candidate.Options.allRegisteredTools` (assembly-time name snapshot, opt-in candidate only) | partial | P2 |
-| `agent.Agent.Run` | `praxo.candidate.Runner.run`, `praxo.candidate.CandidateError`, `classify`, `boundaryCall`, `projection` (opt-in candidate only) | partial | P2 |
-| `agent.Options.OnDelta` | `praxo.candidate.Options.onDelta`, `MODEL_OPERATION_UNSUPPORTED` / `STREAM_DELIVERY_FAILED` (opt-in candidate only) | partial | P2 |
+| `agent.Options.Scope` | `praxo.candidate.Options.toolScope`, `toolScopeProvided` | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `praxo.candidate.Options.allowNoPolicy` | parity | P2 |
+| `agent.Options.RequirePolicy` | `praxo.candidate.Options.requirePolicy` | parity | P2 |
+| `agent.Options.RequireToolScope` | `praxo.candidate.Options.requireToolScope` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `praxo.candidate.Options.allRegisteredTools` | parity | P2 |
+| `agent.Agent.Run` | `praxo.candidate.Runner.run`, `CandidateError`, `classify`, `boundaryCall`, `projection` | parity | P2 |
+| `agent.Options.OnDelta` | `praxo.candidate.Options.onDelta` | parity | P2 |
+| `agent.Options.ModelMiddleware` | `praxo.candidate.Options.modelMiddleware` | parity | P2 |
+Released execution hooks (not additional Go symbols):
 
-The candidate adds `praxo.candidate.Options` and `praxo.candidate.Runner` while
-the released `praxo.agent.Agent` path remains unchanged. Run-entry validation
-covers GOV-01 through GOV-05; `CandidateError` retains a native local cause and
-exposes only the `{code, category, operation}` projection. Candidate
-`run.failed` events use that projection. Unsupported streaming is distinct from
-stream delivery failure. See `language/d/CANDIDATE.md` and
-`language/d/CHANGELOG.md` for migration, evidence and remaining gaps.
+- Tool-result observation: `praxo.candidate.Options.onToolResult` (EXEC-03).
+- Cleanup/run-error hooks: `praxo.candidate.Options.onCleanup`, `praxo.candidate.Options.onRunError` (EXEC-05).
+- Cancellation: `praxo.candidate.Options.cancellation`, `praxo.candidate.Cancellation` (EXEC-04).
+- Metrics: `praxo.candidate.Options.metrics`, `praxo.candidate.Metrics` (OBS-01).
+| `agent.Result` | `praxo.candidate.ExecutionOutcome`, `Runner.lastOutcome` | parity | P2 |
+
+Requirement acceptance:
+
+- `GOV-01` Missing Policy rejects unless independently and explicitly opted out. `parity` (P2).
+- `GOV-02` Omitted scope rejects; explicit empty scope allows zero tools. `parity` (P2).
+- `GOV-03` All-registered scope snapshots names at assembly. `parity` (P2).
+- `GOV-04` Direct run entry enforces required controls and freezes effective configuration. `parity` (P2).
+- `GOV-05` Policy/tool-scope opt-outs do not disable each other or other checks. `parity` (P2).
+- `EXEC-01` Final authorized tool call ids, names, and arguments match conversation history and result ids. `parity` (P2).
+- `EXEC-02` Streaming uses the same declared model middleware ordering as non-stream execution. `parity` (P2).
+- `EXEC-03` Every started batch outcome is observed despite an earlier failure. `parity` (P2).
+- `EXEC-04` Cancellation and terminal commit have a defined single-terminal ordering. `parity` (P2).
+- `EXEC-05` The first primary error survives secondary cleanup and reporting failures. `parity` (P2).
+- `EXEC-06` Completion delivery failure does not imply rollback or an opposite terminal event. `parity` (P2).
+- `ERR-01` Covered boundaries expose a stable code without parsing messages. `parity` (P2).
+- `ERR-02` Native causes stay local and are excluded from default projection. `parity` (P2).
+- `ERR-03` Execution state, reason, and effect certainty remain distinct; no code implies zero effects or retry safety. `parity` (P2).
+- `OBS-01` Metrics use bounded `{code, category, operation}` labels, not messages or correlation ids. `parity` (P2).
+- `SPEC-01` Claimed optional capabilities satisfy their complete declared behavior. `n/a` (no optional capability is claimed beyond the released surface).
+
+See `language/d/CHANGELOG.md` and `language/d/source/tests.d` for the named
+EXEC-01 through EXEC-06, ERR-03, and OBS-01 regression evidence. Adapter/deadline
+mappings beyond the in-process runner, exporter privacy, and live-provider
+effect evidence remain outside this release.

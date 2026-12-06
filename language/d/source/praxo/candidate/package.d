@@ -1,16 +1,20 @@
 module praxo.candidate;
 
-public import praxo.candidate.errors : CandidateError, boundaryCall, classify;
+public import praxo.candidate.errors : CandidateError, boundaryCall, classify,
+    EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN;
+public import praxo.candidate.execution : BeforeToolHandler, Cancellation,
+    ExecutionOutcome, Metrics, RunEndpoint, ToolCallState, ToolResultObserver;
 
 import std.algorithm : canFind;
 import std.conv : to;
-import praxo.agent : BeforeToolHandler, Model, Registry, StreamingModel, Tool;
+import praxo.agent : Model, Registry, StreamingModel, Tool;
 import praxo.errors : ApprovalDeniedError, InterruptDecisionInvalidError,
     InterruptUnhandledError, PraxoError;
 import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT,
     INTERRUPT_RESPOND, Interrupt, InterruptApproval, InterruptDecision,
     InterruptHandler;
 import praxo.json : JSONType, JSONValue, equals, stringify;
+import praxo.middleware : ModelHandler, ModelMiddleware;
 import praxo.models : Action, Decision, Event, Message, Request, Response,
     RunResult, Session, SYSTEM, TOOL, ToolCall, ToolSpec, Usage, USER;
 import praxo.runtime : CompactResult, ContextBudget, EventSink, compact;
@@ -31,6 +35,12 @@ class Options {
     InterruptHandler onInterruptDecision;
     InterruptApproval onInterrupt;
     BeforeToolHandler[] beforeToolMiddleware;
+    ModelMiddleware[] modelMiddleware;
+    ToolResultObserver onToolResult;
+    RunEndpoint onRunError;
+    RunEndpoint onCleanup;
+    Cancellation cancellation;
+    Metrics metrics;
     void delegate(string) onDelta;
     bool requirePolicy = false;
     bool requireToolScope = false;
@@ -108,6 +118,12 @@ private class Effective {
     InterruptHandler onInterruptDecision;
     InterruptApproval onInterrupt;
     BeforeToolHandler[] beforeToolMiddleware;
+    ModelMiddleware[] modelMiddleware;
+    ToolResultObserver onToolResult;
+    RunEndpoint onRunError;
+    RunEndpoint onCleanup;
+    Cancellation cancellation;
+    Metrics metrics;
     void delegate(string) onDelta;
     string[] allowedNames;
 }
@@ -120,17 +136,27 @@ private struct InterruptOutcome {
 
 class Runner {
     private Options options;
+    private ExecutionOutcome outcome;
 
     this(Options options) {
         this.options = options;
     }
 
+    ExecutionOutcome lastOutcome() {
+        return outcome;
+    }
+
     RunResult run(Session session, string prompt) {
+        outcome = ExecutionOutcome("unknown", "", EFFECT_UNKNOWN);
         try {
             auto effective = snapshot();
-            return execute(effective, session, prompt);
+            auto result = execute(effective, session, prompt);
+            outcome = ExecutionOutcome("completed", "", EFFECT_COMMITTED);
+            return result;
         } catch (Exception error) {
             auto classified = classify(error, "run.execute");
+            outcome = ExecutionOutcome("failed", classified.code,
+                classified.effectCertainty);
             if (classified is error) throw error;
             throw classified;
         }
@@ -179,6 +205,24 @@ class Runner {
         effective.maxTokens = options.maxTokens;
         effective.interruptOn = options.interruptOn.dup;
         effective.allowedNames = allowedNames;
+        effective.modelMiddleware = options.modelMiddleware.dup;
+        effective.onToolResult = options.onToolResult;
+        effective.cancellation = options.cancellation;
+        effective.metrics = options.metrics;
+
+        auto cleanup = options.onCleanup;
+        if (cleanup !is null) {
+            effective.onCleanup = delegate void(string runId, Throwable error) {
+                boundaryCall("run.cleanup", () { cleanup(runId, error); });
+            };
+        }
+
+        auto errorHook = options.onRunError;
+        if (errorHook !is null) {
+            effective.onRunError = delegate void(string runId, Throwable error) {
+                boundaryCall("hook.invoke", () { errorHook(runId, error); });
+            };
+        }
 
         if (options.context !is null) {
             effective.context = new ContextBudget;
@@ -210,9 +254,10 @@ class Runner {
             BeforeToolHandler[] middleware;
             foreach (handler; options.beforeToolMiddleware) {
                 auto bound = handler;
-                middleware ~= delegate void(ToolCall call, string runId, string sessionId) {
+                middleware ~= delegate void(ToolCallState state, string runId,
+                    string sessionId) {
                     boundaryCall("middleware.invoke", () {
-                        bound(call, runId, sessionId);
+                        bound(state, runId, sessionId);
                     });
                 };
             }
@@ -232,10 +277,11 @@ class Runner {
         }
         messages ~= Message.text(USER, prompt);
         Usage usage;
-        bool completing = false;
+        bool committed = false;
         try {
             emit(o, "run.started", session.id, runId);
             for (long step = 1; step <= maxSteps; step++) {
+                checkCancelled(o);
                 authorize(o, Action("model.generate", session.id));
                 if (o.context !is null) {
                     auto compressed = boundaryCall("context.prepare", () {
@@ -247,44 +293,47 @@ class Runner {
                     messages = compressed.messages;
                 }
                 auto request = Request(messages, advertisedTools(o));
-                Response response;
-                if (o.onDelta is null) {
-                    response = boundaryCall("model.generate", () {
-                        return o.model.generate(request);
-                    });
-                } else {
-                    response = boundaryCall("model.stream", () {
-                        auto streaming = cast(StreamingModel) o.model;
-                        if (streaming is null) {
-                            throw new PraxoError("MODEL_OPERATION_UNSUPPORTED",
-                                "candidate: streaming unsupported");
-                        }
-                        return streaming.generateStream(request, o.onDelta);
-                    });
-                }
+                auto response = callModel(o, request);
+                checkCancelled(o);
                 usage = usage.plus(response.usage);
                 if (o.maxTokens > 0
                         && usage.inputTokens + usage.outputTokens > o.maxTokens) {
                     throw new PraxoError("AGENT_MAX_TOKENS", "token budget");
                 }
-                messages ~= response.message;
                 if (response.message.toolCalls.length == 0) {
-                    completing = true;
+                    checkCancelled(o);
+                    committed = true;
                     emit(o, "run.completed", session.id, runId);
                     return RunResult(runId,
                         response.message.content is null ? "" : response.message.content,
                         step, usage);
                 }
-                foreach (call; response.message.toolCalls) {
-                    messages ~= invokeTool(o, call, runId, session.id);
-                }
+                auto batch = invokeBatch(o, response.message.toolCalls, runId, session.id);
+                auto history = response.message;
+                history.toolCalls = batch.effective;
+                messages ~= history;
+                messages ~= batch.results;
+                if (batch.primary !is null) throw batch.primary;
             }
             throw new PraxoError("AGENT_MAX_STEPS", "maximum steps");
         } catch (Exception error) {
             auto classified = classify(error, "run.execute");
-            if (!completing) {
+            if (o.metrics !is null) o.metrics.record(classified);
+            if (o.onCleanup !is null) {
+                try {
+                    o.onCleanup(runId, classified);
+                } catch (Exception) {
+                }
+            }
+            if (!committed) {
                 try {
                     emitFailure(o, session.id, runId, classified.projection());
+                } catch (Exception) {
+                }
+            }
+            if (o.onRunError !is null) {
+                try {
+                    o.onRunError(runId, classified);
                 } catch (Exception) {
                 }
             }
@@ -292,37 +341,123 @@ class Runner {
         }
     }
 
-    private Message invokeTool(Effective o, ToolCall call, string runId, string sessionId) {
-        auto originalName = call.name;
-        auto originalArguments = copyJson(call.arguments);
-        if (!o.allowedNames.canFind(originalName)) {
+    private Response callModel(Effective o, Request request) {
+        ModelHandler handler;
+        if (o.onDelta is null) {
+            handler = delegate Response(Request value) {
+                return o.model.generate(value);
+            };
+        } else {
+            handler = delegate Response(Request value) {
+                auto streaming = cast(StreamingModel) o.model;
+                if (streaming is null) {
+                    throw new PraxoError("MODEL_OPERATION_UNSUPPORTED",
+                        "candidate: streaming unsupported");
+                }
+                return streaming.generateStream(value, o.onDelta);
+            };
+        }
+        foreach_reverse (middleware; o.modelMiddleware) {
+            handler = middleware(handler);
+        }
+        if (o.onDelta is null) {
+            return boundaryCall("model.generate", () => handler(request));
+        }
+        return boundaryCall("model.stream", () => handler(request));
+    }
+
+    private void checkCancelled(Effective o) {
+        if (o.cancellation !is null && o.cancellation.isCancelled()) {
+            throw new PraxoError("AGENT_CANCELLED", "candidate: run cancelled");
+        }
+    }
+
+    private struct Invocation {
+        JSONValue value;
+        Message message;
+    }
+
+    private struct BatchOutcome {
+        ToolCall[] effective;
+        Message[] results;
+        Exception primary;
+    }
+
+    private BatchOutcome invokeBatch(Effective o, ToolCall[] calls, string runId,
+        string sessionId) {
+        BatchOutcome batch;
+        foreach (call; calls) {
+            auto state = new ToolCallState();
+            state.call = cloneToolCall(call);
+            JSONValue value;
+            Message result;
+            Exception failure;
+            try {
+                auto invocation = invokeOne(o, state, runId, sessionId);
+                value = invocation.value;
+                result = invocation.message;
+            } catch (Exception error) {
+                failure = error;
+            }
+            batch.effective ~= state.call;
+            if (failure is null) {
+                batch.results ~= result;
+            } else if (batch.primary is null) {
+                batch.primary = failure;
+            }
+            if (o.onToolResult !is null) {
+                try {
+                    o.onToolResult(state.call, value, failure, runId, sessionId);
+                } catch (Exception) {
+                }
+            }
+        }
+        return batch;
+    }
+
+    private Invocation invokeOne(Effective o, ToolCallState state, string runId,
+        string sessionId) {
+        Invocation invocation;
+        auto originalName = state.call.name;
+        auto originalArguments = copyJson(state.call.arguments);
+        if (!o.allowedNames.canFind(state.call.name)) {
             throw new PraxoError("AGENT_TOOL_NOT_ALLOWED", "tool not allowed");
         }
-        authorize(o, Action("tool.invoke", sessionId, originalName, originalArguments));
+        authorize(o, Action("tool.invoke", sessionId, state.call.name,
+            copyJson(state.call.arguments)));
         foreach (handler; o.beforeToolMiddleware) {
-            handler(call, runId, sessionId);
+            handler(state, runId, sessionId);
         }
-        auto active = call;
-        auto outcome = applyInterrupt(o, active, runId, sessionId);
-        if (outcome.skip) {
-            return Message.tool(stringify(JSONValue(outcome.response)), active.id);
+        InterruptOutcome outcome;
+        if (!state.skip) {
+            outcome = applyInterrupt(o, state.call, runId, sessionId);
         }
-        if (!o.allowedNames.canFind(active.name)) {
+        if (state.skip || outcome.skip) {
+            auto response = outcome.skip ? outcome.response : state.result;
+            invocation.value = JSONValue(response);
+            invocation.message = Message.tool(stringify(JSONValue(response)),
+                state.call.id);
+            return invocation;
+        }
+        if (!o.allowedNames.canFind(state.call.name)) {
             throw new PraxoError("AGENT_TOOL_NOT_ALLOWED", "tool not allowed");
         }
-        if (outcome.edited || active.name != originalName
-                || !equals(active.arguments, originalArguments)) {
-            authorize(o, Action("tool.invoke", sessionId, active.name, active.arguments));
+        if (outcome.edited || state.call.name != originalName
+                || !equals(state.call.arguments, originalArguments)) {
+            authorize(o, Action("tool.invoke", sessionId, state.call.name,
+                state.call.arguments));
         }
-        auto tool = boundaryCall("tool.resolve", () => o.tools.get(active.name));
+        auto tool = boundaryCall("tool.resolve", () => o.tools.get(state.call.name));
         JSONValue[string] data;
-        data["name"] = JSONValue(active.name);
-        data["arguments"] = copyJson(active.arguments);
+        data["name"] = JSONValue(state.call.name);
+        data["arguments"] = copyJson(state.call.arguments);
         emit(o, "tool.call", sessionId, runId, JSONValue(data));
-        auto value = boundaryCall("tool.invoke", () => tool.invoke(active.arguments));
-        return boundaryCall("tool.result", () {
-            return Message.tool(stringify(value), active.id);
+        auto value = boundaryCall("tool.invoke", () => tool.invoke(state.call.arguments));
+        invocation.value = value;
+        invocation.message = boundaryCall("tool.result", () {
+            return Message.tool(stringify(value), state.call.id);
         });
+        return invocation;
     }
 
     private InterruptOutcome applyInterrupt(Effective o, ref ToolCall call,
@@ -410,6 +545,10 @@ class Runner {
         JSONValue projection) {
         emit(o, "run.failed", sessionId, runId, projection);
     }
+}
+
+private ToolCall cloneToolCall(ToolCall call) {
+    return ToolCall(call.id, call.name, copyJson(call.arguments));
 }
 
 private JSONValue copyJson(JSONValue value) {
