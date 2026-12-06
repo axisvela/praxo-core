@@ -1,5 +1,22 @@
 # PHP Core Release Notes
 
+## Unreleased Execution Candidate
+
+- Add explicit `new Agent($options, new ExecutionControls(...))` integration
+  toward spec 0.3.0. The one-argument constructor retains shipped 0.2.0 behavior.
+- Require Policy and explicit scope at candidate run entry unless independently
+  opted out; accept explicit empty scope, snapshot all-registered names at
+  assembly, and copy effective run configuration before callbacks.
+- Add limited stable boundary classifications, local native causes, allowlisted
+  error projection, primary-failure protection during failure reporting, and no
+  opposite terminal event on candidate completion-delivery failure.
+- Keep package/release bindings unchanged. Track the unreleased candidate API as
+  0.14.0 in separate metadata/snapshot; no released API snapshot is overwritten.
+- Migration: opt in per consumer, provide Policy and scope or explicit independent
+  opt-outs, catch both candidate `ExecutionFailure` and legacy `PraxoException`,
+  and rebuild Agents to refresh all-registered names. See [candidate guidance](CANDIDATE.md)
+  for freeze boundaries, regression commands and incomplete acceptance evidence.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `php/v0.13.0`; Packagist publication follows the split repository.

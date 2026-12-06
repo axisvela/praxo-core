@@ -67,7 +67,7 @@ function packageVersion(): string
 function checkApi(): int
 {
     $version = packageVersion();
-    $path = repoRoot() . '/language/php/api/' . $version . '.txt';
+    $path = candidateApiPath() ?? repoRoot() . '/language/php/api/' . $version . '.txt';
     if (!is_file($path)) {
         fwrite(STDERR, "missing API snapshot: {$path}\n");
         return 2;
@@ -78,8 +78,36 @@ function checkApi(): int
         echo "api snapshot ok\n";
         return 0;
     }
-    fwrite(STDERR, "api snapshot mismatch; run: php language/php/conformance/run.php --api-snapshot > language/php/api/{$version}.txt\n");
+    fwrite(STDERR, "api snapshot mismatch; candidate regeneration: php language/php/conformance/run.php --write-candidate-api\n");
     return 1;
+}
+
+function candidateApiPath(): ?string
+{
+    $directory = dirname(__DIR__) . '/api/';
+    if (!is_file($directory . 'candidate.json')) {
+        return null;
+    }
+    $candidate = json_decode((string) file_get_contents($directory . 'candidate.json'), true, flags: JSON_THROW_ON_ERROR);
+    $version = $candidate['candidateVersion'] ?? '';
+    if (($candidate['status'] ?? '') !== 'unreleased-candidate'
+        || ($candidate['basePackageVersion'] ?? '') !== packageVersion()
+        || !preg_match('/^\d+\.\d+\.\d+$/D', $version)
+        || version_compare($version, packageVersion(), '<=')
+        || ($candidate['snapshot'] ?? '') !== $version . '.txt') {
+        throw new \RuntimeException('invalid candidate API metadata');
+    }
+    return $directory . $candidate['snapshot'];
+}
+
+function writeCandidateApi(): int
+{
+    $path = candidateApiPath() ?? throw new \RuntimeException('candidate API metadata required');
+    if (file_put_contents($path, apiSnapshot()) === false) {
+        throw new \RuntimeException('candidate API snapshot write failed');
+    }
+    echo "candidate API snapshot generated\n";
+    return 0;
 }
 
 function parameters(\ReflectionFunctionAbstract $function, string $class): string
