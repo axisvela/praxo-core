@@ -73,3 +73,45 @@ upstream RE2 within documented byte and memory budgets in current source.
 truncated or half-packet streams with `MODEL_STREAM`. `praxo_types.sdk_error`,
 `string_item`,
 `string_value`, and `same_string` support these native APIs.
+
+## Candidate (unreleased, opt-in)
+
+These symbols are an unreleased opt-in integration toward execution contract
+0.3.0. They do not change the released contract binding above, `SPEC_VERSION`,
+the 0.14.0 release, or its API snapshot. The candidate target is declared only as
+`PRAXO_CANDIDATE_TARGET_SPEC_VERSION '0.3.0'` with candidate API version
+`PRAXO_CANDIDATE_VERSION '0.15.0'`. Evidence is `tests/candidate.f90`, run by
+`python language/fortran/run-tests.py`; the additive API snapshot is
+`api/candidate-0.15.0.txt`.
+
+Candidate surface (opt-in, unreleased):
+
+- GOV-01: `candidate_run`, `candidate_runner`, `AGENT_POLICY_REQUIRED`.
+- GOV-02: `candidate_options`, `AGENT_TOOL_SCOPE_REQUIRED`, explicit empty scope.
+- GOV-03: `candidate_options.all_registered_tools`, `candidate_runner.init` assembly snapshot.
+- GOV-04: `candidate_run` entry revalidation and effective-configuration copy.
+- GOV-05: `candidate_options%allow_no_policy`, `allow_all_tools` independent opt-outs.
+- ERR-01: `candidate_boundary`, `candidate_classify`, boundary code/category/operation table.
+- ERR-02: `candidate_failure%cause`, `candidate_projection`, `candidate_run_failed_event`.
+- Streaming distinction: `MODEL_OPERATION_UNSUPPORTED`, `MODEL_STREAM`, `STREAM_DELIVERY_FAILED`.
+
+The candidate validates missing Policy and omitted scope on every run entry,
+preserves explicit empty scope, snapshots all-registered names at assembly, and
+copies the effective option record. `candidate_classify` preserves known code
+identity, rejects missing multi-operation context, and maps otherwise unknown
+boundaries to `EXECUTION_INTERNAL`. Projection is limited to
+`code`/`category`/`operation`; the local cause is retained separately.
+
+Gaps: `sdk_error` has no trusted native type or cause chain, so it is a bounded
+code-string cause and arbitrary known-code strings cannot be distinguished from
+trusted identities. Policy callbacks have no error channel, event sinks cannot
+raise, and registry tool entries are private, so tool/sink/middleware/hook
+failures are classification-only for callers that own those boundaries. The
+legacy loop advertises all registry specs because the concrete registry pointer
+has no tool getter; candidate scope gates authorization but does not filter the
+advertised spec list. The model type always provides a default streaming path, so
+unsupported streaming is not represented at runtime even though its
+classification stays distinct. No
+deadline mapping, full EXEC-01 through EXEC-06 protocol, secondary-failure
+storage, metrics/exporter privacy, or packaged-artifact consumer evidence is
+added. See `language/fortran/CANDIDATE.md`.

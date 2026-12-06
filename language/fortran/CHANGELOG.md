@@ -1,5 +1,21 @@
 # Fortran Core Release Notes
 
+## Unreleased candidate - 0.15.0
+
+Not a published release and not Fortran acceptance of spec 0.3.0.
+
+- Add an opt-in candidate entry (`praxo_candidate`, `praxo_candidate_errors`)
+  toward execution contract 0.3.0 with required Policy and scope validation,
+  independent explicit opt-outs, assembly-time all-registered name snapshots,
+  run-entry revalidation and effective-configuration copying.
+- Add a finite boundary classification table with stable code/category/operation
+  projection, local cause retention, multi-operation context handling, and
+  distinct unsupported-streaming, provider-stream and delivery failures.
+- Add native regressions in `tests/candidate.f90`, `CANDIDATE.md`,
+  `CANDIDATE_VERSION`, and the additive `api/candidate-0.15.0.txt` snapshot. The
+  shipped 0.14.0 behavior, released snapshot and `SPEC_VERSION` 0.2.0 remain
+  unchanged.
+
 ## 0.14.0 - 2026-12-03
 
 Source tag `fortran/v0.14.0`.
