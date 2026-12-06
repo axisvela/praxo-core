@@ -1,6 +1,15 @@
 -module(praxo_candidate_errors).
 
--export([classify/2, projection/1, failure/4]).
+-export([
+    classify/2,
+    projection/1,
+    failure/4,
+    effect_certainties/0,
+    execution_states/0,
+    effects/1,
+    outcome/1,
+    metric_labels/1
+]).
 
 failure(Code, Category, Operation, Cause) ->
     #{
@@ -8,6 +17,8 @@ failure(Code, Category, Operation, Cause) ->
         category => Category,
         operation => Operation,
         cause => Cause,
+        effect_certainty => <<"unknown">>,
+        retry_authorized => false,
         praxo_candidate => true
     }.
 
@@ -62,6 +73,107 @@ projection(
     #{code => Code, category => Category, operation => Operation};
 projection(Error) ->
     projection(classify(Error, <<"run.execute">>)).
+
+effect_certainties() ->
+    [<<"committed">>, <<"no-effect">>, <<"unknown">>].
+
+execution_states() ->
+    [<<"completed">>, <<"failed">>, <<"cancelled">>].
+
+effects(Args) when is_map(Args) ->
+    Certainty = effects_certainty(Args),
+    Retry =
+        maps:get(retry_safe, Args, false) =:= true andalso Certainty =/= <<"unknown">>,
+    #{effect_certainty => Certainty, retry_authorized => Retry}.
+
+outcome(Args) when is_map(Args) ->
+    State = maps:get(execution_state, Args, <<"failed">>),
+    case lists:member(State, execution_states()) of
+        true -> ok;
+        false -> erlang:error({invalid_execution_state, State})
+    end,
+    Reason = maps:get(reason_code, Args, maps:get(code, Args, undefined)),
+    case is_binary(Reason) andalso byte_size(Reason) > 0 of
+        true -> ok;
+        false -> erlang:error(missing_reason_code)
+    end,
+    Effects = effects(Args),
+    #{
+        execution_state => State,
+        reason_code => Reason,
+        effect_certainty => maps:get(effect_certainty, Effects),
+        retry_authorized => maps:get(retry_authorized, Effects)
+    }.
+
+metric_labels(Args) when is_map(Args) ->
+    Allowed = [code, category, operation],
+    case [Key || Key <- maps:keys(Args), not lists:member(Key, Allowed)] of
+        [] -> ok;
+        [Unbounded | _] -> erlang:error({unbounded_metric_label, Unbounded})
+    end,
+    case [Key || Key <- Allowed, not maps:is_key(Key, Args)] of
+        [] -> ok;
+        [Missing | _] -> erlang:error({missing_metric_label, Missing})
+    end,
+    Code = maps:get(code, Args),
+    Category = maps:get(category, Args),
+    Operation = maps:get(operation, Args),
+    case maps:find(Code, known()) of
+        error ->
+            erlang:error({unknown_metric_code, Code});
+        {ok, {ExpectedCategory, Owner}} ->
+            case ExpectedCategory =:= Category of
+                true -> ok;
+                false -> erlang:error(metric_category_mismatch)
+            end,
+            case Owner of
+                undefined ->
+                    case maps:find(Code, multi()) of
+                        {ok, Operations} ->
+                            case lists:member(Operation, Operations) of
+                                true -> ok;
+                                false -> erlang:error(metric_operation_mismatch)
+                            end;
+                        error ->
+                            erlang:error(metric_operation_mismatch)
+                    end;
+                _ ->
+                    case Owner =:= Operation of
+                        true -> ok;
+                        false -> erlang:error(metric_operation_mismatch)
+                    end
+            end,
+            #{code => Code, category => Category, operation => Operation}
+    end.
+
+effects_certainty(Args) ->
+    Effective = maps:get(effect_verified, Args, false) =:= true,
+    PreEffect = maps:get(pre_effect_verified, Args, false) =:= true,
+    case {Effective, PreEffect} of
+        {true, true} ->
+            erlang:error(contradictory_effect_evidence);
+        {true, false} ->
+            <<"committed">>;
+        {false, true} ->
+            <<"no-effect">>;
+        {false, false} ->
+            primary_certainty(maps:get(primary, Args, undefined))
+    end.
+
+primary_certainty(undefined) ->
+    <<"unknown">>;
+primary_certainty(Primary) when is_map(Primary) ->
+    case maps:get(effect_certainty, Primary, undefined) of
+        undefined ->
+            <<"unknown">>;
+        Certainty ->
+            case lists:member(Certainty, effect_certainties()) of
+                true -> Certainty;
+                false -> erlang:error({invalid_effect_certainty, Certainty})
+            end
+    end;
+primary_certainty(_Primary) ->
+    <<"unknown">>.
 
 known() ->
     #{

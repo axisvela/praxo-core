@@ -91,6 +91,22 @@ def main():
         check=True,
         timeout=120,
     )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_execution_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
 
 
 if __name__ == "__main__":

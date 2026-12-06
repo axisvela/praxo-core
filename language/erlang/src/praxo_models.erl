@@ -40,9 +40,9 @@
     message_wire/1
 ]).
 
-sdk_version() -> <<"0.12.0">>.
+sdk_version() -> <<"0.13.0">>.
 
-spec_version() -> <<"0.2.0">>.
+spec_version() -> <<"0.3.0">>.
 
 roles() ->
     #{

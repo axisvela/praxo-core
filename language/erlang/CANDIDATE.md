@@ -1,11 +1,13 @@
-# Erlang Execution Candidate
+# Erlang Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Erlang acceptance of spec 0.3.0. The Hex
-package version remains 0.12.0 and the shipped conformance binding remains 0.2.0.
-Do not publish this working tree as the existing release.
+Erlang 0.13.0 releases execution contract `SPEC_VERSION` 0.3.0. The governed
+`praxo_candidate` modules are part of the released API snapshot and bind
+`praxo_candidate:target_spec_version/0` and
+`praxo_candidate:released_spec_version/0` to `0.3.0`. The shipped
+`praxo_agent` entry remains the permissive compatibility path. This document
+describes the released scope and the boundaries that remain.
 
-## Opt In
+## Governed Entry
 
 ```erlang
 Model = praxo_agent:static_model(<<"No tools are available.">>),
@@ -50,6 +52,54 @@ all-tools opt-out cannot be combined. Scope names must be nonempty binaries; an
 unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
 when used. This is a name snapshot, not a permanent binding to tool identities.
 
+## Execution Behavior
+
+The governed path implements the active execution requirements:
+
+- EXEC-01: the recorded assistant tool calls and tool-result ids are rewritten
+  to the final authorized name, id and arguments after middleware replacement,
+  HITL edit and HITL respond. The original model proposal is not mutated.
+- EXEC-02: `model_middleware/2` declares ordered model middleware factories.
+  Streaming and non-streaming calls compose the same ordering around one base
+  model call.
+- EXEC-03: `on_tool_result/2` observes every started tool outcome, including an
+  outcome after an earlier failure in the same batch. The first error remains
+  primary.
+- EXEC-04: an accepted pre-commit cancellation prevents completion and leaves
+  exactly one terminal event. A committed completion is not overwritten.
+- EXEC-05: the first primary tool error survives secondary cleanup and reporting
+  failures.
+- EXEC-06: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED`
+  without rollback or an opposite `run.failed`.
+- ERR-03: `effects/1`, `outcome/1`, `effect_certainties/0` and
+  `execution_states/0` keep execution state, reason code and effect certainty
+  independent. Certainty defaults to `unknown`, is never inferred from a code,
+  and a code never authorizes retry.
+- OBS-01: `metric_labels/1` accepts only `code`, `category` and `operation`.
+  Run/session identifiers, messages, tool names, URLs, arguments and causes are
+  rejected, so unique run identifiers do not create metric series.
+
+A model middleware factory receives the next handler and returns a
+`fun(Kind, Request) -> Result` handler where `Kind` is `generate` or `stream`:
+
+```erlang
+Factory = fun(Next) ->
+    fun(Kind, Request) ->
+        Next(Kind, Request)
+    end
+end,
+Options = praxo_candidate:model_middleware(Options, [Factory]).
+```
+
+The tool-result observer receives the final call, the raw value (or `undefined`)
+and an error failure map (or `undefined`):
+
+```erlang
+Options = praxo_candidate:on_tool_result(Options, fun(Call, Value, Error) ->
+    io:format("~s ~p ~p~n", [maps:get(name, Call), Value, Error])
+end).
+```
+
 ## Compatibility And Freeze
 
 `praxo_agent:new_agent_options/1` and `praxo_agent:run_agent/3` remain the
@@ -60,13 +110,14 @@ Candidate scopes are separate from the legacy `allowed_tools` list; a nonempty
 legacy list only further restricts the candidate scope.
 
 At candidate run entry, the effective option map, resolved scope, scoped tool
-bindings, advertised specs, `ContextBudget`, response-format data and
-`StructuredOutput` configuration are copied into a new map. Middleware lists,
-limits, approval callbacks, model, Policy, sink and other dependency references
-are selected before callbacks. Because Erlang values are immutable, later
-validation uses a new option value; mutating the source during a run cannot swap
-these references, widen scope, replace registry entries, or change the copied
-budgets. Later runs take a new configuration copy and repeat validation.
+bindings, advertised specs, `ContextBudget`, model middleware wrappers,
+tool-result observer, response-format data and `StructuredOutput` configuration
+are copied into a new map. Middleware lists, limits, approval callbacks, model,
+Policy, sink and other dependency references are selected before callbacks.
+Because Erlang values are immutable, later validation uses a new option value;
+mutating the source during a run cannot swap these references, widen scope,
+replace registry entries, or change the copied budgets. Later runs take a new
+configuration copy and repeat validation.
 
 Configuration containers are copied; caller-owned service terms (models,
 policies, tools, middleware, selectors, redactors, closures and sinks) are not
@@ -76,11 +127,11 @@ immutable runtime.
 
 ## Candidate Errors
 
-Candidate failures are maps with `code`, `category`, `operation` and a local
-`cause`. They are returned as `{error, Failure, Options}` by
-`praxo_candidate:run/3` and are not the legacy binary error codes. Candidate
-consumers should handle both shapes. The existing `praxo_agent` error codes and
-wire behavior are unchanged.
+Candidate failures are maps with `code`, `category`, `operation`, a local
+`cause`, `effect_certainty` and `retry_authorized`. They are returned as
+`{error, Failure, Options}` by `praxo_candidate:run/3` and are not the legacy
+binary error codes. Candidate consumers should handle both shapes. The existing
+`praxo_agent` error codes and wire behavior are unchanged.
 
 Covered unclassified failures receive stable catalog codes at Policy evaluation,
 model generation, provider streaming, tool invocation, tool-result serialization,
@@ -95,34 +146,47 @@ through wrapping and its boundary vocabulary is finite.
 `praxo_candidate_errors:projection/1` exposes only `code`, `category` and
 `operation`. Candidate `run.failed` events use that projection, never raw
 messages or causes. Failure-reporting sink errors do not replace an existing
-primary failure. These are limited safeguards, not a complete execution
-outcome/effect-certainty protocol. Tool-call events can still contain arguments
-under the existing event contract. Native causes for parallel tool invocations
-run in worker processes and are not read back into the caller's failure map.
+primary failure. `praxo_candidate_errors:effects/1` and
+`praxo_candidate_errors:outcome/1` expose effect certainty and retry
+authorization without deriving either from a code. `metric_labels/1` validates
+against the finite catalog. Tool-call events can still contain arguments under
+the existing event contract.
 
-## Verification And Gaps
+## Verification
 
 ```powershell
 python language/erlang/run-tests.py
 python language/erlang/api-snapshot.py --check
 python language/erlang/api-snapshot.py --candidate --check
+python language/erlang/packaged-consumer.py
 ```
 
-The existing conformance command still runs exactly eleven 0.2.0 fixture groups.
-Candidate regressions run through `tests/praxo_candidate_tests.erl` inside the
-native suite; no new fixture groups or published release declarations are
-implied. The additive candidate snapshot `api/candidate-0.13.0.txt` leaves
-released snapshots intact and is regenerated with:
+The conformance command still runs exactly eleven 0.3.0 fixture groups. The
+default `api/0.13.0.txt` snapshot includes the formerly candidate-only symbols;
+`api/candidate-0.13.0.txt` remains the candidate-surface view at the same
+version. Regenerate both with:
 
 ```powershell
+python language/erlang/api-snapshot.py
 python language/erlang/api-snapshot.py --candidate
 ```
 
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, and
-separate execution/delivery/effect outcomes. No retries or zero-effects guarantee
-can be inferred from any code. Default error projection alone does not establish
-metrics/exporter conformance or full ERR/OBS acceptance.
+Named native execution tests live in
+`tests/praxo_execution_tests.erl`: `exec01_effective_history`,
+`exec01_hitl_history`, `exec01_batch_history`,
+`exec02_model_middleware_order`, `exec03_batch_outcome_observation`,
+`exec04_cancellation_commit_ordering`, `exec05_primary_error_precedence`,
+`exec06_completion_delivery_failure`, `err03_effect_certainty` and
+`obs01_metric_labels`.
+
+The packaged consumer builds the OTP application with `rebar3 compile`, stages
+the compiled `praxo_core` application outside the checkout, and runs governed
+allow and Policy-deny scenarios without a source load fallback.
+
+## Remaining Boundaries
+
+Exporter-specific metrics emission, durable effects or an effect ledger,
+execution-deadline integration, remote framework code handling, secondary-error
+storage, complete Go hook parity, live provider verification, and external
+registry publication remain outside the released claim. No code authorizes
+retry or proves zero effects.

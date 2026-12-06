@@ -33,6 +33,11 @@ build(Source) ->
         policy => wrap_policy(Ref, maps:get(policy, Source, undefined)),
         events => wrap_sink(Ref, maps:get(events, Source, undefined)),
         middleware => [wrap_middleware(Ref, M) || M <- maps:get(middleware, Source, [])],
+        model_middleware =>
+            [wrap_model_middleware(Ref, M) || M <- maps:get(model_middleware, Source, [])],
+        on_tool_result => wrap_tool_result(Ref, maps:get(on_tool_result, Source, undefined)),
+        failure_recorder => fun(Failure) -> record(Ref, Failure) end,
+        primary_recorder => fun(Code) -> record_code(Ref, Code) end,
         on_delta => wrap_delta(Ref, maps:get(on_delta, Source, undefined)),
         on_stream => wrap_stream(Ref, maps:get(on_stream, Source, undefined)),
         on_interrupt_decision =>
@@ -243,19 +248,38 @@ wrap_middleware(Ref, Middleware) when is_map(Middleware) ->
 wrap_middleware(_Ref, Middleware) ->
     Middleware.
 
+wrap_model_middleware(Ref, Factory) when is_function(Factory, 1) ->
+    fun(Next) ->
+        WrappedNext = fun(Kind, Request) ->
+            invoke(Ref, fun() -> Next(Kind, Request) end, <<"middleware.invoke">>)
+        end,
+        Handler = invoke(Ref, fun() -> Factory(WrappedNext) end, <<"middleware.invoke">>),
+        fun(Kind, Request) ->
+            invoke(Ref, fun() -> Handler(Kind, Request) end, <<"middleware.invoke">>)
+        end
+    end;
+wrap_model_middleware(_Ref, Factory) ->
+    Factory.
+
+wrap_tool_result(_Ref, undefined) ->
+    undefined;
+wrap_tool_result(Ref, Handler) when is_function(Handler, 3) ->
+    fun(Call, Value, Error) ->
+        invoke(Ref, fun() -> Handler(Call, Value, Error) end, <<"hook.invoke">>)
+    end;
+wrap_tool_result(_Ref, Handler) ->
+    Handler.
+
 wrap_tool(Ref, Tool) when is_map(Tool) ->
     case maps:get(invoke, Tool, undefined) of
         Invoke when is_function(Invoke, 1) ->
             Tool#{
                 invoke =>
                     fun(Arguments) ->
-                        Value = invoke(
-                            Ref,
-                            fun() -> Invoke(Arguments) end,
-                            <<"tool.invoke">>
-                        ),
-                        validate_result(Ref, Value),
-                        Value
+                        case invoke_tool_candidate(Invoke, Arguments) of
+                            {ok, Value} -> Value;
+                            {error, Failure} -> {praxo_candidate_tool_failure, Ref, Failure}
+                        end
                     end
             };
         _ ->
@@ -264,13 +288,31 @@ wrap_tool(Ref, Tool) when is_map(Tool) ->
 wrap_tool(_Ref, Tool) ->
     Tool.
 
-validate_result(Ref, Value) ->
-    try praxo_json:encode(Value) of
-        _ -> ok
+invoke_tool_candidate(Invoke, Arguments) ->
+    try Invoke(Arguments) of
+        Value ->
+            case encodable(Value) of
+                true ->
+                    {ok, Value};
+                false ->
+                    Failure = praxo_candidate_errors:failure(
+                        <<"TOOL_RESULT">>,
+                        <<"tool">>,
+                        <<"tool.result">>,
+                        unencodable_result
+                    ),
+                    {error, Failure}
+            end
     catch
         Class:Reason:Stack ->
-            _ = failure_at_reason(Ref, Class, Reason, Stack, <<"tool.result">>),
-            abort(Ref)
+            {error, classify_exception(Class, Reason, Stack, <<"tool.invoke">>)}
+    end.
+
+encodable(Value) ->
+    try praxo_json:encode(Value) of
+        _ -> true
+    catch
+        _:_ -> false
     end.
 
 wrap_sink(_Ref, undefined) ->
@@ -362,6 +404,15 @@ record(Ref, Failure) ->
     case get(Key) of
         undefined -> put(Key, Failure);
         _ -> ok
+    end.
+
+record_code(Ref, Code) ->
+    case get(stash_key(Ref)) of
+        undefined ->
+            Failure = praxo_candidate_errors:classify({praxo_error, Code}, run_operation(Code)),
+            record(Ref, Failure);
+        _ ->
+            ok
     end.
 
 abort(Ref) ->

@@ -42,7 +42,7 @@ def snapshot(candidate=False):
         lines = [
             "# PRAXO-CORE Erlang Candidate API " + sdk,
             "# TARGET_SPEC_VERSION " + spec,
-            "# Candidate only; target execution contract 0.3.0; not accepted",
+            "# Candidate surface; released execution contract 0.3.0",
             "",
         ]
     else:
@@ -51,7 +51,7 @@ def snapshot(candidate=False):
     for path in (ROOT / "src").rglob("*.erl"):
         text = path.read_text(encoding="utf-8")
         module = re.search(r"-module\((\w+)\)", text)[1]
-        if is_candidate_module(module) != candidate:
+        if candidate and not is_candidate_module(module):
             continue
         functions = set()
         for block in re.findall(r"-export\(\[(.*?)\]\)\.", text, re.DOTALL):

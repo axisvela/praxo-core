@@ -3,13 +3,21 @@
 -export([
     version/0,
     target_spec_version/0,
+    released_spec_version/0,
     new_options/1,
     set_scope/2,
     allow_no_policy/2,
     allow_all_tools/2,
     all_registered_tools/1,
+    model_middleware/2,
+    on_tool_result/2,
     run/3,
-    projection/1
+    projection/1,
+    effects/1,
+    outcome/1,
+    metric_labels/1,
+    effect_certainties/0,
+    execution_states/0
 ]).
 
 version() ->
@@ -17,6 +25,30 @@ version() ->
 
 target_spec_version() ->
     <<"0.3.0">>.
+
+released_spec_version() ->
+    <<"0.3.0">>.
+
+model_middleware(Options, Middlewares) when is_map(Options), is_list(Middlewares) ->
+    Options#{model_middleware => Middlewares}.
+
+on_tool_result(Options, Handler) when is_map(Options) ->
+    Options#{on_tool_result => Handler}.
+
+effects(Args) ->
+    praxo_candidate_errors:effects(Args).
+
+outcome(Args) ->
+    praxo_candidate_errors:outcome(Args).
+
+metric_labels(Args) ->
+    praxo_candidate_errors:metric_labels(Args).
+
+effect_certainties() ->
+    praxo_candidate_errors:effect_certainties().
+
+execution_states() ->
+    praxo_candidate_errors:execution_states().
 
 new_options(Model) ->
     Base = praxo_agent:new_agent_options(Model),
