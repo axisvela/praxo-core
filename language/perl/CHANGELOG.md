@@ -1,5 +1,12 @@
 # Perl Core Release Notes
 
+## 0.11.1 - 2026-12-06
+
+Source tag `perl/v0.11.1`; CPAN publication follows. Patch release: the packaged
+distribution consumer no longer reads the repository-only `spec/parity/perl.md`
+outside a source checkout, so the release archive gate passes. Public API and
+the released execution contract (`SPEC_VERSION 0.3.0`) are unchanged.
+
 ## 0.11.0 - 2026-12-06
 
 Source tag `perl/v0.11.0`; CPAN publication follows. Released execution contract
