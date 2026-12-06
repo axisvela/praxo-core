@@ -475,3 +475,134 @@ pub fn (value Candidate) run(session_value praxo.Session, prompt string) !praxo.
 	}
 	return result
 }
+
+pub const released_spec_version_value = '0.3.0'
+pub const effect_certainties = ['committed', 'no-effect', 'unknown']
+pub const execution_states = ['completed', 'cancelled', 'failed']
+
+pub struct EffectEvidence {
+pub:
+	effect_verified     bool
+	pre_effect_verified bool
+	retry_safe          bool
+}
+
+pub struct CandidateOutcome {
+pub:
+	execution_state  string
+	reason_code      string
+	effect_certainty string
+	retry_authorized bool
+}
+
+pub fn candidate_released_spec_version() string {
+	return released_spec_version_value
+}
+
+pub fn candidate_effect_certainties() []string {
+	return effect_certainties.clone()
+}
+
+pub fn candidate_execution_states() []string {
+	return execution_states.clone()
+}
+
+pub fn candidate_effects(evidence EffectEvidence) !CandidateOutcome {
+	if evidence.effect_verified && evidence.pre_effect_verified {
+		return error('contradictory_effect_evidence')
+	}
+	mut certainty := 'unknown'
+	if evidence.effect_verified {
+		certainty = 'committed'
+	} else if evidence.pre_effect_verified {
+		certainty = 'no-effect'
+	}
+	return CandidateOutcome{
+		execution_state: 'failed'
+		reason_code: ''
+		effect_certainty: certainty
+		retry_authorized: evidence.effect_verified && evidence.retry_safe
+	}
+}
+
+pub fn candidate_outcome(state string, reason_code string, evidence EffectEvidence) !CandidateOutcome {
+	if state !in execution_states {
+		return error('invalid execution state: ${state}')
+	}
+	if reason_code == '' {
+		return error('missing reason code')
+	}
+	effects := candidate_effects(evidence)!
+	return CandidateOutcome{
+		execution_state: state
+		reason_code: reason_code
+		effect_certainty: effects.effect_certainty
+		retry_authorized: effects.retry_authorized
+	}
+}
+
+pub fn candidate_metric_labels(labels map[string]string) !map[string]string {
+	for key in labels.keys() {
+		if key !in ['code', 'category', 'operation'] {
+			return error('unbounded metric label: ${key}')
+		}
+	}
+	code := labels['code'] or { return error('missing metric label: code') }
+	category := labels['category'] or { return error('missing metric label: category') }
+	operation := labels['operation'] or { return error('missing metric label: operation') }
+	known := candidate_known_map()
+	entry := known[code] or { return error('unknown metric code: ${code}') }
+	if entry.category != category {
+		return error('metric category mismatch: ${code}')
+	}
+	mut operations := if entry.operation != '' {
+		[entry.operation]
+	} else {
+		[]string{}
+	}
+	if entry.operation == '' {
+		multi := candidate_multi_map()
+		operations = multi[code] or { []string{} }
+	}
+	if operation !in operations {
+		return error('metric operation mismatch: ${code}')
+	}
+	mut bounded := map[string]string{}
+	bounded['code'] = code
+	bounded['category'] = category
+	bounded['operation'] = operation
+	return bounded
+}
+
+pub fn candidate_model_middleware(base praxo.AgentOptions,
+	middleware []praxo.ModelMiddleware) praxo.AgentOptions {
+	mut options := base
+	options.model_middleware = middleware
+	return options
+}
+
+pub fn candidate_tool_middleware(base praxo.AgentOptions,
+	middleware []praxo.ToolMiddleware) praxo.AgentOptions {
+	mut options := base
+	options.tool_middleware = middleware
+	return options
+}
+
+pub fn candidate_on_tool_result(base praxo.AgentOptions,
+	handler praxo.ToolResultHandler) praxo.AgentOptions {
+	mut options := base
+	options.on_tool_result = handler
+	return options
+}
+
+pub fn candidate_cancellation(base praxo.AgentOptions, check praxo.CancelCheck) praxo.AgentOptions {
+	mut options := base
+	options.cancel_check = check
+	return options
+}
+
+pub fn candidate_after_run(base praxo.AgentOptions, hook praxo.AfterRunHook) praxo.AgentOptions {
+	mut options := base
+	options.after_run = hook
+	return options
+}

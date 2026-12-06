@@ -1,11 +1,10 @@
-# V Execution Candidate
+# V Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not V acceptance of spec 0.3.0. The `praxo` module
-stays at the released 0.10.0 surface, `VERSION` remains `0.10.0`, the published
-API snapshot `api/0.10.0.txt` is unchanged, and the conformance binding keeps
-`SPEC_VERSION` `0.2.0`. The candidate lives in a separate V module so the shipped
-`praxo` API and permissive default are untouched.
+The `candidate` module is the released governed execution path for praxo-core
+(praxocore) V `0.11.0`, bound to released `SPEC_VERSION` `0.3.0`. It is part of
+the `0.11.0` API snapshot. The `praxo` module keeps the permissive compatibility
+entry point; the governed path adds required controls, execution-contract
+behavior and bounded classification without changing the legacy default.
 
 ## Opt In
 
@@ -54,6 +53,35 @@ new effective copy. Models, tools, policies and sinks remain caller-owned servic
 objects whose internal mutable state is not deep-cloned or made thread-safe, so
 complete GOV-04 acceptance or a general immutable runtime is not claimed.
 
+## Execution Contract Behavior
+
+- EXEC-01: recorded assistant tool calls and tool-result ids are rewritten to the
+  final authorized name/id/arguments after tool middleware replacement, HITL edit
+  and HITL respond. The original proposal is not mutated.
+- EXEC-02: `candidate.model_middleware` declares ordered wrappers; streaming and
+  non-streaming calls compose and run the same declared ordering around one base
+  model call.
+- EXEC-03: `candidate.on_tool_result` observes every started batch outcome,
+  including outcomes after an earlier failure; the first error stays primary.
+- EXEC-04: `candidate.cancellation` is checked before commit. An accepted
+  pre-commit cancellation returns `AGENT_CANCELLED` with exactly one terminal
+  event; a committed completion is not overwritten.
+- EXEC-05: the first primary tool error survives secondary `after_run` cleanup and
+  `run.failed` reporting failures.
+- EXEC-06: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED` without
+  rollback or an opposite `run.failed` event.
+- ERR-03: `candidate.effects` and `candidate.outcome` keep execution state,
+  reason code and effect certainty independent. Certainty is `committed`,
+  `no-effect` or `unknown`, comes only from explicit evidence, and a code never
+  authorizes retry.
+- OBS-01: `candidate.metric_labels` accepts only `code`, `category` and
+  `operation` and rejects run/session identifiers, messages, tool names, URLs,
+  arguments and causes.
+
+Tools may provide `invoke_result` to return a fallible result; the agent records
+`TOOL_INVOCATION_FAILED` at `tool.invoke` and continues observing the rest of the
+started batch.
+
 ## Candidate Errors
 
 `CandidateError` is a plain classification record with `praxo_code`, `category`,
@@ -78,10 +106,7 @@ primary failure. Failure delivering `run.completed` returns
 
 V reports errors as sequential values rather than a native cause object chain, so
 the candidate retains the native cause code and message locally instead of the
-original error instance. Tool invocation callbacks in this SDK return a plain
-JSON value and cannot raise, and the shared `Sink` swallows child errors for
-filter/multi sinks; those boundaries are represented in the classification table
-but are not fully exercised at runtime.
+original error instance.
 
 ## Verification And Gaps
 
@@ -91,15 +116,15 @@ v -path "@vlib|<kelivela-open>/sdk/v" -o build/praxo-v-tests language/v/tests/ru
 v -path "@vlib|<kelivela-open>/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
 ./build/praxo-v-conformance
 python language/v/api-snapshot.py --check
+python language/v/packaged-consumer.py
 ```
 
-The released conformance command still runs exactly eleven 0.2.0 fixture groups.
-Candidate regressions run inside the native test executable; no new fixture
-groups, released snapshots or version declarations are implied. Outstanding
-evidence includes packaged-artifact consumers and complete 0.3.0 acceptance
-records. Outstanding behavior includes final authorized history reconciliation,
-stream model-middleware ordering, full batch result observation, atomic
-cancellation/commit ordering, runtime middleware/hook classification, and
-separate execution/delivery/effect outcomes. No retries or zero-effects guarantee
-can be inferred from any code, and projection alone does not establish
-metrics/exporter conformance.
+The released conformance command runs the eleven `SPEC_VERSION` `0.3.0` fixture
+groups. Named native regressions for EXEC-01 through EXEC-06, ERR-03 and OBS-01
+run inside the native test executable.
+
+Remaining gaps stay `partial` or `n/a` rather than accepted: full exporter
+privacy for arbitrary application sinks, durable effects or an effect ledger,
+execution-deadline integration, remote framework code handling, secondary-error
+storage, full Go hook parity, live provider verification, and external registry
+publication. No retries or zero-effects guarantee can be inferred from any code.

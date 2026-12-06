@@ -1,12 +1,36 @@
 # V Core Release Notes
 
-## Unreleased
+## 0.11.0 - 2026-12-06
 
-- Add an opt-in `candidate` V module toward execution contract 0.3.0 with
-  required Policy and tool-scope controls, independent opt-outs, assembly-time
-  tool-name snapshots, run-entry revalidation, and bounded error classification
-  with allowlisted `run.failed` projection. The shipped `praxo` module, `VERSION`
-  `0.10.0`, released API snapshot, and `SPEC_VERSION` `0.2.0` are unchanged.
+Source tag `v/v0.11.0`. Bound to released `SPEC_VERSION` `0.3.0`.
+
+### Added
+
+- Released execution contract 0.3.0 governed path: the `candidate` module is part
+  of the `0.11.0` API snapshot with required Policy and tool-scope controls,
+  independent opt-outs, assembly-time tool-name snapshots, run-entry
+  revalidation, and allowlisted `run.failed` projection.
+- Declared model middleware shared by streaming and non-streaming calls, so the
+  same ordered wrappers run in both modes.
+- Tool middleware and HITL edits rewrite the recorded assistant tool calls and
+  result ids to the final authorized name/id/arguments without mutating the
+  original proposal.
+- Fallible tool invocation (`Tool.invoke_result`), `on_tool_result` observation
+  of every started batch outcome, and first-primary-error precedence across
+  secondary cleanup and reporting failures.
+- Pre-commit cancellation with a single terminal event; a committed completion
+  is not overwritten.
+- `candidate.effects`/`candidate.outcome` expose effect certainty as
+  `committed`, `no-effect` or `unknown` from explicit evidence only, and
+  `candidate.metric_labels` accepts only the bounded `code`/`category`/
+  `operation` labels.
+- Completion delivery failure reports `SINK_DELIVERY_FAILED` without rollback or
+  an opposite `run.failed` event.
+
+### Changed
+
+- `VERSION` is `0.11.0`; conformance runs the eleven `SPEC_VERSION` `0.3.0`
+  vector groups and the default API snapshot is `api/0.11.0.txt`.
 
 ## 0.10.0 - 2026-12-04
 

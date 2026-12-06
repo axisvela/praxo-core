@@ -1,11 +1,15 @@
 # PRAXO-CORE for V
 
-V is a native Core implementation with source tag `v/v0.10.0`. It passes all
-eleven shared vector groups with `V 0.5.2` and includes the native
-agent loop, context compaction, memory store, path policy, checkpoint
-allowlist, and tool-call parsing. Tool selection, PII redaction, structured
-output, and call limits are opt-in in the agent. Vector
-coverage does not establish full Core parity or production readiness.
+V is a native Core implementation with source tag `v/v0.11.0`, bound to released
+`SPEC_VERSION` `0.3.0`. It passes all eleven shared vector groups with `V 0.5.2`
+and includes the native agent loop, context compaction, memory store, path
+policy, checkpoint allowlist, and tool-call parsing. Tool selection, PII
+redaction, structured output, and call limits are opt-in in the agent. The
+released `candidate` module adds the governed execution contract 0.3.0 path:
+required Policy and tool-scope controls, model/tool middleware, batch outcome
+observation, cancellation ordering, effect certainty and bounded metric labels.
+See [CANDIDATE.md](CANDIDATE.md). Vector coverage does not establish production
+readiness.
 
 The Core does not call Go or another language runtime. It includes streaming
 OpenAI-compatible and non-streaming
@@ -284,7 +288,7 @@ separate projects, not vendored code.
 ## Distribution
 
 The VPM package is `axisvela.praxocore`, published from the split mirror
-`axisvela/praxo-core-v`. The mirror carries both `v0.10.0` and plain `0.10.0`
+`axisvela/praxo-core-v`. The mirror carries both `v0.11.0` and plain `0.11.0`
 tags. Imports still use `import praxo`. See [PUBLISHING.md](PUBLISHING.md).
 
 See [language policy](../../docs/contributing/language-policy.md),
