@@ -18,6 +18,14 @@ def version():
     return sdk, declared_spec
 
 
+def candidate_version():
+    return (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+
+
+def candidate_target_spec():
+    return "0.3.0"
+
+
 def snapshot():
     sdk, spec = version()
     lines = ["# PRAXO-CORE MATLAB/Octave Core API " + sdk, "# SPEC_VERSION " + spec, ""]
@@ -31,6 +39,19 @@ def snapshot():
         match = re.match(r"function\s+([^\n]+)", text)
         if not match or not re.search(r"\b" + re.escape(path.stem) + r"\s*\(", match[1]):
             raise ValueError("invalid public function declaration: " + str(path))
+        lines.append("praxo." + match[1].strip())
+    return "\n".join(lines) + "\n"
+
+
+def candidate_snapshot():
+    sdk = candidate_version()
+    lines = ["# PRAXO-CORE MATLAB/Octave Candidate API " + sdk,
+             "# TARGET_SPEC_VERSION " + candidate_target_spec(), ""]
+    for path in sorted((ROOT / "+praxo").glob("candidate_*.m"), key=lambda path: path.name.casefold()):
+        text = path.read_text(encoding="utf-8")
+        match = re.match(r"function\s+([^\n]+)", text)
+        if not match or not re.search(r"\b" + re.escape(path.stem) + r"\s*\(", match[1]):
+            raise ValueError("invalid candidate function declaration: " + str(path))
         lines.append("praxo." + match[1].strip())
     return "\n".join(lines) + "\n"
 
@@ -51,7 +72,10 @@ def parity_errors():
             continue
         cells = line.split("|")
         symbol = cells[2].strip(" `")
-        if not symbol.startswith("praxo.") or not (CORE / "+praxo" / (symbol[6:] + ".m")).is_file():
+        name = symbol[6:] + ".m"
+        found = ((CORE / "+praxo" / name).is_file() or
+                 (ROOT / "+praxo" / name).is_file()) if symbol.startswith("praxo.") else False
+        if not found:
             errors.append("missing parity function: " + symbol)
         rows += 1
     if rows == 0:
@@ -62,18 +86,26 @@ def parity_errors():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
     sdk, _ = version()
-    target = ROOT / "api" / f"{sdk}.txt"
-    content = snapshot()
+    if args.candidate:
+        version_value = candidate_version()
+        target = ROOT / "api" / f"candidate-{version_value}.txt"
+        content = candidate_snapshot()
+        label = "MATLAB/Octave candidate API"
+    else:
+        target = ROOT / "api" / f"{sdk}.txt"
+        content = snapshot()
+        label = "MATLAB/Octave API"
     errors = parity_errors()
     if errors:
         raise ValueError("\n".join(errors))
     if args.check:
         if not target.is_file() or target.read_text(encoding="utf-8") != content:
-            print("MATLAB/Octave API snapshot is missing or stale", file=sys.stderr)
+            print(label + " snapshot is missing or stale", file=sys.stderr)
             return 1
-        print("MATLAB/Octave API snapshot and parity are current")
+        print(label + " snapshot and parity are current")
     else:
         target.parent.mkdir(exist_ok=True)
         target.write_text(content, encoding="utf-8", newline="\n")

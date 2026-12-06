@@ -1,0 +1,12 @@
+# PRAXO-CORE MATLAB/Octave Candidate API 0.12.0
+# TARGET_SPEC_VERSION 0.3.0
+
+praxo.value = candidate_all_registered_tools(options)
+praxo.failure = candidate_classify(error, operation)
+praxo.candidate_error(code, operation, message)
+praxo.value = candidate_options(model, varargin)
+praxo.projection = candidate_project(value)
+praxo.result = candidate_run(source, prompt, sessionId)
+praxo.runner = candidate_runner(options)
+praxo.value = candidate_scope_omitted()
+praxo.names = candidate_tool_names(tools)

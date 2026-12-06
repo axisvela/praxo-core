@@ -1,5 +1,26 @@
 # MATLAB Core Release Notes
 
+## Unreleased - execution candidate 0.12.0
+
+Candidate-only, opt-in integration toward execution contract `0.3.0`. The
+current `0.11.0` source, the `0.2.0` wire contract and the `0.11.0` API snapshot
+are unchanged.
+
+- Add `praxo.candidate_options`, `praxo.candidate_all_registered_tools`,
+  `praxo.candidate_run` and `praxo.candidate_runner` under
+  `language/matlab/+praxo`. Missing Policy rejects with `AGENT_POLICY_REQUIRED`
+  and an omitted tool scope rejects with `AGENT_TOOL_SCOPE_REQUIRED` unless the
+  matching independent explicit opt-out is set; explicit empty scope allows zero
+  tools. All-registered scope snapshots names at assembly and run entry
+  revalidates and copies the effective configuration.
+- Add a finite candidate error classifier and allowlisted
+  `code`/`category`/`operation` projection for `run.failed`. Native causes stay
+  local, trusted framework identities are preserved, and unsupported streaming is
+  distinct from stream delivery failure.
+- Add the candidate snapshot `api/candidate-0.12.0.txt`, `CANDIDATE_VERSION`,
+  parity rows and deterministic Octave regressions. Runtime verification uses GNU
+  Octave 11.3.0; native MATLAB verification remains pending.
+
 ## 0.11.0 - 2026-12-04
 
 Source tag `matlab/v0.11.0`; File Exchange remains `0.10.0`.

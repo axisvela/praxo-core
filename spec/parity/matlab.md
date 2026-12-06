@@ -49,6 +49,22 @@ call limits, and tool selection; fallback models are supported.
 | `agent/hitl.InterruptDecision` | `praxo.agent_run` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `praxo.agent_run` | parity | P2 |
 | `agent.Options.OnInterrupt` | `praxo.agent_options` | parity | P2 |
+
+## Execution Candidate
+
+Unreleased, opt-in integration toward `TARGET_SPEC_VERSION 0.3.0`. Candidate
+functions live in `language/matlab/+praxo` and do not change the `0.11.0`
+snapshot. The permissive `0.2.0` default path remains unchanged. This is
+not MATLAB or Octave acceptance of spec `0.3.0`; runtime verification uses GNU
+Octave only.
+
+Candidate surface (opt-in, unreleased):
+
+- Controls and scope: `praxo.candidate_options`, `praxo.candidate_scope_omitted`, `praxo.candidate_tool_names`.
+- All-registered snapshot: `praxo.candidate_all_registered_tools`.
+- Governed entry: `praxo.candidate_run`, `praxo.candidate_runner`.
+- Classification and projection: `praxo.candidate_classify`, `praxo.candidate_project`, `praxo.candidate_error`.
+
 ## Optional Process Host
 
 The shared `praxo.PluginProcess` Java-backed implementation has been tested only

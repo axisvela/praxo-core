@@ -18,8 +18,13 @@ def main():
     if not executable:
         parser.error("Octave CLI not found; set OCTAVE or pass --octave")
     subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--check"], check=True)
+    subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--candidate", "--check"],
+                   check=True)
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
                     "--eval", "run_tests"], cwd=CORE, check=True, timeout=120)
+    subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
+                    "--path", str(CORE), "--path", str(ROOT), "--path", str(ROOT / "tests"),
+                    "--eval", "candidate_tests"], cwd=CORE, check=True, timeout=120)
     for name, directory in (("hitl_example", ROOT / "examples" / "hitl"),
                             ("session_checkpoint_example", ROOT / "examples" / "session-checkpoint")):
         subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
