@@ -65,6 +65,12 @@ class CandidateRunner {
       interruptOn: List<String>.unmodifiable(source.interruptOn),
       onInterruptDecision: source.onInterruptDecision,
       onInterrupt: source.onInterrupt,
+      middleware: List<CandidateMiddleware>.unmodifiable(source.middleware),
+      modelMiddleware:
+          List<CandidateModelMiddleware>.unmodifiable(source.modelMiddleware),
+      cancellation: source.cancellation,
+      onToolResult: source.onToolResult,
+      maxParallelTools: source.maxParallelTools > 0 ? source.maxParallelTools : 1,
       onDelta: onDelta == null
           ? null
           : (delta) => Boundary.call('stream.deliver', () => onDelta(delta)),
@@ -82,9 +88,19 @@ class CandidateRunner {
     messages.add(Message.text(roleUser, prompt));
     var usage = const Usage();
     var suppressFailureEvent = false;
+    var afterRunInvoked = false;
+    final entered = <CandidateMiddleware>[];
     try {
+      for (final middleware in plan.middleware) {
+        entered.add(middleware);
+        final before = middleware.beforeRun;
+        if (before != null) {
+          Boundary.call('hook.invoke', () => before(runId, prompt));
+        }
+      }
       _emit(plan, 'run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
+        _checkCancelled(plan);
         _authorize(plan, Action(kind: 'model.generate', sessionId: session.id));
         final context = plan.context;
         if (context != null) {
@@ -102,23 +118,18 @@ class CandidateRunner {
           tools: _advertisedTools(plan),
           toolChoice: plan.toolChoice,
         );
-        final Response response;
         final onDelta = plan.onDelta;
-        if (onDelta != null) {
-          response = Boundary.call('model.stream', () {
-            final model = plan.model;
-            if (model is! StreamingModel) {
-              throw const CandidateError(
-                  'MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream');
-            }
-            return model.generateStream(request, onDelta);
-          });
+        final kind = onDelta != null ? 'stream' : 'generate';
+        final chain = _modelChain(plan);
+        final Response response;
+        if (kind == 'stream') {
+          response = Boundary.call(
+              'model.stream', () => chain(kind, request, onDelta));
         } else {
           response = Boundary.call(
-            'model.generate',
-            () => plan.model.generate(request),
-          );
+              'model.generate', () => chain(kind, request, null));
         }
+        _checkCancelled(plan);
         usage = usage.plus(response.usage);
         if (plan.maxTokens > 0 &&
             usage.inputTokens + usage.outputTokens > plan.maxTokens) {
@@ -126,46 +137,179 @@ class CandidateRunner {
               'AGENT_MAX_TOKENS', 'resource', 'run.execute');
         }
         final message = response.message;
-        messages.add(message);
-        if (message.toolCalls.isEmpty) {
+        final calls = message.toolCalls;
+        if (calls.isEmpty) {
+          messages.add(message);
           final result = RunResult(
             runId: runId,
             output: message.content ?? '',
             steps: step,
             usage: usage,
           );
+          afterRunInvoked = true;
+          final cleanupError = _afterRun(entered, result, null);
+          if (cleanupError != null) throw cleanupError;
+          _checkCancelled(plan);
           suppressFailureEvent = true;
           _emit(plan, 'run.completed', session.id, runId);
           return result;
         }
-        for (final call in message.toolCalls) {
-          messages.add(_invokeTool(plan, call, runId, session.id));
-        }
+        final (toolMessages, effectiveCalls) =
+            _invokeTools(plan, calls, runId, session.id);
+        messages.add(Message(
+          role: message.role,
+          content: message.content,
+          contentBlocks: message.contentBlocks,
+          toolCalls: effectiveCalls,
+          toolId: message.toolId,
+        ));
+        messages.addAll(toolMessages);
       }
       throw const CandidateError('AGENT_MAX_STEPS', 'resource', 'run.execute');
     } catch (error) {
       final classified = Boundary.classify(error, 'run.execute');
+      if (!afterRunInvoked) {
+        afterRunInvoked = true;
+        _afterRun(entered, null, classified);
+      }
       if (!suppressFailureEvent) {
         try {
           _emit(plan, 'run.failed', session.id, runId, classified.projection);
-        } catch (_) {
-          // Failure reporting must not replace the primary failure.
-        }
+        } catch (_) {}
       }
       if (identical(classified, error)) rethrow;
       throw classified;
     }
   }
 
-  Message _invokeTool(
+  CandidateModelHandler _modelChain(_Plan plan) {
+    CandidateModelHandler chain = (kind, request, onDelta) {
+      final model = plan.model;
+      if (kind == 'stream') {
+        if (model is! StreamingModel || onDelta == null) {
+          throw const CandidateError(
+              'MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream');
+        }
+        return model.generateStream(request, onDelta);
+      }
+      return model.generate(request);
+    };
+    final entries = plan.modelMiddleware;
+    for (var index = entries.length - 1; index >= 0; index--) {
+      final middleware = entries[index];
+      final next = chain;
+      chain = (kind, request, onDelta) =>
+          middleware(kind, request, onDelta, next);
+    }
+    return chain;
+  }
+
+  void _checkCancelled(_Plan plan) {
+    final cancellation = plan.cancellation;
+    if (cancellation == null) return;
+    if (cancellation()) {
+      throw const CandidateError(
+          'AGENT_CANCELLED', 'lifecycle', 'run.execute');
+    }
+  }
+
+  Object? _afterRun(
+    List<CandidateMiddleware> entered,
+    Object? result,
+    Object? error,
+  ) {
+    Object? first;
+    for (final middleware in entered) {
+      final after = middleware.afterRun;
+      if (after == null) continue;
+      try {
+        after(result, error);
+      } catch (caught) {
+        first ??= caught;
+      }
+    }
+    return first;
+  }
+
+  (List<Message>, List<ToolCall>) _invokeTools(
     _Plan plan,
-    ToolCall call,
+    List<ToolCall> calls,
     String runId,
     String sessionId,
   ) {
+    if (plan.maxParallelTools > 1 && calls.length > 1) {
+      return _invokeBatch(plan, calls, runId, sessionId);
+    }
+    final messages = <Message>[];
+    final effective = <ToolCall>[];
+    for (final call in calls) {
+      _checkCancelled(plan);
+      final prepared = _prepareTool(plan, call, runId, sessionId);
+      final outcome = _executeTool(plan, prepared);
+      messages.add(Message.tool(outcome.encoded, prepared.call.id));
+      effective.add(prepared.call);
+      _checkCancelled(plan);
+    }
+    return (messages, effective);
+  }
+
+  (List<Message>, List<ToolCall>) _invokeBatch(
+    _Plan plan,
+    List<ToolCall> calls,
+    String runId,
+    String sessionId,
+  ) {
+    final prepared = <_PreparedTool>[
+      for (final call in calls) _prepareTool(plan, call, runId, sessionId),
+    ];
+    final messages = <Message>[];
+    final effective = <ToolCall>[];
+    CandidateError? firstError;
+    for (final entry in prepared) {
+      dynamic value;
+      Object? error;
+      _ToolOutcome? outcome;
+      if (entry.skip) {
+        outcome = _executeTool(plan, entry);
+        value = outcome.value;
+      } else {
+        try {
+          outcome = _executeTool(plan, entry);
+          value = outcome.value;
+        } catch (caught) {
+          error = caught;
+        }
+      }
+      final observer = plan.onToolResult;
+      if (!entry.skip && observer != null) {
+        try {
+          observer(entry.call, value, error);
+        } catch (_) {}
+      }
+      if (error != null) {
+        if (firstError == null) {
+          firstError = error is CandidateError
+              ? error
+              : Boundary.classify(error, 'tool.invoke');
+        }
+      } else {
+        messages.add(Message.tool(outcome!.encoded, entry.call.id));
+        effective.add(entry.call);
+      }
+    }
+    if (firstError != null) throw firstError;
+    return (messages, effective);
+  }
+
+  _PreparedTool _prepareTool(
+    _Plan plan,
+    ToolCall sourceCall,
+    String runId,
+    String sessionId,
+  ) {
+    final call = _copyCall(sourceCall);
     final originalName = call.name;
-    final originalArguments =
-        Json.parse(Json.stringify(call.arguments)) as Map<String, dynamic>;
+    final originalArguments = _copyArguments(call.arguments);
     if (!_toolAllowed(plan, originalName)) {
       throw const CandidateError(
           'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
@@ -176,49 +320,66 @@ class CandidateRunner {
         kind: 'tool.invoke',
         sessionId: sessionId,
         toolName: originalName,
-        arguments: originalArguments,
+        arguments: _copyArguments(originalArguments),
       ),
     );
-    final registry = plan.registry;
-    if (registry == null) {
-      throw const CandidateError('TOOL_NOT_FOUND', 'tool', 'tool.resolve');
-    }
-    final (active, skip, result) =
-        _applyInterrupt(plan, call, runId, sessionId);
-    if (skip) {
-      return Message.tool(Json.stringify(result), active.id);
+    var active = call;
+    for (final middleware in plan.middleware) {
+      final before = middleware.beforeTool;
+      if (before != null) {
+        active = Boundary.call(
+            'middleware.invoke', () => before(_copyCall(active)));
+      }
     }
     if (!_toolAllowed(plan, active.name)) {
       throw const CandidateError(
           'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
     }
-    final resolvedArguments =
-        Json.parse(Json.stringify(active.arguments)) as Map<String, dynamic>;
-    if (active.name != originalName ||
+    final (resolved, skip, value) =
+        _applyInterrupt(plan, active, runId, sessionId);
+    if (skip) {
+      return _PreparedTool(resolved, skip: true, value: value);
+    }
+    if (!_toolAllowed(plan, resolved.name)) {
+      throw const CandidateError(
+          'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+    }
+    final resolvedArguments = _copyArguments(resolved.arguments);
+    if (resolved.name != originalName ||
         !Json.equals(resolvedArguments, originalArguments)) {
       _authorize(
         plan,
         Action(
           kind: 'tool.invoke',
           sessionId: sessionId,
-          toolName: active.name,
-          arguments: Json.parse(Json.stringify(resolvedArguments))
-              as Map<String, dynamic>,
+          toolName: resolved.name,
+          arguments: _copyArguments(resolvedArguments),
         ),
       );
     }
-    final tool = Boundary.call('tool.resolve', () => registry.get(active.name));
+    final registry = plan.registry;
+    if (registry == null) {
+      throw const CandidateError('TOOL_NOT_FOUND', 'tool', 'tool.resolve');
+    }
+    final tool = Boundary.call('tool.resolve', () => registry.get(resolved.name));
     _emit(plan, 'tool.call', sessionId, runId, {
-      'name': active.name,
-      'arguments':
-          Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
+      'name': resolved.name,
+      'arguments': _copyArguments(resolvedArguments),
     });
+    return _PreparedTool(resolved, tool: tool);
+  }
+
+  _ToolOutcome _executeTool(_Plan plan, _PreparedTool entry) {
+    if (entry.skip) {
+      final encoded = Boundary.call('tool.result', () => Json.stringify(entry.value));
+      return _ToolOutcome(entry.value, encoded);
+    }
     final value = Boundary.call(
       'tool.invoke',
-      () => tool.invoke(resolvedArguments),
+      () => entry.tool!.invoke(entry.call.arguments),
     );
     final encoded = Boundary.call('tool.result', () => Json.stringify(value));
-    return Message.tool(encoded, active.id);
+    return _ToolOutcome(value, encoded);
   }
 
   (ToolCall, bool, dynamic) _applyInterrupt(
@@ -259,7 +420,7 @@ class CandidateRunner {
             ToolCall(
               id: call.id,
               name: call.name,
-              arguments: Map<String, dynamic>.from(arguments),
+              arguments: _copyArguments(Map<String, dynamic>.from(arguments)),
             ),
             false,
             null,
@@ -323,6 +484,31 @@ class CandidateRunner {
   }
 }
 
+ToolCall _copyCall(ToolCall call) => ToolCall(
+      id: call.id,
+      name: call.name,
+      arguments: _copyArguments(call.arguments),
+    );
+
+Map<String, dynamic> _copyArguments(Map<String, dynamic> arguments) =>
+    Json.parse(Json.stringify(arguments)) as Map<String, dynamic>;
+
+class _PreparedTool {
+  final ToolCall call;
+  final Tool? tool;
+  final bool skip;
+  final dynamic value;
+
+  const _PreparedTool(this.call, {this.tool, this.skip = false, this.value});
+}
+
+class _ToolOutcome {
+  final dynamic value;
+  final String encoded;
+
+  const _ToolOutcome(this.value, this.encoded);
+}
+
 class _Plan {
   final Model model;
   final _CandidateRegistry? registry;
@@ -337,6 +523,11 @@ class _Plan {
   final List<String> interruptOn;
   final InterruptHandler? onInterruptDecision;
   final InterruptApproval? onInterrupt;
+  final List<CandidateMiddleware> middleware;
+  final List<CandidateModelMiddleware> modelMiddleware;
+  final bool Function()? cancellation;
+  final void Function(ToolCall call, dynamic value, Object? error)? onToolResult;
+  final int maxParallelTools;
   final void Function(String)? onDelta;
 
   const _Plan({
@@ -353,6 +544,11 @@ class _Plan {
     required this.interruptOn,
     required this.onInterruptDecision,
     required this.onInterrupt,
+    required this.middleware,
+    required this.modelMiddleware,
+    required this.cancellation,
+    required this.onToolResult,
+    required this.maxParallelTools,
     required this.onDelta,
   });
 }

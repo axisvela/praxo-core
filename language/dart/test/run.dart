@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../lib/candidate.dart';
 import '../lib/praxo_core.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
@@ -1173,7 +1174,21 @@ Future<void> main() async {
   check(reauthResult.output == 'done', 'numeric reauth output');
   check(reauthCalls == 2, 'numeric representation reauthorized');
 
+  _executionTests();
   stdout.writeln('dart core tests passed');
+}
+
+void _executionTests() {
+  _exec01EffectiveHistory();
+  _exec01HitlHistory();
+  _exec01BatchHistory();
+  _exec02ModelMiddleware();
+  _exec03BatchOutcomes();
+  _exec04CancelCommit();
+  _exec05PrimarySurvives();
+  _exec06CompletionDelivery();
+  _err03EffectCertainty();
+  _obs01MetricLabels();
 }
 
 class _ScriptedModel implements Model {
@@ -1343,4 +1358,613 @@ class _TestModel implements Model {
 
   @override
   Response generate(Request request) => Response(message: messages[next++]);
+}
+
+void _exec01EffectiveHistory() {
+  var originalCalls = 0;
+  var replacementCalls = 0;
+  var untouchedCalls = 0;
+  Map<String, dynamic>? replacementArguments;
+  Map<String, dynamic>? originalArguments;
+  final registry = Registry()
+    ..register(FuncTool('echo', 'echo', (arguments) {
+      originalCalls += 1;
+      originalArguments = arguments;
+      return 'original-result';
+    }))
+    ..register(FuncTool('replacement', 'replacement', (arguments) {
+      replacementCalls += 1;
+      replacementArguments = arguments;
+      return 'replacement-result';
+    }))
+    ..register(FuncTool('other', 'other', (arguments) {
+      untouchedCalls += 1;
+      return arguments;
+    }));
+  final proposal = Message.assistant('tool proposal', [
+    const ToolCall(id: 'c1', name: 'echo', arguments: {'text': 'original'}),
+    const ToolCall(id: 'c2', name: 'other', arguments: {'value': 'untouched'}),
+  ]);
+  final model = _ExecSequenceModel([
+    Response(message: proposal),
+    Response(message: Message.assistant('final')),
+  ]);
+  final options = CandidateOptions(
+    model,
+    scope: const ['echo', 'replacement', 'other'],
+    tools: registry,
+  );
+  options.policy = (_) => const Decision(allowed: true);
+  options.middleware = [
+    CandidateMiddleware(beforeTool: (call) {
+      if (call.id != 'c1') return call;
+      return const ToolCall(
+        id: 'replacement-id',
+        name: 'replacement',
+        arguments: {'text': 'edited'},
+      );
+    }),
+  ];
+  final result =
+      CandidateRunner(options).run(const Session(id: 'exec-01'), 'go');
+  check(result.output == 'final', 'EXEC-01 final output');
+  check(replacementCalls == 1 && originalCalls == 0, 'EXEC-01 effective tool');
+  check(untouchedCalls == 1, 'EXEC-01 untouched tool');
+  check(replacementArguments != null && replacementArguments!['text'] == 'edited',
+      'EXEC-01 effective arguments');
+  check(originalArguments == null, 'EXEC-01 stale original not invoked');
+  check(proposal.toolCalls[0].id == 'c1' && proposal.toolCalls[0].name == 'echo',
+      'EXEC-01 proposal not mutated');
+  final captured = model.requests.last;
+  Message? assistant;
+  final toolIds = <String?>[];
+  for (final message in captured.messages) {
+    if (message.role == roleAssistant && message.toolCalls.isNotEmpty) {
+      assistant = message;
+    }
+    if (message.role == roleTool) toolIds.add(message.toolId);
+  }
+  check(assistant != null, 'EXEC-01 recorded assistant call missing');
+  final recorded = assistant!;
+  check(recorded.toolCalls.length == 2, 'EXEC-01 recorded call count');
+  check(
+    recorded.toolCalls[0].id == 'replacement-id' &&
+        recorded.toolCalls[0].name == 'replacement' &&
+        recorded.toolCalls[0].arguments['text'] == 'edited',
+    'EXEC-01 effective first call history',
+  );
+  check(recorded.toolCalls[1].id == 'c2' && recorded.toolCalls[1].name == 'other',
+      'EXEC-01 untouched second call history');
+  check(toolIds.length == 2 && toolIds[0] == 'replacement-id' && toolIds[1] == 'c2',
+      'EXEC-01 results paired by final id');
+  stdout.writeln('dart execution test: EXEC-01 effective call history');
+}
+
+void _exec01HitlHistory() {
+  final invoked = <Map<String, dynamic>>[];
+  final registry = Registry()
+    ..register(FuncTool('echo', 'echo', (arguments) {
+      invoked.add(Map<String, dynamic>.from(arguments));
+      return 'hitl-result';
+    }));
+  final proposal = Message.assistant('proposal', [
+    const ToolCall(id: 'c1', name: 'echo', arguments: {'text': 'original'}),
+  ]);
+  final model = _ExecSequenceModel([
+    Response(message: proposal),
+    Response(message: Message.assistant('final')),
+  ]);
+  final options = CandidateOptions(
+    model,
+    scope: const ['echo'],
+    tools: registry,
+    interruptOn: const ['echo'],
+  );
+  options.policy = (_) => const Decision(allowed: true);
+  options.onInterruptDecision = (_) =>
+      const InterruptDecision(action: interruptEdit, arguments: {'text': 'approved'});
+  final result =
+      CandidateRunner(options).run(const Session(id: 'exec-01b'), 'go');
+  check(result.output == 'final', 'EXEC-01b final output');
+  check(invoked.length == 1 && invoked.first['text'] == 'approved',
+      'EXEC-01b effective arguments');
+  check(proposal.toolCalls[0].arguments['text'] == 'original',
+      'EXEC-01b proposal not mutated');
+  final captured = model.requests.last;
+  Message? assistant;
+  String? toolId;
+  for (final message in captured.messages) {
+    if (message.role == roleAssistant && message.toolCalls.isNotEmpty) {
+      assistant = message;
+    }
+    if (message.role == roleTool) toolId = message.toolId;
+  }
+  check(assistant != null, 'EXEC-01b recorded call missing');
+  final recorded = assistant!;
+  check(recorded.toolCalls.length == 1, 'EXEC-01b recorded call count');
+  check(recorded.toolCalls[0].id == 'c1' && recorded.toolCalls[0].name == 'echo',
+      'EXEC-01b effective identity');
+  check(recorded.toolCalls[0].arguments['text'] == 'approved',
+      'EXEC-01b effective arguments history');
+  check(toolId == 'c1', 'EXEC-01b result paired by id');
+  stdout.writeln('dart execution test: EXEC-01 HITL edit history');
+}
+
+void _exec01BatchHistory() {
+  var originalCalls = 0;
+  Map<String, dynamic>? replacementArguments;
+  final registry = Registry()
+    ..register(FuncTool('echo', 'echo', (arguments) {
+      originalCalls += 1;
+      return 'original';
+    }))
+    ..register(FuncTool('replacement', 'replacement', (arguments) {
+      replacementArguments = arguments;
+      return 'replacement';
+    }))
+    ..register(FuncTool('other', 'other', (arguments) => arguments));
+  final proposal = Message.assistant('proposal', [
+    const ToolCall(id: 'c1', name: 'echo', arguments: {'text': 'original'}),
+    const ToolCall(id: 'c2', name: 'other', arguments: {'value': 'untouched'}),
+  ]);
+  final model = _ExecSequenceModel([
+    Response(message: proposal),
+    Response(message: Message.assistant('final')),
+  ]);
+  final options = CandidateOptions(
+    model,
+    scope: const ['echo', 'replacement', 'other'],
+    tools: registry,
+    maxParallelTools: 2,
+  );
+  options.policy = (_) => const Decision(allowed: true);
+  options.middleware = [
+    CandidateMiddleware(beforeTool: (call) {
+      if (call.id != 'c1') return call;
+      return const ToolCall(
+        id: 'replacement-id',
+        name: 'replacement',
+        arguments: {'text': 'edited'},
+      );
+    }),
+  ];
+  final result =
+      CandidateRunner(options).run(const Session(id: 'exec-01c'), 'go');
+  check(result.output == 'final', 'EXEC-01c batch final output');
+  check(originalCalls == 0 && replacementArguments?['text'] == 'edited',
+      'EXEC-01c batch effective tool');
+  check(proposal.toolCalls[0].id == 'c1', 'EXEC-01c proposal not mutated');
+  final captured = model.requests.last;
+  Message? assistant;
+  final toolIds = <String?>[];
+  for (final message in captured.messages) {
+    if (message.role == roleAssistant && message.toolCalls.isNotEmpty) {
+      assistant = message;
+    }
+    if (message.role == roleTool) toolIds.add(message.toolId);
+  }
+  check(assistant != null, 'EXEC-01c recorded calls missing');
+  final recorded = assistant!;
+  check(recorded.toolCalls.length == 2, 'EXEC-01c recorded call count');
+  check(
+    recorded.toolCalls[0].id == 'replacement-id' &&
+        recorded.toolCalls[0].name == 'replacement' &&
+        recorded.toolCalls[0].arguments['text'] == 'edited',
+    'EXEC-01c batch effective first call',
+  );
+  check(recorded.toolCalls[1].id == 'c2' && recorded.toolCalls[1].name == 'other',
+      'EXEC-01c batch untouched second call');
+  check(toolIds.length == 2 && toolIds[0] == 'replacement-id' && toolIds[1] == 'c2',
+      'EXEC-01c batch result pairing');
+  stdout.writeln('dart execution test: EXEC-01 batch history');
+}
+
+void _exec02ModelMiddleware() {
+  final order = <String>[];
+  CandidateModelMiddleware entry(String name) {
+    return (kind, request, onDelta, next) {
+      order.add('$name:$kind');
+      return next(kind, request, onDelta);
+    };
+  }
+
+  final model = _ExecStreamingModel((onDelta) {
+    onDelta('delta');
+    return Response(message: Message.assistant('streamed'));
+  });
+  final plain = CandidateOptions(model, scope: const []);
+  plain.policy = (_) => const Decision(allowed: true);
+  plain.modelMiddleware = [entry('first'), entry('second')];
+  final plainResult =
+      CandidateRunner(plain).run(const Session(id: 'exec-02'), 'go');
+  check(plainResult.output == 'streamed', 'EXEC-02 non-stream output');
+  check(order.join(',') == 'first:generate,second:generate',
+      'EXEC-02 non-stream order');
+
+  order.clear();
+  final streaming = CandidateOptions(model, scope: const []);
+  streaming.policy = (_) => const Decision(allowed: true);
+  streaming.modelMiddleware = [entry('first'), entry('second')];
+  streaming.onDelta = (_) {};
+  final streamedResult =
+      CandidateRunner(streaming).run(const Session(id: 'exec-02b'), 'go');
+  check(streamedResult.output == 'streamed', 'EXEC-02 stream output');
+  check(order.join(',') == 'first:stream,second:stream',
+      'EXEC-02 stream middleware order');
+  stdout.writeln('dart execution test: EXEC-02 model middleware ordering');
+}
+
+void _exec03BatchOutcomes() {
+  final native = StateError('tool failed');
+  var failCalls = 0;
+  var okCalls = 0;
+  final registry = Registry()
+    ..register(FuncTool('fail', 'fail', (arguments) {
+      failCalls += 1;
+      throw native;
+    }))
+    ..register(FuncTool('ok', 'ok', (arguments) {
+      okCalls += 1;
+      return 'ok-result';
+    }));
+  final model = _ExecSequenceModel([
+    Response(
+      message: Message.assistant('', [
+        const ToolCall(id: 'one', name: 'fail'),
+        const ToolCall(id: 'two', name: 'ok'),
+      ]),
+    ),
+    Response(message: Message.assistant('done')),
+  ]);
+  final observed = <_ObservedResult>[];
+  final options = CandidateOptions(
+    model,
+    scope: const ['fail', 'ok'],
+    tools: registry,
+    maxParallelTools: 2,
+  );
+  options.policy = (_) => const Decision(allowed: true);
+  options.onToolResult = (call, value, error) =>
+      observed.add(_ObservedResult(call.name, value, error));
+  Object? failure;
+  try {
+    CandidateRunner(options).run(const Session(id: 'exec-03'), 'go');
+  } catch (error) {
+    failure = error;
+  }
+  check(failure is CandidateError && failure.code == 'TOOL_INVOCATION_FAILED',
+      'EXEC-03 first error primary');
+  check(identical((failure as CandidateError).cause, native),
+      'EXEC-03 first cause retained');
+  check(failCalls == 1 && okCalls == 1, 'EXEC-03 both started tools executed');
+  check(observed.length == 2, 'EXEC-03 every outcome observed');
+  final failed = observed[0];
+  check(
+    failed.name == 'fail' &&
+        failed.error is CandidateError &&
+        (failed.error as CandidateError).code == 'TOOL_INVOCATION_FAILED',
+    'EXEC-03 failed outcome observed',
+  );
+  final ok = observed[1];
+  check(ok.name == 'ok' && ok.value == 'ok-result' && ok.error == null,
+      'EXEC-03 later outcome observed after earlier failure');
+  stdout.writeln('dart execution test: EXEC-03 batch outcome observation');
+}
+
+void _exec04CancelCommit() {
+  var cancelled = false;
+  final preCommitSink = _ExecSink();
+  final preCommit = CandidateOptions(_ExecStaticModel('done'), scope: const []);
+  preCommit.policy = (_) => const Decision(allowed: true);
+  preCommit.cancellation = () => cancelled;
+  preCommit.events = preCommitSink;
+  preCommit.middleware = [
+    CandidateMiddleware(afterRun: (result, error) {
+      cancelled = true;
+    }),
+  ];
+  Object? failure;
+  try {
+    CandidateRunner(preCommit).run(const Session(id: 'exec-04'), 'go');
+  } catch (error) {
+    failure = error;
+  }
+  check(failure is CandidateError && failure.code == 'AGENT_CANCELLED',
+      'EXEC-04 pre-commit cancellation wins');
+  check(preCommitSink.types.join(',') == 'run.started,run.failed',
+      'EXEC-04 pre-commit terminal');
+  check(_terminalCount(preCommitSink.types) == 1,
+      'EXEC-04 pre-commit single terminal event');
+
+  cancelled = false;
+  final committedSink = _ExecSink((event) {
+    if (event.type == 'run.completed') cancelled = true;
+  });
+  final committed = CandidateOptions(_ExecStaticModel('done'), scope: const []);
+  committed.policy = (_) => const Decision(allowed: true);
+  committed.cancellation = () => cancelled;
+  committed.events = committedSink;
+  final result =
+      CandidateRunner(committed).run(const Session(id: 'exec-04b'), 'go');
+  check(result.output == 'done', 'EXEC-04 committed completion retained');
+  check(committedSink.types.join(',') == 'run.started,run.completed',
+      'EXEC-04 committed completion terminal');
+  check(_terminalCount(committedSink.types) == 1,
+      'EXEC-04 committed single terminal event');
+  stdout.writeln('dart execution test: EXEC-04 cancellation commit ordering');
+}
+
+int _terminalCount(List<String> events) => events
+    .where((type) => type == 'run.completed' || type == 'run.failed')
+    .length;
+
+void _exec05PrimarySurvives() {
+  final native = StateError('tool failed');
+  final registry = Registry()
+    ..register(FuncTool('boom', 'boom', (arguments) {
+      throw native;
+    }));
+  final model = _ExecSequenceModel([
+    Response(
+      message: Message.assistant('', [
+        const ToolCall(id: 'one', name: 'boom'),
+      ]),
+    ),
+    Response(message: Message.assistant('done')),
+  ]);
+  final sink = _ExecSink((event) {
+    if (event.type == 'run.failed') throw StateError('report failed');
+  });
+  final options = CandidateOptions(model, scope: const ['boom'], tools: registry);
+  options.policy = (_) => const Decision(allowed: true);
+  options.events = sink;
+  options.middleware = [
+    CandidateMiddleware(afterRun: (result, error) {
+      throw StateError('cleanup failed');
+    }),
+  ];
+  Object? failure;
+  try {
+    CandidateRunner(options).run(const Session(id: 'exec-05'), 'go');
+  } catch (error) {
+    failure = error;
+  }
+  check(failure is CandidateError && failure.code == 'TOOL_INVOCATION_FAILED',
+      'EXEC-05 primary survives cleanup and reporting');
+  check(identical((failure as CandidateError).cause, native),
+      'EXEC-05 primary cause retained');
+  stdout.writeln('dart execution test: EXEC-05 primary error precedence');
+}
+
+void _exec06CompletionDelivery() {
+  final sink = _ExecSink((event) {
+    if (event.type == 'run.completed') throw StateError('delivery failed');
+  });
+  final options = CandidateOptions(_ExecStaticModel('done'), scope: const []);
+  options.policy = (_) => const Decision(allowed: true);
+  options.events = sink;
+  Object? failure;
+  try {
+    CandidateRunner(options).run(const Session(id: 'exec-06'), 'go');
+  } catch (error) {
+    failure = error;
+  }
+  check(failure is CandidateError && failure.code == 'SINK_DELIVERY_FAILED',
+      'EXEC-06 delivery failure reported');
+  check(sink.types.join(',') == 'run.started,run.completed',
+      'EXEC-06 no opposite terminal event');
+  check(_terminalCount(sink.types) == 1, 'EXEC-06 single completed terminal event');
+  stdout.writeln('dart execution test: EXEC-06 completion delivery');
+}
+
+void _err03EffectCertainty() {
+  final cancellation = effects(code: 'AGENT_CANCELLED');
+  check(cancellation.effectCertainty == 'unknown' && !cancellation.retryAuthorized,
+      'ERR-03 code does not establish effects');
+  final deadline = effects(code: 'AGENT_DEADLINE_EXCEEDED');
+  check(deadline.effectCertainty == 'unknown' && !deadline.retryAuthorized,
+      'ERR-03 deadline does not establish effects');
+  final committed = effects(effectVerified: true);
+  check(committed.effectCertainty == 'committed' && !committed.retryAuthorized,
+      'ERR-03 verified effect committed without retry safety');
+  final noEffect = effects(preEffectVerified: true);
+  check(noEffect.effectCertainty == 'no-effect' && !noEffect.retryAuthorized,
+      'ERR-03 verified pre-effect no-effect');
+  final retry = effects(effectVerified: true, retrySafe: true);
+  check(retry.effectCertainty == 'committed' && retry.retryAuthorized,
+      'ERR-03 retry requires explicit safety');
+  final retryWithoutEvidence = effects(retrySafe: true);
+  check(
+    retryWithoutEvidence.effectCertainty == 'unknown' &&
+        !retryWithoutEvidence.retryAuthorized,
+    'ERR-03 retry needs verified effect',
+  );
+  var contradictory = false;
+  try {
+    effects(effectVerified: true, preEffectVerified: true);
+  } catch (_) {
+    contradictory = true;
+  }
+  check(contradictory, 'ERR-03 contradictory effect evidence rejected');
+
+  final failed = outcome(executionState: 'failed', reasonCode: 'AGENT_CANCELLED');
+  check(
+    failed.executionState == 'failed' &&
+        failed.reasonCode == 'AGENT_CANCELLED' &&
+        failed.effectCertainty == 'unknown' &&
+        !failed.retryAuthorized,
+    'ERR-03 outcome keeps state, reason and effects independent',
+  );
+  final verified = outcome(
+    executionState: 'completed',
+    reasonCode: 'TOOL_RESULT',
+    effectVerified: true,
+    retrySafe: true,
+  );
+  check(verified.effectCertainty == 'committed' && verified.retryAuthorized,
+      'ERR-03 outcome explicit verified effect');
+  check(
+    executionStateValues.contains('failed') &&
+        executionStateValues.contains('completed') &&
+        executionStateValues.contains('cancelled'),
+    'ERR-03 execution states',
+  );
+  check(
+    effectCertaintyValues.contains('committed') &&
+        effectCertaintyValues.contains('no-effect') &&
+        effectCertaintyValues.contains('unknown'),
+    'ERR-03 effect certainty values',
+  );
+  var invalidState = false;
+  try {
+    outcome(executionState: 'unknown', reasonCode: 'X');
+  } catch (_) {
+    invalidState = true;
+  }
+  check(invalidState, 'ERR-03 invalid execution state rejected');
+  var missingReason = false;
+  try {
+    outcome(executionState: 'failed');
+  } catch (_) {
+    missingReason = true;
+  }
+  check(missingReason, 'ERR-03 missing reason code rejected');
+  stdout.writeln('dart execution test: ERR-03 effect certainty');
+}
+
+void _obs01MetricLabels() {
+  final labels = metricLabels({
+    'code': 'AGENT_MAX_STEPS',
+    'category': 'resource',
+    'operation': 'run.execute',
+  });
+  check(
+    labels.length == 3 &&
+        labels['code'] == 'AGENT_MAX_STEPS' &&
+        labels['category'] == 'resource' &&
+        labels['operation'] == 'run.execute',
+    'OBS-01 bounded labels',
+  );
+  for (final name in const [
+    'run_id',
+    'session_id',
+    'message',
+    'tool_name',
+    'url',
+    'arguments',
+    'cause',
+  ]) {
+    var rejected = false;
+    try {
+      metricLabels({
+        'code': 'AGENT_MAX_STEPS',
+        'category': 'resource',
+        'operation': 'run.execute',
+        name: 'unbounded',
+      });
+    } catch (_) {
+      rejected = true;
+    }
+    check(rejected, 'OBS-01 rejected unbounded label $name');
+  }
+  var missing = false;
+  try {
+    metricLabels({'code': 'AGENT_MAX_STEPS', 'category': 'resource'});
+  } catch (_) {
+    missing = true;
+  }
+  check(missing, 'OBS-01 missing metric label rejected');
+  var wrongCategory = false;
+  try {
+    metricLabels({
+      'code': 'AGENT_MAX_STEPS',
+      'category': 'governance',
+      'operation': 'run.execute',
+    });
+  } catch (_) {
+    wrongCategory = true;
+  }
+  check(wrongCategory, 'OBS-01 mismatched category rejected');
+  var wrongOperation = false;
+  try {
+    metricLabels({
+      'code': 'AGENT_MAX_STEPS',
+      'category': 'resource',
+      'operation': 'tool.invoke',
+    });
+  } catch (_) {
+    wrongOperation = true;
+  }
+  check(wrongOperation, 'OBS-01 mismatched operation rejected');
+  var unknown = false;
+  try {
+    metricLabels({
+      'code': 'NOT_A_CATALOG_CODE',
+      'category': 'internal',
+      'operation': 'run.execute',
+    });
+  } catch (_) {
+    unknown = true;
+  }
+  check(unknown, 'OBS-01 unknown metric code rejected');
+  stdout.writeln('dart execution test: OBS-01 bounded metric labels');
+}
+
+class _ExecStaticModel implements Model {
+  final String content;
+
+  _ExecStaticModel(this.content);
+
+  @override
+  Response generate(Request request) =>
+      Response(message: Message.assistant(content));
+}
+
+class _ExecSequenceModel implements Model {
+  final List<Response> responses;
+  final List<Request> requests = [];
+  var next = 0;
+
+  _ExecSequenceModel(this.responses);
+
+  @override
+  Response generate(Request request) {
+    requests.add(request);
+    return responses[next++];
+  }
+}
+
+class _ExecStreamingModel implements StreamingModel {
+  final Response Function(void Function(String) onDelta) run;
+
+  _ExecStreamingModel(this.run);
+
+  @override
+  Response generate(Request request) => run((_) {});
+
+  @override
+  Response generateStream(
+          Request request, void Function(String) onDelta) =>
+      run(onDelta);
+}
+
+class _ExecSink implements EventSink {
+  final List<String> types = [];
+  final void Function(Event event)? onEmit;
+
+  _ExecSink([this.onEmit]);
+
+  @override
+  void emit(Event event) {
+    types.add(event.type);
+    onEmit?.call(event);
+  }
+}
+
+class _ObservedResult {
+  final String name;
+  final dynamic value;
+  final Object? error;
+
+  const _ObservedResult(this.name, this.value, this.error);
 }

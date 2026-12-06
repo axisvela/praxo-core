@@ -1,12 +1,14 @@
 # Dart Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-`dart/v0.3.0` ships the core loop. The Core passes all eleven vector groups, its
-core tests, and its public API snapshot. `partial` marks a surface that covers
-the vector behavior and common path but not every optional Go hook or provider
-adapter.
+`dart/v0.11.0` ships the core loop and releases the `0.3.0` execution contract.
+The Core passes all eleven vector groups, its core and execution tests, its
+public API snapshot, and an isolated packaged consumer. `partial` marks a
+surface that covers the vector behavior and common path but not every optional
+Go hook or provider adapter. `n/a` marks a Go surface with no Dart equivalent
+claim.
 
 | Go symbol | Dart symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -44,49 +46,91 @@ adapter.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
-| `agent.Options.Scope` | `CandidateOptions.scope` (opt-in candidate only) | partial | P2 |
-| `agent.Options.AllowNoPolicy` | `CandidateOptions.allowWithoutPolicy` (opt-in candidate only) | partial | P2 |
-| `agent.ToolScopeAllRegistered` | `CandidateOptions.allRegisteredTools()` (assembly-time name snapshot) | partial | P2 |
-| `agent.Agent.Run` | `CandidateRunner.run` (candidate entry validation and configuration copy) | partial | P2 |
+| `agent.Options.Scope` | `CandidateOptions.scope` | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `CandidateOptions.allowWithoutPolicy` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `CandidateOptions.allRegisteredTools()` (assembly-time name snapshot) | parity | P2 |
+| `agent.Agent.Run` | `CandidateRunner.run` (revalidated, frozen effective configuration) | parity | P2 |
 
-## Execution 0.3.0 Candidate
+Released execution acceptance (not additional Go symbols):
 
-The released contract binding above remains 0.2.0. Dart candidate API version
-0.11.0 is opt-in through `package:praxo_core/candidate.dart`, with coherent
-metadata in `language/dart/CANDIDATE_VERSION` and the additive
-`language/dart/api/0.11.0.txt` snapshot. It is not a release or full acceptance.
-Migration and remaining gaps: `language/dart/CANDIDATE.md`.
+- EXEC-01 effective call history: `CandidateRunner.run` rewrites recorded
+  `toolCalls` to the final authorized ids, names and arguments and pairs results
+  by final id. HITL and middleware edits do not mutate the original proposal.
+- EXEC-02 model middleware ordering: `CandidateOptions.modelMiddleware` applies
+  one declared chain to both streaming and non-streaming calls.
+- EXEC-03 batch outcome observation: `CandidateOptions.onToolResult` plus
+  `maxParallelTools` attempt every started entry and keep the first error primary.
+- EXEC-04 cancellation/terminal ordering: `CandidateOptions.cancellation` is
+  checked before terminal commit, pre-commit cancellation prevents completion,
+  and exactly one terminal event is delivered.
+- EXEC-05 primary error precedence: `CandidateRunner.run` keeps the first primary
+  error through cleanup and sink reporting failures.
+- EXEC-06 completion delivery: `CandidateRunner.run` reports
+  `SINK_DELIVERY_FAILED` without emitting an opposite terminal event or claiming
+  rollback.
+- ERR-03 effect certainty: `effects` and `outcome` keep execution state, reason
+  code and effect certainty independent. No code proves zero effects or
+  authorizes retry without verified evidence and explicit retry safety.
+- OBS-01 bounded metric labels: `metricLabels` accepts only `code`, `category`
+  and `operation`; run/session ids, messages, tool names, URLs, arguments and
+  causes are rejected.
+- Exporter-specific metrics emission, durable effects, an effect ledger and
+  secondary-error storage remain documented gaps, not accepted here.
 
-Candidate public symbol inventory beyond the rows above:
+## Execution 0.3.0 Release
+
+Dart package `0.11.0` releases contract `SPEC_VERSION` `0.3.0`. The stable
+governed entry is `package:praxo_core/candidate.dart`, with coherent metadata in
+`language/dart/CANDIDATE_VERSION`, the `candidateVersion`, `targetSpecVersion`
+and `releasedSpecVersion` constants, and the released
+`language/dart/api/0.11.0.txt` snapshot. Migration and remaining boundaries:
+`language/dart/CHANGELOG.md` and `language/dart/CANDIDATE.md`.
+
+Released public symbol inventory beyond the rows above:
 
 - `CandidateOptions` inherits the legacy option surface, with omitted scope
   represented by `null`, explicit empty scope by `const <String>[]`, and
   independent `allowWithoutPolicy` and `allowAllRegisteredTools` boolean
   opt-outs.
 - `CandidateRunner.run` revalidates and freezes the effective configuration at
-  every entry, including direct construction. It snapshots model, Policy, sink
-  and callback references, scoped tool bindings, advertised names, budgets and
+  every entry, including direct construction. It snapshots the model, Policy,
+  sink, middleware, model middleware, cancellation callback and tool-result
+  callback references, scoped tool bindings, advertised names, budgets and
   request configuration. Referenced service internals remain caller-owned.
+- `CandidateOptions.middleware` supplies `beforeRun`, `afterRun` and `beforeTool`
+  hooks. `afterRun` cleanup cannot replace a primary failure, and `beforeTool`
+  edits feed the recorded effective history.
+- `CandidateOptions.modelMiddleware` applies the same declared ordering to
+  streaming and non-streaming model calls; each entry receives
+  `(kind, request, onDelta, next)`.
+- `CandidateOptions.cancellation`, `onToolResult` and `maxParallelTools` expose
+  pre-commit cancellation, bounded batch outcome observation and a sequential
+  batch observer. The Core does not create threads.
 - `CandidateError.category`, `CandidateError.operation`, `CandidateError.cause`
   and `CandidateError.projection` supplement inherited `PraxoError.code`.
   Projection contains only the three bounded classification fields; candidate
   `run.failed` events use it.
 - `Boundary.classify` and `Boundary.call` provide the finite boundary table and
   stable catalog codes without message parsing.
+- `effects`, `outcome`, `EffectAssessment`, `ExecutionOutcome`,
+  `effectCertaintyValues` and `executionStateValues` expose ERR-03 effect
+  certainty. Effect certainty is `committed`, `no-effect` or `unknown`; retry
+  requires verified evidence and explicit retry safety.
+- `metricLabels` exposes OBS-01 bounded metric labels accepting only `code`,
+  `category` and `operation`.
 
-Deterministic candidate protocol: `language/dart/test/candidate.dart`, included
-by `language/dart/test/run.dart`, covers GOV-01 missing Policy before access;
-GOV-02 omitted versus explicit empty scope; GOV-03 assembly-time name snapshot;
-GOV-04 per-entry validation and configuration freezing; GOV-05 independent
-opt-outs, configured denial, and retained safety checks. ERR-01/02 coverage
-exercises boundary identity independent of message, native causes, framework
-identity propagation, untrusted code properties, provider timeout handling, and
-privacy projection. This is implementation evidence only, not requirement
-acceptance or final-artifact consumer evidence.
+Deterministic protocol: `language/dart/test/candidate.dart` covers GOV-01
+through GOV-05, ERR-01 and ERR-02. `language/dart/test/run.dart` adds named
+native tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01. The conformance
+runner and the API generator target `0.3.0`; default `python api-snapshot.py
+--check` verifies the released `api/0.11.0.txt`. The isolated packaged consumer
+in `language/dart/examples/consumer` stages the package through `dart pub` and
+checks allow and deny governance.
 
-The API generator supports `--candidate` for the additive snapshot; default
-`--check` still verifies the untouched released snapshot. EXEC-01 through
-EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy, execution deadline
-integration, remote-code handling, secondary-error storage, and final-artifact
-consumers remain incomplete or unverified. No 0.3.0 vector groups or release
-bindings were added or changed.
+Honest gaps: the Dart Core does not create threads and runs parallel tools as a
+bounded batch observer. It does not implement an exporter-specific metrics
+pipeline, durable effects, an effect ledger, exactly-once execution,
+secondary-error storage, execution-deadline integration, native remote-code
+handling, or full Go hook parity. These remain `partial` or `n/a` above rather
+than accepted. `dart/v0.11.0` is source-prepared; pub.dev publication and the
+shared release binding are separate steps.

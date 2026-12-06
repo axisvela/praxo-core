@@ -1,31 +1,42 @@
 # Changelog
 
-## Unreleased candidate (target contract 0.3.0)
+## 0.11.0 - 2026-12-06
 
-Opt-in, unreleased Dart execution candidate at API version 0.11.0. The published
-package version, shipped 0.2.0 conformance binding and `SPEC_VERSION` are
-unchanged.
+Source tag `dart/v0.11.0`; pub.dev publication and the shared release binding are
+separate steps. This release promotes the governed entry to the `0.3.0` execution
+contract with `SPEC_VERSION` `0.3.0`.
 
 ### Added
 
-- Add the separate `package:praxo_core/candidate.dart` entry point with
-  `CandidateOptions`, `CandidateRunner`, `CandidateError` and the finite
-  `Boundary` classifier.
+- Release `package:praxo_core/candidate.dart` with `CandidateOptions`,
+  `CandidateRunner`, `CandidateError`, `CandidateMiddleware`, the finite
+  `Boundary` classifier, and ERR-03/OBS-01 helpers.
 - Require Policy and a declared tool scope at candidate run entry unless
   independently opted out, with explicit empty scope permitting zero tools.
 - Snapshot all-registered tool names at assembly and freeze effective run
   configuration at each entry.
-- Project candidate failure events to the allowlisted `code`, `category` and
-  `operation` fields while retaining native causes locally; distinguish
-  unsupported streaming from stream delivery failure.
-- Add `language/dart/CANDIDATE.md`, parity rows, deterministic candidate
-  regressions, `CANDIDATE_VERSION`, and an additive `api/0.11.0.txt` snapshot.
+- Reconcile recorded `toolCalls` with final authorized ids, names and arguments
+  after HITL and middleware edits and pair results by final id (EXEC-01).
+- Apply one declared `modelMiddleware` ordering to streaming and non-streaming
+  calls (EXEC-02).
+- Observe every started batch outcome through `onToolResult` with a bounded
+  `maxParallelTools` observer and keep the first error primary (EXEC-03).
+- Check `cancellation` before terminal commit; pre-commit cancellation prevents
+  completion and exactly one terminal event is delivered (EXEC-04).
+- Keep the first primary error through `afterRun` cleanup and sink reporting
+  failures (EXEC-05).
+- Report `SINK_DELIVERY_FAILED` for `run.completed` delivery without emitting
+  `run.failed` (EXEC-06).
+- Add `effects` and `outcome` for independent execution state, reason code and
+  effect certainty (ERR-03), and `metricLabels` for bounded metric labels
+  (OBS-01).
+- Add an isolated `dart pub` packaged allow/deny consumer.
 
 ### Compatibility
 
-- `Agent(AgentOptions(...))` remains the permissive shipped path. Adopting
-  `CandidateRunner` is explicit and can introduce earlier rejections. No shared
-  wire, release binding or Go API change.
+- `Agent(AgentOptions(...))` remains the permissive legacy path. Adopting
+  `CandidateRunner` is explicit and can introduce earlier rejections. The
+  conformance runner now targets `0.3.0`. No shared wire or Go API change.
 
 ## 0.10.0 - 2026-12-03
 

@@ -13,6 +13,7 @@ FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_<>,? ]*\s+([a-zA-Z_][A-Za-z0-9_]*)\s
 
 
 def snapshot(candidate: bool = False) -> str:
+    released = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     version = (ROOT / ("CANDIDATE_VERSION" if candidate else "VERSION")).read_text(
         encoding="utf-8"
     ).strip()
@@ -23,9 +24,6 @@ def snapshot(candidate: bool = False) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "lib" / "src").rglob("*.dart")):
-        relative = path.relative_to(ROOT / "lib" / "src")
-        if not candidate and relative.parts and relative.parts[0] == "candidate":
-            continue
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             if not line or line.startswith("//") or line.startswith("@"):
@@ -43,7 +41,7 @@ def snapshot(candidate: bool = False) -> str:
         f"# PRAXO-CORE Dart API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
+    if candidate and version != released:
         header.append(
             "# Candidate only; target execution contract 0.3.0; not accepted"
         )
