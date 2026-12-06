@@ -4,6 +4,7 @@ import std/times
 
 import ./agent
 import ./candidate/errors
+import ./candidate/outcome
 import ./hitl
 import ./jsonutil
 import ./middleware
@@ -11,13 +12,26 @@ import ./models
 import ./runtime
 
 export errors
+export outcome
 
 type
+  ModelHandler* = proc(request: Request): Response {.closure.}
+  ModelMiddleware* = proc(next: ModelHandler): ModelHandler {.closure.}
+  AfterRun* = proc(result: Option[RunResult], error: CandidateError) {.closure.}
+  ToolResultObserver* = proc(call: ToolCall, value: JsonNode,
+                             error: CandidateError) {.closure.}
+  Cancellation* = proc(): bool {.closure.}
+
   CandidateOptions* = ref object
     options*: AgentOptions
     toolScope*: Option[seq[string]]
     allowNoPolicy*: bool
     allowAllTools*: bool
+    modelMiddleware*: seq[ModelMiddleware]
+    onToolResult*: ToolResultObserver
+    maxParallelTools*: int
+    cancellation*: Cancellation
+    afterRun*: seq[AfterRun]
 
   CandidateAgent* = ref object
     options*: CandidateOptions
@@ -41,6 +55,28 @@ type
     onInterruptDecision: InterruptHandler
     onInterrupt: InterruptApproval
     toolSelection: Option[ToolSelection]
+    modelMiddleware: seq[ModelMiddleware]
+    onToolResult: ToolResultObserver
+    maxParallelTools: int
+    cancellation: Cancellation
+    afterRun: seq[AfterRun]
+
+  RunControl = ref object
+    afterRunDone: bool
+    suppressReport: bool
+
+  PreparedTool = object
+    toolIndex: int
+    call: ToolCall
+    skip: bool
+    response: string
+
+  ToolOutcome = object
+    call: ToolCall
+    index: int
+    value: JsonNode
+    message: Message
+    error: CandidateError
 
 var runSequence = 0
 
@@ -108,6 +144,13 @@ proc emitEvent(events: Sink, kind, sessionId, runId: string, data: JsonNode) =
     return
   boundary("sink.emit"):
     events.emit(newEvent(kind, sessionId, runId, data))
+
+proc reportFailure(eff: Effective, sessionId, runId: string,
+                   error: CandidateError) =
+  try:
+    emitEvent(eff.events, "run.failed", sessionId, runId, projection(error))
+  except CatchableError:
+    discard
 
 proc validateResponse(response: Response, operation: string) =
   if response.message.role.len == 0:
@@ -187,6 +230,15 @@ proc snapshot(candidate: CandidateOptions): Effective =
   for name in source.interruptOn:
     result.interruptOn.add(name)
   result.toolSelection = source.toolSelection
+  result.modelMiddleware = @[]
+  for middleware in candidate.modelMiddleware:
+    result.modelMiddleware.add(middleware)
+  result.onToolResult = candidate.onToolResult
+  result.maxParallelTools = candidate.maxParallelTools
+  result.cancellation = candidate.cancellation
+  result.afterRun = @[]
+  for handler in candidate.afterRun:
+    result.afterRun.add(handler)
   if source.onDelta != nil:
     let handler = source.onDelta
     result.onDelta = proc(delta: string) =
@@ -203,6 +255,179 @@ proc snapshot(candidate: CandidateOptions): Effective =
       boundary("hook.invoke"):
         handler(interrupt)
 
+proc checkCancelled(eff: Effective) =
+  if eff.cancellation.isNil:
+    return
+  var cancelled = false
+  try:
+    cancelled = eff.cancellation()
+  except CatchableError as error:
+    raise asCandidate(error, "run.execute")
+  if cancelled:
+    fail("AGENT_CANCELLED", "lifecycle", "run.execute")
+
+proc runAfterRun(eff: Effective, runResult: Option[RunResult],
+                 error: CandidateError) =
+  for handler in eff.afterRun:
+    try:
+      boundary("middleware.invoke"):
+        handler(runResult, error)
+    except CatchableError:
+      discard
+
+proc baseHandler(eff: Effective, limits: CallLimit): ModelHandler =
+  return proc(request: Request): Response =
+    if eff.onDelta.isNil:
+      return boundary("model.generate"):
+        limits.modelCall()
+        let value = eff.model.generate(request)
+        validateResponse(value, "model.generate")
+        value
+    if eff.model.stream.isNil:
+      fail("MODEL_OPERATION_UNSUPPORTED", "model", "model.stream")
+    return boundary("model.stream"):
+      limits.modelCall()
+      let value = eff.model.stream(request, eff.onDelta)
+      validateResponse(value, "model.stream")
+      value
+
+proc generateResponse(eff: Effective, messages: seq[Message],
+                      specs: seq[ToolSpec], limits: CallLimit): Response =
+  let request = newRequest(messages, specs)
+  var handler = baseHandler(eff, limits)
+  if eff.modelMiddleware.len > 0:
+    for index in countdown(eff.modelMiddleware.len - 1, 0):
+      let next = handler
+      let factory = eff.modelMiddleware[index]
+      handler = boundary("middleware.invoke"):
+        factory(next)
+    return boundary("middleware.invoke"):
+      handler(request)
+  return handler(request)
+
+proc prepareTool(eff: Effective, call: ToolCall, runId, sessionId: string,
+                 limits: CallLimit): PreparedTool =
+  let originalName = call.name
+  let originalArguments = copyJsonNode(call.arguments)
+  if originalName notin eff.scope:
+    fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
+  boundary("policy.authorize"):
+    authorizeEffective(eff, newAction("tool.invoke", sessionId, originalName,
+                                      copyJsonNode(originalArguments)))
+  var active = call
+  active.arguments = copyJsonNode(call.arguments)
+  for handler in eff.middleware:
+    boundary("middleware.invoke"):
+      handler(runId, sessionId, active)
+  if active.name notin eff.scope:
+    fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
+  let decision = applyInterruptEffective(eff, active, runId, sessionId)
+  if decision.skip:
+    return PreparedTool(toolIndex: -1, call: active, skip: true,
+                        response: decision.response)
+  if active.name notin eff.scope:
+    fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
+  if active.name != originalName or
+      not jsonEquals(active.arguments, originalArguments):
+    boundary("policy.authorize"):
+      authorizeEffective(eff, newAction("tool.invoke", sessionId, active.name,
+                                        copyJsonNode(active.arguments)))
+  let index = findToolIndex(eff.tools, active.name)
+  if index < 0:
+    fail("TOOL_NOT_FOUND", "tool", "tool.resolve")
+  if eff.toolSelection.isSome:
+    boundary("tool.authorize"):
+      checkToolSelected(eff.toolSelection.get(), active.name)
+  boundary("tool.invoke"):
+    limits.toolCall()
+  var data = newJObject()
+  data["name"] = %active.name
+  data["arguments"] = if active.arguments.isNil: newJObject()
+                      else: copyJsonNode(active.arguments)
+  emitEvent(eff.events, "tool.call", sessionId, runId, data)
+  return PreparedTool(toolIndex: index, call: active, skip: false)
+
+proc executeTask(eff: Effective, item: PreparedTool): ToolOutcome =
+  result.call = item.call
+  result.index = item.toolIndex
+  if item.skip:
+    result.value = %item.response
+    try:
+      result.message = boundary("tool.result"):
+        newMessageTool(encodeJson(result.value), item.call.id)
+    except CatchableError as error:
+      result.error = asCandidate(error, "tool.result")
+    return result
+  try:
+    let value = boundary("tool.invoke"):
+      eff.tools[item.toolIndex].call(item.call.arguments)
+    result.value = if eff.pii: redactValue(value) else: value
+    result.message = boundary("tool.result"):
+      newMessageTool(encodeJson(result.value), item.call.id)
+  except CatchableError as error:
+    result.error = asCandidate(error, "tool.invoke")
+    result.message = Message()
+
+proc observeOutcome(eff: Effective, outcome: ToolOutcome): CandidateError =
+  if eff.onToolResult.isNil:
+    return nil
+  try:
+    eff.onToolResult(outcome.call, outcome.value, outcome.error)
+    return nil
+  except CatchableError as error:
+    return asCandidate(error, "hook.invoke")
+
+proc executeToolCalls(eff: Effective, calls: seq[ToolCall], runId,
+                      sessionId: string, limits: CallLimit): tuple[
+                        effective: seq[ToolCall], messages: seq[Message]] =
+  let parallel = if eff.maxParallelTools > 0: eff.maxParallelTools else: 1
+  var position = 0
+  while position < calls.len:
+    checkCancelled(eff)
+    let ending = min(position + parallel, calls.len)
+    var prepared: seq[PreparedTool] = @[]
+    for index in position ..< ending:
+      prepared.add(prepareTool(eff, calls[index], runId, sessionId, limits))
+    var outcomes: seq[ToolOutcome] = @[]
+    for item in prepared:
+      outcomes.add(executeTask(eff, item))
+    var observationError: CandidateError = nil
+    for outcome in outcomes:
+      let failure = observeOutcome(eff, outcome)
+      if failure != nil and observationError.isNil:
+        observationError = failure
+    var firstError: CandidateError = nil
+    for outcome in outcomes:
+      if outcome.error != nil:
+        firstError = outcome.error
+        break
+    if firstError.isNil:
+      firstError = observationError
+    if firstError != nil:
+      raise firstError
+    for outcome in outcomes:
+      result.effective.add(outcome.call)
+      result.messages.add(outcome.message)
+    position = ending
+
+proc finishSuccess(eff: Effective, control: RunControl, sessionId, runId: string,
+                   runResult: RunResult): RunResult =
+  try:
+    for handler in eff.afterRun:
+      boundary("middleware.invoke"):
+        handler(some(runResult), nil)
+  except CatchableError as error:
+    control.afterRunDone = true
+    raise asCandidate(error, "middleware.invoke")
+  control.afterRunDone = true
+  checkCancelled(eff)
+  try:
+    emitEvent(eff.events, "run.completed", sessionId, runId, newJNull())
+  except CatchableError:
+    control.suppressReport = true
+    raise
+  return runResult
+
 proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   var messages: seq[Message] = @[]
   messages.add(session.messages)
@@ -212,36 +437,24 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   let now = getTime()
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
-  var suppressFailure = false
+  let control = RunControl()
   try:
     emitEvent(eff.events, "run.started", session.id, runId, newJNull())
     let maxSteps = if eff.maxSteps > 0: eff.maxSteps else: 8
     var total = newUsage()
     let limits = callLimit(eff.modelCallLimit, eff.toolCallLimit)
-    for step in 1 .. maxSteps:
+    var step = 1
+    while step <= maxSteps:
+      checkCancelled(eff)
       let specs = advertiseSpecs(eff)
       let modelMessages = piiMessages(eff, messages)
       boundary("policy.authorize"):
         authorizeEffective(eff, newAction("model.generate", session.id))
-      var response: Response
-      if eff.onDelta.isNil:
-        response = boundary("model.generate"):
-          limits.modelCall()
-          let value = eff.model.generate(newRequest(modelMessages, specs))
-          validateResponse(value, "model.generate")
-          value
-      else:
-        if eff.model.stream.isNil:
-          fail("MODEL_OPERATION_UNSUPPORTED", "model", "model.stream")
-        response = boundary("model.stream"):
-          limits.modelCall()
-          let value = eff.model.stream(newRequest(modelMessages, specs), eff.onDelta)
-          validateResponse(value, "model.stream")
-          value
+      var response = generateResponse(eff, modelMessages, specs, limits)
       total = addUsage(total, response.usage)
       if eff.maxTokens > 0 and total.inputTokens + total.outputTokens > eff.maxTokens:
         fail("AGENT_MAX_TOKENS", "resource", "run.execute")
-      messages.add(response.message)
+      checkCancelled(eff)
       if response.message.toolCalls.len == 0:
         var output = response.message.content
         if eff.structuredOutput.isSome:
@@ -250,62 +463,24 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
           if checked.code.len > 0:
             fail("AGENT_STRUCTURED_OUTPUT", "model", "model.generate")
           output = checked.output
-        suppressFailure = true
-        emitEvent(eff.events, "run.completed", session.id, runId, newJNull())
-        return newRunResult(runId, output, step, total)
-      for callValue in response.message.toolCalls:
-        let originalName = callValue.name
-        let originalArguments = copyJsonNode(callValue.arguments)
-        if originalName notin eff.scope:
-          fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
-        boundary("policy.authorize"):
-          authorizeEffective(eff, newAction("tool.invoke", session.id, originalName,
-                                           copyJsonNode(originalArguments)))
-        var active = callValue
-        for handler in eff.middleware:
-          boundary("middleware.invoke"):
-            handler(runId, session.id, active)
-        if active.name notin eff.scope:
-          fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
-        let outcome = applyInterruptEffective(eff, active, runId, session.id)
-        if outcome.skip:
-          messages.add(newMessageTool(encodeJson(%outcome.response), active.id))
-          continue
-        if active.name notin eff.scope:
-          fail("AGENT_TOOL_NOT_ALLOWED", "governance", "tool.authorize")
-        if active.name != originalName or
-            not jsonEquals(active.arguments, originalArguments):
-          boundary("policy.authorize"):
-            authorizeEffective(eff, newAction("tool.invoke", session.id, active.name,
-                                             copyJsonNode(active.arguments)))
-        let index = findToolIndex(eff.tools, active.name)
-        if index < 0:
-          fail("TOOL_NOT_FOUND", "tool", "tool.resolve")
-        if eff.toolSelection.isSome:
-          boundary("tool.authorize"):
-            checkToolSelected(eff.toolSelection.get(), active.name)
-        boundary("tool.invoke"):
-          limits.toolCall()
-        var data = newJObject()
-        data["name"] = %active.name
-        data["arguments"] = if active.arguments.isNil: newJObject()
-                            else: copyJsonNode(active.arguments)
-        emitEvent(eff.events, "tool.call", session.id, runId, data)
-        let value = boundary("tool.invoke"):
-          eff.tools[index].call(active.arguments)
-        let wire = boundary("tool.result"):
-          encodeJson(if eff.pii: redactValue(value) else: value)
-        messages.add(newMessageTool(wire, active.id))
+        let result = newRunResult(runId, output, step, total)
+        return finishSuccess(eff, control, session.id, runId, result)
+      let calls = executeToolCalls(eff, response.message.toolCalls, runId,
+                                   session.id, limits)
+      var assistant = response.message
+      assistant.toolCalls = calls.effective
+      messages.add(assistant)
+      messages.add(calls.messages)
+      checkCancelled(eff)
+      inc step
     fail("AGENT_MAX_STEPS", "resource", "run.execute")
   except CatchableError as error:
-    let primary =
-      if error of CandidateError: CandidateError(error)
-      else: classify(error, "run.execute")
-    if not suppressFailure:
-      try:
-        emitEvent(eff.events, "run.failed", session.id, runId, projection(primary))
-      except CatchableError:
-        discard
+    let primary = asCandidate(error, "run.execute")
+    if not control.afterRunDone:
+      control.afterRunDone = true
+      runAfterRun(eff, none(RunResult), primary)
+    if not control.suppressReport:
+      reportFailure(eff, session.id, runId, primary)
     raise primary
 
 proc runCandidate*(agent: CandidateAgent, session: Session, prompt: string): RunResult =

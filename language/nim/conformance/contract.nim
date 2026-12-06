@@ -3,7 +3,7 @@ import std/json
 import std/os
 import std/strutils
 
-const praxoSpecVersion* = "0.2.0"
+const praxoSpecVersion* = "0.3.0"
 
 proc contractVectors*(root = "."): string =
   let spec = root / "spec"

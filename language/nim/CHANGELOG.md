@@ -1,24 +1,39 @@
 # Nim Core Release Notes
 
-## Unreleased Execution Candidate
+## 0.12.0 - 2026-12-06
 
-- Add opt-in `praxo/candidate` integration toward spec 0.3.0 without changing the
-  shipped `runAgent` path or `SPEC_VERSION`. A missing Policy rejects with
+Source tag `nim/v0.12.0`. The Nimble package version is `0.12.0`; the shipped
+`SPEC_VERSION` binding is `0.3.0`.
+
+- Release the previously opt-in `praxo/candidate` surface as the governed
+  execution contract 0.3.0 entry. A missing Policy rejects with
   `AGENT_POLICY_REQUIRED` and an omitted tool scope rejects with
   `AGENT_TOOL_SCOPE_REQUIRED` unless independently and explicitly opted out.
-  Explicit empty scope is valid and permits zero tools.
-- Snapshot all-registered tool names at assembly; later registration does not add
-  permission. Revalidate required controls and copy effective configuration on
-  every candidate run entry.
+  Explicit empty scope is valid and permits zero tools; `allRegisteredTools`
+  snapshots registry names at assembly and every run revalidates and copies the
+  effective configuration.
 - Add finite boundary classification with stable code/category/operation, local
   native causes retained on `CandidateError`, and an allowlisted
-  `{code, category, operation}` projection for `run.failed`. Unsupported
-  streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
-  `STREAM_DELIVERY_FAILED`; a failure delivering `run.completed` does not emit an
-  opposite `run.failed` event.
-- Track the unreleased candidate API as `0.12.0` in `CANDIDATE_VERSION`,
-  `api/0.12.0.txt`, and `api-snapshot.py --candidate`. Released snapshots are not
-  overwritten. See [CANDIDATE.md](CANDIDATE.md).
+  `{code, category, operation}` projection for `run.failed`.
+- EXEC-01: rewrite recorded assistant tool calls to the final authorized
+  name/id/arguments and pair results by effective id without mutating proposals.
+- EXEC-02: compose the same declared model middleware ordering for streaming and
+  non-streaming calls.
+- EXEC-03: observe every started tool batch outcome after an earlier failure while
+  keeping the first error primary.
+- EXEC-04: check pre-commit cancellation and deliver exactly one terminal event;
+  committed completion is not overwritten.
+- EXEC-05: preserve the first primary error across secondary cleanup, observation
+  and reporting failures.
+- EXEC-06: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED`
+  without emitting an opposite `run.failed`.
+- ERR-03: add `ExecutionOutcome` and effect certainty in `committed`,
+  `no-effect` or `unknown`; a code never authorizes retry.
+- OBS-01: add bounded `metricLabels` limited to `code`, `category` and
+  `operation`.
+- Promote the released API snapshot to `api/0.12.0.txt`, which now includes the
+  governed and execution symbols. The default and `--candidate` snapshot checks
+  agree at the same version. See [CANDIDATE.md](CANDIDATE.md).
 
 ## 0.11.0 - 2026-12-04
 

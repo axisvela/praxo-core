@@ -1,4 +1,4 @@
-﻿import std/json
+import std/json
 import std/options
 import std/strutils
 import std/times
@@ -1328,6 +1328,387 @@ proc testCandidateErrors() =
     discard runCandidate(legacyModelOptions, newSession("c1"), "go"))
   assert error.category == "transport"
 
+proc sameCall(left, right: ToolCall): bool =
+  return left.id == right.id and left.name == right.name and
+    jsonEquals(left.arguments, right.arguments)
+
+proc testExec01EffectiveCallHistory() =
+  type
+    RequestLog = ref object
+      items: seq[Request]
+    ExecLog = ref object
+      names: seq[string]
+      arguments: seq[JsonNode]
+
+  for parallel in @[1, 2]:
+    for mode in @["hitl-edit", "middleware-replace", "middleware-in-place",
+                  "hitl-respond"]:
+      let requests = RequestLog()
+      let executions = ExecLog()
+      let proposal = newMessageAssistant("tool proposal", @[
+        newToolCall("original-id", "echo", %*{"value": {"text": "original"}}),
+        newToolCall("untouched-id", "untouched", %*{"value": "untouched"}),
+      ])
+      var modelCalls = 0
+      let model = callbackModel(proc(request: Request): Response =
+        requests.items.add(request)
+        inc modelCalls
+        if modelCalls == 1:
+          return newResponse(proposal)
+        return newResponse(newMessageAssistant("final")))
+      let echoTool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+        executions.names.add("echo")
+        executions.arguments.add(arguments)
+        return arguments)
+      let replacementTool = newTool("replacement", "Replacement",
+        proc(arguments: JsonNode): JsonNode =
+          executions.names.add("replacement")
+          executions.arguments.add(arguments)
+          return arguments)
+      let untouchedTool = newTool("untouched", "Untouched",
+        proc(arguments: JsonNode): JsonNode =
+          executions.names.add("untouched")
+          executions.arguments.add(arguments)
+          return arguments)
+      var options = newCandidateOptions(model)
+      options.options.policy = proc(action: Action): Decision = newDecision(true)
+      options.options.tools = @[echoTool, replacementTool, untouchedTool]
+      options.toolScope = some(@["echo", "replacement", "untouched"])
+      options.options.maxSteps = 5
+      options.maxParallelTools = parallel
+      if mode == "hitl-edit":
+        options.options.interruptOn = @["echo"]
+        options.options.onInterruptDecision = proc(interrupt: Interrupt): InterruptDecision =
+          newInterruptDecision(INTERRUPT_EDIT, %*{"value": {"text": "edited"}})
+      elif mode == "hitl-respond":
+        options.options.interruptOn = @["echo"]
+        options.options.onInterruptDecision = proc(interrupt: Interrupt): InterruptDecision =
+          newInterruptDecision(INTERRUPT_RESPOND, response = "synthetic")
+      elif mode == "middleware-replace":
+        options.options.middleware = @[
+          proc(runId: string, sessionId: string,
+               call: var ToolCall) {.closure.} =
+            if call.id == "original-id":
+              call = newToolCall("replacement-id", "replacement",
+                                 %*{"value": {"text": "edited"}})
+        ]
+      elif mode == "middleware-in-place":
+        options.options.middleware = @[
+          proc(runId: string, sessionId: string,
+               call: var ToolCall) {.closure.} =
+            if call.id == "original-id":
+              call.arguments["value"]["text"] = %"edited"
+        ]
+      let result = runCandidate(options, newSession("exec01"), "go")
+      assert result.output == "final"
+      assert requests.items.len == 2
+      assert requests.items[0].messages.len == 1
+      assert requests.items[0].messages[0].role == ROLE_USER
+      assert requests.items[0].messages[0].content == "go"
+      var effective: ToolCall
+      var resultValue: JsonNode
+      var expectedNames: seq[string] = @[]
+      if mode == "hitl-edit" or mode == "middleware-in-place":
+        effective = newToolCall("original-id", "echo",
+                                %*{"value": {"text": "edited"}})
+        resultValue = %*{"value": {"text": "edited"}}
+        expectedNames = @["echo", "untouched"]
+      elif mode == "middleware-replace":
+        effective = newToolCall("replacement-id", "replacement",
+                                %*{"value": {"text": "edited"}})
+        resultValue = %*{"value": {"text": "edited"}}
+        expectedNames = @["replacement", "untouched"]
+      elif mode == "hitl-respond":
+        effective = newToolCall("original-id", "echo",
+                                %*{"value": {"text": "original"}})
+        resultValue = %"synthetic"
+        expectedNames = @["untouched"]
+      let untouched = newToolCall("untouched-id", "untouched",
+                                  %*{"value": "untouched"})
+      let second = requests.items[1]
+      assert second.messages.len == 4
+      assert second.messages[1].role == ROLE_ASSISTANT
+      assert second.messages[1].content == "tool proposal"
+      assert second.messages[1].toolCalls.len == 2
+      assert sameCall(second.messages[1].toolCalls[0], effective)
+      assert sameCall(second.messages[1].toolCalls[1], untouched)
+      assert second.messages[2].role == ROLE_TOOL
+      assert second.messages[2].toolId == effective.id
+      assert jsonEquals(parseJsonText(second.messages[2].content), resultValue)
+      assert second.messages[3].role == ROLE_TOOL
+      assert second.messages[3].toolId == "untouched-id"
+      assert jsonEquals(parseJsonText(second.messages[3].content),
+                        %*{"value": "untouched"})
+      assert executions.names == expectedNames
+      assert jsonEquals(executions.arguments[^1], %*{"value": "untouched"})
+      assert proposal.toolCalls[0].id == "original-id"
+      assert jsonEquals(proposal.toolCalls[0].arguments,
+                        %*{"value": {"text": "original"}})
+      assert proposal.toolCalls[1].id == "untouched-id"
+
+proc testExec02ModelMiddlewareOrdering() =
+  type
+    MiddlewareLog = ref object
+      events: seq[string]
+
+  proc record(name: string, log: MiddlewareLog): ModelMiddleware =
+    return proc(next: ModelHandler): ModelHandler =
+      return proc(request: Request): Response =
+        log.events.add(name & ":before")
+        let response = next(request)
+        log.events.add(name & ":after")
+        return response
+
+  let expected = @["outer:before", "inner:before", "inner:after", "outer:after"]
+
+  let nonStreamLog = MiddlewareLog()
+  var options = newCandidateOptions(callbackModel(
+    proc(request: Request): Response =
+      newResponse(newMessageAssistant("hi"))))
+  options.options.policy = proc(action: Action): Decision = newDecision(true)
+  options.toolScope = some(newSeq[string]())
+  options.modelMiddleware = @[record("outer", nonStreamLog),
+                              record("inner", nonStreamLog)]
+  assert runCandidate(options, newSession("exec02"), "go").output == "hi"
+  assert nonStreamLog.events == expected
+
+  let streamLog = MiddlewareLog()
+  var streaming = staticModel("ignored")
+  streaming.stream = proc(request: Request,
+                          onDelta: proc(delta: string)): Response =
+    onDelta("delta")
+    return newResponse(newMessageAssistant("hi"))
+  var streamOptions = newCandidateOptions(streaming)
+  streamOptions.options.policy = proc(action: Action): Decision = newDecision(true)
+  streamOptions.toolScope = some(newSeq[string]())
+  streamOptions.options.onDelta = proc(delta: string) = discard
+  streamOptions.modelMiddleware = @[record("outer", streamLog),
+                                    record("inner", streamLog)]
+  assert runCandidate(streamOptions, newSession("exec02"), "go").output == "hi"
+  assert streamLog.events == expected
+
+proc testExec03BatchOutcomeObservation() =
+  type
+    ObservationLog = ref object
+      names: seq[string]
+      values: seq[JsonNode]
+      codes: seq[string]
+    Counter = ref object
+      value: int
+
+  let observations = ObservationLog()
+  let failCalls = Counter()
+  let okCalls = Counter()
+  let failTool = newTool("fail", "Fails", proc(arguments: JsonNode): JsonNode =
+    inc failCalls.value
+    raise newException(ValueError, "tool failed"))
+  let okTool = newTool("ok", "Succeeds", proc(arguments: JsonNode): JsonNode =
+    inc okCalls.value
+    return %"ok-result")
+  var modelCalls = 0
+  let model = callbackModel(proc(request: Request): Response =
+    inc modelCalls
+    if modelCalls == 1:
+      return newResponse(newMessageAssistant("", @[
+        newToolCall("one", "fail", newJObject()),
+        newToolCall("two", "ok", newJObject()),
+      ]))
+    return newResponse(newMessageAssistant("done")))
+  var options = newCandidateOptions(model)
+  options.options.policy = proc(action: Action): Decision = newDecision(true)
+  options.options.tools = @[failTool, okTool]
+  options.toolScope = some(@["fail", "ok"])
+  options.maxParallelTools = 2
+  options.onToolResult = proc(call: ToolCall, value: JsonNode,
+                              error: CandidateError) =
+    observations.names.add(call.name)
+    observations.values.add(value)
+    observations.codes.add(if error.isNil: "" else: error.code)
+  let error = expectCandidateError("TOOL_INVOCATION_FAILED", "tool.invoke", proc() =
+    discard runCandidate(options, newSession("exec03"), "go"))
+  assert error.category == "tool"
+  assert failCalls.value == 1
+  assert okCalls.value == 1
+  assert observations.names == @["fail", "ok"]
+  assert observations.codes[0] == "TOOL_INVOCATION_FAILED"
+  assert observations.codes[1] == ""
+  assert jsonEquals(observations.values[1], %"ok-result")
+
+proc testExec04CancellationTerminalOrdering() =
+  type
+    CancelFlag = ref object
+      value: bool
+
+  let preCommit = CancelFlag()
+  var options = candidateBase()
+  options.options.model = staticModel("done")
+  options.cancellation = proc(): bool = preCommit.value
+  options.afterRun = @[
+    proc(runResult: Option[RunResult], error: CandidateError) {.closure.} =
+      preCommit.value = true
+  ]
+  let sink = newSink()
+  options.options.events = sink
+  let error = expectCandidateError("AGENT_CANCELLED", "run.execute", proc() =
+    discard runCandidate(options, newSession("exec04"), "go"))
+  assert error.category == "lifecycle"
+  assert sink.kinds == @["run.started", "run.failed"]
+  var terminal = 0
+  for kind in sink.kinds:
+    if kind in ["run.completed", "run.failed"]:
+      inc terminal
+  assert terminal == 1
+
+  let committed = CancelFlag()
+  var committedOptions = candidateBase()
+  committedOptions.options.model = staticModel("done")
+  committedOptions.cancellation = proc(): bool = committed.value
+  let committedSink = newSink()
+  committedSink.handler = proc(event: Event) =
+    if event.kind == "run.completed":
+      committed.value = true
+  committedOptions.options.events = committedSink
+  let result = runCandidate(committedOptions, newSession("exec04"), "go")
+  assert result.output == "done"
+  assert "run.completed" in committedSink.kinds
+  assert "run.failed" notin committedSink.kinds
+  terminal = 0
+  for kind in committedSink.kinds:
+    if kind in ["run.completed", "run.failed"]:
+      inc terminal
+  assert terminal == 1
+
+proc testExec05PrimaryErrorPrecedence() =
+  let native: ref CatchableError = newException(ValueError,
+                                                "credential=do-not-export")
+  var options = candidateBase()
+  options.options.model = callbackModel(proc(request: Request): Response =
+    raise native)
+  options.afterRun = @[
+    proc(runResult: Option[RunResult], error: CandidateError) {.closure.} =
+      raise newException(ValueError, "cleanup credential")
+  ]
+  let sink = newSink()
+  options.options.events = sink
+  let error = expectCandidateError("AGENT_MODEL_FAILED", "model.generate", proc() =
+    discard runCandidate(options, newSession("exec05"), "go"))
+  assert error.cause == native
+  assert sink.kinds == @["run.started", "run.failed"]
+
+  let reportSink = newSink()
+  reportSink.handler = proc(event: Event) =
+    if event.kind == "run.failed":
+      raise newException(ValueError, "reporting credential")
+  var reporting = candidateBase()
+  reporting.options.model = callbackModel(proc(request: Request): Response =
+    raise native)
+  reporting.options.events = reportSink
+  let reported = expectCandidateError("AGENT_MODEL_FAILED", "model.generate", proc() =
+    discard runCandidate(reporting, newSession("exec05"), "go"))
+  assert reported.cause == native
+
+  let failTool = newTool("fail", "Fails", proc(arguments: JsonNode): JsonNode =
+    raise newException(ValueError, "tool failed"))
+  var toolOptions = newCandidateOptions(callbackModel(
+    proc(request: Request): Response =
+      newResponse(newMessageAssistant("", @[
+        newToolCall("one", "fail", newJObject())]))))
+  toolOptions.options.policy = proc(action: Action): Decision = newDecision(true)
+  toolOptions.options.tools = @[failTool]
+  toolOptions.toolScope = some(@["fail"])
+  toolOptions.onToolResult = proc(call: ToolCall, value: JsonNode,
+                                  error: CandidateError) =
+    raise newException(ValueError, "observation failed")
+  let toolError = expectCandidateError("TOOL_INVOCATION_FAILED", "tool.invoke",
+    proc() =
+      discard runCandidate(toolOptions, newSession("exec05"), "go"))
+  assert toolError.category == "tool"
+
+proc testExec06CompletionDeliveryNoOpposite() =
+  var kinds: seq[string] = @[]
+  var options = candidateBase()
+  options.options.model = staticModel("done")
+  let sink = newSink()
+  sink.handler = proc(event: Event) =
+    kinds.add(event.kind)
+    if event.kind == "run.completed":
+      raise newException(ValueError, "completion delivery")
+  options.options.events = sink
+  let error = expectCandidateError("SINK_DELIVERY_FAILED", "sink.emit", proc() =
+    discard runCandidate(options, newSession("exec06"), "go"))
+  assert error.category == "transport"
+  assert "run.completed" in kinds
+  assert "run.failed" notin kinds
+
+proc testErr03EffectCertainty() =
+  let error = newCandidateError("AGENT_CANCELLED", "lifecycle", "run.execute")
+  let cancelled = outcome(error)
+  assert cancelled.state == "failed"
+  assert cancelled.reason == "AGENT_CANCELLED"
+  assert cancelled.effectCertainty == "unknown"
+  assert not cancelled.retryAuthorized
+  for code in @["AGENT_DEADLINE_EXCEEDED", "TOOL_INVOCATION_FAILED",
+                "EXECUTION_INTERNAL"]:
+    let candidate = outcome(newCandidateError(code, "lifecycle", "run.execute"))
+    assert candidate.effectCertainty == "unknown"
+    assert not candidate.retryAuthorized
+  let committed = newExecutionOutcome(state = "succeeded",
+                                      effectCertainty = "committed",
+                                      effectVerified = true, retrySafe = true)
+  assert committed.effectCertainty == "committed"
+  assert committed.retryAuthorized
+  let noEffect = newExecutionOutcome(effectCertainty = "no-effect",
+                                     effectVerified = true, retrySafe = true)
+  assert noEffect.retryAuthorized
+  let unknown = newExecutionOutcome(effectCertainty = "unknown",
+                                    effectVerified = true, retrySafe = true)
+  assert not unknown.retryAuthorized
+  var rejected = false
+  try:
+    discard newExecutionOutcome(effectCertainty = "zero")
+  except ValueError:
+    rejected = true
+  assert rejected
+  rejected = false
+  try:
+    discard newExecutionOutcome(state = "maybe")
+  except ValueError:
+    rejected = true
+  assert rejected
+
+proc testObs01BoundedMetricLabels() =
+  let error = newCandidateError("TOOL_INVOCATION_FAILED", "tool", "tool.invoke")
+  let labels = metricLabels(error)
+  assert labels.len == 3
+  assert labels[0][0] == "code" and labels[0][1] == "TOOL_INVOCATION_FAILED"
+  assert labels[1][0] == "category" and labels[1][1] == "tool"
+  assert labels[2][0] == "operation" and labels[2][1] == "tool.invoke"
+  for key in @["run_id", "session_id", "message", "tool", "url", "arguments",
+               "cause"]:
+    var rejected = false
+    try:
+      discard metricLabels(error, @[(key, "value")])
+    except ValueError:
+      rejected = true
+    assert rejected
+  let other = newCandidateError("TOOL_INVOCATION_FAILED", "tool", "tool.invoke",
+                                newException(ValueError, "different"))
+  assert metricLabels(error) == metricLabels(other)
+  let explicit = metricLabels("AGENT_MODEL_FAILED", "model", "model.generate")
+  assert explicit == @[("code", "AGENT_MODEL_FAILED"),
+                       ("category", "model"),
+                       ("operation", "model.generate")]
+  let overridden = metricLabels(error, @[("operation", "run.execute")])
+  assert overridden[2][1] == "run.execute"
+
 testCandidateGovernance()
 testCandidateErrors()
+testExec01EffectiveCallHistory()
+testExec02ModelMiddlewareOrdering()
+testExec03BatchOutcomeObservation()
+testExec04CancellationTerminalOrdering()
+testExec05PrimaryErrorPrecedence()
+testExec06CompletionDeliveryNoOpposite()
+testErr03EffectCertainty()
+testObs01BoundedMetricLabels()
 echo "nim tests passed"

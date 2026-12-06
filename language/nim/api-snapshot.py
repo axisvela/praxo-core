@@ -15,8 +15,12 @@ LET_RE = re.compile(r"^(?:let|const)\s+([A-Za-z_][A-Za-z0-9_]*)\*")
 
 
 def snapshot(candidate: bool) -> str:
-    version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
-    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
+    released_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = (
+        (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+        if candidate
+        else released_version
+    )
     source = (ROOT / "conformance" / "contract.nim").read_text(encoding="utf-8")
     match = re.search(r'const praxoSpecVersion\* = "([^"]+)"', source)
     if not match:
@@ -24,10 +28,7 @@ def snapshot(candidate: bool) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "src" / "praxo").glob("*.nim"))
-    if candidate:
-        paths += sorted((ROOT / "src" / "praxo" / "candidate").glob("*.nim"))
-    else:
-        paths = [path for path in paths if path.name != "candidate.nim"]
+    paths += sorted((ROOT / "src" / "praxo" / "candidate").glob("*.nim"))
     paths.append(ROOT / "src" / "praxo.nim")
     for path in paths:
         for raw in path.read_text(encoding="utf-8").splitlines():
@@ -45,7 +46,7 @@ def snapshot(candidate: bool) -> str:
         f"# PRAXO-CORE Nim API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
+    if candidate and version != released_version:
         header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join([*header, "", *sorted(entries), ""])
 

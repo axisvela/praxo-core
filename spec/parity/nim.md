@@ -1,16 +1,22 @@
 # Nim Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-Released source tag `nim/v0.7.0` ships the core loop. The Core passes all eleven
-vector groups, its tests, and its public API snapshot. The agent integrates
-opt-in PII redaction, structured output, call limits, and tool selection.
-`callbackModel` accepts a synchronous consumer closure from `Request` to
-`Response`; catchable errors propagate and can trigger `fallbackModel`.
-`partial` marks a surface that covers the vector behavior and common path but
-not every optional Go hook or provider adapter. Built-in provider integrations,
-streaming wire encodings, and plugin hosts are not provided.
+Released source tag `nim/v0.12.0` ships the core loop with the released governed
+execution contract 0.3.0. The Core passes all eleven vector groups at
+`SPEC_VERSION` 0.3.0, its tests, the execution-contract tests, and its public API
+snapshot, which now includes the previously candidate-only governance and
+execution symbols. The agent integrates opt-in PII redaction, structured output,
+call limits, and tool selection. `callbackModel` accepts a synchronous consumer
+closure from `Request` to `Response`; catchable errors propagate and can trigger
+`fallbackModel`. `partial` marks a surface that covers the vector behavior and
+common path but not every optional Go hook or provider adapter. Built-in provider
+integrations, streaming wire encodings, and plugin hosts are not provided.
+
+Local tests, conformance, and the API snapshot passed with Nim 2.2.12 and MinGW
+`gcc 15.2.0`. Toolchain and check instructions are recorded in
+`language/nim/SETUP.md`.
 
 | Go symbol | Nim symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -50,16 +56,87 @@ streaming wire encodings, and plugin hosts are not provided.
 | `agent/hitl.InterruptHandler` | `hitl.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
 
-## Execution Candidate (unreleased, target 0.3.0)
+## Execution Contract 0.3.0
 
-`praxo/candidate` is an unreleased opt-in path targeting execution contract
-0.3.0. The shipped `runAgent` path, the `SPEC_VERSION` binding, and the released
-`0.11.0` API snapshot remain 0.2.0. Candidate rows are not acceptance claims.
+Nim releases the governed execution symbols as part of the 0.12.0 API, bound to
+`SPEC_VERSION` 0.3.0. `CandidateOptions` and `runCandidate` provide the released
+governed entry point; the `runAgent` entry point remains the legacy permissive
+compatibility path.
 
-Candidate surface (opt-in, unreleased):
+Released requirement status (native Nim evidence):
 
-- Controls and assembly: `CandidateOptions`, `newCandidateOptions` / `newCandidateAgent`.
-- All-registered snapshot: `allRegisteredTools`.
-- Governed run entry: `runCandidate`.
-- Error identity and classification: `CandidateError`, `classify`, `boundary`.
-- Projection allowlist: `projection` / `project`.
+- GOV-01 parity P1: missing Policy rejects unless independently and explicitly opted out.
+- GOV-02 parity P1: omitted scope rejects; explicit empty scope allows zero tools.
+- GOV-03 parity P2: all-registered scope snapshots caller names at assembly; later registration does not add permission.
+- GOV-04 parity P2: the governed entry revalidates and copies the effective configuration at every run.
+- GOV-05 parity P1: independent Policy/scope opt-outs do not disable each other or other checks.
+- EXEC-01 parity P2: recorded authorized tool calls and result IDs match the final edited name/id/arguments; proposals stay unmodified.
+- EXEC-02 parity P2: streaming and non-streaming calls share the declared model middleware ordering.
+- EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
+- EXEC-05 parity P2: the first primary error survives secondary cleanup, observation and reporting failures.
+- EXEC-06 parity P2: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED` without an opposite `run.failed`.
+- ERR-01 parity P1: stable codes classify without message parsing.
+- ERR-02 parity P2: native causes stay local; projections carry only code/category/operation.
+- ERR-03 parity P2: execution state, reason and effect certainty are independent; retry needs a verified effect and explicit safety.
+- OBS-01 parity P2: metric labels are limited to code/category/operation.
+- SPEC-01 partial P3: optional capability claims remain narrower than complete declared behavior.
+
+Released execution symbols beyond the base table:
+
+- `CandidateOptions` inherits the legacy option surface, with omitted scope
+  represented by `none(seq[string])`, explicit empty scope by `some(@[])`, and
+  independent `allowNoPolicy` and `allowAllTools` boolean opt-outs.
+- `allRegisteredTools` snapshots the registry names at assembly; `runCandidate`
+  revalidates and copies the effective configuration at every entry.
+- `CandidateOptions.modelMiddleware` is the declared model middleware seam; both
+  streaming and non-streaming calls compose the same ordered wrappers.
+- `CandidateOptions.onToolResult` observes every started tool outcome, including
+  outcomes after an earlier failure in the same batch.
+- `CandidateOptions.cancellation` and `CandidateOptions.maxParallelTools` expose
+  pre-commit cancellation checks and bounded tool batches.
+- `CandidateError` exposes `code`, `category`, `operation`, local `cause` and
+  `projection`/`project`. Projection contains only the three bounded
+  classification fields; governed `run.failed` events use it.
+- `errors.classify`, `errors.asCandidate`, `errors.boundary`, `errors.fail` and
+  `errors.newCandidateError` provide the finite boundary table and stable catalog
+  codes without message parsing.
+- `ExecutionOutcome` and `outcome`/`newExecutionOutcome` expose execution state,
+  reason, effect certainty in `committed`, `no-effect` or `unknown`, and
+  `retryAuthorized`. Certainty defaults to `unknown`; a code never authorizes
+  retry.
+- `metricLabels` allows only `code`, `category` and `operation`; run/session
+  identifiers, messages, tool names, URLs, arguments and causes are rejected.
+
+Deterministic native protocol: `language/nim/tests/run_tests.nim` keeps the
+candidate governance regressions and adds the named acceptance tests
+`testExec01EffectiveCallHistory`, `testExec02ModelMiddlewareOrdering`,
+`testExec03BatchOutcomeObservation`, `testExec04CancellationTerminalOrdering`,
+`testExec05PrimaryErrorPrecedence`, `testExec06CompletionDeliveryNoOpposite`,
+`testErr03EffectCertainty` and `testObs01BoundedMetricLabels`. EXEC-01 rewrites
+the recorded assistant tool calls to the final authorized name/id/arguments and
+pairs results by effective id. EXEC-02 exercises the same model middleware
+ordering for streaming and non-streaming calls. EXEC-03 observes every started
+batch outcome while keeping the first error primary. EXEC-04 distinguishes
+pre-commit cancellation from committed completion and keeps exactly one terminal
+event. EXEC-05 preserves the first primary error over secondary cleanup,
+observation and reporting failures. EXEC-06 reports `SINK_DELIVERY_FAILED` for a
+failed `run.completed` delivery without emitting `run.failed`. ERR-03 and OBS-01
+exercise the outcome/effect structure and bounded metric labels.
+
+`language/nim/conformance/run.nim` runs the eleven `SPEC_VERSION` 0.3.0 vector
+groups. The API generator includes the released candidate and execution symbols
+in the default `api/0.12.0.txt` snapshot; `--candidate` remains coherent at the
+same version.
+
+Packaged consumer: release preparation staged the `src` tree in an isolated
+temporary directory with no checkout `--path`, then compiled and ran allow and
+Policy-deny scenarios against that artifact.
+
+Remaining gaps stay partial rather than claimed: full exporter privacy for
+arbitrary application sinks, execution-deadline integration, remote framework
+code handling, secondary-error storage, SPEC-01 capability claims, live provider
+verification and external registry publication. The Go reference tests remain
+reference evidence; the native Nim tests above establish the Nim behavior. The
+repository release binding and `spec/languages.md` matrix are updated by the
+release operator.

@@ -1,9 +1,10 @@
-# Nim Execution Candidate
+# Nim Execution Contract Surface
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Nim acceptance of spec 0.3.0. The Nimble
-package version remains `0.11.0` and the shipped conformance binding remains
-`0.2.0`. Do not publish this working tree as the existing release.
+This documents the governed execution contract 0.3.0 surface for praxo-core
+(praxocore). It was developed as an opt-in candidate and is released in the
+Nimble package `0.12.0` with `SPEC_VERSION` `0.3.0`. The legacy
+`runAgent(options, session, prompt)` entry point remains the permissive
+compatibility path.
 
 ## Opt In
 
@@ -39,6 +40,31 @@ all-tools opt-out cannot be combined. Scope names must be nonempty strings; an
 unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
 when used. This is a name snapshot, not a permanent binding to tool identity.
 
+## Governed Execution Surface
+
+- `CandidateOptions.modelMiddleware` declares the model middleware factories.
+  Both streaming and non-streaming calls compose the same ordered wrappers, so a
+  wrapper cannot silently disappear in stream mode.
+- `CandidateOptions.onToolResult` observes every started tool outcome, including
+  outcomes after an earlier failure in the same batch. The first error stays
+  primary.
+- `CandidateOptions.cancellation` supplies pre-commit cancellation checks. A
+  cancelled run emits exactly one terminal `run.failed` with `AGENT_CANCELLED`; a
+  committed `run.completed` is not overwritten.
+- `CandidateOptions.maxParallelTools` bounds tool batches; later outcomes are
+  still observed after an earlier failure.
+- Recorded assistant tool calls are rewritten to the final authorized
+  name/id/arguments, and result messages use the effective id. The original model
+  proposal is not mutated.
+- A failed `run.completed` delivery reports `SINK_DELIVERY_FAILED` without an
+  opposite `run.failed`. Secondary cleanup, observation and reporting failures do
+  not replace the first primary error.
+- `CandidateError.outcome`/`newExecutionOutcome` expose execution state, reason
+  and effect certainty in `committed`, `no-effect` or `unknown`. Certainty
+  defaults to `unknown`; no code alone proves zero effects or authorizes retry.
+- `metricLabels` accepts only `code`, `category` and `operation`; run/session
+  identifiers, messages, tool names, URLs, arguments and causes are rejected.
+
 ## Compatibility And Freeze
 
 `runAgent(options, session, prompt)` remains the shipped compatibility path:
@@ -64,10 +90,10 @@ runtime.
 
 ## Candidate Errors
 
-`CandidateError` is a candidate-only `CatchableError` exposing `code`, `category`,
-`operation`, and a local native `cause`. It is not the legacy `PraxoError`, so a
-consumer should handle both or catch `CatchableError`. The existing `PraxoError`
-API and wire serialization are unchanged.
+`CandidateError` is a `CatchableError` exposing `code`, `category`, `operation`,
+and a local native `cause`. It is not the legacy `PraxoError`, so a consumer
+should handle both or catch `CatchableError`. The existing `PraxoError` API and
+wire serialization are unchanged.
 
 Covered unclassified failures receive stable catalog codes at `run.validate`,
 `policy.authorize`, `model.generate`, `model.stream`, `tool.resolve`,
@@ -87,11 +113,10 @@ establish deadline or cancellation identity.
 are excluded. Candidate `run.failed` events use this projection. A failure while
 reporting `run.failed` does not replace an existing primary failure, and a
 failure delivering `run.completed` does not emit an opposite `run.failed` event.
-These are limited safeguards, not a full execution outcome or effect-certainty
-protocol. Tool-call events can still contain arguments under the existing event
-contract; this change is not a blanket redaction.
+Tool-call events can still contain arguments under the existing event contract;
+this change is not a blanket redaction.
 
-## Verification And Gaps
+## Verification
 
 ```powershell
 $env:PATH = "D:\dev\winlibs\mingw64\bin;" + $env:PATH
@@ -103,22 +128,16 @@ python language/nim/api-snapshot.py --check
 python language/nim/api-snapshot.py --candidate --check
 ```
 
-The existing conformance command still runs exactly the same 0.2.0 fixture
-groups. Candidate regressions run separately and within the native test suite;
-no new fixture groups or published release declarations are implied. Candidate
-API metadata lives in `CANDIDATE_VERSION` and `api/0.12.0.txt`; released snapshots
-are not overwritten. Regenerate through the existing script:
+The named execution-contract tests live in `language/nim/tests/run_tests.nim`:
+`testExec01EffectiveCallHistory`, `testExec02ModelMiddlewareOrdering`,
+`testExec03BatchOutcomeObservation`, `testExec04CancellationTerminalOrdering`,
+`testExec05PrimaryErrorPrecedence`, `testExec06CompletionDeliveryNoOpposite`,
+`testErr03EffectCertainty` and `testObs01BoundedMetricLabels`. The API metadata is
+`0.12.0` in `VERSION`, `CANDIDATE_VERSION` and `api/0.12.0.txt`.
 
-```powershell
-python language/nim/api-snapshot.py --candidate
-```
-
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes native cancellation and
-deadline outcome mapping, final authorized history reconciliation, stream
-model-middleware ordering, full batch result observation, atomic
-cancellation/commit ordering, secondary-failure storage, uniform hook/error
-propagation, complete legacy and adapter mappings, and separate
-execution/delivery/effect outcomes. No retries or zero-effects guarantee can be
-inferred from any code. Default error projection alone does not establish
-metrics/exporter conformance or full ERR/OBS acceptance.
+Outstanding evidence includes complete legacy and adapter mappings, full
+exporter privacy for arbitrary application sinks, execution-deadline
+integration, remote framework code handling, and secondary-error storage. No
+retries or zero-effects guarantee can be inferred from any code. Default error
+projection alone does not establish metrics/exporter conformance for arbitrary
+sinks.

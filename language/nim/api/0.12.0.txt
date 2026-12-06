@@ -1,10 +1,11 @@
 # PRAXO-CORE Nim API 0.12.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 Action
+AfterRun
 AgentOptions
 CallLimit
+Cancellation
 CandidateAgent
 CandidateError
 CandidateOptions
@@ -13,7 +14,10 @@ ContentBlock
 ContextBudget
 Decision
 Document
+EFFECT_CERTAINTIES
+EXECUTION_STATES
 Event
+ExecutionOutcome
 FuncRetriever
 INTERRUPT_APPROVE
 INTERRUPT_EDIT
@@ -23,11 +27,14 @@ Interrupt
 InterruptApproval
 InterruptDecision
 InterruptHandler
+METRIC_FIELDS
 Manifest
 MemoryRecord
 MemoryStore
 Message
 Model
+ModelHandler
+ModelMiddleware
 PathChecker
 PathGrant
 PluginProcessError
@@ -53,6 +60,7 @@ SubagentTask
 Tool
 ToolCall
 ToolMiddleware
+ToolResultObserver
 ToolSelection
 ToolSpec
 Usage
@@ -61,6 +69,7 @@ addUsage
 allRegisteredTools
 apply
 asArray
+asCandidate
 asObject
 boundary
 call
@@ -97,6 +106,7 @@ marshal
 memoryPut
 memorySearch
 messageWire
+metricLabels
 modelCall
 multiSink
 newAction
@@ -109,6 +119,7 @@ newContextBudget
 newDecision
 newDocument
 newEvent
+newExecutionOutcome
 newFuncRetriever
 newInterrupt
 newInterruptDecision
@@ -132,6 +143,7 @@ newToolSpec
 newUsage
 normalizePath
 numberValue
+outcome
 parseInputJson
 parseJsonText
 parseManifest

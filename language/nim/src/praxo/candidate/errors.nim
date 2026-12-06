@@ -133,6 +133,11 @@ proc classify*(error: ref CatchableError, operation: string): CandidateError =
     return newCandidateError(entry[0], entry[1], operation, error)
   return newCandidateError("EXECUTION_INTERNAL", "internal", "run.execute", error)
 
+proc asCandidate*(error: ref CatchableError, operation: string): CandidateError =
+  if error of CandidateError:
+    return CandidateError(error)
+  return classify(error, operation)
+
 proc projection*(error: CandidateError): JsonNode =
   result = newJObject()
   result["code"] = %error.code
