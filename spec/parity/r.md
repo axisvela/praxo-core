@@ -46,3 +46,53 @@ behavior and common path but not every optional Go hook or provider adapter.
 | `agent/hitl.InterruptDecision` | `interrupt_decision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `on_interrupt` | parity | P2 |
+| `agent.Options.Scope` | `candidate_options(scope = )` / `praxo_candidate_options$scope` (opt-in candidate only) | partial | P2 |
+| `agent.Options.AllowNoPolicy` | `candidate_options(allow_no_policy = )` / `praxo_candidate_options$allow_no_policy` (opt-in candidate only) | partial | P2 |
+| `agent.ToolScopeAllRegistered` | `candidate_all_registered_tools` (assembly-time name snapshot) | partial | P2 |
+
+## Execution 0.3.0 Candidate
+
+The released contract binding above remains 0.2.0. R candidate API version
+0.15.0 is opt-in through `language/r/R/candidate.R`, with coherent metadata in
+`candidate_version` and `candidate_target_spec_version`. The additive
+`language/r/api/candidate-0.15.0.txt` snapshot is separate from the released
+`language/r/api/0.14.0.txt` snapshot. It is not a release or full acceptance.
+Migration and remaining gaps: `language/r/CANDIDATE.md` and
+`language/r/CHANGELOG.md`.
+
+Candidate public symbol inventory beyond the rows above:
+
+- `candidate_options` wraps the legacy option surface in a reference object,
+  with omitted scope represented by `NULL`, explicit empty scope by
+  `character()`, and independent `allow_no_policy` and `allow_all_tools` boolean
+  opt-outs.
+- `candidate_run` and `candidate_runner` revalidate and copy the effective
+  configuration at every entry, including direct construction. They snapshot
+  model, Policy and callback references, configuration containers, scoped tool
+  bindings, and advertised specs. Referenced service internals remain
+  caller-owned.
+- `candidate_all_registered_tools` snapshots registry names at assembly time;
+  `candidate_options(allow_all_tools = TRUE)` snapshots them when the options
+  object is assembled.
+- `candidate_classify` and `candidate_projection` expose the finite boundary
+  catalog and an allowlisted `code`/`category`/`operation` projection used for
+  `run.failed` events. Candidate errors retain a native `cause` locally.
+  Unsupported streaming is distinct from provider stream and stream delivery
+  failure.
+- `candidate_version` and `candidate_target_spec_version` distinguish candidate
+  API metadata and target contract from the unchanged released `SPEC_VERSION`.
+
+Deterministic candidate protocol: `language/r/tests/helpers/candidate_tests.R`,
+included by `language/r/tests/run_tests.R`, covers GOV-01 missing Policy before
+access; GOV-02 omitted versus explicit empty scope; GOV-03 assembly-time name
+snapshot; GOV-04 per-entry validation and configuration copying; GOV-05
+independent opt-outs, configured denial, approvals and cancellation. ERR-01/02
+coverage exercises stable boundary classification independent of message text,
+native causes, trusted identity preservation, spoof rejection, and the
+allowlisted failure-event projection. This is implementation evidence only, not
+requirement acceptance or final-artifact consumer evidence.
+
+EXEC-01 through EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy,
+execution deadline integration, remote-code handling, secondary-error storage,
+and final-artifact consumers remain incomplete or unverified. No 0.3.0 vector
+groups or release bindings were added or changed.

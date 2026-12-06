@@ -1,5 +1,28 @@
 # R Core Release Notes
 
+## Unreleased - candidate
+
+- Add an unreleased, opt-in R candidate integration toward execution contract
+  0.3.0. The released `SPEC_VERSION` remains 0.2.0 and the shipped permissive
+  `agent_run` path is unchanged.
+- `candidate_options` adds independent `allow_no_policy` and `allow_all_tools`
+  opt-outs, explicit empty scope, and reference-style option mutation.
+  `candidate_all_registered_tools` snapshots registry names at assembly time.
+- `candidate_run` and `candidate_runner` revalidate required Policy and scope on
+  every run entry and copy the effective configuration before callbacks, model
+  calls, Policy evaluation or tools.
+- Candidate errors retain native causes locally and provide a finite boundary
+  classifier plus an allowlisted `code`/`category`/`operation` projection used
+  for `run.failed` events. Unsupported streaming is distinct from stream
+  delivery failure.
+- `agent_run` gains additive default-null `tool_serializer` and `error_projector`
+  seams; default behavior, limits, approvals and error identities are unchanged.
+- API metadata is additive at `api/candidate-0.15.0.txt`; the released
+  `api/0.14.0.txt` snapshot is untouched. `api-snapshot.R` supports
+  `--candidate` and normalizes line endings when checking.
+- See `CANDIDATE.md` for scope, supported boundaries and remaining evidence
+  gaps.
+
 ## 0.14.0 - 2026-12-03
 
 Source tag `r/v0.14.0`; r-universe publication pending.

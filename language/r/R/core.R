@@ -354,7 +354,8 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
                       on_delta = NULL, max_parallel_tools = 0L,
                       interrupt_on = character(), on_interrupt_decision = NULL,
                       on_interrupt = NULL, session = NULL, messages = NULL,
-                      require_policy = FALSE, require_tool_scope = FALSE) {
+                      require_policy = FALSE, require_tool_scope = FALSE,
+                      tool_serializer = NULL, error_projector = NULL) {
   if (isTRUE(require_policy) && is.null(policy)) {
     praxo_error("AGENT_INVALID_OPTIONS",
                 "agent: require policy: policy is required")
@@ -560,15 +561,21 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
       for (index in seq_along(prepared)) {
         outcome <- values[[index]]
         if (!is.null(outcome$error)) stop(outcome$error)
+        encoded <- if (is.null(tool_serializer)) json_encode(outcome$value) else tool_serializer(outcome$value)
         messages[[length(messages) + 1L]] <- message(
-          roles$tool, json_encode(outcome$value), tool_id = prepared[[index]]$call$id)
+          roles$tool, encoded, tool_id = prepared[[index]]$call$id)
       }
     }
     praxo_error("AGENT_MAX_STEPS", "maximum steps exceeded")
   }, error = function(error) {
     if (!after_run_invoked) after_run(NULL, error)
+    data <- list(error = conditionMessage(error))
+    if (!is.null(error_projector)) {
+      projected <- tryCatch(error_projector(error), error = function(ignored) NULL)
+      if (!is.null(projected)) data <- projected
+    }
     tryCatch(
-      emit("run.failed", list(error = conditionMessage(error))),
+      emit("run.failed", data),
       error = function(ignored) NULL
     )
     stop(error)

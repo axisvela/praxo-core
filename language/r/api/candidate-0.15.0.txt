@@ -1,0 +1,29 @@
+# PRAXO-CORE R Candidate API 0.15.0
+# TARGET_SPEC_VERSION 0.3.0
+
+candidate_all_registered_tools
+candidate_call
+candidate_classify
+candidate_empty_scope_token
+candidate_error
+candidate_fallback
+candidate_known
+candidate_multi
+candidate_options
+candidate_prepare
+candidate_projection
+candidate_raise
+candidate_registry
+candidate_run
+candidate_runner
+candidate_target_spec_version
+candidate_tool_names
+candidate_validate_response
+candidate_version
+candidate_wrap_decision
+candidate_wrap_delta
+candidate_wrap_interrupt
+candidate_wrap_middleware
+candidate_wrap_policy
+candidate_wrap_sink
+candidate_wrap_tools
