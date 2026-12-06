@@ -29,12 +29,7 @@ def candidate_version() -> str:
     return match.group(1)
 
 
-def snapshot(include_candidate: bool = False) -> str:
-    version = (
-        candidate_version()
-        if include_candidate
-        else (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    )
+def snapshot(version: str) -> str:
     source = (ROOT / "Sources" / "PraxoConformance" / "main.swift").read_text(encoding="utf-8")
     match = re.search(r'let praxoSpecVersion = "([^"]+)"', source)
     if not match:
@@ -42,8 +37,6 @@ def snapshot(include_candidate: bool = False) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     for path in sorted((ROOT / "Sources" / "PraxoCore").rglob("*.swift")):
-        if not include_candidate and "Candidate" in path.parts:
-            continue
         current = ""
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
@@ -70,8 +63,6 @@ def snapshot(include_candidate: bool = False) -> str:
             if INIT_RE.match(line):
                 entries.add(f"{current}.init" if current else "init")
     header = [f"# PRAXO-CORE Swift API {version}", f"# SPEC_VERSION {spec}"]
-    if include_candidate:
-        header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join(
         [
             *header,
@@ -93,7 +84,7 @@ def main() -> int:
         else (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     )
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot(args.candidate)
+    content = snapshot(version)
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

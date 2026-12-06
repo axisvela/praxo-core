@@ -34,10 +34,28 @@ public final class CandidateRunner {
         let maxTokens: Int
         let allowedTools: [String]
         let middleware: [ToolMiddleware]
+        let modelMiddleware: [ModelMiddleware]
+        let onToolResult: ((ToolCall, Any?, Error?) throws -> Void)?
+        let cancellation: (() -> Bool)?
+        let maxParallelTools: Int
         let interruptOn: [String]
         let onInterruptDecision: InterruptHandler?
         let onInterrupt: InterruptApproval?
         let onDelta: ((String) throws -> Void)?
+    }
+
+    private struct PreparedTool {
+        let call: ToolCall
+        let tool: Tool?
+        let respondValue: Any?
+        let skip: Bool
+    }
+
+    private struct ToolOutcome {
+        let call: ToolCall
+        let message: Message?
+        let value: Any?
+        let error: Error?
     }
 
     private static func registryNames(_ registry: ToolRegistry?) -> [String] {
@@ -87,6 +105,10 @@ public final class CandidateRunner {
             maxTokens: source.maxTokens,
             allowedTools: names,
             middleware: source.middleware,
+            modelMiddleware: source.modelMiddleware,
+            onToolResult: source.onToolResult,
+            cancellation: source.cancellation,
+            maxParallelTools: source.maxParallelTools,
             interruptOn: source.interruptOn,
             onInterruptDecision: source.onInterruptDecision,
             onInterrupt: source.onInterrupt,
@@ -103,10 +125,21 @@ public final class CandidateRunner {
         }
         messages.append(Message.text(Roles.user, prompt))
         var usage = Usage()
-        var completionAttempted = false
+        var entered: [ToolMiddleware] = []
+        var afterRunInvoked = false
+        var committed = false
         do {
+            for middleware in config.middleware {
+                entered.append(middleware)
+                if let before = middleware.beforeRun {
+                    try ExecutionErrorClassifier.call("middleware.invoke") {
+                        try before(runID, session.id)
+                    }
+                }
+            }
             try emit(config, "run.started", session.id, runID)
             for step in 1...maxSteps {
+                try checkCancelled(config)
                 try authorize(config, Action(kind: "model.generate", sessionID: session.id))
                 if let budget = config.context {
                     let compacted = try ExecutionErrorClassifier.call("context.prepare") {
@@ -119,25 +152,41 @@ public final class CandidateRunner {
                 }
                 let request = Request(messages: messages, tools: config.specs)
                 let response = try generate(config, request)
+                try checkCancelled(config)
                 usage = usage.plus(response.usage)
                 if config.maxTokens > 0 && usage.inputTokens + usage.outputTokens > config.maxTokens {
                     throw PraxoError("AGENT_MAX_TOKENS", "token budget")
                 }
-                messages.append(response.message)
                 if response.message.toolCalls.isEmpty {
-                    completionAttempted = true
+                    messages.append(response.message)
+                    let result = RunResult(runID: runID, output: response.message.content ?? "",
+                                           steps: step, usage: usage)
+                    afterRunInvoked = true
+                    if let cleanupError = afterRun(config, entered, runID, session.id, result, nil) {
+                        throw cleanupError
+                    }
+                    try checkCancelled(config)
+                    committed = true
                     try emit(config, "run.completed", session.id, runID)
-                    return RunResult(runID: runID, output: response.message.content ?? "",
-                                     steps: step, usage: usage)
+                    return result
                 }
-                for call in response.message.toolCalls {
-                    messages.append(try invokeTool(config, call, runID, session.id))
-                }
+                let batch = try invokeTools(config, response.message.toolCalls, runID, session.id)
+                messages.append(Message(
+                    role: response.message.role,
+                    content: response.message.content,
+                    contentBlocks: response.message.contentBlocks,
+                    toolCalls: batch.calls,
+                    toolID: response.message.toolID
+                ))
+                messages.append(contentsOf: batch.messages)
             }
             throw PraxoError("AGENT_MAX_STEPS", "maximum steps")
         } catch {
             let classified = ExecutionErrorClassifier.classify(error, operation: "run.execute")
-            if !completionAttempted {
+            if !afterRunInvoked {
+                _ = afterRun(config, entered, runID, session.id, nil, classified)
+            }
+            if !committed {
                 try? emit(config, "run.failed", session.id, runID,
                           ExecutionErrorClassifier.project(classified))
             }
@@ -146,48 +195,89 @@ public final class CandidateRunner {
     }
 
     private func generate(_ config: EffectiveConfig, _ request: Request) throws -> Response {
-        guard let onDelta = config.onDelta else {
+        let base: ModelHandler = { req in
+            if let onDelta = config.onDelta {
+                guard let streaming = config.model as? StreamingModel else {
+                    throw ExecutionErrorClassifier.classify(
+                        PraxoError("MODEL_OPERATION_UNSUPPORTED", "streaming unsupported"),
+                        operation: "model.stream"
+                    )
+                }
+                var deliveryError: Error?
+                let wrapped: (String) -> Void = { delta in
+                    guard deliveryError == nil else { return }
+                    do {
+                        try ExecutionErrorClassifier.call("stream.deliver") { try onDelta(delta) }
+                    } catch {
+                        deliveryError = error
+                    }
+                }
+                var generated: Response?
+                var modelError: Error?
+                do {
+                    generated = try ExecutionErrorClassifier.call("model.stream") {
+                        try streaming.generateStream(req, onDelta: wrapped)
+                    }
+                } catch {
+                    modelError = error
+                }
+                if let deliveryError = deliveryError { throw deliveryError }
+                if let modelError = modelError { throw modelError }
+                guard let response = generated else {
+                    throw ExecutionErrorClassifier.classify(
+                        PraxoError("MODEL_RESPONSE", "invalid model response"),
+                        operation: "model.stream"
+                    )
+                }
+                return response
+            }
             return try ExecutionErrorClassifier.call("model.generate") {
-                try config.model.generate(request)
+                try config.model.generate(req)
             }
         }
-        guard let streaming = config.model as? StreamingModel else {
-            throw ExecutionErrorClassifier.classify(
-                PraxoError("MODEL_OPERATION_UNSUPPORTED", "streaming unsupported"),
-                operation: "model.stream"
-            )
+        var handler = base
+        for middleware in config.modelMiddleware.reversed() {
+            handler = middleware(handler)
         }
-        var deliveryError: Error?
-        let wrapped: (String) -> Void = { delta in
-            guard deliveryError == nil else { return }
-            do {
-                try ExecutionErrorClassifier.call("stream.deliver") { try onDelta(delta) }
-            } catch {
-                deliveryError = error
-            }
+        return try ExecutionErrorClassifier.call("middleware.invoke") {
+            try handler(request)
         }
-        var generated: Response?
-        var modelError: Error?
-        do {
-            generated = try ExecutionErrorClassifier.call("model.stream") {
-                try streaming.generateStream(request, onDelta: wrapped)
-            }
-        } catch {
-            modelError = error
-        }
-        if let deliveryError = deliveryError { throw deliveryError }
-        if let modelError = modelError { throw modelError }
-        guard let response = generated else {
-            throw ExecutionErrorClassifier.classify(
-                PraxoError("MODEL_RESPONSE", "invalid model response"),
-                operation: "model.stream"
-            )
-        }
-        return response
     }
 
-    private func invokeTool(_ config: EffectiveConfig, _ call: ToolCall,
-                            _ runID: String, _ sessionID: String) throws -> Message {
+    private func invokeTools(_ config: EffectiveConfig, _ calls: [ToolCall],
+                             _ runID: String, _ sessionID: String) throws -> (calls: [ToolCall], messages: [Message]) {
+        try checkCancelled(config)
+        var prepared: [PreparedTool] = []
+        for call in calls {
+            prepared.append(try prepareTool(config, call, runID, sessionID))
+        }
+        var outcomes: [ToolOutcome] = []
+        for entry in prepared {
+            outcomes.append(executePrepared(entry))
+        }
+        var effectiveCalls: [ToolCall] = []
+        var observationError: Error?
+        for outcome in outcomes {
+            effectiveCalls.append(outcome.call)
+            if let handler = config.onToolResult {
+                do {
+                    try ExecutionErrorClassifier.call("hook.invoke") {
+                        try handler(outcome.call, outcome.value, outcome.error)
+                    }
+                } catch {
+                    if observationError == nil { observationError = error }
+                }
+            }
+        }
+        var firstError = outcomes.compactMap { $0.error }.first
+        if firstError == nil { firstError = observationError }
+        if let firstError = firstError { throw firstError }
+        try checkCancelled(config)
+        return (effectiveCalls, outcomes.compactMap { $0.message })
+    }
+
+    private func prepareTool(_ config: EffectiveConfig, _ call: ToolCall,
+                             _ runID: String, _ sessionID: String) throws -> PreparedTool {
         let originalName = call.name
         let originalArguments = call.arguments
         if !allowed(config, originalName) {
@@ -208,12 +298,7 @@ public final class CandidateRunner {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED",
                              "candidate: tool \(active.name) is not allowed")
         }
-        if let response = try applyInterrupt(config, &active, runID, sessionID) {
-            let serialized = try ExecutionErrorClassifier.call("tool.result") {
-                try Json.stringify(response)
-            }
-            return Message.tool(serialized, toolID: active.id)
-        }
+        let interruptResponse = try applyInterrupt(config, &active, runID, sessionID)
         if !allowed(config, active.name) {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED",
                              "candidate: tool \(active.name) is not allowed")
@@ -222,18 +307,49 @@ public final class CandidateRunner {
             try authorize(config, Action(kind: "tool.invoke", sessionID: sessionID,
                                          toolName: active.name, arguments: active.arguments))
         }
+        if let response = interruptResponse {
+            return PreparedTool(call: active, tool: nil, respondValue: response, skip: true)
+        }
         guard let tools = config.tools, let tool = tools[active.name] else {
             throw PraxoError("TOOL_NOT_FOUND", "tool is not registered")
         }
         try emit(config, "tool.call", sessionID, runID,
                  ["name": active.name, "arguments": active.arguments])
-        let value = try ExecutionErrorClassifier.call("tool.invoke") {
-            try tool.invoke(active.arguments)
+        return PreparedTool(call: active, tool: tool, respondValue: nil, skip: false)
+    }
+
+    private func executePrepared(_ prepared: PreparedTool) -> ToolOutcome {
+        if prepared.skip {
+            do {
+                let serialized = try ExecutionErrorClassifier.call("tool.result") {
+                    try Json.stringify(prepared.respondValue ?? "")
+                }
+                return ToolOutcome(call: prepared.call,
+                                   message: Message.tool(serialized, toolID: prepared.call.id),
+                                   value: prepared.respondValue, error: nil)
+            } catch {
+                return ToolOutcome(call: prepared.call, message: nil,
+                                   value: prepared.respondValue, error: error)
+            }
         }
-        let serialized = try ExecutionErrorClassifier.call("tool.result") {
-            try Json.stringify(value)
+        guard let tool = prepared.tool else {
+            let failure = ExecutionErrorClassifier.classify(
+                PraxoError("TOOL_NOT_FOUND", "tool is not registered"), operation: "tool.resolve")
+            return ToolOutcome(call: prepared.call, message: nil, value: nil, error: failure)
         }
-        return Message.tool(serialized, toolID: active.id)
+        do {
+            let value = try ExecutionErrorClassifier.call("tool.invoke") {
+                try tool.invoke(prepared.call.arguments)
+            }
+            let serialized = try ExecutionErrorClassifier.call("tool.result") {
+                try Json.stringify(value)
+            }
+            return ToolOutcome(call: prepared.call,
+                               message: Message.tool(serialized, toolID: prepared.call.id),
+                               value: value, error: nil)
+        } catch {
+            return ToolOutcome(call: prepared.call, message: nil, value: nil, error: error)
+        }
     }
 
     private func applyInterrupt(_ config: EffectiveConfig, _ call: inout ToolCall,
@@ -284,6 +400,31 @@ public final class CandidateRunner {
             throw PraxoError("AGENT_INTERRUPT_UNHANDLED",
                              "candidate: approval handler not configured: \(call.name)")
         }
+    }
+
+    private func afterRun(_ config: EffectiveConfig, _ entered: [ToolMiddleware],
+                          _ runID: String, _ sessionID: String,
+                          _ result: RunResult?, _ error: Error?) -> Error? {
+        var first: Error?
+        for middleware in entered {
+            guard let after = middleware.afterRun else { continue }
+            do {
+                try ExecutionErrorClassifier.call("middleware.invoke") {
+                    try after(runID, sessionID, result, error)
+                }
+            } catch {
+                if first == nil { first = error }
+            }
+        }
+        return first
+    }
+
+    private func checkCancelled(_ config: EffectiveConfig) throws {
+        guard let cancellation = config.cancellation, cancellation() else { return }
+        throw ExecutionErrorClassifier.classify(
+            PraxoError("AGENT_CANCELLED", "candidate: run cancelled"),
+            operation: "run.execute"
+        )
     }
 
     private func allowed(_ config: EffectiveConfig, _ name: String) -> Bool {

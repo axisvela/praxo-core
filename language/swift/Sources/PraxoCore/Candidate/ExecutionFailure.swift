@@ -16,6 +16,20 @@ public struct ExecutionFailure: Error {
     public var projection: [String: Any] {
         ["code": code, "category": category, "operation": operation]
     }
+
+    public func outcome(effectVerified: Bool = false, preEffectVerified: Bool = false,
+                        retrySafe: Bool = false, state: ExecutionState = .failed) throws -> ExecutionOutcome {
+        let evidence = try EffectEvidence(
+            effectVerified: effectVerified,
+            preEffectVerified: preEffectVerified,
+            retrySafe: retrySafe
+        )
+        return try ExecutionOutcome.fromFailure(self, evidence, state: state)
+    }
+
+    public func metricLabels() -> [String: String] {
+        ExecutionMetricLabels.fromFailure(self)
+    }
 }
 
 public enum ExecutionErrorClassifier {

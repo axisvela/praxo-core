@@ -1,6 +1,5 @@
 # PRAXO-CORE Swift API 0.13.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 Action.arguments var
 Action.init
@@ -41,18 +40,22 @@ Candidate.targetSpecVersion let
 CandidateOptions.allowAllTools var
 CandidateOptions.allowNoPolicy var
 CandidateOptions.allowedTools var
+CandidateOptions.cancellation var
 CandidateOptions.context var
 CandidateOptions.eventEmitter var
 CandidateOptions.events var
 CandidateOptions.init
 CandidateOptions.interruptOn var
+CandidateOptions.maxParallelTools var
 CandidateOptions.maxSteps var
 CandidateOptions.maxTokens var
 CandidateOptions.middleware var
 CandidateOptions.model var
+CandidateOptions.modelMiddleware var
 CandidateOptions.onDelta var
 CandidateOptions.onInterrupt var
 CandidateOptions.onInterruptDecision var
+CandidateOptions.onToolResult var
 CandidateOptions.policy var
 CandidateOptions.policyHandler var
 CandidateOptions.requirePolicy var
@@ -79,6 +82,11 @@ Document.id var
 Document.init
 Document.metadata var
 Document.score var
+EffectCertainty.all let
+EffectEvidence.effectVerified let
+EffectEvidence.init
+EffectEvidence.preEffectVerified let
+EffectEvidence.retrySafe let
 Event.data var
 Event.init
 Event.runID var
@@ -90,6 +98,13 @@ ExecutionFailure.cause let
 ExecutionFailure.code let
 ExecutionFailure.init
 ExecutionFailure.operation let
+ExecutionMetricLabels.fields let
+ExecutionMetricLabels.project func
+ExecutionOutcome.effectCertainty let
+ExecutionOutcome.init
+ExecutionOutcome.reason let
+ExecutionOutcome.retryAuthorized let
+ExecutionOutcome.state let
 Fallback.wrap func
 FilterSink.init
 FuncRetriever.init
@@ -324,6 +339,8 @@ ToolCall.id var
 ToolCall.init
 ToolCall.name var
 ToolCallParser.parse func
+ToolMiddleware.afterRun var
+ToolMiddleware.beforeRun var
 ToolMiddleware.beforeTool var
 ToolMiddleware.init
 ToolRegistry.get func
@@ -359,6 +376,7 @@ buildPayload func
 buildRequest func
 call func
 callTool func
+certainty var
 check func
 class Agent
 class AgentOptions
@@ -400,7 +418,10 @@ description var
 emit func
 enum Candidate
 enum ContextEstimator
+enum EffectCertainty
 enum ExecutionErrorClassifier
+enum ExecutionMetricLabels
+enum ExecutionState
 enum Fallback
 enum InterruptAction
 enum Json
@@ -414,6 +435,8 @@ equals func
 execute func
 extractJSON func
 filter func
+fromFailure func
+fromSuccess func
 generate func
 generateStream func
 get func
@@ -424,9 +447,11 @@ isActive var
 list func
 listTools func
 marshal func
+metricLabels func
 notify func
 now func
 open func
+outcome func
 parseInputJson func
 parseResponse func
 parseSseResponse func
@@ -449,6 +474,7 @@ redactValue func
 reject func
 request func
 retrieveDocuments func
+retryAuthorized var
 run func
 search func
 send func
@@ -466,7 +492,9 @@ struct ContentBlock
 struct ContextBudget
 struct Decision
 struct Document
+struct EffectEvidence
 struct ExecutionFailure
+struct ExecutionOutcome
 struct FuncRetriever
 struct GeminiConfig
 struct HarmovelaHTTPRequest

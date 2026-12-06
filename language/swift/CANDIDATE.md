@@ -1,11 +1,13 @@
-# Swift Execution Candidate
+# Swift Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Swift acceptance of spec 0.3.0. The package
-version remains 0.12.0 and the shipped conformance binding remains 0.2.0. Do not
-publish this working tree as the existing release.
+Swift package `0.13.0` releases execution contract `SPEC_VERSION` `0.3.0`. The
+governed entry is `CandidateOptions` with `CandidateRunner`; `Agent(AgentOptions)`
+remains the legacy permissive compatibility path. Metadata is coherent in
+`language/swift/VERSION`, `Candidate.apiVersion`, `Candidate.targetSpecVersion`,
+the conformance `SPEC_VERSION` binding, and the released
+`language/swift/api/0.13.0.txt` snapshot.
 
-## Opt In
+## Governed Entry
 
 ```swift
 import PraxoCore
@@ -31,8 +33,8 @@ runner alone is not validation.
 Policy, approval, selector or resource limit. `requirePolicy` still prevents a
 missing Policy even with the Policy opt-out.
 
-`CandidateOptions.allRegisteredTools()` snapshots registry names when called.
-A runner assembled with `allowAllTools` and no explicit scope also snapshots
+`CandidateOptions.allRegisteredTools()` snapshots registry names when called. A
+runner assembled with `allowAllTools` and no explicit scope also snapshots
 registry names at construction. Later registrations do not expand that runner's
 authority, even if the snapshot was empty. Build another runner to refresh the
 snapshot. A scope and the all-tools opt-out cannot be combined. Scope names must
@@ -49,22 +51,47 @@ constructor checks remain unchanged. Adopting `CandidateOptions` and
 controls do not infer scope from legacy `allowedTools`.
 
 At candidate run entry the effective model, Policy/handler, callbacks, event
-sink/emitter, middleware list, limits, context budget, system prompt, scope,
-registry entries and advertised specs are copied into a value-type configuration
-record. Mutating the source options during a run cannot swap those references,
-widen scope, replace registry entries or change the copied values. Later runs
-take a new configuration copy and repeat validation.
+sink/emitter, middleware lists, limits, context budget, system prompt, scope,
+registry entries and advertised specs are copied into a value-type
+configuration record. Mutating the source options during a run cannot swap those
+references, widen scope, replace registry entries or change the copied values.
+Later runs take a new configuration copy and repeat validation.
 
 Models, tools, policies, middleware, closures and sinks remain caller-owned
 service objects. Their internal mutable state is not deep-cloned or made
-thread-safe; these dependencies must enforce their own invariants. This
-limitation prevents claiming complete GOV-04 acceptance or a general immutable
-runtime.
+thread-safe; these dependencies must enforce their own invariants. Batch tool
+execution is a bounded observer over prepared calls, not a thread scheduler.
+
+## Execution Semantics
+
+`CandidateOptions` adds the declared execution seams:
+
+- `modelMiddleware` applies the same ordered wrappers to streaming and
+  non-streaming model calls.
+- `onToolResult` observes every started batch outcome, including outcomes that
+  follow an earlier failure in the same batch; the first error stays primary.
+- `cancellation` is checked before each step, after model generation, before
+  batch tools, and before terminal commit. An accepted pre-commit cancellation
+  produces exactly one `run.failed`; a committed `run.completed` is not
+  overwritten.
+- `maxParallelTools` is a bounded batch marker; this Core does not create
+  threads or own a parallel scheduler.
+
+Tool middleware adds `beforeRun` and `afterRun` alongside `beforeTool`.
+`afterRun` runs on success and failure; its failure is secondary when a primary
+failure already exists, and reports when no primary failure exists. Reported
+`run.failed` events use the allowlisted `{code, category, operation}` projection.
+Failure delivering `run.completed` yields `SINK_DELIVERY_FAILED` without an
+opposite `run.failed`.
+
+The recorded assistant tool calls are rewritten to the final authorized
+name/id/arguments, and tool results pair by the effective id. The original model
+proposal is not mutated.
 
 ## Candidate Errors
 
-`ExecutionFailure` is a candidate-only error with local native causes available
-through `cause`. It is not a subclass of the shipped `PraxoError`.
+`ExecutionFailure` is a released error with local native causes available
+through `cause`. It is not a subclass of the legacy `PraxoError`.
 `ExecutionErrorClassifier` provides a finite boundary table:
 
 - `classify(_:operation:)` returns a stable `code`, `category` and `operation`,
@@ -76,58 +103,47 @@ through `cause`. It is not a subclass of the shipped `PraxoError`.
   legacy codes are not guessed; unsupported or unknown classifications project
   as `EXECUTION_INTERNAL` at `run.execute`.
 
-Covered unclassified failures receive candidate catalog codes at validation,
-Policy evaluation, model generation and provider streaming, tool lookup,
-invocation and result serialization, middleware, approval hooks, event-sink
-emission and stream-consumer delivery. Unsupported streaming reports
+Covered unclassified failures receive catalog codes at validation, Policy
+evaluation, model generation and provider streaming, tool lookup, invocation and
+result serialization, middleware, approval hooks, event-sink emission and
+stream-consumer delivery. Unsupported streaming reports
 `MODEL_OPERATION_UNSUPPORTED`; it is distinct from `STREAM_DELIVERY_FAILED`.
 Native timeouts and arbitrary values do not establish deadline or cancellation
 identity.
 
-Candidate `run.failed` events use this projection, never raw exception messages
-or causes. A failure while reporting an existing primary failure does not
-replace it. Failure delivering `run.completed` does not emit an opposite
-`run.failed` event. These are limited safeguards, not an execution
-outcome/effect-certainty protocol. Tool-call events can still contain arguments
-under the existing event contract; this change is not a blanket redaction.
+`ExecutionFailure.outcome` and `ExecutionOutcome` keep execution state, reason
+and effect certainty independent. `EffectEvidence` certainty is `committed`,
+`no-effect` or `unknown`; retry is authorized only with explicit verified effect
+or verified pre-effect plus explicit retry safety. A code never authorizes
+retry. `ExecutionFailure.metricLabels` and `ExecutionMetricLabels` allow only
+`code`, `category` and `operation`; correlation ids, messages, tool names, URLs,
+arguments and causes are rejected.
 
-## Verification And Gaps
+## Verification And Boundaries
 
 ```powershell
-cd language/swift
-swift test
-swift run praxo-conformance
 python api-snapshot.py --check
 python api-snapshot.py --candidate --check
 ```
 
-The released API snapshot is `api/0.12.0.txt`; the unreleased candidate snapshot
-is `api/0.13.0.txt` and still declares the shipped `SPEC_VERSION` 0.2.0. The
-default `api-snapshot.py --check` excludes `Sources/PraxoCore/Candidate` and
-remains unchanged; `--candidate` selects the additive snapshot.
+The released API snapshot is `api/0.13.0.txt`; the default `--check` includes
+the formerly candidate-only symbols. `--candidate` remains a compatibility alias
+because `Candidate.apiVersion` equals `VERSION`.
 
-Candidate regressions live in `Tests/PraxoCoreTests/CandidateTests.swift` and
-cover GOV-01 missing Policy before access, GOV-02 omitted versus explicit empty
-scope, GOV-03 assembly-time name snapshots, GOV-04 per-entry revalidation and
-configuration freezing, and GOV-05 independent opt-outs with Policy denial. They
-also exercise stable boundary classification, native cause retention, trusted
-identity preservation, privacy projection, tool/result boundaries, unsupported
-streaming versus delivery failure, approval hooks, sink primary preservation and
-completion-delivery safeguards.
+`Tests/PraxoCoreTests/CandidateTests.swift` covers GOV-01 through GOV-05 and
+ERR-01/02. `Tests/PraxoCoreTests/ExecutionContractTests.swift` adds named native
+tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01. Both are executed through a
+native XCTest runner in this environment.
 
-Local Windows full `swift test` remains blocked by the pre-existing
-SwiftPM-generated test-runner toolchain limit documented in `PUBLISHING.md`: the
-generated `Testing` entry point cannot build against the assembled Windows SDK.
-The XCTest sources themselves compile, and the fifteen candidate regressions were
-executed through a native XCTest runner with a clean result. `swift build` links
-the library and products, `swift run praxo-conformance` passes the eleven 0.2.0
-vector groups (including the policy group after Windows drive-letter path
-resolution was fixed), and both API snapshots check clean.
+`examples/packaged-consumer` is an isolated SPM package with governed allow and
+deny scenarios. The local Windows toolchain cannot build SwiftPM test or package
+targets because the generated frontend cannot assemble the Windows SDK C module;
+direct `swiftc` builds the library, conformance runner and XCTest runner, and the
+isolated consumer compiled against the built module passes allow and deny. The
+SPM consumer build remains blocked locally pending that toolchain fix.
 
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, and
-separate execution/delivery/effect outcomes. No retries or zero-effects guarantee
-can be inferred from any code.
+Honest gaps: full exporter privacy for arbitrary application sinks,
+execution-deadline integration, remote-framework-code handling, secondary-error
+storage, SPEC-01 capability claims, live provider verification, thread-level
+parallel tool execution, and the local SwiftPM build. No retries or zero-effects
+guarantee can be inferred from any code.

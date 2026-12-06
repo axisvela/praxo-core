@@ -13,6 +13,10 @@ public final class CandidateOptions {
     public var maxTokens: Int
     public var allowedTools: [String]?
     public var middleware: [ToolMiddleware]
+    public var modelMiddleware: [ModelMiddleware]
+    public var onToolResult: ((_ call: ToolCall, _ value: Any?, _ error: Error?) throws -> Void)?
+    public var cancellation: (() -> Bool)?
+    public var maxParallelTools: Int
     public var interruptOn: [String]
     public var onInterruptDecision: InterruptHandler?
     public var onInterrupt: InterruptApproval?
@@ -29,7 +33,9 @@ public final class CandidateOptions {
         self.maxTokens = 0
         self.allowedTools = nil
         self.middleware = []
+        self.modelMiddleware = []
         self.interruptOn = []
+        self.maxParallelTools = 1
         self.requirePolicy = false
         self.requireToolScope = false
         self.allowNoPolicy = false

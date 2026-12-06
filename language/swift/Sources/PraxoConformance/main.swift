@@ -8,7 +8,7 @@ import WinSDK
 import Foundation
 import PraxoCore
 
-let praxoSpecVersion = "0.2.0"
+let praxoSpecVersion = "0.3.0"
 
 let requiredGroups: Set<String> = [
     "agent-loop", "checkpoint", "context", "event", "jsonschema",
