@@ -4,11 +4,19 @@ require 'fileutils'
 require_relative 'lib/praxo/contract'
 
 ROOT = File.expand_path(__dir__)
-VERSION = File.read(File.join(ROOT, 'VERSION')).strip
+candidate = ARGV.include?('--candidate')
+VERSION = File.read(File.join(ROOT, candidate ? 'CANDIDATE_VERSION' : 'VERSION')).strip
 SPEC = Praxo::SPEC_VERSION
+if candidate
+  require_relative 'lib/praxo/candidate'
+  abort 'candidate version metadata mismatch' unless VERSION == Praxo::Candidate::VERSION
+end
 
 entries = []
-Dir.glob(File.join(ROOT, 'lib', 'praxo', '*.rb')).sort.each do |path|
+paths = Dir.glob(File.join(ROOT, 'lib', 'praxo', '*.rb'))
+paths.reject! { |path| File.basename(path) == 'candidate.rb' } unless candidate
+paths.concat(Dir.glob(File.join(ROOT, 'lib', 'praxo', 'candidate', '*.rb'))) if candidate
+paths.sort.each do |path|
   File.readlines(path, chomp: true).each do |line|
     stripped = line.strip
     if (match = stripped.match(/\A(module|class)\s+([A-Z]\w*)/))
@@ -23,6 +31,7 @@ entries = entries.uniq.sort
 content = [
   "# PRAXO-CORE Ruby API #{VERSION}",
   "# SPEC_VERSION #{SPEC}",
+  *(candidate ? ['# Candidate only; target execution contract 0.3.0; not accepted'] : []),
   '',
   *entries,
   ''

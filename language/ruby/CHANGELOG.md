@@ -1,5 +1,92 @@
 # Ruby Core Release Notes
 
+## 0.14.0 Candidate Integration (Unreleased)
+
+This is an opt-in execution-contract 0.3.0 candidate, not full acceptance or a
+release. `VERSION` remains `0.13.0`, `Praxo::SPEC_VERSION` remains `0.2.0`, and
+the eleven existing conformance groups still target the released 0.2.0 contract.
+`CANDIDATE_VERSION` and `Praxo::Candidate::VERSION` identify only the candidate
+API snapshot `api/0.14.0.txt`. They do not select a gem release or contract binding.
+
+### Opt In
+
+```ruby
+require 'praxo/candidate'
+
+options = Praxo::Candidate::Options.new(Praxo::Agent::StaticModel.new('hello'))
+options.policy = ->(_action) { Praxo::Models::Decision.new(allowed: true) }
+options.allowed_tools = []
+runner = Praxo::Candidate::Runner.new(options)
+result = runner.run(Praxo::Models.session(id: 'example'), 'hello')
+```
+
+`require 'praxo'`, `Praxo::Agent::AgentOptions`, `Praxo::Agent::Runner`, and
+`Praxo::Agent.run_agent` remain the explicit legacy compatibility path. They
+retain shipped permissive defaults, including empty allowlist meaning all tools.
+Do not pass legacy options to the candidate runner; it rejects them.
+
+### Governance Changes
+
+- Missing model, missing Policy, and omitted scope fail at every direct candidate
+  `Runner#run` entry, before middleware, model calls, tools, or event delivery.
+- Candidate `allowed_tools = nil` means omitted. `allowed_tools = []` explicitly
+  authorizes and advertises zero tools. A nonempty array authorizes only its names.
+- Set `allow_no_policy = true` to explicitly permit missing Policy. Separately,
+  set `allow_all_tools = true` with omitted `allowed_tools` to opt out of explicit
+  scope. Both flags must be booleans. Neither disables a configured Policy,
+  cancellation, approval, or the other required control. Legacy `require_policy`
+  and `require_tool_scope` still enforce their respective controls when enabled.
+- `options.all_registered_tools!` snapshots names immediately at assembly, using
+  the current registry. Call it after registering intended tools. Later
+  registration adds no permission. Calling it without a registry selects none.
+- All-tools opt-out snapshots names at run entry, not during model/tool calls.
+  Explicit scope and all-tools opt-out together are rejected as ambiguous.
+- Every run copies and freezes configuration arrays, hashes, strings, and structs,
+  binds the model/Policy/callback references, snapshots tool bindings and specs,
+  and filters advertised specs to scope. Callback mutations of the original
+  options or registry do not reconfigure that run. Subsequent runs revalidate
+  and snapshot the then-current options. Referenced service objects, tools,
+  closures, and middleware internals remain application-owned and are not deep
+  frozen. Concurrent mutation during entry/assembly requires caller synchronization.
+
+### Errors And Privacy
+
+`Praxo::Candidate::Error < Praxo::Error` exposes `code`, `category`, `operation`,
+and `projection`. Covered unknown failures are classified at Policy, model,
+tool invocation/result, middleware, approval callback, sink, and stream delivery
+boundaries. Recognized framework errors retain their identity; a candidate error
+retains its owning operation through wrapping. Multi-operation legacy identities
+require explicit owning boundary context, never message parsing. Provider timeout
+exceptions are model failures, not evidence of an execution deadline. Arbitrary
+exception `code` properties are not trusted.
+
+Ruby's native `cause` retains the original exception locally. The projection
+allowlists only `code`, `category`, and `operation`. Candidate `run.failed` data
+uses that projection instead of the legacy raw message. This does not redact
+normal tool-call argument events or arbitrary application exporters. Do not export
+causes, stack traces, or local diagnostics without a separate privacy policy.
+Errors do not establish effect certainty or permission to retry.
+
+### Verification And Remaining Gaps
+
+Run `ruby tests/run.rb`, `ruby tests/candidate_test.rb`,
+`ruby tests/candidate_metadata_test.rb`, `ruby conformance/run.rb`,
+`ruby api-snapshot.rb --check`, and `ruby api-snapshot.rb --candidate --check`
+from this directory. Generate only the candidate API with
+`ruby api-snapshot.rb --candidate`; do not overwrite released snapshots.
+
+GOV-01 through GOV-05 have deterministic candidate regression coverage, not an
+acceptance claim. Final-artifact consumers and coordinated 0.3.0 conformance
+evidence remain outstanding. EXEC-01 through EXEC-06 are not accepted: the
+inherited loop still needs final-call/history reconciliation, declared model
+middleware streaming ordering, full batch result observation, atomic cancellation
+versus commit, secondary-error storage, and noncontradictory terminal delivery
+semantics. Existing cleanup/reporting behavior preserves primary failures in the
+tested paths but does not expose secondary failures. Deadline handling, remote
+framework-code decoding, full adapter/exporter integration, metrics, and independent
+execution/delivery/effect outcomes remain unimplemented or unverified. No change
+here promotes the release binding to 0.3.0.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `ruby/v0.13.0`; RubyGems publication follows.

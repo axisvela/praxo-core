@@ -13,6 +13,10 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Features
 
+An opt-in [execution-contract 0.3.0 candidate](CHANGELOG.md) is available through
+`require 'praxo/candidate'`. It is not the default or a 0.3.0 acceptance claim;
+the shipped `Praxo::Agent` path and its 0.2.0 contract binding remain unchanged.
+
 - A native, dependency-free Ruby agent loop with tool registration and dispatch.
 - Explicit tool scope, policy hooks, final-argument reauthorization, and HITL
   approve, edit, reject, and respond decisions.
