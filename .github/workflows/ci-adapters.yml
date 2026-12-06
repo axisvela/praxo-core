@@ -54,6 +54,7 @@ on:
       - "!scripts/languages/php/**"
       - "scripts/consumers/go/test_go_sandbox_candidate.py"
       - "tests/sandbox-consumer/**"
+      - "tests/governance-consumer/**"
   pull_request:
     paths:
       - "spec/**"
@@ -106,6 +107,7 @@ on:
       - "!scripts/languages/php/**"
       - "scripts/consumers/go/test_go_sandbox_candidate.py"
       - "tests/sandbox-consumer/**"
+      - "tests/governance-consumer/**"
   workflow_dispatch:
 
 permissions:
