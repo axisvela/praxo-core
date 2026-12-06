@@ -54,3 +54,41 @@ coverage does not imply parity for these unrepresented capabilities.
 | `agent/hitl.InterruptDecision` | `PxInterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `PxInterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `PxAgentOptions.on_interrupt` | parity | P2 |
+
+## Unreleased Execution Candidate
+
+The candidate integration described here is an opt-in surface toward execution
+contract 0.3.0, not shipped spec 0.3.0 acceptance. The released contract binding
+and `SPEC_VERSION` remain 0.2.0, and the legacy `px_agent_run` permissive
+default is unchanged. The candidate surface lives in `src/praxo_candidate.h`
+and is compiled into the static library but is intentionally excluded from the
+stable `include/` API, so `api/0.17.0.txt` and `api-snapshot.py --check` remain
+untouched. The candidate target is declared only as
+`PRAXO_CANDIDATE_SPEC_VERSION "0.3.0"`.
+
+`language/c/tests/test_candidate.c` (`praxo-c-candidate-tests`) and
+`language/c/tests/test_candidate_classification.c`
+(`praxo-c-candidate-classification-tests`) exercise GOV-01 required Policy and
+the `require_policy` override; GOV-02 omitted versus explicit empty scope and
+zero-tool denial; GOV-03 assembly-time registered-name snapshot against later
+widening; GOV-04 run-entry revalidation and frozen effective configuration under
+source mutation during a run; and GOV-05 independent opt-outs that do not disable
+existing Policy denial. Candidate classification preserves trusted catalog
+identities, rejects multi-operation codes without usable context, retains causes
+locally, exposes only the `{code, category, operation}` projection, and keeps
+unsupported streaming, provider stream failure and stream delivery failure
+distinct. These are native-test evidence, not requirement acceptance or
+final-artifact consumer evidence.
+
+C has no framework tool registry or advertised tool list, and its tool
+invocation, result serialization and sink callbacks have no error channel.
+`registered_tools` is a caller-supplied name snapshot, and several catalog
+boundaries (`TOOL_INVOCATION_FAILED`, `TOOL_RESULT`, `SINK_DELIVERY_FAILED`,
+deadline, and some hook failures) are available only through
+`px_candidate_classify` for callers that own those boundaries. Service objects
+remain shared caller-owned dependencies. Complete 0.3.0 native protocols,
+EXEC-01 through EXEC-06, ERR-03, OBS-01, full exporter privacy, execution
+deadlines, secondary-error storage and final-artifact consumers remain absent.
+See `language/c/CANDIDATE.md` for migration, supported boundaries and remaining
+behavior/evidence gaps. No shared wire, release binding, `SPEC_VERSION` or Go
+package changes.

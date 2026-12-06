@@ -1,5 +1,31 @@
 # C Core Release Notes
 
+## Unreleased - Execution 0.3.0 Candidate
+
+Opt-in, unreleased candidate path toward execution contract 0.3.0. No shipped
+behavior, `SPEC_VERSION` (0.2.0), release binding, or released API snapshot
+changes.
+
+- Add `src/praxo_candidate.h` with `px_candidate_agent_run`, the
+  `PxCandidateControls` option record, and `PxCandidateFailure` classification
+  helpers (`px_candidate_boundary`, `px_candidate_classify`,
+  `px_candidate_failure_project`).
+- Candidate run enforces required Policy and explicit scope, reads explicit
+  empty scope as zero tools, snapshots registered names, revalidates and freezes
+  effective configuration at every run entry, and keeps Policy and scope
+  opt-outs independent.
+- Add finite boundary classification with trusted legacy identity preservation,
+  local cause retention, an allowlisted `{code, category, operation}` projection,
+  and opt-in `run.failed` projection delivery. Unsupported streaming stays
+  distinct from provider stream failure and stream delivery failure.
+- Add `tests/test_candidate.c` and `tests/test_candidate_classification.c` as
+  `praxo-c-candidate-tests` and `praxo-c-candidate-classification-tests` in
+  CTest; the legacy `px_agent_run` permissive default and `api/0.17.0.txt`
+  remain unchanged.
+- Candidate source is not part of the stable `include/` API, so the released C
+  API snapshot check stays green without a new snapshot. See
+  [CANDIDATE.md](CANDIDATE.md) for opt-in, migration, limits and gaps.
+
 ## 0.17.0 - 2026-12-04
 
 Source tag `c/v0.17.0`; xmake remains `0.16.0`.

@@ -20,6 +20,8 @@ add_library(praxo_core STATIC
     src/core.c
     src/core_context.c
     src/core_middleware.c
+    src/candidate.c
+    src/candidate_errors.c
     src/openai.c
     src/anthropic.c
     src/gemini.c
@@ -93,6 +95,13 @@ target_link_libraries(praxo-c-json-bounds-tests PRIVATE praxo_core)
 add_executable(praxo-c-core-tests tests/test_core_api.c)
 target_link_libraries(praxo-c-core-tests PRIVATE praxo_core)
 
+add_executable(praxo-c-candidate-tests tests/test_candidate.c)
+target_link_libraries(praxo-c-candidate-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-candidate-classification-tests
+    tests/test_candidate_classification.c)
+target_link_libraries(praxo-c-candidate-classification-tests PRIVATE praxo_core)
+
 add_executable(praxo-c-adapter-tests tests/test_vector_adapters.c)
 target_link_libraries(praxo-c-adapter-tests PRIVATE praxo_core)
 
@@ -138,6 +147,8 @@ if(MSVC)
     target_compile_options(praxo-c-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-json-bounds-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-core-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-candidate-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-candidate-classification-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-anthropic-tests PRIVATE /UNDEBUG)
@@ -155,6 +166,8 @@ else()
     target_compile_options(praxo-c-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-json-bounds-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-core-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-candidate-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-candidate-classification-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-adapter-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-openai-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-anthropic-tests PRIVATE -UNDEBUG)
@@ -174,6 +187,9 @@ add_test(NAME praxo-conformance COMMAND praxo-conformance)
 add_test(NAME praxo-c-tests COMMAND praxo-c-tests)
 add_test(NAME praxo-c-json-bounds-tests COMMAND praxo-c-json-bounds-tests)
 add_test(NAME praxo-c-core-tests COMMAND praxo-c-core-tests)
+add_test(NAME praxo-c-candidate-tests COMMAND praxo-c-candidate-tests)
+add_test(NAME praxo-c-candidate-classification-tests
+    COMMAND praxo-c-candidate-classification-tests)
 add_test(NAME praxo-c-adapter-tests COMMAND praxo-c-adapter-tests)
 add_test(NAME praxo-c-openai-tests COMMAND praxo-c-openai-tests)
 add_test(NAME praxo-c-anthropic-tests COMMAND praxo-c-anthropic-tests)
