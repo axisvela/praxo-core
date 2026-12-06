@@ -78,7 +78,8 @@ module Praxo
                     :max_steps, :max_tokens, :tool_choice, :middleware,
                     :allowed_tools, :cancellation, :on_delta, :on_stream,
                     :max_parallel_tools, :interrupt_on, :on_interrupt_decision,
-                    :on_interrupt, :require_policy, :require_tool_scope
+                    :on_interrupt, :require_policy, :require_tool_scope,
+                    :model_middleware, :on_tool_result
 
       def initialize(model)
         @model = model
@@ -101,6 +102,8 @@ module Praxo
         @on_interrupt = nil
         @require_policy = false
         @require_tool_scope = false
+        @model_middleware = []
+        @on_tool_result = nil
       end
     end
 
@@ -135,6 +138,7 @@ module Praxo
           raise
         end
         after_run_invoked = false
+        committed = false
         begin
           emit(options, 'run.started', session.id, run_id)
           emit_stream(options, Models.stream_part(
@@ -154,11 +158,7 @@ module Praxo
               tools: options.tools ? options.tools.specs : [],
               tool_choice: options.tool_choice
             )
-            response = if options.on_delta && options.model.respond_to?(:generate_stream)
-                         options.model.generate_stream(request, options.on_delta)
-                       else
-                         options.model.generate(request)
-                       end
+            response = generate(options, request)
             check_cancelled(options)
             usage = usage.plus(response.usage || Models.usage)
             total = usage.input_tokens.to_i + usage.output_tokens.to_i
@@ -166,9 +166,9 @@ module Praxo
               Praxo.error('AGENT_MAX_TOKENS', 'token budget')
             end
             message = response.message
-            messages << message
             calls = message.tool_calls || []
             if calls.empty?
+              messages << message
               result = Models.run_result(
                 run_id: run_id, output: message.content.to_s, steps: step,
                 usage: usage
@@ -180,18 +180,28 @@ module Praxo
               after_run_invoked = true
               cleanup_error = after_run(options, entered, result, nil)
               raise cleanup_error if cleanup_error
+              check_cancelled(options)
+              committed = true
               emit(options, 'run.completed', session.id, run_id)
               return result
             end
-            messages.concat(invoke_tools(options, calls, run_id, session.id))
+            effective_calls, tool_messages = invoke_tools(options, calls, run_id, session.id)
+            messages << Models.message(
+              role: message.role, content: message.content,
+              content_blocks: message.content_blocks,
+              tool_calls: effective_calls, tool_id: message.tool_id
+            )
+            messages.concat(tool_messages)
           end
           Praxo.error('AGENT_MAX_STEPS', 'maximum steps')
         rescue StandardError => e
           after_run(options, entered, nil, e) unless after_run_invoked
-          begin
-            emit(options, 'run.failed', session.id, run_id, { 'error' => e.message })
-          rescue StandardError
-            nil
+          unless committed
+            begin
+              emit(options, 'run.failed', session.id, run_id, { 'error' => e.message })
+            rescue StandardError
+              nil
+            end
           end
           raise
         end
@@ -201,35 +211,58 @@ module Praxo
 
       def invoke_tools(options, calls, run_id, session_id)
         limit = [options.max_parallel_tools.to_i, 1].max
+        effective_calls = []
         results = []
         calls.each_slice(limit) do |batch|
           check_cancelled(options)
           prepared = batch.map do |call|
             prepare_tool(options, call, run_id, session_id)
           end
-          if limit <= 1
-            prepared.each do |tool, call|
-              results << execute_tool(tool, call)
-              check_cancelled(options)
+          outcomes = if limit <= 1
+                       prepared.map { |tool, call| run_prepared_tool(options, tool, call) }
+                     else
+                       prepared.map do |tool, call|
+                         Thread.new { run_prepared_tool(options, tool, call) }
+                       end.map(&:value)
+                     end
+          observation_error = nil
+          outcomes.each do |outcome|
+            effective_calls << outcome[:call]
+            begin
+              observe_tool_result(options, outcome)
+            rescue StandardError => caught
+              observation_error ||= caught
             end
-          else
-            outcomes = prepared.map do |tool, call|
-              Thread.new do
-                begin
-                  [:ok, execute_tool(tool, call)]
-                rescue StandardError => caught
-                  [:error, caught]
-                end
-              end
-            end.map(&:value)
-            outcomes.each do |status, payload|
-              raise payload if status == :error
-              results << payload
-            end
-            check_cancelled(options)
           end
+          first_error = outcomes.map { |outcome| outcome[:error] }.compact.first
+          first_error ||= observation_error
+          raise first_error if first_error
+          outcomes.each { |outcome| results << outcome[:message] }
+          check_cancelled(options)
         end
-        results
+        [effective_calls, results]
+      end
+
+      def run_prepared_tool(_options, tool, call)
+        value = invoke_tool_value(tool, call)
+        message = build_tool_message(call, value)
+        { call: call, message: message, value: value, error: nil }
+      rescue StandardError => caught
+        { call: call, message: nil, value: nil, error: caught }
+      end
+
+      def observe_tool_result(options, outcome)
+        handler = options.on_tool_result
+        return unless handler
+        handler.call(outcome[:call], outcome[:value], outcome[:error])
+      end
+
+      def invoke_tool_value(tool, call)
+        tool.invoke(call.arguments || {})
+      end
+
+      def build_tool_message(call, value)
+        Models.message_tool(Json.stringify(value), call.id.to_s)
       end
 
       def invoke_tool(options, call, run_id, session_id)
@@ -240,6 +273,9 @@ module Praxo
       def prepare_tool(options, call, run_id, session_id)
         original_name = call.name
         original_arguments = deep_copy(call.arguments)
+        working = Models.tool_call(
+          id: call.id, name: call.name, arguments: deep_copy(call.arguments)
+        )
         unless allowed?(options, original_name)
           Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{original_name} is not allowed")
         end
@@ -249,27 +285,27 @@ module Praxo
         ))
         options.middleware.each do |middleware|
           next unless middleware.respond_to?(:before_tool)
-          call = middleware.before_tool(call) || call
+          working = middleware.before_tool(working) || working
         end
-        unless allowed?(options, call.name)
-          Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{call.name} is not allowed")
+        unless allowed?(options, working.name)
+          Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{working.name} is not allowed")
         end
-        interrupt = apply_interrupt(options, call, run_id, session_id)
-        call = interrupt[:call]
-        return [RespondTool.new(interrupt[:value]), call] if interrupt[:skip]
-        unless allowed?(options, call.name)
-          Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{call.name} is not allowed")
+        interrupt = apply_interrupt(options, working, run_id, session_id)
+        working = interrupt[:call]
+        unless allowed?(options, working.name)
+          Praxo.error('AGENT_TOOL_NOT_ALLOWED', "tool #{working.name} is not allowed")
         end
-        if call.name != original_name || call.arguments != original_arguments
+        if working.name != original_name || working.arguments != original_arguments
           authorize(options, Models.action(
             kind: 'tool.invoke', session_id: session_id,
-            tool_name: call.name, arguments: deep_copy(call.arguments)
+            tool_name: working.name, arguments: deep_copy(working.arguments)
           ))
         end
-        Praxo.error('TOOL_NOT_FOUND', 'tool is not registered') unless options.tools
         execution = Models.tool_call(
-          id: call.id, name: call.name, arguments: deep_copy(call.arguments)
+          id: working.id, name: working.name, arguments: deep_copy(working.arguments)
         )
+        return [RespondTool.new(interrupt[:value]), execution] if interrupt[:skip]
+        Praxo.error('TOOL_NOT_FOUND', 'tool is not registered') unless options.tools
         tool = options.tools.get(execution.name)
         emit(options, 'tool.call', session_id, run_id,
              { 'name' => execution.name, 'arguments' => deep_copy(execution.arguments) })
@@ -319,8 +355,20 @@ module Praxo
       end
 
       def execute_tool(tool, call)
-        value = tool.invoke(call.arguments || {})
-        Models.message_tool(Json.stringify(value), call.id.to_s)
+        build_tool_message(call, invoke_tool_value(tool, call))
+      end
+
+      def generate(options, request)
+        streaming = options.on_delta && options.model.respond_to?(:generate_stream)
+        handler = if streaming
+                    ->(req) { options.model.generate_stream(req, options.on_delta) }
+                  else
+                    ->(req) { options.model.generate(req) }
+                  end
+        Array(options.model_middleware).reverse_each do |middleware|
+          handler = middleware.call(handler)
+        end
+        handler.call(request)
       end
 
       def check_cancelled(options)

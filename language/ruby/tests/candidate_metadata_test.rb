@@ -5,7 +5,7 @@ root = File.expand_path('../../..', __dir__)
 ruby_root = File.expand_path('..', __dir__)
 candidate = Praxo::Candidate
 raise 'candidate version mismatch' unless File.read(File.join(ruby_root, 'CANDIDATE_VERSION')).strip == candidate::VERSION
-raise 'candidate replaced release binding' unless Praxo::SPEC_VERSION == '0.2.0'
+raise 'release binding mismatch' unless Praxo::SPEC_VERSION == '0.3.0'
 raise 'candidate target mismatch' unless candidate::TARGET_SPEC_VERSION == '0.3.0'
 catalog = JSON.parse(File.read(File.join(root, 'spec/execution/errors.json')))
 entries = catalog.fetch('codes').to_h { |entry| [entry.fetch('code'), entry] }
@@ -35,4 +35,10 @@ end
   raise "missing candidate method: #{name}" unless candidate::Options.method_defined?(name)
   raise "missing candidate parity method: #{name}" unless parity.include?(name.to_s)
 end
+%w[Praxo::Execution outcome metric_labels model_middleware on_tool_result].each do |name|
+  raise "missing execution parity symbol: #{name}" unless parity.include?(name)
+end
+raise 'missing execution outcome' unless Praxo::Execution.outcome(state: 'failed').effect_certainty == 'unknown'
+raise 'missing error outcome' unless candidate::Error.instance_method(:outcome)
+raise 'missing error metric labels' unless candidate::Error.instance_method(:metric_labels)
 puts "ruby candidate metadata/parity checks passed (#{entries.length} catalog identities)"

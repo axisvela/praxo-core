@@ -51,6 +51,15 @@ module Praxo
           delta_handler = source.on_delta
           effective.on_delta = ->(delta) { Boundary.call('stream.deliver') { delta_handler.call(delta) } }
         end
+        if source.on_tool_result
+          tool_result_handler = source.on_tool_result
+          effective.on_tool_result = lambda do |call, value, error|
+            Boundary.call('hook.invoke') { tool_result_handler.call(call, value, error) }
+          end
+        end
+        effective.model_middleware = source.model_middleware.map do |factory|
+          model_middleware_proxy(factory)
+        end.freeze
         %i[on_interrupt on_interrupt_decision].each do |name; handler|
           handler = source.public_send(name)
           next unless handler
@@ -67,6 +76,17 @@ module Praxo
           proxy.freeze
         end.freeze
         effective.freeze
+      end
+
+      def model_middleware_proxy(factory)
+        lambda do |next_handler|
+          handler = Boundary.call('middleware.invoke') do
+            factory.call(
+              ->(request) { Boundary.call('middleware.invoke') { next_handler.call(request) } }
+            )
+          end
+          ->(request) { Boundary.call('middleware.invoke') { handler.call(request) } }
+        end
       end
 
       def copy(value)
@@ -151,9 +171,12 @@ module Praxo
         Boundary.call('approval.decide') { super }
       end
 
-      def execute_tool(tool, call)
-        value = Boundary.call('tool.invoke') { tool.invoke(call.arguments || {}) }
-        Boundary.call('tool.result') { Models.message_tool(Json.stringify(value), call.id.to_s) }
+      def invoke_tool_value(tool, call)
+        Boundary.call('tool.invoke') { super }
+      end
+
+      def build_tool_message(call, value)
+        Boundary.call('tool.result') { super }
       end
 
       def emit_stream(options, part)

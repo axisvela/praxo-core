@@ -1,3 +1,5 @@
+require_relative '../execution'
+
 module Praxo
   module Candidate
     class Error < Praxo::Error
@@ -11,6 +13,20 @@ module Praxo
 
       def projection
         { 'code' => code, 'category' => category, 'operation' => operation }
+      end
+
+      def outcome(effect_certainty: 'unknown', effect_verified: false, retry_safe: false)
+        Praxo::Execution.outcome(
+          state: 'failed', reason: code,
+          effect_certainty: effect_certainty,
+          effect_verified: effect_verified, retry_safe: retry_safe
+        )
+      end
+
+      def metric_labels(extra = {})
+        Praxo::Execution.metric_labels(
+          code: code, category: category, operation: operation, extra: extra
+        )
       end
     end
 

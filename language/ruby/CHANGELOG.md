@@ -1,14 +1,12 @@
 # Ruby Core Release Notes
 
-## 0.14.0 Candidate Integration (Unreleased)
+## 0.14.0 - 2026-12-06
 
-This is an opt-in execution-contract 0.3.0 candidate, not full acceptance or a
-release. `VERSION` remains `0.13.0`, `Praxo::SPEC_VERSION` remains `0.2.0`, and
-the eleven existing conformance groups still target the released 0.2.0 contract.
-`CANDIDATE_VERSION` and `Praxo::Candidate::VERSION` identify only the candidate
-API snapshot `api/0.14.0.txt`. They do not select a gem release or contract binding.
+Source tag `ruby/v0.14.0`; RubyGems publication follows. This release promotes
+the execution-contract 0.3.0 candidate to the released API and binds the Ruby
+Core to `SPEC_VERSION` `0.3.0` (0.13.0 was bound to `0.2.0`).
 
-### Opt In
+### Released Governance Path
 
 ```ruby
 require 'praxo/candidate'
@@ -21,11 +19,9 @@ result = runner.run(Praxo::Models.session(id: 'example'), 'hello')
 ```
 
 `require 'praxo'`, `Praxo::Agent::AgentOptions`, `Praxo::Agent::Runner`, and
-`Praxo::Agent.run_agent` remain the explicit legacy compatibility path. They
-retain shipped permissive defaults, including empty allowlist meaning all tools.
-Do not pass legacy options to the candidate runner; it rejects them.
-
-### Governance Changes
+`Praxo::Agent.run_agent` remain the legacy compatibility path with their shipped
+permissive defaults, including empty allowlist meaning all tools. Do not pass
+legacy options to the candidate runner; it rejects them.
 
 - Missing model, missing Policy, and omitted scope fail at every direct candidate
   `Runner#run` entry, before middleware, model calls, tools, or event delivery.
@@ -49,43 +45,60 @@ Do not pass legacy options to the candidate runner; it rejects them.
   closures, and middleware internals remain application-owned and are not deep
   frozen. Concurrent mutation during entry/assembly requires caller synchronization.
 
-### Errors And Privacy
+### Execution Lifecycle
 
-`Praxo::Candidate::Error < Praxo::Error` exposes `code`, `category`, `operation`,
-and `projection`. Covered unknown failures are classified at Policy, model,
-tool invocation/result, middleware, approval callback, sink, and stream delivery
-boundaries. Recognized framework errors retain their identity; a candidate error
-retains its owning operation through wrapping. Multi-operation legacy identities
-require explicit owning boundary context, never message parsing. Provider timeout
-exceptions are model failures, not evidence of an execution deadline. Arbitrary
-exception `code` properties are not trusted.
+- EXEC-01: the recorded assistant message is rewritten to the final authorized
+  tool name, id, and arguments after middleware and approval. Tool results pair
+  with those effective ids, and the original proposal object is not mutated.
+- EXEC-02: `Praxo::Agent::AgentOptions#model_middleware` is a declared ordered
+  wrapper seam. Streaming and non-streaming calls compose and invoke the same
+  wrappers around one base handler.
+- EXEC-03: every started tool outcome in a batch is observed through
+  `Praxo::Agent::AgentOptions#on_tool_result`, even after an earlier tool errors.
+  The first error remains primary.
+- EXEC-04: cancellation before the terminal commit prevents `run.completed` and
+  produces one `run.failed`. Completion delivery begins the commit, so a later
+  cancellation cannot overwrite it with a second terminal event.
+- EXEC-05: the first primary execution error survives secondary cleanup and
+  reporting failures.
+- EXEC-06: a failed `run.completed` delivery raises `SINK_DELIVERY_FAILED` and
+  does not emit an opposite `run.failed` terminal event or claim rollback.
+- ERR-03: `Praxo::Execution.outcome` and `Praxo::Candidate::Error#outcome`
+  separate execution state, reason code, effect certainty (`committed`,
+  `no-effect`, `unknown`), and retry authorization. Certainty defaults to
+  `unknown`; no code infers certainty or authorizes retry. Retry requires an
+  explicitly verified effect and explicit retry safety.
+- OBS-01: `Praxo::Execution.metric_labels` and
+  `Praxo::Candidate::Error#metric_labels` allow only `code`, `category`, and
+  `operation`. Run/session identifiers, messages, tool names, URLs, arguments,
+  and causes are rejected.
 
-Ruby's native `cause` retains the original exception locally. The projection
-allowlists only `code`, `category`, and `operation`. Candidate `run.failed` data
-uses that projection instead of the legacy raw message. This does not redact
-normal tool-call argument events or arbitrary application exporters. Do not export
-causes, stack traces, or local diagnostics without a separate privacy policy.
-Errors do not establish effect certainty or permission to retry.
+### API And Compatibility
+
+- `VERSION` and `CANDIDATE_VERSION` are `0.14.0`; `Praxo::SPEC_VERSION` and
+  `Praxo::Candidate::TARGET_SPEC_VERSION` are `0.3.0`.
+- The default `api/0.14.0.txt` snapshot now includes the released candidate and
+  execution symbols. `ruby api-snapshot.rb --candidate --check` targets the same
+  released version.
+- New options `model_middleware` and `on_tool_result` are optional and default to
+  empty or disabled, so existing legacy agent runs are unchanged.
+- `Praxo::Candidate::Error#projection` continues to allowlist only `code`,
+  `category`, and `operation`. Ruby's native `cause` remains local. Candidate
+  `run.failed` data uses the projection.
 
 ### Verification And Remaining Gaps
 
 Run `ruby tests/run.rb`, `ruby tests/candidate_test.rb`,
 `ruby tests/candidate_metadata_test.rb`, `ruby conformance/run.rb`,
 `ruby api-snapshot.rb --check`, and `ruby api-snapshot.rb --candidate --check`
-from this directory. Generate only the candidate API with
-`ruby api-snapshot.rb --candidate`; do not overwrite released snapshots.
+from this directory. The packaged consumer is `ruby examples/consumer/packaged_test.rb`;
+`test_starter.rb` remains the source-mode allow/deny check.
 
-GOV-01 through GOV-05 have deterministic candidate regression coverage, not an
-acceptance claim. Final-artifact consumers and coordinated 0.3.0 conformance
-evidence remain outstanding. EXEC-01 through EXEC-06 are not accepted: the
-inherited loop still needs final-call/history reconciliation, declared model
-middleware streaming ordering, full batch result observation, atomic cancellation
-versus commit, secondary-error storage, and noncontradictory terminal delivery
-semantics. Existing cleanup/reporting behavior preserves primary failures in the
-tested paths but does not expose secondary failures. Deadline handling, remote
-framework-code decoding, full adapter/exporter integration, metrics, and independent
-execution/delivery/effect outcomes remain unimplemented or unverified. No change
-here promotes the release binding to 0.3.0.
+Remaining gaps stay honest: full exporter privacy for arbitrary application
+sinks, execution-deadline integration, remote framework-code handling,
+secondary-error storage, SPEC-01 capability claims, live provider verification,
+and external registry publication. The Go reference tests remain reference
+evidence; the native Ruby tests above establish the Ruby behavior.
 
 ## 0.13.0 - 2026-12-04
 

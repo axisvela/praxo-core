@@ -1,6 +1,5 @@
 # PRAXO-CORE Ruby API 0.14.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 class AgentOptions
 class CallLimit
@@ -44,6 +43,7 @@ def before_model
 def before_run
 def before_tool
 def bool
+def build_tool_message
 def call
 def cancel
 def check
@@ -78,6 +78,7 @@ def interrupt
 def interrupt_decision
 def invoke
 def invoke_tool
+def invoke_tool_value
 def invoke_tools
 def launch
 def marshal
@@ -87,6 +88,10 @@ def message_assistant
 def message_text
 def message_tool
 def message_wire
+def metric_labels
+def model_middleware_proxy
+def observe_tool_result
+def outcome
 def parent_path
 def parse
 def parse_input_json
@@ -112,6 +117,7 @@ def response
 def retrieve
 def run
 def run_agent
+def run_prepared_tool
 def run_result
 def search
 def send_cancel
@@ -151,6 +157,7 @@ module Agent
 module Boundary
 module Candidate
 module Delegation
+module Execution
 module Json
 module JsonSchema
 module Middleware

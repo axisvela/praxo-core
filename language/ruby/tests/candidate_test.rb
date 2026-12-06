@@ -277,9 +277,316 @@ module CandidateTests
 
     legacy = A::AgentOptions.new(A::StaticModel.new('legacy'))
     check(A::Runner.new(legacy).run(M.session(id: 'legacy'), 'go').output == 'legacy', 'legacy permissive path unchanged')
-    check(Praxo::SPEC_VERSION == '0.2.0', 'release binding unchanged')
+    check(Praxo::SPEC_VERSION == '0.3.0', 'release binding')
     puts "ruby candidate tests passed (#{@assertions} assertions)"
+  end
+
+  def self.execution_tests
+    @assertions ||= 0
+    exec_01_effective_call_history
+    exec_02_model_middleware_ordering
+    exec_03_batch_outcomes
+    exec_04_terminal_linearization
+    exec_05_primary_error_precedence
+    exec_06_completion_delivery_failure
+    err_03_outcome_effects
+    obs_01_metric_labels
+    puts "ruby execution contract tests passed (#{@assertions} assertions)"
+  end
+
+  def self.exec_01_effective_call_history
+    [1, 2].each do |parallel|
+      %w[middleware-replace middleware-in-place hitl-edit hitl-respond].each do |mode|
+        label = "EXEC-01 #{mode}/parallel-#{parallel}"
+        proposal = M.message_assistant('tool proposal', [
+          M.tool_call(id: 'original-id', name: 'echo',
+                      arguments: { 'value' => { 'text' => 'original' } }),
+          M.tool_call(id: 'untouched-id', name: 'untouched',
+                      arguments: { 'value' => 'untouched' })
+        ])
+        requests = []
+        model = model do |request|
+          requests << request
+          if requests.length == 1
+            M.response(message: proposal)
+          else
+            M.response(message: M.message_assistant('final'))
+          end
+        end
+        invoked = []
+        registry = A::ToolRegistry.new
+        registry.register(A::FuncTool.new('echo', 'echo', ->(args) { invoked << ['echo', args]; args }))
+        registry.register(A::FuncTool.new('replacement', 'replacement', ->(args) { invoked << ['replacement', args]; args }))
+        registry.register(A::FuncTool.new('untouched', 'untouched', ->(args) { invoked << ['untouched', args]; args }))
+        opts = C::Options.new(model)
+        opts.policy = ->(_action) { M::Decision.new(allowed: true) }
+        opts.tools = registry
+        opts.allowed_tools = %w[echo replacement untouched]
+        opts.max_parallel_tools = parallel
+        case mode
+        when 'middleware-replace'
+          opts.middleware = [hook(:before_tool) do |call|
+            if call.id == 'original-id'
+              call.id = 'replacement-id'
+              call.name = 'replacement'
+              call.arguments = { 'value' => { 'text' => 'edited' } }
+            end
+            call
+          end]
+        when 'middleware-in-place'
+          opts.middleware = [hook(:before_tool) do |call|
+            call.arguments['value']['text'] = 'edited' if call.id == 'original-id'
+            call
+          end]
+        else
+          opts.interrupt_on = ['echo']
+          opts.on_interrupt_decision = lambda do |_interrupt|
+            if mode == 'hitl-respond'
+              M.interrupt_decision(action: 'respond', response: 'synthetic')
+            else
+              M.interrupt_decision(action: 'edit', arguments: { 'value' => { 'text' => 'edited' } })
+            end
+          end
+        end
+        result = run(opts)
+        check(result.output == 'final' && requests.length == 2, "#{label} loop")
+        assistant = requests[1].messages.find do |message|
+          message.role == M::ASSISTANT && !message.tool_calls.empty?
+        end
+        check(!assistant.nil?, "#{label} assistant message")
+        expected_first = case mode
+                         when 'middleware-replace'
+                           M.tool_call(id: 'replacement-id', name: 'replacement',
+                                       arguments: { 'value' => { 'text' => 'edited' } })
+                         when 'middleware-in-place', 'hitl-edit'
+                           M.tool_call(id: 'original-id', name: 'echo',
+                                       arguments: { 'value' => { 'text' => 'edited' } })
+                         else
+                           M.tool_call(id: 'original-id', name: 'echo',
+                                       arguments: { 'value' => { 'text' => 'original' } })
+                         end
+        check(assistant.tool_calls.length == 2, "#{label} call count")
+        first = assistant.tool_calls[0]
+        check(first.id == expected_first.id, "#{label} effective id")
+        check(first.name == expected_first.name, "#{label} effective name")
+        check(Praxo::Json.stringify(first.arguments) == Praxo::Json.stringify(expected_first.arguments),
+              "#{label} effective arguments")
+        check(assistant.tool_calls[1].id == 'untouched-id', "#{label} untouched preserved")
+        if mode == 'middleware-replace'
+          check(assistant.tool_calls.none? { |call| call.id == 'original-id' }, "#{label} no stale call")
+        end
+        tool_messages = requests[1].messages.select { |message| message.role == M::TOOL }
+        check(tool_messages.map(&:tool_id) == assistant.tool_calls.map(&:id),
+              "#{label} results pair by effective id")
+        check(proposal.tool_calls[0].id == 'original-id' &&
+              proposal.tool_calls[0].arguments['value']['text'] == 'original',
+              "#{label} proposal not mutated")
+        case mode
+        when 'hitl-respond'
+          check(invoked.none? { |name, _args| name == 'echo' }, "#{label} responded tool skipped")
+          check(tool_messages[0].content == '"synthetic"', "#{label} synthetic result")
+        when 'middleware-replace'
+          check(invoked.any? { |name, args| name == 'replacement' && args['value']['text'] == 'edited' },
+                "#{label} replacement executed")
+          check(invoked.none? { |name, _args| name == 'echo' }, "#{label} original not executed")
+        else
+          check(invoked.any? { |name, args| name == 'echo' && args['value']['text'] == 'edited' },
+                "#{label} edited call executed")
+        end
+      end
+    end
+  end
+
+  def self.exec_02_model_middleware_ordering
+    order = []
+    factory = ->(label) do
+      lambda do |next_handler|
+        lambda do |request|
+          order << label
+          next_handler.call(request)
+        end
+      end
+    end
+    [false, true].each do |stream|
+      order.clear
+      model = Object.new
+      if stream
+        model.define_singleton_method(:generate_stream) do |_request, callback|
+          callback.call('delta')
+          M.response(message: M.message_assistant('streamed'))
+        end
+      else
+        model.define_singleton_method(:generate) do |_request|
+          M.response(message: M.message_assistant('plain'))
+        end
+      end
+      opts = options
+      opts.model = model
+      opts.model_middleware = [factory.call('outer'), factory.call('inner')]
+      opts.on_delta = stream ? ->(_delta) {} : nil
+      result = run(opts)
+      check(result.output == (stream ? 'streamed' : 'plain'), "EXEC-02 output stream=#{stream}")
+      check(order == %w[outer inner], "EXEC-02 ordering stream=#{stream}: #{order.inspect}")
+    end
+  end
+
+  def self.exec_03_batch_outcomes
+    observed = []
+    fail_calls = 0
+    ok_value = nil
+    model = model do |_request|
+      M.response(message: M.message_assistant('', [
+        M.tool_call(id: 'one', name: 'fail'),
+        M.tool_call(id: 'two', name: 'ok')
+      ]))
+    end
+    registry = A::ToolRegistry.new
+    registry.register(A::FuncTool.new('fail', 'fail', ->(_args) { fail_calls += 1; raise 'tool failed' }))
+    registry.register(A::FuncTool.new('ok', 'ok', ->(_args) { ok_value = 'ok-result'; 'ok-result' }))
+    opts = C::Options.new(model)
+    opts.policy = ->(_action) { M::Decision.new(allowed: true) }
+    opts.tools = registry
+    opts.allowed_tools = %w[fail ok]
+    opts.max_parallel_tools = 2
+    opts.on_tool_result = lambda do |call, value, error|
+      observed << [call.name, value, error&.code]
+    end
+    primary = nil
+    begin
+      run(opts)
+      raise 'EXEC-03 expected a tool failure'
+    rescue Praxo::Error => caught
+      primary = caught
+    end
+    check(primary.code == 'TOOL_INVOCATION_FAILED', "EXEC-03 primary #{primary.code}")
+    check(fail_calls == 1 && ok_value == 'ok-result', 'EXEC-03 both tools executed once')
+    names = observed.map(&:first)
+    check(names == %w[fail ok], "EXEC-03 observed #{names.inspect}")
+    check(observed[0][2] == 'TOOL_INVOCATION_FAILED', 'EXEC-03 failure observed')
+    check(observed[1][1] == 'ok-result' && observed[1][2].nil?, 'EXEC-03 later success observed')
+    check(observed.length == 2, 'EXEC-03 no duplicate observation')
+  end
+
+  def self.exec_04_terminal_linearization
+    cancel = { value: false }
+    events = []
+    opts = options
+    opts.cancellation = -> { cancel[:value] }
+    opts.events = hook(:emit) { |event| events << event.type }
+    opts.middleware = [hook(:after_run) { |_result, _error| cancel[:value] = true }]
+    error = nil
+    begin
+      run(opts)
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == 'AGENT_CANCELLED', 'EXEC-04 pre-commit cancellation code')
+    check(events == %w[run.started run.failed], "EXEC-04 pre-commit events #{events.inspect}")
+    check(events.count { |type| %w[run.completed run.failed].include?(type) } == 1,
+          'EXEC-04 pre-commit single terminal')
+
+    cancel = { value: false }
+    events = []
+    opts = options
+    opts.cancellation = -> { cancel[:value] }
+    opts.events = hook(:emit) do |event|
+      events << event.type
+      cancel[:value] = true if event.type == 'run.completed'
+    end
+    result = run(opts)
+    check(result.output == 'done', 'EXEC-04 committed completion result')
+    check(events == %w[run.started run.completed], "EXEC-04 committed events #{events.inspect}")
+    check(events.count { |type| %w[run.completed run.failed].include?(type) } == 1,
+          'EXEC-04 committed single terminal')
+  end
+
+  def self.exec_05_primary_error_precedence
+    native = RuntimeError.new('primary failure')
+    opts = options
+    opts.model = model { |_request| raise native }
+    opts.middleware = [hook(:after_run) { |_result, _error| raise 'cleanup secondary' }]
+    opts.events = hook(:emit) do |event|
+      raise 'reporting secondary' if event.type == 'run.failed'
+    end
+    error = nil
+    begin
+      run(opts)
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == 'AGENT_MODEL_FAILED', "EXEC-05 primary code #{error&.code}")
+    check(error&.cause.equal?(native), 'EXEC-05 primary cause retained')
+    outcome = error.outcome
+    check(outcome.state == 'failed' && outcome.reason == 'AGENT_MODEL_FAILED', 'EXEC-05 outcome')
+    check(outcome.effect_certainty == 'unknown' && outcome.retry_authorized == false,
+          'EXEC-05 no inferred effects')
+  end
+
+  def self.exec_06_completion_delivery_failure
+    events = []
+    opts = options
+    opts.events = hook(:emit) do |event|
+      events << event.type
+      raise 'completion sink down' if event.type == 'run.completed'
+    end
+    error = nil
+    begin
+      run(opts)
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == 'SINK_DELIVERY_FAILED', "EXEC-06 delivery code #{error&.code}")
+    check(error&.operation == 'sink.emit', 'EXEC-06 delivery operation')
+    check(events == %w[run.started run.completed], "EXEC-06 events #{events.inspect}")
+    check(!events.include?('run.failed'), 'EXEC-06 no opposite terminal event')
+    check(error&.outcome&.state == 'failed', 'EXEC-06 outcome failed')
+  end
+
+  def self.err_03_outcome_effects
+    error = C::Error.new('AGENT_CANCELLED', 'lifecycle', 'run.execute')
+    base = error.outcome
+    check(base.state == 'failed' && base.reason == 'AGENT_CANCELLED', 'ERR-03 state and reason')
+    check(base.effect_certainty == 'unknown', 'ERR-03 certainty defaults unknown')
+    check(base.retry_authorized == false, 'ERR-03 code alone does not authorize retry')
+    %w[TOOL_INVOCATION_FAILED AGENT_DEADLINE_EXCEEDED MODEL_HTTP].each do |code|
+      current = C::Error.new(code, 'internal', 'run.execute').outcome
+      check(current.effect_certainty == 'unknown' && current.retry_authorized == false,
+            "ERR-03 no inference for #{code}")
+    end
+    trusted = error.outcome(effect_certainty: 'no-effect', effect_verified: true, retry_safe: true)
+    check(trusted.retry_authorized == true, 'ERR-03 verified safe retry authorized')
+    unverified = error.outcome(effect_certainty: 'no-effect', effect_verified: false, retry_safe: true)
+    check(unverified.retry_authorized == false, 'ERR-03 unverified effect blocks retry')
+    unsafe = error.outcome(effect_certainty: 'committed', effect_verified: true, retry_safe: false)
+    check(unsafe.retry_authorized == false, 'ERR-03 explicit retry safety required')
+    unknown = error.outcome(effect_certainty: 'unknown', effect_verified: true, retry_safe: true)
+    check(unknown.retry_authorized == false, 'ERR-03 unknown effect blocks retry')
+    raised = false
+    begin
+      error.outcome(effect_certainty: 'guaranteed')
+    rescue ArgumentError
+      raised = true
+    end
+    check(raised, 'ERR-03 invalid effect certainty rejected')
+  end
+
+  def self.obs_01_metric_labels
+    error = C::Error.new('AGENT_MODEL_FAILED', 'model', 'model.generate')
+    labels = error.metric_labels
+    check(labels == { 'code' => 'AGENT_MODEL_FAILED', 'category' => 'model',
+                      'operation' => 'model.generate' }, 'OBS-01 metric label allowlist')
+    %w[run_id session_id message tool_name url arguments cause].each do |key|
+      raised = false
+      begin
+        error.metric_labels(key => 'value')
+      rescue ArgumentError
+        raised = true
+      end
+      check(raised, "OBS-01 rejects #{key}")
+    end
+    check(error.projection == labels, 'OBS-01 projection matches bounded labels')
   end
 end
 
 CandidateTests.tests
+CandidateTests.execution_tests

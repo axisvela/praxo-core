@@ -1,4 +1,4 @@
-require 'praxo'
+require 'praxo/candidate'
 
 module Starter
   M = Praxo::Models
@@ -40,7 +40,7 @@ module Starter
       'record', 'Record a target in an in-memory counter.',
       ->(arguments) { tool.call(arguments) }
     ))
-    options = Praxo::Agent::AgentOptions.new(FixtureModel.new(target))
+    options = Praxo::Candidate::Options.new(FixtureModel.new(target))
     options.tools = registry
     options.allowed_tools = ['record']
     options.policy = lambda do |action|
@@ -56,8 +56,8 @@ module Starter
         M.decision(allowed: false, reason: 'unsupported action')
       end
     end
-    result = Praxo::Agent.run_agent(
-      options, M.session(id: "consumer-#{target}"), 'Record the requested target.'
+    result = Praxo::Candidate::Runner.new(options).run(
+      M.session(id: "consumer-#{target}"), 'Record the requested target.'
     )
     [result.output, tool.calls, nil]
   rescue StandardError => error
@@ -72,7 +72,7 @@ module Starter
     out.puts 'allow: recorded; effects=1'
 
     _, calls, error = run_scenario('private')
-    unless error && error.message.include?('policy denied') && calls.zero?
+    unless Praxo.error_code(error) == 'AGENT_POLICY_DENIED' && calls.zero?
       raise "deny verification failed: effects=#{calls} error=#{error}"
     end
     out.puts 'deny: policy rejected; effects=0'
