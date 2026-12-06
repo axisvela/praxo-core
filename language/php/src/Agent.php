@@ -4,158 +4,10 @@ declare(strict_types=1);
 
 namespace Praxo\Core;
 
-interface Model
-{
-    public function generate(Request $request): Response;
-}
-
-interface StreamingModel extends Model
-{
-    /** @param callable(string): void $onDelta */
-    public function generateStream(Request $request, callable $onDelta): Response;
-}
-
-interface Tool
-{
-    public function name(): string;
-
-    public function description(): string;
-
-    public function invoke(array $arguments): mixed;
-}
-
-final class FuncTool implements Tool
-{
-    private \Closure $function;
-
-    public function __construct(
-        private string $toolName,
-        private string $toolDescription,
-        callable $function,
-    ) {
-        $this->function = \Closure::fromCallable($function);
-    }
-
-    public function name(): string
-    {
-        return $this->toolName;
-    }
-
-    public function description(): string
-    {
-        return $this->toolDescription;
-    }
-
-    public function invoke(array $arguments): mixed
-    {
-        return ($this->function)($arguments);
-    }
-}
-
-final class ToolRegistry
-{
-    /** @var array<string, Tool> */
-    private array $tools = [];
-
-    public function register(Tool $tool): void
-    {
-        $this->tools[$tool->name()] = $tool;
-    }
-
-    public function get(string $name): Tool
-    {
-        if (!isset($this->tools[$name])) {
-            throw PraxoException::toolNotFound("tool not found: {$name}");
-        }
-        return $this->tools[$name];
-    }
-
-    public function contains(string $name): bool
-    {
-        return isset($this->tools[$name]);
-    }
-
-    /** @return list<ToolSpec> */
-    public function specs(): array
-    {
-        $specs = array_map(
-            static function (Tool $tool): ToolSpec {
-                if (method_exists($tool, 'spec')) {
-                    return $tool->spec();
-                }
-                return new ToolSpec(
-                    $tool->name(),
-                    $tool->description(),
-                    property_exists($tool, 'parameters') ? $tool->parameters : null,
-                    property_exists($tool, 'risk') ? $tool->risk : null,
-                );
-            },
-            array_values($this->tools),
-        );
-        usort($specs, static fn (ToolSpec $left, ToolSpec $right): int => strcmp($left->name, $right->name));
-        return $specs;
-    }
-
-    public function count(): int
-    {
-        return count($this->tools);
-    }
-}
-
-final class StaticModel implements Model
-{
-    public function __construct(private string $content)
-    {
-    }
-
-    public function generate(Request $request): Response
-    {
-        return new Response(Message::assistant($this->content));
-    }
-}
-
-final class AgentOptions
-{
-    public ?ToolRegistry $tools = null;
-    public ?EventSink $events = null;
-    public ?PolicyHook $policy = null;
-    public string $systemPrompt = '';
-    /** @var list<string> */
-    public array $memoryFiles = [];
-    public ?ContextBudget $context = null;
-    /** @var list<BaseMiddleware> */
-    public array $middleware = [];
-    /** @var list<callable> */
-    public array $modelMiddleware = [];
-    public ?StructuredOutput $structuredOutput = null;
-    /** @var list<string> */
-    public array $allowedTools = [];
-    public ?ToolSelector $toolSelector = null;
-    public ?PiiRedactor $piiRedactor = null;
-    public int $modelCallLimit = 0;
-    public int $toolCallLimit = 0;
-    public ?Model $fallbackModel = null;
-    public ?string $toolChoice = null;
-    public ?array $responseFormat = null;
-    public int $maxSteps = 8;
-    public int $maxTokens = 0;
-    public mixed $cancellation = null;
-    public int $maxParallelTools = 1;
-    public mixed $batchToolInvoker = null;
-    /** @var list<string> */
-    public array $interruptOn = [];
-    public mixed $onInterruptDecision = null;
-    public mixed $onInterrupt = null;
-    public bool $requirePolicy = false;
-    public bool $requireToolScope = false;
-
-    public function __construct(public Model $model)
-    {
-    }
-}
-
 final class Agent
 {
+    use AgentLifecycle;
+
     private static int $runSequence = 0;
 
     private string $systemPrompt;
@@ -163,9 +15,15 @@ final class Agent
     private array $middleware;
     /** @var list<callable> */
     private array $modelMiddleware;
+    private ?array $governedTools = null;
 
-    public function __construct(private AgentOptions $options)
+    public function __construct(private AgentOptions $options, private ?ExecutionControls $candidate = null)
     {
+        if ($candidate !== null) {
+            $this->governedTools = $candidate->toolScope
+                ?? ($candidate->allowAllRegisteredTools ? ($options->tools?->names() ?? []) : null);
+            return;
+        }
         if ($options->requirePolicy && $options->policy === null) {
             throw new PraxoException(
                 'AGENT_INVALID_OPTIONS',
@@ -212,11 +70,7 @@ final class Agent
         return $this->runInternal($session, $prompt, $onDelta);
     }
 
-    private function runInternal(
-        Session $session,
-        string $prompt,
-        mixed $onDelta,
-    ): RunResult
+    private function executeRun(Session $session, string $prompt, mixed $onDelta): RunResult
     {
         $this->throwIfCancelled();
         $maxSteps = $this->options->maxSteps > 0 ? $this->options->maxSteps : 8;
@@ -236,6 +90,7 @@ final class Agent
             throw $startupError;
         }
         $afterRunInvoked = false;
+        $completionStarted = false;
         try {
             $this->emit('run.started', $session->id, $runId);
             for ($step = 1; $step <= $maxSteps; $step++) {
@@ -254,10 +109,14 @@ final class Agent
                     $response = $call->response
                         ?? throw new PraxoException('AGENT_MIDDLEWARE', 'agent: model middleware skipped without a response');
                 } elseif ($onDelta !== null) {
-                    if (!$this->options->model instanceof StreamingModel) {
-                        throw new PraxoException('AGENT_STREAM', 'agent: model does not support streaming');
-                    }
-                    $response = $this->options->model->generateStream($call->request, $onDelta);
+                    $deliver = $this->candidate === null ? $onDelta : static function (string $delta) use ($onDelta): void {
+                        try {
+                            $onDelta($delta);
+                        } catch (\Throwable $error) {
+                            throw ExecutionFailure::at('stream.deliver', $error);
+                        }
+                    };
+                    $response = $this->generateStream($call->request, $deliver);
                 } else {
                     $response = $this->generate($call->request);
                 }
@@ -268,8 +127,8 @@ final class Agent
                     && $usage->inputTokens + $usage->outputTokens > $this->options->maxTokens) {
                     throw PraxoException::maxTokens();
                 }
-                $messages[] = $response->message;
                 if ($response->message->toolCalls === []) {
+                    $messages[] = $response->message;
                     $result = new RunResult(
                         runId: $runId,
                         output: $response->message->content ?? '',
@@ -281,51 +140,45 @@ final class Agent
                     if ($cleanupError !== null) {
                         throw $cleanupError;
                     }
+                    $this->throwIfCancelled();
+                    $completionStarted = true;
                     $this->emit('run.completed', $session->id, $runId);
                     return $result;
                 }
                 $toolCalls = $response->message->toolCalls;
-                if ($this->options->batchToolInvoker !== null) {
-                    $prepared = [];
-                    foreach ($toolCalls as $toolCall) {
-                        $this->throwIfCancelled();
-                        $prepared[] = $this->prepareTool($toolCall, $runId, $session->id);
+                $prepared = [];
+                foreach ($toolCalls as $toolCall) {
+                    $this->throwIfCancelled();
+                    $prepared[] = $this->prepareTool($toolCall, $runId, $session->id);
+                }
+                $messages[] = self::effectiveAssistantMessage($response->message, $prepared);
+                $outcomes = $this->runPreparedTools($prepared);
+                $firstError = null;
+                foreach ($prepared as $index => $entry) {
+                    $outcome = $outcomes[$index];
+                    $result = new ToolResult($outcome['value'], $outcome['error']);
+                    try {
+                        $this->afterTool($entry['middleware'], $result);
+                    } catch (\Throwable $afterToolError) {
+                        $firstError ??= $afterToolError;
+                        continue;
                     }
-                    $invocable = [];
-                    $invocableIndexes = [];
-                    foreach ($prepared as $index => $entry) {
-                        if (!$entry['skip']) {
-                            $invocable[] = $entry;
-                            $invocableIndexes[] = $index;
-                        }
+                    if ($result->error !== null && $firstError === null) {
+                        $firstError = $result->error;
                     }
-                    $values = ($this->options->batchToolInvoker)(
-                        $invocable,
-                        $this->options->maxParallelTools,
-                    );
-                    $byIndex = [];
-                    foreach ($invocable as $position => $entry) {
-                        $byIndex[$invocableIndexes[$position]] = $values[$position] ?? null;
+                    if ($firstError !== null) {
+                        continue;
                     }
-                    foreach ($prepared as $index => $entry) {
-                        if ($entry['skip']) {
-                            $messages[] = $this->completePreparedTool(
-                                $entry,
-                                $entry['value'],
-                                $entry['error'],
-                            );
-                        } else {
-                            $messages[] = $this->completePreparedTool(
-                                $entry,
-                                $byIndex[$index],
-                            );
-                        }
+                    try {
+                        $messages[] = Message::tool(Json::encode($result->value), $entry['call']->id);
+                    } catch (\Throwable $error) {
+                        throw $this->candidate !== null
+                            ? ExecutionFailure::at('tool.result', $error)
+                            : $error;
                     }
-                } else {
-                    foreach ($toolCalls as $toolCall) {
-                        $this->throwIfCancelled();
-                        $messages[] = $this->invokeTool($toolCall, $runId, $session->id);
-                    }
+                }
+                if ($firstError !== null) {
+                    throw $firstError;
                 }
             }
             throw PraxoException::maxSteps();
@@ -333,7 +186,14 @@ final class Agent
             if (!$afterRunInvoked) {
                 $this->afterRun($entered, null, self::asPraxoException($error));
             }
-            $this->emit('run.failed', $session->id, $runId, ['error' => $error->getMessage()]);
+            if ($this->candidate !== null && !$completionStarted) {
+                try {
+                    $this->emit('run.failed', $session->id, $runId, ExecutionFailure::project($error));
+                } catch (\Throwable) {
+                }
+            } elseif ($this->candidate === null) {
+                $this->emit('run.failed', $session->id, $runId, ['error' => $error->getMessage()]);
+            }
             throw $error;
         }
     }
@@ -358,33 +218,59 @@ final class Agent
             return [];
         }
         $specs = $this->options->tools->specs();
-        if ($this->options->allowedTools === []) {
+        if ($this->governedTools === null && $this->options->allowedTools === []) {
             return $specs;
         }
         return array_values(array_filter(
             $specs,
-            fn (ToolSpec $spec): bool => in_array($spec->name, $this->options->allowedTools, true),
+            fn (ToolSpec $spec): bool => $this->toolAllowed($spec->name),
         ));
     }
 
     private function toolAllowed(string $name): bool
     {
+        if ($this->governedTools !== null) {
+            return in_array($name, $this->governedTools, true)
+                && ($this->options->allowedTools === [] || in_array($name, $this->options->allowedTools, true));
+        }
         return $this->options->allowedTools === []
             || in_array($name, $this->options->allowedTools, true);
     }
 
     private function generate(Request $request): Response
     {
-        $handler = fn (Request $req): Response => $this->options->model->generate($req);
+        return $this->runModelMiddleware($request, function (Request $req): Response {
+            try {
+                return $this->options->model->generate($req);
+            } catch (\Throwable $error) {
+                throw $this->candidate !== null ? ExecutionFailure::at('model.generate', $error) : $error;
+            }
+        });
+    }
+
+    private function generateStream(Request $request, callable $deliver): Response
+    {
+        return $this->runModelMiddleware($request, function (Request $req) use ($deliver): Response {
+            if (!$this->options->model instanceof StreamingModel) {
+                throw $this->candidate !== null
+                    ? ExecutionFailure::at('model.unsupported')
+                    : new PraxoException('AGENT_STREAM', 'agent: model does not support streaming');
+            }
+            try {
+                return $this->options->model->generateStream($req, $deliver);
+            } catch (\Throwable $error) {
+                throw $this->candidate !== null ? ExecutionFailure::at('model.stream', $error) : $error;
+            }
+        });
+    }
+
+    private function runModelMiddleware(Request $request, callable $terminal): Response
+    {
+        $handler = $terminal;
         foreach (array_reverse($this->modelMiddleware) as $middleware) {
             $handler = $middleware($handler);
         }
         return $handler($request);
-    }
-
-    private function invokeTool(ToolCall $call, string $runId, string $sessionId): Message
-    {
-        return $this->executePreparedTool($this->prepareTool($call, $runId, $sessionId));
     }
 
     /** @return array<string, mixed> */
@@ -397,7 +283,8 @@ final class Agent
         $originalName = $call->name;
         $originalArguments = self::copyArguments($call->arguments);
         $this->authorize(new Action('tool.invoke', $sessionId, $originalName, $originalArguments));
-        $middlewareCall = new MiddlewareToolCall($runId, $sessionId, $call);
+        $workingCall = new ToolCall($call->id, $call->name, self::copyArguments($call->arguments));
+        $middlewareCall = new MiddlewareToolCall($runId, $sessionId, $workingCall);
         $this->beforeTool($middlewareCall);
         $finalCall = $middlewareCall->call;
         if (!$this->toolAllowed($finalCall->name)) {
@@ -432,7 +319,8 @@ final class Agent
                 "agent: tool {$finalCall->name} is not allowed",
             );
         }
-        $changed = $finalCall->name !== $originalName
+        $changed = $finalCall->id !== $call->id
+            || $finalCall->name !== $originalName
             || Json::encode($finalCall->arguments) !== Json::encode($originalArguments);
         if ($changed) {
             $this->authorize(new Action(
@@ -519,38 +407,72 @@ final class Agent
         return ['skip' => false];
     }
 
-    /** @param array<string, mixed> $prepared */
-    private function executePreparedTool(array $prepared): Message
+    private function runPreparedTools(array $prepared): array
     {
-        if ($prepared['skip']) {
-            return $this->completePreparedTool(
-                $prepared,
-                $prepared['value'],
-                $prepared['error'],
+        $outcomes = [];
+        if ($this->options->batchToolInvoker !== null) {
+            $invocable = [];
+            $indexes = [];
+            foreach ($prepared as $index => $entry) {
+                if ($entry['skip']) {
+                    $outcomes[$index] = ['value' => $entry['value'], 'error' => $entry['error']];
+                    continue;
+                }
+                $invocable[] = $entry;
+                $indexes[] = $index;
+            }
+            $values = ($this->options->batchToolInvoker)(
+                $invocable,
+                $this->options->maxParallelTools,
             );
+            foreach ($invocable as $position => $entry) {
+                $index = $indexes[$position];
+                $value = $values[$position] ?? null;
+                if ($value instanceof ToolResult) {
+                    $outcomes[$index] = [
+                        'value' => $value->value,
+                        'error' => $value->error === null ? null : $this->classifyToolError($value->error),
+                    ];
+                } else {
+                    $outcomes[$index] = ['value' => $value, 'error' => null];
+                }
+            }
+            return $outcomes;
         }
-        try {
-            $value = $prepared['tool']->invoke($prepared['call']->arguments);
-            $error = null;
-        } catch (PraxoException $exception) {
-            $value = null;
-            $error = $exception;
+        foreach ($prepared as $index => $entry) {
+            if ($entry['skip']) {
+                $outcomes[$index] = ['value' => $entry['value'], 'error' => $entry['error']];
+                continue;
+            }
+            $this->throwIfCancelled();
+            try {
+                $outcomes[$index] = [
+                    'value' => $entry['tool']->invoke($entry['call']->arguments),
+                    'error' => null,
+                ];
+            } catch (\Throwable $error) {
+                $outcomes[$index] = ['value' => null, 'error' => $this->classifyToolError($error)];
+            }
         }
-        return $this->completePreparedTool($prepared, $value, $error);
+        return $outcomes;
     }
 
-    /** @param array<string, mixed> $prepared */
-    private function completePreparedTool(
-        array $prepared,
-        mixed $value,
-        ?PraxoException $error = null,
-    ): Message {
-        $result = new ToolResult($value, $error);
-        $this->afterTool($prepared['middleware'], $result);
-        if ($result->error !== null) {
-            throw $result->error;
+    private function classifyToolError(\Throwable $error): \Throwable
+    {
+        return $this->candidate !== null ? ExecutionFailure::at('tool.invoke', $error) : $error;
+    }
+
+    /** @param list<array<string, mixed>> $prepared */
+    private static function effectiveAssistantMessage(Message $proposal, array $prepared): Message
+    {
+        $history = self::cloneMessage($proposal);
+        $calls = [];
+        foreach ($prepared as $entry) {
+            $call = $entry['call'];
+            $calls[] = new ToolCall($call->id, $call->name, self::copyArguments($call->arguments));
         }
-        return Message::tool(Json::encode($result->value), $prepared['call']->id);
+        $history->toolCalls = $calls;
+        return $history;
     }
 
     private static function copyArguments(array $arguments): array
@@ -570,7 +492,11 @@ final class Agent
         if ($this->options->policy === null) {
             return;
         }
-        $decision = $this->options->policy->authorize($action);
+        try {
+            $decision = $this->options->policy->authorize($action);
+        } catch (\Throwable $error) {
+            throw $this->candidate !== null ? ExecutionFailure::at('policy.authorize', $error) : $error;
+        }
         if (!$decision->allowed) {
             throw new PraxoException(
                 'AGENT_POLICY_DENIED',
@@ -579,149 +505,4 @@ final class Agent
         }
     }
 
-    /** @param list<BaseMiddleware> $entered */
-    private function beforeRun(string $runId, string $prompt, array &$entered): void
-    {
-        $state = new RunState($runId, $prompt);
-        foreach ($this->middleware as $middleware) {
-            $entered[] = $middleware;
-            $middleware->beforeRun($state);
-        }
-    }
-
-    private static function asPraxoException(\Throwable $error): PraxoException
-    {
-        return $error instanceof PraxoException
-            ? $error
-            : new PraxoException('AGENT_MIDDLEWARE', $error->getMessage());
-    }
-
-    private function beforeModel(ModelCall $call): void
-    {
-        foreach ($this->middleware as $middleware) {
-            $middleware->beforeModel($call);
-            if ($call->skip) {
-                break;
-            }
-        }
-    }
-
-    private function afterModel(ModelCall $call, Response $response): void
-    {
-        foreach ($this->middleware as $middleware) {
-            $middleware->afterModel($call, $response);
-        }
-    }
-
-    private function beforeTool(MiddlewareToolCall $call): void
-    {
-        foreach ($this->middleware as $middleware) {
-            $middleware->beforeTool($call);
-            if ($call->skip) {
-                break;
-            }
-        }
-    }
-
-    private function afterTool(MiddlewareToolCall $call, ToolResult $result): void
-    {
-        foreach ($this->middleware as $middleware) {
-            $middleware->afterTool($call, $result);
-        }
-    }
-
-    /**
-     * @param list<BaseMiddleware> $entered
-     */
-    private function afterRun(
-        array $entered,
-        ?RunResult $result,
-        ?PraxoException $error,
-    ): ?\Throwable {
-        $firstError = null;
-        foreach ($entered as $middleware) {
-            try {
-                $middleware->afterRun($result, $error);
-            } catch (\Throwable $caught) {
-                $firstError ??= $caught;
-                if ($error === null) {
-                    $error = self::asPraxoException($caught);
-                }
-            }
-        }
-        return $firstError;
-    }
-
-    private function emit(string $type, string $sessionId, string $runId, ?array $data = null): void
-    {
-        $event = new Event($type, $sessionId, $runId, $data);
-        $this->options->events?->emit($event);
-    }
-
-    /** @param list<BaseMiddleware> $items @return list<BaseMiddleware> */
-    private static function mergeMiddleware(array $items): array
-    {
-        $output = [];
-        $positions = [];
-        foreach ($items as $item) {
-            $name = $item->name();
-            if ($name === '') {
-                $output[] = $item;
-                continue;
-            }
-            if (isset($positions[$name])) {
-                $output[$positions[$name]] = $item;
-                continue;
-            }
-            $positions[$name] = count($output);
-            $output[] = $item;
-        }
-        return $output;
-    }
-
-    private static function cloneMessage(Message $message): Message
-    {
-        $blocks = array_map(
-            static fn (ContentBlock $block): ContentBlock => new ContentBlock(
-                $block->type,
-                $block->text,
-                $block->imageUrl,
-                $block->data,
-            ),
-            $message->contentBlocks,
-        );
-        $calls = array_map(
-            static fn (ToolCall $call): ToolCall => new ToolCall($call->id, $call->name, $call->arguments),
-            $message->toolCalls,
-        );
-        return new Message($message->role, $message->content, $blocks, $calls, $message->toolId);
-    }
-
-    /** @param list<string> $paths */
-    private static function loadAgentsMd(array $paths): string
-    {
-        $maxBytes = 64 * 1024;
-        $output = '';
-        $used = 0;
-        foreach ($paths as $path) {
-            if (trim($path) === '' || !is_file($path)) {
-                continue;
-            }
-            $text = trim((string) file_get_contents($path));
-            if ($text === '') {
-                continue;
-            }
-            $chunk = "## AGENTS.md: {$path}\n{$text}";
-            $bytes = strlen($chunk);
-            if ($used + $bytes > $maxBytes) {
-                break;
-            }
-            if ($output !== '') {
-                $output .= "\n\n";
-            }
-            $output .= $chunk;
-            $used += $bytes;
-        }
-        return $output;
-    }
 }

@@ -6,7 +6,7 @@
 
 #include "praxo.h"
 
-#define PRAXO_CORE_VERSION "0.17.0"
+#define PRAXO_CORE_VERSION "0.18.0"
 
 typedef struct {
     const char *session;
@@ -155,6 +155,25 @@ typedef struct {
 typedef const PxInterruptDecision *(*PxInterruptHandler)(const char *name,
     PxValue *arguments, void *ctx);
 
+typedef PxValue *(*PxModelNext)(PxArena *arena, PxValue *messages,
+    PxValue *tools, const char *(*on_delta)(const char *, void *),
+    const char **error, void *ctx);
+
+typedef PxValue *(*PxModelMiddleware)(PxArena *arena, PxValue *messages,
+    PxValue *tools, const char *(*on_delta)(const char *, void *),
+    const char **error, PxModelNext next, void *next_ctx, void *ctx);
+
+typedef struct {
+    PxModelMiddleware fn;
+    void *ctx;
+} PxModelMiddlewareEntry;
+
+typedef void (*PxToolObserver)(const char *id, const char *name,
+    const char *result, const char *error, void *ctx);
+
+typedef const char *(*PxToolError)(const char *name, PxValue *arguments,
+    void *ctx);
+
 typedef struct {
     PxValue *(*generate)(PxArena *arena, PxValue *messages, PxValue *tools,
         void *ctx);
@@ -181,6 +200,12 @@ typedef struct {
     PxInterruptHandler on_interrupt;
     bool require_policy;
     bool require_tool_scope;
+    const PxModelMiddlewareEntry *model_middleware;
+    size_t model_middleware_count;
+    PxToolObserver on_tool_result;
+    void *tool_result_ctx;
+    PxToolError tool_error;
+    const char *(*deliver_event)(const char *kind, void *ctx);
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,

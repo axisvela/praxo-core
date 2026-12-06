@@ -6,7 +6,10 @@ import std.stdio : writeln;
 import std.string : indexOf;
 import praxo.agent;
 import praxo.anthropic;
+import praxo.candidate;
 import praxo.delegation;
+import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_RESPOND,
+    Interrupt, InterruptDecision;
 import praxo.errors : PraxoError;
 import praxo.gemini;
 import praxo.harmovela;
@@ -23,6 +26,7 @@ import praxo.retriever;
 import praxo.runtime;
 import praxo.toolcall;
 
+import candidate_tests : runCandidateTests;
 import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 
@@ -51,6 +55,461 @@ class TestModel : Model {
 
     this(Message[] steps) { this.steps = steps; }
     Response generate(Request request) { return Response(steps[next++]); }
+}
+
+private Options candidateOptions(Model model) {
+    auto options = new Options(model);
+    options.allowNoPolicy = true;
+    options.toolScopeProvided = true;
+    options.toolScope = [];
+    return options;
+}
+
+private size_t assistantCallIndex(Message[] messages) {
+    foreach (index, message; messages) {
+        if (message.toolCalls.length > 0) return index;
+    }
+    return size_t.max;
+}
+
+class ExecHistoryModel : Model {
+    private Message[] steps;
+    private size_t nextStep = 0;
+    Request[] requests;
+
+    this(Message[] steps) {
+        this.steps = steps;
+    }
+
+    Response generate(Request request) {
+        requests ~= Request(request.messages.dup, request.tools.dup);
+        return Response(steps[nextStep++]);
+    }
+}
+
+class ExecRecordingTool : Tool {
+    private string name;
+    JSONValue[] calls;
+
+    this(string name) {
+        this.name = name;
+    }
+
+    string getName() { return name; }
+    string getDescription() { return name; }
+
+    JSONValue invoke(JSONValue arguments) {
+        calls ~= arguments;
+        return arguments;
+    }
+}
+
+class ExecFailingTool : Tool {
+    private string name;
+    int calls = 0;
+
+    this(string name) {
+        this.name = name;
+    }
+
+    string getName() { return name; }
+    string getDescription() { return name; }
+
+    JSONValue invoke(JSONValue arguments) {
+        calls++;
+        throw new Exception("batch tool failure");
+    }
+}
+
+class ExecBatchModel : Model {
+    private size_t steps = 0;
+
+    Response generate(Request request) {
+        if (steps++ == 0) {
+            return Response(Message.assistant("", [
+                ToolCall("one", "fail", parse(`{}`)),
+                ToolCall("two", "ok", parse(`{"v":"ok"}`)),
+            ]));
+        }
+        return Response(Message.assistant("done"));
+    }
+}
+
+class ExecOrderModel : StreamingModel {
+    private string[]* order;
+    private bool stream;
+
+    this(string[]* order, bool stream) {
+        this.order = order;
+        this.stream = stream;
+    }
+
+    Response generate(Request request) {
+        *order ~= "model";
+        return Response(Message.assistant("nonstream"));
+    }
+
+    Response generateStream(Request request, void delegate(string) onDelta) {
+        *order ~= "stream";
+        onDelta("x");
+        return Response(Message.assistant("stream"));
+    }
+}
+
+class ExecCancelModel : Model {
+    private Cancellation cancellation;
+
+    this(Cancellation cancellation) {
+        this.cancellation = cancellation;
+    }
+
+    Response generate(Request request) {
+        cancellation.cancel();
+        return Response(Message.assistant("done"));
+    }
+}
+
+class ExecFailingModel : Model {
+    private Exception failure;
+
+    this(Exception failure) {
+        this.failure = failure;
+    }
+
+    Response generate(Request request) {
+        throw failure;
+    }
+}
+
+class ExecReportingFailSink : EventSink {
+    void emit(Event event) {
+        if (event.type == "run.failed") throw new Exception("reporting failed");
+    }
+}
+
+class ExecCompletionFailSink : EventSink {
+    string[] types;
+
+    void emit(Event event) {
+        types ~= event.type;
+        if (event.type == "run.completed") throw new Exception("completion failed");
+    }
+}
+
+class CancelOnCompleteSink : EventSink {
+    private Cancellation cancellation;
+    string[] types;
+
+    this(Cancellation cancellation) {
+        this.cancellation = cancellation;
+    }
+
+    void emit(Event event) {
+        types ~= event.type;
+        if (event.type == "run.completed") cancellation.cancel();
+    }
+}
+
+ModelMiddleware orderTag(string name, string[]* order) {
+    return delegate ModelHandler(ModelHandler next) {
+        return delegate Response(Request request) {
+            *order ~= name ~ ":before";
+            auto response = next(request);
+            *order ~= name ~ ":after";
+            return response;
+        };
+    };
+}
+
+void testExec01EffectiveCallHistory() {
+    auto proposal = Message.assistant("proposal", [
+        ToolCall("original-id", "echo", parse(`{"text":"original"}`)),
+        ToolCall("untouched-id", "untouched", parse(`{"u":"x"}`)),
+    ]);
+    auto model = new ExecHistoryModel([proposal, Message.assistant("final")]);
+    auto registry = new Registry();
+    auto echo = new ExecRecordingTool("echo");
+    auto untouched = new ExecRecordingTool("untouched");
+    registry.register(echo);
+    registry.register(untouched);
+    auto options = candidateOptions(model);
+    options.tools = registry;
+    options.toolScope = ["echo", "untouched"];
+    options.interruptOn = ["echo"];
+    options.onInterruptDecision = delegate InterruptDecision(Interrupt interrupt) {
+        check(interrupt.call.id == "original-id", "exec01 interrupt original id");
+        return InterruptDecision(INTERRUPT_EDIT, parse(`{"text":"edited"}`));
+    };
+    auto result = (new Runner(options)).run(Session("exec01"), "go");
+    check(result.output == "final", "exec01 final output");
+    auto history = model.requests[1].messages;
+    auto index = assistantCallIndex(history);
+    check(index != size_t.max, "exec01 effective proposal in history");
+    auto effective = history[index].toolCalls;
+    check(effective.length == 2, "exec01 effective call count");
+    check(effective[0].id == "original-id" && effective[0].name == "echo",
+        "exec01 effective identity");
+    check(getString(effective[0].arguments, "text") == "edited",
+        "exec01 effective authorized arguments");
+    check(effective[1].id == "untouched-id" && effective[1].name == "untouched",
+        "exec01 untouched call preserved");
+    check(history[index + 1].toolId == "original-id"
+        && history[index + 2].toolId == "untouched-id",
+        "exec01 result ids match effective calls");
+    check(echo.calls.length == 1
+        && getString(echo.calls[0], "text") == "edited",
+        "exec01 edited arguments executed");
+    check(getString(untouched.calls[0], "u") == "x",
+        "exec01 untouched arguments executed");
+    check(getString(proposal.toolCalls[0].arguments, "text") == "original",
+        "exec01 original proposal not mutated");
+
+    auto replaceProposal = Message.assistant("proposal", [
+        ToolCall("original-id", "echo", parse(`{"v":"original"}`)),
+    ]);
+    auto replaceModel = new ExecHistoryModel([
+        replaceProposal, Message.assistant("final"),
+    ]);
+    auto replaceRegistry = new Registry();
+    auto replacement = new ExecRecordingTool("replacement");
+    replaceRegistry.register(new ExecRecordingTool("echo"));
+    replaceRegistry.register(replacement);
+    auto replaceOptions = candidateOptions(replaceModel);
+    replaceOptions.tools = replaceRegistry;
+    replaceOptions.toolScope = ["echo", "replacement"];
+    replaceOptions.beforeToolMiddleware = [
+        delegate void(ToolCallState state, string runId, string sessionId) {
+            state.call = ToolCall("replacement-id", "replacement",
+                parse(`{"v":"replaced"}`));
+        },
+    ];
+    auto replaceResult = (new Runner(replaceOptions)).run(Session("exec01r"), "go");
+    check(replaceResult.output == "final", "exec01 middleware replace output");
+    auto replaceHistory = replaceModel.requests[1].messages;
+    auto replaceIndex = assistantCallIndex(replaceHistory);
+    check(replaceHistory[replaceIndex].toolCalls[0].id == "replacement-id"
+        && replaceHistory[replaceIndex].toolCalls[0].name == "replacement"
+        && getString(replaceHistory[replaceIndex].toolCalls[0].arguments, "v") == "replaced",
+        "exec01 replaced call rewritten in history");
+    check(replaceHistory[replaceIndex + 1].toolId == "replacement-id",
+        "exec01 replaced result id rewritten");
+    check(replacement.calls.length == 1, "exec01 replacement invoked");
+    check(getString(replaceProposal.toolCalls[0].arguments, "v") == "original",
+        "exec01 replacement leaves original proposal intact");
+
+    auto skipModel = new ExecHistoryModel([
+        Message.assistant("", [ToolCall("original-id", "echo", parse(`{"v":"original"}`))]),
+        Message.assistant("final"),
+    ]);
+    auto skipRegistry = new Registry();
+    auto skipEcho = new ExecRecordingTool("echo");
+    skipRegistry.register(skipEcho);
+    auto skipOptions = candidateOptions(skipModel);
+    skipOptions.tools = skipRegistry;
+    skipOptions.toolScope = ["echo"];
+    skipOptions.beforeToolMiddleware = [
+        delegate void(ToolCallState state, string runId, string sessionId) {
+            state.call = ToolCall("skip-id", "echo", parse(`{"v":"skip"}`));
+            state.skip = true;
+            state.result = "synthetic";
+        },
+    ];
+    auto skipResult = (new Runner(skipOptions)).run(Session("exec01s"), "go");
+    check(skipResult.output == "final", "exec01 skip output");
+    auto skipHistory = skipModel.requests[1].messages;
+    auto skipIndex = assistantCallIndex(skipHistory);
+    check(skipHistory[skipIndex].toolCalls[0].id == "skip-id",
+        "exec01 skipped call id rewritten");
+    check(skipHistory[skipIndex + 1].toolId == "skip-id"
+        && skipHistory[skipIndex + 1].content == `"synthetic"`,
+        "exec01 skipped result id and content rewritten");
+    check(skipEcho.calls.length == 0, "exec01 skipped tool has no effects");
+}
+
+void testExec02SharedModelMiddlewareOrdering() {
+    string[] order;
+    auto options = candidateOptions(new ExecOrderModel(&order, false));
+    options.modelMiddleware = [orderTag("a", &order), orderTag("b", &order)];
+    (new Runner(options)).run(Session("exec02"), "go");
+    auto nonStream = order.dup;
+    order = [];
+    auto streamOptions = candidateOptions(new ExecOrderModel(&order, true));
+    streamOptions.modelMiddleware = [orderTag("a", &order), orderTag("b", &order)];
+    streamOptions.onDelta = delegate void(string) {};
+    (new Runner(streamOptions)).run(Session("exec02s"), "go");
+    auto stream = order.dup;
+    check(nonStream == ["a:before", "b:before", "model", "b:after", "a:after"],
+        "exec02 non-stream middleware ordering");
+    check(stream == ["a:before", "b:before", "stream", "b:after", "a:after"],
+        "exec02 stream shares declared middleware ordering");
+}
+
+void testExec03BatchOutcomeObservation() {
+    auto registry = new Registry();
+    auto fail = new ExecFailingTool("fail");
+    auto ok = new ExecRecordingTool("ok");
+    registry.register(fail);
+    registry.register(ok);
+    auto options = candidateOptions(new ExecBatchModel());
+    options.tools = registry;
+    options.toolScope = ["fail", "ok"];
+    string[] observed;
+    Throwable[] observedErrors;
+    JSONValue[] observedValues;
+    options.onToolResult = delegate void(ToolCall call, JSONValue value,
+        Throwable error, string runId, string sessionId) {
+        observed ~= call.name;
+        observedErrors ~= error;
+        observedValues ~= value;
+    };
+    bool primary = false;
+    try {
+        (new Runner(options)).run(Session("exec03"), "go");
+    } catch (CandidateError error) {
+        primary = error.code == "TOOL_INVOCATION_FAILED";
+    }
+    check(primary, "exec03 first failure remains primary");
+    check(fail.calls == 1 && ok.calls.length == 1,
+        "exec03 every batch tool invoked");
+    check(observed == ["fail", "ok"], "exec03 every batch outcome observed");
+    check(observedErrors[0] !is null && observedErrors[1] is null,
+        "exec03 observation distinguishes success and failure");
+    check(getString(observedValues[1], "v") == "ok",
+        "exec03 successful outcome observed");
+}
+
+void testExec04CancellationSingleTerminal() {
+    auto cancellation = new Cancellation();
+    auto options = candidateOptions(new ExecCancelModel(cancellation));
+    options.cancellation = cancellation;
+    auto sink = new TestSink();
+    options.events = sink;
+    bool cancelled = false;
+    try {
+        (new Runner(options)).run(Session("exec04"), "go");
+    } catch (CandidateError error) {
+        cancelled = error.code == "AGENT_CANCELLED";
+    }
+    check(cancelled, "exec04 accepted pre-commit cancellation");
+    check(sink.types == ["run.started", "run.failed"],
+        "exec04 pre-commit cancellation has one terminal event");
+
+    auto committedCancel = new Cancellation();
+    auto committedSink = new CancelOnCompleteSink(committedCancel);
+    auto committedOptions = candidateOptions(
+        new TestModel([Message.assistant("done")]));
+    committedOptions.cancellation = committedCancel;
+    committedOptions.events = committedSink;
+    auto result = (new Runner(committedOptions)).run(Session("exec04c"), "go");
+    check(result.output == "done", "exec04 post-commit cancellation keeps result");
+    check(committedSink.types == ["run.started", "run.completed"],
+        "exec04 post-commit cancellation keeps one terminal event");
+}
+
+void testExec05PrimaryErrorPrecedence() {
+    auto options = candidateOptions(
+        new ExecFailingModel(new Exception("primary model down")));
+    options.events = new ExecReportingFailSink();
+    options.onCleanup = delegate void(string runId, Throwable error) {
+        throw new Exception("cleanup failed");
+    };
+    options.onRunError = delegate void(string runId, Throwable error) {
+        throw new Exception("report failed");
+    };
+    bool primary = false;
+    try {
+        (new Runner(options)).run(Session("exec05"), "go");
+    } catch (CandidateError error) {
+        primary = error.code == "AGENT_MODEL_FAILED";
+    }
+    check(primary, "exec05 primary error survives cleanup and reporting failures");
+}
+
+void testExec06CompletionDeliveryFailure() {
+    auto sink = new ExecCompletionFailSink();
+    auto options = candidateOptions(
+        new TestModel([Message.assistant("done")]));
+    options.events = sink;
+    bool sinkFailure = false;
+    try {
+        (new Runner(options)).run(Session("exec06"), "go");
+    } catch (CandidateError error) {
+        sinkFailure = error.code == "SINK_DELIVERY_FAILED"
+            && error.operation == "sink.emit";
+    }
+    check(sinkFailure, "exec06 completion delivery failure classified");
+    check(sink.types == ["run.started", "run.completed"],
+        "exec06 completion delivery failure has no opposite terminal event");
+}
+
+void testErr03EffectCertaintyDistinct() {
+    auto cancelled = new CandidateError("AGENT_CANCELLED", "lifecycle",
+        "run.execute", "cancelled");
+    check(cancelled.effectCertainty == EFFECT_UNKNOWN,
+        "err03 cancellation effect certainty unknown");
+    auto deadline = new CandidateError("AGENT_DEADLINE_EXCEEDED", "lifecycle",
+        "run.execute", "deadline");
+    check(deadline.effectCertainty == EFFECT_UNKNOWN,
+        "err03 deadline effect certainty unknown");
+    auto failedTool = new CandidateError("TOOL_INVOCATION_FAILED", "tool",
+        "tool.invoke", "failed");
+    check(failedTool.effectCertainty == EFFECT_UNKNOWN,
+        "err03 code does not infer no-effect");
+    auto explicitNoEffect = (new CandidateError("TOOL_INVOCATION_FAILED", "tool",
+        "tool.invoke", "failed")).withEffectCertainty(EFFECT_NO_EFFECT);
+    check(explicitNoEffect.effectCertainty == EFFECT_NO_EFFECT,
+        "err03 explicit no-effect evidence retained");
+    check(failedTool.effectCertainty == EFFECT_UNKNOWN,
+        "err03 effect certainty independent of code identity");
+
+    auto cancellation = new Cancellation();
+    auto cancelOptions = candidateOptions(new ExecCancelModel(cancellation));
+    cancelOptions.cancellation = cancellation;
+    auto cancelRunner = new Runner(cancelOptions);
+    try {
+        cancelRunner.run(Session("err03"), "go");
+    } catch (Exception) {
+    }
+    auto failedOutcome = cancelRunner.lastOutcome();
+    check(failedOutcome.state == "failed"
+        && failedOutcome.reason == "AGENT_CANCELLED"
+        && failedOutcome.effectCertainty == EFFECT_UNKNOWN,
+        "err03 execution state, reason and effect certainty stay distinct");
+
+    auto successRunner = new Runner(candidateOptions(
+        new TestModel([Message.assistant("ok")])));
+    successRunner.run(Session("err03c"), "go");
+    auto successOutcome = successRunner.lastOutcome();
+    check(successOutcome.state == "completed"
+        && successOutcome.reason == ""
+        && successOutcome.effectCertainty == EFFECT_COMMITTED,
+        "err03 committed outcome recorded explicitly");
+}
+
+void testObs01BoundedMetricLabels() {
+    auto metrics = new Metrics();
+    foreach (index; 0 .. 2) {
+        auto options = candidateOptions(
+            new ExecFailingModel(new Exception("metric failure")));
+        options.metrics = metrics;
+        try {
+            (new Runner(options)).run(Session("obs" ~ index.to!string), "go");
+        } catch (Exception) {
+        }
+    }
+    check(metrics.seriesCount() == 1,
+        "obs01 unique run ids do not create metric series");
+    check(metrics.countFor("AGENT_MODEL_FAILED", "model", "model.generate") == 2,
+        "obs01 bounded classification counts both runs");
+    check(Metrics.isBoundedField("code")
+        && Metrics.isBoundedField("category")
+        && Metrics.isBoundedField("operation"),
+        "obs01 bounded labels accepted");
+    check(!Metrics.isBoundedField("run.id")
+        && !Metrics.isBoundedField("message")
+        && !Metrics.isBoundedField("tool")
+        && !Metrics.isBoundedField("url"),
+        "obs01 unbounded labels rejected");
 }
 
 void main() {
@@ -159,8 +618,18 @@ void main() {
     check(runAgent(satisfiedScope, Session("s1"), "go").output == "done",
         "require tool scope accepts allowed tools");
 
+    runCandidateTests();
     runHitlTests();
     runKelivelaTests();
+
+    testExec01EffectiveCallHistory();
+    testExec02SharedModelMiddlewareOrdering();
+    testExec03BatchOutcomeObservation();
+    testExec04CancellationSingleTerminal();
+    testExec05PrimaryErrorPrecedence();
+    testExec06CompletionDeliveryFailure();
+    testErr03EffectCertaintyDistinct();
+    testObs01BoundedMetricLabels();
 
     string providerPath = "";
     JSONValue providerPayload = JSONValue.init;

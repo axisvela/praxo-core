@@ -1004,5 +1004,7 @@ local function securityAuthorizationTests()
 end
 securityAuthorizationTests()
 require("tests.authorization")
+require("tests.candidate")
+require("tests.execution")
 
 print("lua core tests passed")

@@ -125,10 +125,18 @@ public final class ToolSelection {
 }
 
 public struct ToolMiddleware {
+    public var beforeRun: ((_ runID: String, _ sessionID: String) throws -> Void)?
     public var beforeTool: ((_ runID: String, _ sessionID: String, _ call: ToolCall) throws -> ToolCall)?
+    public var afterRun: ((_ runID: String, _ sessionID: String, _ result: RunResult?, _ error: Error?) throws -> Void)?
 
-    public init(beforeTool: ((_ runID: String, _ sessionID: String, _ call: ToolCall) throws -> ToolCall)? = nil) {
+    public init(
+        beforeRun: ((_ runID: String, _ sessionID: String) throws -> Void)? = nil,
+        beforeTool: ((_ runID: String, _ sessionID: String, _ call: ToolCall) throws -> ToolCall)? = nil,
+        afterRun: ((_ runID: String, _ sessionID: String, _ result: RunResult?, _ error: Error?) throws -> Void)? = nil
+    ) {
+        self.beforeRun = beforeRun
         self.beforeTool = beforeTool
+        self.afterRun = afterRun
     }
 }
 

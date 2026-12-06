@@ -16,11 +16,11 @@ function testContractSelection(): void
         }
         file_put_contents($spec . '/SPEC_VERSION', '0.3.0');
         $catalog = ['schema' => 1, 'versions' => [
-            '0.2.0' => ['status' => 'supported', 'vectors' => 'vectors'],
-            '0.3.0' => ['status' => 'active', 'vectors' => 'new-vectors'],
+            '0.2.0' => ['status' => 'supported', 'vectors' => 'vectors-0.2.0'],
+            '0.3.0' => ['status' => 'active', 'vectors' => 'vectors'],
         ]];
         file_put_contents($spec . '/contract-versions.json', json_encode($catalog, JSON_THROW_ON_ERROR));
-        check(runAll($root) === [], 'old SDK followed global version');
+        check(runAll($root) === [], 'active SDK version not selected');
         $fixture = $spec . '/vectors/toolcall.json';
         $original = json_decode(file_get_contents($fixture), true, 512, JSON_THROW_ON_ERROR);
         foreach (['version', 'unknown', 'empty', 'duplicate'] as $mutation) {
@@ -40,7 +40,7 @@ function testContractSelection(): void
             'missing group accepted');
         foreach ([[], ['status' => 'proposed'], ['status' => 'supported', 'vectors' => ''],
             ['status' => 'supported', 'vectors' => '..']] as $entry) {
-            $catalog['versions']['0.2.0'] = $entry;
+            $catalog['versions']['0.3.0'] = $entry;
             file_put_contents($spec . '/contract-versions.json', json_encode($catalog, JSON_THROW_ON_ERROR));
             check(str_starts_with(runAll($root)[0], 'contract:'), 'invalid contract accepted');
         }

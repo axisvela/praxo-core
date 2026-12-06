@@ -48,6 +48,8 @@ public final class ToolRegistry {
         tools.values.map { ToolSpec(name: $0.name, description: $0.description) }
             .sorted { $0.name < $1.name }
     }
+
+    func snapshot() -> [String: Tool] { tools }
 }
 
 public final class StaticModel: Model {

@@ -1,0 +1,259 @@
+struct ToolOutcome
+    call::ToolCall
+    value::Any
+    message::Union{Nothing,Message}
+    error::Union{Nothing,Any}
+end
+
+function ensure_not_cancelled(cancellation)
+    cancellation_requested(cancellation) || return nothing
+    throw(ExecutionFailure("AGENT_CANCELLED", "lifecycle", "run.execute"))
+end
+
+function first_outcome_error(outcomes::Vector{ToolOutcome})
+    for outcome in outcomes
+        outcome.error === nothing || return outcome.error
+    end
+    nothing
+end
+
+function effective_assistant_message(proposal::Message, outcomes::Vector{ToolOutcome})
+    Message(proposal.role, proposal.content, copy(proposal.content_blocks),
+            ToolCall[outcome.call for outcome in outcomes], proposal.tool_id)
+end
+
+function notify_tool_result(handler, outcome::ToolOutcome)
+    handler === nothing && return nothing
+    try
+        Boundary.call("hook.invoke") do
+            handler(outcome.call, outcome.value, outcome.error)
+        end
+    catch
+    end
+    nothing
+end
+
+function execute(prepared::Prepared, session::Session, prompt::String)
+    agent = prepared.agent
+    options = agent.options
+    cancellation = prepared.cancellation
+    max_steps = options.max_steps > 0 ? options.max_steps : 8
+    sequence = Base.Threads.atomic_add!(AgentRuntime._RUN_SEQUENCE, 1)
+    run_id = "run-$(time_ns())-$(sequence)"
+    messages = copy(session.messages)
+    isempty(agent.system_prompt) ||
+        pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
+    push!(messages, Message(Roles.USER, prompt))
+    usage = Usage()
+    entered = false
+    after_run_invoked = false
+    terminal_attempted = false
+    try
+        Boundary.call("middleware.invoke") do
+            AgentRuntime.before_run!(agent, RunState(run_id, prompt))
+        end
+        entered = true
+        AgentRuntime.emit_event(agent, "run.started", session.id, run_id, nothing)
+        for step in 1:max_steps
+            ensure_not_cancelled(cancellation)
+            Boundary.call("policy.authorize") do
+                AgentRuntime.authorize(agent, Action("model.generate", session.id))
+            end
+            messages = Boundary.call("context.prepare") do
+                AgentRuntime.compact(agent, messages)
+            end
+            request = Request(messages, copy(prepared.specs), options.tool_choice,
+                              options.response_format, 0.0)
+            call = ModelCall(run_id, session.id, request)
+            Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
+                AgentRuntime.before_model!(agent, call)
+            end
+            response = if call.skip
+                call.response === nothing &&
+                    throw(PraxoError("AGENT_MIDDLEWARE",
+                        "agent: skipped without response"))
+                call.response
+            elseif options.on_delta === nothing
+                Boundary.call("model.generate") do
+                    validate_response(AgentRuntime.generate_chain(agent, call.request))
+                end
+            else
+                stream_response(agent, call.request)
+            end
+            Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
+                AgentRuntime.after_model!(agent, call, response)
+            end
+            usage = plus(usage, response.usage)
+            if options.max_tokens > 0 &&
+               usage.input_tokens + usage.output_tokens > options.max_tokens
+                throw(PraxoError("AGENT_MAX_TOKENS", "agent: token budget exceeded"))
+            end
+            if isempty(response.message.tool_calls)
+                result = RunResult(run_id, something(response.message.content, ""),
+                                   step, usage)
+                after_run_invoked = true
+                Boundary.call("middleware.invoke") do
+                    AgentRuntime.after_run!(agent, result, nothing)
+                end
+                ensure_not_cancelled(cancellation)
+                terminal_commit(cancellation)
+                terminal_attempted = true
+                AgentRuntime.emit_event(agent, "run.completed", session.id, run_id,
+                                        nothing)
+                return result
+            end
+            outcomes = ToolOutcome[
+                invoke_tool(prepared, agent, tool_call, run_id, session.id)
+                for tool_call in response.message.tool_calls
+            ]
+            for outcome in outcomes
+                notify_tool_result(prepared.on_tool_result, outcome)
+            end
+            push!(messages, effective_assistant_message(response.message, outcomes))
+            for outcome in outcomes
+                outcome.message === nothing || push!(messages, outcome.message)
+            end
+            failure = first_outcome_error(outcomes)
+            failure === nothing || throw(failure)
+        end
+        throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
+    catch error
+        if entered && !after_run_invoked
+            try
+                Boundary.call("middleware.invoke") do
+                    AgentRuntime.after_run!(agent, nothing, error)
+                end
+            catch
+            end
+        end
+        primary = Boundary.classify(error, "run.execute")
+        if entered && !terminal_attempted
+            try
+                AgentRuntime.emit_event(agent, "run.failed", session.id, run_id,
+                                        Boundary.projection(primary))
+            catch
+            end
+        end
+        throw(primary)
+    end
+end
+
+function validate_response(value)
+    value isa Response ||
+        throw(PraxoError("MODEL_RESPONSE", "agent: invalid model response"))
+    value
+end
+
+function streaming_supported(model::AbstractModel)
+    generic = which(AgentRuntime.generate_stream,
+                    Tuple{AbstractModel, Request, Function})
+    specific = which(AgentRuntime.generate_stream,
+                     Tuple{typeof(model), Request, Function})
+    specific !== generic
+end
+
+function stream_response(agent::Agent, request::Request)
+    Boundary.call("model.stream") do
+        streaming_supported(agent.options.model) ||
+            throw(PraxoError("MODEL_OPERATION_UNSUPPORTED",
+                "agent: streaming is unsupported"))
+        validate_response(AgentRuntime.generate_chain_stream(agent, request,
+                                                             agent.options.on_delta))
+    end
+end
+
+function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
+                     run_id::String, session_id::String)
+    working = ToolCall(call.id, call.name, deepcopy(call.arguments))
+    original_name = working.name
+    original_arguments = deepcopy(working.arguments)
+    ensure_scope(prepared, original_name)
+    Boundary.call("policy.authorize") do
+        AgentRuntime.authorize(agent, Action("tool.invoke", session_id, original_name,
+                                             original_arguments))
+    end
+    context = ToolCallContext(run_id, session_id, working)
+    Boundary.call("middleware.invoke"; also=["tool.invoke"]) do
+        AgentRuntime.before_tool!(agent, context)
+    end
+    if context.skip
+        return finish_tool(agent, context, context.result, context.error,
+                           context.call.id)
+    end
+    outcome = Boundary.call("approval.decide") do
+        AgentRuntime.apply_interrupt(agent, context.call, run_id, session_id)
+    end
+    if outcome.skip
+        context.call = outcome.call
+        return finish_tool(agent, context, outcome.response, nothing, outcome.call.id)
+    end
+    active = outcome.call
+    context.call = active
+    ensure_scope(prepared, active.name)
+    if outcome.edited || active.name != original_name ||
+       !Json.equals(active.arguments, original_arguments)
+        Boundary.call("policy.authorize") do
+            AgentRuntime.authorize(agent, Action("tool.invoke", session_id, active.name,
+                                                 active.arguments))
+        end
+    end
+    tool = resolve_tool(prepared, active.name)
+    AgentRuntime.emit_event(agent, "tool.call", session_id, run_id,
+                            Dict{String,Any}("name" => active.name,
+                                             "arguments" => active.arguments))
+    value = nothing
+    caught = nothing
+    try
+        value = Boundary.call("tool.invoke") do
+            AgentRuntime.invoke(tool, active.arguments)
+        end
+    catch exception
+        caught = exception
+    end
+    caught === nothing &&
+        return finish_tool(agent, context, value, nothing, active.id)
+    proxy = caught isa PraxoError ? caught :
+        PraxoError(caught isa ExecutionFailure ? caught.code : "TOOL_INVOCATION_FAILED",
+                   "agent: tool invocation failed")
+    result = ToolResult(nothing, proxy)
+    try
+        Boundary.call("middleware.invoke"; also=["tool.invoke"]) do
+            AgentRuntime.after_tool!(agent, context, result)
+        end
+    catch
+    end
+    ToolOutcome(active, nothing, nothing, caught)
+end
+
+function finish_tool(agent::Agent, context::ToolCallContext, value, error,
+                     tool_id::String)
+    result = ToolResult(value, error)
+    Boundary.call("middleware.invoke"; also=["tool.invoke"]) do
+        AgentRuntime.after_tool!(agent, context, result)
+    end
+    if result.error !== nothing
+        return ToolOutcome(context.call, result.value, nothing, result.error)
+    end
+    text = try
+        Boundary.call("tool.result") do
+            Json.stringify(result.value)
+        end
+    catch caught
+        return ToolOutcome(context.call, result.value, nothing, caught)
+    end
+    ToolOutcome(context.call, result.value,
+                Message(Roles.TOOL, text, ContentBlock[], ToolCall[], tool_id), nothing)
+end
+
+function ensure_scope(prepared::Prepared, name::String)
+    name in prepared.scope ||
+        throw(PraxoError("AGENT_TOOL_NOT_ALLOWED",
+            "agent: tool $(name) is not allowed"))
+end
+
+function resolve_tool(prepared::Prepared, name::String)
+    Boundary.call("tool.resolve") do
+        haskey(prepared.tools, name) ? prepared.tools[name] :
+            throw(PraxoError("TOOL_NOT_FOUND", "agent: tool $(name) is not registered"))
+    end
+end

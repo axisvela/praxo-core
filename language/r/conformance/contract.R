@@ -1,4 +1,4 @@
-praxo_contract_version <- "0.2.0"
+praxo_contract_version <- "0.3.0"
 
 praxo_contract_vectors <- function(root) {
   spec <- file.path(root, "spec")

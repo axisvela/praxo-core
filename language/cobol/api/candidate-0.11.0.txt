@@ -1,0 +1,76 @@
+COBOL Candidate API inventory 0.11.0
+Candidate surface; released execution contract 0.3.0
+
+copybook candidate-middleware
+  01 px-cand-model-mw-request.
+  05 px-cmmr-phasepic x(8).
+  05 px-cmmr-indexbinary-long.
+  05 px-cmmr-countbinary-long.
+  05 px-cmmr-namepic x(64).
+
+copybook candidate-request
+  01 px-candidate-boundary-request.
+  05 px-cbr-boundarypic x(32).
+  01 px-candidate-classify-request.
+  05 px-ccr-codepic x(64).
+  05 px-ccr-boundarypic x(32).
+
+copybook candidate
+  01 px-candidate-controls.
+  05 px-cand-scope-providedpic 9.
+  05 px-cand-scope-countbinary-long.
+  05 px-cand-scope-namesoccurs 8 times pic x(64).
+  05 px-cand-scope-lengthsoccurs 8 times binary-long.
+  05 px-cand-allow-no-policypic 9.
+  05 px-cand-allow-all-toolspic 9.
+  05 px-cand-registered-countbinary-long.
+  05 px-cand-registered-namesoccurs 8 times pic x(64).
+  05 px-cand-require-streampic 9.
+  05 px-cand-model-streamspic 9.
+  05 px-cand-model-mw-countbinary-long.
+  05 px-cand-model-mw-programsoccurs 4 times pic x(64).
+  05 px-cand-tool-observer-programpic x(64).
+  05 px-cand-after-run-programpic x(64).
+  05 px-cand-after-run-program-2pic x(64).
+  01 px-candidate-failure.
+  05 px-cand-codepic x(64).
+  05 px-cand-categorypic x(32).
+  05 px-cand-operationpic x(32).
+  05 px-cand-causepic x(64).
+  05 px-cand-preservedpic 9.
+  01 px-candidate-projection.
+  05 px-proj-codepic x(64).
+  05 px-proj-categorypic x(32).
+  05 px-proj-operationpic x(32).
+  01 px-candidate-tool-observation.
+  05 px-obs-call-idpic x(64).
+  05 px-obs-call-namepic x(64).
+  05 px-obs-outputpic x(2048).
+  05 px-obs-output-lengthbinary-long.
+  05 px-obs-error-codepic x(64).
+  05 px-obs-error-categorypic x(32).
+  05 px-obs-error-operationpic x(32).
+  05 px-obs-error-causepic x(64).
+  05 px-obs-succeededpic 9.
+
+module candidate-errors
+program praxo-candidate-boundary
+program praxo-candidate-classify
+  using px-candidate-boundary-request px-candidate-failure
+  using px-candidate-classify-request px-candidate-failure
+
+module candidate-model
+program praxo-candidate-model-call
+  using px-session-record px-response px-effective-options px-user-data px-status px-model-boundary
+
+module candidate-project
+program praxo-candidate-project
+  using px-candidate-failure px-candidate-projection
+
+module candidate-run
+program praxo-run-candidate
+  using px-options px-candidate-controls px-session px-prompt px-result px-candidate-failure px-user-data
+
+module candidate-validate
+program praxo-candidate-validate
+  using px-options px-candidate-controls px-effective-options px-candidate-failure

@@ -27,7 +27,7 @@ def copy_spec(temp):
 
 
 def mutate_vector(temp, group, action):
-    path = temp / "spec" / "vectors-0.2.0" / f"{group}.json"
+    path = temp / "spec" / "vectors" / f"{group}.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     action(data)
     path.write_text(json.dumps(data), encoding="utf-8")

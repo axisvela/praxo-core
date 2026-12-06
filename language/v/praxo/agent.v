@@ -11,14 +11,23 @@ pub fn echo_invoke(arguments map[string]json2.Any) json2.Any {
 @[heap]
 pub struct Tool {
 pub mut:
-	name        string
-	description string
-	calls       int
-	invoke      fn (arguments map[string]json2.Any) json2.Any = echo_invoke
+	name          string
+	description   string
+	calls         int
+	invoke        fn (arguments map[string]json2.Any) json2.Any = echo_invoke
+	invoke_result ?fn (arguments map[string]json2.Any) !json2.Any
 }
 
 pub fn (mut tool Tool) call(arguments map[string]json2.Any) json2.Any {
 	tool.calls++
+	return tool.invoke(arguments)
+}
+
+pub fn (mut tool Tool) call_result(arguments map[string]json2.Any) !json2.Any {
+	tool.calls++
+	if invoke := tool.invoke_result {
+		return invoke(arguments)
+	}
 	return tool.invoke(arguments)
 }
 
@@ -31,6 +40,20 @@ fn missing_model_callback(_request Request) !Response {
 }
 
 pub type DeltaHandler = fn (delta string)
+pub type ModelHandler = fn (kind string, request_value Request) !Response
+pub type ModelMiddleware = fn (next ModelHandler) ModelHandler
+pub type ToolResultHandler = fn (call_value ToolCall, value json2.Any, failure string)
+pub type CancelCheck = fn () bool
+pub type AfterRunHook = fn (result_value RunResult, failure string) !
+
+pub struct ToolCallOverride {
+pub:
+	call     ToolCall
+	skip     bool
+	response string
+}
+
+pub type ToolMiddleware = fn (call_value ToolCall) ToolCallOverride
 
 fn noop_delta(_delta string) {}
 
@@ -168,6 +191,11 @@ pub mut:
 	on_interrupt  ?InterruptApproval
 	require_policy bool
 	require_tool_scope bool
+	model_middleware []ModelMiddleware
+	tool_middleware  []ToolMiddleware
+	on_tool_result   ?ToolResultHandler
+	cancel_check     ?CancelCheck
+	after_run        ?AfterRunHook
 }
 
 pub fn agent_options(model &Model) AgentOptions {
@@ -197,6 +225,51 @@ fn emit_event(events &Sink, kind string, session_id string, run_id string, data 
 	}
 	mut sink := unsafe { events }
 	sink.emit(Event{kind: kind, session_id: session_id, run_id: run_id, data: data})
+}
+
+fn emit_event_checked(events &Sink, kind string, session_id string, run_id string,
+	data json2.Any) string {
+	if events == unsafe { nil } {
+		return ''
+	}
+	mut sink := unsafe { events }
+	sink.last_error = ''
+	sink.emit(Event{kind: kind, session_id: session_id, run_id: run_id, data: data})
+	return sink.last_error
+}
+
+fn is_cancelled(options AgentOptions) bool {
+	if check := options.cancel_check {
+		return check()
+	}
+	return false
+}
+
+fn cancelled_error() IError {
+	return error('AGENT_CANCELLED|run.execute|agent: execution cancelled')
+}
+
+fn call_after_run(options AgentOptions, result_value RunResult, failure string) string {
+	if hook := options.after_run {
+		hook(result_value, failure) or { return err.msg() }
+	}
+	return ''
+}
+
+fn observe_tool_result(options AgentOptions, call_value ToolCall, value json2.Any, failure string) {
+	if handler := options.on_tool_result {
+		handler(call_value, value, failure)
+	}
+}
+
+fn model_call_handler(options AgentOptions) ModelHandler {
+	return ModelHandler(fn [options] (kind string, request_value Request) !Response {
+		mut model := options.model
+		if kind == 'stream' {
+			return model.generate_stream(request_value, options.on_delta)
+		}
+		return model.generate(request_value)
+	})
 }
 
 fn authorize(options AgentOptions, action_value Action) ! {
@@ -264,7 +337,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 	mut total := usage(0, 0)
 	mut limit := call_limit(options.model_call_limit, options.tool_call_limit)
 	for step := 1; step <= max_steps; step++ {
-		mut model := options.model
+		if is_cancelled(options) {
+			return cancelled_error()
+		}
 		mut specs := tool_specs(options.tools)
 		if options.allowed_tools.len > 0 {
 			mut filtered := []ToolSpec{cap: specs.len}
@@ -300,20 +375,16 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 		}
 		limit.model_call()!
 		authorize(options, action('model.generate', session_value.id, '', map[string]json2.Any{}))!
-		result := if options.streaming {
-			model.generate_stream(request(model_messages, specs), options.on_delta) or {
-				return err
-			}
-		} else {
-			model.generate(request(model_messages, specs)) or {
-				return err
-			}
+		mut model_call := model_call_handler(options)
+		for index := options.model_middleware.len - 1; index >= 0; index-- {
+			model_call = options.model_middleware[index](model_call)
 		}
+		kind := if options.streaming { 'stream' } else { 'generate' }
+		result := model_call(kind, request(model_messages, specs)) or { return err }
 		total = usage_plus(total, result.usage)
 		if options.max_tokens > 0 && total.input_tokens + total.output_tokens > options.max_tokens {
 			return praxo_error('AGENT_MAX_TOKENS', 'token budget exceeded')
 		}
-		messages << result.message
 		if result.message.tool_calls.len == 0 {
 			mut output := result.message.content
 			if structured := options.structured_output {
@@ -323,11 +394,13 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 				}
 				output = validated
 			}
-			emit_event(options.events, 'run.completed', session_value.id, run_id, json2.null)
 			return run_result(run_id, output, step, total)
 		}
-		for call in result.message.tool_calls {
-			mut active := call
+		mut effective_calls := []ToolCall{cap: result.message.tool_calls.len}
+		mut tool_messages := []Message{cap: result.message.tool_calls.len}
+		mut first_error := ''
+		for call_value in result.message.tool_calls {
+			mut active := call_value
 			if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
 				return praxo_error('AGENT_TOOL_NOT_ALLOWED', 'agent: tool ${active.name} is not allowed')
 			}
@@ -338,13 +411,31 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 			limit.tool_call()!
 			interrupted := apply_interrupt(options, active, run_id, session_value.id)!
 			active = interrupted.call
-			if interrupted.skip {
-				messages << message_tool(encode_json(json2.Any(interrupted.response)), active.id)
-				continue
+			mut skip := interrupted.skip
+			mut response := interrupted.response
+			if !skip {
+				for middleware in options.tool_middleware {
+					override := middleware(active)
+					active = override.call
+					if override.skip {
+						skip = true
+						response = override.response
+						break
+					}
+				}
 			}
-			if active.name != call.name
-				|| !json_equals(json2.Any(active.arguments), json2.Any(call.arguments)) {
+			effective_calls << active
+			if active.name != call_value.name
+				|| !json_equals(json2.Any(active.arguments), json2.Any(call_value.arguments)) {
+				if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
+					return praxo_error('AGENT_TOOL_NOT_ALLOWED', 'agent: tool ${active.name} is not allowed')
+				}
 				authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()))!
+			}
+			if skip {
+				tool_messages << message_tool(encode_json(json2.Any(response)), active.id)
+				observe_tool_result(options, active, json2.Any(response), '')
+				continue
 			}
 			index := find_tool_index(options.tools, active.name)
 			if index < 0 {
@@ -355,11 +446,34 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 			data['arguments'] = json2.Any(active.arguments)
 			emit_event(options.events, 'tool.call', session_value.id, run_id, json2.Any(data))
 			mut tool := options.tools[index]
-			mut value := tool.call(active.arguments)
+			mut failure_text := ''
+			mut value := tool.call_result(active.arguments) or {
+				failure_text = err.msg()
+				json2.null
+			}
+			if failure_text != '' {
+				classified := praxo_error('TOOL_INVOCATION_FAILED', failure_text)
+				observe_tool_result(options, active, json2.null, classified.msg())
+				if first_error == '' {
+					first_error = classified.msg()
+				}
+				continue
+			}
 			if options.pii_redaction {
 				value = redact_value(value)
 			}
-			messages << message_tool(encode_json(value), active.id)
+			tool_messages << message_tool(encode_json(value), active.id)
+			observe_tool_result(options, active, value, '')
+		}
+		messages << Message{
+			role: role_assistant
+			content: result.message.content
+			content_blocks: result.message.content_blocks
+			tool_calls: effective_calls
+		}
+		messages << tool_messages
+		if first_error != '' {
+			return error(first_error)
 		}
 	}
 	return praxo_error('AGENT_MAX_STEPS', 'maximum steps exceeded')
@@ -383,10 +497,31 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	}
 	messages << message(role_user, prompt)
 	emit_event(options.events, 'run.started', session_value.id, run_id, json2.null)
-	return run_agent_inner(options, session_value, run_id, mut messages) or {
+	result := run_agent_inner(options, session_value, run_id, mut messages) or {
+		_ := call_after_run(options, RunResult{}, err.msg())
 		mut data := map[string]json2.Any{}
 		data['error'] = json2.Any(err.msg())
-		emit_event(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
+		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
 		return err
 	}
+	cleanup_error := call_after_run(options, result, '')
+	if is_cancelled(options) {
+		failure := cancelled_error()
+		mut data := map[string]json2.Any{}
+		data['error'] = json2.Any(failure.msg())
+		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
+		return failure
+	}
+	if cleanup_error != '' {
+		mut data := map[string]json2.Any{}
+		data['error'] = json2.Any(cleanup_error)
+		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
+		return error(cleanup_error)
+	}
+	delivery_error := emit_event_checked(options.events, 'run.completed', session_value.id, run_id,
+		json2.null)
+	if delivery_error != '' {
+		return error(delivery_error)
+	}
+	return result
 }

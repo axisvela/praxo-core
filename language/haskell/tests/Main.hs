@@ -1,12 +1,15 @@
 module Main (main) where
 
-import Control.Exception (IOException, try)
+import Control.Exception (IOException, displayException, throwIO, toException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft, isRight)
 import Data.List (isInfixOf)
 import Data.Ratio ((%))
 import Data.IORef
 import qualified Praxo.Agent as A
+import qualified Praxo.Candidate.Errors as CE
+import qualified Praxo.Candidate.Options as CO
+import qualified Praxo.Candidate.Runner as CR
 import Praxo.Json
 import Praxo.JsonSchema
 import Praxo.Middleware
@@ -32,6 +35,8 @@ import System.IO (hClose, openTempFile)
 main :: IO ()
 main = do
     agentTests
+    candidateTests
+    executionContractTests
     hitlTests
     runtimeTests
     policySymlinkTest
@@ -42,7 +47,7 @@ main = do
     mcpTests
     seamTests
     pluginProcessTests
-    assert "contract version" (specVersion == "0.2.0" && sdkVersion == "0.12.1")
+    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.13.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
     assert "unicode escape" (parseJson "\"\\u00e9\\ud83d\\ude00\"" == Right (JString "\x00e9\x1f600"))
@@ -182,6 +187,527 @@ agentTests = do
     writeIORef calls 1
     defaults <- A.runAgent options [] "x"
     assert "safe defaults preserve behavior" (case defaults of Right r -> A.runOutput r == "done"; _ -> False)
+
+candidateTests :: IO ()
+candidateTests = do
+    accessed <- newIORef (0 :: Int)
+    events <- newIORef ([] :: [String])
+    failures <- newIORef ([] :: [Json])
+    let guarded = A.Response "done" [] 0 0
+        guardedModel _ = modifyIORef' accessed (+1) >> pure (Right guarded)
+        sink name = modifyIORef' events (++ [name]) >> pure (Right ())
+        base = A.AgentOptions
+            { A.generate = guardedModel
+            , A.invoke = \_ -> pure (Right JNull)
+            , A.emit = sink
+            , A.maxSteps = 4
+            , A.maxTokens = 0
+            , A.policy = Nothing
+            , A.allowedTools = []
+            , A.requirePolicy = False
+            , A.requireToolScope = False
+            , A.runId = "run-candidate"
+            , A.sessionId = "session-candidate"
+            , A.interruptOn = []
+            , A.onInterruptDecision = Nothing
+            , A.onInterrupt = Nothing
+            , A.beforeTool = Nothing
+            , A.onDelta = Nothing
+            , A.generateStream = Nothing
+            }
+        options = (CO.defaultOptions base)
+            { CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value])) }
+        runC value = CR.runCandidate (CR.newRunner value) [] "go"
+        expectCode label code action = do
+            outcome <- action
+            case outcome of
+                Left classified -> do
+                    assert label (CE.classifiedCode classified == code)
+                    pure classified
+                Right _ -> fail (label ++ ": expected " ++ code)
+
+    _ <- expectCode "candidate missing policy" "AGENT_POLICY_REQUIRED" (runC options)
+    missingAccess <- readIORef accessed
+    missingEvents <- readIORef events
+    assert "candidate missing policy no model access" (missingAccess == 0)
+    assert "candidate missing policy no events" (null missingEvents)
+    _ <- expectCode "candidate policy opt-out requires scope" "AGENT_TOOL_SCOPE_REQUIRED" (runC options { CO.candidateAllowWithoutPolicy = True })
+    _ <- expectCode "candidate scope opt-out requires policy" "AGENT_POLICY_REQUIRED" (runC options { CO.candidateAllowAllRegisteredTools = True })
+    allowedRun <- runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [] }
+    assert "candidate independent opt-outs" (case allowedRun of Right result -> A.runOutput result == "done"; _ -> False)
+    _ <- expectCode "candidate empty scope name" "AGENT_INVALID_OPTIONS" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [""] })
+    _ <- expectCode "candidate scope all-tools conflict" "AGENT_INVALID_OPTIONS" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [], CO.candidateAllowAllRegisteredTools = True })
+
+    invoked <- newIORef (0 :: Int)
+    let toolCall = A.ToolCall "c1" "echo" JNull
+        callBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [toolCall] 0 0))
+            , A.invoke = \_ -> modifyIORef' invoked (+1) >> pure (Right JNull)
+            }
+        emptyScope = (CO.defaultOptions callBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate empty scope rejects tools" "AGENT_TOOL_NOT_ALLOWED" (runC emptyScope)
+    emptyInvoked <- readIORef invoked
+    assert "candidate empty scope no effects" (emptyInvoked == 0)
+    assert "candidate empty scope advertises none" (null (A.allowedTools (CR.effectiveOptions emptyScope)))
+
+    let denyBase = base { A.policy = Just (const False) }
+        denied = (CO.defaultOptions denyBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate policy denial with opt-outs" "AGENT_POLICY_DENIED" (runC denied)
+
+    registered <- newIORef (0 :: Int)
+    let snapshotBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "c2" "later" JNull] 0 0))
+            , A.invoke = \_ -> modifyIORef' registered (+1) >> pure (Right JNull)
+            }
+        snapshot = (CO.defaultOptions snapshotBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateAllowAllRegisteredTools = True
+            , CO.candidateRegisteredTools = ["echo"]
+            }
+    _ <- expectCode "candidate all-registered snapshot rejects late tool" "AGENT_TOOL_NOT_ALLOWED" (runC snapshot)
+    snapshotEffects <- readIORef registered
+    assert "candidate late registration no effects" (snapshotEffects == 0)
+    assert "candidate all-registered snapshot names" (A.allowedTools (CR.effectiveOptions snapshot) == ["echo"])
+    let namedSnapshot = (CO.defaultOptions base) { CO.candidateAllowWithoutPolicy = True }
+    assert "candidate named snapshot" (A.allowedTools (CR.effectiveOptions (CO.allRegisteredTools ["echo"] namedSnapshot)) == ["echo"])
+
+    let invalidBase = base
+            { A.generate = \_ -> fail "candidate validation let model run"
+            , A.emit = \_ -> fail "candidate validation let event run"
+            , A.beforeTool = Just (\_ -> fail "candidate validation let callback run")
+            }
+        invalid = CO.defaultOptions invalidBase
+    _ <- expectCode "candidate direct runner revalidates policy" "AGENT_POLICY_REQUIRED" (CR.runCandidate (CR.newRunner invalid) [] "go")
+    _ <- expectCode "candidate direct runner revalidates scope" "AGENT_TOOL_SCOPE_REQUIRED" (CR.runCandidate (CR.newRunner invalid { CO.candidateAllowWithoutPolicy = True }) [] "go")
+
+    let legacyBase = base { A.allowedTools = ["echo"] }
+        scoped = (CO.defaultOptions legacyBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo", "other"]
+            }
+    assert "candidate legacy list further restricts" (A.allowedTools (CR.effectiveOptions scoped) == ["echo"])
+    _ <- expectCode "candidate require policy still rejects" "AGENT_POLICY_REQUIRED" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [], CO.candidateBase = base { A.requirePolicy = True } })
+    let allRegistered = (CO.defaultOptions base)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateAllowAllRegisteredTools = True
+            , CO.candidateRegisteredTools = ["echo"]
+            , CO.candidateBase = base { A.requireToolScope = True }
+            }
+    _ <- expectCode "candidate require scope still rejects omitted" "AGENT_TOOL_SCOPE_REQUIRED" (runC allRegistered)
+    let explicitEmptyRequired = (CO.defaultOptions base { A.requireToolScope = True })
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    allowedEmpty <- runC explicitEmptyRequired
+    assert "candidate explicit empty scope ignores require scope" (case allowedEmpty of Right result -> A.runOutput result == "done"; _ -> False)
+
+    let native = userError "credential-model"
+        failingBase = base { A.generate = \_ -> ioError native }
+        failing = (CO.defaultOptions failingBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value]))
+            }
+    writeIORef failures []
+    failed <- expectCode "candidate model failure" "AGENT_MODEL_FAILED" (runC failing)
+    assert "candidate model failure operation" (CE.classifiedOperation failed == "model.generate")
+    assert "candidate native cause retained" (maybe False (("credential-model" `isInfixOf`) . displayException) (CE.classifiedExceptionCause failed))
+    assert "candidate projection allowlist" (map fst (asObject (CE.projection failed)) == ["code", "category", "operation"])
+    assert "candidate projection excludes cause" (case encodeJson (CE.projection failed) of Right text -> not ("credential-model" `isInfixOf` text); Left _ -> False)
+    recordedFailures <- readIORef failures
+    assert "candidate run.failed projection" (case reverse recordedFailures of (value:_) -> value == CE.projection failed; _ -> False)
+
+    let trustedBase = base { A.generate = \_ -> pure (Left (A.AgentError "MODEL_HTTP" "provider")) }
+        trusted = (CO.defaultOptions trustedBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    trustedFailure <- expectCode "candidate trusted code" "MODEL_HTTP" (runC trusted)
+    assert "candidate trusted category" (CE.classifiedCategory trustedFailure == "transport")
+    assert "candidate trusted operation" (CE.classifiedOperation trustedFailure == "model.generate")
+    let unknownBase = base { A.generate = \_ -> pure (Left (A.AgentError "CUSTOM_CODE" "custom")) }
+        unknown = (CO.defaultOptions unknownBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate unknown code fallback" "AGENT_MODEL_FAILED" (runC unknown)
+    let cancellationBase = base { A.generate = \_ -> throwIO (CE.CandidateFailure (CE.candidateError "AGENT_CANCELLED" "lifecycle" "run.execute")) }
+        cancellation = (CO.defaultOptions cancellationBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    cancellationFailure <- expectCode "candidate trusted identity preserved" "AGENT_CANCELLED" (runC cancellation)
+    assert "candidate trusted identity operation" (CE.classifiedOperation cancellationFailure == "run.execute")
+    let preserved = CE.classifyAgentError CE.ModelGenerate (A.AgentError "AGENT_TOOL_NOT_ALLOWED" "ignored")
+    assert "candidate classifier preserves owner" (CE.classifiedCode preserved == "AGENT_TOOL_NOT_ALLOWED" && CE.classifiedOperation preserved == "tool.authorize")
+    let trustedClassified = CE.classifyException CE.ModelGenerate (toException (CE.CandidateFailure (CE.candidateError "AGENT_CANCELLED" "lifecycle" "run.execute")))
+    assert "candidate classifier preserves candidate identity" (CE.classifiedCode trustedClassified == "AGENT_CANCELLED" && CE.classifiedOperation trustedClassified == "run.execute")
+
+    let toolBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "t1" "echo" JNull] 0 0))
+            , A.invoke = \_ -> ioError (userError "credential-tool")
+            }
+        toolOptions = (CO.defaultOptions toolBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo"]
+            }
+    toolFailure <- expectCode "candidate tool failure" "TOOL_INVOCATION_FAILED" (runC toolOptions)
+    assert "candidate tool failure operation" (CE.classifiedOperation toolFailure == "tool.invoke")
+    let resultBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "t2" "echo" JNull] 0 0))
+            , A.invoke = \_ -> pure (Right (JNumber (1 % 3)))
+            }
+        resultOptions = (CO.defaultOptions resultBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo"]
+            }
+    resultFailure <- expectCode "candidate tool result failure" "TOOL_RESULT" (runC resultOptions)
+    assert "candidate tool result operation" (CE.classifiedOperation resultFailure == "tool.result")
+
+    let sinkBase = base { A.emit = \_ -> ioError (userError "credential-sink") }
+        sinkOptions = (CO.defaultOptions sinkBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    sinkFailure <- expectCode "candidate sink failure" "SINK_DELIVERY_FAILED" (runC sinkOptions)
+    assert "candidate sink failure operation" (CE.classifiedOperation sinkFailure == "sink.emit")
+
+    let streamBase = base
+            { A.onDelta = Just (\_ -> ioError (userError "credential-delta"))
+            , A.generateStream = Just (\_ callback -> callback "delta" >> pure (Right (A.Response "streamed" [] 0 0)))
+            }
+        streamOptions = (CO.defaultOptions streamBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    streamFailure <- expectCode "candidate stream delivery failure" "STREAM_DELIVERY_FAILED" (runC streamOptions)
+    assert "candidate stream delivery operation" (CE.classifiedOperation streamFailure == "stream.deliver")
+
+    let unsupportedBase = base
+            { A.onDelta = Just (\_ -> pure ())
+            , A.generateStream = Nothing
+            , A.generate = \_ -> modifyIORef' accessed (+1) >> pure (Right (A.Response "unexpected" [] 0 0))
+            }
+        unsupported = (CO.defaultOptions unsupportedBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    writeIORef accessed 0
+    unsupportedFailure <- expectCode "candidate unsupported streaming" "MODEL_OPERATION_UNSUPPORTED" (runC unsupported)
+    assert "candidate unsupported streaming operation" (CE.classifiedOperation unsupportedFailure == "model.stream")
+    unsupportedAccess <- readIORef accessed
+    assert "candidate unsupported streaming no model access" (unsupportedAccess == 0)
+
+    writeIORef accessed 0
+    legacyResult <- A.runAgent base [] "go"
+    assert "candidate leaves legacy runAgent default unchanged" (case legacyResult of Right result -> A.runOutput result == "done"; _ -> False)
+
+agentBase :: (String -> IO (Either A.AgentError ())) -> ([A.Message] -> IO (Either A.AgentError A.Response)) -> (A.ToolCall -> IO (Either A.AgentError Json)) -> A.AgentOptions
+agentBase sink model tool = A.AgentOptions
+    { A.generate = model
+    , A.invoke = tool
+    , A.emit = sink
+    , A.maxSteps = 4
+    , A.maxTokens = 0
+    , A.policy = Nothing
+    , A.allowedTools = []
+    , A.requirePolicy = False
+    , A.requireToolScope = False
+    , A.runId = "run-exec"
+    , A.sessionId = "session-exec"
+    , A.interruptOn = []
+    , A.onInterruptDecision = Nothing
+    , A.onInterrupt = Nothing
+    , A.beforeTool = Nothing
+    , A.onDelta = Nothing
+    , A.generateStream = Nothing
+    }
+
+executionContractTests :: IO ()
+executionContractTests = do
+    execCallHistoryTest
+    execHitlHistoryTest
+    execStreamMiddlewareTest
+    execBatchOutcomeTest
+    execCancellationTest
+    execPrecedenceTest
+    execCompletionDeliveryTest
+    errEffectCertaintyTest
+    obsMetricLabelsTest
+
+execCallHistoryTest :: IO ()
+execCallHistoryTest = do
+    requests <- newIORef ([] :: [[A.Message]])
+    invoked <- newIORef ([] :: [A.ToolCall])
+    steps <- newIORef (0 :: Int)
+    let proposed = A.ToolCall "original-id" "echo" (JObject [("value", JString "original")])
+        untouched = A.ToolCall "untouched-id" "untouched" (JObject [("value", JString "untouched")])
+        effective = A.ToolCall "replacement-id" "replacement" (JObject [("value", JString "edited")])
+        model messages = do
+            modifyIORef' requests (++ [messages])
+            n <- readIORef steps
+            modifyIORef' steps (+1)
+            pure (Right (if n == 0 then A.Response "proposal" [proposed, untouched] 0 0 else A.Response "final" [] 0 0))
+        before call
+            | A.toolCallName call == "echo" = pure (Right effective)
+            | otherwise = pure (Right call)
+        tool call = modifyIORef' invoked (++ [call]) >> pure (Right JNull)
+        options = (agentBase (\_ -> pure (Right ())) model tool)
+            { A.beforeTool = Just before
+            , A.allowedTools = ["echo", "replacement", "untouched"]
+            }
+    result <- A.runAgent options [] "go"
+    assert "EXEC-01 replacement run completes" (case result of Right value -> A.runOutput value == "final"; _ -> False)
+    calls <- readIORef invoked
+    assert "EXEC-01 replacement invokes effective call" (calls == [effective, untouched])
+    history <- readIORef requests
+    case history of
+        [_, second] -> do
+            let assistant = second !! 1
+                toolMessages = drop 2 second
+            assert "EXEC-01 assistant history uses effective calls" (A.messageToolCalls assistant == [effective, untouched])
+            assert "EXEC-01 tool result ids follow effective call" (map A.messageToolCallId toolMessages == ["replacement-id", "untouched-id"])
+            assert "EXEC-01 tool result roles" (map A.messageRole toolMessages == ["tool", "tool"])
+        _ -> fail "EXEC-01 expected two model requests"
+
+execHitlHistoryTest :: IO ()
+execHitlHistoryTest = do
+    requests <- newIORef ([] :: [[A.Message]])
+    invoked <- newIORef ([] :: [A.ToolCall])
+    steps <- newIORef (0 :: Int)
+    let proposed = A.ToolCall "original-id" "echo" (JObject [("value", JString "original")])
+        untouched = A.ToolCall "untouched-id" "untouched" (JObject [("value", JString "untouched")])
+        edited = A.ToolCall "original-id" "echo" (JObject [("value", JString "edited")])
+        model messages = do
+            modifyIORef' requests (++ [messages])
+            n <- readIORef steps
+            modifyIORef' steps (+1)
+            pure (Right (if n == 0 then A.Response "" [proposed, untouched] 0 0 else A.Response "final" [] 0 0))
+        tool call = modifyIORef' invoked (++ [call]) >> pure (Right JNull)
+        decision _ = pure (A.InterruptDecision A.interruptEdit (Just (JObject [("value", JString "edited")])) "" "")
+        options = (agentBase (\_ -> pure (Right ())) model tool)
+            { A.allowedTools = ["echo", "untouched"]
+            , A.interruptOn = ["echo"]
+            , A.onInterruptDecision = Just decision
+            }
+    result <- A.runAgent options [] "go"
+    assert "EXEC-01 hitl edit run completes" (case result of Right value -> A.runOutput value == "final"; _ -> False)
+    calls <- readIORef invoked
+    assert "EXEC-01 hitl edit invokes edited arguments" (calls == [edited, untouched])
+    history <- readIORef requests
+    case history of
+        [_, second] -> do
+            let assistant = second !! 1
+            assert "EXEC-01 hitl history uses edited call" (A.messageToolCalls assistant == [edited, untouched])
+            assert "EXEC-01 hitl result id follows edited call" (map A.messageToolCallId (drop 2 second) == ["original-id", "untouched-id"])
+        _ -> fail "EXEC-01 hitl expected two model requests"
+
+execStreamMiddlewareTest :: IO ()
+execStreamMiddlewareTest = do
+    order <- newIORef ([] :: [String])
+    let wrapper label _msgs _callback next = do
+            modifyIORef' order (++ [label ++ ":enter"])
+            result <- next
+            modifyIORef' order (++ [label ++ ":exit"])
+            pure (fmap (\response -> response { A.responseContent = A.responseContent response ++ "!" }) result)
+        model _ = do
+            modifyIORef' order (++ ["model"])
+            pure (Right (A.Response "raw" [] 0 0))
+        stream _ callback = do
+            modifyIORef' order (++ ["model"])
+            _ <- callback "delta"
+            pure (Right (A.Response "raw" [] 0 0))
+        commonOptions = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model (\_ -> pure (Right JNull))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateModelMiddleware = [wrapper "outer", wrapper "inner"]
+            }
+        streamOptions = commonOptions
+            { CO.candidateBase = (CO.candidateBase commonOptions)
+                { A.onDelta = Just (\_ -> pure ())
+                , A.generateStream = Just stream
+                }
+            }
+    nonStreamResult <- CR.runCandidate (CR.newRunner commonOptions) [] "go"
+    nonStreamOrder <- readIORef order
+    assert "EXEC-02 non-stream middleware output" (case nonStreamResult of Right value -> A.runOutput value == "raw!!"; _ -> False)
+    assert "EXEC-02 non-stream middleware order" (nonStreamOrder == ["outer:enter", "inner:enter", "model", "inner:exit", "outer:exit"])
+    writeIORef order []
+    streamResult <- CR.runCandidate (CR.newRunner streamOptions) [] "go"
+    streamOrder <- readIORef order
+    assert "EXEC-02 stream middleware output" (case streamResult of Right value -> A.runOutput value == "raw!!"; _ -> False)
+    assert "EXEC-02 stream middleware order matches" (streamOrder == nonStreamOrder)
+
+execBatchOutcomeTest :: IO ()
+execBatchOutcomeTest = do
+    steps <- newIORef (0 :: Int)
+    invoked <- newIORef ([] :: [String])
+    observed <- newIORef ([] :: [String])
+    okValue <- newIORef (Nothing :: Maybe Json)
+    let failed = A.ToolCall "fail-id" "fail" JNull
+        okay = A.ToolCall "ok-id" "ok" JNull
+        model _ = do
+            n <- readIORef steps
+            modifyIORef' steps (+1)
+            pure (Right (if n == 0 then A.Response "" [failed, okay] 0 0 else A.Response "done" [] 0 0))
+        tool call
+            | A.toolCallName call == "fail" = modifyIORef' invoked (++ ["fail"]) >> pure (Left (A.AgentError "TOOL_INVOCATION_FAILED" "fail"))
+            | otherwise = modifyIORef' invoked (++ ["ok"]) >> pure (Right (JString "ok-result"))
+        observe call result = do
+            modifyIORef' observed (++ [A.toolCallName call])
+            case (A.toolCallName call, result) of
+                ("ok", Right value) -> writeIORef okValue (Just value)
+                _ -> pure ()
+        options = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model tool))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["fail", "ok"]
+            , CO.candidateToolResultSink = Just observe
+            }
+    outcome <- CR.runCandidate (CR.newRunner options) [] "go"
+    case outcome of
+        Left classified -> assert "EXEC-03 first failure preserved" (CE.classifiedCode classified == "TOOL_INVOCATION_FAILED" && CE.classifiedOperation classified == "tool.invoke")
+        Right _ -> fail "EXEC-03 expected failure"
+    invokedNames <- readIORef invoked
+    observedNames <- readIORef observed
+    value <- readIORef okValue
+    assert "EXEC-03 later tool still invoked" (invokedNames == ["fail", "ok"])
+    assert "EXEC-03 all batch outcomes observed" (observedNames == ["fail", "ok"])
+    assert "EXEC-03 successful outcome value observed" (value == Just (JString "ok-result"))
+
+execCancellationTest :: IO ()
+execCancellationTest = do
+    let successModel _ = pure (Right (A.Response "done" [] 0 0))
+    eventsA <- newIORef ([] :: [String])
+    accessedA <- newIORef (0 :: Int)
+    let modelA _ = modifyIORef' accessedA (+1) >> pure (Right (A.Response "done" [] 0 0))
+        optionsA = (CO.defaultOptions (agentBase (\name -> modifyIORef' eventsA (++ [name]) >> pure (Right ())) modelA (\_ -> pure (Right JNull))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateCancellation = Just (\label -> pure (label == "before-model"))
+            }
+    outcomeA <- CR.runCandidate (CR.newRunner optionsA) [] "go"
+    eventsAValues <- readIORef eventsA
+    accessedAValue <- readIORef accessedA
+    case outcomeA of
+        Left classified -> assert "EXEC-04 pre-model cancellation code" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
+        Right _ -> fail "EXEC-04 expected pre-model cancellation"
+    assert "EXEC-04 pre-model cancellation no model access" (accessedAValue == 0)
+    assert "EXEC-04 pre-model single terminal event" (eventsAValues == ["run.started", "run.failed"])
+    eventsB <- newIORef ([] :: [String])
+    let optionsB = (CO.defaultOptions (agentBase (\name -> modifyIORef' eventsB (++ [name]) >> pure (Right ())) successModel (\_ -> pure (Right JNull))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateCancellation = Just (\label -> pure (label == "before-terminal"))
+            }
+    outcomeB <- CR.runCandidate (CR.newRunner optionsB) [] "go"
+    eventsBValues <- readIORef eventsB
+    case outcomeB of
+        Left classified -> assert "EXEC-04 pre-commit cancellation preserved" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
+        Right _ -> fail "EXEC-04 expected pre-commit cancellation"
+    assert "EXEC-04 pre-commit cancellation no completed" (not ("run.completed" `elem` eventsBValues))
+    assert "EXEC-04 pre-commit single terminal event" (length (filter (\name -> name == "run.completed" || name == "run.failed") eventsBValues) == 1)
+
+execPrecedenceTest :: IO ()
+execPrecedenceTest = do
+    cleanupRan <- newIORef False
+    let primary = A.AgentError "TOOL_INVOCATION_FAILED" "primary tool failure"
+        call = A.ToolCall "t" "fail" JNull
+        model _ = pure (Right (A.Response "" [call] 0 0))
+        tool _ = pure (Left primary)
+        options = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model tool))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["fail"]
+            , CO.candidateFailureSink = Just (\_ -> throwIO (userError "report failure"))
+            , CO.candidateCleanup = Just (modifyIORef' cleanupRan (\_ -> True) >> throwIO (userError "cleanup failure"))
+            }
+    outcome <- CR.runCandidate (CR.newRunner options) [] "go"
+    ran <- readIORef cleanupRan
+    case outcome of
+        Left classified -> do
+            assert "EXEC-05 primary error survives reporting failure" (CE.classifiedCode classified == "TOOL_INVOCATION_FAILED")
+            assert "EXEC-05 primary error survives cleanup failure" (CE.classifiedOperation classified == "tool.invoke")
+        Right _ -> fail "EXEC-05 expected primary failure"
+    assert "EXEC-05 cleanup executed" ran
+
+execCompletionDeliveryTest :: IO ()
+execCompletionDeliveryTest = do
+    let successModel _ = pure (Right (A.Response "done" [] 0 0))
+        makeOptions events action = (CO.defaultOptions (agentBase (\name -> modifyIORef' events (++ [name]) >> action name) successModel (\_ -> pure (Right JNull))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    eventsA <- newIORef ([] :: [String])
+    let optionsA = makeOptions eventsA (\name -> pure (if name == "run.completed" then Left (A.AgentError "SINK" "completion delivery failed") else Right ()))
+    outcomeA <- CR.runCandidate (CR.newRunner optionsA) [] "go"
+    eventsAValues <- readIORef eventsA
+    case outcomeA of
+        Left classified -> assert "EXEC-06 completion delivery classified" (CE.classifiedCode classified == "SINK_DELIVERY_FAILED" && CE.classifiedOperation classified == "sink.emit")
+        Right _ -> fail "EXEC-06 expected completion delivery failure"
+    assert "EXEC-06 no opposite run.failed" (not ("run.failed" `elem` eventsAValues))
+    assert "EXEC-06 completion attempted" (eventsAValues == ["run.started", "run.completed"])
+    eventsB <- newIORef ([] :: [String])
+    let optionsB = makeOptions eventsB (\name -> if name == "run.completed" then throwIO (userError "completion exception") else pure (Right ()))
+    outcomeB <- CR.runCandidate (CR.newRunner optionsB) [] "go"
+    eventsBValues <- readIORef eventsB
+    case outcomeB of
+        Left classified -> assert "EXEC-06 completion exception classified" (CE.classifiedCode classified == "SINK_DELIVERY_FAILED")
+        Right _ -> fail "EXEC-06 expected completion delivery exception"
+    assert "EXEC-06 exception no opposite run.failed" (not ("run.failed" `elem` eventsBValues))
+    assert "EXEC-06 exception completion attempted" (eventsBValues == ["run.started", "run.completed"])
+
+errEffectCertaintyTest :: IO ()
+errEffectCertaintyTest = do
+    let cancelled = CE.classifyAgentError CE.RunExecute (A.AgentError "AGENT_CANCELLED" "cancel")
+        deadline = CE.classifyAgentError CE.RunExecute (A.AgentError "AGENT_DEADLINE_EXCEEDED" "deadline")
+        invalidArguments = CE.classifyAgentError CE.ToolValidate (A.AgentError "TOOL_ARGUMENTS_INVALID" "invalid")
+        resultFailure = CE.classifyAgentError CE.ToolResult (A.AgentError "TOOL_RESULT" "result")
+    assert "ERR-03 cancellation effect unknown" (CE.classifiedEffect cancelled == CE.Unknown)
+    assert "ERR-03 deadline effect unknown" (CE.classifiedEffect deadline == CE.Unknown)
+    assert "ERR-03 code alone does not prove no-effect" (CE.classifiedEffect invalidArguments == CE.Unknown)
+    assert "ERR-03 explicit no-effect evidence" (CE.classifiedEffect (CE.withEffect CE.NoEffect invalidArguments) == CE.NoEffect)
+    assert "ERR-03 explicit committed evidence" (CE.classifiedEffect (CE.withEffect CE.Committed resultFailure) == CE.Committed)
+    assert "ERR-03 effect independent of reason" (CE.classifiedEffect (CE.withEffect CE.Committed invalidArguments) == CE.Committed)
+    let call = A.ToolCall "t" "echo" JNull
+        model _ = pure (Right (A.Response "" [call] 0 0))
+        tool _ = pure (Right (JNumber (1 % 3)))
+        options = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model tool))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo"]
+            }
+    outcome <- CR.runCandidate (CR.newRunner options) [] "go"
+    case outcome of
+        Left classified -> do
+            assert "ERR-03 serialization failure code" (CE.classifiedCode classified == "TOOL_RESULT")
+            assert "ERR-03 invocation evidence marks committed" (CE.classifiedEffect classified == CE.Committed)
+        Right _ -> fail "ERR-03 expected serialization failure"
+    let rejected = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model tool))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    rejectedOutcome <- CR.runCandidate (CR.newRunner rejected) [] "go"
+    case rejectedOutcome of
+        Left classified -> assert "ERR-03 scope rejection marks no-effect" (CE.classifiedCode classified == "AGENT_TOOL_NOT_ALLOWED" && CE.classifiedEffect classified == CE.NoEffect)
+        Right _ -> fail "ERR-03 expected scope rejection"
+
+obsMetricLabelsTest :: IO ()
+obsMetricLabelsTest = do
+    let baseError = CE.candidateError "AGENT_MAX_STEPS" "resource" "run.execute"
+        withMessage = baseError { CE.classifiedAgentCause = Just (A.AgentError "AGENT_MAX_STEPS" "message one") }
+        withOtherMessage = baseError { CE.classifiedAgentCause = Just (A.AgentError "AGENT_MAX_STEPS" "message two") }
+    assert "OBS-01 metric labels bounded" (map fst (CE.metricLabels baseError) == ["code", "category", "operation"])
+    assert "OBS-01 metric values" (CE.metricLabels baseError == [("code", "AGENT_MAX_STEPS"), ("category", "resource"), ("operation", "run.execute")])
+    assert "OBS-01 message does not change series" (CE.metricLabels withMessage == CE.metricLabels withOtherMessage)
+    assert "OBS-01 code label allowed" (CE.metricLabelAllowed "code")
+    assert "OBS-01 category label allowed" (CE.metricLabelAllowed "category")
+    assert "OBS-01 operation label allowed" (CE.metricLabelAllowed "operation")
+    forM_ ["message", "run_id", "session_id", "tool", "url", "arguments", "cause"] $ \label ->
+        assert ("OBS-01 label rejected " ++ label) (not (CE.metricLabelAllowed label))
 
 hitlTests :: IO ()
 hitlTests = do

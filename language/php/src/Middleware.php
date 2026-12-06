@@ -42,7 +42,7 @@ final class ToolResult
 {
     public function __construct(
         public mixed $value = null,
-        public ?PraxoException $error = null,
+        public ?\Throwable $error = null,
     ) {
     }
 }

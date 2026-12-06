@@ -1,5 +1,36 @@
 # Swift Core Release Notes
 
+## 0.13.0 - 2026-12-06
+
+Source tag `swift/v0.13.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
+The SPM mirror is tagged `0.13.0`.
+
+- Release `CandidateOptions`, `CandidateRunner`, `ExecutionFailure`,
+  `ExecutionErrorClassifier`, `ExecutionOutcome`, `EffectEvidence`,
+  `EffectCertainty`, and `ExecutionMetricLabels` as part of the 0.13.0 API. The
+  `agent.Agent` path remains the legacy permissive compatibility path.
+- Rewrite recorded assistant tool calls to the final authorized name/id/arguments
+  and pair tool results by the effective id (EXEC-01).
+- Apply the declared `modelMiddleware` ordering to both streaming and
+  non-streaming calls (EXEC-02).
+- Execute and observe every started batch outcome, keeping the first error
+  primary (EXEC-03).
+- Add `cancellation` with pre-commit checks and a single terminal event; an
+  accepted pre-commit cancellation cannot be lost and a committed completion is
+  not overwritten (EXEC-04).
+- Preserve the first primary error across secondary `afterRun` cleanup and
+  reporting failures (EXEC-05).
+- Report a `run.completed` delivery failure as `SINK_DELIVERY_FAILED` without
+  emitting an opposite `run.failed` (EXEC-06).
+- Add `ExecutionFailure.outcome`/`metricLabels`, `ExecutionOutcome`,
+  `EffectEvidence`, `EffectCertainty`, and `ExecutionMetricLabels` so execution
+  state, reason, and effect certainty stay independent (ERR-03) and metric
+  labels are bounded to `code`, `category`, and `operation` (OBS-01).
+- Add named `ExecutionContractTests` regressions and include the released API in
+  the default `api/0.13.0.txt` snapshot.
+- Add an isolated SPM packaged consumer at `examples/packaged-consumer` with
+  governed allow and deny scenarios.
+
 ## 0.12.0 - 2026-12-03
 
 Source tag `swift/v0.12.0`.

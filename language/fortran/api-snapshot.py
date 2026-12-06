@@ -21,10 +21,19 @@ def logical_lines(path):
     return result
 
 
-def snapshot(root):
-    version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    output = [f"Fortran API declaration inventory {version}"]
-    for source in sorted((root / "src").glob("*.f90")):
+def snapshot(root, candidate=False):
+    version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
+    version = (root / version_file).read_text(encoding="utf-8").strip()
+    if candidate:
+        output = [f"Fortran Candidate API declaration inventory {version}",
+                  "Target execution contract 0.3.0"]
+    else:
+        output = [f"Fortran API declaration inventory {version}"]
+    sources = sorted((root / "src").glob("*.f90"))
+    if not candidate:
+        sources = [source for source in sources
+                   if source.name != "praxo_candidate.f90"]
+    for source in sources:
         lines = logical_lines(source)
         module = re.fullmatch(r"module (\w+)", lines[0], re.I).group(1)
         exports = set()
@@ -72,11 +81,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--update", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
-    version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    path = root / "api" / f"{version}.txt"
-    current = snapshot(root)
+    version_file = "CANDIDATE_VERSION" if args.candidate else "VERSION"
+    version = (root / version_file).read_text(encoding="utf-8").strip()
+    name = f"candidate-{version}.txt" if args.candidate else f"{version}.txt"
+    path = root / "api" / name
+    current = snapshot(root, args.candidate)
     if args.update:
         path.parent.mkdir(exist_ok=True)
         path.write_text(current, encoding="utf-8")

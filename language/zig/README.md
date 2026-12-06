@@ -5,7 +5,7 @@ contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.11.0`
+- Core version: `0.12.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only
@@ -159,7 +159,9 @@ zig test src/harmovela_test.zig
 zig test src/otel_test.zig
 zig test src/retriever_test.zig
 zig test src/delegation_test.zig
+zig test src/candidate_test.zig
 python api-snapshot.py --check
+python api-snapshot.py --candidate --check
 ```
 
 The process plugin host binds the C Core library:

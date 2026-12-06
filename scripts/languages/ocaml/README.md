@@ -36,8 +36,10 @@ opam pin add praxo-core . --with-test
 ```
 
 Use `(libraries praxo-core)` in a consumer's Dune library or executable. The
-module is `Praxo_core` (the library is unwrapped). Callers supply provider HTTP
-transports; no network client or credentials are bundled.
+public modules are `Praxo_core`, `Praxo_candidate` (the governed execution API),
+and the optional `Praxo_kelivela` adapter (the library is unwrapped).
+`Praxo_candidate` ships with its declared interface and private contract helper.
+Callers supply provider HTTP transports; no network client or credentials are bundled.
 
 The packaged tests include both canonical test modules, a native OCaml
 process-plugin fixture, and all shared vectors under `tests/spec/vectors`.

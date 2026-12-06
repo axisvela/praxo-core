@@ -13,15 +13,26 @@ MODULE_RE = re.compile(r"^defmodule\s+([A-Za-z_][A-Za-z0-9_.]*)\s+do")
 DEF_RE = re.compile(r"^\s{2}def\s+([a-z_][A-Za-z0-9_!?]*)")
 
 
-def snapshot() -> str:
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+def candidate_version() -> str:
+    version = (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+    source = (ROOT / "lib" / "praxo" / "candidate.ex").read_text(encoding="utf-8")
+    match = re.search(r'def version,\s*do:\s*"([^"]+)"', source)
+    if not match or match.group(1) != version:
+        raise ValueError("candidate version metadata mismatch")
+    return version
+
+
+def snapshot(candidate: bool) -> str:
+    released_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = candidate_version() if candidate else released_version
     source = (ROOT / "conformance" / "contract.exs").read_text(encoding="utf-8")
     match = re.search(r'@spec_version\s+"([^"]+)"', source)
     if not match:
         raise ValueError("missing Elixir contract version")
     spec = match.group(1)
     entries: set[str] = set()
-    for path in sorted((ROOT / "lib" / "praxo").rglob("*.ex")):
+    paths = sorted((ROOT / "lib" / "praxo").rglob("*.ex"))
+    for path in paths:
         module = ""
         for raw in path.read_text(encoding="utf-8").splitlines():
             module_match = MODULE_RE.match(raw)
@@ -32,10 +43,15 @@ def snapshot() -> str:
             definition = DEF_RE.match(raw)
             if definition and module:
                 entries.add(f"{module}.{definition.group(1)}")
+    header = [
+        f"# PRAXO-CORE Elixir API {version}",
+        f"# SPEC_VERSION {spec}",
+    ]
+    if candidate and version != released_version:
+        header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join(
         [
-            f"# PRAXO-CORE Elixir API {version}",
-            f"# SPEC_VERSION {spec}",
+            *header,
             "",
             *sorted(entries),
             "",
@@ -46,10 +62,15 @@ def snapshot() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = (
+        candidate_version()
+        if args.candidate
+        else (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    )
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot()
+    content = snapshot(args.candidate)
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

@@ -130,20 +130,21 @@ test_contract_selection <- function(repo = root) {
   work <- tempfile("praxo-contract-")
   dir.create(work)
   on.exit(unlink(work, recursive = TRUE), add = TRUE)
+  sdk_version <- praxo_contract_version
   spec <- file.path(work, "spec")
   dir.create(file.path(spec, "vectors"), recursive = TRUE)
   check(length(run_all(work)) > 0L, "missing catalog accepted")
   source_dir <- praxo_contract_vectors(repo)
   file.copy(list.files(source_dir, pattern = "\\.json$", full.names = TRUE),
             file.path(spec, "vectors"), overwrite = TRUE)
-  writeLines("0.3.0", file.path(spec, "SPEC_VERSION"))
+  writeLines("9.9.9", file.path(spec, "SPEC_VERSION"))
   catalog <- list(
     schema = 1,
     versions = list(
-      "0.2.0" = list(status = "supported", vectors = "vectors"),
-      "0.3.0" = list(status = "active", vectors = "new-vectors")
+      "9.9.9" = list(status = "active", vectors = "new-vectors")
     )
   )
+  catalog$versions[[sdk_version]] <- list(status = "supported", vectors = "vectors")
   writeLines(json_encode(catalog), file.path(spec, "contract-versions.json"))
   check(length(run_all(work)) == 0L, "old contract followed global version")
   fixture <- file.path(spec, "vectors", "toolcall.json")
@@ -163,7 +164,7 @@ test_contract_selection <- function(repo = root) {
   for (entry in list(NULL, list(status = "proposed"),
                      list(status = "supported", vectors = ""),
                      list(status = "supported", vectors = ".."))) {
-    catalog$versions[["0.2.0"]] <- entry
+    catalog$versions[[sdk_version]] <- entry
     writeLines(json_encode(catalog), file.path(spec, "contract-versions.json"))
     check(startsWith(run_all(work)[1], "contract:"), "invalid contract accepted")
   }

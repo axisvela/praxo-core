@@ -155,12 +155,12 @@ function test_contract_selection()
         for file in readdir(source)
             endswith(file, ".json") && cp(joinpath(source, file), joinpath(spec, "vectors", file))
         end
-        write(joinpath(spec, "SPEC_VERSION"), "0.3.0")
+        write(joinpath(spec, "SPEC_VERSION"), "0.4.0")
         catalog = Dict(
             "schema" => 1,
             "versions" => Dict(
-                "0.2.0" => Dict("status" => "supported", "vectors" => "vectors"),
-                "0.3.0" => Dict("status" => "active", "vectors" => "new-vectors"),
+                "0.3.0" => Dict("status" => "supported", "vectors" => "vectors"),
+                "0.4.0" => Dict("status" => "active", "vectors" => "new-vectors"),
             ),
         )
         catalog_path = joinpath(spec, "contract-versions.json")
@@ -188,9 +188,9 @@ function test_contract_selection()
                          Dict("status" => "supported", "vectors" => ""),
                          Dict("status" => "supported", "vectors" => "..")]
             if entry === nothing
-                delete!(catalog["versions"], "0.2.0")
+                delete!(catalog["versions"], "0.3.0")
             else
-                catalog["versions"]["0.2.0"] = entry
+                catalog["versions"]["0.3.0"] = entry
             end
             write(catalog_path, JSON.json(catalog))
             failures = run_all(work)

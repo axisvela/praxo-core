@@ -1,5 +1,38 @@
 # Perl Core Release Notes
 
+## 0.11.0 - 2026-12-06
+
+Source tag `perl/v0.11.0`; CPAN publication follows. Released execution contract
+**SPEC_VERSION 0.3.0**.
+
+### Added
+
+- Release the former opt-in execution candidate through `Praxo::Candidate`,
+  `Praxo::Candidate::Options`, `Praxo::Candidate::Runner`,
+  `Praxo::Candidate::Error` and `Praxo::Candidate::Boundary`. Missing Policy
+  rejects with `AGENT_POLICY_REQUIRED` unless `allow_no_policy` is set; omitted
+  scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`; explicit `[]` scope is valid;
+  and `all_registered_tools` snapshots registry names at assembly. Both opt-outs
+  are independent and do not disable Policy, approval or resource checks.
+- Candidate run entry revalidates and copies effective configuration and adds
+  final authorized tool-call history rewriting, shared streaming/non-streaming
+  model middleware ordering, batch outcome observation, cancellation/terminal
+  ordering and first-primary-error precedence.
+- `Praxo::Candidate::Error` and `Praxo::Execution` add execution outcome,
+  effect certainty (`committed`, `no-effect`, `unknown`) and bounded metric
+  labels (`code`, `category`, `operation`). Neither a code nor a cancellation or
+  deadline proves zero effects or authorizes retry.
+- `language/perl/tests/execution.pl` adds named native EXEC-01 through EXEC-06,
+  ERR-03 and OBS-01 tests. `api/0.11.0.txt` is the released API snapshot and now
+  includes the promoted candidate and execution symbols.
+
+### Compatibility
+
+- `Praxo::Core::SPEC_VERSION` advances from 0.2.0 to 0.3.0 and the distribution
+  advances from 0.10.0 to 0.11.0. The legacy permissive `Praxo::Agent` path is
+  unchanged. The conformance runner now selects the active 0.3.0 vector
+  directory. See `CANDIDATE.md` for scope and remaining gaps.
+
 ## 0.10.0 - 2026-12-04
 
 Source tag `perl/v0.10.0`; CPAN publication follows.

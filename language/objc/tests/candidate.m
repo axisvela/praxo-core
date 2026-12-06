@@ -1,0 +1,486 @@
+#import <Foundation/Foundation.h>
+
+#import "PraxoCandidate.h"
+
+static void (*candidateCheck)(BOOL, NSString *);
+
+static NSDictionary *candidateRun(PXRCandidateOptions *options, NSError **error) {
+    return [[[PXRCandidateRunner alloc] initWithOptions:options]
+        runSession:PXRSessionCreate(@"candidate", @[])
+             prompt:@"go"
+              error:error];
+}
+
+static PXRModelGenerate candidateDoneModel(NSString *text) {
+    return ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+        *response = PXRResponseCreate(PXRMessageAssistant(text, @[]), PXRUsageCreate(0, 0));
+        return YES;
+    };
+}
+
+static PXRModelGenerate candidateToolModel(NSString *name) {
+    __block NSInteger step = 0;
+    return ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+        step++;
+        NSArray *calls = step == 1 ? @[PXRToolCallCreate(@"c1", name, @{})] : @[];
+        *response = PXRResponseCreate(
+            PXRMessageAssistant(step == 1 ? @"" : @"done", calls),
+            PXRUsageCreate(0, 0));
+        return YES;
+    };
+}
+
+static NSArray *candidateTools(NSString *name, PXRToolInvoke invoke) {
+    return @[PXRToolCreate(name, @"", invoke)];
+}
+
+void runCandidateTests(void (*check)(BOOL, NSString *)) {
+    candidateCheck = check;
+    __block NSUInteger modelCalls = 0;
+    __block NSUInteger middlewareCalls = 0;
+    __block NSUInteger sinkCalls = 0;
+    PXRModelGenerate guardedModel = ^BOOL(NSDictionary *request,
+                                          NSDictionary **response,
+                                          NSError **error) {
+        modelCalls++;
+        *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                      PXRUsageCreate(0, 0));
+        return YES;
+    };
+    PXRCandidateOptions *guarded = [PXRCandidateOptions optionsWithModel:guardedModel];
+    guarded.legacyOptions[@"events"] = ^(NSDictionary *event) { sinkCalls++; };
+    guarded.legacyOptions[@"middleware"] =
+        @[^(NSString *runId, NSString *sessionId, NSMutableDictionary *call) {
+            middlewareCalls++;
+        }];
+    NSError *error = nil;
+    NSDictionary *result = candidateRun(guarded, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
+                   @"candidate missing policy rejects");
+    candidateCheck(modelCalls == 0 && sinkCalls == 0 && middlewareCalls == 0,
+                   @"validation precedes model, sink and middleware");
+    guarded.allowWithoutPolicy = YES;
+    error = nil;
+    result = candidateRun(guarded, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_SCOPE_REQUIRED"],
+                   @"candidate omitted scope rejects");
+    candidateCheck(modelCalls == 0 && sinkCalls == 0,
+                   @"missing scope prevents access");
+    guarded.allowWithoutPolicy = NO;
+    guarded.allowAllRegisteredTools = YES;
+    error = nil;
+    result = candidateRun(guarded, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
+                   @"all-tools opt-out does not waive policy");
+    guarded.allowWithoutPolicy = YES;
+    error = nil;
+    result = candidateRun(guarded, &error);
+    candidateCheck(result != nil && [result[@"output"] isEqualToString:@"done"],
+                   @"independent explicit opt-outs");
+    candidateCheck(modelCalls == 1, @"model accessed after explicit opt-outs");
+
+    NSMutableDictionary *missingModelOptions =
+        PXRAgentOptionsCreate(candidateDoneModel(@"unused"));
+    [missingModelOptions removeObjectForKey:@"model"];
+    PXRCandidateOptions *missingModel =
+        [PXRCandidateOptions optionsWithLegacyOptions:missingModelOptions];
+    missingModel.allowWithoutPolicy = YES;
+    missingModel.allowAllRegisteredTools = YES;
+    error = nil;
+    result = candidateRun(missingModel, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_REQUIRED"],
+                   @"candidate missing model rejects");
+
+    guarded.allowWithoutPolicy = YES;
+    guarded.allowAllRegisteredTools = NO;
+    guarded.toolScope = @[@""];
+    error = nil;
+    result = candidateRun(guarded, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_INVALID_OPTIONS"],
+                   @"candidate rejects empty scope names");
+    guarded.toolScope = @[];
+    guarded.allowAllRegisteredTools = YES;
+    error = nil;
+    result = candidateRun(guarded, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_INVALID_OPTIONS"],
+                   @"candidate rejects scope and all-tools conflict");
+
+    __block NSUInteger emptyToolCalls = 0;
+    __block NSInteger emptyStep = 0;
+    PXRModelGenerate emptyModel =
+        ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            emptyStep++;
+            NSArray *calls = emptyStep == 1
+                ? @[PXRToolCallCreate(@"c1", @"echo", @{})] : @[];
+            *response = PXRResponseCreate(
+                PXRMessageAssistant(emptyStep == 1 ? @"" : @"done", calls),
+                PXRUsageCreate(0, 0));
+            return YES;
+        };
+    PXRCandidateOptions *empty = [PXRCandidateOptions optionsWithModel:emptyModel];
+    empty.allowWithoutPolicy = YES;
+    empty.toolScope = @[];
+    empty.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            emptyToolCalls++;
+            return @"ok";
+        });
+    error = nil;
+    result = candidateRun(empty, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_NOT_ALLOWED"],
+                   @"explicit empty scope permits zero tools");
+    candidateCheck(emptyToolCalls == 0, @"explicit empty scope invokes no tools");
+    __block NSArray *advertised = nil;
+    empty.legacyOptions[@"model"] =
+        ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            advertised = request[@"tools"];
+            *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                          PXRUsageCreate(0, 0));
+            return YES;
+        };
+    error = nil;
+    result = candidateRun(empty, &error);
+    candidateCheck(result != nil && advertised.count == 0,
+                   @"explicit empty scope advertises zero tools");
+
+    __block NSUInteger scopedToolCalls = 0;
+    PXRCandidateOptions *scoped = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"echo")];
+    scoped.allowWithoutPolicy = YES;
+    scoped.toolScope = @[@"echo"];
+    scoped.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            scopedToolCalls++;
+            return @"ok";
+        });
+    error = nil;
+    result = candidateRun(scoped, &error);
+    candidateCheck(result != nil && scopedToolCalls == 1,
+                   @"named scope permits the tool");
+
+    __block NSUInteger lateCalls = 0;
+    PXRCandidateOptions *snapshot = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"late")];
+    snapshot.allowWithoutPolicy = YES;
+    snapshot.allowAllRegisteredTools = YES;
+    snapshot.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            return @"ok";
+        });
+    PXRCandidateRunner *snapshotRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:snapshot];
+    snapshot.legacyOptions[@"tools"] = @[
+        PXRToolCreate(@"echo", @"", ^id(NSDictionary *arguments, NSError **toolError) {
+            return @"ok";
+        }),
+        PXRToolCreate(@"late", @"", ^id(NSDictionary *arguments, NSError **toolError) {
+            lateCalls++;
+            return @"late";
+        }),
+    ];
+    error = nil;
+    result = [snapshotRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                 prompt:@"go"
+                                  error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_NOT_ALLOWED"],
+                   @"assembly snapshot excludes later registration");
+    candidateCheck(lateCalls == 0, @"late registration is not permitted");
+
+    PXRCandidateOptions *named = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"ok")];
+    named.allowWithoutPolicy = YES;
+    named.legacyOptions[@"tools"] = candidateTools(
+        @"echo", ^id(NSDictionary *arguments, NSError **toolError) { return @"ok"; });
+    [named allRegisteredTools];
+    candidateCheck([named.toolScope isEqualToArray:@[@"echo"]],
+                   @"allRegisteredTools snapshots names at assembly");
+
+    PXRCandidateOptions *direct = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"done")];
+    direct.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    direct.toolScope = @[];
+    PXRCandidateRunner *directRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:direct];
+    [direct.legacyOptions removeObjectForKey:@"policy"];
+    error = nil;
+    result = [directRunner runSession:PXRSessionCreate(@"candidate", @[])
+                              prompt:@"go"
+                               error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
+                   @"direct entry revalidates policy");
+    direct.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    direct.toolScope = nil;
+    error = nil;
+    result = [directRunner runSession:PXRSessionCreate(@"candidate", @[])
+                              prompt:@"go"
+                               error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_SCOPE_REQUIRED"],
+                   @"direct entry revalidates scope");
+
+    __block NSArray *captured = nil;
+    __block NSUInteger originalCalls = 0;
+    PXRCandidateOptions *frozen = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **error) {
+            originalCalls++;
+            captured = request[@"messages"];
+            NSArray *calls = originalCalls == 1
+                ? @[PXRToolCallCreate(@"c1", @"echo", @{})] : @[];
+            *response = PXRResponseCreate(
+                PXRMessageAssistant(originalCalls == 1 ? @"" : @"done", calls),
+                PXRUsageCreate(0, 0));
+            return YES;
+        }];
+    frozen.allowWithoutPolicy = YES;
+    frozen.toolScope = @[@"echo"];
+    frozen.legacyOptions[@"systemPrompt"] = @"original";
+    __block NSDictionary *capturedToolRequest = nil;
+    frozen.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            capturedToolRequest = arguments;
+            return @"ok";
+        });
+    frozen.legacyOptions[@"middleware"] =
+        @[^(NSString *runId, NSString *sessionId, NSMutableDictionary *call) {
+            frozen.legacyOptions[@"model"] = candidateDoneModel(@"replacement");
+            frozen.legacyOptions[@"systemPrompt"] = @"changed";
+            frozen.toolScope = @[@"changed"];
+            [frozen.legacyOptions removeObjectForKey:@"policy"];
+        }];
+    error = nil;
+    result = candidateRun(frozen, &error);
+    candidateCheck(result != nil && [result[@"output"] isEqualToString:@"done"],
+                   @"effective configuration pinned before callbacks");
+    candidateCheck(originalCalls == 2, @"pinned model survives source mutation");
+    candidateCheck([captured[0][@"content"] isEqualToString:@"original"],
+                   @"pinned system prompt survives source mutation");
+    candidateCheck(capturedToolRequest != nil, @"pinned tool binding used");
+
+    PXRCandidateOptions *required = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"ok")];
+    required.allowWithoutPolicy = YES;
+    required.toolScope = @[];
+    required.legacyOptions[@"requirePolicy"] = @YES;
+    error = nil;
+    result = candidateRun(required, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
+                   @"requirePolicy blocks policy opt-out");
+    PXRCandidateOptions *requiredScope = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"ok")];
+    requiredScope.allowWithoutPolicy = YES;
+    requiredScope.allowAllRegisteredTools = YES;
+    requiredScope.legacyOptions[@"requireToolScope"] = @YES;
+    error = nil;
+    result = candidateRun(requiredScope, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_SCOPE_REQUIRED"],
+                   @"requireToolScope blocks all-tools opt-out");
+
+    NSError *native = [NSError errorWithDomain:@"native.credential"
+                                          code:7
+                                      userInfo:@{NSLocalizedDescriptionKey:
+                                                     @"credential=do-not-export"}];
+    PXRCandidateOptions *failing = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **error) {
+            if (error != NULL) {
+                *error = native;
+            }
+            return NO;
+        }];
+    failing.allowWithoutPolicy = YES;
+    failing.toolScope = @[];
+    __block NSDictionary *failedEvent = nil;
+    failing.legacyOptions[@"events"] = ^(NSDictionary *event) {
+        if ([event[@"type"] isEqualToString:@"run.failed"]) {
+            failedEvent = event;
+        }
+    };
+    error = nil;
+    result = candidateRun(failing, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_FAILED"],
+                   @"model failure gets stable code");
+    candidateCheck([PXRExecutionOperation(error) isEqualToString:@"model.generate"],
+                   @"model failure keeps owning operation");
+    candidateCheck(error.userInfo[NSUnderlyingErrorKey] == native,
+                   @"native cause retained locally");
+    NSDictionary *projection = PXRExecutionProjection(error);
+    candidateCheck(projection.count == 3 &&
+                   [projection[@"code"] isEqualToString:@"AGENT_MODEL_FAILED"] &&
+                   [projection[@"category"] isEqualToString:@"model"] &&
+                   [projection[@"operation"] isEqualToString:@"model.generate"],
+                   @"projection is an allowlist");
+    NSString *encoded = PXRJSONText(projection, NULL);
+    candidateCheck([encoded rangeOfString:@"credential"].location == NSNotFound,
+                   @"projection excludes message");
+    candidateCheck([failedEvent[@"data"] isEqual:projection],
+                   @"run.failed uses projection");
+
+    failing.legacyOptions[@"events"] = ^(NSDictionary *event) {
+        if ([event[@"type"] isEqualToString:@"run.failed"]) {
+            @throw [NSException exceptionWithName:@"report"
+                                           reason:@"credential"
+                                         userInfo:nil];
+        }
+    };
+    error = nil;
+    result = candidateRun(failing, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_FAILED"] &&
+                   error.userInfo[NSUnderlyingErrorKey] == native,
+                   @"reporting failure cannot replace primary");
+
+    PXRCandidateOptions *trusted = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **error) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"MODEL_HTTP", @"transport");
+            }
+            return NO;
+        }];
+    trusted.allowWithoutPolicy = YES;
+    trusted.toolScope = @[];
+    error = nil;
+    result = candidateRun(trusted, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"MODEL_HTTP"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"model.generate"],
+                   @"trusted identity preserved through wrapping");
+
+    NSError *spoof = [NSError errorWithDomain:@"other"
+                                         code:1
+                                     userInfo:@{NSLocalizedDescriptionKey: @"untrusted",
+                                                PXRCodeKey: @"AGENT_CANCELLED"}];
+    PXRCandidateOptions *spoofed = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **error) {
+            if (error != NULL) {
+                *error = spoof;
+            }
+            return NO;
+        }];
+    spoofed.allowWithoutPolicy = YES;
+    spoofed.toolScope = @[];
+    error = nil;
+    result = candidateRun(spoofed, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_FAILED"],
+                   @"untrusted code property cannot forge identity");
+
+    PXRCandidateOptions *stream = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"done")];
+    stream.allowWithoutPolicy = YES;
+    stream.toolScope = @[];
+    stream.onDelta = ^(id delta) {};
+    stream.streamingSupported = NO;
+    error = nil;
+    result = candidateRun(stream, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"MODEL_OPERATION_UNSUPPORTED"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"model.stream"],
+                   @"unsupported streaming is distinct");
+    stream.streamingSupported = YES;
+    stream.onDelta = ^(id delta) {
+        @throw [NSException exceptionWithName:@"delivery"
+                                       reason:@"credential"
+                                     userInfo:nil];
+    };
+    stream.legacyOptions[@"model"] =
+        ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            void (^onDelta)(id) = request[@"onDelta"];
+            onDelta(@"delta");
+            *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                          PXRUsageCreate(0, 0));
+            return YES;
+        };
+    error = nil;
+    result = candidateRun(stream, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"STREAM_DELIVERY_FAILED"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"stream.deliver"],
+                   @"stream delivery failure is distinct");
+    __block NSMutableArray *deltas = [NSMutableArray array];
+    stream.onDelta = ^(id delta) { [deltas addObject:delta]; };
+    error = nil;
+    result = candidateRun(stream, &error);
+    candidateCheck(result != nil && deltas.count == 1,
+                   @"stream callback remains bound");
+
+    NSError *toolNative = [NSError errorWithDomain:@"tool.native"
+                                              code:2
+                                          userInfo:@{NSLocalizedDescriptionKey:
+                                                         @"credential=do-not-export"}];
+    PXRCandidateOptions *toolFail = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"echo")];
+    toolFail.allowWithoutPolicy = YES;
+    toolFail.toolScope = @[@"echo"];
+    toolFail.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            *toolError = toolNative;
+            return nil;
+        });
+    error = nil;
+    result = candidateRun(toolFail, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"TOOL_INVOCATION_FAILED"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"tool.invoke"],
+                   @"tool invocation failure classified");
+    candidateCheck(error.userInfo[NSUnderlyingErrorKey] == toolNative,
+                   @"tool native cause retained");
+
+    PXRCandidateOptions *resultFail = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"echo")];
+    resultFail.allowWithoutPolicy = YES;
+    resultFail.toolScope = @[@"echo"];
+    resultFail.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            return [NSDate date];
+        });
+    error = nil;
+    result = candidateRun(resultFail, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"TOOL_RESULT"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"tool.result"],
+                   @"tool result serialization classified");
+
+    PXRCandidateOptions *denied = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"done")];
+    denied.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(NO, @"private deny reason");
+    };
+    denied.toolScope = @[];
+    error = nil;
+    result = candidateRun(denied, &error);
+    candidateCheck([PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_DENIED"] &&
+                   [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"],
+                   @"policy denial remains distinct");
+
+    NSMutableDictionary *legacyOptions =
+        PXRAgentOptionsCreate(candidateDoneModel(@"legacy"));
+    NSError *legacyError = nil;
+    NSDictionary *legacyResult =
+        PXRAgentRun(legacyOptions, PXRSessionCreate(@"legacy", @[]), @"go", &legacyError);
+    candidateCheck(legacyResult != nil &&
+                   [legacyResult[@"output"] isEqualToString:@"legacy"] &&
+                   legacyError == nil,
+                   @"legacy permissive default unchanged");
+    candidateCheck([PXRSpecVersion isEqualToString:@"0.3.0"],
+                   @"release binding");
+    candidateCheck([PXRCandidateVersion isEqualToString:@"0.11.0"] &&
+                   [PXRCandidateTargetSpecVersion isEqualToString:@"0.3.0"],
+                   @"candidate metadata");
+}

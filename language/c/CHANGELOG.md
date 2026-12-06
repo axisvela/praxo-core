@@ -1,5 +1,40 @@
 # C Core Release Notes
 
+## 0.18.0 - 2026-12-06
+
+Source version `0.18.0`; released contract `SPEC_VERSION` `0.3.0`. The repository
+release binding in `spec/implementation-bindings.json` and the
+`spec/languages.md` matrix are updated by the release operator and are not
+changed here.
+
+- Promote the governed execution entry to the stable public API in
+  `include/praxo_execution.h`: `px_candidate_agent_run`,
+  `PxCandidateControls`, `PxCandidateFailure`, `px_candidate_boundary`,
+  `px_candidate_classify`, and `px_candidate_failure_project`. The legacy
+  `px_agent_run` permissive compatibility default is unchanged.
+- Record final authorized tool calls into conversation history so assistant
+  proposals and tool result IDs match, without mutating the model proposal
+  (EXEC-01).
+- Add the declared model middleware seam (`PxModelMiddleware`,
+  `PxModelMiddlewareEntry`, `PxAgentOptions.model_middleware`) and apply the same
+  ordering in streaming and non-streaming calls (EXEC-02).
+- Observe every started batch outcome through `PxAgentOptions.on_tool_result`
+  and `PxToolError`; the first tool failure stays primary (EXEC-03, EXEC-05).
+- Define cancellation and terminal commit ordering: pre-commit cancellation
+  prevents completion, committed `run.completed` is not overwritten, and exactly
+  one terminal event is delivered (EXEC-04).
+- Report `run.completed` delivery failure separately through
+  `PxAgentOptions.deliver_event` and `PxCandidateControls.on_delivery_failure`
+  without emitting an opposite `run.failed` (EXEC-06).
+- Add `PxExecutionOutcome` (`state`, `reason`, `effect_certainty` in `committed`,
+  `no-effect`, `unknown`, and retry authorization) and the bounded metric label
+  allowlist (`code`, `category`, `operation`) as ERR-03 and OBS-01 helpers.
+- Add `tests/test_execution_contract.c` as
+  `praxo-c-execution-contract-tests` in CTest, covering EXEC-01 through EXEC-06,
+  ERR-03 and OBS-01. Promote `api/0.18.0.txt` with the new stable symbols; the
+  default `api-snapshot.py --check` passes. See [CANDIDATE.md](CANDIDATE.md) for
+  migration and remaining limits.
+
 ## 0.17.0 - 2026-12-04
 
 Source tag `c/v0.17.0`; xmake remains `0.16.0`.

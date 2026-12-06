@@ -23,7 +23,7 @@ DOCS_SCRIPT_PREFIXES = (
 CI_SCRIPT_PREFIXES = ("scripts/ci/",)
 LAB_SCRIPT_PREFIXES = ("scripts/labs/",)
 ADAPTER_CONSUMER_FILES = {"scripts/consumers/go/test_go_sandbox_candidate.py"}
-ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/",)
+ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/", "tests/governance-consumer/")
 LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/languages/php/": "php",
     "scripts/languages/ocaml/": "ocaml",

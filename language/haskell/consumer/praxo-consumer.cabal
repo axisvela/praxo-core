@@ -1,0 +1,11 @@
+cabal-version: 2.4
+name: praxo-consumer
+version: 0.0.0
+build-type: Simple
+
+executable praxo-consumer
+  main-is: Main.hs
+  hs-source-dirs: .
+  build-depends: base >=4.14 && <5, praxo-core ==0.13.0
+  default-language: Haskell2010
+  ghc-options: -Wall

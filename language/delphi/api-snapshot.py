@@ -30,7 +30,12 @@ def snapshot():
                 interface_text("praxo_core.pas") + "\n" +
                 interface_text("praxo_openai.pas") + "\n" +
                 interface_text("praxo_kelivela.pas") + "\n" +
-                interface_text("praxo_plugin_process.pas")).splitlines():
+                interface_text("praxo_plugin_process.pas") + "\n" +
+                interface_text("praxo_candidate.pas") + "\n" +
+                interface_text("praxo_candidate_types.pas") + "\n" +
+                interface_text("praxo_candidate_errors.pas") + "\n" +
+                interface_text("praxo_candidate_controls.pas") + "\n" +
+                interface_text("praxo_execution.pas")).splitlines():
         line = raw.strip()
         match = re.match(r"^(function|procedure)\s+(\w+)", line, re.IGNORECASE)
         if match:
@@ -43,7 +48,11 @@ def snapshot():
 def parity_errors():
     text = (REPO / "spec/parity/delphi.md").read_text(encoding="utf-8")
     interface = (interface_text() + "\n" + interface_text("praxo_agent.pas") + "\n" +
-                 interface_text("praxo_core.pas"))
+                 interface_text("praxo_core.pas") + "\n" + interface_text("praxo_candidate.pas") +
+                 "\n" + interface_text("praxo_candidate_types.pas") +
+                 "\n" + interface_text("praxo_candidate_errors.pas") +
+                 "\n" + interface_text("praxo_candidate_controls.pas") +
+                 "\n" + interface_text("praxo_execution.pas"))
     from contract import declared_version
 
     spec = declared_version()

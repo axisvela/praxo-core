@@ -32,6 +32,10 @@ def main():
         raise SystemExit("erl not found; set ERL or add Erlang to PATH")
 
     subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--check"], check=True)
+    subprocess.run(
+        [sys.executable, str(ROOT / "api-snapshot.py"), "--candidate", "--check"],
+        check=True,
+    )
 
     build = ROOT / "build" / "ebin"
     build.mkdir(parents=True, exist_ok=True)
@@ -63,6 +67,38 @@ def main():
             str(build),
             "-eval",
             "praxo_governance_candidate:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_candidate_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_execution_tests:run().",
             "-s",
             "init",
             "stop",

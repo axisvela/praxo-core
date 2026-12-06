@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Praxo\Conformance;
 
-const CONTRACT_VERSION = '0.2.0';
+const CONTRACT_VERSION = '0.3.0';
 
 function contractVectors(string $root): string
 {

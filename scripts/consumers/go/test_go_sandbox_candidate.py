@@ -170,6 +170,50 @@ class GoSandboxCandidateTests(unittest.TestCase):
     def test_missing_packaged_runtime_fails_without_checkout_fallback(self):
         self.check_consumer(omit_runtime=True)
 
+    def check_governance_consumer(self):
+        go = shutil.which("go")
+        self.assertIsNotNone(go, "Go is required for governance consumer acceptance")
+        base_env = dict(os.environ, GOWORK="off", GOFLAGS="", GOENV="off")
+        toolchain = self.run_go(
+            go, ["env", "GOROOT"], ROOT,
+            dict(base_env, GOPROXY="off"),
+        ).stdout.strip()
+        go = Path(toolchain) / "bin" / ("go.exe" if os.name == "nt" else "go")
+        base_env["GOTOOLCHAIN"] = "local"
+        module, version, source = MODULES[0]
+        with tempfile.TemporaryDirectory(prefix="praxo-governance-candidate-") as temporary:
+            temp = Path(temporary)
+            proxy = temp / "proxy"
+            consumer = temp / "consumer"
+            consumer.mkdir()
+            for name in ("go.mod", "governance_test.go"):
+                shutil.copy2(ROOT / "tests/governance-consumer" / name, consumer / name)
+            names = stage_module(proxy, module, version, source, core=True)
+            self.assertIn("pkg/agent/agent.go", names)
+            self.assertIn("pkg/policy/policy.go", names)
+            env = dict(
+                base_env, GOMODCACHE=str(temp / "modcache"), GOPATH=str(temp / "gopath"),
+                GOPROXY=proxy.as_uri() + "," + os.environ.get("GOPROXY", "https://proxy.golang.org"),
+                GOPRIVATE="", GONOPROXY="none", GONOSUMDB=module,
+            )
+            self.run_go(go, ["mod", "tidy"], consumer, env)
+            result = self.run_go(
+                go, ["test", "-mod=readonly", "-count=1", "-v", "./..."],
+                consumer, env,
+            )
+            for name in (
+                "TestGovernanceAllow",
+                "TestGovernancePolicyDeny",
+                "TestGovernanceMissingPolicyRejected",
+                "TestGovernanceEmptyScopeRejected",
+                "TestGovernanceReauthorizesFinalArguments",
+            ):
+                self.assertIn("--- PASS: " + name, result.stdout, result.stdout + result.stderr)
+            self.run_go(go, ["vet", "-mod=readonly", "./..."], consumer, env)
+
+    def test_candidate_payload_governance_allow_deny(self):
+        self.check_governance_consumer()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,9 +9,10 @@ Use it when an existing PHP application needs a governed model/tool loop without
 adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
-- `SPEC_VERSION`: `0.2.0`
-- Core version: `0.13.0`
-- Published package: `axisvela/praxo-core@0.13.0` on Packagist.
+- `SPEC_VERSION`: `0.3.0`
+- Core version: `0.14.0`
+- Published package: `axisvela/praxo-core@0.13.0` on Packagist; `0.14.0`
+  publication follows the split repository.
 - License: MIT
 - Dependencies: none beyond the PHP standard library
 - Runtime: use a patched PHP release. On Windows use `8.2.35-1`, `8.3.36-1`,
@@ -175,7 +176,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `php/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `php/v0.14.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 ## Tutorials and Reference Applications

@@ -22,7 +22,8 @@ def snapshot() -> str:
         raise ValueError("missing V contract version")
     spec = match.group(1)
     entries: set[str] = set()
-    for path in sorted((ROOT / "praxo").glob("*.v")):
+    sources = sorted((ROOT / "praxo").glob("*.v")) + sorted((ROOT / "candidate").glob("*.v"))
+    for path in sources:
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             for pattern in (FUNC_RE, STRUCT_RE, CONST_RE):

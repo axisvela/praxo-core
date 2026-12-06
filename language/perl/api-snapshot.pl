@@ -17,6 +17,7 @@ sub read_text {
     local $/;
     my $text = <$fh>;
     close $fh;
+    $text =~ s/\r\n/\n/g;
     return $text;
 }
 
@@ -25,7 +26,11 @@ $version =~ s/^\s+|\s+$//g;
 my $spec = Praxo::Core::spec_version();
 
 my @entries;
-for my $path (sort glob(File::Spec->catfile($SELF, 'lib', 'Praxo', '*.pm'))) {
+my @sources = (
+    glob(File::Spec->catfile($SELF, 'lib', 'Praxo', '*.pm')),
+    glob(File::Spec->catfile($SELF, 'lib', 'Praxo', 'Candidate', '*.pm')),
+);
+for my $path (sort @sources) {
     my $text = read_text($path);
     my $package = 'main';
     for my $line (split /\n/, $text) {

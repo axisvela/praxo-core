@@ -71,10 +71,12 @@ function M.agent_options(model)
     max_tokens = 0,
     tool_choice = nil,
     middleware = {},
+    model_middleware = {},
     allowed_tools = {},
     cancellation = nil,
     on_delta = nil,
     on_stream = nil,
+    on_tool_result = nil,
     max_parallel_tools = 1,
     batch_invoke = nil,
     interrupt_on = {},
@@ -125,6 +127,36 @@ local function deep_equal(left, right)
     if left[key] == nil then return false end
   end
   return true
+end
+
+local function copy_tool_call(call)
+  call = call or {}
+  return {
+    id = call.id or "",
+    name = call.name or "",
+    arguments = deep_copy(call.arguments or {}),
+  }
+end
+
+local function model_call(options, request)
+  local streaming = options.on_delta ~= nil and type(options.model.stream) == "function"
+  local kind = streaming and "stream" or "generate"
+  local function terminal(_kind, req, callback)
+    if streaming then
+      return options.model.stream(req, callback)
+    end
+    return options.model.generate(req)
+  end
+  local chain = terminal
+  local entries = options.model_middleware or {}
+  for index = #entries, 1, -1 do
+    local middleware = entries[index]
+    local next_call = chain
+    chain = function(active_kind, req, callback)
+      return middleware(active_kind, req, callback, next_call)
+    end
+  end
+  return chain(kind, request, options.on_delta)
 end
 
 local invoke_tool
@@ -192,7 +224,8 @@ end
 
 local function prepare_batch(options, calls, run_id, session_id)
   local prepared = {}
-  for _, call in ipairs(calls) do
+  for _, source_call in ipairs(calls) do
+    local call = copy_tool_call(source_call)
     local original_name = call.name
     local original_arguments = deep_copy(call.arguments)
     if not allowed(options, original_name) then
@@ -210,31 +243,29 @@ local function prepare_batch(options, calls, run_id, session_id)
     end
     local interrupt = apply_interrupt(options, call, run_id, session_id)
     call = interrupt.call
+    local effective = copy_tool_call(call)
     if interrupt.skip then
       prepared[#prepared + 1] = {
-        call = call, skip = true, value = interrupt.value,
+        call = effective, skip = true, value = interrupt.value,
       }
     else
-      if not allowed(options, call.name) then
-        errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. call.name .. " is not allowed")
+      if not allowed(options, effective.name) then
+        errors.raise("AGENT_TOOL_NOT_ALLOWED",
+          "tool " .. effective.name .. " is not allowed")
       end
-      if call.name ~= original_name or not deep_equal(call.arguments, original_arguments) then
+      if effective.name ~= original_name
+          or not deep_equal(effective.arguments, original_arguments) then
         authorize(options, models.action({
           kind = "tool.invoke", session_id = session_id,
-          tool_name = call.name, arguments = deep_copy(call.arguments),
+          tool_name = effective.name, arguments = deep_copy(effective.arguments),
         }))
       end
       if not options.tools then errors.raise("TOOL_NOT_FOUND", "tool is not registered") end
-      local tool = M.get_tool(options.tools, call.name)
-      local execution = {
-        id = call.id,
-        name = call.name,
-        arguments = deep_copy(call.arguments),
-      }
+      local tool = M.get_tool(options.tools, effective.name)
       emit(options, "tool.call", session_id, run_id, {
-        name = execution.name, arguments = deep_copy(execution.arguments),
+        name = effective.name, arguments = deep_copy(effective.arguments),
       })
-      prepared[#prepared + 1] = { tool = tool, call = execution }
+      prepared[#prepared + 1] = { tool = tool, call = effective }
     end
   end
   return prepared
@@ -249,6 +280,7 @@ local function invoke_tools(options, calls, run_id, session_id)
     end
     local results = options.batch_invoke(active, options.max_parallel_tools or 1)
     local messages_out = {}
+    local effective_calls = {}
     local result_index = 1
     for _, entry in ipairs(prepared) do
       local value
@@ -261,19 +293,24 @@ local function invoke_tools(options, calls, run_id, session_id)
       messages_out[#messages_out + 1] = models.message_tool(
         json.encode(value), entry.call.id or ""
       )
+      effective_calls[#effective_calls + 1] = entry.call
     end
-    return messages_out
+    return messages_out, effective_calls
   end
   local messages_out = {}
+  local effective_calls = {}
   for _, call in ipairs(calls) do
     check_cancelled(options)
-    messages_out[#messages_out + 1] = invoke_tool(options, call, run_id, session_id)
+    local message, effective = invoke_tool(options, call, run_id, session_id)
+    messages_out[#messages_out + 1] = message
+    effective_calls[#effective_calls + 1] = effective
     check_cancelled(options)
   end
-  return messages_out
+  return messages_out, effective_calls
 end
 
 invoke_tool = function(options, call, run_id, session_id)
+  call = copy_tool_call(call)
   local original_name = call.name
   local original_arguments = deep_copy(call.arguments)
   if not allowed(options, original_name) then
@@ -292,7 +329,8 @@ invoke_tool = function(options, call, run_id, session_id)
   local interrupt = apply_interrupt(options, call, run_id, session_id)
   call = interrupt.call
   if interrupt.skip then
-    return models.message_tool(json.encode(interrupt.value), call.id or "")
+    local effective = copy_tool_call(call)
+    return models.message_tool(json.encode(interrupt.value), effective.id or ""), effective
   end
   if not allowed(options, call.name) then
     errors.raise("AGENT_TOOL_NOT_ALLOWED", "tool " .. call.name .. " is not allowed")
@@ -306,17 +344,13 @@ invoke_tool = function(options, call, run_id, session_id)
   if not options.tools then
     errors.raise("TOOL_NOT_FOUND", "tool is not registered")
   end
-  local execution = {
-    id = call.id,
-    name = call.name,
-    arguments = deep_copy(call.arguments),
-  }
-  local tool = M.get_tool(options.tools, execution.name)
+  local effective = copy_tool_call(call)
+  local tool = M.get_tool(options.tools, effective.name)
   emit(options, "tool.call", session_id, run_id, {
-    name = execution.name, arguments = deep_copy(execution.arguments),
+    name = effective.name, arguments = deep_copy(effective.arguments),
   })
-  local value = tool.invoke(deep_copy(execution.arguments))
-  return models.message_tool(json.encode(value), execution.id or "")
+  local value = tool.invoke(deep_copy(effective.arguments))
+  return models.message_tool(json.encode(value), effective.id or ""), effective
 end
 
 local function before_run(options, entered, run_id, prompt)
@@ -377,12 +411,7 @@ function M.run_agent(options, session, prompt)
         tools = options.tools and M.tool_specs(options.tools) or {},
         tool_choice = options.tool_choice,
       })
-      local response
-      if options.on_delta and type(options.model.stream) == "function" then
-        response = options.model.stream(request, options.on_delta)
-      else
-        response = options.model.generate(request)
-      end
+      local response = model_call(options, request)
       check_cancelled(options)
       usage = models.usage_plus(usage, response.usage or models.usage())
       local total = (usage.input_tokens or 0) + (usage.output_tokens or 0)
@@ -390,9 +419,9 @@ function M.run_agent(options, session, prompt)
         errors.raise("AGENT_MAX_TOKENS", "token budget")
       end
       local message = response.message
-      messages[#messages + 1] = message
       local calls = message.tool_calls or {}
       if #calls == 0 then
+        messages[#messages + 1] = message
         emit_stream(options, run_id, session.id, "messages", step, message.content or "")
         local outcome = models.run_result({
           run_id = run_id, output = message.content or "", steps = step, usage = usage,
@@ -403,7 +432,11 @@ function M.run_agent(options, session, prompt)
         emit(options, "run.completed", session.id, run_id)
         return outcome
       end
-      local tool_messages = invoke_tools(options, calls, run_id, session.id)
+      local tool_messages, effective_calls = invoke_tools(options, calls, run_id, session.id)
+      local recorded = {}
+      for key, value in pairs(message) do recorded[key] = value end
+      recorded.tool_calls = effective_calls
+      messages[#messages + 1] = recorded
       for _, tool_message in ipairs(tool_messages) do
         messages[#messages + 1] = tool_message
       end

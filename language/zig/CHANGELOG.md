@@ -1,5 +1,53 @@
 # Zig Core Release Notes
 
+## 0.12.0 - 2026-12-06
+
+Source tag `zig/v0.12.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
+
+### Governance
+
+- Missing Policy and omitted scope fail at every direct `Candidate.run` entry
+  before middleware, model calls, tools, or event delivery. Explicit empty scope
+  is valid and authorizes zero tools; `allow_no_policy` and
+  `allow_all_registered_tools` are independent opt-outs.
+- `Candidate.init` snapshots all-registered names at assembly; later registration
+  adds no authority. Every run copies scope, system prompt, interrupt entries, and
+  in-scope tool bindings and captures dependency references before callbacks.
+  Referenced service internals remain caller-owned.
+
+### Execution Contract
+
+- EXEC-01: recorded assistant tool calls and tool-result ids are rewritten to the
+  final authorized name/id/arguments after tool middleware replacement and HITL
+  edit/respond. The proposed message is not mutated.
+- EXEC-02: `candidate.Options.model_middleware` declares ordered model middleware
+  shared by streaming and non-streaming calls.
+- EXEC-03: `candidate.Options.on_tool_result` observes every started batch
+  outcome, including outcomes after an earlier failure; the first error stays
+  primary.
+- EXEC-04: `candidate.CancelToken` orders cancellation against the terminal
+  commit point and keeps exactly one terminal event.
+- EXEC-05: `candidate.Options.on_cleanup` reports secondary cleanup failures
+  without replacing the primary error.
+- EXEC-06: `candidate.Options.completion_sink` reports `SINK_DELIVERY_FAILED`
+  without rollback or an opposite `run.failed`.
+- ERR-03: `candidate.EffectCertainty` and `candidate.ExecutionState` keep
+  execution state, reason and effect certainty independent. Certainty defaults to
+  `unknown`; retry needs explicit safety plus `no-effect`.
+- OBS-01: `candidate.MetricLabels` and `candidate.metricLabelAllowed` bound metric
+  labels to `code`, `category` and `operation`.
+
+### Release Surface
+
+- `VERSION` is `0.12.0`; `src/conformance.zig` targets `SPEC_VERSION` 0.3.0.
+- The default `api/0.12.0.txt` snapshot includes the formerly candidate-only
+  symbols; `python api-snapshot.py --check` and `--candidate --check` agree.
+- New `src/execution.zig`, `src/contract.zig` and `src/options.zig` hold the
+  released middleware, cancellation, classification, effect and metric
+  primitives. `src/execution_test.zig` adds named EXEC-01 through EXEC-06,
+  ERR-03 and OBS-01 regressions. Provider adapters, plugin hosts and durable
+  effects remain application responsibilities.
+
 ## 0.11.0 - 2026-12-04
 
 Source tag `zig/v0.11.0`.

@@ -20,7 +20,9 @@ def snapshot() -> str:
         raise ValueError("missing D contract version")
     spec = match.group(1)
     entries: set[str] = set()
-    for path in sorted((ROOT / "source" / "praxo").glob("*.d")):
+    paths = sorted((ROOT / "source" / "praxo").glob("*.d"))
+    paths += sorted((ROOT / "source" / "praxo" / "candidate").glob("*.d"))
+    for path in paths:
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             match = TYPE_RE.match(line)
@@ -32,15 +34,11 @@ def snapshot() -> str:
             match = FUNC_RE.match(line)
             if match and line.endswith("{"):
                 entries.add(match.group(1))
-    return "\n".join(
-        [
-            f"# PRAXO-CORE D API {version}",
-            f"# SPEC_VERSION {spec}",
-            "",
-            *sorted(entries),
-            "",
-        ]
-    )
+    header = [
+        f"# PRAXO-CORE D API {version}",
+        f"# SPEC_VERSION {spec}",
+    ]
+    return "\n".join([*header, "", *sorted(entries), ""])
 
 
 def main() -> int:

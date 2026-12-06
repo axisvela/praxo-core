@@ -1,7 +1,17 @@
 import Foundation
+#if canImport(CoreFoundation)
 import CoreFoundation
+#endif
 import XCTest
 @testable import PraxoCore
+
+private func isBooleanNumber(_ number: NSNumber) -> Bool {
+#if canImport(CoreFoundation)
+    return CFGetTypeID(number) == CFBooleanGetTypeID()
+#else
+    return String(cString: number.objCType) == "c"
+#endif
+}
 
 private final class BooleanArgumentPolicy: PolicyHook {
     var toolCalls = 0
@@ -11,7 +21,7 @@ private final class BooleanArgumentPolicy: PolicyHook {
         toolCalls += 1
         let values = action.arguments?["values"] as? [Any]
         let number = values?.first as? NSNumber
-        return Decision(allowed: number.map { CFGetTypeID($0) == CFBooleanGetTypeID() } ?? false)
+        return Decision(allowed: number.map(isBooleanNumber) ?? false)
     }
 }
 
@@ -27,6 +37,17 @@ private struct BooleanArgumentModel: Model {
 }
 
 final class JsonEqualityTests: XCTestCase {
+    func testStringifyRejectsUnsupportedValuesWithoutException() throws {
+        for value: Any in [Date(), ["nested": Date()], [Double.infinity]] {
+            XCTAssertThrowsError(try Json.stringify(value)) { error in
+                XCTAssertTrue(error is JsonError)
+            }
+        }
+        for text in ["null", "true", "1", "\"text\"", "[]", "{}"] {
+            XCTAssertEqual(try Json.stringify(Json.parse(text)), text)
+        }
+    }
+
     func testBooleanAndNumberScalarsAreDistinct() throws {
         for (boolean, number) in [("true", "1"), ("false", "0")] {
             let booleanValue = try Json.parse(boolean)

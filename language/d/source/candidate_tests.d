@@ -1,0 +1,358 @@
+module candidate_tests;
+
+import std.string : indexOf;
+import praxo.agent : Model, Registry, StreamingModel, Tool;
+import praxo.candidate;
+import praxo.errors : PraxoError;
+import praxo.json : JSONType, JSONValue, get, getString, parse, stringify;
+import praxo.models : Action, Decision, Event, Message, Request, Response,
+    Session, ToolCall;
+import praxo.runtime : EventSink;
+
+void check(bool condition, string message) {
+    if (!condition) throw new Error(message);
+}
+
+class StepModel : Model {
+    Message[] steps;
+    size_t next = 0;
+    Exception failure;
+
+    this(Message[] steps) {
+        this.steps = steps;
+    }
+
+    this(Exception failure) {
+        this.failure = failure;
+    }
+
+    Response generate(Request request) {
+        if (failure !is null) throw failure;
+        return Response(steps[next++]);
+    }
+}
+
+class DeltaStreamModel : StreamingModel {
+    Response generate(Request request) {
+        return Response(Message.assistant("plain"));
+    }
+
+    Response generateStream(Request request, void delegate(string) onDelta) {
+        onDelta("chunk");
+        return Response(Message.assistant("done"));
+    }
+}
+
+class CaptureSink : EventSink {
+    Event[] events;
+
+    void emit(Event event) {
+        events ~= event;
+    }
+}
+
+class ReportingFailSink : EventSink {
+    void emit(Event event) {
+        if (event.type == "run.failed") throw new Exception("reporting sink failed");
+    }
+}
+
+class CompletionFailSink : EventSink {
+    string[] types;
+
+    void emit(Event event) {
+        types ~= event.type;
+        if (event.type == "run.completed") throw new Exception("completion sink failed");
+    }
+}
+
+class NamedTool : Tool {
+    private string name;
+    private size_t* count;
+
+    this(string name, size_t* count = null) {
+        this.name = name;
+        this.count = count;
+    }
+
+    string getName() { return name; }
+    string getDescription() { return "tool " ~ name; }
+
+    JSONValue invoke(JSONValue arguments) {
+        if (count !is null) (*count)++;
+        return arguments;
+    }
+}
+
+class FailingTool : Tool {
+    string getName() { return "boom"; }
+    string getDescription() { return "boom"; }
+    JSONValue invoke(JSONValue arguments) {
+        throw new Exception("tool secret-token");
+    }
+}
+
+private CandidateError capture(void delegate() action, string message) {
+    try {
+        action();
+    } catch (CandidateError error) {
+        return error;
+    } catch (Exception error) {
+        throw new Error(message ~ ": not a candidate error: " ~ error.msg);
+    }
+    throw new Error(message ~ ": expected candidate error");
+}
+
+private Options baseOptions(Model model) {
+    auto options = new Options(model);
+    options.allowNoPolicy = true;
+    options.toolScopeProvided = true;
+    options.toolScope = [];
+    return options;
+}
+
+void runCandidateTests() {
+    auto missing = capture(() {
+        (new Runner(new Options(new StepModel([Message.assistant("done")]))))
+            .run(Session("s1"), "go");
+    }, "candidate missing policy");
+    check(missing.code == "AGENT_POLICY_REQUIRED"
+        && missing.category == "configuration"
+        && missing.operation == "run.validate", "candidate missing policy");
+
+    auto noPolicyOnly = baseOptions(new StepModel([Message.assistant("done")]));
+    noPolicyOnly.toolScopeProvided = false;
+    auto missingScope = capture(() {
+        (new Runner(noPolicyOnly)).run(Session("s1"), "go");
+    }, "candidate missing scope");
+    check(missingScope.code == "AGENT_TOOL_SCOPE_REQUIRED"
+        && missingScope.operation == "run.validate", "candidate missing scope");
+
+    auto emptyScope = baseOptions(new StepModel([Message.assistant("done")]));
+    check((new Runner(emptyScope)).run(Session("s1"), "go").output == "done",
+        "candidate explicit empty scope succeeds");
+
+    auto emptyRegistry = new Registry();
+    size_t emptyInvocations = 0;
+    emptyRegistry.register(new NamedTool("echo", &emptyInvocations));
+    auto emptyModel = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    emptyModel.tools = emptyRegistry;
+    auto blocked = capture(() {
+        (new Runner(emptyModel)).run(Session("s1"), "go");
+    }, "candidate empty scope blocks tool");
+    check(blocked.code == "AGENT_TOOL_NOT_ALLOWED"
+        && blocked.operation == "tool.authorize", "candidate empty scope blocks tool");
+    check(emptyInvocations == 0, "candidate empty scope runs zero tools");
+
+    auto snapshotRegistry = new Registry();
+    size_t echoCount = 0;
+    size_t lateCount = 0;
+    snapshotRegistry.register(new NamedTool("echo", &echoCount));
+    auto snapshotOptions = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "late", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    snapshotOptions.tools = snapshotRegistry;
+    snapshotOptions.allRegisteredTools();
+    snapshotRegistry.register(new NamedTool("late", &lateCount));
+    check(snapshotOptions.toolScope.length == 1
+        && snapshotOptions.toolScope[0] == "echo", "candidate assembly snapshot names");
+    auto lateRejected = capture(() {
+        (new Runner(snapshotOptions)).run(Session("s1"), "go");
+    }, "candidate later registration not allowed");
+    check(lateRejected.code == "AGENT_TOOL_NOT_ALLOWED", "candidate later registration not allowed");
+    check(echoCount == 0 && lateCount == 0, "candidate later registration zero effects");
+
+    auto reassembled = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    auto reassembledRegistry = new Registry();
+    size_t reassembledCount = 0;
+    reassembledRegistry.register(new NamedTool("echo", &reassembledCount));
+    reassembled.tools = reassembledRegistry;
+    reassembled.allRegisteredTools();
+    check((new Runner(reassembled)).run(Session("s1"), "go").output == "done",
+        "candidate assembly snapshot allows current tool");
+    check(reassembledCount == 1, "candidate assembly snapshot invokes tool");
+
+    auto revalidated = baseOptions(new StepModel([
+        Message.assistant("first"),
+        Message.assistant("second"),
+    ]));
+    auto revalidatedRunner = new Runner(revalidated);
+    check(revalidatedRunner.run(Session("s1"), "one").output == "first",
+        "candidate first run validates");
+    revalidated.allowNoPolicy = false;
+    auto revalidation = capture(() {
+        revalidatedRunner.run(Session("s1"), "two");
+    }, "candidate revalidation");
+    check(revalidation.code == "AGENT_POLICY_REQUIRED", "candidate revalidation at run entry");
+
+    auto frozenRegistry = new Registry();
+    size_t frozenCount = 0;
+    frozenRegistry.register(new NamedTool("echo", &frozenCount));
+    auto frozen = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    frozen.tools = frozenRegistry;
+    frozen.policy = delegate Decision(Action action) {
+        frozen.toolScope = ["echo"];
+        return Decision(true, "ok");
+    };
+    auto frozenRejected = capture(() {
+        (new Runner(frozen)).run(Session("s1"), "go");
+    }, "candidate frozen scope");
+    check(frozenRejected.code == "AGENT_TOOL_NOT_ALLOWED", "candidate frozen scope at entry");
+    check(frozenCount == 0, "candidate frozen scope prevents mutation");
+
+    auto allToolsNoPolicy = new Options(new StepModel([Message.assistant("done")]));
+    allToolsNoPolicy.allowAllTools = true;
+    auto allToolsPolicy = capture(() {
+        (new Runner(allToolsNoPolicy)).run(Session("s1"), "go");
+    }, "candidate opt-outs independent");
+    check(allToolsPolicy.code == "AGENT_POLICY_REQUIRED", "candidate opt-outs independent");
+
+    auto requiredPolicy = baseOptions(new StepModel([Message.assistant("done")]));
+    requiredPolicy.requirePolicy = true;
+    auto requiredPolicyError = capture(() {
+        (new Runner(requiredPolicy)).run(Session("s1"), "go");
+    }, "candidate require policy");
+    check(requiredPolicyError.code == "AGENT_POLICY_REQUIRED", "candidate require policy");
+
+    auto allToolsRequiredScope = baseOptions(new StepModel([Message.assistant("done")]));
+    allToolsRequiredScope.toolScopeProvided = false;
+    allToolsRequiredScope.allowAllTools = true;
+    allToolsRequiredScope.requireToolScope = true;
+    auto requiredScopeError = capture(() {
+        (new Runner(allToolsRequiredScope)).run(Session("s1"), "go");
+    }, "candidate require tool scope");
+    check(requiredScopeError.code == "AGENT_TOOL_SCOPE_REQUIRED",
+        "candidate require tool scope");
+
+    auto denialRegistry = new Registry();
+    denialRegistry.register(new NamedTool("echo"));
+    auto denial = new Options(new StepModel([Message.assistant("done")]));
+    denial.tools = denialRegistry;
+    denial.allowAllTools = true;
+    denial.policy = delegate Decision(Action action) {
+        return Decision(false, "denied");
+    };
+    auto denied = capture(() {
+        (new Runner(denial)).run(Session("s1"), "go");
+    }, "candidate policy denial");
+    check(denied.code == "AGENT_POLICY_DENIED"
+        && denied.category == "governance"
+        && denied.operation == "policy.authorize", "candidate policy denial");
+
+    auto trusted = baseOptions(new StepModel(new PraxoError("MODEL_RESPONSE", "bad response")));
+    auto trustedError = capture(() {
+        (new Runner(trusted)).run(Session("s1"), "go");
+    }, "candidate trusted identity");
+    check(trustedError.code == "MODEL_RESPONSE"
+        && trustedError.category == "model"
+        && trustedError.operation == "model.generate", "candidate trusted identity");
+    check(trustedError.nativeCause !is null
+        && trustedError.nativeCause.msg == "bad response", "candidate native cause retained");
+
+    auto sink = new CaptureSink();
+    auto generic = baseOptions(new StepModel(new Exception("provider secret-token")));
+    generic.events = sink;
+    auto genericError = capture(() {
+        (new Runner(generic)).run(Session("s1"), "go");
+    }, "candidate generic model failure");
+    check(genericError.code == "AGENT_MODEL_FAILED"
+        && genericError.category == "model"
+        && genericError.operation == "model.generate", "candidate generic model failure");
+    auto projection = genericError.projection();
+    check(projection.type == JSONType.object && projection.object.length == 3,
+        "candidate projection allowlist");
+    check(getString(projection, "code") == "AGENT_MODEL_FAILED"
+        && getString(projection, "category") == "model"
+        && getString(projection, "operation") == "model.generate",
+        "candidate projection fields");
+    check(stringify(projection).indexOf("secret-token") < 0,
+        "candidate projection excludes cause");
+    bool failedEvent = false;
+    foreach (event; sink.events) {
+        if (event.type != "run.failed") continue;
+        failedEvent = true;
+        check(getString(event.data, "code") == "AGENT_MODEL_FAILED",
+            "candidate run.failed projection code");
+        check(event.data.object.length == 3, "candidate run.failed allowlist");
+        check(stringify(event.data).indexOf("secret-token") < 0,
+            "candidate run.failed excludes cause");
+    }
+    check(failedEvent, "candidate run.failed emitted");
+
+    auto policyFailure = baseOptions(new StepModel([Message.assistant("done")]));
+    policyFailure.policy = delegate Decision(Action action) {
+        throw new Exception("authorizer down");
+    };
+    auto policyFailureError = capture(() {
+        (new Runner(policyFailure)).run(Session("s1"), "go");
+    }, "candidate policy failure");
+    check(policyFailureError.code == "AGENT_POLICY_FAILED"
+        && policyFailureError.category == "governance"
+        && policyFailureError.operation == "policy.authorize", "candidate policy failure");
+
+    auto toolFailureRegistry = new Registry();
+    toolFailureRegistry.register(new FailingTool());
+    auto toolFailure = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "boom", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    toolFailure.tools = toolFailureRegistry;
+    toolFailure.toolScope = ["boom"];
+    auto toolFailureError = capture(() {
+        (new Runner(toolFailure)).run(Session("s1"), "go");
+    }, "candidate tool failure");
+    check(toolFailureError.code == "TOOL_INVOCATION_FAILED"
+        && toolFailureError.category == "tool"
+        && toolFailureError.operation == "tool.invoke", "candidate tool failure");
+
+    auto unsupported = baseOptions(new StepModel([Message.assistant("done")]));
+    unsupported.onDelta = delegate void(string delta) {};
+    auto unsupportedError = capture(() {
+        (new Runner(unsupported)).run(Session("s1"), "go");
+    }, "candidate unsupported streaming");
+    check(unsupportedError.code == "MODEL_OPERATION_UNSUPPORTED"
+        && unsupportedError.operation == "model.stream", "candidate unsupported streaming");
+    check(unsupportedError.code != "STREAM_DELIVERY_FAILED",
+        "candidate unsupported streaming distinct");
+
+    auto delivery = baseOptions(new DeltaStreamModel());
+    delivery.onDelta = delegate void(string delta) {
+        throw new Exception("consumer down");
+    };
+    auto deliveryError = capture(() {
+        (new Runner(delivery)).run(Session("s1"), "go");
+    }, "candidate stream delivery failure");
+    check(deliveryError.code == "STREAM_DELIVERY_FAILED"
+        && deliveryError.category == "transport"
+        && deliveryError.operation == "stream.deliver", "candidate stream delivery failure");
+
+    auto reporting = baseOptions(new StepModel(new Exception("model down")));
+    reporting.events = new ReportingFailSink();
+    auto reportingError = capture(() {
+        (new Runner(reporting)).run(Session("s1"), "go");
+    }, "candidate reporting failure precedence");
+    check(reportingError.code == "AGENT_MODEL_FAILED",
+        "candidate primary failure survives reporting failure");
+
+    auto completionSink = new CompletionFailSink();
+    auto completion = baseOptions(new StepModel([Message.assistant("done")]));
+    completion.events = completionSink;
+    auto completionError = capture(() {
+        (new Runner(completion)).run(Session("s1"), "go");
+    }, "candidate completion delivery failure");
+    check(completionError.code == "SINK_DELIVERY_FAILED"
+        && completionError.operation == "sink.emit",
+        "candidate completion delivery failure classified");
+    check(completionSink.types == ["run.started", "run.completed"],
+        "candidate completion delivery has no opposite failed event");
+}

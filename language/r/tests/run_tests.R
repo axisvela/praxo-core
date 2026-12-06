@@ -21,6 +21,13 @@ if (requireNamespace("praxocore", quietly = TRUE)) {
   source(file.path(root, "language", "r", "R", "mcp.R"))
   source(file.path(root, "language", "r", "R", "kelivela.R"))
 }
+if (!exists("candidate_run", mode = "function")) {
+  candidate_dir <- file.path(test_dir, "..", "R")
+  if (file.exists(file.path(candidate_dir, "candidate.R"))) {
+    source(file.path(candidate_dir, "candidate_errors.R"))
+    source(file.path(candidate_dir, "candidate.R"))
+  }
+}
 if (!exists("fake_mcp_response", mode = "function")) {
   source(file.path(test_dir, "helpers", "fake_mcp_server.R"))
 }
@@ -952,5 +959,8 @@ source(file.path(test_dir, "helpers", "provider_tests.R"))
 source(file.path(test_dir, "helpers", "boundary_tests.R"))
 source(file.path(test_dir, "helpers", "scientific_regressions.R"))
 source(file.path(test_dir, "helpers", "kelivela_tests.R"))
+source(file.path(test_dir, "helpers", "candidate_tests.R"))
+source(file.path(test_dir, "helpers", "execution_tests.R"))
+runExecutionRequirementTests()
 
 cat("R core tests passed\n")

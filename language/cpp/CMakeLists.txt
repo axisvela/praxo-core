@@ -7,6 +7,7 @@ include(CMakePackageConfigHelpers)
 
 add_library(praxo_cpp STATIC
     src/agent.cpp
+    src/candidate.cpp
     src/jsonschema.cpp
     src/middleware.cpp
     src/plugin.cpp
@@ -38,7 +39,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-cpp)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config-version.cmake
-    VERSION 0.13.0
+    VERSION 0.14.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config.cmake
@@ -55,6 +56,12 @@ target_link_libraries(praxo-cpp-conformance PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-tests tests/core.cpp)
 target_link_libraries(praxo-cpp-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-candidate-tests tests/candidate.cpp)
+target_link_libraries(praxo-cpp-candidate-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-execution-contract-tests tests/execution_contract.cpp)
+target_link_libraries(praxo-cpp-execution-contract-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-checkpoint-example examples/checkpoint/main.cpp)
 target_link_libraries(praxo-cpp-checkpoint-example PRIVATE praxo_cpp)
@@ -186,6 +193,23 @@ target_link_libraries(praxo-cpp-mining-slope-tutorial PRIVATE praxo_cpp)
 
 add_test(NAME praxo-cpp-conformance COMMAND praxo-cpp-conformance)
 add_test(NAME praxo-cpp-tests COMMAND praxo-cpp-tests)
+add_test(NAME praxo-cpp-candidate-tests COMMAND praxo-cpp-candidate-tests)
+add_test(NAME praxo-cpp-exec-01-effective-call-history
+    COMMAND praxo-cpp-execution-contract-tests exec-01)
+add_test(NAME praxo-cpp-exec-02-stream-model-middleware
+    COMMAND praxo-cpp-execution-contract-tests exec-02)
+add_test(NAME praxo-cpp-exec-03-parallel-outcome-observation
+    COMMAND praxo-cpp-execution-contract-tests exec-03)
+add_test(NAME praxo-cpp-exec-04-terminal-cancellation-ordering
+    COMMAND praxo-cpp-execution-contract-tests exec-04)
+add_test(NAME praxo-cpp-exec-05-primary-error-precedence
+    COMMAND praxo-cpp-execution-contract-tests exec-05)
+add_test(NAME praxo-cpp-exec-06-completion-delivery-terminal
+    COMMAND praxo-cpp-execution-contract-tests exec-06)
+add_test(NAME praxo-cpp-err-03-effect-certainty
+    COMMAND praxo-cpp-execution-contract-tests err-03)
+add_test(NAME praxo-cpp-obs-01-bounded-metric-labels
+    COMMAND praxo-cpp-execution-contract-tests obs-01)
 add_test(NAME praxo-cpp-harmovela-tests COMMAND praxo-cpp-harmovela-tests)
 add_test(NAME praxo-cpp-kelivela-tests COMMAND praxo-cpp-kelivela-tests)
 add_test(NAME praxo-cpp-provider-tests COMMAND praxo-cpp-provider-tests)

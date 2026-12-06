@@ -1,7 +1,7 @@
 # C Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
 Released source tag `c/v0.10.0`. The C11 Core exercises all eleven vector groups through a
 public Core API for memory, events, checkpoints, policy, context, middleware, and
@@ -54,3 +54,61 @@ coverage does not imply parity for these unrepresented capabilities.
 | `agent/hitl.InterruptDecision` | `PxInterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `PxInterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `PxAgentOptions.on_interrupt` | parity | P2 |
+
+## Execution Contract 0.3.0
+
+C releases the governed execution entry point and execution contract helpers in
+`include/praxo_execution.h`, bound to `SPEC_VERSION` 0.3.0. The legacy
+`px_agent_run` permissive compatibility entry remains unchanged for callers that
+have not adopted the governed surface.
+
+Released requirement status (native C evidence):
+
+- GOV-01 parity P1: missing Policy rejects unless independently opted out.
+- GOV-02 parity P1: omitted scope rejects; explicit empty scope allows zero tools.
+- GOV-03 parity P1: all-registered scope snapshots caller names at assembly.
+- GOV-04 parity P1: governed entry revalidates and freezes effective configuration.
+- GOV-05 parity P1: independent Policy/scope opt-outs do not disable each other.
+- EXEC-01 parity P1: recorded authorized tool calls and result IDs match; proposals stay unmodified.
+- EXEC-02 parity P2: streaming and non-streaming share the declared model middleware ordering.
+- EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
+- EXEC-05 parity P2: the first primary error survives secondary cleanup/reporting failures.
+- EXEC-06 parity P2: a failed run.completed delivery reports separately without an opposite run.failed.
+- ERR-01 parity P1: stable codes classify without message parsing.
+- ERR-02 parity P2: native causes stay local; projections carry only code/category/operation.
+- ERR-03 parity P2: state, reason and effect certainty are independent; retry needs verified effect and explicit safety.
+- OBS-01 parity P2: metric labels are limited to code/category/operation.
+- SPEC-01 partial P3: optional capability claims remain narrower than complete declared behavior.
+
+New stable C symbols beyond the legacy table:
+
+- `PxCandidateControls`, `PxCandidateFailure`, `px_candidate_agent_run` and the
+  classification/projection helpers provide the governed run entry in
+  `include/praxo_execution.h`.
+- `PxModelMiddleware`, `PxModelMiddlewareEntry`, `PxModelNext` and
+  `PxAgentOptions.model_middleware` are the shared model middleware seam.
+- `PxToolObserver`, `PxAgentOptions.on_tool_result`, `PxToolError` and
+  `PxAgentOptions.tool_error` observe every started outcome and surface tool
+  invocation errors.
+- `PxAgentOptions.deliver_event` reports event delivery failures separately from
+  terminal state.
+- `PxExecutionOutcome`, `px_execution_outcome` and `px_execution_outcome_init`
+  expose state, reason, effect certainty and retry authorization.
+- `px_metric_label_allowed` and `px_metric_labels` enforce the bounded metric
+  label allowlist.
+
+Deterministic native protocol: `language/c/tests/test_candidate.c`,
+`tests/test_candidate_classification.c` and
+`tests/test_execution_contract.c` (`praxo-c-execution-contract-tests`) run under
+CTest. The execution-contract test covers the named EXEC-01 through EXEC-06,
+ERR-03 and OBS-01 behaviors above. The default `api/0.18.0.txt` snapshot includes
+the released execution surface.
+
+Remaining gaps stay explicit: C still has no framework tool registry or
+advertised tool list, `registered_tools` is a caller-supplied name snapshot,
+service objects remain caller-owned, and full exporter privacy, execution
+deadlines, secondary-error storage, live provider verification and registry
+publication remain outside this release. The repository release binding and
+`spec/languages.md` matrix are updated by the release operator; they are not
+changed by this per-SDK release preparation. No shared wire or Go package change.

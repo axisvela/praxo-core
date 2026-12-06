@@ -21,6 +21,7 @@ SRC_MODULES = [
     "praxo_manifest", "praxo_message", "praxo_provider_util",
     "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
     "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
+    "praxo_core", "praxo_candidate_contract", "praxo_candidate",
 ]
 OPTIONAL_MODULES = [
     "praxo_kelivela",
@@ -64,9 +65,11 @@ def payload(root=ROOT):
         files[destination] = data
         inputs[source_path.relative_to(root).as_posix()] = data
 
-    for name in (["praxo_core.ml", "praxo_core.mli"] +
-                 [module + ".ml" for module in SRC_MODULES + OPTIONAL_MODULES]):
-        copy(sdk / "src" / name, "src/" + name)
+    for module in SRC_MODULES + OPTIONAL_MODULES:
+        copy(sdk / "src" / (module + ".ml"), "src/" + module + ".ml")
+        mli = sdk / "src" / (module + ".mli")
+        if mli.is_file():
+            copy(mli, "src/" + mli.name)
     for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
         copy(sdk / name, name)
     copy(sdk / "api" / f"{version}.txt", f"api/{version}.txt")
@@ -137,8 +140,9 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
         f"(lang dune 3.0)\n(name praxo_core)\n(version {version})\n"
         "(generate_opam_files false)\n"
     ).encode()
-    modules = " ".join(["praxo_core"] + SRC_MODULES + OPTIONAL_MODULES)
-    private_modules = " ".join(SRC_MODULES)
+    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES)
+    private_modules = " ".join(module for module in SRC_MODULES
+                               if module not in ("praxo_core", "praxo_candidate"))
     files["src/dune"] = f"""(library
  (name praxo_core)
  (public_name praxo-core)

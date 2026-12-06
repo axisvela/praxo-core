@@ -1,5 +1,57 @@
 # Fortran Core Release Notes
 
+## 0.15.0 - 2026-12-06
+
+Source tag `fortran/v0.15.0`. Declares `SPEC_VERSION` 0.3.0 and promotes the
+execution surface into the released API snapshot `api/0.15.0.txt` (the opt-in
+`praxo_candidate.f90` runner remains outside the released declaration inventory;
+its classification module is now part of the released API).
+
+- Add `praxo_execution` with bounded classification primitives: `execution_outcome`
+  effect certainty (`committed`/`no-effect`/`unknown`, never inferred from a code),
+  primary/secondary `execution_ledger`, atomic `execution_terminal`, bounded
+  `execution_metric` labels, effective history rewrite, and scope name helpers.
+- Add `praxo_execution_run` (`execution_run`) as the released 0.3.0 entry. It
+  validates required Policy and scope, snapshots all-registered names, freezes the
+  effective options, runs the model through one declared wrapper chain in both
+  stream and non-stream modes (EXEC-02), rewrites conversation history to the final
+  authorized calls (EXEC-01), observes every started batch outcome despite an
+  earlier failure (EXEC-03), commits a single terminal event with pre-commit
+  cancellation precedence (EXEC-04), keeps the first primary error over secondary
+  cleanup/reporting failures (EXEC-05), and reports completion delivery separately
+  without emitting an opposite terminal event after acceptance (EXEC-06).
+- Add `praxo_execution` ERR-03 effect-certainty and OBS-01 bounded metric-label
+  evidence: only `code`, `category` and `operation` are valid metric labels; run
+  ids, messages, tool names, URLs and arguments are rejected.
+- Add `tests/execution.f90` (`execution-tests`) with named EXEC-01 through EXEC-06,
+  ERR-03 and OBS-01 checks. Bump `VERSION` to 0.15.0.
+- BLOCKED (structural limits, not faked): the legacy `run_agent` loop keeps its
+  0.2.0 permissive history and model dispatch, so EXEC-01 through EXEC-06 are
+  proven only through the released `execution_run` entry, not the legacy loop.
+  `sdk_error` still has no trusted native cause chain, event sinks and Policy
+  callbacks have no error channel, and the registry exposes no tool getter, so
+  provider-stream/sink/middleware failures remain classification-only and scope
+  cannot filter the advertised spec list. Post-commit sink delivery failure cannot
+  be observed because `event_sink%emit` cannot raise; EXEC-06 covers completion
+  deliver hooks that can. No execution deadline mapping is added.
+- Add `consumer_test.py` isolated packaged allow/deny consumer evidence (builds a
+  static archive and module set outside the source tree, then compiles and runs
+  allow and Policy-deny scenarios).
+
+## Unreleased candidate - 0.15.0
+
+Superseded by the 0.15.0 release above.
+
+- Add an opt-in candidate entry (`praxo_candidate`, `praxo_candidate_errors`)
+  toward execution contract 0.3.0 with required Policy and scope validation,
+  independent explicit opt-outs, assembly-time all-registered name snapshots,
+  run-entry revalidation and effective-configuration copying.
+- Add a finite boundary classification table with stable code/category/operation
+  projection, local cause retention, multi-operation context handling, and
+  distinct unsupported-streaming, provider-stream and delivery failures.
+- Add native regressions in `tests/candidate.f90`, `CANDIDATE.md`,
+  `CANDIDATE_VERSION`, and the additive `api/candidate-0.15.0.txt` snapshot.
+
 ## 0.14.0 - 2026-12-03
 
 Source tag `fortran/v0.14.0`.

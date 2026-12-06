@@ -1,0 +1,675 @@
+-module(praxo_execution_tests).
+
+-export([
+    run/0,
+    exec01_effective_history/0,
+    exec01_hitl_history/0,
+    exec01_batch_history/0,
+    exec02_model_middleware_order/0,
+    exec03_batch_outcome_observation/0,
+    exec04_cancellation_commit_ordering/0,
+    exec05_primary_error_precedence/0,
+    exec06_completion_delivery_failure/0,
+    err03_effect_certainty/0,
+    obs01_metric_labels/0
+]).
+
+run() ->
+    Tests = [
+        {<<"EXEC-01 effective call history">>, fun exec01_effective_history/0},
+        {<<"EXEC-01 HITL edit history">>, fun exec01_hitl_history/0},
+        {<<"EXEC-01 batch history">>, fun exec01_batch_history/0},
+        {<<"EXEC-02 model middleware ordering">>, fun exec02_model_middleware_order/0},
+        {<<"EXEC-03 batch outcome observation">>, fun exec03_batch_outcome_observation/0},
+        {<<"EXEC-04 cancellation commit ordering">>, fun exec04_cancellation_commit_ordering/0},
+        {<<"EXEC-05 primary error precedence">>, fun exec05_primary_error_precedence/0},
+        {<<"EXEC-06 completion delivery failure">>, fun exec06_completion_delivery_failure/0},
+        {<<"ERR-03 effect certainty">>, fun err03_effect_certainty/0},
+        {<<"OBS-01 bounded metric labels">>, fun obs01_metric_labels/0}
+    ],
+    lists:foreach(
+        fun({Name, Test}) ->
+            Test(),
+            io:format("erlang execution test: ~s~n", [Name])
+        end,
+        Tests
+    ).
+
+check(true, _Label) ->
+    ok;
+check(false, Label) ->
+    erlang:error({execution_check_failed, Label});
+check(Other, Label) ->
+    erlang:error({execution_check_failed, Label, Other}).
+
+allow(_Action) ->
+    #{allowed => true, reason => <<>>}.
+
+session() ->
+    praxo_models:session(<<"execution">>).
+
+go(Options) ->
+    praxo_candidate:run(Options, session(), <<"go">>).
+
+proposal(Calls) ->
+    praxo_models:message_assistant(<<"tool proposal">>, Calls).
+
+capture_model(Key, Proposal, Final) ->
+    fun Loop(Request) ->
+        case get(Key) of
+            undefined ->
+                put(Key, requested),
+                {ok, praxo_models:response(Proposal), Loop};
+            requested ->
+                self() ! {captured_request, Request},
+                {ok, praxo_models:response(praxo_models:message_assistant(Final)), Loop}
+        end
+    end.
+
+collect_invoked(Acc) ->
+    receive
+        {invoked, Name, Arguments} -> collect_invoked([{Name, Arguments} | Acc])
+    after
+        0 ->
+            lists:reverse(Acc)
+    end.
+
+collect_observed(Acc) ->
+    receive
+        {observed, Outcome} -> collect_observed([Outcome | Acc])
+    after
+        0 ->
+            lists:reverse(Acc)
+    end.
+
+collect_events(Acc) ->
+    receive
+        {event, Kind} -> collect_events([Kind | Acc])
+    after
+        0 ->
+            lists:reverse(Acc)
+    end.
+
+captured_request(Key) ->
+    receive
+        {captured_request, Request} -> Request
+    after
+        1000 -> erlang:error({missing_captured_request, Key})
+    end.
+
+assistant_calls(Messages) ->
+    Assistant = hd([
+        Message
+     || Message <- Messages,
+        maps:get(role, Message) == <<"assistant">>,
+        maps:get(tool_calls, Message) =/= []
+    ]),
+    maps:get(tool_calls, Assistant).
+
+tool_ids(Messages) ->
+    [
+        maps:get(tool_id, Message)
+     || Message <- Messages,
+        maps:get(role, Message) == <<"tool">>
+    ].
+
+terminal_count(Events) ->
+    length([Kind || Kind <- Events, Kind == <<"run.completed">> orelse Kind == <<"run.failed">>]).
+
+exec01_effective_history() ->
+    Parent = self(),
+    Key = exec01_step,
+    put(Key, undefined),
+    Echo = praxo_agent:new_tool(<<"echo">>, <<"Echo">>, fun(Arguments) ->
+        Parent ! {invoked, <<"echo">>, Arguments},
+        Arguments
+    end),
+    Replacement = praxo_agent:new_tool(<<"replacement">>, <<"Replacement">>, fun(Arguments) ->
+        Parent ! {invoked, <<"replacement">>, Arguments},
+        Arguments
+    end),
+    Other = praxo_agent:new_tool(<<"other">>, <<"Other">>, fun(Arguments) ->
+        Parent ! {invoked, <<"other">>, Arguments},
+        Arguments
+    end),
+    Proposal = proposal([
+        praxo_models:tool_call(<<"c1">>, <<"echo">>, #{<<"text">> => <<"original">>}),
+        praxo_models:tool_call(<<"c2">>, <<"other">>, #{<<"value">> => <<"untouched">>})
+    ]),
+    Model = capture_model(Key, Proposal, <<"final">>),
+    Middleware = #{
+        before_tool => fun(Call) ->
+            case maps:get(id, Call) of
+                <<"c1">> ->
+                    Call#{
+                        id => <<"replacement-id">>,
+                        name => <<"replacement">>,
+                        arguments => #{<<"text">> => <<"edited">>}
+                    };
+                _ ->
+                    Call
+            end
+        end
+    },
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(Model))#{
+            tools => [Echo, Replacement, Other],
+            policy => fun allow/1,
+            middleware => [Middleware]
+        },
+        [<<"echo">>, <<"replacement">>, <<"other">>]
+    ),
+    {ok, Result, _} = go(Options),
+    check(maps:get(output, Result) =:= <<"final">>, exec01_output),
+    Invoked = collect_invoked([]),
+    Names = [Name || {Name, _Argument} <- Invoked],
+    check(lists:sort(Names) =:= [<<"other">>, <<"replacement">>], exec01_effective_tool),
+    ReplacementArguments = hd([A || {<<"replacement">>, A} <- Invoked]),
+    check(
+        maps:get(<<"text">>, ReplacementArguments) =:= <<"edited">>,
+        exec01_effective_arguments
+    ),
+    [OriginalCall, UntouchedCall] = maps:get(tool_calls, Proposal),
+    check(maps:get(id, OriginalCall) =:= <<"c1">>, exec01_proposal_id),
+    check(maps:get(name, OriginalCall) =:= <<"echo">>, exec01_proposal_name),
+    check(
+        maps:get(<<"text">>, maps:get(arguments, OriginalCall)) =:= <<"original">>,
+        exec01_proposal_arguments
+    ),
+    check(maps:get(id, UntouchedCall) =:= <<"c2">>, exec01_proposal_untouched),
+    Messages = maps:get(messages, captured_request(Key)),
+    [FirstCall, SecondCall] = assistant_calls(Messages),
+    check(maps:get(id, FirstCall) =:= <<"replacement-id">>, exec01_history_id),
+    check(maps:get(name, FirstCall) =:= <<"replacement">>, exec01_history_name),
+    check(
+        maps:get(<<"text">>, maps:get(arguments, FirstCall)) =:= <<"edited">>,
+        exec01_history_arguments
+    ),
+    check(maps:get(id, SecondCall) =:= <<"c2">>, exec01_history_untouched),
+    check(tool_ids(Messages) =:= [<<"replacement-id">>, <<"c2">>], exec01_result_ids),
+    erase(Key).
+
+exec01_hitl_history() ->
+    Parent = self(),
+    Key = exec01_hitl_step,
+    put(Key, undefined),
+    Echo = praxo_agent:new_tool(<<"echo">>, <<"Echo">>, fun(Arguments) ->
+        Parent ! {invoked, <<"echo">>, Arguments},
+        Arguments
+    end),
+    Proposal = proposal([
+        praxo_models:tool_call(<<"c1">>, <<"echo">>, #{<<"text">> => <<"original">>})
+    ]),
+    Model = capture_model(Key, Proposal, <<"final">>),
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(Model))#{
+            tools => [Echo],
+            policy => fun allow/1,
+            interrupt_on => [<<"echo">>],
+            on_interrupt_decision => fun(_Interrupt) ->
+                #{action => <<"edit">>, arguments => #{<<"text">> => <<"approved">>}}
+            end
+        },
+        [<<"echo">>]
+    ),
+    {ok, Result, _} = go(Options),
+    check(maps:get(output, Result) =:= <<"final">>, exec01_hitl_output),
+    Invoked = collect_invoked([]),
+    check(length(Invoked) =:= 1, exec01_hitl_invoked_once),
+    [{<<"echo">>, HitlArguments}] = Invoked,
+    check(
+        maps:get(<<"text">>, HitlArguments) =:= <<"approved">>,
+        exec01_hitl_effective_arguments
+    ),
+    [ProposalCall] = maps:get(tool_calls, Proposal),
+    check(
+        maps:get(<<"text">>, maps:get(arguments, ProposalCall)) =:= <<"original">>,
+        exec01_hitl_proposal_not_mutated
+    ),
+    Messages = maps:get(messages, captured_request(Key)),
+    [Call] = assistant_calls(Messages),
+    check(maps:get(id, Call) =:= <<"c1">>, exec01_hitl_history_id),
+    check(maps:get(name, Call) =:= <<"echo">>, exec01_hitl_history_name),
+    check(
+        maps:get(<<"text">>, maps:get(arguments, Call)) =:= <<"approved">>,
+        exec01_hitl_history_arguments
+    ),
+    check(tool_ids(Messages) =:= [<<"c1">>], exec01_hitl_result_ids),
+    erase(Key).
+
+exec01_batch_history() ->
+    Parent = self(),
+    Key = exec01_batch_step,
+    put(Key, undefined),
+    Echo = praxo_agent:new_tool(<<"echo">>, <<"Echo">>, fun(Arguments) ->
+        Parent ! {invoked, <<"echo">>, Arguments},
+        Arguments
+    end),
+    Replacement = praxo_agent:new_tool(<<"replacement">>, <<"Replacement">>, fun(Arguments) ->
+        Parent ! {invoked, <<"replacement">>, Arguments},
+        Arguments
+    end),
+    Other = praxo_agent:new_tool(<<"other">>, <<"Other">>, fun(Arguments) ->
+        Parent ! {invoked, <<"other">>, Arguments},
+        Arguments
+    end),
+    Proposal = proposal([
+        praxo_models:tool_call(<<"c1">>, <<"echo">>, #{<<"text">> => <<"original">>}),
+        praxo_models:tool_call(<<"c2">>, <<"other">>, #{<<"value">> => <<"untouched">>})
+    ]),
+    Model = capture_model(Key, Proposal, <<"final">>),
+    Middleware = #{
+        before_tool => fun(Call) ->
+            case maps:get(id, Call) of
+                <<"c1">> ->
+                    Call#{
+                        id => <<"replacement-id">>,
+                        name => <<"replacement">>,
+                        arguments => #{<<"text">> => <<"edited">>}
+                    };
+                _ ->
+                    Call
+            end
+        end
+    },
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(Model))#{
+            tools => [Echo, Replacement, Other],
+            policy => fun allow/1,
+            middleware => [Middleware],
+            max_parallel_tools => 2
+        },
+        [<<"echo">>, <<"replacement">>, <<"other">>]
+    ),
+    {ok, Result, _} = go(Options),
+    check(maps:get(output, Result) =:= <<"final">>, exec01_batch_output),
+    Invoked = collect_invoked([]),
+    Names = [Name || {Name, _Argument} <- Invoked],
+    check(lists:sort(Names) =:= [<<"other">>, <<"replacement">>], exec01_batch_effective_tool),
+    Messages = maps:get(messages, captured_request(Key)),
+    [FirstCall, SecondCall] = assistant_calls(Messages),
+    check(maps:get(id, FirstCall) =:= <<"replacement-id">>, exec01_batch_history_id),
+    check(maps:get(name, FirstCall) =:= <<"replacement">>, exec01_batch_history_name),
+    check(
+        maps:get(<<"text">>, maps:get(arguments, FirstCall)) =:= <<"edited">>,
+        exec01_batch_history_arguments
+    ),
+    check(maps:get(id, SecondCall) =:= <<"c2">>, exec01_batch_history_untouched),
+    check(tool_ids(Messages) =:= [<<"replacement-id">>, <<"c2">>], exec01_batch_result_ids),
+    erase(Key).
+
+exec02_model_middleware_order() ->
+    Key = exec02_order,
+    put(Key, []),
+    Entry = fun(Name) ->
+        fun(Next) ->
+            fun(Kind, Request) ->
+                put(Key, get(Key) ++ [{Name, Kind}]),
+                Next(Kind, Request)
+            end
+        end
+    end,
+    Model = #{
+        generate => fun(_Request) ->
+            {ok, praxo_models:response(praxo_models:message_assistant(<<"non-stream">>)),
+                praxo_agent:failing_model()}
+        end,
+        stream => fun(_Request, Callback) ->
+            Callback(<<"delta">>),
+            {ok, praxo_models:response(praxo_models:message_assistant(<<"streamed">>)),
+                praxo_agent:failing_model()}
+        end
+    },
+    Plain = praxo_candidate:set_scope(
+        (praxo_candidate:model_middleware(
+            (praxo_candidate:new_options(Model))#{policy => fun allow/1},
+            [Entry(<<"first">>), Entry(<<"second">>)]
+        )),
+        []
+    ),
+    {ok, PlainResult, _} = go(Plain),
+    check(maps:get(output, PlainResult) =:= <<"non-stream">>, exec02_plain_output),
+    check(
+        get(Key) =:= [{<<"first">>, generate}, {<<"second">>, generate}],
+        exec02_plain_order
+    ),
+    put(Key, []),
+    Streaming = praxo_candidate:set_scope(
+        (praxo_candidate:model_middleware(
+            (praxo_candidate:new_options(Model))#{
+                policy => fun allow/1,
+                on_delta => fun(_Delta) -> ok end
+            },
+            [Entry(<<"first">>), Entry(<<"second">>)]
+        )),
+        []
+    ),
+    {ok, StreamResult, _} = go(Streaming),
+    check(maps:get(output, StreamResult) =:= <<"streamed">>, exec02_stream_output),
+    check(
+        get(Key) =:= [{<<"first">>, stream}, {<<"second">>, stream}],
+        exec02_stream_order
+    ),
+    erase(Key).
+
+exec03_batch_outcome_observation() ->
+    Parent = self(),
+    Fail = praxo_agent:new_tool(<<"fail">>, <<"Fail">>, fun(_Arguments) ->
+        Parent ! {invoked, <<"fail">>, #{}},
+        erlang:error(tool_failed)
+    end),
+    Ok = praxo_agent:new_tool(<<"ok">>, <<"Ok">>, fun(_Arguments) ->
+        Parent ! {invoked, <<"ok">>, #{}},
+        <<"ok-result">>
+    end),
+    Model = fun(_Request) ->
+        {ok, praxo_models:response(proposal([
+            praxo_models:tool_call(<<"one">>, <<"fail">>, #{}),
+            praxo_models:tool_call(<<"two">>, <<"ok">>, #{})
+        ])), praxo_agent:failing_model()}
+    end,
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:on_tool_result(
+            (praxo_candidate:new_options(Model))#{
+                tools => [Fail, Ok],
+                policy => fun allow/1,
+                max_parallel_tools => 2
+            },
+            fun(Call, Value, Error) ->
+                Parent ! {observed, {maps:get(name, Call), Value, Error}}
+            end
+        )),
+        [<<"fail">>, <<"ok">>]
+    ),
+    {error, Failure, _} = go(Options),
+    check(maps:get(code, Failure) =:= <<"TOOL_INVOCATION_FAILED">>, exec03_primary_code),
+    case maps:get(cause, Failure) of
+        {error, tool_failed, _Stack} -> ok;
+        Other -> erlang:error({exec03_cause, Other})
+    end,
+    Invoked = collect_invoked([]),
+    Names = [Name || {Name, _Arguments} <- Invoked],
+    check(lists:sort(Names) =:= [<<"fail">>, <<"ok">>], exec03_both_executed),
+    Observed = collect_observed([]),
+    check(length(Observed) =:= 2, exec03_every_outcome_observed),
+    [{FailName, FailValue, FailError}, {OkName, OkValue, OkError}] = Observed,
+    check(FailName =:= <<"fail">>, exec03_failed_name),
+    check(FailValue =:= undefined, exec03_failed_value),
+    check(
+        is_map(FailError) andalso maps:get(code, FailError) =:= <<"TOOL_INVOCATION_FAILED">>,
+        exec03_failed_observed
+    ),
+    check(OkName =:= <<"ok">>, exec03_later_name),
+    check(OkValue =:= <<"ok-result">>, exec03_later_value),
+    check(OkError =:= undefined, exec03_later_observed).
+
+exec04_cancellation_commit_ordering() ->
+    Key = exec04_events,
+    CancelKey = exec04_cancel,
+    put(CancelKey, false),
+    put(Key, []),
+    Handler = fun(Event) ->
+        put(Key, get(Key) ++ [maps:get(kind, Event)]),
+        ok
+    end,
+    Base = fun(Middleware) ->
+        praxo_candidate:set_scope(
+            (praxo_candidate:new_options(praxo_agent:static_model(<<"done">>)))#{
+                policy => fun allow/1,
+                cancellation => fun() -> get(CancelKey) end,
+                events => #{handler => Handler, kinds => []},
+                middleware => Middleware
+            },
+            []
+        )
+    end,
+    PreCommit = Base([#{after_run => fun(_Result, _Error) -> put(CancelKey, true) end}]),
+    {error, PreFailure, _} = go(PreCommit),
+    check(maps:get(code, PreFailure) =:= <<"AGENT_CANCELLED">>, exec04_pre_commit_code),
+    PreEvents = get(Key),
+    check(
+        PreEvents =:= [<<"run.started">>, <<"run.failed">>],
+        {exec04_pre_commit_terminal, PreEvents}
+    ),
+    check(terminal_count(PreEvents) =:= 1, exec04_pre_commit_single_terminal),
+    put(CancelKey, false),
+    put(Key, []),
+    CommittedHandler = fun(Event) ->
+        Kind = maps:get(kind, Event),
+        put(Key, get(Key) ++ [Kind]),
+        case Kind of
+            <<"run.completed">> -> put(CancelKey, true), ok;
+            _ -> ok
+        end
+    end,
+    Committed = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(praxo_agent:static_model(<<"done">>)))#{
+            policy => fun allow/1,
+            cancellation => fun() -> get(CancelKey) end,
+            events => #{handler => CommittedHandler, kinds => []}
+        },
+        []
+    ),
+    {ok, CommittedResult, _} = go(Committed),
+    check(maps:get(output, CommittedResult) =:= <<"done">>, exec04_committed_output),
+    CommittedEvents = get(Key),
+    check(
+        CommittedEvents =:= [<<"run.started">>, <<"run.completed">>],
+        {exec04_committed_terminal, CommittedEvents}
+    ),
+    check(terminal_count(CommittedEvents) =:= 1, exec04_committed_single_terminal),
+    erase(Key),
+    erase(CancelKey).
+
+exec05_primary_error_precedence() ->
+    Parent = self(),
+    Tool = praxo_agent:new_tool(<<"boom">>, <<"Boom">>, fun(_Arguments) ->
+        erlang:error(tool_failed)
+    end),
+    Model = fun(_Request) ->
+        {ok, praxo_models:response(proposal([
+            praxo_models:tool_call(<<"one">>, <<"boom">>, #{})
+        ])), praxo_agent:failing_model()}
+    end,
+    Handler = fun(Event) ->
+        Kind = maps:get(kind, Event),
+        Parent ! {event, Kind},
+        case Kind of
+            <<"run.failed">> -> erlang:error(report_failed);
+            _ -> ok
+        end
+    end,
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(Model))#{
+            tools => [Tool],
+            policy => fun allow/1,
+            events => #{handler => Handler, kinds => []},
+            middleware => [
+                #{after_run => fun(_Result, _Error) -> erlang:error(cleanup_failed) end}
+            ]
+        },
+        [<<"boom">>]
+    ),
+    {error, Failure, _} = go(Options),
+    check(maps:get(code, Failure) =:= <<"TOOL_INVOCATION_FAILED">>, exec05_primary_code),
+    case maps:get(cause, Failure) of
+        {error, tool_failed, _Stack} -> ok;
+        Other -> erlang:error({exec05_cause, Other})
+    end,
+    Events = collect_events([]),
+    check(
+        Events =:= [<<"run.started">>, <<"tool.call">>, <<"run.failed">>],
+        {exec05_terminal_after_report_failure, Events}
+    ).
+
+exec06_completion_delivery_failure() ->
+    Parent = self(),
+    Handler = fun(Event) ->
+        Kind = maps:get(kind, Event),
+        Parent ! {event, Kind},
+        case Kind of
+            <<"run.completed">> -> erlang:error(delivery_failed);
+            _ -> ok
+        end
+    end,
+    Options = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(praxo_agent:static_model(<<"done">>)))#{
+            policy => fun allow/1,
+            events => #{handler => Handler, kinds => []}
+        },
+        []
+    ),
+    {error, Failure, _} = go(Options),
+    check(maps:get(code, Failure) =:= <<"SINK_DELIVERY_FAILED">>, exec06_delivery_code),
+    Events = collect_events([]),
+    check(
+        Events =:= [<<"run.started">>, <<"run.completed">>],
+        exec06_no_opposite_terminal
+    ),
+    check(terminal_count(Events) =:= 1, exec06_single_terminal).
+
+err03_effect_certainty() ->
+    Cancelled = praxo_candidate:effects(#{code => <<"AGENT_CANCELLED">>}),
+    check(maps:get(effect_certainty, Cancelled) =:= <<"unknown">>, err03_cancel_unknown),
+    check(maps:get(retry_authorized, Cancelled) =:= false, err03_cancel_no_retry),
+    Deadline = praxo_candidate:effects(#{code => <<"AGENT_DEADLINE_EXCEEDED">>}),
+    check(maps:get(effect_certainty, Deadline) =:= <<"unknown">>, err03_deadline_unknown),
+    Committed = praxo_candidate:effects(#{effect_verified => true}),
+    check(maps:get(effect_certainty, Committed) =:= <<"committed">>, err03_committed),
+    check(maps:get(retry_authorized, Committed) =:= false, err03_committed_no_retry),
+    NoEffect = praxo_candidate:effects(#{pre_effect_verified => true}),
+    check(maps:get(effect_certainty, NoEffect) =:= <<"no-effect">>, err03_no_effect),
+    Contradictory = expect_raise(fun() ->
+        praxo_candidate:effects(#{effect_verified => true, pre_effect_verified => true})
+    end),
+    check(Contradictory =:= contradictory_effect_evidence, err03_contradictory_evidence),
+    Retry = praxo_candidate:effects(#{effect_verified => true, retry_safe => true}),
+    check(maps:get(effect_certainty, Retry) =:= <<"committed">>, err03_retry_committed),
+    check(maps:get(retry_authorized, Retry) =:= true, err03_retry_authorized),
+    RetryWithoutEvidence = praxo_candidate:effects(#{retry_safe => true}),
+    check(
+        maps:get(effect_certainty, RetryWithoutEvidence) =:= <<"unknown">>,
+        err03_retry_needs_evidence
+    ),
+    check(
+        maps:get(retry_authorized, RetryWithoutEvidence) =:= false,
+        err03_retry_not_authorized
+    ),
+    Failure = praxo_candidate_errors:classify(
+        {praxo_error, <<"AGENT_CANCELLED">>},
+        <<"run.execute">>
+    ),
+    Primary = praxo_candidate:effects(#{primary => Failure}),
+    check(maps:get(effect_certainty, Primary) =:= <<"unknown">>, err03_code_not_effect),
+    Verified = praxo_candidate:effects(#{primary => Failure#{effect_certainty => <<"committed">>}}),
+    check(maps:get(effect_certainty, Verified) =:= <<"committed">>, err03_explicit_primary),
+    Outcome = praxo_candidate:outcome(#{
+        execution_state => <<"failed">>,
+        reason_code => <<"AGENT_CANCELLED">>
+    }),
+    check(maps:get(execution_state, Outcome) =:= <<"failed">>, err03_outcome_state),
+    check(maps:get(reason_code, Outcome) =:= <<"AGENT_CANCELLED">>, err03_outcome_reason),
+    check(maps:get(effect_certainty, Outcome) =:= <<"unknown">>, err03_outcome_unknown),
+    check(maps:get(retry_authorized, Outcome) =:= false, err03_outcome_no_retry),
+    Completed = praxo_candidate:outcome(#{
+        execution_state => <<"completed">>,
+        reason_code => <<"TOOL_RESULT">>,
+        effect_verified => true,
+        retry_safe => true
+    }),
+    check(maps:get(effect_certainty, Completed) =:= <<"committed">>, err03_outcome_committed),
+    check(maps:get(retry_authorized, Completed) =:= true, err03_outcome_retry),
+    States = praxo_candidate:execution_states(),
+    check(lists:sort(States) =:= [<<"cancelled">>, <<"completed">>, <<"failed">>], err03_states),
+    Certainties = praxo_candidate:effect_certainties(),
+    check(
+        lists:sort(Certainties) =:= [<<"committed">>, <<"no-effect">>, <<"unknown">>],
+        err03_certainties
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:outcome(#{execution_state => <<"unknown">>})
+        end) =/= ok,
+        err03_invalid_state
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:outcome(#{execution_state => <<"failed">>})
+        end) =/= ok,
+        err03_missing_reason
+    ).
+
+obs01_metric_labels() ->
+    Labels = praxo_candidate:metric_labels(#{
+        code => <<"AGENT_MAX_STEPS">>,
+        category => <<"resource">>,
+        operation => <<"run.execute">>
+    }),
+    check(maps:get(code, Labels) =:= <<"AGENT_MAX_STEPS">>, obs01_code),
+    check(maps:get(category, Labels) =:= <<"resource">>, obs01_category),
+    check(maps:get(operation, Labels) =:= <<"run.execute">>, obs01_operation),
+    check(
+        lists:sort(maps:keys(Labels)) =:= [category, code, operation],
+        obs01_bounded_keys
+    ),
+    Base = #{
+        code => <<"AGENT_MAX_STEPS">>,
+        category => <<"resource">>,
+        operation => <<"run.execute">>
+    },
+    lists:foreach(
+        fun(Name) ->
+            check(
+                expect_raise(fun() -> praxo_candidate:metric_labels(Base#{Name => <<"unbounded">>}) end)
+                    =/= ok,
+                {obs01_unbounded_rejected, Name}
+            )
+        end,
+        [run_id, session_id, message, tool_name, url, arguments, cause]
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:metric_labels(#{code => <<"AGENT_MAX_STEPS">>, category => <<"resource">>})
+        end) =/= ok,
+        obs01_missing_rejected
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:metric_labels(Base#{category => <<"governance">>})
+        end) =/= ok,
+        obs01_category_mismatch
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:metric_labels(Base#{operation => <<"tool.invoke">>})
+        end) =/= ok,
+        obs01_operation_mismatch
+    ),
+    check(
+        expect_raise(fun() ->
+            praxo_candidate:metric_labels(Base#{code => <<"NOT_A_CATALOG_CODE">>})
+        end) =/= ok,
+        obs01_unknown_code
+    ),
+    First = praxo_candidate:metric_labels(Base),
+    Second = praxo_candidate:metric_labels(Base),
+    check(First =:= Second, obs01_unique_run_ids_do_not_create_series),
+    FailureA = praxo_candidate_errors:classify(
+        {praxo_error, <<"AGENT_MODEL_FAILED">>},
+        <<"model.generate">>
+    ),
+    FailureB = praxo_candidate_errors:classify(
+        {praxo_error, <<"AGENT_MODEL_FAILED">>},
+        <<"model.generate">>
+    ),
+    ProjectionA = praxo_candidate_errors:projection(FailureA),
+    ProjectionB = praxo_candidate_errors:projection(FailureB),
+    check(ProjectionA =:= ProjectionB, obs01_messages_do_not_change_series).
+
+expect_raise(Fun) ->
+    try Fun() of
+        Value -> {no_error, Value}
+    catch
+        error:Reason -> Reason;
+        Class:Reason -> {Class, Reason}
+    end.

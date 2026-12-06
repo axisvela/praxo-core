@@ -1,5 +1,78 @@
 # D Core Release Notes
 
+## 0.11.0 - 2026-12-06
+
+Source tag `d/v0.11.0`. Released against `SPEC_VERSION` `0.3.0`.
+
+This release promotes the former opt-in execution candidate to the released D
+surface. `VERSION` is `0.11.0`, `contract.d` declares `praxoSpecVersion = "0.3.0"`,
+conformance runs the active 0.3.0 vectors, and `api/0.11.0.txt` is the released
+API snapshot.
+
+### Added
+
+- `praxo.candidate.Options`, `Runner`, `CandidateError`, `ExecutionOutcome`,
+  `Cancellation`, `Metrics`, `ToolCallState`, and `BeforeToolHandler` are now
+  part of the released API.
+- `Options.modelMiddleware` applies the same declared model middleware ordering
+  to stream and non-stream model calls.
+- `Options.onToolResult` observes every started batch outcome, including outcomes
+  after an earlier tool failure, and `Options.cancellation` defines pre-commit
+  cancellation ordering.
+- `Options.onCleanup`, `Options.onRunError`, and `Options.metrics` keep primary
+  failures separate from secondary cleanup/reporting failures and record only
+  bounded `{code, category, operation}` metric labels.
+- `ExecutionOutcome` and `CandidateError.effectCertainty` expose
+  `committed`/`no-effect`/`unknown` as explicit evidence, never inferred from an
+  error code.
+- Final authorized tool call ids, names, and arguments are rewritten into the
+  conversation history and tool result ids after HITL, middleware replacement,
+  and skip decisions.
+
+### Governance And Errors
+
+- Missing model, missing Policy, and omitted scope fail at every direct
+  `Runner.run` entry, before middleware, Policy callbacks, event sinks, model
+  calls, or tools. Construction alone is not validation.
+- `toolScopeProvided = false` means omitted. `toolScopeProvided = true` with an
+  empty `toolScope` explicitly authorizes and advertises zero tools. A requested
+  tool outside the effective scope fails with `AGENT_TOOL_NOT_ALLOWED`.
+- `allowNoPolicy` and `allowAllTools` are independent explicit opt-outs. Neither
+  disables a configured Policy, approval, selector, cancellation, or resource
+  limit, and `requirePolicy` / `requireToolScope` still enforce their controls.
+- `allRegisteredTools()` snapshots registry names at assembly; later registration
+  adds no permission. The all-tools opt-out snapshots names at run entry.
+  Explicit scope with the all-tools opt-out is rejected, and scope names must be
+  nonempty strings.
+- Every run revalidates and copies effective configuration at entry. Callback
+  mutation of the source options during a run cannot widen scope or swap bound
+  references. Service objects remain caller-owned and are not deep-cloned.
+- Trusted framework classifications preserve their original code and owning
+  operation. Unsupported streaming is `MODEL_OPERATION_UNSUPPORTED`, distinct from
+  `STREAM_DELIVERY_FAILED`. `run.failed` events use the allowlisted
+  `{code, category, operation}` projection, not raw messages or causes.
+
+### Verification
+
+Run from `language/d`:
+
+```powershell
+dmd -i -Isource -O -release source/tests.d -of=build/tests; ./build/tests
+dmd -i -Isource -O -release source/conformance.d -of=build/conformance; ./build/conformance
+python api-snapshot.py --check
+```
+
+The native suite includes named EXEC-01 through EXEC-06, ERR-03, and OBS-01
+tests. Conformance now targets the active 0.3.0 vectors.
+
+### Remaining Gaps
+
+`praxo.agent.Agent`, `praxo.agent.AgentOptions`, and `praxo.agent.runAgent`
+remain the legacy permissive compatibility path, including an empty
+`allowedTools` list meaning all tools. Adapter/deadline mappings beyond the
+in-process runner, exporter privacy, and live-provider effect evidence remain
+outside this release.
+
 ## 0.10.0 - 2026-12-03
 
 Source tag `d/v0.10.0`.

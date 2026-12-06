@@ -11,10 +11,18 @@ REPO = ROOT.parent.parent
 FUNC_RE = re.compile(r"function\s+M\.([A-Za-z_][A-Za-z0-9_]*)")
 ASSIGN_RE = re.compile(r"M\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*function")
 CONST_RE = re.compile(r"M\.([A-Za-z_][A-Za-z0-9_]*)\s*=")
+CANDIDATE_FILE = ROOT / "praxo" / "candidate.lua"
+CANDIDATE_DIR = ROOT / "praxo" / "candidate"
 
 
-def snapshot() -> str:
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+def is_candidate_path(path: Path) -> bool:
+    return path == CANDIDATE_FILE or CANDIDATE_DIR in path.parents
+
+
+def snapshot(candidate: bool) -> str:
+    released = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
+    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     source = (ROOT / "praxo" / "spec.lua").read_text(encoding="utf-8")
     match = re.search(r'version\s*=\s*"([^"]+)"', source)
     if not match:
@@ -33,10 +41,15 @@ def snapshot() -> str:
                 match = CONST_RE.match(line)
                 if match and match.group(1).isupper():
                     entries.add(match.group(1))
+    header = [
+        f"# PRAXO-CORE Lua API {version}",
+        f"# SPEC_VERSION {spec}",
+    ]
+    if candidate and version != released:
+        header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join(
         [
-            f"# PRAXO-CORE Lua API {version}",
-            f"# SPEC_VERSION {spec}",
+            *header,
             "",
             *sorted(entries),
             "",
@@ -47,10 +60,12 @@ def snapshot() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version_file = "CANDIDATE_VERSION" if args.candidate else "VERSION"
+    version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot()
+    content = snapshot(args.candidate)
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

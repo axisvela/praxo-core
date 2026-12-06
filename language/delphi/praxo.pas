@@ -7,8 +7,8 @@ uses
   SysUtils, Classes, StrUtils, Math, fpjson, jsonparser, RegExpr;
 
 const
-  PraxoSpecVersion = '0.2.0';
-  PraxoSdkVersion = '0.11.0';
+  PraxoSpecVersion = '0.3.0';
+  PraxoSdkVersion = '0.12.0';
 
 type
   EPraxoJSON = class(Exception);

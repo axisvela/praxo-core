@@ -1,5 +1,47 @@
 # Haskell Core Release Notes
 
+## 0.13.0 - 2026-12-06
+
+Source tag `haskell/v0.13.0`; Hackage publication follows. This release declares
+`SPEC_VERSION` 0.3.0 and ships the generated `api/0.13.0.txt` snapshot, which now
+includes the promoted `Praxo.Candidate.*` modules.
+
+### Added
+
+- `Praxo.Candidate.Options` with separate scope, independent
+  `candidateAllowWithoutPolicy` and `candidateAllowAllRegisteredTools` opt-outs,
+  assembly-time registered-name snapshots, a candidate `run.failed` projection
+  sink, shared model middleware, a tool-result observation sink, a cancellation
+  predicate and a cleanup hook.
+- `Praxo.Candidate.Runner` with per-entry revalidation, effective-configuration
+  copying, direct run-entry governance, tool-scope gating, stream/non-stream
+  model middleware, batch outcome continuation, pre-commit cancellation, primary
+  error precedence, completion-delivery isolation and ignored cleanup failures.
+- `Praxo.Candidate.Errors` with finite boundary classifications, local native
+  causes, allowlisted code/category/operation projection, explicit effect
+  certainty (`committed`, `no-effect`, `unknown`) and bounded metric labels.
+
+### Changed
+
+- `runAgent` rewrites assistant tool calls to the final authorized calls and
+  result IDs after HITL edits and `beforeTool` replacements.
+- `runAgent` observes every outcome of a started batch through its result path
+  even when an earlier call fails; the first error remains primary.
+- `Praxo.Agent.AgentOptions` is unchanged; existing positional and record
+  constructions continue to compile.
+
+### Contract
+
+- Native regressions in `tests/Main.hs` cover EXEC-01 through EXEC-06, ERR-03 and
+  OBS-01 in addition to GOV-01 through GOV-05 and boundary classification.
+- The eleven vector groups remain green under the 0.3.0 fixture inventory.
+
+### Blocked
+
+- The isolated packaged Cabal consumer could not be verified because
+  `cabal-install` is not available in the local toolchain. The harness under
+  `language/haskell/consumer/` reports BLOCKED instead of a false pass.
+
 ## 0.12.1 - 2026-12-04
 
 Source tag `haskell/v0.12.1`; Hackage publication follows.

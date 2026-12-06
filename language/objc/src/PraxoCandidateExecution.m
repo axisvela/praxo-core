@@ -1,0 +1,308 @@
+#import "PraxoCandidateInternal.h"
+
+static NSArray *PXRArray(id value) {
+    return [value isKindOfClass:[NSArray class]] ? value : @[];
+}
+static NSString *PXRString(id value) {
+    return [value isKindOfClass:[NSString class]] ? value : @"";
+}
+static NSInteger PXRInteger(id value) {
+    return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
+}
+static NSError *PXRExceptionError(NSException *exception) {
+    NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+    userInfo[NSLocalizedDescriptionKey] = exception.reason ?: exception.name ?: @"exception";
+    userInfo[@"io.axisvela.praxo.exception"] = exception;
+    return [NSError errorWithDomain:@"io.axisvela.praxo.candidate.native"
+                               code:1
+                           userInfo:userInfo];
+}
+static NSError *PXRCancelledError(void) {
+    return PXRExecutionClassify(PXRCoreError(@"AGENT_CANCELLED",
+                                             @"candidate: run cancelled"),
+                                @"run.execute");
+}
+static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
+    PXRModelHandler base = ^BOOL(NSString *kind,
+                                 NSDictionary<NSString *, id> *request,
+                                 id onDelta,
+                                 NSDictionary<NSString *, id> * _Nullable * _Nullable response,
+                                 NSError **error) {
+        NSMutableDictionary<NSString *, id> *outbound = [request mutableCopy];
+        if ([kind isEqualToString:@"stream"]) {
+            outbound[@"onDelta"] = onDelta;
+        }
+        PXRModelGenerate model = config.model;
+        return model(outbound, response, error);
+    };
+    PXRModelHandler chain = base;
+    NSArray<PXRModelMiddleware> *middleware = config.modelMiddleware ?: @[];
+    for (NSInteger index = (NSInteger)middleware.count - 1; index >= 0; index--) {
+        PXRModelMiddleware entry = middleware[(NSUInteger)index];
+        PXRModelHandler next = chain;
+        chain = ^BOOL(NSString *kind,
+                      NSDictionary<NSString *, id> *request,
+                      id onDelta,
+                      NSDictionary<NSString *, id> * _Nullable * _Nullable response,
+                      NSError **error) {
+            return entry(kind, request, onDelta, next, response, error);
+        };
+    }
+    return chain;
+}
+
+@implementation PXRCandidateRunner (Execution)
+
+- (NSDictionary *)execute:(PXRCandidateConfig *)config
+                  session:(NSDictionary<NSString *, id> *)session
+                   prompt:(NSString *)prompt
+                    error:(NSError **)error {
+    NSString *sessionId = [PXRString(session[@"id"]) copy];
+    NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    NSMutableArray<NSDictionary<NSString *, id> *> *messages =
+        [NSMutableArray arrayWithArray:PXRArray(session[@"messages"])];
+    if (config.systemPrompt.length > 0) {
+        [messages insertObject:PXRMessageCreate(@"system", config.systemPrompt) atIndex:0];
+    }
+    [messages addObject:PXRMessageCreate(@"user", prompt ?: @"")];
+    NSInteger maxSteps = config.maxSteps > 0 ? config.maxSteps : 8;
+    NSMutableDictionary<NSString *, id> *limit =
+        PXRCallLimitCreate(config.modelCallLimit, config.toolCallLimit);
+    config.limitRef = limit;
+    NSDictionary<NSString *, id> *total = PXRUsageCreate(0, 0);
+
+    NSError *emitError = nil;
+    if (![self emit:config
+              event:PXREventCreate(@"run.started", sessionId, runId, nil)
+              error:&emitError]) {
+        if (error != NULL) {
+            *error = emitError;
+        }
+        return nil;
+    }
+
+    for (NSInteger step = 1; step <= maxSteps; step++) {
+        if ([self isCancelled:config]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRCancelledError()
+                        target:error];
+        }
+        NSError *limitError = nil;
+        if (!PXRCallLimitModel(limit, &limitError)) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionClassify(limitError, @"model.generate")
+                        target:error];
+        }
+        NSError *policyError = nil;
+        if (![self authorize:config
+                      action:@{@"kind": @"model.generate",
+                               @"sessionId": sessionId,
+                               @"arguments": @{}}
+                       error:&policyError]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:policyError
+                        target:error];
+        }
+
+        NSMutableArray<NSDictionary<NSString *, id> *> *modelMessages =
+            [NSMutableArray array];
+        for (NSDictionary *item in messages) {
+            NSMutableDictionary *copy = [item mutableCopy];
+            if (config.pii && [copy[@"content"] isKindOfClass:[NSString class]]) {
+                copy[@"content"] = PXRPIIRedact(copy[@"content"]);
+            }
+            if (config.pii && [copy[@"contentBlocks"] isKindOfClass:[NSArray class]]) {
+                NSMutableArray *blocks = [NSMutableArray array];
+                for (id block in copy[@"contentBlocks"]) {
+                    if ([block isKindOfClass:[NSDictionary class]]) {
+                        NSMutableDictionary *safe = [block mutableCopy];
+                        if ([safe[@"text"] isKindOfClass:[NSString class]]) {
+                            safe[@"text"] = PXRPIIRedact(safe[@"text"]);
+                        }
+                        [blocks addObject:safe];
+                    } else {
+                        [blocks addObject:block];
+                    }
+                }
+                copy[@"contentBlocks"] = blocks;
+            }
+            if (config.pii && [copy[@"toolCalls"] isKindOfClass:[NSArray class]]) {
+                NSMutableArray *calls = [NSMutableArray array];
+                for (id call in copy[@"toolCalls"]) {
+                    if ([call isKindOfClass:[NSDictionary class]]) {
+                        NSMutableDictionary *safe = [call mutableCopy];
+                        safe[@"arguments"] = PXRRedactValue(safe[@"arguments"]);
+                        [calls addObject:safe];
+                    } else {
+                        [calls addObject:call];
+                    }
+                }
+                copy[@"toolCalls"] = calls;
+            }
+            [modelMessages addObject:copy];
+        }
+        NSMutableDictionary *request =
+            [PXRRequestCreate(modelMessages, config.specs) mutableCopy];
+        BOOL streaming = config.onDelta != nil;
+        if (streaming && !config.streamingSupported) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionFailureAtBoundary(@"model.unsupported", nil)
+                        target:error];
+        }
+        __block NSError *deliveryError = nil;
+        id delivery = nil;
+        if (streaming) {
+            void (^onDelta)(id) = config.onDelta;
+            delivery = ^(id delta) {
+                if (deliveryError != nil) {
+                    return;
+                }
+                @try {
+                    onDelta(delta);
+                } @catch (NSException *exception) {
+                    deliveryError = PXRExceptionError(exception);
+                }
+            };
+        }
+        NSDictionary *response = nil;
+        NSError *modelError = nil;
+        BOOL modelOk = NO;
+        PXRModelHandler chain = PXRModelChain(config);
+        @try {
+            modelOk = chain(streaming ? @"stream" : @"generate",
+                            request, delivery, &response, &modelError);
+        } @catch (NSException *exception) {
+            modelError = PXRExceptionError(exception);
+            modelOk = NO;
+        }
+        if (streaming && deliveryError != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionClassify(deliveryError, @"stream.deliver")
+                        target:error];
+        }
+        if (!modelOk) {
+            if (modelError == nil) {
+                modelError = PXRCoreError(@"AGENT_MODEL_FAILED", @"candidate: model failed");
+            }
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionClassify(modelError,
+                                                   streaming ? @"model.stream"
+                                                             : @"model.generate")
+                        target:error];
+        }
+        if ([self isCancelled:config]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRCancelledError()
+                        target:error];
+        }
+        if (![response isKindOfClass:[NSDictionary class]] ||
+            ![response[@"message"] isKindOfClass:[NSDictionary class]]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionClassify(
+                                  PXRCoreError(@"MODEL_RESPONSE",
+                                               @"candidate: invalid model response"),
+                                  @"model.invalid-response")
+                        target:error];
+        }
+        total = PXRUsageAdd(total, response[@"usage"] ?: PXRUsageCreate(0, 0));
+        if (config.maxTokens > 0 &&
+            PXRInteger(total[@"inputTokens"]) + PXRInteger(total[@"outputTokens"]) >
+                config.maxTokens) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:PXRExecutionClassify(
+                                  PXRCoreError(@"AGENT_MAX_TOKENS",
+                                               @"candidate: token budget exceeded"),
+                                  @"run.execute")
+                        target:error];
+        }
+        NSDictionary *message = response[@"message"];
+        NSArray<NSDictionary<NSString *, id> *> *calls = PXRArray(message[@"toolCalls"]);
+        if (calls.count == 0) {
+            [messages addObject:message];
+            NSString *output = PXRString(message[@"content"]);
+            if (config.structuredOutput != nil) {
+                NSError *structuredError = nil;
+                output = PXRStructuredApply(config.structuredOutput, output, &structuredError);
+                if (output == nil) {
+                    return [self fail:config
+                            sessionId:sessionId
+                                runId:runId
+                                error:PXRExecutionClassify(structuredError,
+                                                           @"run.execute")
+                                target:error];
+                }
+            }
+            NSDictionary *result = PXRRunResultCreate(runId, output, step, total);
+            NSError *cleanupError = [self invokeAfterRun:config result:result error:nil];
+            if (cleanupError != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:PXRExecutionClassify(cleanupError, @"run.cleanup")
+                            target:error];
+            }
+            if ([self isCancelled:config]) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:PXRCancelledError()
+                            target:error];
+            }
+            NSError *completionError = nil;
+            if (![self emit:config
+                      event:PXREventCreate(@"run.completed", sessionId, runId, nil)
+                      error:&completionError]) {
+                if (error != NULL) {
+                    *error = completionError;
+                }
+                return nil;
+            }
+            return result;
+        }
+        NSError *toolFailure = nil;
+        NSDictionary *invoked = [self invokeTools:config
+                                            calls:calls
+                                            runId:runId
+                                        sessionId:sessionId
+                                            error:&toolFailure];
+        if (invoked == nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:toolFailure
+                        target:error];
+        }
+        NSMutableDictionary *effectiveMessage = [message mutableCopy];
+        effectiveMessage[@"toolCalls"] = invoked[@"calls"];
+        [messages addObject:effectiveMessage];
+        [messages addObjectsFromArray:invoked[@"messages"]];
+    }
+    return [self fail:config
+            sessionId:sessionId
+                runId:runId
+                error:PXRExecutionClassify(
+                          PXRCoreError(@"AGENT_MAX_STEPS",
+                                       @"candidate: maximum steps exceeded"),
+                          @"run.execute")
+                target:error];
+}
+
+@end

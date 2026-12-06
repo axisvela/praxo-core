@@ -924,6 +924,755 @@ let test_seams () =
   check (invalid_code = "SUBAGENT_INVALID") "delegate invalid";
   print_endline "test_seams passed"
 
+let test_candidate () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "candidate" [] in
+  let response text = response_make (assistant_message text []) (usage_make 0 0) in
+  let static = static_model "done" in
+  let model_calls = ref 0 in
+  let counting text = {
+    generate = (fun _ -> incr model_calls; response text);
+    generate_stream = None;
+  } in
+  let ask name = {
+    generate = (fun _ ->
+      response_make (assistant_message "" [tool_invocation_make "call-1" name Null])
+        (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let expect code thunk =
+    try
+      ignore (thunk ());
+      fail ("expected " ^ code)
+    with Execution_failure failure ->
+      check (failure.failure_code = code)
+        ("expected " ^ code ^ ", got " ^ failure.failure_code);
+      failure
+  in
+
+  let raw = options (counting "done") in
+  let guarded = { raw with
+    base = { raw.base with agent_events = Some (fun _ ->
+      raise (Failure "event before validation")) } } in
+  let failure = expect "AGENT_POLICY_REQUIRED" (fun () -> run guarded session "go") in
+  check (failure.failure_operation = "run.validate") "missing policy operation";
+  check (!model_calls = 0) "missing policy must not call model";
+  let missing_scope = { guarded with allow_no_policy = true } in
+  let failure = expect "AGENT_TOOL_SCOPE_REQUIRED" (fun () -> run missing_scope session "go") in
+  check (failure.failure_operation = "run.validate") "missing scope operation";
+  let missing_policy = { raw with allow_all_tools = true } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run missing_policy session "go"));
+  let permissive = { raw with
+    allow_no_policy = true;
+    allow_all_tools = true;
+    base = { raw.base with agent_events = None } } in
+  check ((run permissive session "go").result_output = "done") "independent opt-outs";
+  let forced_policy = { permissive with
+    base = { permissive.base with agent_require_policy = true } } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run forced_policy session "go"));
+  let forced_scope = { permissive with
+    base = { permissive.base with agent_require_tool_scope = true } } in
+  ignore (expect "AGENT_TOOL_SCOPE_REQUIRED" (fun () -> run forced_scope session "go"));
+  let conflict = { permissive with scope = Some [] } in
+  ignore (expect "AGENT_INVALID_OPTIONS" (fun () -> run conflict session "go"));
+  let empty_name = { permissive with scope = Some [""] } in
+  ignore (expect "AGENT_INVALID_OPTIONS" (fun () -> run empty_name session "go"));
+
+  let tool_calls = ref 0 in
+  let echo = tool_make "echo" "" (fun _ -> incr tool_calls; String "ok") in
+  let empty_scope = options (ask "echo") in
+  let empty_scope = { empty_scope with
+    base = { empty_scope.base with
+      agent_tools = [echo];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some [] } in
+  let failure = expect "AGENT_TOOL_NOT_ALLOWED" (fun () -> run empty_scope session "go") in
+  check (failure.failure_operation = "tool.authorize") "empty scope authorization";
+  check (!tool_calls = 0) "empty scope invokes no tools";
+  let seen_specs = ref [] in
+  let inspect = {
+    generate = (fun request ->
+      seen_specs := List.map (fun spec -> spec.spec_name) request.request_tools;
+      response "done");
+    generate_stream = None;
+  } in
+  let empty_scope = { empty_scope with
+    base = { empty_scope.base with
+      agent_model = inspect;
+      agent_require_tool_scope = true } } in
+  check ((run empty_scope session "go").result_output = "done")
+    "empty scope valid with legacy require flag";
+  check (!seen_specs = []) "empty scope advertises zero tools";
+
+  let late_calls = ref 0 in
+  let late = tool_make "late" "" (fun _ -> incr late_calls; String "late") in
+  let registry = ref [echo] in
+  let advertised = ref [] in
+  let late_model = {
+    generate = (fun request ->
+      advertised := List.map (fun spec -> spec.spec_name) request.request_tools;
+      response_make (assistant_message "" [tool_invocation_make "c1" "late" Null])
+        (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let assembled = options late_model in
+  let assembled = { assembled with
+    base = { assembled.base with
+      agent_tools = !registry;
+      agent_policy = Some (fun _ -> true) } } in
+  let assembled = all_registered_tools assembled in
+  check (assembled.scope = Some ["echo"]) "assembly snapshots registered names";
+  registry := !registry @ [late];
+  ignore (expect "AGENT_TOOL_NOT_ALLOWED" (fun () -> run assembled session "go"));
+  check (!advertised = ["echo"]) "late registration is not advertised";
+  check (!late_calls = 0) "late registration is not permitted";
+
+  let limit = call_limit 4 4 in
+  let revalidated = options static in
+  let revalidated = { revalidated with
+    base = { revalidated.base with
+      agent_policy = Some (fun _ -> true);
+      agent_call_limit = Some limit };
+    scope = Some [] } in
+  check ((run revalidated session "go").result_output = "done") "valid entry runs";
+  check (limit.models_called = 0 && limit.tools_called = 0)
+    "effective call limit is copied at entry";
+  let invalid = { revalidated with
+    base = { revalidated.base with agent_policy = None } } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run invalid session "go"));
+
+  let native = Failure "credential=do-not-export" in
+  let failing = { generate = (fun _ -> raise native); generate_stream = None } in
+  let model_failure = { (options failing) with allow_no_policy = true; scope = Some [] } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () -> run model_failure session "go") in
+  check (failure.failure_operation = "model.generate") "model operation";
+  check (failure.failure_category = "model") "model category";
+  check (failure.failure_cause == native) "native cause retained";
+  let different = {
+    generate = (fun _ -> raise (Failure "another message"));
+    generate_stream = None;
+  } in
+  let model_different = { model_failure with
+    base = { model_failure.base with agent_model = different } } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run model_different session "go"));
+  let spoof = {
+    generate = (fun _ -> raise (Failure "AGENT_CANCELLED"));
+    generate_stream = None;
+  } in
+  let model_spoof = { model_failure with
+    base = { model_failure.base with agent_model = spoof } } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run model_spoof session "go"));
+  let trusted = Core_error ("AGENT_POLICY_DENIED", "trusted") in
+  let trusted_model = {
+    generate = (fun _ -> raise trusted);
+    generate_stream = None;
+  } in
+  let model_trusted = { model_failure with
+    base = { model_failure.base with agent_model = trusted_model } } in
+  let failure = expect "AGENT_POLICY_DENIED" (fun () -> run model_trusted session "go") in
+  check (failure.failure_operation = "policy.authorize") "trusted identity operation";
+
+  let policy_failure = options static in
+  let policy_failure = { policy_failure with
+    base = { policy_failure.base with
+      agent_policy = Some (fun _ -> raise native) };
+    scope = Some [] } in
+  let failure = expect "AGENT_POLICY_FAILED" (fun () -> run policy_failure session "go") in
+  check (failure.failure_operation = "policy.authorize") "policy failure operation";
+  check (failure.failure_cause == native) "policy failure cause";
+  let policy_denial = options static in
+  let policy_denial = { policy_denial with
+    base = { policy_denial.base with agent_policy = Some (fun _ -> false) };
+    allow_all_tools = true } in
+  let failure = expect "AGENT_POLICY_DENIED" (fun () -> run policy_denial session "go") in
+  check (failure.failure_operation = "policy.authorize") "policy denial operation";
+
+  let selector = options (ask "echo") in
+  let selector = { selector with
+    base = { selector.base with
+      agent_tools = [echo];
+      agent_tool_selection = Some [] };
+    allow_no_policy = true;
+    allow_all_tools = true } in
+  let before = !tool_calls in
+  let failure = expect "AGENT_TOOL_NOT_SELECTED" (fun () -> run selector session "go") in
+  check (failure.failure_operation = "tool.authorize") "all-tools opt-out retains selector";
+  check (!tool_calls = before) "selector rejection has no effect";
+
+  let two_calls = {
+    generate = (fun _ ->
+      response_make (assistant_message "" [
+        tool_invocation_make "c1" "echo" Null;
+        tool_invocation_make "c2" "echo" Null]) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let limited = options two_calls in
+  let limited = { limited with
+    base = { limited.base with
+      agent_tools = [echo];
+      agent_call_limit = Some (call_limit 4 1) };
+    allow_no_policy = true;
+    allow_all_tools = true } in
+  let before = !tool_calls in
+  let failure = expect "AGENT_TOOL_CALL_LIMIT" (fun () -> run limited session "go") in
+  check (failure.failure_operation = "tool.invoke") "all-tools opt-out retains tool limit";
+  check (!tool_calls = before) "tool limit rejects before effect";
+
+  let boom = tool_make "boom" "" (fun _ -> raise native) in
+  let tool_model = scripted_model [
+    response_make (assistant_message "" [tool_invocation_make "c1" "boom" Null])
+      (usage_make 0 0) ] in
+  let tool_run = options tool_model in
+  let tool_run = { tool_run with
+    base = { tool_run.base with
+      agent_tools = [boom];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some ["boom"] } in
+  let failure = expect "TOOL_INVOCATION_FAILED" (fun () -> run tool_run session "go") in
+  check (failure.failure_operation = "tool.invoke") "tool operation";
+  check (failure.failure_cause == native) "tool cause";
+
+  let unsupported = options static in
+  let unsupported = { unsupported with allow_no_policy = true; scope = Some [] } in
+  let failure = expect "MODEL_OPERATION_UNSUPPORTED" (fun () ->
+    run_stream unsupported session "go" (fun _ -> ())) in
+  check (failure.failure_operation = "model.stream") "unsupported stream operation";
+  let streaming = {
+    generate = (fun _ -> response "streamed");
+    generate_stream = Some (fun _ deliver -> deliver "delta"; response "streamed");
+  } in
+  let stream_ok = { (options streaming) with allow_no_policy = true; scope = Some [] } in
+  let deltas = ref [] in
+  check ((run_stream stream_ok session "go" (fun delta ->
+    deltas := !deltas @ [delta])).result_output = "streamed") "stream output";
+  check (!deltas = ["delta"]) "stream delta delivered";
+  let failure = expect "STREAM_DELIVERY_FAILED" (fun () ->
+    run_stream stream_ok session "go" (fun _ -> raise native)) in
+  check (failure.failure_operation = "stream.deliver") "delivery operation";
+  check (failure.failure_cause == native) "delivery cause";
+  let provider_fail = {
+    generate = (fun _ -> response "x");
+    generate_stream = Some (fun _ _ -> raise native);
+  } in
+  let provider = { stream_ok with
+    base = { stream_ok.base with agent_model = provider_fail } } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () ->
+    run_stream provider session "go" (fun _ -> ())) in
+  check (failure.failure_operation = "model.stream") "provider stream operation";
+
+  let events = ref [] in
+  let reporting_model = {
+    generate = (fun _ -> raise native);
+    generate_stream = None;
+  } in
+  let reported = options reporting_model in
+  let reported = { reported with
+    base = { reported.base with agent_events = Some (fun event ->
+      events := event :: !events) };
+    allow_no_policy = true;
+    scope = Some [] } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run reported session "go"));
+  let failed_event = List.hd !events in
+  check (failed_event.event_type = "run.failed") "failed event delivered";
+  check (failed_event.event_data =
+    Object [
+      ("code", String "AGENT_MODEL_FAILED");
+      ("category", String "model");
+      ("operation", String "model.generate");
+    ]) "failed event uses allowlisted projection";
+  let reporting_failure = { reported with
+    base = { reported.base with agent_events = Some (fun event ->
+      if event.event_type = "run.failed" then raise (Failure "report-secret")) } } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () ->
+    run reporting_failure session "go") in
+  check (failure.failure_cause == native) "report failure cannot replace primary";
+
+  let completion_types = ref [] in
+  let completion = options static in
+  let completion = { completion with
+    base = { completion.base with agent_events = Some (fun event ->
+      completion_types := !completion_types @ [event.event_type];
+      if event.event_type = "run.completed" then raise native) };
+    allow_no_policy = true;
+    scope = Some [] } in
+  let failure = expect "SINK_DELIVERY_FAILED" (fun () -> run completion session "go") in
+  check (failure.failure_operation = "sink.emit") "completion sink operation";
+  check (!completion_types = ["run.started"; "run.completed"])
+    "completion delivery does not emit an opposite terminal event";
+
+  let tool_result = Boundary.project (Boundary.at "tool.result" (Failure "serialize")) in
+  check (tool_result.failure_code = "TOOL_RESULT") "tool result classification";
+  check (tool_result.failure_operation = "tool.result") "tool result operation";
+
+  let legacy = { (agent_options static) with agent_tools = [echo] } in
+  check ((run_agent legacy session "legacy").result_output = "done")
+    "legacy permissive default unchanged";
+  check (spec_version = "0.3.0") "released contract version";
+  check (target_spec_version = "0.3.0") "candidate target contract";
+  check (released_spec_version = "0.3.0") "released contract binding";
+  check (candidate_version = "0.14.0") "candidate metadata version";
+  print_endline "test_candidate passed"
+
+let test_exec_01_effective_call_history () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec01" [] in
+  let run_case mode =
+    let executed_echo = ref 0 in
+    let executed_replacement = ref 0 in
+    let executed_untouched = ref 0 in
+    let tools = [
+      tool_make "echo" "Echo" (fun _ -> incr executed_echo; String "echo-result");
+      tool_make "replacement" "Replacement" (fun _ ->
+        incr executed_replacement; String "replacement-result");
+      tool_make "untouched" "Untouched" (fun _ ->
+        incr executed_untouched; String "untouched-result");
+    ] in
+    let first =
+      if mode = "hitl" then
+        tool_invocation_make "edit-id" "echo"
+          (Object [("value", String "original")])
+      else
+        tool_invocation_make "original-id" "echo"
+          (Object [("value", Object [("text", String "original")])])
+    in
+    let proposal = assistant_message "tool proposal" [
+      first;
+      tool_invocation_make "untouched-id" "untouched"
+        (Object [("value", String "untouched")]);
+    ] in
+    let proposal_response = response_make proposal (usage_make 0 0) in
+    let captured = ref None in
+    let step = ref 0 in
+    let model = {
+      generate = (fun request ->
+        incr step;
+        if !step = 1 then proposal_response
+        else begin
+          captured := Some request.request_messages;
+          response_make (assistant_message "final" []) (usage_make 0 0)
+        end);
+      generate_stream = None;
+    } in
+    let base = { (agent_options model) with
+      agent_tools = tools;
+      agent_policy = Some (fun _ -> true) } in
+    let candidate =
+      if mode = "middleware" then
+        let rewrite call =
+          if call.invocation_id = "original-id" then {
+            invocation_id = "replacement-id";
+            invocation_name = "replacement";
+            invocation_arguments =
+              Object [("value", Object [("text", String "edited")])];
+          } else call
+        in
+        { (options model) with
+          base;
+          scope = Some ["echo"; "replacement"; "untouched"];
+          tool_middleware = [rewrite] }
+      else
+        { (options model) with
+          base = { base with
+            agent_interrupt_on = ["echo"];
+            agent_on_interrupt_decision = Some (fun _ ->
+              interrupt_decision_make
+                ~arguments:(Object [
+                  ("value", Object [("text", String "edited")])])
+                interrupt_edit) };
+          scope = Some ["echo"; "untouched"] }
+    in
+    let result = run candidate session "go" in
+    check (result.result_output = "final") (mode ^ " output");
+    check (!step = 2) (mode ^ " steps");
+    check (!executed_untouched = 1) (mode ^ " untouched executed");
+    (match proposal.message_calls with
+     | first_call :: _ ->
+         check (first_call.invocation_id =
+                (if mode = "hitl" then "edit-id" else "original-id"))
+           (mode ^ " proposal id");
+         check (first_call.invocation_name = "echo") (mode ^ " proposal name")
+     | [] -> check false (mode ^ " proposal calls"));
+    let messages =
+      match !captured with Some value -> value | None -> fail "captured messages" in
+    let assistant =
+      match List.find_opt (fun message ->
+        message.message_role = "assistant" && message.message_calls <> [])
+          messages with
+      | Some message -> message
+      | None -> fail "assistant call history" in
+    let effective = List.hd assistant.message_calls in
+    let untouched = List.nth assistant.message_calls 1 in
+    let tool_result id =
+      List.find_opt (fun message ->
+        message.message_role = "tool" && message.message_tool_id = Some id)
+        messages in
+    let result_payload id =
+      match tool_result id with
+      | Some message -> message.message_content
+      | None -> fail ("missing tool result " ^ id) in
+    if mode = "middleware" then begin
+      check (effective.invocation_id = "replacement-id") "middleware effective id";
+      check (effective.invocation_name = "replacement") "middleware effective name";
+      check (json_equal effective.invocation_arguments
+               (Object [("value", Object [("text", String "edited")])]))
+        "middleware effective arguments";
+      check (!executed_replacement = 1) "middleware replacement executed";
+      check (!executed_echo = 0) "middleware original not executed";
+      check (json_equal
+               (parse_json (result_payload "replacement-id"))
+               (String "replacement-result")) "middleware result id"
+    end else begin
+      check (effective.invocation_id = "edit-id") "hitl effective id";
+      check (effective.invocation_name = "echo") "hitl effective name";
+      check (json_equal effective.invocation_arguments
+               (Object [("value", Object [("text", String "edited")])]))
+        "hitl effective arguments";
+      check (!executed_echo = 1) "hitl echo executed";
+      check (!executed_replacement = 0) "hitl replacement not executed";
+      check (json_equal
+               (parse_json (result_payload "edit-id"))
+               (String "echo-result")) "hitl result id"
+    end;
+    check (effective.invocation_id <> "original-id") "stale original id removed";
+    check (untouched.invocation_id = "untouched-id") "untouched id";
+    check (untouched.invocation_name = "untouched") "untouched name";
+    check (json_equal
+             (parse_json (result_payload "untouched-id"))
+             (String "untouched-result")) "untouched result id"
+  in
+  run_case "middleware";
+  run_case "hitl";
+  print_endline "test_exec_01_effective_call_history passed"
+
+let test_exec_02_model_middleware_order () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec02" [] in
+  let run_case stream =
+    let order = ref [] in
+    let wrap name next = {
+      generate = (fun request ->
+        order := !order @ [name];
+        next.generate request);
+      generate_stream = (match next.generate_stream with
+        | None -> None
+        | Some stream -> Some (fun request deliver ->
+            order := !order @ [name];
+            stream request deliver));
+    } in
+    let base =
+      if stream then {
+        generate = (fun _ -> fail "non-stream model must not run");
+        generate_stream = Some (fun _ deliver ->
+          deliver "delta";
+          response_make (assistant_message "streamed" []) (usage_make 0 0));
+      } else {
+        generate = (fun _ ->
+          response_make (assistant_message "plain" []) (usage_make 0 0));
+        generate_stream = None;
+      } in
+    let candidate = { (options base) with
+      scope = Some [];
+      allow_no_policy = true;
+      model_middleware = [wrap "outer"; wrap "inner"] } in
+    if stream then begin
+      let deltas = ref [] in
+      let result =
+        run_stream candidate session "go" (fun delta ->
+          deltas := !deltas @ [delta]) in
+      check (result.result_output = "streamed") "stream output";
+      check (!deltas = ["delta"]) "stream delta"
+    end else
+      check ((run candidate session "go").result_output = "plain") "plain output";
+    check (!order = ["outer"; "inner"])
+      ("middleware order " ^ String.concat "," !order)
+  in
+  run_case false;
+  run_case true;
+  print_endline "test_exec_02_model_middleware_order passed"
+
+let test_exec_03_batch_outcome_observation () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec03" [] in
+  let primary = Failure "first tool failure" in
+  let fail_calls = ref 0 in
+  let ok_calls = ref 0 in
+  let tools = [
+    tool_make "fail" "Fail" (fun _ -> incr fail_calls; raise primary);
+    tool_make "ok" "Ok" (fun _ -> incr ok_calls; String "ok-result");
+  ] in
+  let step = ref 0 in
+  let model = {
+    generate = (fun _ ->
+      incr step;
+      if !step = 1 then
+        response_make (assistant_message "" [
+          tool_invocation_make "one" "fail" Null;
+          tool_invocation_make "two" "ok" Null;
+        ]) (usage_make 0 0)
+      else response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let observed = ref [] in
+  let candidate = { (options model) with
+    base = { (agent_options model) with
+      agent_tools = tools;
+      agent_policy = Some (fun _ -> true) };
+    scope = Some ["fail"; "ok"];
+    on_tool_result = Some (fun call value error ->
+      observed := !observed @ [(call.invocation_name, value, error)]) } in
+  let failure =
+    try ignore (run candidate session "go"); fail "expected batch failure"
+    with Execution_failure failure -> failure in
+  check (failure.failure_code = "TOOL_INVOCATION_FAILED") "batch primary code";
+  check (failure.failure_operation = "tool.invoke") "batch primary operation";
+  (match failure.failure_cause with
+   | Failure message -> check (message = "first tool failure")
+       "batch primary cause"
+   | _ -> check false "batch primary cause");
+  check (!fail_calls = 1) "fail invoked once";
+  check (!ok_calls = 1) "later outcome invoked after failure";
+  check (List.length !observed = 2) "all batch outcomes observed";
+  (match !observed with
+   | [(first_name, _, first_error); (second_name, second_value, second_error)] ->
+       check (first_name = "fail") "observed first name";
+       (match first_error with
+        | Some (Execution_failure classified) ->
+            check (classified.failure_code = "TOOL_INVOCATION_FAILED")
+              "observed first code"
+        | Some _ -> check false "observed first classification"
+        | None -> check false "observed first error");
+       check (second_name = "ok") "observed second name";
+       check (json_equal second_value (String "ok-result"))
+         "observed second value";
+       check (second_error = None) "observed second no error"
+   | _ -> check false "observed batch shape");
+  print_endline "test_exec_03_batch_outcome_observation passed"
+
+let test_exec_04_cancellation_commit_ordering () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec04" [] in
+  let cancelled = ref false in
+  let events = ref [] in
+  let model = {
+    generate = (fun _ ->
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with
+      agent_events = Some (fun event ->
+        events := !events @ [event.event_type]) };
+    cancellation = Some (fun () -> !cancelled);
+    cleanups = [(fun _ _ -> cancelled := true)] } in
+  let failure =
+    try ignore (run candidate session "go"); fail "expected cancellation"
+    with Execution_failure failure -> failure in
+  check (failure.failure_code = "AGENT_CANCELLED") "cancellation code";
+  check (failure.failure_operation = "run.execute") "cancellation operation";
+  check (!events = ["run.started"; "run.failed"]) "cancellation terminal order";
+  check (List.length (List.filter (fun event ->
+    event = "run.completed" || event = "run.failed") !events) = 1)
+    "cancellation one terminal";
+
+  let committed = ref false in
+  let committed_events = ref [] in
+  let committed_model = {
+    generate = (fun _ ->
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let committed_candidate = { (options committed_model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options committed_model) with
+      agent_events = Some (fun event ->
+        committed_events := !committed_events @ [event.event_type];
+        if event.event_type = "run.completed" then committed := true) };
+    cancellation = Some (fun () -> !committed) } in
+  let result = run committed_candidate session "go" in
+  check (result.result_output = "done") "committed output";
+  check (!committed_events = ["run.started"; "run.completed"])
+    "committed terminal order";
+  check (List.length (List.filter (fun event ->
+    event = "run.completed" || event = "run.failed") !committed_events) = 1)
+    "committed one terminal";
+  print_endline "test_exec_04_cancellation_commit_ordering passed"
+
+let test_exec_05_primary_error_precedence () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec05" [] in
+  let primary = Failure "primary tool failure" in
+  let tools = [tool_make "boom" "Boom" (fun _ -> raise primary)] in
+  let step = ref 0 in
+  let model = {
+    generate = (fun _ ->
+      incr step;
+      if !step = 1 then
+        response_make (assistant_message "" [
+          tool_invocation_make "b1" "boom" Null;
+        ]) (usage_make 0 0)
+      else response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let events = ref [] in
+  let candidate = { (options model) with
+    base = { (agent_options model) with
+      agent_tools = tools;
+      agent_policy = Some (fun _ -> true);
+      agent_events = Some (fun event ->
+        events := !events @ [event.event_type];
+        if event.event_type = "run.failed" then
+          raise (Failure "reporting failure")) };
+    scope = Some ["boom"];
+    cleanups = [(fun _ _ -> raise (Failure "cleanup failure"))] } in
+  let failure =
+    try ignore (run candidate session "go"); fail "expected primary failure"
+    with Execution_failure failure -> failure in
+  check (failure.failure_code = "TOOL_INVOCATION_FAILED")
+    "primary survives cleanup and reporting";
+  check (failure.failure_operation = "tool.invoke") "primary operation";
+  (match failure.failure_cause with
+   | Failure message -> check (message = "primary tool failure")
+       "primary cause"
+   | _ -> check false "primary cause");
+  let run_events = List.filter (fun event ->
+    String.length event >= 4 && String.sub event 0 4 = "run.") !events in
+  check (run_events = ["run.started"; "run.failed"]) "primary report order";
+  print_endline "test_exec_05_primary_error_precedence passed"
+
+let test_exec_06_completion_delivery_failure () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "exec06" [] in
+  let model = {
+    generate = (fun _ ->
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let events = ref [] in
+  let probe_calls = ref 0 in
+  let probe_result = ref false in
+  let probe_error = ref false in
+  let candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with
+      agent_events = Some (fun event ->
+        events := !events @ [event.event_type];
+        if event.event_type = "run.completed" then
+          raise (Failure "sink down")) };
+    cleanups = [(fun result error ->
+      incr probe_calls;
+      probe_result := result <> None;
+      probe_error := error <> None)] } in
+  let failure =
+    try ignore (run candidate session "go"); fail "expected sink failure"
+    with Execution_failure failure -> failure in
+  check (failure.failure_code = "SINK_DELIVERY_FAILED")
+    "completion sink code";
+  check (failure.failure_operation = "sink.emit")
+    "completion sink operation";
+  check (!events = ["run.started"; "run.completed"])
+    "no opposite terminal event";
+  check (List.length (List.filter (fun event ->
+    event = "run.completed" || event = "run.failed") !events) = 1)
+    "completion one terminal";
+  check (!probe_calls = 1) "cleanup observed once";
+  check !probe_result "cleanup saw committed result";
+  check (not !probe_error) "cleanup saw no error";
+  print_endline "test_exec_06_completion_delivery_failure passed"
+
+let test_err_03_effect_certainty () =
+  let open Praxo_candidate in
+  check (effect_certainties = ["committed"; "no-effect"; "unknown"])
+    "effect certainty set";
+  let unknown = outcome "failed" "AGENT_CANCELLED" in
+  check (unknown.outcome_state = "failed") "unknown state";
+  check (unknown.outcome_reason = "AGENT_CANCELLED") "unknown reason";
+  check (unknown.outcome_certainty = Unknown) "cancellation certainty unknown";
+  check (effect_certainty_name unknown.outcome_certainty = "unknown")
+    "unknown name";
+  check (not unknown.outcome_retry) "cancellation never authorizes retry";
+  let deadline = outcome "failed" "AGENT_DEADLINE_EXCEEDED" in
+  check (deadline.outcome_certainty = Unknown) "deadline certainty unknown";
+  check (not deadline.outcome_retry) "deadline never authorizes retry";
+  let timeout = outcome "failed" "AGENT_MODEL_FAILED" in
+  check (timeout.outcome_certainty = Unknown) "generic timeout unknown";
+  check (not timeout.outcome_retry) "generic timeout no retry";
+  let committed = outcome ~effect_verified:true "failed" "TOOL_RESULT" in
+  check (committed.outcome_certainty = Committed) "verified committed";
+  check (not committed.outcome_retry) "committed does not imply retry";
+  let no_effect =
+    outcome ~pre_effect_verified:true "failed" "TOOL_ARGUMENTS_INVALID" in
+  check (no_effect.outcome_certainty = No_effect) "verified no-effect";
+  check (not no_effect.outcome_retry) "no-effect does not imply retry";
+  let retry =
+    outcome ~effect_verified:true ~retry_safe:true "failed" "TOOL_RESULT" in
+  check (retry.outcome_certainty = Committed) "retry committed";
+  check retry.outcome_retry "explicit retry safety authorizes retry";
+  let unsafe = outcome ~retry_safe:true "failed" "TOOL_RESULT" in
+  check (unsafe.outcome_certainty = Unknown) "unsafe certainty unknown";
+  check (not unsafe.outcome_retry) "unknown certainty blocks retry";
+  let rejected thunk =
+    try ignore (thunk ()); false with Invalid_argument _ -> true in
+  check (rejected (fun () ->
+    effects ~effect_verified:true ~pre_effect_verified:true ()))
+    "contradictory evidence rejected";
+  check (rejected (fun () ->
+    execution_outcome "failed" "X" Unknown ~retry_authorized:true ()))
+    "unknown retry rejected";
+  check (rejected (fun () ->
+    execution_outcome "bogus" "X" Unknown ())) "invalid state rejected";
+  check (rejected (fun () ->
+    execution_outcome "failed" "" Unknown ())) "empty reason rejected";
+  let success = outcome ~effect_verified:true "completed" "COMPLETED" in
+  check (success.outcome_state = "completed") "success state";
+  check (success.outcome_reason = "COMPLETED") "success reason";
+  check (success.outcome_certainty = Committed) "success certainty";
+  print_endline "test_err_03_effect_certainty passed"
+
+let test_obs_01_metric_labels () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let labels =
+    [("code", "AGENT_MAX_STEPS"); ("category", "resource");
+     ("operation", "run.execute")] in
+  check (metric_labels labels = labels) "valid metric labels";
+  let rejected labels =
+    try ignore (metric_labels labels); false
+    with Invalid_argument _ -> true in
+  List.iter (fun extra ->
+    check (rejected (labels @ [extra])) ("reject metric label " ^ fst extra))
+    [("runId", "run-1"); ("sessionId", "s-1"); ("message", "raw");
+     ("toolName", "echo"); ("url", "https://example.invalid");
+     ("arguments", "{}"); ("cause", "credential=do-not-export")];
+  check (rejected [("code", "AGENT_MAX_STEPS"); ("category", "resource")])
+    "missing metric label rejected";
+  check (rejected [("code", "AGENT_MAX_STEPS"); ("category", "resource");
+                   ("operation", "tool.invoke")]) "operation mismatch rejected";
+  check (rejected [("code", "AGENT_MAX_STEPS"); ("category", "governance");
+                   ("operation", "run.execute")]) "category mismatch rejected";
+  check (rejected [("code", "NOT_A_CATALOG_CODE"); ("category", "internal");
+                   ("operation", "run.execute")]) "unknown code rejected";
+  let error = Core_error ("TOOL_INVOCATION_FAILED",
+                          "credential=do-not-export") in
+  let from_error = metric_labels_from_error error in
+  check (from_error =
+    [("code", "TOOL_INVOCATION_FAILED"); ("category", "tool");
+     ("operation", "tool.invoke")]) "metric labels from error";
+  check (not (List.exists (fun (_, value) ->
+    value = "credential=do-not-export") from_error))
+    "raw cause excluded from metric labels";
+  print_endline "test_obs_01_metric_labels passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -951,6 +1700,15 @@ let () =
   test_agent_safe_defaults ();
   test_mcp ();
   test_seams ();
+  test_candidate ();
+  test_exec_01_effective_call_history ();
+  test_exec_02_model_middleware_order ();
+  test_exec_03_batch_outcome_observation ();
+  test_exec_04_cancellation_commit_ordering ();
+  test_exec_05_primary_error_precedence ();
+  test_exec_06_completion_delivery_failure ();
+  test_err_03_effect_certainty ();
+  test_obs_01_metric_labels ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

@@ -1,5 +1,37 @@
 # Erlang Core Release Notes
 
+## 0.13.0 - 2026-12-06
+
+Source release prepared as `erlang/v0.13.0`. The released contract binding is
+`SPEC_VERSION` 0.3.0. Hex publication is a separate release step.
+
+- Release the governed `praxo_candidate` entry and include its modules in the
+  default `api/0.13.0.txt` snapshot. `praxo_agent` remains the permissive
+  compatibility path.
+- Add independent `allow_no_policy` and `allow_all_tools` opt-outs, explicit
+  empty scope, assembly-time `all_registered_tools/1` name snapshots, and
+  per-entry revalidation with effective configuration copying.
+- Implement EXEC-01 effective tool-call history: recorded assistant calls and
+  tool-result ids are rewritten to the final authorized name, id and arguments
+  after middleware replacement or HITL edit/respond, without mutating the
+  original proposal.
+- Implement EXEC-02 shared stream/non-stream model middleware ordering through
+  `model_middleware/2`, and EXEC-03 batch outcome observation through
+  `on_tool_result/2` after an earlier failure.
+- Implement EXEC-04 cancellation/terminal ordering with a single terminal event,
+  EXEC-05 first-primary-error precedence over cleanup and reporting failures,
+  and EXEC-06 `SINK_DELIVERY_FAILED` completion delivery failure without an
+  opposite `run.failed`.
+- Add ERR-03 `effects/1`, `outcome/1`, `effect_certainties/0` and
+  `execution_states/0`; effect certainty defaults to `unknown` and is never
+  inferred from a code. Add OBS-01 bounded `metric_labels/1`.
+- Candidate error maps retain native causes locally and expose the finite
+  boundary classifier plus the allowlisted `code`/`category`/`operation`
+  projection used for `run.failed` events.
+- Add the native execution test protocol in `tests/praxo_execution_tests.erl`
+  and the isolated packaged consumer `packaged-consumer.py`. See `CANDIDATE.md`
+  for scope and remaining boundaries.
+
 ## 0.12.0 - 2026-12-04
 
 Source tag `erlang/v0.12.0`; Hex publication follows.

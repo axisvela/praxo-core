@@ -3,7 +3,7 @@
   "baseSpecVersion": "0.3.0",
   "kind": "execution-error-vectors",
   "scope": "Execution classification vectors for contract 0.3.0. Reference inputs assert trusted classification or execution evidence; they do not prove native cause-chain retention, secondary-error storage or runtime exporter privacy.",
-  "requiredCoverage": ["cancellation", "cause", "privacy", "deadline", "precedence", "unknown-remote"],
+  "requiredCoverage": ["cancellation", "cause", "privacy", "deadline", "effects", "metrics", "precedence", "unknown-remote"],
   "vectors": [
     {
       "id": "known-sentinel-preserved",
@@ -175,6 +175,62 @@
       "description": "The default projection allowlists code, category, and operation only.",
       "input": {"failure": "known-framework-code", "knownCode": "AGENT_MAX_STEPS", "boundary": "step-limit"},
       "expect": {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute"}
+    },
+    {
+      "id": "effects-cancellation-unknown",
+      "coverage": ["cancellation", "effects"],
+      "description": "Cancellation does not prove that no effect occurred.",
+      "input": {"failure": "native-cancellation", "boundary": "cancel", "executionAcceptsCancellation": true},
+      "expect": {"code": "AGENT_CANCELLED", "category": "lifecycle", "operation": "run.execute"},
+      "expectEffects": {"effectCertainty": "unknown", "retryAuthorized": false}
+    },
+    {
+      "id": "effects-deadline-unknown",
+      "coverage": ["deadline", "effects"],
+      "description": "An execution deadline does not prove that no effect occurred.",
+      "input": {"failure": "native-deadline", "boundary": "deadline", "deadlineOwnedByExecution": true},
+      "expect": {"code": "AGENT_DEADLINE_EXCEEDED", "category": "lifecycle", "operation": "run.execute"},
+      "expectEffects": {"effectCertainty": "unknown", "retryAuthorized": false}
+    },
+    {
+      "id": "effects-timeout-unknown",
+      "coverage": ["deadline", "effects"],
+      "description": "A generic timeout leaves effect certainty unknown.",
+      "input": {"failure": "generic-timeout", "boundary": "model-failure"},
+      "expect": {"code": "AGENT_MODEL_FAILED", "category": "model", "operation": "model.generate"},
+      "expectEffects": {"effectCertainty": "unknown", "retryAuthorized": false}
+    },
+    {
+      "id": "effects-committed-with-evidence",
+      "coverage": ["effects"],
+      "description": "A committed effect requires explicit verification, not a code.",
+      "input": {"failure": "known-framework-code", "knownCode": "TOOL_RESULT", "operation": "tool.result", "effectVerified": true},
+      "expect": {"code": "TOOL_RESULT", "category": "tool", "operation": "tool.result"},
+      "expectEffects": {"effectCertainty": "committed", "retryAuthorized": false}
+    },
+    {
+      "id": "effects-no-effect-with-evidence",
+      "coverage": ["effects"],
+      "description": "A verified pre-effect failure reports no-effect without authorizing retry.",
+      "input": {"failure": "unclassified", "boundary": "tool-invalid-arguments", "preEffectVerified": true},
+      "expect": {"code": "TOOL_ARGUMENTS_INVALID", "category": "tool", "operation": "tool.validate"},
+      "expectEffects": {"effectCertainty": "no-effect", "retryAuthorized": false}
+    },
+    {
+      "id": "effects-retry-requires-explicit-safety",
+      "coverage": ["effects"],
+      "description": "Retry is authorized only when effect certainty and explicit retry safety are present.",
+      "input": {"failure": "known-framework-code", "knownCode": "TOOL_RESULT", "operation": "tool.result", "effectVerified": true, "retrySafe": true},
+      "expect": {"code": "TOOL_RESULT", "category": "tool", "operation": "tool.result"},
+      "expectEffects": {"effectCertainty": "committed", "retryAuthorized": true}
+    },
+    {
+      "id": "metrics-bounded-classification",
+      "coverage": ["metrics"],
+      "description": "Metric labels are limited to code, category, and operation.",
+      "input": {"failure": "known-framework-code", "knownCode": "AGENT_MAX_STEPS", "boundary": "step-limit"},
+      "expect": {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute"},
+      "expectMetricLabels": {"code": "AGENT_MAX_STEPS", "category": "resource", "operation": "run.execute"}
     }
   ]
 }

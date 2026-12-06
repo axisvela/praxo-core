@@ -19,6 +19,7 @@ include("adapters/OpenAICompatible.jl")
 include("adapters/Anthropic.jl")
 include("adapters/Gemini.jl")
 include("adapters/Mcp.jl")
+include("Candidate.jl")
 
 using .Models
 using .Hitl

@@ -13,12 +13,54 @@ Source tag `lua/v0.10.0`.
 
 - Keep API keys out of process arguments and use redirect-safe transport.
 
-## Unreleased
+## 0.12.0 - 2026-12-06
+
+Source tag `lua/v0.12.0`; rockspec `0.12.0-1`; LuaRocks publication follows.
+
+### Added
+
+- Release execution contract `SPEC_VERSION` `0.3.0`. The former opt-in
+  `require('praxo.candidate')` path is now part of the released API and keeps
+  required Policy, explicit scope, assembly-time name snapshots, per-entry
+  validation, frozen effective configuration, boundary classification, native
+  cause retention, and bounded `run.failed` projection.
+- Native execution acceptance in `tests/execution.lua`, required by
+  `tests/run.lua`: EXEC-01 records final authorized names/ids/arguments and
+  pairs results by id without stale proposal history; EXEC-02 applies the same
+  declared `model_middleware` ordering to streaming and non-streaming calls;
+  EXEC-03 observes every started parallel batch outcome after an earlier
+  failure; EXEC-04 linearizes cancellation against the terminal commit;
+  EXEC-05 preserves the first primary error through cleanup and reporting
+  failures; EXEC-06 reports `run.completed` delivery failure without emitting
+  an opposite `run.failed`.
+- `candidate.effects`, `candidate.outcome`, and `candidate.metric_labels` for
+  ERR-03 effect certainty (`committed`, `no-effect`, `unknown`) and OBS-01
+  bounded `code`/`category`/`operation` metric labels. Effect certainty and
+  retry authorization require explicit evidence, never a reason code alone.
+- Isolated packaged consumer `examples/consumer/candidate_starter.lua` with
+  allow and deny governance checks.
+
+### Changed
+
+- `VERSION` and `CANDIDATE_VERSION` are `0.12.0`; `praxo.spec.version` and
+  `candidate.RELEASED_SPEC_VERSION` are `0.3.0`. `api/0.12.0.txt` is the
+  released public API snapshot and includes the execution APIs. The rockspec
+  packages `praxo.candidate` and its `errors`, `outcome`, and `runner` modules.
+
+### Compatibility
+
+- The legacy `agent.run_agent` path keeps its permissive defaults and remains
+  available. Use `candidate.options` and `candidate.run` for required Policy,
+  explicit scope, execution classification, and effect/metric reporting.
+- The conformance runner now targets the active `0.3.0` vectors. No shared wire
+  schema or other SDK changed.
+- Migration and remaining boundaries: `language/lua/CANDIDATE.md`.
 
 ### Security
 
-- Take a deep argument snapshot, compare arguments structurally, and re-check
-  the final allowlist after approval rewrites.
+- Take a deep argument snapshot, compare arguments structurally, re-check the
+  final allowlist after approval rewrites, and project only bounded error and
+  metric fields.
 
 ## 0.9.1 - 2026-11-27
 

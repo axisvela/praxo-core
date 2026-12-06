@@ -14,12 +14,16 @@ def interface():
     return text
 
 
+def released_interfaces():
+    for name in ("praxo_core.mli", "praxo_candidate.mli"):
+        yield (SRC / name).read_text(encoding="utf-8")
+
+
 def type_source():
     return (SRC / "praxo_types.ml").read_text(encoding="utf-8")
 
 
 def snapshot():
-    text = interface()
     sdk = re.search(r'let sdk_version = "([^"]+)"', type_source())
     declared_spec = re.search(r'let spec_version = "([^"]+)"', type_source())
     if not sdk or not declared_spec:
@@ -29,12 +33,13 @@ def snapshot():
         raise ValueError("OCaml SDK version does not match VERSION")
     lines = ["# PRAXO-CORE OCaml Core API " + sdk[1],
              "# SPEC_VERSION " + declared_spec[1], ""]
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith("val ") or line.startswith("type ") or line.startswith("exception "):
-            if line.startswith("val "):
-                line = line.split("[@@ocaml.doc", 1)[0].rstrip()
-            lines.append(line)
+    for text in released_interfaces():
+        for raw in text.splitlines():
+            line = raw.strip()
+            if line.startswith("val ") or line.startswith("type ") or line.startswith("exception "):
+                if line.startswith("val "):
+                    line = line.split("[@@ocaml.doc", 1)[0].rstrip()
+                lines.append(line)
     if len(lines) <= 3:
         raise ValueError("no public OCaml declarations found")
     return "\n".join(lines) + "\n"
@@ -55,6 +60,8 @@ def parity_errors():
     rows = 0
     for line in text.splitlines():
         if not line.startswith("| `"):
+            continue
+        if "candidate" in line.lower():
             continue
         cells = line.split("|")
         symbol = cells[2].strip(" `")

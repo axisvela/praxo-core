@@ -11,38 +11,66 @@ function version_of(path)
     error("version not found in $(path)")
 end
 
+function exported_names(module_, self)
+    sort!(
+        String[
+            String(name) for name in names(module_)
+            if String(name) != self
+        ],
+    )
+end
+
 function snapshot()
     version = version_of(joinpath(@__DIR__, "Project.toml"))
     spec = PRAXO_CONTRACT_VERSION
-    names_list = sort!(
-        String[
-            String(name) for name in names(PraxoCore)
-            if String(name) != "PraxoCore"
-        ],
-    )
-    return join(
+    candidate = getfield(PraxoCore, :Candidate)
+    root_names = exported_names(PraxoCore, "PraxoCore")
+    candidate_names = sort!(String["Candidate." * name
+                                   for name in exported_names(candidate, "Candidate")])
+    names = sort!(vcat(root_names, candidate_names))
+    join(
         vcat(
             "# PRAXO-CORE Julia API $(version)",
             "# SPEC_VERSION $(spec)",
             "",
-            names_list,
+            names,
             "",
         ),
         "\n",
     )
 end
 
-const content = snapshot()
+function candidate_snapshot()
+    candidate = getfield(PraxoCore, :Candidate)
+    join(
+        vcat(
+            "# PRAXO-CORE Julia Candidate API $(candidate.VERSION)",
+            "# TARGET_SPEC_VERSION $(candidate.TARGET_SPEC_VERSION)",
+            "",
+            exported_names(candidate, "Candidate"),
+            "",
+        ),
+        "\n",
+    )
+end
+
 const check = "--check" in ARGS
-const version = version_of(joinpath(@__DIR__, "Project.toml"))
-const target = joinpath(@__DIR__, "api", "$(version).txt")
+const candidate_mode = "--candidate" in ARGS
+const candidate = getfield(PraxoCore, :Candidate)
+const version = candidate_mode ? candidate.VERSION :
+    version_of(joinpath(@__DIR__, "Project.toml"))
+const target = candidate_mode ?
+    joinpath(@__DIR__, "api", "candidate-$(version).txt") :
+    joinpath(@__DIR__, "api", "$(version).txt")
+const content = candidate_mode ? candidate_snapshot() : snapshot()
+normalize_lines(text) = replace(text, "\r\n" => "\n")
 
 if check
     if !isfile(target)
         println(stderr, "missing snapshot: $(target)")
         exit(1)
     end
-    if read(target, String) != content
+    if normalize_lines(read(target, String)) != normalize_lines(content)
         println(stderr, "snapshot is stale: $(target)")
         exit(1)
     end

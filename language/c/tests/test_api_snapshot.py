@@ -42,7 +42,7 @@ class ApiSnapshotTests(unittest.TestCase):
 
     def test_current_baseline_matches_headers(self):
         version, content = self.snapshot()
-        self.assertEqual(version, "0.17.0")
+        self.assertEqual(version, "0.18.0")
         self.assertEqual(content, (ROOT / "api" / f"{version}.txt").read_text(encoding="utf-8"))
         self.assertIn("## include/praxo.h", content)
         self.assertIn("## include/praxo_core.h", content)
@@ -112,11 +112,11 @@ class ApiSnapshotTests(unittest.TestCase):
         self.assertEqual(original, self.snapshot())
 
     def test_version_mismatches_fail(self):
-        self.change("praxo.h", 'PRAXO_SPEC_VERSION "0.2.0"', 'PRAXO_SPEC_VERSION "9.9.9"')
+        self.change("praxo.h", 'PRAXO_SPEC_VERSION "0.3.0"', 'PRAXO_SPEC_VERSION "9.9.9"')
         with self.assertRaisesRegex(ValueError, "SPEC_VERSION"):
             self.snapshot()
         shutil.copyfile(ROOT / "include" / "praxo.h", self.root / "include" / "praxo.h")
-        self.change("praxo_core.h", 'PRAXO_CORE_VERSION "0.17.0"', 'PRAXO_CORE_VERSION "0.5.0"')
+        self.change("praxo_core.h", 'PRAXO_CORE_VERSION "0.18.0"', 'PRAXO_CORE_VERSION "0.5.0"')
         with self.assertRaisesRegex(ValueError, "CORE_VERSION"):
             self.snapshot()
 
@@ -124,7 +124,7 @@ class ApiSnapshotTests(unittest.TestCase):
         self.assertEqual(self.run_main("--check"), 1)
         self.assertFalse((self.root / "api").exists())
         self.assertEqual(self.run_main(), 0)
-        target = self.root / "api" / "0.17.0.txt"
+        target = self.root / "api" / "0.18.0.txt"
         original = target.read_bytes()
         stat = target.stat()
         self.assertEqual(self.run_main("--check"), 0)
@@ -137,10 +137,10 @@ class ApiSnapshotTests(unittest.TestCase):
 
     def test_new_version_preserves_historical_baseline(self):
         self.assertEqual(self.run_main(), 0)
-        target = self.root / "api" / "0.17.0.txt"
+        target = self.root / "api" / "0.18.0.txt"
         original = target.read_bytes()
         for header in ("praxo.h", "praxo_core.h"):
-            self.change(header, '"0.17.0"', '"0.10.1"')
+            self.change(header, '"0.18.0"', '"0.10.1"')
         self.assertEqual(self.run_main(), 0)
         self.assertTrue((self.root / "api" / "0.10.1.txt").exists())
         self.assertEqual(target.read_bytes(), original)

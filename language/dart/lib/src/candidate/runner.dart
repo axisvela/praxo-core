@@ -1,0 +1,576 @@
+import '../agent.dart';
+import '../hitl.dart';
+import '../json.dart';
+import '../models.dart';
+import '../runtime.dart';
+import 'errors.dart';
+import 'options.dart';
+
+class CandidateRunner {
+  static int _runSequence = 0;
+
+  final CandidateOptions options;
+
+  CandidateRunner(this.options);
+
+  RunResult run(Session session, String prompt) {
+    final plan = Boundary.call('run.validate', () => _snapshot());
+    return _execute(plan, session, prompt);
+  }
+
+  _Plan _snapshot() {
+    final source = options;
+    if (source.policy == null &&
+        (!source.allowWithoutPolicy || source.requirePolicy)) {
+      throw const CandidateError(
+          'AGENT_POLICY_REQUIRED', 'configuration', 'run.validate');
+    }
+    if (source.scope == null &&
+        (!source.allowAllRegisteredTools || source.requireToolScope)) {
+      throw const CandidateError(
+          'AGENT_TOOL_SCOPE_REQUIRED', 'configuration', 'run.validate');
+    }
+    if (source.allowAllRegisteredTools && source.scope != null) {
+      throw const CandidateError(
+          'AGENT_INVALID_OPTIONS', 'configuration', 'run.validate');
+    }
+    final explicit = source.scope;
+    if (explicit != null) {
+      for (final name in explicit) {
+        if (name.isEmpty) {
+          throw const CandidateError(
+              'AGENT_INVALID_OPTIONS', 'configuration', 'run.validate');
+        }
+      }
+    }
+    final registry =
+        source.tools == null ? null : _CandidateRegistry(source.tools!);
+    final allowed = explicit != null
+        ? List<String>.unmodifiable(explicit)
+        : List<String>.unmodifiable(registry == null
+            ? const <String>[]
+            : registry.specs().map((spec) => spec.name));
+    final onDelta = source.onDelta;
+    return _Plan(
+      model: source.model,
+      registry: registry,
+      allowed: allowed,
+      policy: source.policy,
+      events: source.events,
+      systemPrompt: source.systemPrompt,
+      context: source.context,
+      maxSteps: source.maxSteps,
+      maxTokens: source.maxTokens,
+      toolChoice: source.toolChoice,
+      interruptOn: List<String>.unmodifiable(source.interruptOn),
+      onInterruptDecision: source.onInterruptDecision,
+      onInterrupt: source.onInterrupt,
+      middleware: List<CandidateMiddleware>.unmodifiable(source.middleware),
+      modelMiddleware:
+          List<CandidateModelMiddleware>.unmodifiable(source.modelMiddleware),
+      cancellation: source.cancellation,
+      onToolResult: source.onToolResult,
+      maxParallelTools: source.maxParallelTools > 0 ? source.maxParallelTools : 1,
+      onDelta: onDelta == null
+          ? null
+          : (delta) => Boundary.call('stream.deliver', () => onDelta(delta)),
+    );
+  }
+
+  RunResult _execute(_Plan plan, Session session, String prompt) {
+    final maxSteps = plan.maxSteps > 0 ? plan.maxSteps : 8;
+    final runId =
+        'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
+    final messages = <Message>[...session.messages];
+    if (plan.systemPrompt.isNotEmpty) {
+      messages.insert(0, Message.text(roleSystem, plan.systemPrompt));
+    }
+    messages.add(Message.text(roleUser, prompt));
+    var usage = const Usage();
+    var suppressFailureEvent = false;
+    var afterRunInvoked = false;
+    final entered = <CandidateMiddleware>[];
+    try {
+      for (final middleware in plan.middleware) {
+        entered.add(middleware);
+        final before = middleware.beforeRun;
+        if (before != null) {
+          Boundary.call('hook.invoke', () => before(runId, prompt));
+        }
+      }
+      _emit(plan, 'run.started', session.id, runId);
+      for (var step = 1; step <= maxSteps; step++) {
+        _checkCancelled(plan);
+        _authorize(plan, Action(kind: 'model.generate', sessionId: session.id));
+        final context = plan.context;
+        if (context != null) {
+          final (compacted, ok) = context.compact(messages);
+          if (!ok) {
+            throw const CandidateError(
+                'AGENT_CONTEXT_BUDGET', 'resource', 'context.prepare');
+          }
+          messages
+            ..clear()
+            ..addAll(compacted);
+        }
+        final request = Request(
+          messages: messages,
+          tools: _advertisedTools(plan),
+          toolChoice: plan.toolChoice,
+        );
+        final onDelta = plan.onDelta;
+        final kind = onDelta != null ? 'stream' : 'generate';
+        final chain = _modelChain(plan);
+        final Response response;
+        if (kind == 'stream') {
+          response = Boundary.call(
+              'model.stream', () => chain(kind, request, onDelta));
+        } else {
+          response = Boundary.call(
+              'model.generate', () => chain(kind, request, null));
+        }
+        _checkCancelled(plan);
+        usage = usage.plus(response.usage);
+        if (plan.maxTokens > 0 &&
+            usage.inputTokens + usage.outputTokens > plan.maxTokens) {
+          throw const CandidateError(
+              'AGENT_MAX_TOKENS', 'resource', 'run.execute');
+        }
+        final message = response.message;
+        final calls = message.toolCalls;
+        if (calls.isEmpty) {
+          messages.add(message);
+          final result = RunResult(
+            runId: runId,
+            output: message.content ?? '',
+            steps: step,
+            usage: usage,
+          );
+          afterRunInvoked = true;
+          final cleanupError = _afterRun(entered, result, null);
+          if (cleanupError != null) throw cleanupError;
+          _checkCancelled(plan);
+          suppressFailureEvent = true;
+          _emit(plan, 'run.completed', session.id, runId);
+          return result;
+        }
+        final (toolMessages, effectiveCalls) =
+            _invokeTools(plan, calls, runId, session.id);
+        messages.add(Message(
+          role: message.role,
+          content: message.content,
+          contentBlocks: message.contentBlocks,
+          toolCalls: effectiveCalls,
+          toolId: message.toolId,
+        ));
+        messages.addAll(toolMessages);
+      }
+      throw const CandidateError('AGENT_MAX_STEPS', 'resource', 'run.execute');
+    } catch (error) {
+      final classified = Boundary.classify(error, 'run.execute');
+      if (!afterRunInvoked) {
+        afterRunInvoked = true;
+        _afterRun(entered, null, classified);
+      }
+      if (!suppressFailureEvent) {
+        try {
+          _emit(plan, 'run.failed', session.id, runId, classified.projection);
+        } catch (_) {}
+      }
+      if (identical(classified, error)) rethrow;
+      throw classified;
+    }
+  }
+
+  CandidateModelHandler _modelChain(_Plan plan) {
+    CandidateModelHandler chain = (kind, request, onDelta) {
+      final model = plan.model;
+      if (kind == 'stream') {
+        if (model is! StreamingModel || onDelta == null) {
+          throw const CandidateError(
+              'MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream');
+        }
+        return model.generateStream(request, onDelta);
+      }
+      return model.generate(request);
+    };
+    final entries = plan.modelMiddleware;
+    for (var index = entries.length - 1; index >= 0; index--) {
+      final middleware = entries[index];
+      final next = chain;
+      chain = (kind, request, onDelta) =>
+          middleware(kind, request, onDelta, next);
+    }
+    return chain;
+  }
+
+  void _checkCancelled(_Plan plan) {
+    final cancellation = plan.cancellation;
+    if (cancellation == null) return;
+    if (cancellation()) {
+      throw const CandidateError(
+          'AGENT_CANCELLED', 'lifecycle', 'run.execute');
+    }
+  }
+
+  Object? _afterRun(
+    List<CandidateMiddleware> entered,
+    Object? result,
+    Object? error,
+  ) {
+    Object? first;
+    for (final middleware in entered) {
+      final after = middleware.afterRun;
+      if (after == null) continue;
+      try {
+        after(result, error);
+      } catch (caught) {
+        first ??= caught;
+      }
+    }
+    return first;
+  }
+
+  (List<Message>, List<ToolCall>) _invokeTools(
+    _Plan plan,
+    List<ToolCall> calls,
+    String runId,
+    String sessionId,
+  ) {
+    if (plan.maxParallelTools > 1 && calls.length > 1) {
+      return _invokeBatch(plan, calls, runId, sessionId);
+    }
+    final messages = <Message>[];
+    final effective = <ToolCall>[];
+    for (final call in calls) {
+      _checkCancelled(plan);
+      final prepared = _prepareTool(plan, call, runId, sessionId);
+      final outcome = _executeTool(plan, prepared);
+      messages.add(Message.tool(outcome.encoded, prepared.call.id));
+      effective.add(prepared.call);
+      _checkCancelled(plan);
+    }
+    return (messages, effective);
+  }
+
+  (List<Message>, List<ToolCall>) _invokeBatch(
+    _Plan plan,
+    List<ToolCall> calls,
+    String runId,
+    String sessionId,
+  ) {
+    final prepared = <_PreparedTool>[
+      for (final call in calls) _prepareTool(plan, call, runId, sessionId),
+    ];
+    final messages = <Message>[];
+    final effective = <ToolCall>[];
+    CandidateError? firstError;
+    for (final entry in prepared) {
+      dynamic value;
+      Object? error;
+      _ToolOutcome? outcome;
+      if (entry.skip) {
+        outcome = _executeTool(plan, entry);
+        value = outcome.value;
+      } else {
+        try {
+          outcome = _executeTool(plan, entry);
+          value = outcome.value;
+        } catch (caught) {
+          error = caught;
+        }
+      }
+      final observer = plan.onToolResult;
+      if (!entry.skip && observer != null) {
+        try {
+          observer(entry.call, value, error);
+        } catch (_) {}
+      }
+      if (error != null) {
+        if (firstError == null) {
+          firstError = error is CandidateError
+              ? error
+              : Boundary.classify(error, 'tool.invoke');
+        }
+      } else {
+        messages.add(Message.tool(outcome!.encoded, entry.call.id));
+        effective.add(entry.call);
+      }
+    }
+    if (firstError != null) throw firstError;
+    return (messages, effective);
+  }
+
+  _PreparedTool _prepareTool(
+    _Plan plan,
+    ToolCall sourceCall,
+    String runId,
+    String sessionId,
+  ) {
+    final call = _copyCall(sourceCall);
+    final originalName = call.name;
+    final originalArguments = _copyArguments(call.arguments);
+    if (!_toolAllowed(plan, originalName)) {
+      throw const CandidateError(
+          'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+    }
+    _authorize(
+      plan,
+      Action(
+        kind: 'tool.invoke',
+        sessionId: sessionId,
+        toolName: originalName,
+        arguments: _copyArguments(originalArguments),
+      ),
+    );
+    var active = call;
+    for (final middleware in plan.middleware) {
+      final before = middleware.beforeTool;
+      if (before != null) {
+        active = Boundary.call(
+            'middleware.invoke', () => before(_copyCall(active)));
+      }
+    }
+    if (!_toolAllowed(plan, active.name)) {
+      throw const CandidateError(
+          'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+    }
+    final (resolved, skip, value) =
+        _applyInterrupt(plan, active, runId, sessionId);
+    if (skip) {
+      return _PreparedTool(resolved, skip: true, value: value);
+    }
+    if (!_toolAllowed(plan, resolved.name)) {
+      throw const CandidateError(
+          'AGENT_TOOL_NOT_ALLOWED', 'governance', 'tool.authorize');
+    }
+    final resolvedArguments = _copyArguments(resolved.arguments);
+    if (resolved.name != originalName ||
+        !Json.equals(resolvedArguments, originalArguments)) {
+      _authorize(
+        plan,
+        Action(
+          kind: 'tool.invoke',
+          sessionId: sessionId,
+          toolName: resolved.name,
+          arguments: _copyArguments(resolvedArguments),
+        ),
+      );
+    }
+    final registry = plan.registry;
+    if (registry == null) {
+      throw const CandidateError('TOOL_NOT_FOUND', 'tool', 'tool.resolve');
+    }
+    final tool = Boundary.call('tool.resolve', () => registry.get(resolved.name));
+    _emit(plan, 'tool.call', sessionId, runId, {
+      'name': resolved.name,
+      'arguments': _copyArguments(resolvedArguments),
+    });
+    return _PreparedTool(resolved, tool: tool);
+  }
+
+  _ToolOutcome _executeTool(_Plan plan, _PreparedTool entry) {
+    if (entry.skip) {
+      final encoded = Boundary.call('tool.result', () => Json.stringify(entry.value));
+      return _ToolOutcome(entry.value, encoded);
+    }
+    final value = Boundary.call(
+      'tool.invoke',
+      () => entry.tool!.invoke(entry.call.arguments),
+    );
+    final encoded = Boundary.call('tool.result', () => Json.stringify(value));
+    return _ToolOutcome(value, encoded);
+  }
+
+  (ToolCall, bool, dynamic) _applyInterrupt(
+    _Plan plan,
+    ToolCall call,
+    String runId,
+    String sessionId,
+  ) {
+    if (!plan.interruptOn.contains(call.name)) {
+      return (call, false, null);
+    }
+    if (plan.onInterruptDecision == null && plan.onInterrupt == null) {
+      throw const CandidateError(
+          'AGENT_INTERRUPT_UNHANDLED', 'configuration', 'approval.decide');
+    }
+    _emit(plan, 'tool.interrupt', sessionId, runId, {
+      'name': call.name,
+      'arguments': call.arguments,
+    });
+    final interrupt = Interrupt(
+      runId: runId,
+      sessionId: sessionId,
+      call: call,
+    );
+    final handler = plan.onInterruptDecision;
+    if (handler != null) {
+      final decision = Boundary.call('hook.invoke', () => handler(interrupt));
+      switch (decision.action) {
+        case interruptApprove:
+          return (call, false, null);
+        case interruptEdit:
+          final arguments = decision.arguments;
+          if (arguments == null) {
+            throw const CandidateError('AGENT_INTERRUPT_DECISION_INVALID',
+                'governance', 'approval.decide');
+          }
+          return (
+            ToolCall(
+              id: call.id,
+              name: call.name,
+              arguments: _copyArguments(Map<String, dynamic>.from(arguments)),
+            ),
+            false,
+            null,
+          );
+        case interruptReject:
+          throw const CandidateError(
+              'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide');
+        case interruptRespond:
+          return (call, true, decision.response);
+        default:
+          throw const CandidateError('AGENT_INTERRUPT_DECISION_INVALID',
+              'governance', 'approval.decide');
+      }
+    }
+    final approved = Boundary.call(
+      'hook.invoke',
+      () => plan.onInterrupt!(interrupt),
+    );
+    if (!approved) {
+      throw const CandidateError(
+          'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide');
+    }
+    return (call, false, null);
+  }
+
+  void _authorize(_Plan plan, Action action) {
+    final policy = plan.policy;
+    if (policy == null) return;
+    final decision = Boundary.call('policy.authorize', () => policy(action));
+    if (!decision.allowed) {
+      throw const CandidateError(
+          'AGENT_POLICY_DENIED', 'governance', 'policy.authorize');
+    }
+  }
+
+  bool _toolAllowed(_Plan plan, String name) => plan.allowed.contains(name);
+
+  List<ToolSpec> _advertisedTools(_Plan plan) {
+    final specs = plan.registry?.specs() ?? const <ToolSpec>[];
+    return specs.where((spec) => plan.allowed.contains(spec.name)).toList();
+  }
+
+  void _emit(
+    _Plan plan,
+    String type,
+    String sessionId,
+    String runId, [
+    dynamic data,
+  ]) {
+    final sink = plan.events;
+    if (sink == null) return;
+    Boundary.call(
+      'sink.emit',
+      () => sink.emit(Event(
+        type: type,
+        sessionId: sessionId,
+        runId: runId,
+        data: data,
+      )),
+    );
+  }
+}
+
+ToolCall _copyCall(ToolCall call) => ToolCall(
+      id: call.id,
+      name: call.name,
+      arguments: _copyArguments(call.arguments),
+    );
+
+Map<String, dynamic> _copyArguments(Map<String, dynamic> arguments) =>
+    Json.parse(Json.stringify(arguments)) as Map<String, dynamic>;
+
+class _PreparedTool {
+  final ToolCall call;
+  final Tool? tool;
+  final bool skip;
+  final dynamic value;
+
+  const _PreparedTool(this.call, {this.tool, this.skip = false, this.value});
+}
+
+class _ToolOutcome {
+  final dynamic value;
+  final String encoded;
+
+  const _ToolOutcome(this.value, this.encoded);
+}
+
+class _Plan {
+  final Model model;
+  final _CandidateRegistry? registry;
+  final List<String> allowed;
+  final Decision Function(Action action)? policy;
+  final EventSink? events;
+  final String systemPrompt;
+  final ContextBudget? context;
+  final int maxSteps;
+  final int maxTokens;
+  final String? toolChoice;
+  final List<String> interruptOn;
+  final InterruptHandler? onInterruptDecision;
+  final InterruptApproval? onInterrupt;
+  final List<CandidateMiddleware> middleware;
+  final List<CandidateModelMiddleware> modelMiddleware;
+  final bool Function()? cancellation;
+  final void Function(ToolCall call, dynamic value, Object? error)? onToolResult;
+  final int maxParallelTools;
+  final void Function(String)? onDelta;
+
+  const _Plan({
+    required this.model,
+    required this.registry,
+    required this.allowed,
+    required this.policy,
+    required this.events,
+    required this.systemPrompt,
+    required this.context,
+    required this.maxSteps,
+    required this.maxTokens,
+    required this.toolChoice,
+    required this.interruptOn,
+    required this.onInterruptDecision,
+    required this.onInterrupt,
+    required this.middleware,
+    required this.modelMiddleware,
+    required this.cancellation,
+    required this.onToolResult,
+    required this.maxParallelTools,
+    required this.onDelta,
+  });
+}
+
+class _CandidateRegistry {
+  final Map<String, Tool> _tools = {};
+  final List<ToolSpec> _specs;
+
+  _CandidateRegistry(Registry source)
+      : _specs = List<ToolSpec>.unmodifiable(source.specs()) {
+    for (final spec in _specs) {
+      _tools[spec.name] = source.get(spec.name);
+    }
+  }
+
+  Tool get(String name) {
+    final tool = _tools[name];
+    if (tool == null) {
+      throw CandidateError('TOOL_NOT_FOUND', 'tool', 'tool.resolve');
+    }
+    return tool;
+  }
+
+  List<ToolSpec> specs() => _specs;
+}

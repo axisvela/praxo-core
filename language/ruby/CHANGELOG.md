@@ -1,5 +1,105 @@
 # Ruby Core Release Notes
 
+## 0.14.0 - 2026-12-06
+
+Source tag `ruby/v0.14.0`; RubyGems publication follows. This release promotes
+the execution-contract 0.3.0 candidate to the released API and binds the Ruby
+Core to `SPEC_VERSION` `0.3.0` (0.13.0 was bound to `0.2.0`).
+
+### Released Governance Path
+
+```ruby
+require 'praxo/candidate'
+
+options = Praxo::Candidate::Options.new(Praxo::Agent::StaticModel.new('hello'))
+options.policy = ->(_action) { Praxo::Models::Decision.new(allowed: true) }
+options.allowed_tools = []
+runner = Praxo::Candidate::Runner.new(options)
+result = runner.run(Praxo::Models.session(id: 'example'), 'hello')
+```
+
+`require 'praxo'`, `Praxo::Agent::AgentOptions`, `Praxo::Agent::Runner`, and
+`Praxo::Agent.run_agent` remain the legacy compatibility path with their shipped
+permissive defaults, including empty allowlist meaning all tools. Do not pass
+legacy options to the candidate runner; it rejects them.
+
+- Missing model, missing Policy, and omitted scope fail at every direct candidate
+  `Runner#run` entry, before middleware, model calls, tools, or event delivery.
+- Candidate `allowed_tools = nil` means omitted. `allowed_tools = []` explicitly
+  authorizes and advertises zero tools. A nonempty array authorizes only its names.
+- Set `allow_no_policy = true` to explicitly permit missing Policy. Separately,
+  set `allow_all_tools = true` with omitted `allowed_tools` to opt out of explicit
+  scope. Both flags must be booleans. Neither disables a configured Policy,
+  cancellation, approval, or the other required control. Legacy `require_policy`
+  and `require_tool_scope` still enforce their respective controls when enabled.
+- `options.all_registered_tools!` snapshots names immediately at assembly, using
+  the current registry. Call it after registering intended tools. Later
+  registration adds no permission. Calling it without a registry selects none.
+- All-tools opt-out snapshots names at run entry, not during model/tool calls.
+  Explicit scope and all-tools opt-out together are rejected as ambiguous.
+- Every run copies and freezes configuration arrays, hashes, strings, and structs,
+  binds the model/Policy/callback references, snapshots tool bindings and specs,
+  and filters advertised specs to scope. Callback mutations of the original
+  options or registry do not reconfigure that run. Subsequent runs revalidate
+  and snapshot the then-current options. Referenced service objects, tools,
+  closures, and middleware internals remain application-owned and are not deep
+  frozen. Concurrent mutation during entry/assembly requires caller synchronization.
+
+### Execution Lifecycle
+
+- EXEC-01: the recorded assistant message is rewritten to the final authorized
+  tool name, id, and arguments after middleware and approval. Tool results pair
+  with those effective ids, and the original proposal object is not mutated.
+- EXEC-02: `Praxo::Agent::AgentOptions#model_middleware` is a declared ordered
+  wrapper seam. Streaming and non-streaming calls compose and invoke the same
+  wrappers around one base handler.
+- EXEC-03: every started tool outcome in a batch is observed through
+  `Praxo::Agent::AgentOptions#on_tool_result`, even after an earlier tool errors.
+  The first error remains primary.
+- EXEC-04: cancellation before the terminal commit prevents `run.completed` and
+  produces one `run.failed`. Completion delivery begins the commit, so a later
+  cancellation cannot overwrite it with a second terminal event.
+- EXEC-05: the first primary execution error survives secondary cleanup and
+  reporting failures.
+- EXEC-06: a failed `run.completed` delivery raises `SINK_DELIVERY_FAILED` and
+  does not emit an opposite `run.failed` terminal event or claim rollback.
+- ERR-03: `Praxo::Execution.outcome` and `Praxo::Candidate::Error#outcome`
+  separate execution state, reason code, effect certainty (`committed`,
+  `no-effect`, `unknown`), and retry authorization. Certainty defaults to
+  `unknown`; no code infers certainty or authorizes retry. Retry requires an
+  explicitly verified effect and explicit retry safety.
+- OBS-01: `Praxo::Execution.metric_labels` and
+  `Praxo::Candidate::Error#metric_labels` allow only `code`, `category`, and
+  `operation`. Run/session identifiers, messages, tool names, URLs, arguments,
+  and causes are rejected.
+
+### API And Compatibility
+
+- `VERSION` and `CANDIDATE_VERSION` are `0.14.0`; `Praxo::SPEC_VERSION` and
+  `Praxo::Candidate::TARGET_SPEC_VERSION` are `0.3.0`.
+- The default `api/0.14.0.txt` snapshot now includes the released candidate and
+  execution symbols. `ruby api-snapshot.rb --candidate --check` targets the same
+  released version.
+- New options `model_middleware` and `on_tool_result` are optional and default to
+  empty or disabled, so existing legacy agent runs are unchanged.
+- `Praxo::Candidate::Error#projection` continues to allowlist only `code`,
+  `category`, and `operation`. Ruby's native `cause` remains local. Candidate
+  `run.failed` data uses the projection.
+
+### Verification And Remaining Gaps
+
+Run `ruby tests/run.rb`, `ruby tests/candidate_test.rb`,
+`ruby tests/candidate_metadata_test.rb`, `ruby conformance/run.rb`,
+`ruby api-snapshot.rb --check`, and `ruby api-snapshot.rb --candidate --check`
+from this directory. The packaged consumer is `ruby examples/consumer/packaged_test.rb`;
+`test_starter.rb` remains the source-mode allow/deny check.
+
+Remaining gaps stay honest: full exporter privacy for arbitrary application
+sinks, execution-deadline integration, remote framework-code handling,
+secondary-error storage, SPEC-01 capability claims, live provider verification,
+and external registry publication. The Go reference tests remain reference
+evidence; the native Ruby tests above establish the Ruby behavior.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `ruby/v0.13.0`; RubyGems publication follows.

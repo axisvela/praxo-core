@@ -1,7 +1,30 @@
+@[has_globals]
 module main
 
+import candidate
 import praxo
 import x.json2
+
+__global (
+	candidate_captured  []praxo.Event
+	candidate_seen      []string
+	execution_proposal  praxo.Message
+	execution_messages  []praxo.Message
+	execution_observed  []string
+	execution_trace     []string
+	execution_events    []string
+	execution_cancelled bool
+	execution_after_run int
+)
+
+fn candidate_capture_event(event praxo.Event) ! {
+	candidate_captured << event
+}
+
+fn candidate_failing_event(event praxo.Event) ! {
+	candidate_seen << event.kind
+	return error('sink boom')
+}
 
 fn otel_long_body() string {
 	mut body := ''
@@ -1159,6 +1182,940 @@ fn test_agent_hitl_invalid() {
 	assert edit_kinds == ['run.started', 'tool.interrupt', 'run.failed']
 }
 
+fn candidate_error_code(err IError) string {
+	return praxo.error_code(err)
+}
+
+fn candidate_classified(err IError) candidate.CandidateError {
+	return candidate.candidate_classify(err, 'run.execute')
+}
+
+fn candidate_error_operation(err IError) string {
+	return candidate_classified(err).operation
+}
+
+fn candidate_tool_model(request praxo.Request) !praxo.Response {
+	if request.messages.len == 1 {
+		return praxo.response(praxo.message_assistant('', [
+			praxo.tool_call('c1', 'echo', {}),
+		]), praxo.usage(0, 0))
+	}
+	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}), praxo.usage(0, 0))
+}
+
+fn candidate_empty_scope_model(request praxo.Request) !praxo.Response {
+	assert request.tools.len == 0
+	return praxo.response(praxo.message_assistant('', [
+		praxo.tool_call('c1', 'echo', {}),
+	]), praxo.usage(0, 0))
+}
+
+fn candidate_echo_only_model(request praxo.Request) !praxo.Response {
+	assert request.tools.len == 1
+	assert request.tools[0].name == 'echo'
+	return praxo.response(praxo.message_assistant('', [
+		praxo.tool_call('c1', 'late', {}),
+	]), praxo.usage(0, 0))
+}
+
+fn candidate_late_tool_model(request praxo.Request) !praxo.Response {
+	if request.messages.len == 1 {
+		return praxo.response(praxo.message_assistant('', [
+			praxo.tool_call('c1', 'late', {}),
+		]), praxo.usage(0, 0))
+	}
+	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}), praxo.usage(0, 0))
+}
+
+fn candidate_secret_model(_request praxo.Request) !praxo.Response {
+	return praxo.praxo_error('MODEL_ERROR', 'secret')
+}
+
+fn candidate_secret_stream(_request praxo.Request, _on_delta praxo.DeltaHandler) !praxo.Response {
+	return praxo.praxo_error('MODEL_ERROR', 'secret stream')
+}
+
+fn deny_all_policy(_kind string) bool {
+	return false
+}
+
+fn test_candidate_governance() {
+	base := praxo.agent_options(praxo.static_model('ok'))
+
+	requires_policy := candidate.assemble_candidate(base, candidate.candidate_controls(none,
+		false, false)) or { panic(err) }
+	mut code := ''
+	requires_policy.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_REQUIRED'
+
+	policy_opt_out := candidate.assemble_candidate(base, candidate.candidate_controls(none,
+		true, false)) or { panic(err) }
+	code = ''
+	policy_opt_out.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_SCOPE_REQUIRED'
+
+	mut governed := praxo.agent_options(praxo.static_model('ok'))
+	governed.policy = allow_all_policy
+	empty_scope := candidate.assemble_candidate(governed, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	empty_result := empty_scope.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert empty_result.output == 'ok'
+
+	tool := praxo.func_tool('echo', 'Echo')
+	mut zero := praxo.agent_options(praxo.callback_model(candidate_empty_scope_model))
+	zero.tools = [tool]
+	zero.policy = allow_all_policy
+	zero_scope := candidate.assemble_candidate(zero, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	code = ''
+	zero_scope.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_ALLOWED'
+	assert tool.calls == 0
+}
+
+fn test_candidate_snapshot() {
+	early := praxo.func_tool('echo', 'Echo')
+	late := praxo.func_tool('late', 'Late')
+
+	mut opts := praxo.agent_options(praxo.callback_model(candidate_echo_only_model))
+	opts.tools = [early]
+	opts.policy = allow_all_policy
+	snapshot := candidate.assemble_candidate(opts, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	opts.tools = [early, late]
+	mut code := ''
+	snapshot.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_ALLOWED'
+	assert early.calls == 0
+	assert late.calls == 0
+
+	mut empty_opts := praxo.agent_options(praxo.callback_model(candidate_late_tool_model))
+	empty_opts.policy = allow_all_policy
+	empty_snapshot := candidate.assemble_candidate(empty_opts, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	empty_opts.tools = [late]
+	code = ''
+	empty_snapshot.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_ALLOWED'
+	assert late.calls == 0
+
+	mut refreshed := praxo.agent_options(praxo.callback_model(candidate_late_tool_model))
+	refreshed.tools = [early, late]
+	refreshed.policy = allow_all_policy
+	fresh := candidate.assemble_candidate(refreshed, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	fresh_result := fresh.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert fresh_result.output == 'done'
+	assert late.calls == 1
+}
+
+fn test_candidate_entry_copy() {
+	original := praxo.static_model('original')
+	mut opts := praxo.agent_options(original)
+	opts.policy = allow_all_policy
+	mut assembled := candidate.assemble_candidate(opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	opts.model = praxo.failing_model()
+	first := assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert first.output == 'original'
+	assembled.base.policy = none
+	mut code := ''
+	assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_REQUIRED'
+}
+
+fn test_candidate_opt_outs() {
+	base := praxo.agent_options(praxo.static_model('ok'))
+	all_only := candidate.assemble_candidate(base, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	mut code := ''
+	all_only.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_REQUIRED'
+
+	tool := praxo.func_tool('echo', 'Echo')
+	mut denied := praxo.agent_options(praxo.callback_model(candidate_tool_model))
+	denied.tools = [tool]
+	denied.policy = deny_all_policy
+	combined := candidate.assemble_candidate(denied, candidate.candidate_controls(none,
+		true, true)) or { panic(err) }
+	code = ''
+	combined.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_DENIED'
+	assert tool.calls == 0
+
+	mut selected := praxo.agent_options(praxo.callback_model(candidate_tool_model))
+	selected.tools = [tool]
+	selected.policy = allow_all_policy
+	selected.tool_selection = praxo.tool_selection([]string{})
+	selected_candidate := candidate.assemble_candidate(selected, candidate.candidate_controls(none,
+		true, true)) or { panic(err) }
+	code = ''
+	selected_candidate.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_SELECTED'
+	assert tool.calls == 0
+
+	mut conflicted := false
+	candidate.assemble_candidate(base, candidate.candidate_controls(['echo'], true,
+		true)) or {
+		conflicted = candidate_error_code(err) == 'AGENT_INVALID_OPTIONS'
+		candidate.Candidate{}
+	}
+	assert conflicted
+
+	mut invalid_name := false
+	candidate.assemble_candidate(base, candidate.candidate_controls([''], true,
+		false)) or {
+		invalid_name = candidate_error_code(err) == 'AGENT_INVALID_OPTIONS'
+		candidate.Candidate{}
+	}
+	assert invalid_name
+}
+
+fn test_candidate_errors() {
+	policy := candidate.candidate_failure('run.validate.policy', none) or { panic(err) }
+	assert policy.praxo_code == 'AGENT_POLICY_REQUIRED'
+	assert policy.category == 'configuration'
+	assert policy.operation == 'run.validate'
+
+	mut unknown_boundary := false
+	candidate.candidate_failure('no-such-boundary', none) or {
+		unknown_boundary = true
+		candidate.CandidateError{}
+	}
+	assert unknown_boundary
+
+	first := candidate.candidate_classify(praxo.praxo_error('MODEL_ERROR', 'one'),
+		'model.generate')
+	second := candidate.candidate_classify(praxo.praxo_error('SOMETHING', 'two'),
+		'model.generate')
+	assert first.praxo_code == 'AGENT_MODEL_FAILED'
+	assert second.praxo_code == 'AGENT_MODEL_FAILED'
+	assert first.category == second.category
+	assert first.operation == second.operation
+
+	first_error := error('${first.praxo_code}|${first.operation}|${first.message}')
+	preserved := candidate.candidate_failure('model.generate', first_error) or { panic(err) }
+	assert preserved.praxo_code == first.praxo_code
+	assert preserved.operation == first.operation
+
+	legacy := candidate.candidate_failure('model.generate', praxo.praxo_error('AGENT_POLICY_DENIED',
+		'credential=private')) or { panic(err) }
+	assert legacy.praxo_code == 'AGENT_POLICY_DENIED'
+	assert legacy.operation == 'policy.authorize'
+
+	spoof := candidate.candidate_failure('model.generate', praxo.praxo_error('AGENT_CANCELLED',
+		'fake timeout')) or { panic(err) }
+	assert spoof.praxo_code == 'AGENT_MODEL_FAILED'
+
+	assert first.projection().len == 3
+	assert !praxo.encode_json(json2.Any(first.projection())).contains('MODEL_ERROR')
+	internal := candidate.candidate_project(praxo.praxo_error('REMOTE_UNKNOWN', 'secret'))
+	assert (internal['code'] or { json2.Any('') }).str() == 'EXECUTION_INTERNAL'
+
+	unsupported := candidate.candidate_failure('model.unsupported', none) or { panic(err) }
+	delivery := candidate.candidate_failure('stream.deliver', none) or { panic(err) }
+	assert unsupported.praxo_code == 'MODEL_OPERATION_UNSUPPORTED'
+	assert delivery.praxo_code == 'STREAM_DELIVERY_FAILED'
+	assert unsupported.operation == 'model.stream'
+	assert delivery.operation == 'stream.deliver'
+}
+
+fn test_candidate_model_boundary() {
+	candidate_captured = []praxo.Event{}
+	sink := &praxo.Sink{
+		handler: candidate_capture_event
+	}
+	mut opts := praxo.agent_options(praxo.callback_model(candidate_secret_model))
+	opts.policy = allow_all_policy
+	opts.events = sink
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		value := candidate_classified(err)
+		assert value.category == 'model'
+		assert value.operation == 'model.generate'
+		if cause := value.cause {
+			assert cause.message.contains('secret')
+		} else {
+			assert false
+		}
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_MODEL_FAILED'
+	assert candidate_captured.len == 2
+	assert candidate_captured[1].kind == 'run.failed'
+	data := candidate_captured[1].data
+	assert (praxo.get_string(data, 'code') or { '' }) == 'AGENT_MODEL_FAILED'
+	assert (praxo.get_string(data, 'category') or { '' }) == 'model'
+	assert (praxo.get_string(data, 'operation') or { '' }) == 'model.generate'
+	assert !praxo.encode_json(data).contains('secret')
+}
+
+fn test_candidate_stream_boundaries() {
+	mut base := praxo.agent_options(praxo.static_model('ok'))
+	base.policy = allow_all_policy
+	base.streaming = true
+	unsupported := candidate.assemble_candidate(base, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	mut code := ''
+	unsupported.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		assert candidate_error_operation(err) == 'model.stream'
+		praxo.RunResult{}
+	}
+	assert code == 'MODEL_OPERATION_UNSUPPORTED'
+
+	stream_model := &praxo.Model{
+		mode: 'callback'
+		has_stream: true
+		callback: candidate_secret_model
+		stream_callback: candidate_secret_stream
+	}
+	mut streaming := praxo.agent_options(stream_model)
+	streaming.policy = allow_all_policy
+	streaming.streaming = true
+	provider := candidate.assemble_candidate(streaming, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	code = ''
+	provider.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		assert candidate_error_operation(err) == 'model.stream'
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_MODEL_FAILED'
+}
+
+fn test_candidate_sink_delivery() {
+	candidate_seen = []string{}
+	sink := &praxo.Sink{
+		handler: candidate_failing_event
+	}
+	mut opts := praxo.agent_options(praxo.static_model('ok'))
+	opts.policy = allow_all_policy
+	opts.events = sink
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		assert candidate_error_operation(err) == 'sink.emit'
+		praxo.RunResult{}
+	}
+	assert code == 'SINK_DELIVERY_FAILED'
+	assert candidate_seen == ['run.started', 'run.completed']
+}
+
+fn test_candidate_policy_projection() {
+	tool := praxo.func_tool('echo', 'Echo')
+	candidate_captured = []praxo.Event{}
+	sink := &praxo.Sink{
+		handler: candidate_capture_event
+	}
+	mut opts := praxo.agent_options(praxo.callback_model(candidate_tool_model))
+	opts.tools = [tool]
+	opts.policy = deny_all_policy
+	opts.events = sink
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls(none,
+		true, true)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_DENIED'
+	assert tool.calls == 0
+	assert candidate_captured.len == 2
+	assert candidate_captured[1].kind == 'run.failed'
+	assert (praxo.get_string(candidate_captured[1].data, 'code') or { '' }) == 'AGENT_POLICY_DENIED'
+	assert (praxo.get_string(candidate_captured[1].data, 'category') or { '' }) == 'governance'
+	assert (praxo.get_string(candidate_captured[1].data, 'operation') or { '' }) == 'policy.authorize'
+}
+
+fn exec01_replace(call praxo.ToolCall) praxo.ToolCallOverride {
+	if call.id == 'c1' {
+		return praxo.ToolCallOverride{
+			call: praxo.tool_call('replacement-id', 'replacement', {
+				'text': json2.Any('edited')
+			})
+		}
+	}
+	return praxo.ToolCallOverride{call: call}
+}
+
+fn exec01_effective_history() {
+	execution_messages = []praxo.Message{}
+	original := praxo.Message{
+		role: praxo.role_assistant
+		content: 'tool proposal'
+		tool_calls: [
+			praxo.tool_call('c1', 'echo', {'text': json2.Any('original')}),
+			praxo.tool_call('c2', 'other', {'value': json2.Any('untouched')}),
+		]
+	}
+	execution_proposal = original
+	model := praxo.callback_model(fn [original] (request praxo.Request) !praxo.Response {
+		if request.messages.len == 1 {
+			return praxo.response(original, praxo.usage(0, 0))
+		}
+		execution_messages = request.messages.clone()
+		return praxo.response(praxo.message_assistant('final', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	original_tool := praxo.func_tool('echo', 'Echo')
+	replacement_tool := praxo.func_tool('replacement', 'Replacement')
+	other_tool := praxo.func_tool('other', 'Other')
+	mut opts := praxo.agent_options(model)
+	opts.tools = [original_tool, replacement_tool, other_tool]
+	opts.policy = allow_all_policy
+	opts = candidate.candidate_tool_middleware(opts, [exec01_replace])
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls([
+		'echo', 'replacement', 'other'], false, false)) or { panic(err) }
+	result := assembled.run(praxo.session('exec01', []praxo.Message{}), 'go') or { panic(err) }
+	assert result.output == 'final'
+	assert original_tool.calls == 0
+	assert replacement_tool.calls == 1
+	assert other_tool.calls == 1
+	assert execution_messages.len == 4
+	assistant := execution_messages[1]
+	assert assistant.role == praxo.role_assistant
+	assert assistant.tool_calls.len == 2
+	assert assistant.tool_calls[0].id == 'replacement-id'
+	assert assistant.tool_calls[0].name == 'replacement'
+	assert (praxo.as_string(assistant.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'edited'
+	assert assistant.tool_calls[1].id == 'c2'
+	assert execution_messages[2].role == praxo.role_tool
+	assert execution_messages[2].tool_id == 'replacement-id'
+	assert execution_messages[3].tool_id == 'c2'
+	assert execution_proposal.tool_calls[0].id == 'c1'
+	assert execution_proposal.tool_calls[0].name == 'echo'
+	assert (praxo.as_string(execution_proposal.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'original'
+}
+
+fn exec01_hitl_history() {
+	execution_messages = []praxo.Message{}
+	original := praxo.Message{
+		role: praxo.role_assistant
+		content: 'tool proposal'
+		tool_calls: [
+			praxo.tool_call('c1', 'echo', {'text': json2.Any('original')}),
+		]
+	}
+	execution_proposal = original
+	model := praxo.callback_model(fn [original] (request praxo.Request) !praxo.Response {
+		if request.messages.len == 1 {
+			return praxo.response(original, praxo.usage(0, 0))
+		}
+		execution_messages = request.messages.clone()
+		return praxo.response(praxo.message_assistant('final', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	tool := praxo.func_tool('echo', 'Echo')
+	mut opts := praxo.agent_options(model)
+	opts.tools = [tool]
+	opts.policy = allow_all_policy
+	opts.interrupt_on = ['echo']
+	opts.on_interrupt_decision = fn (_interrupt praxo.Interrupt) praxo.InterruptDecision {
+		return praxo.InterruptDecision{
+			action: praxo.interrupt_edit
+			arguments: {
+				'text': json2.Any('approved')
+			}
+		}
+	}
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls(['echo'], false,
+		false)) or { panic(err) }
+	result := assembled.run(praxo.session('exec01-hitl', []praxo.Message{}), 'go') or { panic(err) }
+	assert result.output == 'final'
+	assert tool.calls == 1
+	assert execution_messages.len == 3
+	assistant := execution_messages[1]
+	assert assistant.tool_calls.len == 1
+	assert assistant.tool_calls[0].id == 'c1'
+	assert assistant.tool_calls[0].name == 'echo'
+	assert (praxo.as_string(assistant.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'approved'
+	assert execution_messages[2].tool_id == 'c1'
+	assert (praxo.as_string(execution_proposal.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'original'
+}
+
+fn exec01_hitl_respond_history() {
+	execution_messages = []praxo.Message{}
+	original := praxo.Message{
+		role: praxo.role_assistant
+		content: 'tool proposal'
+		tool_calls: [
+			praxo.tool_call('c1', 'echo', {'text': json2.Any('original')}),
+		]
+	}
+	execution_proposal = original
+	model := praxo.callback_model(fn [original] (request praxo.Request) !praxo.Response {
+		if request.messages.len == 1 {
+			return praxo.response(original, praxo.usage(0, 0))
+		}
+		execution_messages = request.messages.clone()
+		return praxo.response(praxo.message_assistant('final', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	tool := praxo.func_tool('echo', 'Echo')
+	mut opts := praxo.agent_options(model)
+	opts.tools = [tool]
+	opts.policy = allow_all_policy
+	opts.interrupt_on = ['echo']
+	opts.on_interrupt_decision = fn (_interrupt praxo.Interrupt) praxo.InterruptDecision {
+		return praxo.InterruptDecision{
+			action: praxo.interrupt_respond
+			response: 'synthetic'
+		}
+	}
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls(['echo'], false,
+		false)) or { panic(err) }
+	result := assembled.run(praxo.session('exec01-respond', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert result.output == 'final'
+	assert tool.calls == 0
+	assert execution_messages.len == 3
+	assistant := execution_messages[1]
+	assert assistant.tool_calls.len == 1
+	assert assistant.tool_calls[0].id == 'c1'
+	assert assistant.tool_calls[0].name == 'echo'
+	assert (praxo.as_string(assistant.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'original'
+	assert execution_messages[2].tool_id == 'c1'
+	assert execution_messages[2].content == '"synthetic"'
+	assert (praxo.as_string(execution_proposal.tool_calls[0].arguments['text'] or { json2.null }) or { '' }) == 'original'
+}
+
+fn exec02_middleware(name string) praxo.ModelMiddleware {
+	return fn [name] (next praxo.ModelHandler) praxo.ModelHandler {
+		return fn [name, next] (kind string, request praxo.Request) !praxo.Response {
+			execution_trace << '${name}:${kind}'
+			return next(kind, request)
+		}
+	}
+}
+
+fn exec02_model_middleware_order() {
+	model := &praxo.Model{
+		mode: 'callback'
+		has_stream: true
+		callback: fn (_request praxo.Request) !praxo.Response {
+			return praxo.response(praxo.message_assistant('non-stream', []praxo.ToolCall{}),
+				praxo.usage(0, 0))
+		}
+		stream_callback: fn (_request praxo.Request, on_delta praxo.DeltaHandler) !praxo.Response {
+			on_delta('delta')
+			return praxo.response(praxo.message_assistant('streamed', []praxo.ToolCall{}),
+				praxo.usage(0, 0))
+		}
+	}
+	mut plain_opts := praxo.agent_options(model)
+	plain_opts.policy = allow_all_policy
+	plain_opts = candidate.candidate_model_middleware(plain_opts, [exec02_middleware('first'),
+		exec02_middleware('second')])
+	plain := candidate.assemble_candidate(plain_opts, candidate.candidate_controls([]string{}, false,
+		false)) or { panic(err) }
+	execution_trace = []
+	plain_result := plain.run(praxo.session('exec02', []praxo.Message{}), 'go') or { panic(err) }
+	assert plain_result.output == 'non-stream'
+	assert execution_trace == ['first:generate', 'second:generate']
+
+	mut stream_opts := praxo.agent_options(model)
+	stream_opts.policy = allow_all_policy
+	stream_opts.streaming = true
+	stream_opts.on_delta = fn (_delta string) {}
+	stream_opts = candidate.candidate_model_middleware(stream_opts, [exec02_middleware('first'),
+		exec02_middleware('second')])
+	streaming := candidate.assemble_candidate(stream_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	execution_trace = []
+	stream_result := streaming.run(praxo.session('exec02', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert stream_result.output == 'streamed'
+	assert execution_trace == ['first:stream', 'second:stream']
+}
+
+fn exec03_fail(_arguments map[string]json2.Any) !json2.Any {
+	return error('tool failed')
+}
+
+fn exec03_ok(_arguments map[string]json2.Any) !json2.Any {
+	return json2.Any('ok-result')
+}
+
+fn exec03_observe(call praxo.ToolCall, value json2.Any, failure string) {
+	execution_observed << '${call.name}|${value.str()}|${failure}'
+}
+
+fn exec03_batch_outcome_observation() {
+	execution_observed = []
+	mut fail_tool := praxo.func_tool('fail', 'Fail')
+	fail_tool.invoke_result = exec03_fail
+	mut ok_tool := praxo.func_tool('ok', 'Ok')
+	ok_tool.invoke_result = exec03_ok
+	model := praxo.callback_model(fn (_request praxo.Request) !praxo.Response {
+		return praxo.response(praxo.message_assistant('', [
+			praxo.tool_call('one', 'fail', {}),
+			praxo.tool_call('two', 'ok', {}),
+		]), praxo.usage(0, 0))
+	})
+	mut opts := praxo.agent_options(model)
+	opts.tools = [fail_tool, ok_tool]
+	opts.policy = allow_all_policy
+	opts = candidate.candidate_on_tool_result(opts, exec03_observe)
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls(['fail', 'ok'],
+		false, false)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('exec03', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'TOOL_INVOCATION_FAILED'
+	assert fail_tool.calls == 1
+	assert ok_tool.calls == 1
+	assert execution_observed.len == 2
+	assert execution_observed[0].starts_with('fail|')
+	assert execution_observed[0].contains('TOOL_INVOCATION_FAILED')
+	assert execution_observed[1].starts_with('ok|')
+	assert execution_observed[1].contains('ok-result')
+}
+
+fn exec04_capture(event praxo.Event) ! {
+	execution_events << event.kind
+}
+
+fn exec04_commit_cancel(event praxo.Event) ! {
+	execution_events << event.kind
+	if event.kind == 'run.completed' {
+		execution_cancelled = true
+	}
+}
+
+fn exec04_cancellation_commit_ordering() {
+	execution_events = []
+	execution_cancelled = false
+	mut pre_opts := praxo.agent_options(praxo.static_model('done'))
+	pre_opts.policy = allow_all_policy
+	pre_opts.events = &praxo.Sink{
+		handler: exec04_capture
+	}
+	pre_opts = candidate.candidate_cancellation(pre_opts, fn () bool {
+		return execution_cancelled
+	})
+	pre_opts = candidate.candidate_after_run(pre_opts, fn (_result praxo.RunResult, _failure string) ! {
+		execution_cancelled = true
+	})
+	pre := candidate.assemble_candidate(pre_opts, candidate.candidate_controls([]string{}, false,
+		false)) or { panic(err) }
+	mut code := ''
+	pre.run(praxo.session('exec04-pre', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_CANCELLED'
+	assert execution_events == ['run.started', 'run.failed']
+
+	execution_events = []
+	execution_cancelled = false
+	mut committed_opts := praxo.agent_options(praxo.static_model('done'))
+	committed_opts.policy = allow_all_policy
+	committed_opts.events = &praxo.Sink{
+		handler: exec04_commit_cancel
+	}
+	committed_opts = candidate.candidate_cancellation(committed_opts, fn () bool {
+		return execution_cancelled
+	})
+	committed := candidate.assemble_candidate(committed_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	committed_result := committed.run(praxo.session('exec04-committed', []praxo.Message{}),
+		'go') or { panic(err) }
+	assert committed_result.output == 'done'
+	assert execution_cancelled
+	assert execution_events == ['run.started', 'run.completed']
+}
+
+fn exec05_boom(_arguments map[string]json2.Any) !json2.Any {
+	return error('tool failed')
+}
+
+fn exec05_report(event praxo.Event) ! {
+	execution_events << event.kind
+	if event.kind == 'run.failed' {
+		return error('report failed')
+	}
+}
+
+fn exec05_cleanup(_result praxo.RunResult, _failure string) ! {
+	execution_after_run++
+	return error('cleanup failed')
+}
+
+fn exec05_primary_error_precedence() {
+	execution_events = []
+	execution_after_run = 0
+	mut boom := praxo.func_tool('boom', 'Boom')
+	boom.invoke_result = exec05_boom
+	model := praxo.callback_model(fn (_request praxo.Request) !praxo.Response {
+		return praxo.response(praxo.message_assistant('', [
+			praxo.tool_call('one', 'boom', {}),
+		]), praxo.usage(0, 0))
+	})
+	mut opts := praxo.agent_options(model)
+	opts.tools = [boom]
+	opts.policy = allow_all_policy
+	opts.events = &praxo.Sink{
+		handler: exec05_report
+	}
+	opts = candidate.candidate_after_run(opts, exec05_cleanup)
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls(['boom'], false,
+		false)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('exec05', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'TOOL_INVOCATION_FAILED'
+	assert execution_after_run == 1
+	assert execution_events == ['run.started', 'tool.call', 'run.failed']
+
+	execution_events = []
+	execution_after_run = 0
+	mut cleanup_opts := praxo.agent_options(praxo.static_model('ok'))
+	cleanup_opts.policy = allow_all_policy
+	cleanup_opts.events = &praxo.Sink{
+		handler: exec05_report
+	}
+	cleanup_opts = candidate.candidate_after_run(cleanup_opts, exec05_cleanup)
+	cleanup := candidate.assemble_candidate(cleanup_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	mut cleanup_code := ''
+	cleanup.run(praxo.session('exec05-cleanup', []praxo.Message{}), 'go') or {
+		cleanup_code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert cleanup_code != ''
+	assert execution_after_run == 1
+	assert execution_events == ['run.started', 'run.failed']
+}
+
+fn exec06_report(event praxo.Event) ! {
+	execution_events << event.kind
+	if event.kind == 'run.completed' {
+		return error('delivery failed')
+	}
+}
+
+fn exec06_completion_delivery_failure() {
+	execution_events = []
+	mut opts := praxo.agent_options(praxo.static_model('done'))
+	opts.policy = allow_all_policy
+	opts.events = &praxo.Sink{
+		handler: exec06_report
+	}
+	assembled := candidate.assemble_candidate(opts, candidate.candidate_controls([]string{}, false,
+		false)) or { panic(err) }
+	mut code := ''
+	assembled.run(praxo.session('exec06', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'SINK_DELIVERY_FAILED'
+	assert execution_events == ['run.started', 'run.completed']
+}
+
+fn err03_effect_certainty() {
+	cancelled := candidate.candidate_outcome('failed', 'AGENT_CANCELLED',
+		candidate.EffectEvidence{}) or { panic(err) }
+	assert cancelled.execution_state == 'failed'
+	assert cancelled.reason_code == 'AGENT_CANCELLED'
+	assert cancelled.effect_certainty == 'unknown'
+	assert !cancelled.retry_authorized
+
+	deadline := candidate.candidate_outcome('failed', 'AGENT_DEADLINE_EXCEEDED',
+		candidate.EffectEvidence{}) or { panic(err) }
+	assert deadline.effect_certainty == 'unknown'
+	assert !deadline.retry_authorized
+
+	committed := candidate.candidate_effects(candidate.EffectEvidence{
+		effect_verified: true
+	}) or { panic(err) }
+	assert committed.effect_certainty == 'committed'
+	assert !committed.retry_authorized
+
+	no_effect := candidate.candidate_effects(candidate.EffectEvidence{
+		pre_effect_verified: true
+	}) or { panic(err) }
+	assert no_effect.effect_certainty == 'no-effect'
+
+	mut contradiction := false
+	candidate.candidate_effects(candidate.EffectEvidence{
+		effect_verified: true
+		pre_effect_verified: true
+	}) or {
+		contradiction = err.msg() == 'contradictory_effect_evidence'
+		candidate.CandidateOutcome{}
+	}
+	assert contradiction
+
+	retry := candidate.candidate_effects(candidate.EffectEvidence{
+		effect_verified: true
+		retry_safe: true
+	}) or { panic(err) }
+	assert retry.effect_certainty == 'committed'
+	assert retry.retry_authorized
+
+	unsafe_retry := candidate.candidate_effects(candidate.EffectEvidence{
+		retry_safe: true
+	}) or { panic(err) }
+	assert unsafe_retry.effect_certainty == 'unknown'
+	assert !unsafe_retry.retry_authorized
+
+	completed := candidate.candidate_outcome('completed', 'TOOL_RESULT',
+		candidate.EffectEvidence{
+		effect_verified: true
+		retry_safe: true
+	}) or { panic(err) }
+	assert completed.execution_state == 'completed'
+	assert completed.reason_code == 'TOOL_RESULT'
+	assert completed.effect_certainty == 'committed'
+	assert completed.retry_authorized
+
+	assert candidate.candidate_effect_certainties() == ['committed', 'no-effect', 'unknown']
+	assert candidate.candidate_execution_states() == ['completed', 'cancelled', 'failed']
+
+	mut invalid := false
+	candidate.candidate_outcome('unknown', 'AGENT_CANCELLED', candidate.EffectEvidence{}) or {
+		invalid = true
+		candidate.CandidateOutcome{}
+	}
+	assert invalid
+
+	mut missing_reason := false
+	candidate.candidate_outcome('failed', '', candidate.EffectEvidence{}) or {
+		missing_reason = true
+		candidate.CandidateOutcome{}
+	}
+	assert missing_reason
+}
+
+fn obs01_metric_labels() {
+	labels := candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or { panic(err) }
+	assert (labels['code'] or { '' }) == 'AGENT_MAX_STEPS'
+	assert (labels['category'] or { '' }) == 'resource'
+	assert (labels['operation'] or { '' }) == 'run.execute'
+	assert labels.len == 3
+
+	for key in ['run_id', 'session_id', 'message', 'tool_name', 'url', 'arguments', 'cause'] {
+		mut input := {
+			'code': 'AGENT_MAX_STEPS'
+			'category': 'resource'
+			'operation': 'run.execute'
+		}
+		input[key] = 'unbounded'
+		mut rejected := false
+		candidate.candidate_metric_labels(input) or {
+			rejected = true
+			map[string]string{}
+		}
+		assert rejected
+	}
+
+	mut missing := false
+	candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+	}) or {
+		missing = true
+		map[string]string{}
+	}
+	assert missing
+
+	mut category_mismatch := false
+	candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'governance'
+		'operation': 'run.execute'
+	}) or {
+		category_mismatch = true
+		map[string]string{}
+	}
+	assert category_mismatch
+
+	mut operation_mismatch := false
+	candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'tool.invoke'
+	}) or {
+		operation_mismatch = true
+		map[string]string{}
+	}
+	assert operation_mismatch
+
+	mut unknown := false
+	candidate.candidate_metric_labels({
+		'code': 'NOT_A_CODE'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		unknown = true
+		map[string]string{}
+	}
+	assert unknown
+
+	first := candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or { panic(err) }
+	second := candidate.candidate_metric_labels({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or { panic(err) }
+	assert (first['code'] or { '' }) == (second['code'] or { '' })
+	assert (first['category'] or { '' }) == (second['category'] or { '' })
+	assert (first['operation'] or { '' }) == (second['operation'] or { '' })
+
+	projection_a := candidate.candidate_project(praxo.praxo_error('AGENT_MODEL_FAILED', 'one'))
+	projection_b := candidate.candidate_project(praxo.praxo_error('AGENT_MODEL_FAILED', 'two'))
+	assert (projection_a['code'] or { json2.Any('') }).str() == (projection_b['code'] or { json2.Any('') }).str()
+	assert (projection_a['category'] or { json2.Any('') }).str() == (projection_b['category'] or { json2.Any('') }).str()
+	assert (projection_a['operation'] or { json2.Any('') }).str() == (projection_b['operation'] or { json2.Any('') }).str()
+}
+
 fn main() {
 	test_json()
 	test_toolcall()
@@ -1183,6 +2140,25 @@ fn main() {
 	test_agent_hitl_respond()
 	test_agent_hitl_unhandled()
 	test_agent_hitl_invalid()
+	test_candidate_governance()
+	test_candidate_snapshot()
+	test_candidate_entry_copy()
+	test_candidate_opt_outs()
+	test_candidate_errors()
+	test_candidate_model_boundary()
+	test_candidate_stream_boundaries()
+	test_candidate_sink_delivery()
+	test_candidate_policy_projection()
+	exec01_effective_history()
+	exec01_hitl_history()
+	exec01_hitl_respond_history()
+	exec02_model_middleware_order()
+	exec03_batch_outcome_observation()
+	exec04_cancellation_commit_ordering()
+	exec05_primary_error_precedence()
+	exec06_completion_delivery_failure()
+	err03_effect_certainty()
+	obs01_metric_labels()
 	test_openai_compatible()
 	test_anthropic_compatible()
 	test_gemini_compatible()

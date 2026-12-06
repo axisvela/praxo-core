@@ -19,8 +19,17 @@ MEMBER_RE = re.compile(
 INIT_RE = re.compile(r"^public\s+init\s*\(")
 
 
-def snapshot() -> str:
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+def candidate_version() -> str:
+    source = (
+        ROOT / "Sources" / "PraxoCore" / "Candidate" / "Candidate.swift"
+    ).read_text(encoding="utf-8")
+    match = re.search(r'public\s+static\s+let\s+apiVersion\s*=\s*"([^"]+)"', source)
+    if not match:
+        raise ValueError("missing Swift candidate version")
+    return match.group(1)
+
+
+def snapshot(version: str) -> str:
     source = (ROOT / "Sources" / "PraxoConformance" / "main.swift").read_text(encoding="utf-8")
     match = re.search(r'let praxoSpecVersion = "([^"]+)"', source)
     if not match:
@@ -53,10 +62,10 @@ def snapshot() -> str:
                 continue
             if INIT_RE.match(line):
                 entries.add(f"{current}.init" if current else "init")
+    header = [f"# PRAXO-CORE Swift API {version}", f"# SPEC_VERSION {spec}"]
     return "\n".join(
         [
-            f"# PRAXO-CORE Swift API {version}",
-            f"# SPEC_VERSION {spec}",
+            *header,
             "",
             *sorted(entries),
             "",
@@ -67,10 +76,15 @@ def snapshot() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = (
+        candidate_version()
+        if args.candidate
+        else (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    )
     target = ROOT / "api" / f"{version}.txt"
-    content = snapshot()
+    content = snapshot(version)
     if args.check:
         if not target.exists():
             print(f"missing snapshot: {target}", file=sys.stderr)

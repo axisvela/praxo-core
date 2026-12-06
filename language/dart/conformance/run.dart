@@ -2,7 +2,7 @@ import 'dart:io';
 
 import '../lib/praxo_core.dart';
 
-const contractVersion = '0.2.0';
+const contractVersion = '0.3.0';
 
 class RecordingSink implements EventSink {
   final List<String> types = [];

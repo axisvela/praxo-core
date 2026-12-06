@@ -1,5 +1,28 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.12.0 - 2026-12-06
+
+Source tag `delphi/v0.12.0`. `PraxoSpecVersion` binds `0.3.0`.
+
+- Release the governed execution surface in `praxo_candidate*.pas` and
+  `praxo_execution.pas`: missing-Policy and omitted-scope rejection, explicit
+  empty scope, all-registered name snapshots, run-entry revalidation and
+  effective-config copies, independent opt-outs, and stable boundary
+  classification.
+- Add final authorized tool-call history reconciliation for edited or replaced
+  ids, names and arguments, including matching tool result ids.
+- Add shared model middleware ordering for streaming and non-streaming runs, and
+  observe every started batch tool outcome despite an earlier failure.
+- Add cancellation and terminal-event ordering, first-primary-failure precedence
+  over secondary cleanup/reporting failures, and completion delivery failure
+  reporting without an opposite `run.failed`.
+- Add `TPraxoExecutionOutcome` state, reason and effect-certainty separation plus
+  bounded `code`/`category`/`operation` metric labels.
+- Add `tests/execution_behavior_tests.lpr` (EXEC-01 through EXEC-06) and
+  `tests/execution_outcome_tests.lpr` (ERR-03 and OBS-01) to the native runner.
+- Promote the released `api/0.12.0.txt` snapshot; the legacy permissive
+  `PraxoRunAgent` and `PraxoRunAgentSession` path is unchanged.
+
 ## 0.11.0 - 2026-12-03
 
 Source tag `delphi/v0.11.0`.

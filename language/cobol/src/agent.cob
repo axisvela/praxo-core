@@ -172,6 +172,19 @@ procedure division using px-options px-session px-prompt
         move px-answer to px-content of work-session(message-number)
         move px-answer-length
             to px-content-length of work-session(message-number)
+        move px-call-count
+            to px-effective-call-count of work-session
+        perform varying call-number from 1 by 1
+            until call-number > px-call-count
+            move px-call-id(call-number)
+                to px-effective-call-id of work-session(call-number)
+            move px-call-name(call-number)
+                to px-effective-call-name of work-session(call-number)
+            move px-call-input(call-number)
+                to px-effective-call-input of work-session(call-number)
+            move px-call-input-length(call-number)
+                to px-effective-call-input-length of work-session(call-number)
+        end-perform
         if px-tool-batch-program not = spaces
             and px-interrupt-count <= 0
             perform invoke-tool-batch
@@ -345,6 +358,7 @@ invoke-tool.
     end-if
     perform reauthorize-tool
     if px-result-error not = spaces exit paragraph end-if
+    perform record-effective-call
     if px-tool-program = spaces
         move "TOOL_NOT_FOUND" to px-result-error
         exit paragraph
@@ -375,6 +389,20 @@ invoke-tool.
         to px-content-length of work-session(message-number)
     move px-tool-id
         to px-message-call-id of work-session(message-number).
+
+record-effective-call.
+    if call-number < 1
+        or call-number > px-effective-call-count of work-session
+        exit paragraph
+    end-if
+    move px-tool-id
+        to px-effective-call-id of work-session(call-number)
+    move px-tool-name
+        to px-effective-call-name of work-session(call-number)
+    move px-tool-input
+        to px-effective-call-input of work-session(call-number)
+    move px-tool-input-length
+        to px-effective-call-input-length of work-session(call-number).
 
 prepare-batch-call.
     perform check-tool-allowed
@@ -413,72 +441,10 @@ prepare-batch-call.
         move px-tool-input to px-action-input
         move px-tool-input-length to px-action-input-length
         perform authorize-action
-    end-if.
+    end-if
+    perform record-effective-call.
 
-invoke-tool-batch.
-    initialize px-tool-batch-request px-tool-batch-result
-    move px-call-count to px-tb-count
-    move px-max-parallel-tools to px-tb-max-parallel
-    if px-tb-max-parallel <= 0 move 1 to px-tb-max-parallel end-if
-    perform varying call-number from 1 by 1
-        until call-number > px-call-count
-            or px-result-error not = spaces
-        move px-calls(call-number) to px-call
-        perform check-cancelled
-        if px-result-error not = spaces exit perform end-if
-        perform prepare-batch-call
-        if px-result-error not = spaces exit perform end-if
-        move px-tool-id to px-tb-call-id(call-number)
-        move px-tool-name to px-tb-call-name(call-number)
-        move px-tool-input to px-tb-call-input(call-number)
-        move px-tool-input-length
-            to px-tb-call-input-length(call-number)
-        initialize px-event
-        move "tool.call" to px-event-kind
-        move px-tool-name to px-event-tool
-        perform emit-event
-    end-perform
-    if px-result-error not = spaces exit paragraph end-if
-    move spaces to px-tool-batch-status
-    call px-tool-batch-program using px-tool-batch-request
-        px-tool-batch-result px-user-data px-tool-batch-status
-        on exception move "TOOL_NOT_FOUND" to px-tool-batch-status
-    end-call
-    if px-tool-batch-status not = spaces
-        move px-tool-batch-status to px-result-error
-        exit paragraph
-    end-if
-    if px-tb-result-count not = px-tb-count
-        move "INVALID_REQUEST" to px-result-error
-        exit paragraph
-    end-if
-    perform varying call-number from 1 by 1
-        until call-number > px-tb-count
-            or px-result-error not = spaces
-        if px-tb-result-id(call-number) not = px-tb-call-id(call-number)
-            move "INVALID_REQUEST" to px-result-error
-            exit perform
-        end-if
-        if px-tb-result-error(call-number) not = spaces
-            move px-tb-result-error(call-number) to px-result-error
-            exit perform
-        end-if
-        if px-tb-result-output-length(call-number) < 0
-            or > 2048
-            move "INVALID_REQUEST" to px-result-error
-            exit perform
-        end-if
-        add 1 to px-message-count of work-session
-        move px-message-count of work-session to message-number
-        initialize px-messages of work-session(message-number)
-        move "tool" to px-role of work-session(message-number)
-        move px-tb-result-output(call-number)
-            to px-content of work-session(message-number)
-        move px-tb-result-output-length(call-number)
-            to px-content-length of work-session(message-number)
-        move px-tb-call-id(call-number)
-            to px-message-call-id of work-session(message-number)
-    end-perform.
+       copy "agent-batch.cpy".
 
 emit-stream.
     if px-stream-program = spaces exit paragraph end-if

@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -78,6 +79,30 @@ class ToolingTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertLess(len(path.read_text(encoding="utf-8").splitlines()),
                                 500)
+
+    def test_session_layouts_use_canonical_history(self):
+        for name in ("src/openai.cob", "src/anthropic.cob", "src/gemini.cob"):
+            with self.subTest(path=name):
+                source = (ROOT / name).read_text(encoding="utf-8")
+                self.assertRegex(source, r'01 px-session\.\s+copy "history\.cpy"\.')
+        child = (ROOT / "tests" / "representative-chain-child.cpy").read_text(
+            encoding="utf-8")
+        self.assertRegex(child, r'01 ch-session\.\s+copy "history\.cpy"\s+'
+                         r'replacing leading ==px-== by ==ch-==\.')
+
+    def test_history_declarations_are_not_duplicated(self):
+        canonical = ROOT / "copy" / "history.cpy"
+        declaration = re.compile(
+            r"^\s*(?:05|10)\s+[\w-]+-(?:message-count|message-call-id|"
+            r"effective-call-count)\s+",
+            re.MULTILINE | re.IGNORECASE)
+        for path in ROOT.rglob("*"):
+            if (path.suffix.lower() not in {".cob", ".cpy"}
+                    or "build" in path.relative_to(ROOT).parts
+                    or path == canonical):
+                continue
+            with self.subTest(path=path.relative_to(ROOT)):
+                self.assertNotRegex(path.read_text(encoding="utf-8"), declaration)
 
 
 if __name__ == "__main__":

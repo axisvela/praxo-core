@@ -1,15 +1,20 @@
 # COBOL Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-Released native Core. All 63 vectors in eleven groups, native agent tests,
-JSON tests, contract boundary tests, tooling tests, and the API declaration
-snapshot pass locally. The remote `cobol-conformance` job checks these;
-`cobol/v0.8.0` is the released tag; it adds the middleware, lifecycle,
-cancellation, streaming, SSE, and batch-dispatch surface. `partial` does not
-claim every optional Go hook, provider adapter, or full model surface. See `language/cobol/README.md` for bounded JSON, pattern,
-path-policy, plugin, and middleware behavior.
+Source tag `cobol/v0.11.0` ships the native GnuCOBOL Core bound to execution
+contract `SPEC_VERSION` 0.3.0. The Core passes all eleven active 0.3.0 vector
+groups, its native agent, candidate, behavior, execution-contract, JSON,
+contract-boundary, adapter and tooling tests, the released public API snapshot,
+and an isolated packaged consumer. The governed `praxo-run-candidate` entry and
+its validation, model-middleware, tool-observation, execution-outcome and
+metric-label helpers are part of the released API snapshot; `praxo-run` remains
+the permissive compatibility path. `partial` marks a surface that covers the
+vector behavior and common path but not every optional Go hook or provider
+adapter. `n/a` marks a Go surface with no COBOL equivalent claim.
+`language/cobol/README.md` records bounded JSON, pattern, path-policy, plugin,
+middleware, and capacity behavior.
 
 | Go symbol | COBOL symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -29,9 +34,9 @@ path-policy, plugin, and middleware behavior.
 | `memory.Record` | `px-mem-record` fields | partial | P1 |
 | `memory.Store` | `praxo-memory` | partial | P1 |
 | `checkpoint.Allowlist` | `praxo-checkpoint` | partial | P1 |
-| `agent.Agent` | `praxo-run` | partial | P1 |
-| `agent.Options` | `px-options` | partial | P1 |
-| `agent.Options.AllowedTools` | `px-allowed-tool-count`, `px-allowed-tools` | partial | P2 |
+| `agent.Agent` | `praxo-run`, `praxo-run-candidate` | partial | P1 |
+| `agent.Options` | `px-options`, `px-candidate-controls` | partial | P1 |
+| `agent.Options.AllowedTools` | `px-allowed-tool-count`, `px-allowed-tools`, `px-cand-scope-*` | partial | P2 |
 | `agent.StatusCancelled` | `px-cancel-program`, `AGENT_CANCELLED` | partial | P2 |
 | `agent.Options.OnStream` | `px-stream-program`, `px-stream-part` | partial | P2 |
 | `agent.Options.MaxParallelTools` | `px-tool-batch-program`, `px-max-parallel-tools`, `tool-batch.cpy` | partial | P2 |
@@ -58,25 +63,100 @@ path-policy, plugin, and middleware behavior.
 | `agent/hitl.InterruptHandler` | `px-interrupt-program` | parity | P2 |
 | `agent.Options.OnInterrupt` | `px-interrupt-program`, `px-interrupt-count` | parity | P2 |
 
-Core-local utilities with no new normative contract symbols:
-`registry-state.cpy` adds caller-owned registry storage in `0.1.2`. The
-original two-parameter entry point retains its shared process-local state.
-`tests/registry-agent.cob` exercises discovery and dispatch through `praxo-run`
-with two independent registries, missing tools, and policy denial. Capacity,
-concurrency, and custom spec-provider limitations remain; this row stays partial.
-`tests/behavior.cob` exercises the `0.2.0` before-run, after-run, and before-tool
-hooks, the final-tool allowlist, reauthorization of changed names or arguments,
-and lifecycle cleanup through `praxo-run`. The `0.3.0` additions cover
-cancellation, stream callback failure, and caller-provided batch tool dispatch;
-`tests/sse.cob` exercises the native SSE parser. Parallel-tool concurrency is
-delegated to the batch dispatcher, so the native test verifies the limit and
-ordered results rather than OS threads.
+## Execution Contract 0.3.0
 
-Other Core-local utilities:
-`praxo-sse` parses server-sent-event text and rejects truncated or half-packet
-streams; it has no direct Go contract symbol. `praxo-json-parse`,
-`praxo-json-generate`, `praxo-json-string`,
-`praxo-json-quote`, `praxo-json-slice`, and `praxo-utf8`. They use the bounded
-records in `language/cobol/copy/json.cpy`; see `language/cobol/README.md` for capacities and local
-statuses. `praxo-agent-vector` and its callback programs live under
-`language/cobol/tests/` and are conformance adapters over `praxo-run`, not public API.
+COBOL 0.11.0 releases the governed `praxo-run-candidate` entry and includes its
+symbols in `api/0.11.0.txt`. The default `api-snapshot.py --check` verifies the
+released snapshot; `--candidate` stays coherent at the same version. The
+`praxo-run` entry remains the permissive compatibility path.
+
+Released requirement status (native COBOL evidence):
+
+- GOV-01 parity P2: missing Policy rejects with `AGENT_POLICY_REQUIRED` before
+  any event, Policy, model access or tool access unless independently and
+  explicitly opted out.
+- GOV-02 parity P2: omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`; an
+  explicit empty scope is valid and advertises and permits zero tools.
+- GOV-03 parity P2: `px-cand-allow-all-tools` snapshots registered names at each
+  run entry; later registration cannot widen permission.
+- GOV-04 parity P2: every governed entry revalidates and copies effective
+  configuration, including direct construction.
+- GOV-05 parity P2: Policy and tool-scope opt-outs are independent and do not
+  disable each other, Policy denial, cancellation, or resource checks.
+- EXEC-01 parity P2: recorded effective call id/name/arguments and tool-result
+  ids follow the final authorized values after middleware and HITL edits; the
+  original proposal is not mutated. The bounded `px-effective-calls` record
+  retains the latest authorized turn.
+- EXEC-02 parity P2: the declared model middleware chain wraps the single model
+  call used for both streamed and non-streamed delivery.
+- EXEC-03 parity P2: every started batch outcome reaches the tool observer,
+  including an outcome after an earlier failure, while the first error stays
+  primary.
+- EXEC-04 parity P2: accepted pre-commit cancellation prevents completion and
+  emits exactly one terminal event; a committed completion is not overwritten.
+- EXEC-05 parity P2: the first primary error survives secondary cleanup and
+  reporting failures.
+- EXEC-06 parity P2: a failed `run.completed` delivery reports
+  `SINK_DELIVERY_FAILED` at `sink.emit` without rollback or an opposite
+  `run.failed`.
+- ERR-01 parity P2: covered boundaries expose stable catalog codes without
+  parsing messages.
+- ERR-02 parity P2: native causes stay local; the default projection carries only
+  `code`, `category` and `operation`.
+- ERR-03 parity P2: `praxo-execution-outcome` keeps state, reason and effect
+  certainty independent; certainty defaults to `unknown`, and no code infers an
+  effect or authorizes retry.
+- OBS-01 parity P2: `praxo-execution-metric-label` accepts only `code`,
+  `category` and `operation`; correlation ids, messages, tool names, URLs,
+  arguments and causes are rejected.
+- SPEC-01 partial P3: optional capability claims remain narrower than complete
+  declared behavior.
+
+Released execution symbols beyond the base table:
+
+- `praxo-run-candidate`, `praxo-candidate-validate` and `px-effective-options`
+  provide the governed entry, per-entry validation, and effective configuration
+  copy.
+- `px-cand-model-mw-count`, `px-cand-model-mw-programs`, `px-cand-model-mw-request`
+  and `praxo-candidate-model-call` declare and execute the ordered model
+  middleware chain.
+- `px-cand-tool-observer-program`, `px-candidate-tool-observation` and
+  `px-cand-after-run-program` provide outcome observation and cleanup.
+- `px-effective-call-count` and `px-effective-calls` retain the final authorized
+  call id, name, arguments and length for the current turn.
+- `praxo-execution-outcome`, `px-execution-outcome` and
+  `px-out-effect-certainty`, `px-out-retry-authorized`, `px-out-valid` expose
+  ERR-03.
+- `praxo-execution-metric-label`, `praxo-execution-metric-labels` and
+  `px-metric-labels` expose OBS-01.
+- `praxo-candidate-boundary`, `praxo-candidate-classify` and
+  `praxo-candidate-project` retain the finite boundary table, stable
+  classification and allowlisted projection.
+
+Deterministic native protocol: `language/cobol/tests/candidate.cob` covers
+GOV-01 through GOV-05 and ERR-01/ERR-02.
+`language/cobol/tests/execution.cob`, run by
+`python language/cobol/run-tests.py`, adds named native tests
+`exec01-edit`, `exec01-hitl`, `exec02-order`, `exec03-batch`,
+`exec04-precommit`, `exec04-committed`, `exec05-precedence`,
+`exec06-delivery`, `err03-certainty` and `obs01-labels`.
+
+Packaged consumer: `language/cobol/packaged-consumer.py` stages the shipped
+`copy/` and `src/` trees in an isolated temporary directory outside the
+checkout, compiles the governed entry against the staged copybooks, and runs
+allow and Policy-deny scenarios against that artifact.
+
+Structural limits are explicit, not silent gaps:
+
+- BLOCKED: native exception unwrapping and structured cause chains. COBOL has no
+  raise channel; failures are returned status values and the retained native
+  cause is a status string.
+- BLOCKED: native parallel worker execution and thread-atomic cancellation or
+  commit. COBOL has no native threads; deterministic single-thread ordering and
+  caller-delegated batch dispatch are the reachable contract.
+
+Remaining gaps stay partial rather than claimed: exporter-native metrics
+emission, a durable effect ledger, execution-deadline integration, remote
+framework code handling, full Go hook parity, live provider verification, and
+external registry publication. The Go reference tests remain reference evidence;
+the native COBOL tests above establish the COBOL behavior.

@@ -4,7 +4,7 @@ import os
 import praxo
 import x.json2
 
-const praxo_spec_version = '0.2.0'
+const praxo_spec_version = '0.3.0'
 
 const groups = [
 	'agent-loop',

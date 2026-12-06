@@ -132,6 +132,13 @@ public struct PathChecker {
     }
 }
 
+private func isAbsolutePath(_ value: String) -> Bool {
+    if value.hasPrefix("/") || value.hasPrefix("\\\\") { return true }
+    let chars = Array(value)
+    return chars.count >= 3 && chars[1] == ":"
+        && (chars[2] == "/" || chars[2] == "\\")
+}
+
 private func resolvePath(_ value: String) throws -> String {
     try resolvePath(value, budget: 256)
 }
@@ -141,7 +148,7 @@ private func resolvePath(_ value: String, budget: Int) throws -> String {
         throw PraxoError("POLICY_ERROR", "policy: too many path components")
     }
     let url: URL
-    if value.hasPrefix("/") {
+    if isAbsolutePath(value) {
         url = URL(fileURLWithPath: value)
     } else {
         url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
@@ -151,7 +158,7 @@ private func resolvePath(_ value: String, budget: Int) throws -> String {
         return url.resolvingSymlinksInPath().path
     }
     if let target = danglingTarget(url) {
-        let combined = target.hasPrefix("/")
+        let combined = isAbsolutePath(target)
             ? target
             : url.deletingLastPathComponent().appendingPathComponent(target).path
         return try resolvePath(combined, budget: budget - 1)

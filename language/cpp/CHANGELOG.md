@@ -1,5 +1,40 @@
 # C++ Core Release Notes
 
+## 0.14.0 - 2026-12-06
+
+Source tag `cpp/v0.14.0`. Contract `SPEC_VERSION` 0.3.0.
+
+### Added
+
+- Released execution contract surface promoted from the opt-in candidate in
+  `include/praxo/candidate.hpp`: `ExecutionControls`, `Runner`,
+  `ExecutionFailure`, `Boundary`, `StreamingModel`, and `classify`.
+- `ExecutionOutcome`, `ExecutionState`, and `EffectCertainty` keep execution
+  state, reason, and effect certainty separate; retry is authorized only by
+  explicit verified no-effect evidence.
+- `metric_label_allowed`, `metric_labels`, and `bounded_metric_labels` restrict
+  metric labels to `code`, `category`, and `operation`.
+- `AgentOptions::on_tool_result` and `AgentOptions::model_middleware`.
+- Named ctest acceptance tests for EXEC-01 through EXEC-06, ERR-03, and OBS-01.
+
+### Changed
+
+- Final authorized tool calls are reconciled into conversation history and
+  result IDs, including middleware and approval edits.
+- Model middleware applies the same declared ordering to generate and stream.
+- Started tool batches observe every declared result despite an earlier
+  failure, while the first primary error stays primary.
+- Cancellation is rechecked before the terminal commit; a cancellation
+  accepted before commit emits a single `run.failed` terminal event.
+- API snapshot `api/0.14.0.txt` is the released snapshot and includes the
+  execution surface. Released `api/0.13.0.txt` is unchanged.
+
+### Compatibility
+
+- New `AgentOptions` fields are additive and default to disabled.
+- The shipped `Agent` permissive default and legacy error identities are
+  unchanged. `Runner` remains explicit and can reject earlier at run entry.
+
 ## 0.13.0 - 2026-12-03
 
 Source tag `cpp/v0.13.0`.

@@ -1,14 +1,16 @@
 # Ruby Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-`ruby/v0.6.0` ships the core loop with middleware/lifecycle authorization,
+`ruby/v0.14.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
-and run-scoped call limits. The Core passes all eleven vector groups, its core
-tests, and its public API snapshot. `partial` marks a surface that covers the
-vector behavior and common path but not every optional Go hook or provider
-adapter.
+run-scoped call limits, and the released execution contract 0.3.0 governance and
+candidate path. The Core passes all eleven vector groups at `SPEC_VERSION`
+0.3.0, its core tests, the candidate and execution-contract tests, and its
+public API snapshot, which now includes the previously candidate-only symbols.
+`partial` marks a surface that covers the vector behavior and common path but
+not every optional Go hook or provider adapter.
 
 | Go symbol | Ruby symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -50,9 +52,80 @@ adapter.
 | `agent/hitl.InterruptDecision` | `Praxo::Models::InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions#on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions#on_interrupt` | parity | P2 |
+| `agent.Options.Scope` | `Praxo::Candidate::Options#allowed_tools` (nil omitted, `[]` empty, names) | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `Praxo::Candidate::Options#allow_no_policy` | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `Praxo::Candidate::Options#all_registered_tools!` (assembly-time name snapshot) | parity | P2 |
+| `agent.Options.ModelMiddleware` | `Praxo::Agent::AgentOptions#model_middleware` | parity | P2 |
+| `agent/types.ModelMiddleware` | `Praxo::Agent::AgentOptions#model_middleware` ordered wrappers | parity | P2 |
+| `agent/types.Hooks.OnToolResult` | `Praxo::Agent::AgentOptions#on_tool_result` | parity | P2 |
 
 Core-local utility with no direct Go contract symbol: `Praxo::SSE.parse` parses
 OpenAI-compatible server-sent-event text and raises `MODEL_STREAM` for truncated
 streams or malformed half packets. Parallel tool execution uses Ruby threads
 inside `Praxo::Agent::Runner`; tool implementations remain responsible for their
 own thread safety.
+
+## Execution Contract 0.3.0
+
+Ruby releases the governance and candidate symbols as part of the 0.14.0 API,
+bound to `SPEC_VERSION` 0.3.0. `Praxo::Candidate::Options` and
+`Praxo::Candidate::Runner` provide the released governed entry point; the
+`Praxo::Agent` entry point remains the legacy permissive compatibility path.
+
+Candidate public symbol inventory beyond the rows above:
+
+- `Praxo::Candidate::Options` inherits the legacy option surface, with omitted
+  scope represented by `nil`, explicit empty scope by `[]`, and independent
+  `allow_no_policy` and Ruby-local `allow_all_tools` boolean opt-outs.
+- `Praxo::Candidate::Runner#run` revalidates and freezes the effective
+  configuration at every entry, including direct construction. It snapshots
+  model/Policy/callback references, configuration containers, scoped tool
+  bindings, advertised specs, model middleware wrappers, and tool-result
+  observers. Referenced service internals remain caller-owned.
+- `Praxo::Agent::AgentOptions#model_middleware` is the declared model middleware
+  seam. Both streaming and non-streaming model calls compose the same ordered
+  wrappers around one base handler.
+- `Praxo::Agent::AgentOptions#on_tool_result` observes every started tool
+  outcome, including outcomes that follow an earlier failure in the same batch.
+- `Praxo::Candidate::Error#category`, `#operation`, and `#projection` supplement
+  inherited `#code` and native `#cause`. Projection contains only the three
+  bounded classification fields; candidate `run.failed` events use it.
+- `Praxo::Candidate::Error#outcome` and `Praxo::Execution.outcome` expose
+  execution state, reason code, effect certainty in `committed`, `no-effect` or
+  `unknown`, and `retry_authorized`. Certainty defaults to `unknown`; a code
+  never authorizes retry. Retry requires an explicitly verified effect and
+  explicit retry safety.
+- `Praxo::Candidate::Error#metric_labels` and `Praxo::Execution.metric_labels`
+  allow only `code`, `category`, and `operation`. Run/session identifiers,
+  messages, tool names, URLs, arguments, and causes are rejected.
+- `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION` track
+  the 0.14.0 API and the 0.3.0 contract binding.
+
+Deterministic native protocol: `language/ruby/tests/candidate_test.rb` covers
+GOV-01 through GOV-05, ERR-01/02, and the named EXEC/ERR/OBS execution tests.
+EXEC-01 rewrites the recorded assistant tool calls to the final authorized
+name/id/arguments and pairs results by effective id. EXEC-02 exercises the same
+model middleware ordering for streaming and non-streaming calls. EXEC-03
+observes every started batch outcome while keeping the first error primary.
+EXEC-04 distinguishes pre-commit cancellation from committed completion and
+keeps exactly one terminal event. EXEC-05 preserves the first primary error over
+secondary cleanup and reporting failures. EXEC-06 reports `SINK_DELIVERY_FAILED`
+for a failed `run.completed` delivery without emitting `run.failed`. ERR-03 and
+OBS-01 exercise the outcome/effect structure and bounded metric labels.
+
+`language/ruby/tests/candidate_metadata_test.rb` checks candidate version, parity
+symbol inventory, and mappings against the active error catalog using Ruby. The
+API generator includes the released candidate and execution symbols in the
+default `api/0.14.0.txt` snapshot; `--candidate` remains coherent at the same
+version.
+
+Packaged consumer: `language/ruby/examples/consumer` pins `praxo-core` 0.14.0.
+`packaged_test.rb` builds the gem, installs it into an isolated gem home, and
+runs allow and Policy-deny governance against the installed artifact with no
+checkout load path.
+
+Remaining gaps stay partial rather than claimed: full exporter privacy for
+arbitrary application sinks, execution-deadline integration, remote framework
+code handling, secondary-error storage, SPEC-01 capability claims, live provider
+verification, and external registry publication. The Go reference tests remain
+reference evidence; the native Ruby tests above establish the Ruby behavior.

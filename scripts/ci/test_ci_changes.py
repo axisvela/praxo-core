@@ -272,7 +272,8 @@ class CiChangesTests(unittest.TestCase):
 
     def test_sandbox_candidate_has_precise_adapter_ownership(self):
         for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
-                     "tests/sandbox-consumer/go.mod", "tests/sandbox-consumer/sandbox_test.go"):
+                     "tests/sandbox-consumer/go.mod", "tests/sandbox-consumer/sandbox_test.go",
+                     "tests/governance-consumer/go.mod", "tests/governance-consumer/governance_test.go"):
             with self.subTest(file=file):
                 values = classify([file])
                 self.assertEqual(values["adapters"], "true")

@@ -53,9 +53,13 @@ itself SDK implementation evidence.
 
 [error-vectors.json](error-vectors.json) provides language-neutral classification
 vectors for cancellation, cause preservation, privacy projection, deadline,
-precedence and unknown-remote fallback, exercised by the reference classifier in
-`scripts/validation/execution_error_classify.py`. Vector consistency is design
-evidence, not SDK conformance.
+effects, metrics, precedence and unknown-remote fallback, exercised by the
+reference classifier in `scripts/validation/execution_error_classify.py`.
+`effects` vectors assert that cancellation, deadline and generic timeout leave
+effect certainty `unknown` and never authorize retry without explicit evidence.
+`metrics` vectors assert that only `code`, `category` and `operation` are valid
+metric labels; run/session IDs, messages, tool names, URLs, arguments and causes
+are rejected. Vector consistency is design evidence, not SDK conformance.
 
 ERR-01 uses the catalog's `codes`, `sdkMappings` and `boundaries`. Distinct reasons
 MUST NOT become aliases: Policy denial is not approval denial, selector exclusion
@@ -86,9 +90,22 @@ properties do not establish identity. Multi-operation codes require explicit
 operation context. Generic boundary fallback cannot establish cancellation,
 deadline or legacy abort identity without execution evidence or trusted identity.
 
-The vector runners test classification propagation and primary selection, not
-native cause-chain retention, secondary-error storage or real exporter privacy.
-Those require native runtime tests before acceptance.
+The vector runners test classification propagation, primary selection, effect
+certainty from explicit evidence, and bounded metric-label allowlisting. They do
+not cover native cause-chain retention, secondary-error storage, real exporter
+privacy or per-SDK metrics emission. Those require native runtime tests before
+acceptance.
+
+Packaged artifact consumer evidence for governance allow/deny is exercised by
+`scripts/consumers/go/test_go_sandbox_candidate.py`, which stages the Core module
+in an isolated module proxy and runs allow, Policy-deny, missing-Policy,
+omitted-scope and final-argument-reauthorization scenarios without a checkout
+fallback. This is Go reference evidence; other SDKs remain per-SDK.
+
+EXEC-01 through EXEC-06 have deterministic reference tests under `pkg/agent`
+(`effective_call_history_test.go`, `stream_test.go`, `parallel_outcome_test.go`,
+`completion_cancel_test.go`, `cleanup_test.go`, `completion_test.go`). Those tests
+establish reference behavior only; they are not per-SDK acceptance.
 
 The catalog unit test checks design consistency, not runtime conformance. Native
 cause support, event fields, mapping vectors, and per-SDK acceptance remain
@@ -99,3 +116,10 @@ separate evidence.
 Existing codes remain stable. Event delivery and terminal-state semantics require
 explicit compatibility review across SDKs. Future wire changes require a new
 contract version; they are not implied by this activation.
+
+Reference coverage is not SDK acceptance. The opt-in 0.3.0 candidates in each
+language carry GOV-01 through GOV-05 and ERR-01/02 classification; ERR-03 effect
+certainty and OBS-01 bounded metric labels currently have reference vectors and a
+reference classifier, not per-SDK native emission evidence. EXEC-01 through
+EXEC-06 remain per-SDK behavioral evidence beyond the Go reference tests and the
+Go packaged governance consumer.

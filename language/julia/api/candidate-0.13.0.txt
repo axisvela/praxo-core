@@ -1,0 +1,25 @@
+# PRAXO-CORE Julia Candidate API 0.13.0
+# TARGET_SPEC_VERSION 0.3.0
+
+Cancellation
+EFFECT_CERTAINTIES
+EXECUTION_STATES
+ExecutionFailure
+METRIC_LABELS
+Options
+RELEASED_SPEC_VERSION
+Runner
+TARGET_SPEC_VERSION
+VERSION
+all_registered_tools!
+classify
+effect_certainty
+effects
+is_committed
+is_requested
+metric_labels
+outcome
+projection
+request!
+retry_authorized
+with_effect

@@ -1,5 +1,60 @@
 # PHP Core Release Notes
 
+## 0.14.0 - 2026-12-06
+
+Source tag `php/v0.14.0`; Packagist publication follows the split repository.
+This release declares execution `SPEC_VERSION` `0.3.0` for the governed
+`new Agent($options, new ExecutionControls(...))` path and promotes the former
+candidate API to the released `api/0.14.0.txt` snapshot.
+
+- Rewrite recorded assistant tool calls to the final authorized name, id and
+  arguments chosen by middleware or approval, and pair every tool result with
+  the effective call id (EXEC-01).
+- Apply the declared model middleware ordering to streaming and non-streaming
+  calls through the same chain (EXEC-02).
+- Prepare a full batch before invocation, observe every started tool outcome
+  even after an earlier failure, and keep the first error primary (EXEC-03).
+- Linearize cancellation against terminal commit: an accepted pre-commit
+  cancellation prevents completion, while a committed completion is not
+  overwritten and emits exactly one terminal event (EXEC-04).
+- Preserve the first primary error across secondary cleanup and reporting
+  failures (EXEC-05), and keep a `run.completed` delivery failure separate from
+  any opposite `run.failed` claim (EXEC-06).
+- Add `ExecutionOutcome`, `EffectEvidence` and `EffectCertainty` so execution
+  state, reason code and effect certainty stay independent. No code alone proves
+  zero effects or authorizes retry; `retryAuthorized` requires verified effect
+  evidence plus explicit retry safety (ERR-03).
+- Add `ExecutionMetricLabels` with the bounded `{code, category, operation}`
+  projection; run/session ids, messages, tool names, URLs, arguments and causes
+  are rejected (OBS-01).
+- Require Policy and explicit scope at governed run entry unless independently
+  opted out; accept explicit empty scope, snapshot all-registered names at
+  assembly, and copy effective run configuration before callbacks.
+- Keep stable boundary classifications, local native causes, allowlisted error
+  projection, and trusted identity preservation.
+- Add `tests/package_governance_consumer.php`, which loads a staged packaged
+  artifact and runs governed allow plus deny scenarios with no checkout fallback.
+
+### Compatibility And Migration
+
+- The one-argument `new Agent($options)` path retains the legacy permissive
+  behavior; it is not governed by default. Use the second `ExecutionControls`
+  argument for the released 0.3.0 governed path.
+- Switch conformance from the supported `0.2.0` vectors to the active `0.3.0`
+  vectors. The vector groups are unchanged, so existing scenarios keep running.
+- `ToolResult::$error` widened from `?PraxoException` to `?\Throwable` so a
+  started batch can observe raw invocation failures. Code that expected only
+  `PraxoException` should handle `Throwable` or catch the classified rethrow.
+- `batchToolInvoker` may now return a `ToolResult` for an individual started
+  call to report a per-call error; returning a plain value still means success.
+- All requested tool calls are prepared and authorized before the first
+  invocation. A call-limit or pre-invocation failure therefore rejects the batch
+  before any tool runs, matching the reference loop.
+- `runStream` now applies `modelMiddleware`; a wrapper that was only exercised
+  in non-streaming mode will also run for streaming calls.
+- Catch both `ExecutionFailure` and legacy `PraxoException`, and rebuild Agents
+  to refresh all-registered name snapshots. See [execution guidance](CANDIDATE.md).
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `php/v0.13.0`; Packagist publication follows the split repository.

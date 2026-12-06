@@ -386,25 +386,27 @@ def run_all(root = ROOT)
 end
 
 def test_contract_selection
+  version = Praxo::SPEC_VERSION
   Dir.mktmpdir do |root|
     spec = File.join(root, 'spec')
-    FileUtils.mkdir_p(File.join(spec, 'vectors'))
+    selected = File.join(spec, 'selected')
+    FileUtils.mkdir_p(selected)
     check(!run_all(root).empty?, 'missing catalog accepted')
     source = Praxo::Conformance.vectors(ROOT)
     Dir.glob(File.join(source, '*.json')).each do |file|
-      FileUtils.cp(file, File.join(spec, 'vectors', File.basename(file)))
+      FileUtils.cp(file, File.join(selected, File.basename(file)))
     end
-    File.write(File.join(spec, 'SPEC_VERSION'), '0.3.0')
+    File.write(File.join(spec, 'SPEC_VERSION'), version)
     catalog = {
       'schema' => 1,
       'versions' => {
-        '0.2.0' => { 'status' => 'supported', 'vectors' => 'vectors' },
-        '0.3.0' => { 'status' => 'active', 'vectors' => 'new-vectors' }
+        '0.1.0' => { 'status' => 'supported', 'vectors' => 'other-vectors' },
+        version => { 'status' => 'active', 'vectors' => 'selected' }
       }
     }
     File.write(File.join(spec, 'contract-versions.json'), JSON.generate(catalog))
-    check(run_all(root).empty?, 'old contract followed global version')
-    fixture = File.join(spec, 'vectors', 'toolcall.json')
+    check(run_all(root).empty?, 'SDK version followed another contract')
+    fixture = File.join(selected, 'toolcall.json')
     original = JSON.parse(File.read(fixture))
     mutations = {
       'version' => ->(data) { data['specVersion'] = '9.0.0' },
@@ -423,7 +425,7 @@ def test_contract_selection
           'missing group accepted')
     [nil, { 'status' => 'proposed' }, { 'status' => 'supported', 'vectors' => '' },
      { 'status' => 'supported', 'vectors' => '..' }].each do |entry|
-      catalog['versions']['0.2.0'] = entry
+      catalog['versions'][version] = entry
       File.write(File.join(spec, 'contract-versions.json'), JSON.generate(catalog))
       check(run_all(root).first.start_with?('contract:'), 'invalid contract accepted')
     end

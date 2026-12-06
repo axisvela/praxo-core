@@ -32,14 +32,17 @@ and a review-only advisory file. The
 requires a caller-supplied HTTP transport; it is not a live-model quickstart.
 Neither example establishes production throughput or batch-window compliance.
 
-All 63 normative vectors across the eleven groups pass, together with native
-agent, JSON, contract-boundary, behavior, tooling, and API declaration checks.
-The `cobol-conformance` remote job checks the declared scope. `cobol/v0.8.0` is
-the source tag. Version `0.7.0` adds Anthropic and Gemini transport-seam model
-adapters, an OTLP/HTTP OpenTelemetry sink, a retriever seam, and a synchronous
-delegation seam. Earlier source adds middleware, lifecycle, cancellation,
-streaming, SSE, batch tool dispatch, MCP, Harmovela, OpenAI-compatible adapters,
-and human-in-the-loop interrupt decisions.
+All 63 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.3.0,
+together with native agent, execution-contract, JSON, contract-boundary, behavior,
+tooling, and API declaration checks. The `cobol-conformance` remote job checks the
+declared scope. `cobol/v0.11.0` is the source tag. Version `0.11.0` releases the
+governed `praxo-run-candidate` entry with revalidation, an explicit-scope
+requirement, ordered model middleware, observed batch outcomes,
+cancellation/terminal ordering, first-primary-error precedence, effect certainty,
+and bounded metric labels. Earlier source adds middleware, lifecycle,
+cancellation, streaming, SSE, batch tool dispatch, MCP, Harmovela,
+OpenAI-compatible, Anthropic, Gemini, OTel, retriever, delegation, and
+human-in-the-loop interrupt decisions.
 
 ## Registry and Coding-Agent Entry
 
@@ -379,14 +382,16 @@ cancellation, streaming, SSE, and batch-dispatch declarations. The
 SSE, JSON, contract, model-adapter, telemetry, retriever, and delegation
 programs.
 
-`cobol/v0.10.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
+`cobol/v0.11.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
 `api/0.2.0.txt` remain immutable previous declaration snapshots;
 `api/0.4.0.txt` adds the cancellation, stream, SSE, and batch records;
 `api/0.5.0.txt` adds the MCP, Harmovela, and OpenAI-compatible records;
 `api/0.7.0.txt` adds the Anthropic, Gemini, OTel, retriever, and delegation
-records. `spec/parity/cobol.md` records partial surfaces. The Core sources are
-MIT-licensed; GnuCOBOL and its runtime are separately licensed external
-toolchain dependencies.
+records; `api/0.11.0.txt` adds the governed execution surface, including the
+effective-call record, model-middleware and tool-observation records, and the
+execution-outcome and metric-label helpers. `spec/parity/cobol.md` records
+partial surfaces. The Core sources are MIT-licensed; GnuCOBOL and its runtime are
+separately licensed external toolchain dependencies.
 ## Process Host ABI Check
 
 The optional C process host must be compiled for the same architecture as

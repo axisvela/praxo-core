@@ -37,7 +37,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Package
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.14.0`
+- Core version: `0.15.0`
 - Tier: core
 - License: MIT
 - Dependencies: none (base R JSON parser/serializer)

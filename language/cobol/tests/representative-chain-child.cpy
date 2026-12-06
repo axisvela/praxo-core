@@ -22,12 +22,7 @@
           05 ch-interrupt-count binary-long.
           05 ch-interrupt-tools occurs 8 times pic x(64).
        01 ch-session.
-          05 ch-message-count binary-long.
-          05 ch-messages occurs 64 times.
-             10 ch-role pic x(12).
-             10 ch-content pic x(2048).
-             10 ch-content-length binary-long.
-             10 ch-message-call-id pic x(64).
+          copy "history.cpy" replacing leading ==px-== by ==ch-==.
        01 ch-prompt.
           05 ch-prompt-text pic x(2048).
           05 ch-prompt-length binary-long.

@@ -1,5 +1,29 @@
 # OCaml Core Release Notes
 
+## 0.14.0 - 2026-12-06
+
+Source tag `ocaml/v0.14.0`; the release binds execution contract
+`SPEC_VERSION` `0.3.0`.
+
+- Promote `Praxo_candidate` to the released governed entry points `run` and
+  `run_stream`, declare `Praxo_core.spec_version` `0.3.0`, and keep the
+  permissive `Praxo_core.run_agent` compatibility loop available.
+- Add released native behavior and named tests for the execution contract:
+  final authorized call-history rewrite (EXEC-01), shared stream and non-stream
+  model middleware ordering (EXEC-02), complete batch outcome observation with a
+  primary error (EXEC-03), single-terminal pre-commit cancellation (EXEC-04),
+  primary-error precedence over cleanup and reporting failures (EXEC-05),
+  completion delivery failure without an opposite terminal event (EXEC-06),
+  independent `committed`/`no-effect`/`unknown` effect certainty (ERR-03), and
+  bounded `code`/`category`/`operation` metric labels (OBS-01).
+- Add `model_middleware`, `tool_middleware`, `on_tool_result`, `cancellation`
+  and `cleanups` seams, plus `Boundary`, `effects`, `execution_outcome`,
+  `outcome`, `metric_fields`, `metric_labels` and `metric_labels_from_error`.
+- Promote the released API snapshot `api/0.14.0.txt` to include the
+  `Praxo_candidate` declarations.
+- Add an isolated staged package consumer that runs governed allow/deny
+  scenarios with `ocamlc` because Dune is not installed locally.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `ocaml/v0.13.0`.

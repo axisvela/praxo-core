@@ -32,6 +32,9 @@ use Praxo\Core\ToolCallParser;
 
 function main(array $argv): int
 {
+    if (in_array('--write-candidate-api', $argv, true)) {
+        return writeCandidateApi();
+    }
     if (in_array('--api-snapshot', $argv, true)) {
         echo apiSnapshot();
         return 0;
