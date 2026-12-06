@@ -198,7 +198,8 @@ static void exec01HitlHistory(void) {
                        [calls[0][@"id"] isEqualToString:@"c1"] &&
                        [calls[0][@"arguments"][@"text"] isEqualToString:@"approved"],
                    @"EXEC-01 hitl effective history");
-    executionCheck([executionToolMessages(history)[0] isEqualToString:@"c1"],
+    NSArray *toolIds = executionToolMessages(history);
+    executionCheck(toolIds.count == 1 && [toolIds[0] isEqualToString:@"c1"],
                    @"EXEC-01 hitl result id");
 }
 

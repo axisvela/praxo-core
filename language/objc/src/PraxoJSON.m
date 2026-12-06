@@ -373,19 +373,23 @@ BOOL PXRIsNumberValue(id value) {
 }
 
 NSString *PXRJSONText(id value, NSError **error) {
-    if (![NSJSONSerialization isValidJSONObject:value]) {
+    BOOL scalar = [value isKindOfClass:[NSString class]] ||
+                  [value isKindOfClass:[NSNumber class]] || value == [NSNull null];
+    id envelope = scalar ? @[value] : value;
+    if (envelope == nil || ![NSJSONSerialization isValidJSONObject:envelope]) {
         if (error != NULL) {
             *error = PXRError(PXRWireErrorInvalidJSON, @"value is not JSON encodable");
         }
         return nil;
     }
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value
+    NSData *data = [NSJSONSerialization dataWithJSONObject:envelope
                                                    options:0
                                                      error:error];
     if (data == nil) {
         return nil;
     }
-    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    return scalar ? [text substringWithRange:NSMakeRange(1, text.length - 2)] : text;
 }
 
 BOOL PXRStringHasPrefix(NSString *text, NSString *prefix) {
