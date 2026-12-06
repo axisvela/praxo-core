@@ -1,16 +1,16 @@
 # Octave Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-Source `0.11.0` is unreleased; the planned tag `octave/v0.11.0` has not been
-created. The published source release and Octave Packages remain `0.9.0`.
-The shared native Core implementation passes
-all eleven vector groups and the public API snapshot under GNU Octave 11.3.0;
-The MATLAB runtime is outside this package. `partial` marks a surface that
-covers the vector behavior and common path but not every optional Go hook or
-provider adapter. The agent integrates opt-in PII redaction, structured output,
-call limits, and tool selection; fallback models are supported.
+`octave/v0.12.0` releases the shared MATLAB/Octave Core with the execution
+contract 0.3.0 governance and candidate symbols. The Octave layer passes all
+eleven active 0.3.0 vector groups, its core, candidate, and execution tests, the
+released public API snapshot, and an isolated packaged consumer under GNU
+Octave 11.3.0. The MATLAB runtime is outside this package. `partial` marks a
+surface that covers the vector behavior and common path but not every optional
+Go hook or provider adapter. `n/a` marks a Go surface with no Octave equivalent
+claim.
 
 | Go symbol | Octave symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ call limits, and tool selection; fallback models are supported.
 | `agent/context.EstimateTokens` | `praxo.estimate_tokens` | parity | P1 |
 | `agent.Agent` | `praxo.agent_run` | parity | P1 |
 | `agent.Options` | `praxo.agent_options` | parity | P1 |
-| `agent.New` | `praxo.agent_options` | parity | P1 |
+| `agent.New` | `praxo.candidate_agent` | parity | P1 |
 | `agent/stream.StreamPart` | `praxo.stream_kinds` | partial | P1 |
 | `toolcall.ParseToolCall` | `praxo.parse_tool_call` | parity | P1 |
 | `toolcall.StripToolCallMarkup` | `praxo.strip_tool_call_markup` | parity | P1 |
@@ -44,34 +44,110 @@ call limits, and tool selection; fallback models are supported.
 | `agent/middleware.StructuredOutput` | `praxo.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 
+| Go symbol | Octave symbol | Status | Phase |
+| --- | --- | --- | --- |
 | `agent/hitl.Interrupt` | `praxo.agent_run` | parity | P2 |
 | `agent/hitl.InterruptAction` | `praxo.agent_run` | parity | P2 |
 | `agent/hitl.InterruptDecision` | `praxo.agent_run` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `praxo.agent_run` | parity | P2 |
 | `agent.Options.OnInterrupt` | `praxo.agent_options` | parity | P2 |
 
-## Execution 0.3.0 Candidate
+Released execution acceptance for requirements without an additional Go symbol:
 
-`language/octave/+praxo` adds an unreleased, opt-in candidate over the shipped
-`0.2.0` binding. It does not change `SPEC_VERSION`, `VERSION`, the released API
-snapshot, or the default permissive `praxo.agent_run` path. Candidate version
-`0.12.0` and target contract `0.3.0` are reported by `praxo.candidate_version`.
-The candidate is assembled by `praxo.candidate_agent` and entered through
-`praxo.candidate_run`; both can throw the classified candidate failure
-described by `praxo.candidate_failure`.
+- GOV-01: missing Policy rejects with `AGENT_POLICY_REQUIRED` unless
+  `allowWithoutPolicy` is independently set. Status: parity. Phase: P2.
+- GOV-02: omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`; an explicit
+  empty scope allows zero tools. Status: parity. Phase: P2.
+- GOV-03: all-registered scope snapshots names when `candidate_agent` assembles
+  the run. Status: parity. Phase: P2.
+- GOV-04: every `candidate_run` entry revalidates and copies the effective
+  configuration; referenced function-handle internals remain caller-owned.
+  Status: partial. Phase: P2.
+- GOV-05: independent Policy and tool-scope opt-outs do not disable each other,
+  Policy denial, approvals, cancellation, or call limits. Status: parity. Phase:
+  P2.
+- EXEC-01: recorded assistant tool calls and tool-result ids are rewritten to
+  the final authorized name/id/arguments after middleware replacement, HITL
+  edit, and HITL respond; the original proposal is not mutated. Status: parity.
+  Phase: P2.
+- EXEC-02: streaming and non-streaming calls compose the same declared
+  `modelMiddleware` ordering around one base model call. Status: parity. Phase:
+  P2.
+- EXEC-03: every started batch outcome reaches `onToolResult`, including an
+  outcome after an earlier failure; the first error stays primary. Status:
+  parity. Phase: P2.
+- EXEC-04: pre-commit cancellation prevents completion with exactly one terminal
+  event; a committed completion is not overwritten. Status: parity. Phase: P2.
+- EXEC-05: the first primary tool error survives secondary cleanup and reporting
+  failures. Status: parity. Phase: P2.
+- EXEC-06: a failed `run.completed` delivery reports `SINK_DELIVERY_FAILED`
+  without rollback or an opposite `run.failed`. Status: parity. Phase: P2.
+- ERR-01: boundaries expose stable catalog codes independent of message text.
+  Status: parity. Phase: P2.
+- ERR-02: native causes are retained locally and excluded from the default
+  `code`/`category`/`operation` projection. Status: parity. Phase: P2.
+- ERR-03: execution state, reason code, and effect certainty stay independent;
+  certainty defaults to `unknown` and a code never authorizes retry. Status:
+  parity. Phase: P2.
+- OBS-01: `candidate_metric_labels` accepts only `code`, `category`, and
+  `operation` and rejects correlation ids, messages, tool names, URLs,
+  arguments, and causes. Status: parity. Phase: P2.
+- SPEC-01: no optional capability beyond the listed surface is claimed. Status:
+  n/a. Phase: P1.
 
-Candidate surface (opt-in, unreleased):
+## Execution Contract 0.3.0
 
-- Controls and scope: `praxo.execution_controls`, `praxo.candidate_agent`, `praxo.candidate_version`, `praxo.candidate_specs`, `praxo.candidate_tool_allowed`.
-- Governed entry and loop: `praxo.candidate_run`, `praxo.candidate_execute`.
-- Failure and projection: `praxo.candidate_failure`, `praxo.candidate_registry`.
+Octave package `0.12.0` releases contract `SPEC_VERSION` `0.3.0`.
+`candidate_run` and the controlled `candidate_agent` entry are the governed
+surface; `agent_run` remains the shipped permissive compatibility path. The
+default `python language/octave/api-snapshot.py --check` verifies the released
+`language/octave/api/0.12.0.txt` snapshot, which now includes the formerly
+candidate-only symbols. `--check-candidate` remains coherent at the same version
+and verifies `language/octave/api/candidate-0.12.0.txt`. Migration and remaining
+boundaries: `language/octave/CANDIDATE.md` and `language/octave/CHANGELOG.md`.
 
-GOV-01 through GOV-05 and ERR-01/ERR-02 are implemented for the candidate
-boundaries covered by `language/octave/tests/test_candidate.m`. Candidate
-projection exposes only `code`, `category` and `operation`; native causes are
-kept in a local in-process registry. Unsupported streaming is distinct from
-stream delivery failure and provider stream failure. The candidate is not an
-Octave acceptance claim for contract `0.3.0`; see `language/octave/CANDIDATE.md`.
+Released public symbol inventory beyond the rows above:
+
+- `candidate_version` reports the `0.12.0` API, the `0.3.0` target contract,
+  and the released `0.3.0` contract binding.
+- `execution_controls` and `candidate_agent` carry independent Policy and
+  tool-scope opt-outs, assembly-time all-registered name snapshots, and a frozen
+  configuration copy.
+- `candidate_run` and `candidate_execute` revalidate and copy the effective
+  configuration at every entry. They support ordered `middleware` (`beforeRun`,
+  `afterRun`, `beforeTool`), ordered `modelMiddleware` wrappers, and an
+  `onToolResult` observation seam.
+- `candidate_failure` keeps stable boundary classification, local native-cause
+  retention, and the allowlisted `code`/`category`/`operation` projection used
+  for `run.failed` events. Unsupported streaming is distinct from provider
+  stream and stream delivery failure.
+- `candidate_effects`, `candidate_outcome`, `candidate_execution_outcome`,
+  `candidate_effect_certainty`, and `candidate_execution_states` expose ERR-03
+  effect certainty as `committed`, `no-effect`, or `unknown`. Certainty defaults
+  to `unknown`; retry requires verified effect certainty plus explicit retry
+  safety.
+- `candidate_metric_fields`, `candidate_metric_labels`, `candidate_metric_labels_from_error`,
+  and `candidate_catalog` expose OBS-01 bounded metric labels. Run/session
+  identifiers, messages, tool names, URLs, arguments, and causes are rejected.
+
+Deterministic native protocol: `language/octave/tests/test_candidate.m` covers
+GOV-01 through GOV-05 and ERR-01/02. It also adds named native tests:
+`test_exec01_effective_call_history`, `test_exec02_model_middleware_order`,
+`test_exec03_batch_outcome_observation`, `test_exec04_cancellation_commit_ordering`,
+`test_exec05_primary_error_precedence`, `test_exec06_completion_delivery_failure`,
+`test_err03_effect_certainty`, and `test_obs01_metric_labels`.
+
+Packaged consumer: `language/octave/consumer-test.py` builds the Octave package
+archive, extracts it into an isolated temporary directory, and runs governed
+allow and Policy-deny scenarios from the packaged `inst` path with no checkout
+source fallback.
+
+Honest gaps remain `partial` or `n/a` rather than accepted: exporter-specific
+metrics emission, durable effects or an effect ledger, execution-deadline
+integration, remote framework code handling, secondary-error storage, full Go
+hook parity, live provider verification, and external registry publication.
+The Go reference tests remain reference evidence; the native Octave tests above
+establish the Octave behavior.
 
 ## Optional Process Host
 

@@ -1,20 +1,24 @@
 # Changelog
 
-## Unreleased - Execution 0.3.0 candidate
+## 0.12.0 - 2026-12-06
 
-- Add an opt-in Octave candidate under `language/octave/+praxo` targeting
-  execution contract 0.3.0. It is unreleased and does not change `VERSION`,
-  `SPEC_VERSION` 0.2.0, released API snapshots, or the permissive default
-  `praxo.agent_run` path.
-- Add `execute_controls`-style `praxo.execution_controls`,
-  `praxo.candidate_agent`, `praxo.candidate_run`, and
-  `praxo.candidate_failure` for independent Policy/tool-scope opt-outs,
-  assembly-time all-registered name snapshots, run-entry revalidation and
-  configuration copies, and finite boundary error classification with local
-  native-cause retention and `code`/`category`/`operation`-only projection.
-- Add `language/octave/tests/test_candidate.m`, candidate API snapshot
-  `api/candidate-0.12.0.txt`, and `CANDIDATE.md`. See the candidate document for
-  opt-in usage, limits, and remaining evidence gaps.
+Source tag `octave/v0.12.0`. Releases `SPEC_VERSION` `0.3.0` execution contract
+acceptance for the Octave layer. Octave Packages remains `0.9.0`.
+
+- Promote the execution governance and candidate symbols from
+  `language/octave/+praxo` into the released API. The local `sdk_version` and
+  `spec_version` report `0.12.0` and `0.3.0` when the Octave layer is placed
+  over the shared Core.
+- Implement EXEC-01 through EXEC-06: effective tool-call history rewrite,
+  shared stream/non-stream `modelMiddleware` ordering, complete batch outcome
+  observation through `onToolResult`, atomic cancellation/terminal ordering,
+  first-primary-error precedence, and completion-delivery failure without an
+  opposite `run.failed`.
+- Implement ERR-03 effect certainty (`committed`, `no-effect`, `unknown`) and
+  OBS-01 bounded metric labels (`code`, `category`, `operation` only).
+- Add named native tests in `language/octave/tests/test_candidate.m`, released
+  API snapshot `api/0.12.0.txt`, and an isolated packaged consumer check in
+  `language/octave/consumer-test.py`. See `CANDIDATE.md` for remaining gaps.
 
 ## 0.11.0 - 2026-12-04
 

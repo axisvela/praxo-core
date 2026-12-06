@@ -10,10 +10,16 @@ CANDIDATE = ROOT / "+praxo"
 REPO = ROOT.parents[1]
 
 
+def declared(name):
+    local = CANDIDATE / (name + ".m")
+    path = local if local.is_file() else CORE / "+praxo" / (name + ".m")
+    return re.search(r"value = '([^']+)'", path.read_text(encoding="utf-8"))[1]
+
+
 def version():
     sdk = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    declared_sdk = re.search(r"value = '([^']+)'", (CORE / "+praxo/sdk_version.m").read_text(encoding="utf-8"))[1]
-    declared_spec = re.search(r"value = '([^']+)'", (CORE / "+praxo/spec_version.m").read_text(encoding="utf-8"))[1]
+    declared_sdk = declared("sdk_version")
+    declared_spec = declared("spec_version")
     if declared_sdk != sdk:
         raise ValueError("Octave SDK version does not match VERSION")
     return sdk, declared_spec
@@ -21,6 +27,15 @@ def version():
 
 def candidate_version():
     return (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+
+
+def merged():
+    files = {}
+    for path in (CORE / "+praxo").glob("*.m"):
+        files[path.name.casefold()] = path
+    for path in CANDIDATE.glob("*.m"):
+        files[path.name.casefold()] = path
+    return sorted(files.values(), key=lambda path: path.name.casefold())
 
 
 def declarations(paths):
@@ -41,15 +56,13 @@ def declarations(paths):
 
 def snapshot(candidate=False):
     sdk, spec = version()
-    base = sorted((CORE / "+praxo").glob("*.m"), key=lambda path: path.name.casefold())
     if candidate:
         header = ["# PRAXO-CORE Octave Candidate API " + candidate_version(),
                   "# SPEC_VERSION " + spec,
-                  "# Candidate target execution contract 0.3.0; not accepted", ""]
-        extra = sorted(CANDIDATE.glob("*.m"), key=lambda path: path.name.casefold())
-        return "\n".join(header + declarations(base + extra)) + "\n"
+                  "# Candidate target execution contract 0.3.0; released", ""]
+        return "\n".join(header + declarations(merged())) + "\n"
     lines = ["# PRAXO-CORE Octave Core API " + sdk, "# SPEC_VERSION " + spec, ""]
-    return "\n".join(lines + declarations(base)) + "\n"
+    return "\n".join(lines + declarations(merged())) + "\n"
 
 
 def parity_errors():

@@ -46,11 +46,15 @@ if ~iscell(messages)
 end
 messages{end + 1} = struct('role', 'user', 'content', prompt);
 result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, ...
-    'runId', run_id, 'sessionId', session_id, 'events', {{'run.started'}}, ...
+    'runId', run_id, 'sessionId', session_id, 'events', {{}}, ...
     'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'messages', {messages});
-completed = false;
+mw = praxo.candidate_middleware(options);
+started = false; after_run_done = false; terminal_attempted = false;
 try
+    run_before_run(mw, run_id, session_id);
     check_cancelled(cancellation);
+    started = true;
+    result.events{end + 1} = 'run.started';
     emit(options, 'run.started', session_id, run_id, []);
     for step = 1:max_steps
         check_cancelled(cancellation);
@@ -69,11 +73,8 @@ try
         if ~isempty(selection)
             advertised = praxo.select_tools(selection, advertised);
         end
-        request_value = struct('messages', {messages}, 'tools', {advertised});
-        if ~isempty(onDelta)
-            request_value.onDelta = onDelta;
-        end
-        [response, input_tokens, output_tokens, calls] = model_call(options, request_value, onDelta);
+        [response, input_tokens, output_tokens, calls] = praxo.candidate_model_call( ...
+            options, messages, advertised, onDelta, mw.model);
         result.steps = step;
         result.inputTokens = result.inputTokens + input_tokens;
         result.outputTokens = result.outputTokens + output_tokens;
@@ -92,73 +93,44 @@ try
                 end
             end
             result.output = output;
+            after_run_done = true;
+            run_after_run(mw, result, []);
+            check_cancelled(cancellation);
+            terminal_attempted = true;
             result.events{end + 1} = 'run.completed';
-            completed = true;
             emit(options, 'run.completed', session_id, run_id, []);
             return;
         end
-        for i = 1:numel(calls)
-            call = calls{i};
-            validate_call(call);
-            try
-                praxo.encode_json(call.arguments);
-            catch err
-                praxo.candidate_failure('at', 'model.generate', err);
+        [messages, result, effective_calls, primary, limit] = run_batch(calls, messages, ...
+            result, tools, governed, legacy, selection, interrupt_on, on_decision, ...
+            on_interrupt, options, pii, limit, mw, session_id, run_id);
+        for j = numel(messages):-1:1
+            if strcmp(messages{j}.role, 'assistant') && isfield(messages{j}, 'toolCalls') && ...
+                    numel(messages{j}.toolCalls) == numel(calls)
+                messages{j}.toolCalls = effective_calls;
+                break;
             end
-            if ~isempty(selection)
-                code = praxo.check_tool_selected(selection, call.name);
-                if ~isempty(code)
-                    praxo.candidate_failure('throw', code, 'governance', 'tool.authorize', []);
-                end
-            end
-            if ~praxo.candidate_tool_allowed(governed, legacy, call.name)
-                praxo.candidate_failure('throw', 'AGENT_TOOL_NOT_ALLOWED', ...
-                    'governance', 'tool.authorize', []);
-            end
-            index = find(strcmp(tool_names(tools), call.name), 1);
-            if isempty(index)
-                praxo.candidate_failure('throw', 'TOOL_NOT_FOUND', 'tool', 'tool.resolve', []);
-            end
-            [allowed, reason] = authorize(options, 'tool.invoke', session_id, ...
-                call.name, call.arguments);
-            if ~allowed
-                denied('tool.invoke', reason);
-            end
-            if ~isempty(limit)
-                [limit, code] = praxo.call_limit_tool(limit);
-                if ~isempty(code)
-                    praxo.candidate_failure('throw', code, 'resource', 'tool.invoke', []);
-                end
-            end
-            skipped = false;
-            content = '';
-            if any(strcmp(interrupt_on, call.name))
-                [skipped, content, call] = apply_interrupt(options, call, run_id, ...
-                    session_id, on_decision, on_interrupt);
-                if skipped
-                    messages{end + 1} = struct('role', 'tool', 'content', content, ...
-                        'toolId', call.id);
-                    result.messages = messages;
-                    continue;
-                end
-            end
-            result.events{end + 1} = 'tool.call';
-            result.toolInvocations = result.toolInvocations + 1;
-            value = invoke_tool(tools{index}, call);
-            if pii
-                value = praxo.redact_value(value);
-            end
-            content = encode_result(value);
-            messages{end + 1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
-            result.messages = messages;
+        end
+        result.messages = messages;
+        if ~isempty(primary)
+            error(primary);
         end
     end
     praxo.candidate_failure('throw', 'AGENT_MAX_STEPS', 'resource', 'run.execute', []);
 catch err
-    result.events{end + 1} = 'run.failed';
-    if ~completed
+    if ~after_run_done
+        after_run_done = true;
         try
-            emit(options, 'run.failed', session_id, run_id, praxo.candidate_failure('project', err));
+            run_after_run(mw, [], err);
+        catch
+        end
+    end
+    if started && ~terminal_attempted
+        terminal_attempted = true;
+        result.events{end + 1} = 'run.failed';
+        try
+            emit(options, 'run.failed', session_id, run_id, ...
+                praxo.candidate_failure('project', err));
         catch
         end
     end
@@ -166,35 +138,168 @@ catch err
 end
 end
 
-function [response, input_tokens, output_tokens, calls] = model_call(options, request_value, onDelta)
-operation = 'model.generate';
-if isempty(onDelta)
-    response = call_boundary('model.generate', options.model, request_value);
-else
-    operation = 'model.stream';
-    if ~isfield(options, 'streamModel') || ~isa(options.streamModel, 'function_handle')
-        praxo.candidate_failure('throw', 'MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream', []);
+function [messages, result, effective, primary, limit] = run_batch(calls, messages, result, ...
+        tools, governed, legacy, selection, interrupt_on, on_decision, on_interrupt, ...
+        options, pii, limit, mw, session_id, run_id)
+effective = calls;
+primary = [];
+for i = 1:numel(calls)
+    call = calls{i};
+    validate_call(call);
+    try
+        praxo.encode_json(call.arguments);
+    catch err
+        praxo.candidate_failure('at', 'model.generate', err);
     end
-    deliver = @(delta) deliver_boundary(onDelta, delta);
-    request_value.onDelta = deliver;
-    response = call_boundary('model.stream', options.streamModel, request_value, deliver);
+    [call, skip, synthetic, has_synthetic] = run_before_tool(mw, call);
+    if ~skip
+        validate_call(call);
+        try
+            praxo.encode_json(call.arguments);
+        catch err
+            praxo.candidate_failure('at', 'model.generate', err);
+        end
+    end
+    if ~isempty(selection)
+        code = praxo.check_tool_selected(selection, call.name);
+        if ~isempty(code)
+            praxo.candidate_failure('throw', code, 'governance', 'tool.authorize', []);
+        end
+    end
+    if ~praxo.candidate_tool_allowed(governed, legacy, call.name)
+        praxo.candidate_failure('throw', 'AGENT_TOOL_NOT_ALLOWED', ...
+            'governance', 'tool.authorize', []);
+    end
+    index = find(strcmp(tool_names(tools), call.name), 1);
+    if isempty(index)
+        praxo.candidate_failure('throw', 'TOOL_NOT_FOUND', 'tool', 'tool.resolve', []);
+    end
+    [allowed, reason] = authorize(options, 'tool.invoke', session_id, ...
+        call.name, call.arguments);
+    if ~allowed
+        denied('tool.invoke', reason);
+    end
+    if ~isempty(limit)
+        [limit, code] = praxo.call_limit_tool(limit);
+        if ~isempty(code)
+            praxo.candidate_failure('throw', code, 'resource', 'tool.invoke', []);
+        end
+    end
+    if ~skip && any(strcmp(interrupt_on, call.name))
+        [skipped, content, call] = apply_interrupt(options, call, run_id, ...
+            session_id, on_decision, on_interrupt);
+        if skipped
+            skip = true;
+            synthetic = content;
+            has_synthetic = true;
+        end
+    end
+    effective{i} = call;
+    if skip
+        if has_synthetic
+            content = encode_result(synthetic);
+        else
+            content = encode_result(praxo.json_make_null());
+        end
+        messages{end + 1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
+        result.messages = messages;
+        continue;
+    end
+    result.events{end + 1} = 'tool.call';
+    result.toolInvocations = result.toolInvocations + 1;
+    failed = false;
+    try
+        value = invoke_tool(tools{index}, call);
+        if pii
+            value = praxo.redact_value(value);
+        end
+        content = encode_result(value);
+        observe(mw.observer, call, value, []);
+    catch err
+        failed = true;
+        observe(mw.observer, call, [], praxo.candidate_failure('info', err));
+        if isempty(primary)
+            primary = err;
+        end
+    end
+    if ~failed
+        messages{end + 1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
+        result.messages = messages;
+    end
 end
-if ~isstruct(response) || ~isscalar(response) || ~isfield(response, 'content') || ...
-        ~ischar(response.content)
-    praxo.candidate_failure('throw', 'MODEL_RESPONSE', 'model', operation, []);
 end
-input_tokens = option(response, 'inputTokens', 0);
-output_tokens = option(response, 'outputTokens', 0);
-calls = option(response, 'toolCalls', {});
-if ~valid_limit(input_tokens) || ~valid_limit(output_tokens) || ~iscell(calls)
-    praxo.candidate_failure('throw', 'MODEL_RESPONSE', 'model', operation, []);
+
+function [call, skip, synthetic, has_synthetic] = run_before_tool(mw, call)
+skip = false; synthetic = []; has_synthetic = false;
+for i = 1:numel(mw.beforeTool)
+    try
+        call = middleware_boundary(mw.beforeTool{i}, call);
+    catch err
+        praxo.candidate_failure('at', 'middleware.invoke', err);
+    end
+    if ~isstruct(call) || ~isscalar(call)
+        praxo.candidate_failure('throw', 'MIDDLEWARE_FAILED', 'internal', 'middleware.invoke', []);
+    end
+    if isfield(call, 'skip') && islogical(call.skip) && isscalar(call.skip) && call.skip
+        skip = true;
+    end
+    if isfield(call, 'result')
+        synthetic = call.result;
+        has_synthetic = true;
+    end
+end
+if isfield(call, 'skip')
+    call = rmfield(call, 'skip');
+end
+if isfield(call, 'result')
+    call = rmfield(call, 'result');
+end
+end
+
+function run_before_run(mw, run_id, session_id)
+state = struct('runId', run_id, 'sessionId', session_id);
+for i = 1:numel(mw.beforeRun)
+    middleware_invoke(mw.beforeRun{i}, state);
+end
+end
+
+function run_after_run(mw, result, err)
+for i = 1:numel(mw.afterRun)
+    middleware_invoke(mw.afterRun{i}, result, err);
+end
+end
+
+function middleware_invoke(fn, varargin)
+try
+    fn(varargin{:});
+catch err
+    praxo.candidate_failure('at', 'middleware.invoke', err);
+end
+end
+
+function value = middleware_boundary(fn, varargin)
+try
+    value = fn(varargin{:});
+catch err
+    praxo.candidate_failure('at', 'middleware.invoke', err);
+end
+end
+
+function observe(observer, call, value, info)
+if isempty(observer)
+    return;
+end
+try
+    observer(call, value, info);
+catch err
+    praxo.candidate_failure('at', 'hook.invoke', err);
 end
 end
 
 function [skipped, content, call] = apply_interrupt(options, call, run_id, session_id, ...
         on_decision, on_interrupt)
 skipped = false;
-content = '';
+content = [];
 if isempty(on_decision) && isempty(on_interrupt)
     praxo.candidate_failure('throw', 'AGENT_INTERRUPT_UNHANDLED', 'configuration', 'approval.decide', []);
 end
@@ -237,11 +342,7 @@ if ~isempty(on_decision)
                 response_text = decision.response;
             end
             skipped = true;
-            try
-                content = praxo.encode_json(praxo.json_make_string(response_text));
-            catch err
-                praxo.candidate_failure('at', 'tool.result', err);
-            end
+            content = praxo.json_make_string(response_text);
         otherwise
             praxo.candidate_failure('throw', 'AGENT_INTERRUPT_DECISION_INVALID', ...
                 'governance', 'approval.decide', []);
@@ -320,22 +421,6 @@ try
     sink(event);
 catch err
     praxo.candidate_failure('at', 'sink.emit', err);
-end
-end
-
-function value = call_boundary(operation, fn, varargin)
-try
-    value = fn(varargin{:});
-catch err
-    praxo.candidate_failure('at', operation, err);
-end
-end
-
-function deliver_boundary(fn, delta)
-try
-    fn(delta);
-catch err
-    praxo.candidate_failure('at', 'stream.deliver', err);
 end
 end
 

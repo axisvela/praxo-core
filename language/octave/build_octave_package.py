@@ -32,6 +32,8 @@ def main() -> None:
     shutil.copy2(ROOT / "COPYING", stage / "COPYING")
     shutil.copy2(ROOT / "OCTAVE-README.md", stage / "README.md")
     shutil.copytree(CORE / "+praxo", stage / "inst" / "+praxo")
+    for path in (ROOT / "+praxo").glob("*.m"):
+        shutil.copy2(path, stage / "inst" / "+praxo" / path.name)
 
     if ARCHIVE.exists():
         ARCHIVE.unlink()
