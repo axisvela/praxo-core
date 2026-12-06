@@ -1,22 +1,45 @@
 # Julia Core Release Notes
 
-## Unreleased - candidate
+## 0.13.0 - 2026-12-06
 
-- Add an unreleased, opt-in `PraxoCore.Candidate` integration toward execution
-  contract 0.3.0. The released `SPEC_VERSION` remains 0.2.0 and the shipped
-  permissive `Agent`/`AgentOptions` path is unchanged.
-- Candidate `Options` adds independent `allow_no_policy` and `allow_all_tools`
-  opt-outs, explicit empty scope, and assembly-time
-  `all_registered_tools!` name snapshots.
-- Candidate `Runner` revalidates required Policy and scope on every run entry
-  and copies the effective configuration before callbacks, model calls, Policy
-  evaluation or tools.
-- Candidate `ExecutionFailure` retains native causes locally and provides a
-  finite boundary classifier plus an allowlisted `code`/`category`/`operation`
-  projection used for `run.failed` events. Unsupported streaming is distinct
-  from stream delivery failure.
-- API metadata is additive at `api/candidate-0.13.0.txt`; released snapshots are
-  untouched. See `CANDIDATE.md` for scope and remaining evidence gaps.
+Releases execution contract `SPEC_VERSION` 0.3.0. Source tag `julia/v0.13.0`;
+the General Registry entry remains pending.
+
+- Promote the governed `PraxoCore.Candidate` entry from opt-in candidate to the
+  released 0.3.0 execution path. The shipped permissive `Agent`/`AgentOptions`
+  path is unchanged.
+- `PraxoCore.Candidate.Options` adds independent `allow_no_policy` and
+  `allow_all_tools` opt-outs, explicit empty scope, assembly-time
+  `all_registered_tools!` name snapshots, a `cancellation` signal, and a bounded
+  `on_tool_result` observer.
+- `PraxoCore.Candidate.Runner` revalidates required Policy and scope on every run
+  entry and copies the effective configuration before callbacks, model calls,
+  Policy evaluation or tools.
+- EXEC-01 rewrites the recorded assistant tool calls to the final authorized
+  name, id and arguments, pairs results by the effective id, and leaves the
+  original proposal unmutated.
+- EXEC-02 applies the same declared model middleware ordering to streaming and
+  non-streaming calls.
+- EXEC-03 executes every started tool in a batch and observes every outcome even
+  after an earlier failure; the first error stays primary.
+- EXEC-04 supports a cancellation signal with a single terminal event and an
+  ordered terminal commit.
+- EXEC-05 preserves the first primary error across cleanup and reporting
+  failures.
+- EXEC-06 reports a failed `run.completed` delivery as `SINK_DELIVERY_FAILED`
+  without an opposite `run.failed`.
+- ERR-03 adds `effects`, `outcome`, `with_effect`, `effect_certainty` and
+  `retry_authorized` so execution state, reason and effect certainty stay
+  independent; no code proves zero effects or authorizes retry.
+- OBS-01 adds `metric_labels` limited to `code`, `category` and `operation`.
+- `PraxoCore.Candidate.ExecutionFailure` retains native causes locally and
+  provides a finite boundary classifier plus an allowlisted
+  `code`/`category`/`operation` projection used for `run.failed` events.
+  Unsupported streaming is distinct from stream delivery failure.
+- Released API snapshot `api/0.13.0.txt` includes the stable `Candidate.*`
+  symbols; `api/candidate-0.13.0.txt` remains the separate candidate inventory.
+- Add named execution tests and an isolated packaged allow/deny consumer. See
+  `CANDIDATE.md` for scope and remaining evidence gaps.
 
 ## 0.12.0 - 2026-12-04
 

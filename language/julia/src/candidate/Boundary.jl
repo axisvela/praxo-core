@@ -9,10 +9,15 @@ struct ExecutionFailure <: Exception
     category::String
     operation::String
     cause::Union{Nothing,Any}
+    effect_certainty::String
+    retry_authorized::Bool
 end
 
 ExecutionFailure(code::String, category::String, operation::String) =
-    ExecutionFailure(code, category, operation, nothing)
+    ExecutionFailure(code, category, operation, nothing, "unknown", false)
+
+ExecutionFailure(code::String, category::String, operation::String, cause) =
+    ExecutionFailure(code, category, operation, cause, "unknown", false)
 
 Base.showerror(io::IO, error::ExecutionFailure) = print(io, error.code)
 

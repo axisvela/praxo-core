@@ -4,6 +4,7 @@ using PraxoCore
 include("provider_results.jl")
 include("candidate.jl")
 include("candidate_errors.jl")
+include("execution.jl")
 
 @testset "PraxoCore wire" begin
     @testset "toolcall" begin

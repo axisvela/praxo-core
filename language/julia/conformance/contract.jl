@@ -1,4 +1,4 @@
-const PRAXO_CONTRACT_VERSION = "0.2.0"
+const PRAXO_CONTRACT_VERSION = "0.3.0"
 
 function contract_vectors(root)
     spec = joinpath(root, "spec")
