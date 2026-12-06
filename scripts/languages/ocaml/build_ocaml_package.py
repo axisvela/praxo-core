@@ -21,7 +21,7 @@ SRC_MODULES = [
     "praxo_manifest", "praxo_message", "praxo_provider_util",
     "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
     "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
-    "praxo_candidate", "praxo_candidate_contract",
+    "praxo_candidate_contract", "praxo_candidate",
 ]
 OPTIONAL_MODULES = [
     "praxo_kelivela",
