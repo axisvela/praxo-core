@@ -14,6 +14,11 @@ if exist(stage, 'dir')
 end
 mkdir(stage);
 copyfile(shared, fullfile(stage, '+praxo'));
+governed = fullfile(root, '+praxo');
+governedFiles = dir(fullfile(governed, '*.m'));
+for i = 1:numel(governedFiles)
+    copyfile(fullfile(governed, governedFiles(i).name), fullfile(stage, '+praxo'));
+end
 copyfile(fullfile(root, 'FILE_EXCHANGE_README.md'), fullfile(stage, 'README.md'));
 copyfile(fullfile(root, 'examples'), fullfile(stage, 'examples'));
 copyfile(fullfile(root, 'Tutorial'), fullfile(stage, 'Tutorial'));

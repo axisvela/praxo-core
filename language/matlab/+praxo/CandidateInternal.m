@@ -1,30 +1,86 @@
 classdef CandidateInternal
 methods (Static)
-    function [response, failure] = call_model(model, request, streaming, callback)
+    function [response, failure] = call_model(model, request, streaming, callback, middleware)
     response = [];
     failure = [];
+    operation = 'model.generate';
+    if ~isempty(streaming)
+        operation = 'model.stream';
+    end
+    handler = @(req) praxo.CandidateInternal.base_generate(model, streaming, req, callback);
+    if nargin >= 5 && ~isempty(middleware)
+        try
+            for i = numel(middleware):-1:1
+                handler = middleware{i}(handler);
+            end
+        catch err
+            failure = praxo.candidate_classify(err, 'middleware.invoke');
+            return;
+        end
+    end
     try
-        if ~isempty(streaming)
-            response = streaming(request, callback);
-        else
-            response = model(request);
-        end
+        response = handler(request);
     catch err
-        operation = 'model.generate';
-        if ~isempty(streaming)
-            operation = 'model.stream';
-        end
         failure = praxo.candidate_classify(err, operation);
         return;
     end
     if ~isstruct(response) || ~isscalar(response) || ~isfield(response, 'content') || ...
             ~ischar(response.content)
-        operation = 'model.generate';
-        if ~isempty(streaming)
-            operation = 'model.stream';
-        end
         failure = praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', operation, []);
     end
+    end
+
+    function response = base_generate(model, streaming, request, callback)
+    if ~isempty(streaming)
+        response = streaming(request, callback);
+    else
+        response = model(request);
+    end
+    end
+
+    function [call, failure] = apply_tool_middleware(middleware, call)
+    failure = [];
+    if isempty(middleware)
+        return;
+    end
+    for i = 1:numel(middleware)
+        try
+            updated = middleware{i}(call);
+        catch err
+            failure = praxo.candidate_classify(err, 'middleware.invoke');
+            return;
+        end
+        if ~isstruct(updated) || ~isscalar(updated)
+            failure = praxo.CandidateInternal.boundary_failure('MIDDLEWARE_FAILED', ...
+                'middleware.invoke', []);
+            return;
+        end
+        call = updated;
+    end
+    end
+
+    function [result, failure] = run_cleanup(cleanup, result, failure)
+    if isempty(cleanup)
+        return;
+    end
+    try
+        secondary = cleanup(result, failure);
+    catch err
+        secondary = err;
+    end
+    if isempty(secondary)
+        return;
+    end
+    classified = praxo.candidate_classify(secondary, 'run.cleanup');
+    if isempty(failure)
+        failure = classified;
+    else
+        result.secondaryFailures{end + 1} = classified;
+    end
+    end
+
+    function message = call_message(call)
+    message = struct('id', call.id, 'name', call.name, 'arguments', call.arguments);
     end
 
     function deliver_delta(on_delta, delta)
@@ -100,6 +156,7 @@ methods (Static)
     result.failure = failure;
     result.errorCode = failure.code;
     result.errorMessage = praxo.CandidateInternal.failure_message(failure);
+    result.outcome = praxo.candidate_outcome(failure);
     projection = praxo.candidate_project(failure);
     [result, ~] = praxo.CandidateInternal.emit_event(on_event, result, 'run.failed', projection, failure);
     end

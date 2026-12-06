@@ -1,25 +1,47 @@
 # MATLAB Core Release Notes
 
-## Unreleased - execution candidate 0.12.0
+## 0.12.0 - 2026-12-06
 
-Candidate-only, opt-in integration toward execution contract `0.3.0`. The
-current `0.11.0` source, the `0.2.0` wire contract and the `0.11.0` API snapshot
-are unchanged.
+Source tag `matlab/v0.12.0`; File Exchange remains `0.10.0`. Binds the released
+execution contract `SPEC_VERSION` `0.3.0`; no shared wire change.
 
-- Add `praxo.candidate_options`, `praxo.candidate_all_registered_tools`,
-  `praxo.candidate_run` and `praxo.candidate_runner` under
-  `language/matlab/+praxo`. Missing Policy rejects with `AGENT_POLICY_REQUIRED`
+### Added
+
+- Release the governed entry point as `praxo.candidate_options`,
+  `praxo.candidate_all_registered_tools`, `praxo.candidate_run`,
+  `praxo.candidate_runner`, `praxo.candidate_classify`, `praxo.candidate_project`
+  and `praxo.candidate_error`. Missing Policy rejects with `AGENT_POLICY_REQUIRED`
   and an omitted tool scope rejects with `AGENT_TOOL_SCOPE_REQUIRED` unless the
   matching independent explicit opt-out is set; explicit empty scope allows zero
   tools. All-registered scope snapshots names at assembly and run entry
   revalidates and copies the effective configuration.
-- Add a finite candidate error classifier and allowlisted
-  `code`/`category`/`operation` projection for `run.failed`. Native causes stay
-  local, trusted framework identities are preserved, and unsupported streaming is
-  distinct from stream delivery failure.
-- Add the candidate snapshot `api/candidate-0.12.0.txt`, `CANDIDATE_VERSION`,
-  parity rows and deterministic Octave regressions. Runtime verification uses GNU
-  Octave 11.3.0; native MATLAB verification remains pending.
+- Add tool middleware and final authorized call-history reconciliation (EXEC-01)
+  and model middleware shared by streaming and non-streaming calls (EXEC-02).
+- Observe every started batch outcome through `onToolResult` while keeping the
+  first tool error primary (EXEC-03, EXEC-05).
+- Add atomic cancellation and terminal ordering with exactly one terminal event
+  (EXEC-04) and separate completion-delivery failure from the run outcome
+  (EXEC-06).
+- Add `praxo.candidate_outcome` with explicit effect certainty `committed`,
+  `no-effect` or `unknown` and `retryAuthorized` that is never inferred from a
+  code (ERR-03), plus `praxo.candidate_metric_labels` limited to `code`,
+  `category` and `operation` (OBS-01).
+- Add a finite error classifier with allowlisted `code`/`category`/`operation`
+  projection for `run.failed`. Native causes stay local, trusted framework
+  identities are preserved, and unsupported streaming is distinct from stream
+  delivery failure.
+- Promote `api/0.12.0.txt` to the released API snapshot including the governed
+  symbols; `api/candidate-0.12.0.txt` remains coherent at the same source
+  version. Named native tests cover EXEC-01 through EXEC-06, ERR-03 and OBS-01.
+  `tests/package_consumer.py` builds and runs an isolated staged-package
+  governance allow/deny consumer with no checkout load path. Runtime verification
+  uses GNU Octave 11.3.0; native MATLAB and `.mltbx` verification remain pending.
+
+### Compatibility
+
+- Adopting the governed `praxo.candidate_*` entry is explicit and can introduce
+  earlier rejections than the permissive `praxo.agent_run` path. The legacy path
+  keeps its error identities and permissive defaults.
 
 ## 0.11.0 - 2026-12-04
 

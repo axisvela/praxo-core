@@ -293,6 +293,15 @@ assert(strcmp(result.failure.operation, 'run.execute'));
 result = praxo.agent_run('x', @(request) struct('content', 'legacy'), {}, struct());
 assert(isempty(result.errorCode) && strcmp(result.output, 'legacy'));
 
+test_exec01_effective_call_history();
+test_exec02_stream_model_middleware();
+test_exec03_batch_outcome_observation();
+test_exec04_cancellation_commit_ordering();
+test_exec05_primary_error_precedence();
+test_exec06_completion_delivery_failure();
+test_err03_effect_certainty();
+test_obs01_metric_labels();
+
 disp('candidate_tests passed');
 end
 
@@ -359,4 +368,439 @@ end
 function response = spoof_model(~)
 error('test:spoof', 'AGENT_CANCELLED');
 response = [];
+end
+
+function test_exec01_effective_call_history()
+modes = {'hitl-edit', 'middleware-replace', 'middleware-in-place', ...
+    'middleware-skip', 'hitl-respond'};
+for m = 1:numel(modes)
+    mode = modes{m};
+    proposal = make_proposal();
+    original = proposal.toolCalls;
+    effective = clone_tool_call(original{1});
+    if ~strcmp(mode, 'hitl-respond')
+        effective.arguments = praxo.parse_json('{"value":{"text":"edited"}}');
+    end
+    if ~strcmp(mode, 'hitl-edit') && ~strcmp(mode, 'hitl-respond')
+        effective.id = 'replacement-id';
+        effective.name = 'replacement';
+    end
+    requests = {};
+    echo_args = [];
+    replacement_args = [];
+    untouched_args = [];
+    model = @model_next;
+    decision_fn = [];
+    tool_mw = {};
+    if strcmp(mode, 'hitl-edit') || strcmp(mode, 'hitl-respond')
+        decision_fn = @decide;
+    else
+        tool_mw = {@replace_call};
+    end
+    tools = {tool_spec('echo', @invoke_echo), ...
+        tool_spec('replacement', @invoke_replacement), ...
+        tool_spec('untouched', @invoke_untouched)};
+    options = praxo.candidate_options(model, 'allowNoPolicy', true, ...
+        'scope', {'echo', 'replacement', 'untouched'}, 'tools', tools, ...
+        'interruptOn', {'echo'}, 'onInterruptDecision', decision_fn, ...
+        'toolMiddleware', tool_mw);
+    result = praxo.candidate_run(options, 'go');
+    label = ['exec01 ' mode];
+    assert(isempty(result.errorCode), [label ': ' result.errorCode]);
+    assert(strcmp(result.output, 'final'), [label ': output']);
+    assert(numel(requests) == 2, [label ': requests']);
+    msgs = requests{2}.messages;
+    assert(numel(msgs) == 4, [label ': history length']);
+    assert(strcmp(msgs{1}.role, 'user') && strcmp(msgs{1}.content, 'go'));
+    assistant = msgs{2};
+    assert(strcmp(assistant.role, 'assistant') && ...
+        strcmp(assistant.content, 'tool proposal'), [label ': assistant']);
+    assert(numel(assistant.toolCalls) == 2, [label ': assistant calls']);
+    assert_call(assistant.toolCalls{1}, effective.id, effective.name, ...
+        effective.arguments);
+    assert_call(assistant.toolCalls{2}, original{2}.id, original{2}.name, ...
+        original{2}.arguments);
+    assert(strcmp(msgs{3}.role, 'tool') && strcmp(msgs{3}.toolId, effective.id), ...
+        [label ': result id']);
+    assert(strcmp(msgs{4}.role, 'tool') && strcmp(msgs{4}.toolId, 'untouched-id'));
+    want = '{"text":"edited"}';
+    if strcmp(mode, 'middleware-skip') || strcmp(mode, 'hitl-respond')
+        want = '"synthetic"';
+        assert(isempty(echo_args) && isempty(replacement_args), ...
+            [label ': skipped tool executed']);
+    elseif strcmp(mode, 'hitl-edit')
+        assert_json(echo_args, effective.arguments, [label ': echo args']);
+        assert(isempty(replacement_args), [label ': replacement executed']);
+    else
+        assert_json(replacement_args, effective.arguments, [label ': replacement args']);
+        assert(isempty(echo_args), [label ': echo executed']);
+    end
+    assert(strcmp(msgs{3}.content, want), [label ': tool content']);
+    assert_json(untouched_args, original{2}.arguments, [label ': untouched args']);
+    assert(strcmp(msgs{4}.content, '"untouched"'));
+    assert(strcmp(proposal.toolCalls{1}.id, 'original-id'), [label ': proposal id']);
+    assert_json(proposal.toolCalls{1}.arguments, original{1}.arguments, ...
+        [label ': proposal args']);
+end
+
+    function response = model_next(request)
+    requests{end + 1} = request;
+    if numel(requests) == 1
+        response = struct('content', 'tool proposal', 'toolCalls', {proposal.toolCalls});
+    else
+        response = struct('content', 'final');
+    end
+    end
+
+    function decision = decide(interrupt)
+    assert_call(interrupt.call, original{1}.id, original{1}.name, ...
+        original{1}.arguments);
+    if strcmp(mode, 'hitl-respond')
+        decision = struct('action', 'respond', 'response', 'synthetic');
+    else
+        decision = struct('action', 'edit', 'arguments', effective.arguments);
+    end
+    end
+
+    function call = replace_call(call)
+    if strcmp(call.id, 'original-id')
+        call = clone_tool_call(effective);
+        if strcmp(mode, 'middleware-skip')
+            call.skip = true;
+            call.result = praxo.json_make_string('synthetic');
+        end
+    end
+    end
+
+    function value = invoke_echo(args)
+    echo_args = args;
+    value = praxo.json_field(args, 'value');
+    end
+
+    function value = invoke_replacement(args)
+    replacement_args = args;
+    value = praxo.json_field(args, 'value');
+    end
+
+    function value = invoke_untouched(args)
+    untouched_args = args;
+    value = praxo.json_field(args, 'value');
+    end
+end
+
+function test_exec02_stream_model_middleware()
+for pass = 1:2
+    streaming_mode = pass == 2;
+    order = {};
+    base_calls = 0;
+    stream_calls = 0;
+    on_delta = [];
+    streaming = [];
+    if streaming_mode
+        model = @stream_base_model;
+        streaming = @stream_base_model;
+        on_delta = @(delta) [];
+    else
+        model = @plain_model;
+    end
+    wrappers = {@(next) wrap('A', next), @(next) wrap('B', next)};
+    options = praxo.candidate_options(model, 'allowNoPolicy', true, 'scope', {}, ...
+        'streamingModel', streaming, 'onDelta', on_delta, ...
+        'modelMiddleware', wrappers);
+    result = praxo.candidate_run(options, 'go');
+    label = ['exec02 pass ' num2str(pass)];
+    assert(isempty(result.errorCode), [label ': ' result.errorCode]);
+    assert(strcmp(result.output, 'final'), [label ': output']);
+    assert(isequal(order, {'A', 'B'}), [label ': order']);
+    if streaming_mode
+        assert(stream_calls == 1 && base_calls == 0, [label ': streaming base']);
+    else
+        assert(base_calls == 1 && stream_calls == 0, [label ': plain base']);
+    end
+end
+
+    function response = plain_model(~)
+    base_calls = base_calls + 1;
+    response = struct('content', 'final');
+    end
+
+    function response = stream_base_model(~, callback)
+    stream_calls = stream_calls + 1;
+    callback('delta');
+    response = struct('content', 'final');
+    end
+
+    function handler = wrap(label, next)
+    handler = @(request) invoke_wrap(label, next, request);
+    end
+
+    function response = invoke_wrap(label, next, request)
+    order{end + 1} = label;
+    response = next(request);
+    end
+end
+
+function test_exec03_batch_outcome_observation()
+steps = 0;
+fail_calls = 0;
+ok_calls = 0;
+observed = {};
+ok_value = [];
+model = @outcome_model;
+tools = {tool_spec('fail', @invoke_fail), tool_spec('ok', @invoke_ok)};
+options = praxo.candidate_options(model, 'allowNoPolicy', true, ...
+    'scope', {'fail', 'ok'}, 'tools', tools, 'onToolResult', @observe);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'TOOL_INVOCATION_FAILED'));
+assert(strcmp(result.failure.cause.message, 'tool failed'));
+assert(fail_calls == 1 && ok_calls == 1);
+assert(numel(observed) == 2);
+assert(any(strcmp(observed, 'fail')) && any(strcmp(observed, 'ok')));
+assert(praxo.json_equal(ok_value, praxo.json_make_string('ok-result')));
+
+    function response = outcome_model(~)
+    steps = steps + 1;
+    if steps == 1
+        c1 = struct('id', 'one', 'name', 'fail', ...
+            'arguments', praxo.parse_json('{}'));
+        c2 = struct('id', 'two', 'name', 'ok', ...
+            'arguments', praxo.parse_json('{}'));
+        response = struct('content', '', 'toolCalls', {{c1, c2}});
+    else
+        response = struct('content', 'done');
+    end
+    end
+
+    function value = invoke_fail(~)
+    fail_calls = fail_calls + 1;
+    error('test:parallel', 'tool failed');
+    value = [];
+    end
+
+    function value = invoke_ok(~)
+    ok_calls = ok_calls + 1;
+    value = praxo.json_make_string('ok-result');
+    end
+
+    function observe(call, value, failure)
+    observed{end + 1} = call.name;
+    if strcmp(call.name, 'ok')
+        ok_value = value;
+        assert(isempty(failure));
+    else
+        assert(~isempty(failure));
+    end
+    end
+end
+
+function test_exec04_cancellation_commit_ordering()
+cancel_flag = false;
+events = {};
+options = praxo.candidate_options(@final_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @cancelled, 'onBeforeComplete', @arm_cancel, ...
+    'onEvent', @record_event);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_CANCELLED'));
+assert(strcmp(result.failure.operation, 'run.execute'));
+assert(isequal(events, {'run.started', 'run.failed'}));
+assert(terminal_count(events) == 1);
+cancel_flag = false;
+events = {};
+options = praxo.candidate_options(@final_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @cancelled, 'onEvent', @record_completed);
+result = praxo.candidate_run(options, 'go');
+assert(isempty(result.errorCode));
+assert(isequal(events, {'run.started', 'run.completed'}));
+assert(terminal_count(events) == 1);
+
+    function response = final_model(~)
+    response = struct('content', 'answer');
+    end
+
+    function state = cancelled()
+    state = cancel_flag;
+    end
+
+    function arm_cancel(~)
+    cancel_flag = true;
+    end
+
+    function record_event(event)
+    events{end + 1} = event.type;
+    end
+
+    function record_completed(event)
+    events{end + 1} = event.type;
+    if strcmp(event.type, 'run.completed')
+        cancel_flag = true;
+    end
+    end
+end
+
+function test_exec05_primary_error_precedence()
+steps = 0;
+events = {};
+tools = {tool_spec('tool', @invoke_boom)};
+options = praxo.candidate_options(@tool_model_exec05, 'allowNoPolicy', true, ...
+    'scope', {'tool'}, 'tools', tools, 'onEvent', @reporting_event_exec05, ...
+    'cleanup', @cleanup_failure);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'TOOL_INVOCATION_FAILED'));
+assert(strcmp(result.failure.cause.message, 'primary failure'));
+assert(numel(result.secondaryFailures) == 1);
+assert(strcmp(result.secondaryFailures{1}.code, 'EXECUTION_CLEANUP_FAILED'));
+assert(any(strcmp(events, 'run.failed')));
+
+    function response = tool_model_exec05(~)
+    steps = steps + 1;
+    if steps == 1
+        call = struct('id', 'one', 'name', 'tool', ...
+            'arguments', praxo.parse_json('{}'));
+        response = struct('content', '', 'toolCalls', {{call}});
+    else
+        response = struct('content', 'done');
+    end
+    end
+
+    function value = invoke_boom(~)
+    error('test:primary', 'primary failure');
+    value = [];
+    end
+
+    function reporting_event_exec05(event)
+    events{end + 1} = event.type;
+    if strcmp(event.type, 'run.failed')
+        error('test:sink', 'secondary credential');
+    end
+    end
+
+    function secondary = cleanup_failure(~, ~)
+    error('test:cleanup', 'cleanup failed');
+    secondary = [];
+    end
+end
+
+function test_exec06_completion_delivery_failure()
+events = {};
+options = praxo.candidate_options(@plain_done, 'allowNoPolicy', true, 'scope', {}, ...
+    'onEvent', @fail_completion);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'SINK_DELIVERY_FAILED'));
+assert(strcmp(result.failure.operation, 'sink.emit'));
+assert(isequal(events, {'run.started', 'run.completed'}));
+assert(~any(strcmp(events, 'run.failed')));
+
+    function response = plain_done(~)
+    response = struct('content', 'answer');
+    end
+
+    function fail_completion(event)
+    events{end + 1} = event.type;
+    if strcmp(event.type, 'run.completed')
+        error('test:sink', 'credential=do-not-export');
+    end
+    end
+end
+
+function test_err03_effect_certainty()
+options = praxo.candidate_options(@unused_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @always_cancel);
+cancel_result = praxo.candidate_run(options, 'go');
+assert(strcmp(cancel_result.failure.code, 'AGENT_CANCELLED'));
+assert(strcmp(cancel_result.outcome.effectCertainty, 'unknown'));
+assert(~cancel_result.outcome.retryAuthorized);
+options = praxo.candidate_options(@deadline_model, 'allowNoPolicy', true, 'scope', {});
+deadline_result = praxo.candidate_run(options, 'go');
+assert(strcmp(deadline_result.failure.code, 'AGENT_DEADLINE_EXCEEDED'));
+assert(strcmp(deadline_result.outcome.effectCertainty, 'unknown'));
+assert(~deadline_result.outcome.retryAuthorized);
+committed = praxo.candidate_outcome(deadline_result.failure, ...
+    struct('effectCertainty', 'committed', 'retryAuthorized', true));
+assert(strcmp(committed.effectCertainty, 'committed') && committed.retryAuthorized);
+unknown = praxo.candidate_outcome(deadline_result.failure, ...
+    struct('effectCertainty', 'unknown', 'retryAuthorized', true));
+assert(strcmp(unknown.effectCertainty, 'unknown') && ~unknown.retryAuthorized);
+options = praxo.candidate_options(@success_model, 'allowNoPolicy', true, 'scope', {});
+ok = praxo.candidate_run(options, 'done');
+assert(strcmp(ok.outcome.state, 'completed'));
+assert(strcmp(ok.outcome.effectCertainty, 'committed'));
+assert(~ok.outcome.retryAuthorized);
+
+    function response = unused_model(~)
+    response = struct('content', 'unused');
+    end
+
+    function response = deadline_model(~)
+    error('praxo:AGENT_DEADLINE_EXCEEDED', 'deadline');
+    response = [];
+    end
+
+    function state = always_cancel()
+    state = true;
+    end
+
+    function response = success_model(~)
+    response = struct('content', 'answer');
+    end
+end
+
+function test_obs01_metric_labels()
+base = struct('code', 'AGENT_MODEL_FAILED', 'category', 'model', ...
+    'operation', 'model.generate', 'cause', struct('message', 'secret'), ...
+    'runId', 'run-1', 'message', 'raw text', 'tool', 'echo', ...
+    'url', 'https://example', 'arguments', praxo.parse_json('{"value":1}'));
+other = base;
+other.code = 'TOOL_INVOCATION_FAILED';
+other.category = 'tool';
+other.operation = 'tool.invoke';
+other.runId = 'run-2';
+labels1 = praxo.candidate_metric_labels(base);
+labels2 = praxo.candidate_metric_labels(other);
+assert(isequal(sort(fieldnames(labels1)), sort({'code'; 'category'; 'operation'})));
+assert(strcmp(labels1.code, 'AGENT_MODEL_FAILED'));
+assert(strcmp(labels1.category, 'model'));
+assert(strcmp(labels1.operation, 'model.generate'));
+assert(strcmp(labels2.code, 'TOOL_INVOCATION_FAILED'));
+same1 = base;
+same2 = base;
+same2.runId = 'unique-run';
+assert(isequal(praxo.candidate_metric_labels(same1), ...
+    praxo.candidate_metric_labels(same2)));
+assert(~isfield(labels1, 'runId') && ~isfield(labels1, 'message') && ...
+    ~isfield(labels1, 'cause'));
+end
+
+function tool = tool_spec(name, invoke)
+tool = struct('name', name, 'description', name, 'invoke', invoke);
+end
+
+function proposal = make_proposal()
+call1 = struct('id', 'original-id', 'name', 'echo', ...
+    'arguments', praxo.parse_json('{"value":{"text":"original"}}'));
+call2 = struct('id', 'untouched-id', 'name', 'untouched', ...
+    'arguments', praxo.parse_json('{"value":"untouched"}'));
+proposal = struct('content', 'tool proposal', 'toolCalls', {{call1, call2}});
+end
+
+function out = clone_tool_call(call)
+out = struct('id', call.id, 'name', call.name, 'arguments', call.arguments);
+end
+
+function assert_call(call, id, name, args)
+assert(strcmp(call.id, id), 'call id');
+assert(strcmp(call.name, name), 'call name');
+assert(praxo.json_equal(call.arguments, args), 'call arguments');
+end
+
+function assert_json(actual, expected, label)
+assert(isstruct(actual) && isscalar(actual) && praxo.json_equal(actual, expected), label);
+end
+
+function count = terminal_count(events)
+count = 0;
+for i = 1:numel(events)
+    if any(strcmp(events{i}, {'run.completed', 'run.failed'}))
+        count = count + 1;
+    end
+end
 end

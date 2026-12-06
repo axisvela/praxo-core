@@ -6,13 +6,20 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 CORE = ROOT.parent / "matlab-octave-core"
+CANDIDATE = ROOT / "+praxo"
 REPO = ROOT.parents[1]
+
+
+def declared(name):
+    local = CANDIDATE / (name + ".m")
+    path = local if local.is_file() else CORE / "+praxo" / (name + ".m")
+    return re.search(r"value = '([^']+)'", path.read_text(encoding="utf-8"))[1]
 
 
 def version():
     sdk = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    declared_sdk = re.search(r"value = '([^']+)'", (CORE / "+praxo/sdk_version.m").read_text(encoding="utf-8"))[1]
-    declared_spec = re.search(r"value = '([^']+)'", (CORE / "+praxo/spec_version.m").read_text(encoding="utf-8"))[1]
+    declared_sdk = declared("sdk_version")
+    declared_spec = declared("spec_version")
     if declared_sdk != sdk:
         raise ValueError("MATLAB/Octave SDK version does not match VERSION")
     return sdk, declared_spec
@@ -26,10 +33,20 @@ def candidate_target_spec():
     return "0.3.0"
 
 
-def snapshot():
-    sdk, spec = version()
-    lines = ["# PRAXO-CORE MATLAB/Octave Core API " + sdk, "# SPEC_VERSION " + spec, ""]
-    for path in sorted((CORE / "+praxo").glob("*.m"), key=lambda path: path.name.casefold()):
+def merged():
+    files = {}
+    for path in (CORE / "+praxo").glob("*.m"):
+        files[path.name.casefold()] = path
+    for path in CANDIDATE.glob("*.m"):
+        if path.name.casefold() == "candidateinternal.m":
+            continue
+        files[path.name.casefold()] = path
+    return sorted(files.values(), key=lambda path: path.name.casefold())
+
+
+def declarations(paths):
+    lines = []
+    for path in paths:
         text = path.read_text(encoding="utf-8")
         if text.startswith("classdef PluginProcess < handle"):
             lines.extend(["praxo.PluginProcess(config)",
@@ -40,20 +57,22 @@ def snapshot():
         if not match or not re.search(r"\b" + re.escape(path.stem) + r"\s*\(", match[1]):
             raise ValueError("invalid public function declaration: " + str(path))
         lines.append("praxo." + match[1].strip())
-    return "\n".join(lines) + "\n"
+    return lines
+
+
+def snapshot():
+    sdk, spec = version()
+    lines = ["# PRAXO-CORE MATLAB/Octave Core API " + sdk,
+             "# SPEC_VERSION " + spec, ""]
+    return "\n".join(lines + declarations(merged())) + "\n"
 
 
 def candidate_snapshot():
     sdk = candidate_version()
     lines = ["# PRAXO-CORE MATLAB/Octave Candidate API " + sdk,
              "# TARGET_SPEC_VERSION " + candidate_target_spec(), ""]
-    for path in sorted((ROOT / "+praxo").glob("candidate_*.m"), key=lambda path: path.name.casefold()):
-        text = path.read_text(encoding="utf-8")
-        match = re.match(r"function\s+([^\n]+)", text)
-        if not match or not re.search(r"\b" + re.escape(path.stem) + r"\s*\(", match[1]):
-            raise ValueError("invalid candidate function declaration: " + str(path))
-        lines.append("praxo." + match[1].strip())
-    return "\n".join(lines) + "\n"
+    paths = sorted(CANDIDATE.glob("candidate_*.m"), key=lambda path: path.name.casefold())
+    return "\n".join(lines + declarations(paths)) + "\n"
 
 
 def parity_errors():
@@ -74,7 +93,7 @@ def parity_errors():
         symbol = cells[2].strip(" `")
         name = symbol[6:] + ".m"
         found = ((CORE / "+praxo" / name).is_file() or
-                 (ROOT / "+praxo" / name).is_file()) if symbol.startswith("praxo.") else False
+                 (CANDIDATE / name).is_file()) if symbol.startswith("praxo.") else False
         if not found:
             errors.append("missing parity function: " + symbol)
         rows += 1

@@ -237,6 +237,8 @@ switch name
         code = 'SINK_DELIVERY_FAILED'; category = 'transport';
     case 'stream.deliver'
         code = 'STREAM_DELIVERY_FAILED'; category = 'transport';
+    case 'run.cleanup'
+        code = 'EXECUTION_CLEANUP_FAILED'; category = 'lifecycle';
     otherwise
         code = 'EXECUTION_INTERNAL'; category = 'internal';
         operation = 'run.execute';

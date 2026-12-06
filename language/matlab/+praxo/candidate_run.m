@@ -48,13 +48,17 @@ if ~isempty(policy) && ~isa(policy, 'function_handle')
         'candidate: policy must be a function handle');
 end
 for name = {'onInterruptDecision', 'onInterrupt', 'onDelta', 'onEvent', ...
-        'streamingModel', 'cancellation'}
+        'streamingModel', 'cancellation', 'onToolResult', 'onBeforeComplete', 'cleanup'}
     handler = praxo.CandidateInternal.opt(source, name{1}, []);
     if ~isempty(handler) && ~isa(handler, 'function_handle')
         praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
             ['candidate: ' name{1} ' must be a function handle']);
     end
 end
+validate_middleware(praxo.CandidateInternal.opt(source, 'modelMiddleware', {}), ...
+    'modelMiddleware');
+validate_middleware(praxo.CandidateInternal.opt(source, 'toolMiddleware', {}), ...
+    'toolMiddleware');
 max_steps = praxo.CandidateInternal.opt(source, 'maxSteps', 8);
 max_tokens = praxo.CandidateInternal.opt(source, 'maxTokens', 0);
 if ~praxo.CandidateInternal.valid_limit(max_steps) || max_steps < 1 || ~praxo.CandidateInternal.valid_limit(max_tokens)
@@ -117,6 +121,11 @@ on_decision = praxo.CandidateInternal.opt(effective, 'onInterruptDecision', []);
 on_interrupt = praxo.CandidateInternal.opt(effective, 'onInterrupt', []);
 cancellation = praxo.CandidateInternal.opt(effective, 'cancellation', []);
 interrupt_on = praxo.CandidateInternal.opt(effective, 'interruptOn', {});
+model_middleware = praxo.CandidateInternal.opt(effective, 'modelMiddleware', {});
+tool_middleware = praxo.CandidateInternal.opt(effective, 'toolMiddleware', {});
+on_tool_result = praxo.CandidateInternal.opt(effective, 'onToolResult', []);
+on_before_complete = praxo.CandidateInternal.opt(effective, 'onBeforeComplete', []);
+cleanup = praxo.CandidateInternal.opt(effective, 'cleanup', []);
 if ischar(interrupt_on)
     interrupt_on = {interrupt_on};
 end
@@ -125,8 +134,8 @@ max_tokens = praxo.CandidateInternal.opt(effective, 'maxTokens', 0);
 session_id = praxo.CandidateInternal.opt(effective, 'sessionId', 's1');
 messages = praxo.CandidateInternal.opt(effective, 'messages', {});
 if ~iscell(messages)
-    failure = praxo.CandidateInternal.boundary_failure('AGENT_INVALID_OPTIONS', 'run.validate', []);
-    praxo.candidate_error(failure.code, failure.operation, 'candidate: invalid messages');
+    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+        'candidate: invalid messages');
 end
 messages{end + 1} = struct('role', 'user', 'content', prompt);
 [registry_names, registry_tools, registry_specs] = praxo.CandidateInternal.snapshot_registry(tools);
@@ -142,275 +151,381 @@ end
 result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, ...
     'runId', 'candidate-run-1', 'sessionId', session_id, 'events', {{}}, ...
     'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'failure', [], ...
-    'messages', {messages});
-[result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, 'run.started', [], []);
+    'outcome', [], 'secondaryFailures', {{}}, 'messages', {messages});
+[result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
+    'run.started', [], []);
 if ~isempty(sink_failure)
-    result = praxo.CandidateInternal.fail_primary(on_event, result, sink_failure);
+    fail(sink_failure);
     return;
 end
-for step = 1:max_steps
-    if ~isempty(cancellation)
-        failure = praxo.CandidateInternal.check_cancel(cancellation);
-        if ~isempty(failure)
-            result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
-            return;
-        end
+[failure, finished] = loop();
+if ~finished
+    failure = praxo.CandidateInternal.boundary_failure('EXECUTION_INTERNAL', 'run.execute', []);
+end
+[result, failure] = praxo.CandidateInternal.run_cleanup(cleanup, result, failure);
+if ~isempty(failure)
+    fail(failure);
+    return;
+end
+if ~isempty(on_before_complete)
+    try
+        on_before_complete(result);
+    catch err
+        fail(praxo.candidate_classify(err, 'hook.invoke'));
+        return;
     end
-    [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, 'model.generate', session_id, '', ...
-        praxo.json_make_null());
+end
+if ~isempty(cancellation)
+    failure = praxo.CandidateInternal.check_cancel(cancellation);
     if ~isempty(failure)
-        result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
+        fail(failure);
         return;
     end
-    if ~allowed
-        result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-            praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', 'policy.authorize', []));
-        return;
+end
+result.outcome = praxo.candidate_outcome([]);
+[result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
+    'run.completed', [], []);
+if ~isempty(sink_failure)
+    result.failure = sink_failure;
+    result.errorCode = sink_failure.code;
+    result.errorMessage = praxo.CandidateInternal.failure_message(sink_failure);
+    result.outcome = praxo.candidate_outcome(sink_failure);
+end
+
+    function fail(failure)
+    result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
     end
-    if ~isempty(limit)
-        [limit, code] = praxo.call_limit_model(limit);
-        if ~isempty(code)
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure(code, 'model.generate', []));
-            return;
-        end
-    end
-    request_messages = messages;
-    if pii
-        request_messages = praxo.CandidateInternal.redact_messages(messages);
-    end
-    request = struct('messages', {request_messages}, 'tools', {advertised});
-    callback = [];
-    if ~isempty(on_delta)
-        if isempty(streaming)
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure('MODEL_OPERATION_UNSUPPORTED', 'model.stream', []));
-            return;
-        end
-        callback = @(delta) praxo.CandidateInternal.deliver_delta(on_delta, delta);
-        request.onDelta = callback;
-    end
-    [response, failure] = praxo.CandidateInternal.call_model(model, request, streaming, callback);
-    if ~isempty(failure)
-        result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
-        return;
-    end
-    input_tokens = praxo.CandidateInternal.opt(response, 'inputTokens', 0);
-    output_tokens = praxo.CandidateInternal.opt(response, 'outputTokens', 0);
-    calls = praxo.CandidateInternal.opt(response, 'toolCalls', {});
-    if ~praxo.CandidateInternal.valid_limit(input_tokens) || ~praxo.CandidateInternal.valid_limit(output_tokens) || ~iscell(calls)
-        result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-            praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', 'model.generate', []));
-        return;
-    end
-    result.steps = step;
-    result.inputTokens = result.inputTokens + input_tokens;
-    result.outputTokens = result.outputTokens + output_tokens;
-    if max_tokens > 0 && result.inputTokens + result.outputTokens > max_tokens
-        result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-            praxo.CandidateInternal.boundary_failure('AGENT_MAX_TOKENS', 'run.execute', []));
-        return;
-    end
-    messages{end + 1} = struct('role', 'assistant', 'content', response.content, ...
-        'toolCalls', {calls});
-    result.messages = messages;
-    if isempty(calls)
-        output = response.content;
-        if ~isempty(structured)
-            [output, code] = praxo.structured_apply(structured, response.content);
-            if ~isempty(code)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.CandidateInternal.boundary_failure(code, 'model.generate', []));
+
+    function [failure, finished] = loop()
+    failure = [];
+    finished = false;
+    for step = 1:max_steps
+        if ~isempty(cancellation)
+            failure = praxo.CandidateInternal.check_cancel(cancellation);
+            if ~isempty(failure)
+                finished = true;
                 return;
             end
         end
-        result.output = output;
-        [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, 'run.completed', [], []);
-        if ~isempty(sink_failure)
-            result.failure = sink_failure;
-            result.errorCode = sink_failure.code;
-            result.errorMessage = praxo.CandidateInternal.failure_message(sink_failure);
-        end
-        return;
-    end
-    for i = 1:numel(calls)
-        call = calls{i};
-        if ~isstruct(call) || ~isscalar(call) || ~isfield(call, 'id') || ...
-                ~ischar(call.id) || ~isfield(call, 'name') || ~ischar(call.name) || ...
-                ~isfield(call, 'arguments') || ~isstruct(call.arguments) || ...
-                ~isscalar(call.arguments) || ~isfield(call.arguments, 'kind') || ...
-                ~ischar(call.arguments.kind) || ~strcmp(call.arguments.kind, 'object') || ...
-                ~isfield(call.arguments, 'value')
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', 'model.generate', []));
-            return;
-        end
-        if ~isempty(selection)
-            code = praxo.check_tool_selected(selection, call.name);
-            if ~isempty(code)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.CandidateInternal.boundary_failure(code, 'tool.authorize', []));
-                return;
-            end
-        end
-        if ~any(strcmp(scope, call.name))
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize', []));
-            return;
-        end
-        index = find(strcmp(registry_names, call.name), 1);
-        if isempty(index)
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure('TOOL_NOT_FOUND', 'tool.resolve', []));
-            return;
-        end
-        [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', session_id, ...
-            call.name, call.arguments);
+        [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, ...
+            'model.generate', session_id, '', praxo.json_make_null());
         if ~isempty(failure)
-            result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
+            finished = true;
             return;
         end
         if ~allowed
-            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', 'policy.authorize', []));
+            failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
+                'policy.authorize', []);
+            finished = true;
             return;
         end
         if ~isempty(limit)
-            [limit, code] = praxo.call_limit_tool(limit);
+            [limit, code] = praxo.call_limit_model(limit);
             if ~isempty(code)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.CandidateInternal.boundary_failure(code, 'tool.invoke', []));
+                failure = praxo.CandidateInternal.boundary_failure(code, 'model.generate', []);
+                finished = true;
                 return;
             end
         end
-        skipped = false;
-        content = '';
-        if any(strcmp(interrupt_on, call.name))
-            if isempty(on_decision) && isempty(on_interrupt)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_UNHANDLED', 'approval.decide', []));
-                return;
-            end
-            [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
-                'tool.interrupt', [], []);
-            if ~isempty(sink_failure)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, sink_failure);
-                return;
-            end
-            interrupt = struct('runId', result.runId, 'sessionId', session_id, ...
-                'call', call);
-            if ~isempty(on_decision)
-                try
-                    decision = on_decision(interrupt);
-                catch err
-                    result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                        praxo.candidate_classify(err, 'approval.decide'));
-                    return;
-                end
-                if ~isstruct(decision) || ~isscalar(decision) || ...
-                        ~isfield(decision, 'action') || ~ischar(decision.action)
-                    result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                        praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_DECISION_INVALID', ...
-                        'approval.decide', []));
-                    return;
-                end
-                switch decision.action
-                    case 'approve'
-                    case 'edit'
-                        if ~isfield(decision, 'arguments') || ...
-                                ~isstruct(decision.arguments) || ~isscalar(decision.arguments) || ...
-                                ~isfield(decision.arguments, 'kind') || ...
-                                ~ischar(decision.arguments.kind) || ...
-                                ~strcmp(decision.arguments.kind, 'object') || ...
-                                ~isfield(decision.arguments, 'value')
-                            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                                praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_DECISION_INVALID', ...
-                                'approval.decide', []));
-                            return;
-                        end
-                        call.arguments = decision.arguments;
-                        [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', ...
-                            session_id, call.name, call.arguments);
-                        if ~isempty(failure)
-                            result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
-                            return;
-                        end
-                        if ~allowed
-                            result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                                praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
-                                'policy.authorize', []));
-                            return;
-                        end
-                    case 'reject'
-                        result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                            praxo.CandidateInternal.boundary_failure('AGENT_APPROVAL_DENIED', ...
-                            'approval.decide', []));
-                        return;
-                    case 'respond'
-                        response_text = '';
-                        if isfield(decision, 'response') && ischar(decision.response)
-                            response_text = decision.response;
-                        end
-                        skipped = true;
-                        content = praxo.encode_json(praxo.json_make_string(response_text));
-                    otherwise
-                        result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                            praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_DECISION_INVALID', ...
-                            'approval.decide', []));
-                        return;
-                end
-            else
-                try
-                    approved = on_interrupt(interrupt);
-                catch err
-                    result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                        praxo.candidate_classify(err, 'approval.decide'));
-                    return;
-                end
-                if ~islogical(approved) || ~isscalar(approved)
-                    result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                        praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_DECISION_INVALID', ...
-                        'approval.decide', []));
-                    return;
-                end
-                if ~approved
-                    result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                        praxo.CandidateInternal.boundary_failure('AGENT_APPROVAL_DENIED', 'approval.decide', []));
-                    return;
-                end
-            end
+        request_messages = messages;
+        if pii
+            request_messages = praxo.CandidateInternal.redact_messages(messages);
         end
-        if ~skipped
-            [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, 'tool.call', [], []);
-            if ~isempty(sink_failure)
-                result = praxo.CandidateInternal.fail_primary(on_event, result, sink_failure);
+        request = struct('messages', {request_messages}, 'tools', {advertised});
+        callback = [];
+        if ~isempty(on_delta)
+            if isempty(streaming)
+                failure = praxo.CandidateInternal.boundary_failure( ...
+                    'MODEL_OPERATION_UNSUPPORTED', 'model.stream', []);
+                finished = true;
                 return;
             end
-            result.toolInvocations = result.toolInvocations + 1;
-            try
-                value = registry_tools{index}.invoke(call.arguments);
-            catch err
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.candidate_classify(err, 'tool.invoke'));
-                return;
+            callback = @(delta) praxo.CandidateInternal.deliver_delta(on_delta, delta);
+            request.onDelta = callback;
+        end
+        [response, failure] = praxo.CandidateInternal.call_model(model, request, ...
+            streaming, callback, model_middleware);
+        if ~isempty(failure)
+            finished = true;
+            return;
+        end
+        input_tokens = praxo.CandidateInternal.opt(response, 'inputTokens', 0);
+        output_tokens = praxo.CandidateInternal.opt(response, 'outputTokens', 0);
+        calls = praxo.CandidateInternal.opt(response, 'toolCalls', {});
+        if ~praxo.CandidateInternal.valid_limit(input_tokens) || ...
+                ~praxo.CandidateInternal.valid_limit(output_tokens) || ~iscell(calls)
+            failure = praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', ...
+                'model.generate', []);
+            finished = true;
+            return;
+        end
+        result.steps = step;
+        result.inputTokens = result.inputTokens + input_tokens;
+        result.outputTokens = result.outputTokens + output_tokens;
+        if max_tokens > 0 && result.inputTokens + result.outputTokens > max_tokens
+            failure = praxo.CandidateInternal.boundary_failure('AGENT_MAX_TOKENS', ...
+                'run.execute', []);
+            finished = true;
+            return;
+        end
+        if isempty(calls)
+            output = response.content;
+            if ~isempty(structured)
+                [output, code] = praxo.structured_apply(structured, response.content);
+                if ~isempty(code)
+                    failure = praxo.CandidateInternal.boundary_failure(code, ...
+                        'model.generate', []);
+                    finished = true;
+                    return;
+                end
             end
-            if pii
-                value = praxo.redact_value(value);
-            end
-            try
-                content = praxo.encode_json(value);
-            catch err
-                result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-                    praxo.candidate_classify(err, 'tool.result'));
+            result.output = output;
+            finished = true;
+            return;
+        end
+        prepared = cell(1, numel(calls));
+        for i = 1:numel(calls)
+            [prepared{i}, failure] = prepare_call(calls{i});
+            if ~isempty(failure)
+                finished = true;
                 return;
             end
         end
-        messages{end + 1} = struct('role', 'tool', 'content', content, ...
-            'toolId', call.id);
+        effective_calls = cell(1, numel(prepared));
+        for i = 1:numel(prepared)
+            effective_calls{i} = praxo.CandidateInternal.call_message(prepared{i}.call);
+        end
+        messages{end + 1} = struct('role', 'assistant', 'content', response.content, ...
+            'toolCalls', {effective_calls});
         result.messages = messages;
+        first_error = [];
+        for i = 1:numel(prepared)
+            item = prepared{i};
+            if item.skip
+                value = item.result;
+                tool_failure = [];
+            else
+                result.toolInvocations = result.toolInvocations + 1;
+                try
+                    value = registry_tools{item.index}.invoke(item.call.arguments);
+                    tool_failure = [];
+                catch err
+                    value = [];
+                    tool_failure = praxo.candidate_classify(err, 'tool.invoke');
+                end
+            end
+            if ~isempty(on_tool_result)
+                try
+                    on_tool_result(item.call, value, tool_failure);
+                catch err
+                    if isempty(first_error)
+                        first_error = praxo.candidate_classify(err, 'hook.invoke');
+                    end
+                end
+            end
+            if ~isempty(tool_failure) && isempty(first_error)
+                first_error = tool_failure;
+            end
+            if isempty(tool_failure) && isempty(first_error)
+                if pii
+                    value = praxo.redact_value(value);
+                end
+                try
+                    content = praxo.encode_json(value);
+                catch err
+                    failure = praxo.candidate_classify(err, 'tool.result');
+                    finished = true;
+                    return;
+                end
+                messages{end + 1} = struct('role', 'tool', 'content', content, ...
+                    'toolId', item.call.id);
+                result.messages = messages;
+            end
+        end
+        if ~isempty(first_error)
+            failure = first_error;
+            finished = true;
+            return;
+        end
+    end
+    failure = praxo.CandidateInternal.boundary_failure('AGENT_MAX_STEPS', 'run.execute', []);
+    finished = true;
+    end
+
+    function [item, failure] = prepare_call(raw)
+    item = struct('call', raw, 'skip', false, 'result', [], 'index', 0);
+    failure = [];
+    call = raw;
+    if ~valid_call(call)
+        failure = praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', ...
+            'model.generate', []);
+        return;
+    end
+    [call, failure] = praxo.CandidateInternal.apply_tool_middleware(tool_middleware, call);
+    if ~isempty(failure)
+        return;
+    end
+    if ~valid_call(call)
+        failure = praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', ...
+            'model.generate', []);
+        return;
+    end
+    if isfield(call, 'skip') && islogical(call.skip) && isscalar(call.skip) && call.skip
+        item.skip = true;
+        if isfield(call, 'result')
+            item.result = call.result;
+        end
+    end
+    item.call = call;
+    if ~isempty(selection)
+        code = praxo.check_tool_selected(selection, call.name);
+        if ~isempty(code)
+            failure = praxo.CandidateInternal.boundary_failure(code, 'tool.authorize', []);
+            return;
+        end
+    end
+    if ~any(strcmp(scope, call.name))
+        failure = praxo.CandidateInternal.boundary_failure('AGENT_TOOL_NOT_ALLOWED', ...
+            'tool.authorize', []);
+        return;
+    end
+    index = find(strcmp(registry_names, call.name), 1);
+    if isempty(index)
+        failure = praxo.CandidateInternal.boundary_failure('TOOL_NOT_FOUND', ...
+            'tool.resolve', []);
+        return;
+    end
+    item.index = index;
+    [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', ...
+        session_id, call.name, call.arguments);
+    if ~isempty(failure)
+        return;
+    end
+    if ~allowed
+        failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
+            'policy.authorize', []);
+        return;
+    end
+    if ~item.skip && ~isempty(limit)
+        [limit, code] = praxo.call_limit_tool(limit);
+        if ~isempty(code)
+            failure = praxo.CandidateInternal.boundary_failure(code, 'tool.invoke', []);
+            return;
+        end
+    end
+    if ~item.skip && any(strcmp(interrupt_on, call.name))
+        if isempty(on_decision) && isempty(on_interrupt)
+            failure = praxo.CandidateInternal.boundary_failure('AGENT_INTERRUPT_UNHANDLED', ...
+                'approval.decide', []);
+            return;
+        end
+        [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
+            'tool.interrupt', [], []);
+        if ~isempty(sink_failure)
+            failure = sink_failure;
+            return;
+        end
+        interrupt = struct('runId', result.runId, 'sessionId', session_id, 'call', call);
+        if ~isempty(on_decision)
+            try
+                decision = on_decision(interrupt);
+            catch err
+                failure = praxo.candidate_classify(err, 'approval.decide');
+                return;
+            end
+            if ~isstruct(decision) || ~isscalar(decision) || ...
+                    ~isfield(decision, 'action') || ~ischar(decision.action)
+                failure = praxo.CandidateInternal.boundary_failure( ...
+                    'AGENT_INTERRUPT_DECISION_INVALID', 'approval.decide', []);
+                return;
+            end
+            switch decision.action
+                case 'approve'
+                case 'edit'
+                    if ~isfield(decision, 'arguments') || ...
+                            ~isstruct(decision.arguments) || ~isscalar(decision.arguments) || ...
+                            ~isfield(decision.arguments, 'kind') || ...
+                            ~ischar(decision.arguments.kind) || ...
+                            ~strcmp(decision.arguments.kind, 'object') || ...
+                            ~isfield(decision.arguments, 'value')
+                        failure = praxo.CandidateInternal.boundary_failure( ...
+                            'AGENT_INTERRUPT_DECISION_INVALID', 'approval.decide', []);
+                        return;
+                    end
+                    call.arguments = decision.arguments;
+                    [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, ...
+                        'tool.invoke', session_id, call.name, call.arguments);
+                    if ~isempty(failure)
+                        return;
+                    end
+                    if ~allowed
+                        failure = praxo.CandidateInternal.boundary_failure( ...
+                            'AGENT_POLICY_DENIED', 'policy.authorize', []);
+                        return;
+                    end
+                case 'reject'
+                    failure = praxo.CandidateInternal.boundary_failure( ...
+                        'AGENT_APPROVAL_DENIED', 'approval.decide', []);
+                    return;
+                case 'respond'
+                    response_text = '';
+                    if isfield(decision, 'response') && ischar(decision.response)
+                        response_text = decision.response;
+                    end
+                    item.skip = true;
+                    item.result = praxo.json_make_string(response_text);
+                otherwise
+                    failure = praxo.CandidateInternal.boundary_failure( ...
+                        'AGENT_INTERRUPT_DECISION_INVALID', 'approval.decide', []);
+                    return;
+            end
+        else
+            try
+                approved = on_interrupt(interrupt);
+            catch err
+                failure = praxo.candidate_classify(err, 'approval.decide');
+                return;
+            end
+            if ~islogical(approved) || ~isscalar(approved)
+                failure = praxo.CandidateInternal.boundary_failure( ...
+                    'AGENT_INTERRUPT_DECISION_INVALID', 'approval.decide', []);
+                return;
+            end
+            if ~approved
+                failure = praxo.CandidateInternal.boundary_failure( ...
+                    'AGENT_APPROVAL_DENIED', 'approval.decide', []);
+                return;
+            end
+        end
+    end
+    item.call = call;
+    if item.skip && isempty(item.result)
+        item.result = praxo.json_make_null();
+    end
     end
 end
-result = praxo.CandidateInternal.fail_primary(on_event, result, ...
-    praxo.CandidateInternal.boundary_failure('AGENT_MAX_STEPS', 'run.execute', []));
+
+function valid = valid_call(call)
+valid = isstruct(call) && isscalar(call) && isfield(call, 'id') && ...
+    ischar(call.id) && isfield(call, 'name') && ischar(call.name) && ...
+    isfield(call, 'arguments') && isstruct(call.arguments) && ...
+    isscalar(call.arguments) && isfield(call.arguments, 'kind') && ...
+    ischar(call.arguments.kind) && strcmp(call.arguments.kind, 'object') && ...
+    isfield(call.arguments, 'value');
 end
 
+function validate_middleware(middleware, name)
+if isempty(middleware)
+    return;
+end
+if ~iscell(middleware)
+    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+        ['candidate: ' name ' must be a cell array']);
+end
+for i = 1:numel(middleware)
+    if ~isa(middleware{i}, 'function_handle')
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            ['candidate: ' name ' entries must be function handles']);
+    end
+end
+end
