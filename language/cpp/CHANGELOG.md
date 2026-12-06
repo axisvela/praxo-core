@@ -1,5 +1,20 @@
 # C++ Core Release Notes
 
+## Unreleased
+
+### Added
+
+- Opt-in execution candidate toward spec 0.3.0 in `include/praxo/candidate.hpp`:
+  `ExecutionControls`, `Runner`, `ExecutionFailure`, `Boundary`, `StreamingModel`,
+  and `classify`.
+- Candidate `Runner` rejects a missing Policy and omitted tool scope, snapshots
+  all-registered scope at assembly, revalidates and freezes configuration at run
+  entry, and keeps the shipped `Agent` permissive default unchanged.
+- Candidate classification adds stable code/category/operation projection for
+  `run.failed`, retains native causes locally, and separates unsupported
+  streaming from stream delivery failure.
+- Candidate API snapshot `api/0.14.0.txt`; released `api/0.13.0.txt` is unchanged.
+
 ## 0.13.0 - 2026-12-03
 
 Source tag `cpp/v0.13.0`.

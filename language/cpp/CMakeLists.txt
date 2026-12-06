@@ -7,6 +7,7 @@ include(CMakePackageConfigHelpers)
 
 add_library(praxo_cpp STATIC
     src/agent.cpp
+    src/candidate.cpp
     src/jsonschema.cpp
     src/middleware.cpp
     src/plugin.cpp
@@ -55,6 +56,9 @@ target_link_libraries(praxo-cpp-conformance PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-tests tests/core.cpp)
 target_link_libraries(praxo-cpp-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-candidate-tests tests/candidate.cpp)
+target_link_libraries(praxo-cpp-candidate-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-checkpoint-example examples/checkpoint/main.cpp)
 target_link_libraries(praxo-cpp-checkpoint-example PRIVATE praxo_cpp)
@@ -186,6 +190,7 @@ target_link_libraries(praxo-cpp-mining-slope-tutorial PRIVATE praxo_cpp)
 
 add_test(NAME praxo-cpp-conformance COMMAND praxo-cpp-conformance)
 add_test(NAME praxo-cpp-tests COMMAND praxo-cpp-tests)
+add_test(NAME praxo-cpp-candidate-tests COMMAND praxo-cpp-candidate-tests)
 add_test(NAME praxo-cpp-harmovela-tests COMMAND praxo-cpp-harmovela-tests)
 add_test(NAME praxo-cpp-kelivela-tests COMMAND praxo-cpp-kelivela-tests)
 add_test(NAME praxo-cpp-provider-tests COMMAND praxo-cpp-provider-tests)

@@ -56,3 +56,19 @@ safety.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions::on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions::on_interrupt` | parity | P2 |
+
+## Execution Candidate (unreleased, target spec 0.3.0)
+
+These symbols are an opt-in, unreleased candidate. They do not change the
+shipped `SPEC_VERSION` 0.2.0 surface above and are not C++ acceptance of spec
+0.3.0. Evidence is `language/cpp/tests/candidate.cpp` unless noted.
+
+- GOV-01: `candidate::Runner`, `AGENT_POLICY_REQUIRED`.
+- GOV-02: `candidate::ExecutionControls`, `AGENT_TOOL_SCOPE_REQUIRED`, explicit empty scope.
+- GOV-03: `candidate::Runner` assembly-time scope snapshot.
+- GOV-04: `candidate::Runner::run` revalidation and effective-configuration freeze.
+- GOV-05: `candidate::ExecutionControls` independent opt-outs.
+- ERR-01: `candidate::Boundary`, `candidate::classify`.
+- ERR-02: `candidate::ExecutionFailure::cause`, `projection`.
+- ERR-03: `MODEL_OPERATION_UNSUPPORTED`, `STREAM_DELIVERY_FAILED`.
+- EXEC-06: `candidate::Runner` completion-delivery safeguard.
