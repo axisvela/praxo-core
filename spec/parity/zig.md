@@ -45,3 +45,22 @@ not every optional Go hook or provider adapter.
 | `agent/hitl.InterruptDecision` | `agent.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `agent.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
+
+## Execution Candidate (unreleased)
+
+`language/zig/src/candidate.zig` is an opt-in candidate targeting execution
+contract 0.3.0. It does not change `SPEC_VERSION` 0.2.0, the shipped `0.11.0` API
+snapshot, or legacy `agent.Agent` defaults. Acceptance evidence remains
+outstanding.
+
+Candidate surface (opt-in, unreleased):
+
+- GOV-01: `candidate.Options.allow_no_policy` / `require_policy`.
+- GOV-02: `candidate.ToolScope` / `require_tool_scope`, explicit empty scope.
+- GOV-03: `candidate.Candidate.init` registered-name snapshot.
+- GOV-04: `candidate.Candidate.run` entry copy and revalidation.
+- GOV-05: independent candidate opt-out flags.
+- ERR-01: `candidate.Boundary` / `candidate.classify`.
+- ERR-02: `candidate.Failure.cause` / `Projection` allowlist.
+- ERR-03: `candidate.Outcome` execution failure only.
+- EXEC-01 through EXEC-06 are not implemented in the candidate.

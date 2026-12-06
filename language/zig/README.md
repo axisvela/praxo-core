@@ -159,7 +159,9 @@ zig test src/harmovela_test.zig
 zig test src/otel_test.zig
 zig test src/retriever_test.zig
 zig test src/delegation_test.zig
+zig test src/candidate_test.zig
 python api-snapshot.py --check
+python api-snapshot.py --candidate --check
 ```
 
 The process plugin host binds the C Core library:
