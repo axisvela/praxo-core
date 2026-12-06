@@ -41,7 +41,7 @@
         "Fortran": "fortran/v0.15.0",
         "MATLAB": "matlab/v0.12.0",
         "Octave": "octave/v0.12.0",
-        "Perl": "perl/v0.11.1",
+        "Perl": "perl/v0.11.2",
         "Delphi": "delphi/v0.12.0",
         "OCaml / Caml": "ocaml/v0.14.0",
         "Objective-C": "objc/v0.11.0",

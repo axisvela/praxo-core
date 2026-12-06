@@ -893,10 +893,10 @@
     "published_version": "0.10.0",
     "registry": "CPAN (MetaCPAN index)",
     "source_install": "cpanm ./language/perl",
-    "source_version": "0.11.1",
+    "source_version": "0.11.2",
     "spec_version": "0.3.0",
-    "status": "published 0.10.0 on CPAN; source tag perl/v0.11.1",
-    "tag": "perl/v0.11.1",
+    "status": "published 0.10.0 on CPAN; source tag perl/v0.11.2",
+    "tag": "perl/v0.11.2",
     "tier": "Core",
     "url": "https://metacpan.org/dist/Praxo-Core"
   },
