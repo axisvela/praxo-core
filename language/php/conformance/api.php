@@ -78,7 +78,7 @@ function checkApi(): int
         echo "api snapshot ok\n";
         return 0;
     }
-    fwrite(STDERR, "api snapshot mismatch; candidate regeneration: php language/php/conformance/run.php --write-candidate-api\n");
+    fwrite(STDERR, "api snapshot mismatch; update {$path}\n");
     return 1;
 }
 

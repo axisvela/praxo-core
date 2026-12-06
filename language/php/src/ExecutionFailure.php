@@ -72,3 +72,140 @@ final class ExecutionFailure extends \RuntimeException implements \JsonSerializa
         return ['code' => 'EXECUTION_INTERNAL', 'category' => 'internal', 'operation' => 'run.execute'];
     }
 }
+
+final class EffectCertainty
+{
+    public const COMMITTED = 'committed';
+    public const NO_EFFECT = 'no-effect';
+    public const UNKNOWN = 'unknown';
+    public const ALL = [self::COMMITTED, self::NO_EFFECT, self::UNKNOWN];
+}
+
+final class EffectEvidence
+{
+    public function __construct(
+        public readonly bool $effectVerified = false,
+        public readonly bool $preEffectVerified = false,
+        public readonly bool $retrySafe = false,
+    ) {
+        if ($this->effectVerified && $this->preEffectVerified) {
+            throw new \InvalidArgumentException('candidate: contradictory effect evidence');
+        }
+    }
+
+    public function certainty(): string
+    {
+        if ($this->effectVerified) {
+            return EffectCertainty::COMMITTED;
+        }
+        if ($this->preEffectVerified) {
+            return EffectCertainty::NO_EFFECT;
+        }
+        return EffectCertainty::UNKNOWN;
+    }
+
+    public function retryAuthorized(): bool
+    {
+        return $this->retrySafe && $this->certainty() !== EffectCertainty::UNKNOWN;
+    }
+}
+
+final class ExecutionOutcome implements \JsonSerializable
+{
+    public const STATE_COMPLETED = 'completed';
+    public const STATE_FAILED = 'failed';
+    public const STATE_CANCELLED = 'cancelled';
+    public const STATES = [self::STATE_COMPLETED, self::STATE_FAILED, self::STATE_CANCELLED];
+
+    public function __construct(
+        public readonly string $executionState,
+        public readonly string $reasonCode,
+        public readonly string $effectCertainty,
+        public readonly bool $retryAuthorized,
+    ) {
+        if (!in_array($executionState, self::STATES, true)) {
+            throw new \InvalidArgumentException('candidate: invalid execution state');
+        }
+        if (!in_array($effectCertainty, EffectCertainty::ALL, true)) {
+            throw new \InvalidArgumentException('candidate: invalid effect certainty');
+        }
+        if ($retryAuthorized && $effectCertainty === EffectCertainty::UNKNOWN) {
+            throw new \InvalidArgumentException('candidate: retry requires verified effect certainty');
+        }
+    }
+
+    public static function fromFailure(
+        \Throwable $error,
+        ?EffectEvidence $evidence = null,
+        string $executionState = self::STATE_FAILED,
+    ): self {
+        $evidence ??= new EffectEvidence();
+        $projection = ExecutionFailure::project($error);
+        return new self(
+            $executionState,
+            $projection['code'],
+            $evidence->certainty(),
+            $evidence->retryAuthorized(),
+        );
+    }
+
+    public static function fromSuccess(
+        string $reasonCode = 'COMPLETED',
+        ?EffectEvidence $evidence = null,
+    ): self {
+        $evidence ??= new EffectEvidence();
+        return new self(
+            self::STATE_COMPLETED,
+            $reasonCode,
+            $evidence->certainty(),
+            $evidence->retryAuthorized(),
+        );
+    }
+
+    public function jsonSerialize(): array
+    {
+        return [
+            'executionState' => $this->executionState,
+            'reasonCode' => $this->reasonCode,
+            'effectCertainty' => $this->effectCertainty,
+            'retryAuthorized' => $this->retryAuthorized,
+        ];
+    }
+}
+
+final class ExecutionMetricLabels
+{
+    public const FIELDS = ['code', 'category', 'operation'];
+
+    public static function project(array $labels): array
+    {
+        $extra = array_diff(array_keys($labels), self::FIELDS);
+        if ($extra !== []) {
+            throw new \InvalidArgumentException(
+                'candidate: unbounded metric label(s): '
+                . implode(', ', array_map(static fn ($key): string => (string) $key, $extra)),
+            );
+        }
+        $missing = array_diff(self::FIELDS, array_keys($labels));
+        if ($missing !== []) {
+            throw new \InvalidArgumentException(
+                'candidate: missing metric label(s): ' . implode(', ', $missing),
+            );
+        }
+        foreach (self::FIELDS as $field) {
+            if (!is_string($labels[$field]) || $labels[$field] === '') {
+                throw new \InvalidArgumentException('candidate: metric labels must be nonempty strings');
+            }
+        }
+        return [
+            'code' => $labels['code'],
+            'category' => $labels['category'],
+            'operation' => $labels['operation'],
+        ];
+    }
+
+    public static function fromFailure(\Throwable $error): array
+    {
+        return self::project(ExecutionFailure::project($error));
+    }
+}

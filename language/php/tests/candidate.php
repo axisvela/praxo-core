@@ -189,7 +189,7 @@ $options->model = new Model(static fn (): Response => new Response(Message::assi
 ])));
 $before = $calls;
 failure(static fn () => (new Agent($options, new ExecutionControls(allowWithoutPolicy: true, allowAllRegisteredTools: true)))->run($session, 'go'), 'AGENT_TOOL_CALL_LIMIT');
-check($calls === $before + 1, 'all-tools opt-out preserves tool-call limit');
+check($calls === $before, 'all-tools opt-out preserves tool-call limit before invocation');
 
 $options = new AgentOptions(toolModel('late'));
 $options->tools = $registry;
@@ -347,5 +347,8 @@ $options->tools = $registry;
 check((new Agent($options))->run($session, 'legacy')->output === 'done', 'legacy missing policy and empty allowlist stay permissive');
 $options->requireToolScope = true;
 failure(static fn () => new Agent($options), 'AGENT_INVALID_OPTIONS');
+
+require __DIR__ . '/execution.php';
+runExecutionRequirementTests();
 
 echo 'PHP execution candidate tests passed (' . $GLOBALS['candidateChecks'] . ")\n";

@@ -1,11 +1,11 @@
 # PHP Parity
 
 - Tier: core
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.3.0
 
-The PHP core passes all eleven vectors, its dependency-free tests, and its API
-snapshot. `partial` marks a surface that covers the vector behavior and common
-path, but not every optional Go hook or provider adapter.
+The PHP core passes all eleven active 0.3.0 vectors, its dependency-free tests,
+and its released API snapshot. `partial` marks a surface that covers the vector
+behavior and common path, but not every optional Go hook or provider adapter.
 
 | Go symbol | PHP symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ path, but not every optional Go hook or provider adapter.
 | `event.Event` | `Event` | parity | P1 |
 | `event.MultiSink` | `MultiSink` | parity | P1 |
 | `event.FilterSink` | `FilterSink` | parity | P1 |
-| `agent.New` | `Agent::__construct`, optional `ExecutionControls` candidate path | partial | P1 |
+| `agent.New` | `Agent::__construct`, released `ExecutionControls` governed path | partial | P2 |
 | `agent.Result` | `RunResult` | partial | P1 |
 | `agent.ContextBudget` | `ContextBudget` | parity | P1 |
 | `agent.EstimateTokens` | `ContextEstimator::estimateTokens` | parity | P1 |
@@ -36,32 +36,56 @@ path, but not every optional Go hook or provider adapter.
 | `agent.Options.OnInterrupt` | `AgentOptions::$onInterrupt` | parity | P2 |
 | `agent.Options` | `ExecutionControls::__construct`, `ExecutionControls::$toolScope`, `ExecutionControls::$allowWithoutPolicy`, `ExecutionControls::$allowAllRegisteredTools` | partial | P2 |
 | `tool.Registry` | `ToolRegistry::names` | partial | P2 |
-| `agent.Agent.Run` | `Agent::run`, `Agent::runStream` candidate entry validation/configuration copy; `ExecutionFailure`, `ExecutionFailure::at`, `ExecutionFailure::jsonSerialize`, `ExecutionFailure::project`, `ExecutionFailure::$praxoCode`, `ExecutionFailure::$category`, `ExecutionFailure::$operation` limited candidate boundary classification | partial | P2 |
+| `agent.Agent.Run` | `Agent::run`, `Agent::runStream` released governed entry validation, configuration copy, final effective-call history, shared stream model middleware, and observed batch outcomes | partial | P2 |
 
-## Unreleased Execution Candidate
+Released execution acceptance (not additional Go symbols):
 
-The rows above for `ExecutionControls` and `ExecutionFailure` describe opt-in
-candidate integration, not shipped spec 0.3.0 acceptance. The exact release
-binding and `SPEC_VERSION` remain unchanged. Candidate API metadata is
-`language/php/api/candidate.json` (unreleased 0.14.0, based on package 0.13.0);
-the established reflection runner generates/checks a separate snapshot.
+- Error classification: `ExecutionFailure`, `ExecutionFailure::at`, `ExecutionFailure::jsonSerialize`, `ExecutionFailure::project`, `ExecutionFailure::$praxoCode`, `ExecutionFailure::$category`, `ExecutionFailure::$operation`.
+- Outcome/effects (ERR-03): `ExecutionOutcome`, `EffectEvidence`, `EffectCertainty`.
+- Bounded metric labels (OBS-01): `ExecutionMetricLabels::project`, `ExecutionMetricLabels::fromFailure`.
 
-`language/php/tests/candidate.php`, also included by `tests/run.php`, exercises
-GOV-01/02 missing controls and explicit empty scope, GOV-03 name snapshots,
-GOV-04 run-entry revalidation and configuration copies, and GOV-05 independent
-opt-outs with Policy, approval and cancellation checks. The one-argument Agent
-constructor remains the explicit legacy-compatible default. Candidate scopes
-are separate from legacy allowlists, which can only further restrict access.
+## Execution Contract 0.3.0
 
-Covered candidate boundary errors retain native causes locally. The native tests
-exercise stable classification, trusted identity preservation, spoof rejection,
-bounded JSON and actual failure-event projection, stream delivery/provider
-distinction, tool-result serialization, reporting-failure precedence and
-completion-delivery safeguards. These do not establish complete ERR-01/02/03,
-OBS-01, or EXEC-01 through EXEC-06 acceptance. In particular, service objects
-remain shared dependencies, not deeply frozen runtime state.
+The governed `new Agent($options, new ExecutionControls(...))` path is released
+against `SPEC_VERSION` 0.3.0. `language/php/api/0.14.0.txt` is the released API
+snapshot; the former candidate metadata is removed, so the default
+`conformance/run.php --check-api` checks the released snapshot. The one-argument
+`new Agent($options)` constructor remains the legacy permissive compatibility
+path and is not the governed 0.3.0 default.
 
-The eleven conformance groups remain the shipped 0.2.0 baseline. Complete 0.3.0
-native protocols, final-artifact consumers and acceptance records are absent.
-See `language/php/CANDIDATE.md` for migration, supported boundaries and remaining
-behavior/evidence gaps. No shared wire or published release declaration changes.
+`language/php/tests/execution.php`, run by both `tests/run.php` and
+`tests/candidate.php`, contains named native tests for the accepted behavior:
+
+- `exec01_effective_call_history` (EXEC-01): middleware replacement, approval
+  edit, and middleware skip rewrite the recorded assistant calls to the final
+  authorized name/id/arguments; results pair by the effective id; the original
+  proposal is not mutated.
+- `exec02_stream_model_middleware` (EXEC-02): streaming and non-streaming calls
+  use the same declared model middleware ordering.
+- `exec03_batch_outcome_observation` (EXEC-03): both started tools execute and
+  both outcomes are observed after the first error, which stays primary.
+- `exec04_cancellation_commit_ordering` (EXEC-04): pre-commit cancellation
+  prevents completion with one terminal event; a committed completion is not
+  overwritten.
+- `exec05_primary_error_precedence` (EXEC-05): the first tool error survives
+  failing cleanup and reporting callbacks.
+- `exec06_completion_delivery_failure` (EXEC-06): a `run.completed` delivery
+  failure is reported separately and emits no opposite `run.failed`.
+- `err03_effect_certainty` (ERR-03): execution state, reason code, and effect
+  certainty stay independent; retry requires verified effects plus explicit
+  retry safety.
+- `obs01_metric_labels` (OBS-01): metric labels are limited to
+  `{code, category, operation}` and reject correlation ids, messages, tool
+  names, URLs, arguments, and causes.
+
+GOV-01 through GOV-05 continue to be covered by `tests/candidate.php`.
+`tests/package_consumer.php` exercises the staged packaged artifact, and
+`tests/package_governance_consumer.php` loads that artifact through its packaged
+autoload and repeats governed allow plus deny scenarios with no checkout
+fallback.
+
+Honest gaps remain `partial` above: the legacy constructor does not enforce the
+governed defaults, service objects remain caller-owned mutable dependencies,
+legacy error classification preserves a finite reviewed subset and projects
+unknown codes to `EXECUTION_INTERNAL`, and bounded metric labels are a projection
+helper rather than an exporter. These do not claim full Go feature parity.

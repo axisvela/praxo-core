@@ -1,11 +1,12 @@
-# PHP Execution Candidate
+# PHP Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not PHP acceptance of spec 0.3.0. The Composer
-package version remains 0.13.0 and the shipped conformance binding remains 0.2.0.
-Do not publish this working tree as the existing release.
+PHP `0.14.0` declares `SPEC_VERSION` `0.3.0` for the governed
+`new Agent($options, new ExecutionControls(...))` path. The former opt-in
+candidate surfaces are now part of the released `api/0.14.0.txt` snapshot. The
+one-argument `new Agent($options)` constructor remains the legacy permissive
+compatibility path; it is not the governed 0.3.0 default.
 
-## Opt In
+## Governed Entry
 
 ```php
 require 'language/php/src/autoload.php';
@@ -29,8 +30,7 @@ For normal governed execution, provide `$options->policy` and an explicit
 `AGENT_POLICY_REQUIRED`; omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`.
 Both checks happen on every `run` and `runStream` entry, before middleware,
 Policy, event sinks, model calls or tools. Construction alone is not validation.
-The required typed `AgentOptions::$model` is unchanged; no nullable-model API or
-missing-model classification is introduced.
+The required typed `AgentOptions::$model` is unchanged.
 
 `toolScope: []` is valid and advertises and permits no tools, including when
 `requireToolScope` is set. `allowWithoutPolicy` and `allowAllRegisteredTools` are
@@ -39,70 +39,69 @@ selector, cancellation or resource limits. `requirePolicy` still prevents a
 missing Policy even with the Policy opt-out.
 
 `new ExecutionControls(allowAllRegisteredTools: true)` snapshots registry names
-when the Agent is assembled, without calling tool `spec()` implementations.
-Later registrations do not expand this Agent's authority, even if the snapshot
-was empty. Build another Agent to refresh the snapshot. A scope and the all-tools
-opt-out cannot be combined. Scope names must be nonempty strings; an unregistered
-but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND` when used.
-This is a name snapshot, not a permanent binding to tool object identities.
+when the Agent is assembled. Later registrations do not expand this Agent's
+authority, even if the snapshot was empty. Build another Agent to refresh the
+snapshot. A scope and the all-tools opt-out cannot be combined. Scope names must
+be nonempty strings; an unregistered but explicitly scoped name still fails
+lookup with `TOOL_NOT_FOUND` when used.
 
 ## Compatibility And Freeze
 
-`new Agent($options)` remains the shipped compatibility path: missing Policy and
-an empty `allowedTools` list are permissive; legacy required-control constructor
-checks and error identities remain unchanged. Adopting the second constructor
-argument is explicit and can introduce earlier rejections. Do not switch all
-consumers implicitly. Candidate controls do not infer scope from legacy
-`allowedTools`; a nonempty legacy list only further restricts candidate scope.
-
-At candidate run entry, the effective option record, registry membership,
+At governed run entry, the effective option record, registry membership,
 ContextBudget, response-format data and StructuredOutput configuration are
 copied. Middleware lists, limits, approval callbacks, model, Policy, sink and
 other dependency references are selected before callbacks. Mutating the source
 options during a run cannot swap these references, widen scope, replace registry
 entries, or change the copied budgets/request configuration. Later runs take a
-new configuration copy and repeat validation. Each run builds its middleware
-assembly from that copy.
-
-Response-format and schema data must use plain JSON values (arrays, `stdClass`
-objects and scalars), with bounded nesting. Copies preserve object/array shapes;
-custom objects and resources in configuration are rejected rather than executing
-their serialization or clone callbacks.
+new configuration copy and repeat validation.
 
 Models, tools, policies, arbitrary middleware, selectors, redactors, closures and
 sinks remain caller-owned service objects. Their internal mutable state is not
 deep-cloned or made thread-safe; these dependencies must enforce their own
-invariants. This limitation prevents claiming complete GOV-04 acceptance or a
-general immutable runtime.
+invariants. This limitation prevents claiming a fully immutable runtime.
 
-## Candidate Errors
+## Execution Behavior
 
-`ExecutionFailure` is a candidate-only RuntimeException with local native causes
-available through `getPrevious()`. It is not a subclass of the final legacy
-`PraxoException`; candidate consumers should handle both or catch `Throwable`.
-The existing `PraxoException` API and wire serialization are unchanged.
+The governed path rewrites the recorded assistant message to the final
+authorized tool call name, id and arguments after middleware or approval edits,
+and pairs each tool result with the effective call id. Streaming and
+non-streaming calls use the same declared model middleware chain. All requested
+calls are prepared before the first invocation; every started batch outcome is
+observed even after an earlier error, with the first error remaining primary.
 
-Covered unclassified failures receive stable catalog codes at Policy evaluation,
-model generation/provider streaming, tool invocation, tool-result serialization,
+Cancellation is linearized against terminal commit. An accepted pre-commit
+cancellation prevents completion; a committed completion is not overwritten and
+emits exactly one terminal event. A `run.completed` delivery failure is reported
+separately and does not emit an opposite `run.failed`. Secondary cleanup or
+reporting failures do not replace the first primary error.
+
+## Errors, Effects And Metrics
+
+`ExecutionFailure` retains local native causes through `getPrevious()`. It is a
+candidate-compatible `RuntimeException`, not a subclass of the legacy
+`PraxoException`; consumers should handle both or catch `Throwable`. Covered
+unclassified failures receive stable catalog codes at Policy evaluation, model
+generation/provider streaming, tool invocation, tool-result serialization,
 event-sink emission and stream-consumer delivery. Unsupported streaming has its
-own candidate code, distinct from delivery failure. Native timeouts and arbitrary
-`praxoCode` properties do not establish deadline/cancellation identity.
+own code, distinct from delivery failure. Native timeouts and arbitrary
+`praxoCode` properties do not establish deadline or cancellation identity.
 
-`ExecutionFailure::at` preserves existing framework exception objects and their
-identities rather than classifying by message. Its boundary vocabulary is finite;
-unknown boundary labels are rejected. `jsonSerialize()` and
-`ExecutionFailure::project()` expose only `code`, `category`, and `operation`.
-Projection preserves a finite subset of unambiguous legacy classifications;
-unsupported or unknown classifications project as `EXECUTION_INTERNAL`. In
-particular, multi-operation legacy codes are not guessed from messages. The
-original exception remains available locally.
+`ExecutionFailure::project()` exposes only `code`, `category`, and `operation`.
+Projection preserves a finite reviewed subset of unambiguous legacy
+classifications; unsupported or unknown classifications project as
+`EXECUTION_INTERNAL`. The original exception remains available locally. Candidate
+`run.failed` events use this projection, never raw exception messages.
 
-Candidate `run.failed` events use this projection, never raw exception messages.
-Failure-reporting sink errors do not replace an existing primary failure.
-Failure delivering `run.completed` does not emit an opposite `run.failed` event.
-These are limited safeguards, not an execution outcome/effect-certainty protocol.
-Tool-call events can still contain arguments under the existing event contract;
-this change is not a blanket redaction of every event or adapter exporter.
+`ExecutionOutcome`, `EffectEvidence`, and `EffectCertainty` keep execution state,
+reason code, and effect certainty separate. Cancellation, deadlines and generic
+timeouts leave effect certainty `unknown`. No code alone proves zero effects or
+authorizes retry; `retryAuthorized` requires verified effect evidence plus
+explicit retry safety.
+
+`ExecutionMetricLabels::project()` accepts only `{code, category, operation}` and
+rejects run/session ids, messages, tool names, URLs, arguments, and causes. This
+bounds metric labels; it is not an exporter and does not redact every event or
+adapter payload.
 
 ## Verification And Gaps
 
@@ -113,21 +112,14 @@ this change is not a blanket redaction of every event or adapter exporter.
 & D:/dev/php/php.exe language/php/conformance/run.php --check-api
 ```
 
-The existing conformance command still runs exactly eleven 0.2.0 fixture groups.
-Candidate regressions run separately and within the native suite; no new fixture
-groups or published release declarations are implied. API candidate metadata in
-`api/candidate.json` selects the unreleased 0.14.0 snapshot, leaving released
-snapshots intact. Regenerate through the existing reflection runner:
+Conformance runs the active 0.3.0 vector groups. Named execution tests live in
+`tests/execution.php` and run from both native test commands. The packaging
+regression stages the split artifact and runs allow plus deny governance from an
+isolated consumer. `tests/package_governance_consumer.php` loads a staged
+packaged artifact through `PRAXO_PACKAGE_AUTOLOAD` and repeats the governed
+allow plus deny scenarios without a checkout fallback.
 
-```powershell
-& D:/dev/php/php.exe language/php/conformance/run.php --write-candidate-api
-```
-
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, and
-separate execution/delivery/effect outcomes. No retries or zero-effects guarantee
-can be inferred from any code. Default error projection alone does not establish
-metrics/exporter conformance or full ERR/OBS acceptance.
+Remaining honest gaps: the legacy constructor does not enforce governed defaults;
+service dependencies are not deep-frozen; legacy classification covers a finite
+reviewed subset; the metric-label helper is not a metrics exporter; and real
+provider/exporters are not exercised by these deterministic tests.

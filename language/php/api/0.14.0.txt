@@ -147,6 +147,14 @@ array toWire()
 float $score
 string $content
 string $id
+### Praxo\Core\EffectCertainty
+### Praxo\Core\EffectEvidence
+EffectEvidence(bool $effectVerified, bool $preEffectVerified, bool $retrySafe)
+bool $effectVerified
+bool $preEffectVerified
+bool $retrySafe
+bool retryAuthorized()
+string certainty()
 ### Praxo\Core\Event
 ?array $data
 ?string $at
@@ -168,6 +176,18 @@ array project(Throwable $error)
 string $category
 string $operation
 string $praxoCode
+### Praxo\Core\ExecutionMetricLabels
+array fromFailure(Throwable $error)
+array project(array $labels)
+### Praxo\Core\ExecutionOutcome
+ExecutionOutcome(string $executionState, string $reasonCode, string $effectCertainty, bool $retryAuthorized)
+Praxo\Core\ExecutionOutcome fromFailure(Throwable $error, ?Praxo\Core\EffectEvidence $evidence, string $executionState)
+Praxo\Core\ExecutionOutcome fromSuccess(string $reasonCode, ?Praxo\Core\EffectEvidence $evidence)
+array jsonSerialize()
+bool $retryAuthorized
+string $effectCertainty
+string $executionState
+string $reasonCode
 ### Praxo\Core\FilterSink
 FilterSink(Praxo\Core\EventSink $sink, $predicate)
 void emit(Praxo\Core\Event $event)
@@ -423,8 +443,8 @@ bool contains(string $name)
 int count()
 void register(Praxo\Core\Tool $tool)
 ### Praxo\Core\ToolResult
-?Praxo\Core\PraxoException $error
-ToolResult(mixed $value, ?Praxo\Core\PraxoException $error)
+?Throwable $error
+ToolResult(mixed $value, ?Throwable $error)
 mixed $value
 ### Praxo\Core\ToolSelectionMiddleware
 ToolSelectionMiddleware(Praxo\Core\ToolSelector $selector)
