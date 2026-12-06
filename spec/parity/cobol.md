@@ -58,6 +58,28 @@ path-policy, plugin, and middleware behavior.
 | `agent/hitl.InterruptHandler` | `px-interrupt-program` | parity | P2 |
 | `agent.Options.OnInterrupt` | `px-interrupt-program`, `px-interrupt-count` | parity | P2 |
 
+### Unreleased 0.3.0 Candidate
+
+The opt-in candidate is not released and does not change the declared
+`SPEC_VERSION`. It lives in `src/candidate-run.cob`,
+`src/candidate-errors.cob`, `copy/candidate.cpy`, and
+`copy/candidate-request.cpy`, with regression coverage in
+`tests/candidate.cob` and the additive `api/candidate-0.11.0.txt` snapshot.
+`VERSION` and `api/0.10.0.txt` remain the 0.10.0 release. Status is `partial`:
+governance and error classification for the reachable candidate boundaries are
+implemented; candidate middleware, batch, interrupt, and delegation wrappers are
+not.
+
+Candidate surface (opt-in, unreleased):
+
+- Required Policy: `px-policy-program`, `px-cand-allow-no-policy`, `praxo-run-candidate`.
+- Required scope and explicit empty scope: `px-cand-scope-provided`, `px-cand-scope-count`, `px-cand-scope-names`.
+- All-registered snapshot and run-entry freeze: `px-cand-allow-all-tools`, `px-cand-registered-*`, `effective-options`, `effective-scope`.
+- Error classification: `praxo-candidate-boundary`, `praxo-candidate-classify`.
+- Error projection: `praxo-candidate-project`, `px-candidate-projection` (`px-proj-code`, `px-proj-category`, `px-proj-operation`).
+- Native cause retention (local): `px-cand-cause`, `px-cand-preserved`.
+- Unsupported streaming versus delivery: `px-cand-require-stream`, `px-cand-model-streams`, `MODEL_OPERATION_UNSUPPORTED`.
+
 Core-local utilities with no new normative contract symbols:
 `registry-state.cpy` adds caller-owned registry storage in `0.1.2`. The
 original two-parameter entry point retains its shared process-local state.

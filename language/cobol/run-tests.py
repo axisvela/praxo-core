@@ -21,6 +21,8 @@ def main():
     build.mkdir(exist_ok=True)
     subprocess.run([sys.executable, str(root / "api-snapshot.py"), "--check"],
                    check=True)
+    subprocess.run([sys.executable, str(root / "api-snapshot.py"), "--check",
+                    "--candidate"], check=True)
     subprocess.run([sys.executable, str(root / "tests" / "tooling.py")],
                    check=True)
     env = os.environ.copy()
@@ -96,6 +98,9 @@ def main():
                         *json_sources],
         "registry-tests": ["tests/registry.cob", "src/registry.cob"],
         "registry-agent-tests": ["tests/registry-agent.cob", "src/agent.cob", "src/registry.cob"],
+        "candidate-tests": ["tests/candidate.cob", "src/candidate-run.cob",
+                             "src/candidate-errors.cob",
+                             "src/candidate-project.cob", "src/agent.cob"],
         "core-tests": ["tests/run.cob", "src/agent.cob"],
         "behavior-tests": ["tests/behavior.cob", "src/agent.cob"],
         "sse-tests": ["tests/sse.cob", "src/sse.cob", *json_sources],

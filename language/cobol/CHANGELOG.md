@@ -1,5 +1,23 @@
 # COBOL Core Release Notes
 
+## Unreleased Candidate (target spec 0.3.0)
+
+Not a release. The shipped SDK remains 0.10.0 and `VERSION` is unchanged. The
+candidate target is declared only in `CANDIDATE_VERSION` (0.11.0).
+
+- Add the opt-in `praxo-run-candidate` entry point with independent
+  `px-cand-allow-no-policy` and `px-cand-allow-all-tools` opt-outs, explicit
+  scope including a valid empty scope, and all-registered scope snapshotting.
+- Add `praxo-candidate-boundary`, `praxo-candidate-classify`, and
+  `praxo-candidate-project` with a finite boundary table, stable
+  code/category/operation classification, an allowlisted projection, trusted
+  identity preservation, and local native-cause retention.
+- Distinguish unsupported streaming, provider stream failure, and stream
+  delivery failure.
+- Add `tests/candidate.cob` regression coverage for GOV-01 through GOV-05 and
+  error classification, plus the additive `api/candidate-0.11.0.txt` snapshot.
+  The released `api/0.10.0.txt` snapshot is unchanged.
+
 ## 0.10.0 - 2026-12-03
 
 Source tag `cobol/v0.10.0`.
