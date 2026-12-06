@@ -4,19 +4,11 @@
     {
       "specVersion": "0.2.0",
       "releases": {
-        "C": "c/v0.17.0",
         "Visual Basic": "visual-basic/v0.9.1",
         "PowerShell": "powershell/v0.11.3",
         "Shell": "shell/v0.1.0",
-        "Swift": "swift/v0.12.0",
-        "Julia": "julia/v0.12.0",
-        "R": "r/v0.14.0",
-        "Haskell": "haskell/v0.12.1",
-        "Fortran": "fortran/v0.14.0",
         "Lisp": "lisp/v0.1.0",
         "JavaScript": "javascript/v0.8.0",
-        "C++": "cpp/v0.13.0",
-        "Dart": "dart/v0.10.0",
         "Kotlin": "kotlin/v0.10.0",
         "Scala": "scala/v0.10.0",
         "MATLAB": "matlab/v0.11.0",
@@ -51,7 +43,15 @@
         "C#": "csharp/v0.15.1",
         "PHP": "php/v0.14.0",
         "Ruby": "ruby/v0.14.0",
-        "Lua": "lua/v0.12.0"
+        "Lua": "lua/v0.12.0",
+        "C": "c/v0.18.0",
+        "C++": "cpp/v0.14.0",
+        "Swift": "swift/v0.13.0",
+        "Julia": "julia/v0.13.0",
+        "Dart": "dart/v0.11.0",
+        "Haskell": "haskell/v0.13.0",
+        "R": "r/v0.15.0",
+        "Fortran": "fortran/v0.15.0"
       }
     }
   ]
