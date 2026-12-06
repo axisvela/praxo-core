@@ -1,5 +1,23 @@
 # Erlang Core Release Notes
 
+## Unreleased - candidate
+
+- Add an unreleased, opt-in `praxo_candidate` integration toward execution
+  contract 0.3.0. The released `SPEC_VERSION` remains 0.2.0 and the shipped
+  permissive `praxo_agent` path is unchanged.
+- Candidate options add independent `allow_no_policy` and `allow_all_tools`
+  opt-outs, explicit empty scope, and assembly-time `all_registered_tools/1`
+  name snapshots.
+- `praxo_candidate:run/3` revalidates required Policy and scope on every run
+  entry and selects the effective configuration before callbacks, model calls,
+  Policy evaluation or tools.
+- Candidate error maps retain native causes locally and provide a finite
+  boundary classifier plus an allowlisted `code`/`category`/`operation`
+  projection used for `run.failed` events. Unsupported streaming is distinct
+  from stream delivery failure.
+- API metadata is additive at `api/candidate-0.13.0.txt`; released snapshots are
+  untouched. See `CANDIDATE.md` for scope and remaining evidence gaps.
+
 ## 0.12.0 - 2026-12-04
 
 Source tag `erlang/v0.12.0`; Hex publication follows.
