@@ -1,5 +1,26 @@
 # Swift Core Release Notes
 
+## Unreleased Candidate - Execution 0.3.0
+
+- Add opt-in `CandidateOptions`, `CandidateRunner`, `ExecutionFailure`, and
+  `ExecutionErrorClassifier` under `Sources/PraxoCore/Candidate`, targeting
+  execution contract 0.3.0 without changing the shipped 0.2.0 default.
+- Reject missing Policy with `AGENT_POLICY_REQUIRED` and omitted scope with
+  `AGENT_TOOL_SCOPE_REQUIRED` unless independently and explicitly opted out;
+  explicit empty scope remains valid.
+- Snapshot all-registered scope names at assembly and revalidate plus freeze the
+  effective configuration at every run entry.
+- Classify covered boundaries with stable code/category/operation, retain native
+  causes locally, preserve trusted identity, and project only the allowlisted
+  fields for candidate `run.failed` events. Unsupported streaming is distinct
+  from stream delivery failure.
+- Add deterministic `CandidateTests` regressions, the `CANDIDATE.md` guide,
+  parity rows, and the additive `api/0.13.0.txt` candidate snapshot. The released
+  `0.12.0` snapshot and `SPEC_VERSION` 0.2.0 are unchanged.
+- Fix Windows absolute-path detection in the shipped `PathChecker` so drive-letter
+  grants resolve and the policy conformance vectors pass locally; private-only
+  behavior, no public API or snapshot change.
+
 ## 0.12.0 - 2026-12-03
 
 Source tag `swift/v0.12.0`.
