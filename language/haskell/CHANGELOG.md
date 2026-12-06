@@ -1,5 +1,33 @@
 # Haskell Core Release Notes
 
+## Unreleased Candidate - execution contract 0.3.0 target
+
+Opt-in, unreleased integration toward `SPEC_VERSION` 0.3.0. The package version
+remains 0.12.1, the released `api/0.12.1.txt` snapshot is untouched, and the
+shipped conformance binding remains 0.2.0. This is not Haskell acceptance of
+0.3.0 and must not be published as the existing release.
+
+### Added
+
+- `Praxo.Candidate.Options` with separate scope, independent
+  `candidateAllowWithoutPolicy` and `candidateAllowAllRegisteredTools` opt-outs,
+  assembly-time registered-name snapshots, and a candidate `run.failed`
+  projection sink.
+- `Praxo.Candidate.Runner` with per-entry revalidation, effective-configuration
+  copying, direct run-entry governance, tool-scope gating, and wrapped
+  model/tool/middleware/hook/sink/stream boundaries.
+- `Praxo.Candidate.Errors` with finite boundary classifications, trusted
+  identity preservation, local native causes, and allowlisted
+  code/category/operation projection.
+- Candidate regressions in `tests/Main.hs`, run by `run-tests.py`, covering
+  GOV-01/02/03/04/05 and boundary error classification.
+
+### Compatibility
+
+- No change to `A.runAgent`, `A.AgentOptions`, the eleven 0.2.0 vector groups,
+  the released API snapshot, or `SPEC_VERSION`. The candidate path is explicit;
+  legacy permissive defaults remain.
+
 ## 0.12.1 - 2026-12-04
 
 Source tag `haskell/v0.12.1`; Hackage publication follows.

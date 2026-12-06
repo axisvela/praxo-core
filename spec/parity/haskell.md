@@ -49,3 +49,38 @@ policy, context, and middleware.
 | `agent/hitl.InterruptDecision` | `Praxo.Agent.InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `Praxo.Agent.InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `Praxo.Agent.AgentOptions` | parity | P2 |
+
+## Execution 0.3.0 Candidate
+
+The released contract binding above remains 0.2.0; `SPEC_VERSION` is unchanged.
+The opt-in, unreleased candidate path is imported from `Praxo.Candidate.*` and is
+not Haskell acceptance of spec 0.3.0. Migration and remaining gaps:
+`language/haskell/CANDIDATE.md` and `language/haskell/CHANGELOG.md`.
+
+Candidate options and governed entry:
+
+- `Praxo.Candidate.Options.Options` (`defaultOptions`, `allRegisteredTools`).
+- `Praxo.Candidate.Runner` (`newRunner`, `runCandidate`, `validateOptions`, `effectiveOptions`).
+
+Candidate error classification:
+
+- `Praxo.Candidate.Errors.Boundary`, `ClassifiedError`, `CandidateFailure`.
+- `Praxo.Candidate.Errors.classifyAt`, `classifyAgentError`, `classifyException`.
+- `Praxo.Candidate.Errors.candidateError`, `projection`, `boundaryOperation`, `boundaryFallback`.
+
+`language/haskell/tests/Main.hs` exercises GOV-01/02 missing controls and explicit
+empty scope, GOV-03 assembly-time name snapshots, GOV-04 direct-entry
+revalidation and effective-configuration copying, and GOV-05 independent
+opt-outs. Candidate error tests cover stable boundary classification, trusted
+identity preservation, native cause retention, spoof rejection through the typed
+boundary, allowlisted projection, actual `run.failed` projection, tool-result
+serialization, sink and stream-delivery separation, and unsupported streaming
+distinct from delivery failure.
+
+The candidate uses the established `-isrc` module layout under
+`src/Praxo/Candidate/`, so the released `api/0.12.1.txt` snapshot remains
+untouched. Default `api-snapshot.py --check` still verifies that released
+snapshot and the parity inventory. EXEC-01 through EXEC-06, ERR-03, OBS-01,
+SPEC-01, final-artifact consumers, and complete 0.3.0 acceptance evidence remain
+incomplete. No shared wire, `SPEC_VERSION`, binding, or release declaration
+changes.

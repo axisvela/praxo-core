@@ -1,12 +1,15 @@
 module Main (main) where
 
-import Control.Exception (IOException, try)
+import Control.Exception (IOException, displayException, throwIO, toException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft, isRight)
 import Data.List (isInfixOf)
 import Data.Ratio ((%))
 import Data.IORef
 import qualified Praxo.Agent as A
+import qualified Praxo.Candidate.Errors as CE
+import qualified Praxo.Candidate.Options as CO
+import qualified Praxo.Candidate.Runner as CR
 import Praxo.Json
 import Praxo.JsonSchema
 import Praxo.Middleware
@@ -32,6 +35,7 @@ import System.IO (hClose, openTempFile)
 main :: IO ()
 main = do
     agentTests
+    candidateTests
     hitlTests
     runtimeTests
     policySymlinkTest
@@ -182,6 +186,226 @@ agentTests = do
     writeIORef calls 1
     defaults <- A.runAgent options [] "x"
     assert "safe defaults preserve behavior" (case defaults of Right r -> A.runOutput r == "done"; _ -> False)
+
+candidateTests :: IO ()
+candidateTests = do
+    accessed <- newIORef (0 :: Int)
+    events <- newIORef ([] :: [String])
+    failures <- newIORef ([] :: [Json])
+    let guarded = A.Response "done" [] 0 0
+        guardedModel _ = modifyIORef' accessed (+1) >> pure (Right guarded)
+        sink name = modifyIORef' events (++ [name]) >> pure (Right ())
+        base = A.AgentOptions
+            { A.generate = guardedModel
+            , A.invoke = \_ -> pure (Right JNull)
+            , A.emit = sink
+            , A.maxSteps = 4
+            , A.maxTokens = 0
+            , A.policy = Nothing
+            , A.allowedTools = []
+            , A.requirePolicy = False
+            , A.requireToolScope = False
+            , A.runId = "run-candidate"
+            , A.sessionId = "session-candidate"
+            , A.interruptOn = []
+            , A.onInterruptDecision = Nothing
+            , A.onInterrupt = Nothing
+            , A.beforeTool = Nothing
+            , A.onDelta = Nothing
+            , A.generateStream = Nothing
+            }
+        options = (CO.defaultOptions base)
+            { CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value])) }
+        runC value = CR.runCandidate (CR.newRunner value) [] "go"
+        expectCode label code action = do
+            outcome <- action
+            case outcome of
+                Left classified -> do
+                    assert label (CE.classifiedCode classified == code)
+                    pure classified
+                Right _ -> fail (label ++ ": expected " ++ code)
+
+    _ <- expectCode "candidate missing policy" "AGENT_POLICY_REQUIRED" (runC options)
+    missingAccess <- readIORef accessed
+    missingEvents <- readIORef events
+    assert "candidate missing policy no model access" (missingAccess == 0)
+    assert "candidate missing policy no events" (null missingEvents)
+    _ <- expectCode "candidate policy opt-out requires scope" "AGENT_TOOL_SCOPE_REQUIRED" (runC options { CO.candidateAllowWithoutPolicy = True })
+    _ <- expectCode "candidate scope opt-out requires policy" "AGENT_POLICY_REQUIRED" (runC options { CO.candidateAllowAllRegisteredTools = True })
+    allowedRun <- runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [] }
+    assert "candidate independent opt-outs" (case allowedRun of Right result -> A.runOutput result == "done"; _ -> False)
+    _ <- expectCode "candidate empty scope name" "AGENT_INVALID_OPTIONS" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [""] })
+    _ <- expectCode "candidate scope all-tools conflict" "AGENT_INVALID_OPTIONS" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [], CO.candidateAllowAllRegisteredTools = True })
+
+    invoked <- newIORef (0 :: Int)
+    let toolCall = A.ToolCall "c1" "echo" JNull
+        callBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [toolCall] 0 0))
+            , A.invoke = \_ -> modifyIORef' invoked (+1) >> pure (Right JNull)
+            }
+        emptyScope = (CO.defaultOptions callBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate empty scope rejects tools" "AGENT_TOOL_NOT_ALLOWED" (runC emptyScope)
+    emptyInvoked <- readIORef invoked
+    assert "candidate empty scope no effects" (emptyInvoked == 0)
+    assert "candidate empty scope advertises none" (null (A.allowedTools (CR.effectiveOptions emptyScope)))
+
+    let denyBase = base { A.policy = Just (const False) }
+        denied = (CO.defaultOptions denyBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate policy denial with opt-outs" "AGENT_POLICY_DENIED" (runC denied)
+
+    registered <- newIORef (0 :: Int)
+    let snapshotBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "c2" "later" JNull] 0 0))
+            , A.invoke = \_ -> modifyIORef' registered (+1) >> pure (Right JNull)
+            }
+        snapshot = (CO.defaultOptions snapshotBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateAllowAllRegisteredTools = True
+            , CO.candidateRegisteredTools = ["echo"]
+            }
+    _ <- expectCode "candidate all-registered snapshot rejects late tool" "AGENT_TOOL_NOT_ALLOWED" (runC snapshot)
+    snapshotEffects <- readIORef registered
+    assert "candidate late registration no effects" (snapshotEffects == 0)
+    assert "candidate all-registered snapshot names" (A.allowedTools (CR.effectiveOptions snapshot) == ["echo"])
+    let namedSnapshot = (CO.defaultOptions base) { CO.candidateAllowWithoutPolicy = True }
+    assert "candidate named snapshot" (A.allowedTools (CR.effectiveOptions (CO.allRegisteredTools ["echo"] namedSnapshot)) == ["echo"])
+
+    let invalidBase = base
+            { A.generate = \_ -> fail "candidate validation let model run"
+            , A.emit = \_ -> fail "candidate validation let event run"
+            , A.beforeTool = Just (\_ -> fail "candidate validation let callback run")
+            }
+        invalid = CO.defaultOptions invalidBase
+    _ <- expectCode "candidate direct runner revalidates policy" "AGENT_POLICY_REQUIRED" (CR.runCandidate (CR.newRunner invalid) [] "go")
+    _ <- expectCode "candidate direct runner revalidates scope" "AGENT_TOOL_SCOPE_REQUIRED" (CR.runCandidate (CR.newRunner invalid { CO.candidateAllowWithoutPolicy = True }) [] "go")
+
+    let legacyBase = base { A.allowedTools = ["echo"] }
+        scoped = (CO.defaultOptions legacyBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo", "other"]
+            }
+    assert "candidate legacy list further restricts" (A.allowedTools (CR.effectiveOptions scoped) == ["echo"])
+    _ <- expectCode "candidate require policy still rejects" "AGENT_POLICY_REQUIRED" (runC options { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [], CO.candidateBase = base { A.requirePolicy = True } })
+    let allRegistered = (CO.defaultOptions base)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateAllowAllRegisteredTools = True
+            , CO.candidateRegisteredTools = ["echo"]
+            , CO.candidateBase = base { A.requireToolScope = True }
+            }
+    _ <- expectCode "candidate require scope still rejects omitted" "AGENT_TOOL_SCOPE_REQUIRED" (runC allRegistered)
+    let explicitEmptyRequired = (CO.defaultOptions base { A.requireToolScope = True })
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    allowedEmpty <- runC explicitEmptyRequired
+    assert "candidate explicit empty scope ignores require scope" (case allowedEmpty of Right result -> A.runOutput result == "done"; _ -> False)
+
+    let native = userError "credential-model"
+        failingBase = base { A.generate = \_ -> ioError native }
+        failing = (CO.defaultOptions failingBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value]))
+            }
+    writeIORef failures []
+    failed <- expectCode "candidate model failure" "AGENT_MODEL_FAILED" (runC failing)
+    assert "candidate model failure operation" (CE.classifiedOperation failed == "model.generate")
+    assert "candidate native cause retained" (maybe False (("credential-model" `isInfixOf`) . displayException) (CE.classifiedExceptionCause failed))
+    assert "candidate projection allowlist" (map fst (asObject (CE.projection failed)) == ["code", "category", "operation"])
+    assert "candidate projection excludes cause" (case encodeJson (CE.projection failed) of Right text -> not ("credential-model" `isInfixOf` text); Left _ -> False)
+    recordedFailures <- readIORef failures
+    assert "candidate run.failed projection" (case reverse recordedFailures of (value:_) -> value == CE.projection failed; _ -> False)
+
+    let trustedBase = base { A.generate = \_ -> pure (Left (A.AgentError "MODEL_HTTP" "provider")) }
+        trusted = (CO.defaultOptions trustedBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    trustedFailure <- expectCode "candidate trusted code" "MODEL_HTTP" (runC trusted)
+    assert "candidate trusted category" (CE.classifiedCategory trustedFailure == "transport")
+    assert "candidate trusted operation" (CE.classifiedOperation trustedFailure == "model.generate")
+    let unknownBase = base { A.generate = \_ -> pure (Left (A.AgentError "CUSTOM_CODE" "custom")) }
+        unknown = (CO.defaultOptions unknownBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    _ <- expectCode "candidate unknown code fallback" "AGENT_MODEL_FAILED" (runC unknown)
+    let cancellationBase = base { A.generate = \_ -> throwIO (CE.CandidateFailure (CE.candidateError "AGENT_CANCELLED" "lifecycle" "run.execute")) }
+        cancellation = (CO.defaultOptions cancellationBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    cancellationFailure <- expectCode "candidate trusted identity preserved" "AGENT_CANCELLED" (runC cancellation)
+    assert "candidate trusted identity operation" (CE.classifiedOperation cancellationFailure == "run.execute")
+    let preserved = CE.classifyAgentError CE.ModelGenerate (A.AgentError "AGENT_TOOL_NOT_ALLOWED" "ignored")
+    assert "candidate classifier preserves owner" (CE.classifiedCode preserved == "AGENT_TOOL_NOT_ALLOWED" && CE.classifiedOperation preserved == "tool.authorize")
+    let trustedClassified = CE.classifyException CE.ModelGenerate (toException (CE.CandidateFailure (CE.candidateError "AGENT_CANCELLED" "lifecycle" "run.execute")))
+    assert "candidate classifier preserves candidate identity" (CE.classifiedCode trustedClassified == "AGENT_CANCELLED" && CE.classifiedOperation trustedClassified == "run.execute")
+
+    let toolBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "t1" "echo" JNull] 0 0))
+            , A.invoke = \_ -> ioError (userError "credential-tool")
+            }
+        toolOptions = (CO.defaultOptions toolBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo"]
+            }
+    toolFailure <- expectCode "candidate tool failure" "TOOL_INVOCATION_FAILED" (runC toolOptions)
+    assert "candidate tool failure operation" (CE.classifiedOperation toolFailure == "tool.invoke")
+    let resultBase = base
+            { A.generate = \_ -> pure (Right (A.Response "" [A.ToolCall "t2" "echo" JNull] 0 0))
+            , A.invoke = \_ -> pure (Right (JNumber (1 % 3)))
+            }
+        resultOptions = (CO.defaultOptions resultBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just ["echo"]
+            }
+    resultFailure <- expectCode "candidate tool result failure" "TOOL_RESULT" (runC resultOptions)
+    assert "candidate tool result operation" (CE.classifiedOperation resultFailure == "tool.result")
+
+    let sinkBase = base { A.emit = \_ -> ioError (userError "credential-sink") }
+        sinkOptions = (CO.defaultOptions sinkBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    sinkFailure <- expectCode "candidate sink failure" "SINK_DELIVERY_FAILED" (runC sinkOptions)
+    assert "candidate sink failure operation" (CE.classifiedOperation sinkFailure == "sink.emit")
+
+    let streamBase = base
+            { A.onDelta = Just (\_ -> ioError (userError "credential-delta"))
+            , A.generateStream = Just (\_ callback -> callback "delta" >> pure (Right (A.Response "streamed" [] 0 0)))
+            }
+        streamOptions = (CO.defaultOptions streamBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    streamFailure <- expectCode "candidate stream delivery failure" "STREAM_DELIVERY_FAILED" (runC streamOptions)
+    assert "candidate stream delivery operation" (CE.classifiedOperation streamFailure == "stream.deliver")
+
+    let unsupportedBase = base
+            { A.onDelta = Just (\_ -> pure ())
+            , A.generateStream = Nothing
+            , A.generate = \_ -> modifyIORef' accessed (+1) >> pure (Right (A.Response "unexpected" [] 0 0))
+            }
+        unsupported = (CO.defaultOptions unsupportedBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    writeIORef accessed 0
+    unsupportedFailure <- expectCode "candidate unsupported streaming" "MODEL_OPERATION_UNSUPPORTED" (runC unsupported)
+    assert "candidate unsupported streaming operation" (CE.classifiedOperation unsupportedFailure == "model.stream")
+    unsupportedAccess <- readIORef accessed
+    assert "candidate unsupported streaming no model access" (unsupportedAccess == 0)
+
+    writeIORef accessed 0
+    legacyResult <- A.runAgent base [] "go"
+    assert "candidate leaves legacy runAgent default unchanged" (case legacyResult of Right result -> A.runOutput result == "done"; _ -> False)
 
 hitlTests :: IO ()
 hitlTests = do
