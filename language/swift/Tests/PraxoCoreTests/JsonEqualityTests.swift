@@ -37,6 +37,17 @@ private struct BooleanArgumentModel: Model {
 }
 
 final class JsonEqualityTests: XCTestCase {
+    func testStringifyRejectsUnsupportedValuesWithoutException() throws {
+        for value: Any in [Date(), ["nested": Date()], [Double.infinity]] {
+            XCTAssertThrowsError(try Json.stringify(value)) { error in
+                XCTAssertTrue(error is JsonError)
+            }
+        }
+        for text in ["null", "true", "1", "\"text\"", "[]", "{}"] {
+            XCTAssertEqual(try Json.stringify(Json.parse(text)), text)
+        }
+    }
+
     func testBooleanAndNumberScalarsAreDistinct() throws {
         for (boolean, number) in [("true", "1"), ("false", "0")] {
             let booleanValue = try Json.parse(boolean)

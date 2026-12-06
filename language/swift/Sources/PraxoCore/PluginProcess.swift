@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -136,7 +139,7 @@ public final class PluginProcessHost {
 
     private func call(_ service: String, _ method: String,
                       _ payload: String, timeout: TimeInterval) throws -> String {
-        guard let input else {
+        guard input != nil else {
             throw PluginProcessError("INTERNAL", "plugin: process is closed")
         }
         sequence += 1
@@ -179,11 +182,28 @@ public final class PluginProcessHost {
         guard let input else {
             throw PluginProcessError("INTERNAL", "plugin: process is closed")
         }
+        #if canImport(Darwin)
+        let descriptor = dup(input.fileDescriptor)
+        guard descriptor >= 0 else {
+            throw PluginProcessError("INTERNAL", "plugin: cannot duplicate input: \(errno)")
+        }
+        let writer = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        guard fcntl(descriptor, F_SETNOSIGPIPE, 1) == 0 else {
+            let code = errno
+            try? writer.close()
+            throw PluginProcessError("INTERNAL", "plugin: cannot protect input: \(code)")
+        }
+        #else
+        let writer = input
+        #endif
         let semaphore = DispatchSemaphore(value: 0)
         let box = WriteOutcome()
         DispatchQueue.global().async {
+            #if canImport(Darwin)
+            defer { try? writer.close() }
+            #endif
             do {
-                try input.write(contentsOf: data)
+                try writer.write(contentsOf: data)
             } catch {
                 box.error = error
             }
@@ -194,6 +214,7 @@ public final class PluginProcessHost {
             throw PluginProcessError("TIMEOUT", "plugin: request write timed out")
         }
         if let error = box.error {
+            terminate()
             throw PluginProcessError("INTERNAL", "plugin: write failed: \(error)")
         }
     }

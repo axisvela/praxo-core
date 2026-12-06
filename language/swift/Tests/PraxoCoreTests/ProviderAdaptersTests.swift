@@ -211,9 +211,6 @@ final class ProviderAdaptersTests: XCTestCase {
     }
 
     func testProcessPluginWriteHonorsDeadline() throws {
-        #if canImport(Darwin)
-        _ = signal(SIGPIPE, SIG_IGN)
-        #endif
         let script = """
         import json, sys, time
         request = json.loads(sys.stdin.readline())
@@ -242,6 +239,40 @@ final class ProviderAdaptersTests: XCTestCase {
         }
         XCTAssertLessThan(Date().timeIntervalSince(started), 2.0)
         XCTAssertFalse(host.isActive)
+    }
+
+    func testProcessPluginClosedStdin() throws {
+        let script = """
+        import json, os, sys, time
+        request = json.loads(sys.stdin.readline())
+        os.close(0)
+        sys.stdout.write(json.dumps({"id": request["id"], "version": 1, "ok": True, "payload": ""}) + "\\n")
+        sys.stdout.flush()
+        time.sleep(60)
+        """
+        for invoke in [true, false] {
+            let host = try PluginProcessHost(PluginProcessConfig(
+                pluginId: "com.example.closed",
+                path: "/usr/bin/env",
+                args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+                invokeTimeout: 2,
+                gracePeriod: 0.2
+            ))
+            try host.start()
+            defer { host.stop() }
+            XCTAssertTrue(host.isActive)
+            if invoke {
+                XCTAssertThrowsError(try host.invoke("tool.provider", "echo")) { error in
+                    let failure = error as? PluginProcessError
+                    XCTAssertEqual(failure?.code, "INTERNAL")
+                    XCTAssertTrue(failure?.message.contains("write failed") == true)
+                }
+                XCTAssertFalse(host.isActive)
+            }
+            host.stop()
+            host.stop()
+            XCTAssertFalse(host.isActive)
+        }
     }
 
     func testProcessPluginDrainsStderr() throws {

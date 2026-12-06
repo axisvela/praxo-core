@@ -24,6 +24,9 @@ public enum Json {
     }
 
     public static func stringify(_ value: Any) throws -> String {
+        guard JSONSerialization.isValidJSONObject([value]) else {
+            throw JsonError.invalid("invalid JSON value")
+        }
         do {
             let data = try JSONSerialization.data(
                 withJSONObject: value,
