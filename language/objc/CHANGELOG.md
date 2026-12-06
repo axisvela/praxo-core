@@ -1,5 +1,16 @@
 # Objective-C Core Release Notes
 
+## Unreleased candidate
+
+- Add an opt-in `PXRCandidateOptions` and `PXRCandidateRunner` path toward
+  execution contract 0.3.0. The shipped `PXRAgentRun` default and
+  `SPEC_VERSION` remain 0.2.0. Candidate controls require an explicit Policy and
+  tool scope unless independently opted out, snapshot all-registered names at
+  runner assembly, revalidate and copy effective configuration at run entry, and
+  classify covered boundary failures with a stable code, category, operation and
+  local native cause. Candidate API metadata is 0.11.0 in `CANDIDATE_VERSION`;
+  see `CANDIDATE.md`.
+
 ## 0.10.0 - 2026-12-04
 
 Source tag `objc/v0.10.0`.

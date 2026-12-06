@@ -8,16 +8,23 @@ ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 
 
-def header_text():
+RELEASE_HEADERS = ("PraxoJSON.h", "PraxoWire.h", "PraxoCore.h", "PraxoOpenAI.h")
+CANDIDATE_HEADER = "PraxoCandidate.h"
+
+
+def header_text(include_candidate=False):
+    names = list(RELEASE_HEADERS)
+    if include_candidate:
+        names.append(CANDIDATE_HEADER)
     parts = [
         (ROOT / "src" / name).read_text(encoding="utf-8")
-        for name in ("PraxoJSON.h", "PraxoWire.h", "PraxoCore.h", "PraxoOpenAI.h")
+        for name in names
     ]
     return "\n".join(parts)
 
 
-def declared_symbols():
-    text = header_text()
+def declared_symbols(include_candidate=False):
+    text = header_text(include_candidate)
     declarations = re.findall(
         r"(?:FOUNDATION_EXPORT|extern)\s+(.+?);", text, re.DOTALL
     )
@@ -40,27 +47,40 @@ def source_version(name):
     return match.group(1)
 
 
-def snapshot():
+def snapshot(candidate=False):
     spec = source_version("PXRSpecVersion")
-    sdk = source_version("PXRSDKVersion")
-    symbols = declared_symbols()
+    sdk = (
+        (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+        if candidate
+        else source_version("PXRSDKVersion")
+    )
+    symbols = declared_symbols(candidate)
     if not any("PXRParseToolCall" in item for item in symbols):
         raise ValueError("no public Objective-C declarations found")
-    return "\n".join(
-        [
-            "# PRAXO-CORE Objective-C Core API " + sdk,
-            "# SPEC_VERSION " + spec,
-            "",
-            *symbols,
-            "",
-        ]
-    )
+    lines = [
+        "# PRAXO-CORE Objective-C Core API " + sdk,
+        "# SPEC_VERSION " + spec,
+    ]
+    if candidate:
+        lines.append("# Candidate only; target execution contract 0.3.0; not accepted")
+    lines.extend(["", *symbols, ""])
+    return "\n".join(lines)
+
+
+def header_has_symbol(header, symbol):
+    if symbol in header:
+        return True
+    leaf = symbol.rsplit(".", 1)[-1]
+    if leaf in header:
+        return True
+    parts = [part for part in leaf.split(":") if part]
+    return bool(parts) and all(part in header for part in parts)
 
 
 def parity_errors():
     text = (REPO / "spec/parity/objc.md").read_text(encoding="utf-8")
     spec = source_version("PXRSpecVersion")
-    header = header_text()
+    header = header_text(True)
     errors = []
     if "- SPEC_VERSION: " + spec not in text.splitlines():
         errors.append("contract version mismatch")
@@ -69,8 +89,10 @@ def parity_errors():
         if not line.startswith("| `"):
             continue
         cells = line.split("|")
-        symbol = cells[2].strip(" `")
-        if symbol not in header:
+        raw = cells[2] if len(cells) > 2 else ""
+        match = re.search(r"`([^`]+)`", raw)
+        symbol = match.group(1) if match else raw.strip(" `")
+        if not header_has_symbol(header, symbol):
             errors.append("missing parity symbol: " + symbol)
         rows += 1
     if rows == 0:
@@ -81,10 +103,15 @@ def parity_errors():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    sdk_version = source_version("PXRSDKVersion")
-    target = ROOT / "api" / f"{sdk_version}.txt"
-    content = snapshot()
+    version = (
+        (ROOT / "CANDIDATE_VERSION").read_text(encoding="utf-8").strip()
+        if args.candidate
+        else source_version("PXRSDKVersion")
+    )
+    target = ROOT / "api" / f"{version}.txt"
+    content = snapshot(args.candidate)
     errors = parity_errors()
     if errors:
         raise ValueError("\n".join(errors))
