@@ -48,3 +48,53 @@ loop is synchronous and does not automatically apply every opt-in helper.
 | `agent/hitl.InterruptDecision` | `PraxoRunAgentSession` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `PraxoAgentOptionsNew` | parity | P2 |
 | `agent.Options.OnInterrupt` | `PraxoAgentOptionsNew` | parity | P2 |
+
+## Unreleased Execution 0.3.0 Candidate
+
+The `language/delphi/praxo_candidate*.pas` units are an opt-in, unreleased
+integration toward execution contract 0.3.0. It is not Delphi/Free Pascal
+acceptance of 0.3.0. The shipped `PraxoSpecVersion`, `PraxoSdkVersion`, `VERSION`,
+released API snapshot, and permissive default
+`PraxoRunAgent`/`PraxoRunAgentSession` behavior remain unchanged.
+
+Candidate surface (opt-in, unreleased):
+
+- Options and effective controls: `PraxoCandidateOptionsNew`, `PraxoCandidateEffectiveOptions`.
+- All-registered snapshot: `PraxoCandidateAllRegisteredTools`.
+- Governed run entry: `PraxoCandidateRun`.
+- Error projection: `PraxoCandidateProject`.
+
+The candidate record adds `AllowWithoutPolicy` and `AllowAllRegisteredTools` as
+independent explicit opt-outs, a distinct `HasToolScope` flag so an omitted scope
+is not mistaken for an explicit empty scope, `RegisteredTools` for the
+all-registered name snapshot, and `StreamingSupported` for the unsupported-stream
+boundary. `EPraxoCandidateFailure` is a candidate-only exception carrying stable
+`Code`, `Category`, `Operation`, a locally retained native cause, and an
+allowlisted `Projection`.
+
+Run entry revalidates missing Policy (`AGENT_POLICY_REQUIRED`) and omitted scope
+(`AGENT_TOOL_SCOPE_REQUIRED`), allows an explicit empty scope with zero tools, and
+copies the effective scope, hooks and callbacks so later source mutation cannot
+widen authority. Policy, approval, scope and other safety checks remain
+independent; neither opt-out disables the other. `PraxoCandidateAllRegisteredTools`
+copies registry names at assembly so later registrations do not add permission.
+
+Failures are classified through a finite trusted boundary table into a stable
+code/category/operation. Covered boundaries include Policy evaluation and denial,
+model generation and provider streaming, unsupported streaming (distinct from
+stream delivery), stream-consumer delivery, tool scope, invocation and result
+serialization, event-sink emission, completion delivery and step/token limits.
+Candidate `run.failed` events carry only `code`, `category` and `operation`;
+native messages and causes remain local. A failure while reporting an existing
+primary failure does not replace it, and a failed `run.completed` delivery does not
+emit an opposite `run.failed` event.
+
+Deterministic protocol: `language/delphi/tests/candidate_tests.lpr`, compiled and
+run by `python language/delphi/run-tests.py`, covers GOV-01 through GOV-05,
+effective-copy isolation, trusted identity preservation, unknown-remote fallback,
+native cause retention, projection allowlisting, stream unsupported/delivery
+separation, and primary-failure precedence. The eleven conformance vector groups
+remain the shipped 0.2.0 baseline. Outstanding evidence includes final packaged
+artifacts, complete ERR-01/02/03 and EXEC-01 through EXEC-06 acceptance, metrics
+and exporter privacy, and full 0.3.0 acceptance records. Service hooks remain
+caller-owned dependencies rather than deeply frozen runtime state.

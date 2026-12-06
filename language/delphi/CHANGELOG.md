@@ -1,5 +1,17 @@
 # Delphi/Free Pascal Core Release Notes
 
+## Unreleased - 2026-12-06
+
+- Add the opt-in `praxo_candidate` unit toward execution contract 0.3.0 with
+  missing-Policy and omitted-scope rejection, explicit empty scope,
+  all-registered name snapshots, run-entry revalidation and effective-config
+  copies, independent opt-outs, stable boundary error classification, and
+  candidate error projection.
+- Keep `PraxoSpecVersion`, `PraxoSdkVersion`, `VERSION`, the released API
+  snapshot, and the shipped 0.2.0 permissive agent default unchanged.
+- Add `tests/candidate_tests.lpr` to the native runner and see `CANDIDATE.md` for
+  scope, boundaries, verification, and remaining gaps.
+
 ## 0.11.0 - 2026-12-03
 
 Source tag `delphi/v0.11.0`.

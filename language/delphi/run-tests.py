@@ -105,6 +105,15 @@ def main():
                    cwd=ROOT, check=True)
     executable = build / ("kelivela_tests.exe" if os.name == "nt" else "kelivela_tests")
     subprocess.run([str(executable)], cwd=ROOT, check=True, timeout=120)
+    subprocess.run([compiler, *flags, f"-FE{build}", "praxo_agent.pas"], cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, f"-FE{build}", "praxo_candidate_types.pas"], cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, f"-FE{build}", "praxo_candidate_errors.pas"], cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, f"-FE{build}", "praxo_candidate_controls.pas"], cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, f"-FE{build}", "praxo_candidate.pas"], cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/candidate_tests.lpr"],
+                   cwd=ROOT, check=True)
+    executable = build / ("candidate_tests.exe" if os.name == "nt" else "candidate_tests")
+    subprocess.run([str(executable)], cwd=ROOT, check=True, timeout=120)
 
 
 if __name__ == "__main__":
