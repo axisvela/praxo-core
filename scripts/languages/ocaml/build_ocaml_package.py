@@ -21,6 +21,7 @@ SRC_MODULES = [
     "praxo_manifest", "praxo_message", "praxo_provider_util",
     "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
     "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
+    "praxo_candidate", "praxo_candidate_contract",
 ]
 OPTIONAL_MODULES = [
     "praxo_kelivela",
@@ -67,6 +68,10 @@ def payload(root=ROOT):
     for name in (["praxo_core.ml", "praxo_core.mli"] +
                  [module + ".ml" for module in SRC_MODULES + OPTIONAL_MODULES]):
         copy(sdk / "src" / name, "src/" + name)
+    for module in SRC_MODULES + OPTIONAL_MODULES:
+        mli = sdk / "src" / (module + ".mli")
+        if mli.is_file():
+            copy(mli, "src/" + mli.name)
     for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
         copy(sdk / name, name)
     copy(sdk / "api" / f"{version}.txt", f"api/{version}.txt")
