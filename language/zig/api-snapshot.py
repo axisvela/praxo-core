@@ -12,6 +12,7 @@ PUB_RE = re.compile(r"^pub (?:const|fn)\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def snapshot(candidate: bool) -> tuple[str, str]:
+    released_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
     version = (ROOT / version_file).read_text(encoding="utf-8").strip()
     source = (ROOT / "src" / "conformance.zig").read_text(encoding="utf-8")
@@ -20,8 +21,6 @@ def snapshot(candidate: bool) -> tuple[str, str]:
         raise ValueError("missing Zig contract version")
     spec = match.group(1)
     excluded = {"conformance.zig", "kelivela.zig"}
-    if not candidate:
-        excluded.add("candidate.zig")
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):
         if path.name in excluded:
@@ -35,7 +34,7 @@ def snapshot(candidate: bool) -> tuple[str, str]:
         f"# PRAXO-CORE Zig API {version}",
         f"# SPEC_VERSION {spec}",
     ]
-    if candidate:
+    if candidate and version != released_version:
         header.append("# Candidate only; target execution contract 0.3.0; not accepted")
     return "\n".join([*header, "", *sorted(entries), ""]), version
 

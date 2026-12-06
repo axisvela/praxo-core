@@ -1,6 +1,5 @@
 # PRAXO-CORE Zig API 0.12.0
-# SPEC_VERSION 0.2.0
-# Candidate only; target execution contract 0.3.0; not accepted
+# SPEC_VERSION 0.3.0
 
 ASSISTANT
 Action
@@ -12,19 +11,24 @@ Allocator
 Boundary
 CANDIDATE_VERSION
 CallLimit
+CancelToken
 Candidate
 CheckpointAllowlist
+CleanupHandler
 Client
 Clock
 CompactResult
+CompletionSink
 ContentBlock
 ContextBudget
 Decision
 DeltaHandler
 Document
+EffectCertainty
 Error
 Event
 EventSink
+ExecutionState
 Failure
 Fallback
 FilterSink
@@ -47,7 +51,10 @@ MemoryRecord
 MemoryStore
 Message
 MetadataEntry
+MetricLabels
 Model
+ModelHandler
+ModelMiddleware
 MultiSink
 Options
 OtelError
@@ -89,6 +96,10 @@ TOOL
 TimeParts
 Tool
 ToolCall
+ToolCallState
+ToolMiddleware
+ToolObservation
+ToolResultHandler
 ToolScope
 ToolSelection
 ToolSpec
@@ -103,11 +114,14 @@ apply
 approve
 array
 asModel
+before
 beforeModel
 beforeTool
 boolean
 call
+callModel
 callTool
+cancel
 check
 classify
 clone
@@ -115,12 +129,14 @@ close
 compact
 decide
 delegation
+effectCertainty
 emit
 equals
 errorCode
 estimateTokens
 eventSink
 eventWire
+executionState
 filter
 generate
 generateStream
@@ -132,17 +148,23 @@ init
 integer
 integerStrict
 invoke
+isCancelled
 json
 jsonschema
+label
 listTools
 marshal
 mcp
 messageWire
+metricLabelAllowed
+metricLabels
+metric_label_names
 model
 models
 next
 notify
 object
+observe
 openaicompat
 otel
 parse
@@ -161,6 +183,7 @@ reject
 request
 retrieve
 retrieveDocuments
+retryAuthorized
 run
 runAgent
 runCandidate

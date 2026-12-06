@@ -1,79 +1,52 @@
 # Zig Core Release Notes
 
-## 0.12.0 Candidate Integration (Unreleased)
+## 0.12.0 - 2026-12-06
 
-This is an opt-in execution-contract 0.3.0 candidate, not full acceptance or a
-release. `VERSION` remains `0.11.0`, `SPEC_VERSION` remains `0.2.0`, and the
-existing conformance groups still target the released 0.2.0 contract.
-`CANDIDATE_VERSION` and `src/candidate.zig` identify only the candidate API
-snapshot `api/0.12.0.txt`; they do not select a release or contract binding.
+Source tag `zig/v0.12.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
 
-### Opt In
+### Governance
 
-Import `src/candidate.zig` directly. `praxo.zig`, `agent.Agent`,
-`agent.AgentOptions`, and `agent.runAgent` remain the explicit legacy
-compatibility path and retain shipped permissive defaults, including empty
-`allowed_tools` meaning all tools. Do not pass legacy options to the candidate
-runner; use candidate options.
+- Missing Policy and omitted scope fail at every direct `Candidate.run` entry
+  before middleware, model calls, tools, or event delivery. Explicit empty scope
+  is valid and authorizes zero tools; `allow_no_policy` and
+  `allow_all_registered_tools` are independent opt-outs.
+- `Candidate.init` snapshots all-registered names at assembly; later registration
+  adds no authority. Every run copies scope, system prompt, interrupt entries, and
+  in-scope tool bindings and captures dependency references before callbacks.
+  Referenced service internals remain caller-owned.
 
-### Governance Changes
+### Execution Contract
 
-- Missing model, missing Policy, and omitted scope fail at every direct candidate
-  `Candidate.run` entry, before middleware, model calls, tools, or event delivery.
-- Candidate `.tool_scope` distinguishes `.omitted` from `.explicit`. Explicit
-  empty scope authorizes and advertises zero tools; a nonempty explicit slice
-  authorizes only its names.
-- Set `allow_no_policy = true` to explicitly permit missing Policy. Separately,
-  set `allow_all_registered_tools = true` with omitted scope to opt out of an
-  explicit scope. Neither disables a configured Policy, cancellation, approval, or
-  the other required control. Legacy `require_policy` and `require_tool_scope`
-  still enforce their respective controls when enabled.
-- `Candidate.init` snapshots all-registered names at assembly using the current
-  registry; later registration adds no permission. Build a new Candidate to
-  refresh the snapshot. A scope and the all-tools opt-out cannot be combined.
-- Every run copies scope, system prompt, interrupt entries, and in-scope tool
-  bindings and captures the model, Policy, callback, and sink references before
-  callbacks. Callback mutation of the source options, scope storage, or registry
-  cannot reconfigure that run. Subsequent runs revalidate and copy the
-  then-current options. Referenced service objects, tools, closures, and callback
-  internals remain application-owned and are not deep frozen. Concurrent mutation
-  during entry requires caller synchronization.
+- EXEC-01: recorded assistant tool calls and tool-result ids are rewritten to the
+  final authorized name/id/arguments after tool middleware replacement and HITL
+  edit/respond. The proposed message is not mutated.
+- EXEC-02: `candidate.Options.model_middleware` declares ordered model middleware
+  shared by streaming and non-streaming calls.
+- EXEC-03: `candidate.Options.on_tool_result` observes every started batch
+  outcome, including outcomes after an earlier failure; the first error stays
+  primary.
+- EXEC-04: `candidate.CancelToken` orders cancellation against the terminal
+  commit point and keeps exactly one terminal event.
+- EXEC-05: `candidate.Options.on_cleanup` reports secondary cleanup failures
+  without replacing the primary error.
+- EXEC-06: `candidate.Options.completion_sink` reports `SINK_DELIVERY_FAILED`
+  without rollback or an opposite `run.failed`.
+- ERR-03: `candidate.EffectCertainty` and `candidate.ExecutionState` keep
+  execution state, reason and effect certainty independent. Certainty defaults to
+  `unknown`; retry needs explicit safety plus `no-effect`.
+- OBS-01: `candidate.MetricLabels` and `candidate.metricLabelAllowed` bound metric
+  labels to `code`, `category` and `operation`.
 
-### Errors And Privacy
+### Release Surface
 
-`candidate.Failure` exposes `code`, `category`, `operation`, and a local native
-`cause`. `candidate.Boundary` is a finite boundary table and `candidate.classify`
-preserves recognized framework error identity; `candidate.preserve` retains a
-candidate failure and its owning operation through wrapping. Unsupported streaming
-uses `MODEL_OPERATION_UNSUPPORTED`, distinct from `STREAM_DELIVERY_FAILED` and
-provider `MODEL_STREAM`. Provider timeout or cancellation-like errors are
-classified at their boundary and are not proof of a deadline or cancellation.
-
-The projection allowlists only `code`, `category`, and `operation`. Candidate
-`run.failed` data uses that projection instead of the legacy raw message. This
-does not redact normal tool-call argument events or arbitrary application
-exporters. Do not export causes, stack traces, or local diagnostics without a
-separate privacy policy. Errors do not establish effect certainty or permission
-to retry.
-
-### Verification And Remaining Gaps
-
-Run `zig test src/candidate_test.zig`, the existing Zig test suites,
-`python api-snapshot.py --check`, and `python api-snapshot.py --candidate --check`
-from this directory. Generate only the candidate API with
-`python api-snapshot.py --candidate`; the default snapshot excludes the candidate
-module and is not overwritten.
-
-GOV-01 through GOV-05 have deterministic candidate regression coverage, not an
-acceptance claim. Final-artifact consumers and coordinated 0.3.0 conformance
-evidence remain outstanding. EXEC-01 through EXEC-06 are not accepted: the loop
-still needs final-call/history reconciliation, declared model-middleware streaming
-ordering, full batch result observation, atomic cancellation versus commit,
-secondary-error storage, and noncontradictory terminal delivery semantics.
-Deadline handling, remote framework-code decoding, full adapter/exporter
-integration, metrics, and independent execution/delivery/effect outcomes remain
-unimplemented or unverified. No change here promotes the release binding to
-0.3.0.
+- `VERSION` is `0.12.0`; `src/conformance.zig` targets `SPEC_VERSION` 0.3.0.
+- The default `api/0.12.0.txt` snapshot includes the formerly candidate-only
+  symbols; `python api-snapshot.py --check` and `--candidate --check` agree.
+- New `src/execution.zig`, `src/contract.zig` and `src/options.zig` hold the
+  released middleware, cancellation, classification, effect and metric
+  primitives. `src/execution_test.zig` adds named EXEC-01 through EXEC-06,
+  ERR-03 and OBS-01 regressions. Provider adapters, plugin hosts and durable
+  effects remain application responsibilities.
 
 ## 0.11.0 - 2026-12-04
 

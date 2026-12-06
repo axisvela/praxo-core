@@ -1,8 +1,11 @@
 const std = @import("std");
 const agent = @import("agent.zig");
+const contract = @import("contract.zig");
+const execution = @import("execution.zig");
 const ids = @import("ids.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
+const options_module = @import("options.zig");
 const runtime = @import("runtime.zig");
 
 const Allocator = std.mem.Allocator;
@@ -10,175 +13,30 @@ const Allocator = std.mem.Allocator;
 pub const CANDIDATE_VERSION = "0.12.0";
 pub const TARGET_SPEC_VERSION = "0.3.0";
 
-pub const Projection = struct {
-    code: []const u8,
-    category: []const u8,
-    operation: []const u8,
+pub const EffectCertainty = execution.EffectCertainty;
+pub const ExecutionState = execution.ExecutionState;
+pub const retryAuthorized = execution.retryAuthorized;
+pub const MetricLabels = execution.MetricLabels;
+pub const metricLabelAllowed = execution.metricLabelAllowed;
+pub const CancelToken = execution.CancelToken;
+pub const CompletionSink = execution.CompletionSink;
+pub const ModelHandler = execution.ModelHandler;
+pub const ModelMiddleware = execution.ModelMiddleware;
+pub const ToolCallState = execution.ToolCallState;
+pub const ToolMiddleware = execution.ToolMiddleware;
+pub const ToolObservation = execution.ToolObservation;
+pub const ToolResultHandler = execution.ToolResultHandler;
 
-    pub fn toJson(self: Projection, allocator: Allocator) !json.Json {
-        var object = std.json.ObjectMap.empty;
-        try object.put(allocator, "code", .{ .string = self.code });
-        try object.put(allocator, "category", .{ .string = self.category });
-        try object.put(allocator, "operation", .{ .string = self.operation });
-        return .{ .object = object };
-    }
-};
+pub const Projection = contract.Projection;
+pub const Failure = contract.Failure;
+pub const CleanupHandler = contract.CleanupHandler;
+pub const Boundary = contract.Boundary;
+pub const classify = contract.classify;
+pub const preserve = contract.preserve;
+pub const metricLabels = contract.metricLabels;
 
-pub const Failure = struct {
-    code: []const u8,
-    category: []const u8,
-    operation: []const u8,
-    cause: ?anyerror = null,
-
-    pub fn projection(self: Failure) Projection {
-        return .{ .code = self.code, .category = self.category, .operation = self.operation };
-    }
-
-    pub fn toJson(self: Failure, allocator: Allocator) !json.Json {
-        return self.projection().toJson(allocator);
-    }
-};
-
-pub const Boundary = enum {
-    missing_model,
-    missing_policy,
-    omitted_scope,
-    invalid_options,
-    policy_denial,
-    policy_failure,
-    out_of_scope,
-    selector_exclusion,
-    approval_denial,
-    approval_handler_missing,
-    approval_invalid,
-    model_failure,
-    model_stream_failure,
-    model_invalid_response,
-    model_unsupported,
-    tool_missing,
-    tool_invalid_arguments,
-    tool_failure,
-    tool_result_failure,
-    step_limit,
-    token_limit,
-    context_limit,
-    model_call_limit,
-    tool_call_limit,
-    cancel,
-    abort,
-    deadline,
-    middleware_failure,
-    hook_failure,
-    sink_failure,
-    provider_stream_failure,
-    stream_delivery_failure,
-    cleanup_failure,
-    internal_failure,
-
-    pub fn spec(self: Boundary) Projection {
-        return switch (self) {
-            .missing_model => .{ .code = "AGENT_MODEL_REQUIRED", .category = "configuration", .operation = "run.validate" },
-            .missing_policy => .{ .code = "AGENT_POLICY_REQUIRED", .category = "configuration", .operation = "run.validate" },
-            .omitted_scope => .{ .code = "AGENT_TOOL_SCOPE_REQUIRED", .category = "configuration", .operation = "run.validate" },
-            .invalid_options => .{ .code = "AGENT_INVALID_OPTIONS", .category = "configuration", .operation = "run.validate" },
-            .policy_denial => .{ .code = "AGENT_POLICY_DENIED", .category = "governance", .operation = "policy.authorize" },
-            .policy_failure => .{ .code = "AGENT_POLICY_FAILED", .category = "governance", .operation = "policy.authorize" },
-            .out_of_scope => .{ .code = "AGENT_TOOL_NOT_ALLOWED", .category = "governance", .operation = "tool.authorize" },
-            .selector_exclusion => .{ .code = "AGENT_TOOL_NOT_SELECTED", .category = "governance", .operation = "tool.authorize" },
-            .approval_denial => .{ .code = "AGENT_APPROVAL_DENIED", .category = "governance", .operation = "approval.decide" },
-            .approval_handler_missing => .{ .code = "AGENT_INTERRUPT_UNHANDLED", .category = "configuration", .operation = "approval.decide" },
-            .approval_invalid => .{ .code = "AGENT_INTERRUPT_DECISION_INVALID", .category = "governance", .operation = "approval.decide" },
-            .model_failure => .{ .code = "AGENT_MODEL_FAILED", .category = "model", .operation = "model.generate" },
-            .model_stream_failure => .{ .code = "AGENT_MODEL_FAILED", .category = "model", .operation = "model.stream" },
-            .model_invalid_response => .{ .code = "MODEL_RESPONSE", .category = "model", .operation = "model.generate" },
-            .model_unsupported => .{ .code = "MODEL_OPERATION_UNSUPPORTED", .category = "model", .operation = "model.stream" },
-            .tool_missing => .{ .code = "TOOL_NOT_FOUND", .category = "tool", .operation = "tool.resolve" },
-            .tool_invalid_arguments => .{ .code = "TOOL_ARGUMENTS_INVALID", .category = "tool", .operation = "tool.validate" },
-            .tool_failure => .{ .code = "TOOL_INVOCATION_FAILED", .category = "tool", .operation = "tool.invoke" },
-            .tool_result_failure => .{ .code = "TOOL_RESULT", .category = "tool", .operation = "tool.result" },
-            .step_limit => .{ .code = "AGENT_MAX_STEPS", .category = "resource", .operation = "run.execute" },
-            .token_limit => .{ .code = "AGENT_MAX_TOKENS", .category = "resource", .operation = "run.execute" },
-            .context_limit => .{ .code = "AGENT_CONTEXT_BUDGET", .category = "resource", .operation = "context.prepare" },
-            .model_call_limit => .{ .code = "AGENT_MODEL_CALL_LIMIT", .category = "resource", .operation = "model.generate" },
-            .tool_call_limit => .{ .code = "AGENT_TOOL_CALL_LIMIT", .category = "resource", .operation = "tool.invoke" },
-            .cancel => .{ .code = "AGENT_CANCELLED", .category = "lifecycle", .operation = "run.execute" },
-            .abort => .{ .code = "AGENT_ABORTED", .category = "lifecycle", .operation = "run.execute" },
-            .deadline => .{ .code = "AGENT_DEADLINE_EXCEEDED", .category = "lifecycle", .operation = "run.execute" },
-            .middleware_failure => .{ .code = "MIDDLEWARE_FAILED", .category = "internal", .operation = "middleware.invoke" },
-            .hook_failure => .{ .code = "HOOK_FAILED", .category = "internal", .operation = "hook.invoke" },
-            .sink_failure => .{ .code = "SINK_DELIVERY_FAILED", .category = "transport", .operation = "sink.emit" },
-            .provider_stream_failure => .{ .code = "MODEL_STREAM", .category = "model", .operation = "model.stream" },
-            .stream_delivery_failure => .{ .code = "STREAM_DELIVERY_FAILED", .category = "transport", .operation = "stream.deliver" },
-            .cleanup_failure => .{ .code = "EXECUTION_CLEANUP_FAILED", .category = "lifecycle", .operation = "run.cleanup" },
-            .internal_failure => .{ .code = "EXECUTION_INTERNAL", .category = "internal", .operation = "run.execute" },
-        };
-    }
-};
-
-pub fn classify(boundary: Boundary, cause: ?anyerror) Failure {
-    if (cause) |value| {
-        if (known(value)) |projection| {
-            return .{
-                .code = projection.code,
-                .category = projection.category,
-                .operation = projection.operation,
-                .cause = value,
-            };
-        }
-    }
-    const projection = boundary.spec();
-    return .{
-        .code = projection.code,
-        .category = projection.category,
-        .operation = projection.operation,
-        .cause = cause,
-    };
-}
-
-pub fn preserve(inner: Failure) Failure {
-    return inner;
-}
-
-fn known(value: anyerror) ?Projection {
-    if (value == error.AgentInvalidOptions) return .{ .code = "AGENT_INVALID_OPTIONS", .category = "configuration", .operation = "run.validate" };
-    if (value == error.AgentMaxSteps) return .{ .code = "AGENT_MAX_STEPS", .category = "resource", .operation = "run.execute" };
-    if (value == error.AgentMaxTokens) return .{ .code = "AGENT_MAX_TOKENS", .category = "resource", .operation = "run.execute" };
-    if (value == error.AgentContextBudget) return .{ .code = "AGENT_CONTEXT_BUDGET", .category = "resource", .operation = "context.prepare" };
-    if (value == error.AgentToolNotAllowed) return .{ .code = "AGENT_TOOL_NOT_ALLOWED", .category = "governance", .operation = "tool.authorize" };
-    if (value == error.AgentInterruptUnhandled) return .{ .code = "AGENT_INTERRUPT_UNHANDLED", .category = "configuration", .operation = "approval.decide" };
-    if (value == error.AgentApprovalDenied) return .{ .code = "AGENT_APPROVAL_DENIED", .category = "governance", .operation = "approval.decide" };
-    if (value == error.AgentInterruptDecisionInvalid) return .{ .code = "AGENT_INTERRUPT_DECISION_INVALID", .category = "governance", .operation = "approval.decide" };
-    if (value == error.ToolNotFound) return .{ .code = "TOOL_NOT_FOUND", .category = "tool", .operation = "tool.resolve" };
-    if (value == error.CheckpointError) return .{ .code = "CHECKPOINT_ERROR", .category = "lifecycle", .operation = "checkpoint.store" };
-    if (value == error.CheckpointTypeNotAllowed) return .{ .code = "CHECKPOINT_TYPE_NOT_ALLOWED", .category = "governance", .operation = "checkpoint.decode" };
-    return null;
-}
-
-pub const ToolScope = union(enum) {
-    omitted,
-    explicit: []const []const u8,
-};
-
-pub const Options = struct {
-    model: agent.Model,
-    tools: ?*agent.Registry = null,
-    events: ?runtime.EventSink = null,
-    policy: ?agent.PolicyFn = null,
-    policy_ctx: ?*anyopaque = null,
-    system_prompt: []const u8 = "",
-    context: ?runtime.ContextBudget = null,
-    max_steps: i64 = 8,
-    max_tokens: i64 = 0,
-    tool_scope: ToolScope = .omitted,
-    interrupt_on: []const []const u8 = &.{},
-    on_interrupt_decision: ?agent.InterruptHandler = null,
-    on_interrupt: ?agent.InterruptApproval = null,
-    on_delta: ?agent.DeltaHandler = null,
-    require_policy: bool = false,
-    require_tool_scope: bool = false,
-    allow_no_policy: bool = false,
-    allow_all_registered_tools: bool = false,
-};
+pub const ToolScope = options_module.ToolScope;
+pub const Options = options_module.Options;
 
 pub const Outcome = union(enum) {
     ok: models.RunResult,
@@ -205,6 +63,12 @@ const Effective = struct {
     on_interrupt_decision: ?agent.InterruptHandler,
     on_interrupt: ?agent.InterruptApproval,
     on_delta: ?agent.DeltaHandler,
+    model_middleware: []const ModelMiddleware,
+    tool_middleware: []const ToolMiddleware,
+    on_tool_result: ?ToolResultHandler,
+    on_cleanup: ?CleanupHandler,
+    completion_sink: ?CompletionSink,
+    cancel: ?*CancelToken,
 };
 
 const PrepareResult = union(enum) {
@@ -271,6 +135,12 @@ pub const Candidate = struct {
             .on_interrupt_decision = options.on_interrupt_decision,
             .on_interrupt = options.on_interrupt,
             .on_delta = options.on_delta,
+            .model_middleware = try allocator.dupe(ModelMiddleware, options.model_middleware),
+            .tool_middleware = try allocator.dupe(ToolMiddleware, options.tool_middleware),
+            .on_tool_result = options.on_tool_result,
+            .on_cleanup = options.on_cleanup,
+            .completion_sink = options.completion_sink,
+            .cancel = options.cancel,
         } };
     }
 };
@@ -317,6 +187,18 @@ fn lessBinding(_: void, left: ToolBinding, right: ToolBinding) bool {
     return std.mem.order(u8, left.name, right.name) == .lt;
 }
 
+const Prepared = struct {
+    call: models.ToolCall,
+    tool: ?agent.Tool = null,
+    skip: bool = false,
+    result: ?json.Json = null,
+};
+
+const PrepareToolResult = union(enum) {
+    prepared: Prepared,
+    failed: Failure,
+};
+
 fn execute(allocator: Allocator, effective: Effective, session: models.Session, prompt: []const u8) !Outcome {
     const max_steps: i64 = if (effective.max_steps > 0) effective.max_steps else 8;
     const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
@@ -330,6 +212,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
     emitEvent(effective, .{ .type = "run.started", .session_id = session.id, .run_id = run_id });
     var step: i64 = 0;
     while (step < max_steps) : (step += 1) {
+        if (cancelled(effective)) return cancelledOutcome(allocator, effective, session.id, run_id);
         if (authorize(effective, .{ .kind = "model.generate", .session_id = session.id })) |failure| {
             return failedOutcome(allocator, effective, session.id, run_id, failure);
         }
@@ -347,89 +230,131 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
             .messages = messages.items,
             .tools = try advertisedTools(allocator, effective),
         };
-        const response = if (effective.on_delta) |on_delta| blk: {
-            if (effective.model.streamFn == null) {
-                return failedOutcome(allocator, effective, session.id, run_id, classify(.model_unsupported, null));
-            }
-            break :blk effective.model.generateStream(request, on_delta) catch |err| {
-                return failedOutcome(allocator, effective, session.id, run_id, classify(.model_stream_failure, err));
-            };
-        } else effective.model.generate(request) catch |err| {
-            return failedOutcome(allocator, effective, session.id, run_id, classify(.model_failure, err));
+        const response = execution.callModel(allocator, effective.model, effective.on_delta, effective.model_middleware, request) catch |err| {
+            const boundary: Boundary = if (effective.on_delta != null) .model_stream_failure else .model_failure;
+            return failedOutcome(allocator, effective, session.id, run_id, classify(boundary, err));
         };
         usage = models.usagePlus(usage, response.usage);
         if (effective.max_tokens > 0 and usage.input_tokens + usage.output_tokens > effective.max_tokens) {
             return failedOutcome(allocator, effective, session.id, run_id, classify(.token_limit, null));
         }
-        try messages.append(response.message);
+        if (cancelled(effective)) return cancelledOutcome(allocator, effective, session.id, run_id);
         if (response.message.tool_calls.len == 0) {
-            emitEvent(effective, .{ .type = "run.completed", .session_id = session.id, .run_id = run_id });
-            return .{ .ok = .{
+            return finishRun(allocator, effective, session.id, run_id, .{
                 .run_id = run_id,
                 .output = response.message.content orelse "",
                 .steps = step + 1,
                 .usage = usage,
-            } };
+            });
         }
-        for (response.message.tool_calls) |call| {
-            const tool_outcome = try invokeTool(allocator, effective, call, run_id, session.id);
+        var prepared = std.array_list.Managed(Prepared).init(allocator);
+        var history_calls = std.array_list.Managed(models.ToolCall).init(allocator);
+        for (response.message.tool_calls) |original| {
+            const tool_outcome = try prepareTool(allocator, effective, original, run_id, session.id);
             switch (tool_outcome) {
-                .message => |message| try messages.append(message),
                 .failed => |failure| return failedOutcome(allocator, effective, session.id, run_id, failure),
+                .prepared => |item| {
+                    try prepared.append(item);
+                    try history_calls.append(item.call);
+                },
             }
+        }
+        var history_message = response.message;
+        history_message.tool_calls = history_calls.items;
+        try messages.append(history_message);
+        var first_failure: ?Failure = null;
+        for (prepared.items) |item| {
+            if (item.skip) {
+                observeTool(effective, item.call, item.result, null);
+                if (first_failure == null) {
+                    const content = try json.stringify(allocator, item.result orelse json.Json{ .null = {} });
+                    try messages.append(.{ .role = models.TOOL, .content = content, .tool_id = item.call.id });
+                }
+                continue;
+            }
+            const tool = item.tool.?;
+            var data = std.json.ObjectMap.empty;
+            try data.put(allocator, "name", .{ .string = item.call.name });
+            try data.put(allocator, "arguments", item.call.arguments);
+            emitEvent(effective, .{ .type = "tool.call", .session_id = session.id, .run_id = run_id, .data = .{ .object = data } });
+            const invoked = tool.invoke(item.call.arguments);
+            if (invoked) |value| {
+                observeTool(effective, item.call, value, null);
+                if (first_failure == null) {
+                    const content = try json.stringify(allocator, value);
+                    try messages.append(.{ .role = models.TOOL, .content = content, .tool_id = item.call.id });
+                }
+            } else |err| {
+                observeTool(effective, item.call, null, err);
+                if (first_failure == null) first_failure = classify(.tool_failure, err);
+            }
+        }
+        if (first_failure) |failure| {
+            return failedOutcome(allocator, effective, session.id, run_id, failure);
         }
     }
     return failedOutcome(allocator, effective, session.id, run_id, classify(.step_limit, null));
 }
 
-const ToolOutcome = union(enum) {
-    message: models.Message,
-    failed: Failure,
-};
-
-fn invokeTool(allocator: Allocator, effective: Effective, call: models.ToolCall, run_id: []const u8, session_id: []const u8) !ToolOutcome {
+fn prepareTool(allocator: Allocator, effective: Effective, original: models.ToolCall, run_id: []const u8, session_id: []const u8) !PrepareToolResult {
+    var call = try cloneToolCall(allocator, original);
     if (!allowed(effective.scope, call.name)) {
         return .{ .failed = classify(.out_of_scope, null) };
     }
-    if (authorize(effective, .{ .kind = "tool.invoke", .session_id = session_id, .tool_name = call.name, .arguments = call.arguments })) |failure| {
+    if (authorize(effective, toolAction(call, session_id))) |failure| {
         return .{ .failed = failure };
     }
-    var active = call;
-    const original_arguments = call.arguments;
-    const interrupt_outcome = try applyInterrupt(allocator, effective, &active, run_id, session_id);
+    const authorized_snapshot = try cloneToolCall(allocator, call);
+    var state = ToolCallState{ .call = call };
+    for (effective.tool_middleware) |middleware| {
+        middleware.before(&state) catch |err| {
+            return .{ .failed = classify(.middleware_failure, err) };
+        };
+    }
+    call = state.call;
+    if (state.skip) {
+        return .{ .prepared = .{ .call = call, .skip = true, .result = state.result } };
+    }
+    const interrupt_outcome = try applyInterrupt(allocator, effective, &call, run_id, session_id);
     switch (interrupt_outcome) {
         .failed => |failure| return .{ .failed = failure },
-        .respond => |response| return .{ .message = .{
-            .role = models.TOOL,
-            .content = try json.stringify(allocator, .{ .string = response }),
-            .tool_id = active.id,
-        } },
+        .respond => |response| {
+            return .{ .prepared = .{
+                .call = call,
+                .skip = true,
+                .result = .{ .string = try allocator.dupe(u8, response) },
+            } };
+        },
         .proceed => {},
     }
-    if (!allowed(effective.scope, active.name)) {
-        return .{ .failed = classify(.out_of_scope, null) };
-    }
-    if (!std.mem.eql(u8, active.name, call.name) or !json.equals(active.arguments, original_arguments)) {
-        if (authorize(effective, .{ .kind = "tool.invoke", .session_id = session_id, .tool_name = active.name, .arguments = active.arguments })) |failure| {
+    if (!std.mem.eql(u8, call.name, authorized_snapshot.name) or !json.equals(call.arguments, authorized_snapshot.arguments)) {
+        if (!allowed(effective.scope, call.name)) {
+            return .{ .failed = classify(.out_of_scope, null) };
+        }
+        if (authorize(effective, toolAction(call, session_id))) |failure| {
             return .{ .failed = failure };
         }
     }
-    const tool = findTool(effective.tools, active.name) orelse return .{ .failed = classify(.tool_missing, null) };
-    var data = std.json.ObjectMap.empty;
-    try data.put(allocator, "name", .{ .string = active.name });
-    try data.put(allocator, "arguments", active.arguments);
-    emitEvent(effective, .{ .type = "tool.call", .session_id = session_id, .run_id = run_id, .data = .{ .object = data } });
-    const value = tool.invoke(active.arguments) catch |err| {
-        return .{ .failed = classify(.tool_failure, err) };
+    const tool = findTool(effective.tools, call.name) orelse return .{ .failed = classify(.tool_missing, null) };
+    return .{ .prepared = .{ .call = call, .tool = tool, .skip = false } };
+}
+
+fn cloneToolCall(allocator: Allocator, call: models.ToolCall) !models.ToolCall {
+    return .{
+        .id = try allocator.dupe(u8, call.id),
+        .name = try allocator.dupe(u8, call.name),
+        .arguments = try json.clone(allocator, call.arguments),
     };
-    const content = json.stringify(allocator, value) catch |err| {
-        return .{ .failed = classify(.tool_result_failure, err) };
-    };
-    return .{ .message = .{
-        .role = models.TOOL,
-        .content = content,
-        .tool_id = active.id,
-    } };
+}
+
+fn toolAction(call: models.ToolCall, session_id: []const u8) models.Action {
+    return .{ .kind = "tool.invoke", .session_id = session_id, .tool_name = call.name, .arguments = call.arguments };
+}
+
+fn observeTool(effective: Effective, call: models.ToolCall, value: ?json.Json, err: ?anyerror) void {
+    if (effective.on_tool_result) |handler| {
+        handler.observe(.{ .call = call, .value = value, .err = err });
+    }
 }
 
 const InterruptOutcome = union(enum) {
@@ -518,7 +443,40 @@ fn emitEvent(effective: Effective, event: models.Event) void {
     if (effective.events) |sink| sink.emit(event);
 }
 
-fn failedOutcome(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8, failure: Failure) Outcome {
+fn cancelled(effective: Effective) bool {
+    if (effective.cancel) |token| return token.isCancelled();
+    return false;
+}
+
+fn cancelledOutcome(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8) Outcome {
+    var failure = classify(.cancel, null);
+    failure.state = .cancelled;
+    return failedOutcome(allocator, effective, session_id, run_id, failure);
+}
+
+fn finishRun(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8, result: models.RunResult) !Outcome {
+    if (cancelled(effective)) return cancelledOutcome(allocator, effective, session_id, run_id);
+    const event = models.Event{ .type = "run.completed", .session_id = session_id, .run_id = run_id };
+    if (effective.completion_sink) |sink| {
+        sink.emit(event) catch |err| {
+            var failure = classify(.sink_failure, err);
+            failure.state = .completed;
+            failure.effect = .committed;
+            return .{ .failed = failure };
+        };
+    } else {
+        emitEvent(effective, event);
+    }
+    return .{ .ok = result };
+}
+
+fn failedOutcome(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8, failure_in: Failure) Outcome {
+    var failure = failure_in;
+    if (effective.on_cleanup) |cleanup| {
+        cleanup.run(failure) catch |err| {
+            failure.secondary = err;
+        };
+    }
     const data = failure.toJson(allocator) catch null;
     emitEvent(effective, .{
         .type = "run.failed",
