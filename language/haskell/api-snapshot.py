@@ -12,7 +12,7 @@ def snapshot():
     sdk = re.search(r'^sdkVersion = "([^"]+)"$', wire, re.MULTILINE)[1]
     spec = re.search(r'^specVersion = "([^"]+)"$', wire, re.MULTILINE)[1]
     entries = ["# PRAXO-CORE Haskell Wire API " + sdk, "# SPEC_VERSION " + spec, ""]
-    for path in sorted((ROOT / "src/Praxo").glob("*.hs")):
+    for path in sorted((ROOT / "src/Praxo").rglob("*.hs")):
         text = path.read_text(encoding="utf-8")
         header = re.search(r"^module (\S+)\s+\((.*?)\)\s+where$", text, re.MULTILINE | re.DOTALL)
         if not header:

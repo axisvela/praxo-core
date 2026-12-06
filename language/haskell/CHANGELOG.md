@@ -1,32 +1,46 @@
 # Haskell Core Release Notes
 
-## Unreleased Candidate - execution contract 0.3.0 target
+## 0.13.0 - 2026-12-06
 
-Opt-in, unreleased integration toward `SPEC_VERSION` 0.3.0. The package version
-remains 0.12.1, the released `api/0.12.1.txt` snapshot is untouched, and the
-shipped conformance binding remains 0.2.0. This is not Haskell acceptance of
-0.3.0 and must not be published as the existing release.
+Source tag `haskell/v0.13.0`; Hackage publication follows. This release declares
+`SPEC_VERSION` 0.3.0 and ships the generated `api/0.13.0.txt` snapshot, which now
+includes the promoted `Praxo.Candidate.*` modules.
 
 ### Added
 
 - `Praxo.Candidate.Options` with separate scope, independent
   `candidateAllowWithoutPolicy` and `candidateAllowAllRegisteredTools` opt-outs,
-  assembly-time registered-name snapshots, and a candidate `run.failed`
-  projection sink.
+  assembly-time registered-name snapshots, a candidate `run.failed` projection
+  sink, shared model middleware, a tool-result observation sink, a cancellation
+  predicate and a cleanup hook.
 - `Praxo.Candidate.Runner` with per-entry revalidation, effective-configuration
-  copying, direct run-entry governance, tool-scope gating, and wrapped
-  model/tool/middleware/hook/sink/stream boundaries.
-- `Praxo.Candidate.Errors` with finite boundary classifications, trusted
-  identity preservation, local native causes, and allowlisted
-  code/category/operation projection.
-- Candidate regressions in `tests/Main.hs`, run by `run-tests.py`, covering
-  GOV-01/02/03/04/05 and boundary error classification.
+  copying, direct run-entry governance, tool-scope gating, stream/non-stream
+  model middleware, batch outcome continuation, pre-commit cancellation, primary
+  error precedence, completion-delivery isolation and ignored cleanup failures.
+- `Praxo.Candidate.Errors` with finite boundary classifications, local native
+  causes, allowlisted code/category/operation projection, explicit effect
+  certainty (`committed`, `no-effect`, `unknown`) and bounded metric labels.
 
-### Compatibility
+### Changed
 
-- No change to `A.runAgent`, `A.AgentOptions`, the eleven 0.2.0 vector groups,
-  the released API snapshot, or `SPEC_VERSION`. The candidate path is explicit;
-  legacy permissive defaults remain.
+- `runAgent` rewrites assistant tool calls to the final authorized calls and
+  result IDs after HITL edits and `beforeTool` replacements.
+- `runAgent` observes every outcome of a started batch through its result path
+  even when an earlier call fails; the first error remains primary.
+- `Praxo.Agent.AgentOptions` is unchanged; existing positional and record
+  constructions continue to compile.
+
+### Contract
+
+- Native regressions in `tests/Main.hs` cover EXEC-01 through EXEC-06, ERR-03 and
+  OBS-01 in addition to GOV-01 through GOV-05 and boundary classification.
+- The eleven vector groups remain green under the 0.3.0 fixture inventory.
+
+### Blocked
+
+- The isolated packaged Cabal consumer could not be verified because
+  `cabal-install` is not available in the local toolchain. The harness under
+  `language/haskell/consumer/` reports BLOCKED instead of a false pass.
 
 ## 0.12.1 - 2026-12-04
 

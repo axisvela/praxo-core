@@ -1,10 +1,10 @@
-# Haskell Execution Candidate
+# Haskell Execution Contract 0.3.0
 
-This is an unreleased, opt-in integration toward execution contract 0.3.0 for
-praxo-core (praxocore). It is not Haskell acceptance of spec 0.3.0. The Cabal
-package version remains 0.12.1, the released API snapshot remains
-`api/0.12.1.txt`, and the shipped conformance binding remains 0.2.0. Do not
-publish this working tree as the existing release.
+This is the released execution-contract 0.3.0 integration for praxo-core
+(praxocore). It ships in Cabal package version 0.13.0 with `SPEC_VERSION` 0.3.0
+and the generated `api/0.13.0.txt` snapshot, which includes the
+`Praxo.Candidate.*` modules. The eleven vector groups remain identical to the
+0.2.0 inventory.
 
 ## Opt In
 
@@ -118,10 +118,15 @@ causes remain available locally and are not part of the projection.
 Candidate `run.failed` events use this projection through
 `candidateFailureSink`, never raw exception messages. Failure-reporting sink
 errors do not replace an existing primary failure. Failure delivering
-`run.completed` does not emit an opposite `run.failed` event. These are limited
-safeguards, not an execution outcome/effect-certainty protocol. Tool-call events
-can still contain arguments under the existing event contract; this change is
-not a blanket redaction of every event or adapter exporter.
+`run.completed` does not emit an opposite `run.failed` event. Effect certainty
+is carried separately as `committed`, `no-effect` or `unknown` and is set only
+from explicit evidence: cancellation, deadline and generic timeout remain
+`unknown`, scope rejection is `no-effect`, and a tool-result failure after a
+successful invocation is `committed`. Metric labels are bounded to `code`,
+`category` and `operation`; messages, run/session IDs and arbitrary properties
+are rejected. Tool-call events can still contain arguments under the existing
+event contract; this change is not a blanket redaction of every event or
+adapter exporter.
 
 The classifier does not catch exceptions thrown by the pure `A.policy`
 function. Such a failure is classified at the run boundary rather than as
@@ -137,19 +142,15 @@ python language/haskell/run-tests.py
 python language/haskell/api-snapshot.py --check
 ```
 
-The existing conformance command still runs the same 0.2.0 fixture groups.
-Candidate regressions run inside `tests/Main.hs` through `run-tests.py`; no new
-fixture groups or published release declarations are implied. The released
-`api/0.12.1.txt` snapshot is untouched because candidate modules live under
-`src/Praxo/Candidate/`; the established `api-snapshot.py` convention still
-checks that released snapshot and the parity inventory.
+The conformance command runs the same eleven vector groups; the 0.3.0 inventory
+matches the 0.2.0 content. Native execution-contract regressions run inside
+`tests/Main.hs` through `run-tests.py`, covering EXEC-01 through EXEC-06, ERR-03
+and OBS-01 in addition to GOV-01 through GOV-05. The generated
+`api/0.13.0.txt` snapshot includes the promoted `Praxo.Candidate.*` modules and
+the parity inventory is validated by `api-snapshot.py --check`.
 
-Outstanding evidence includes final packaged-artifact consumers and complete
-0.3.0 acceptance records. Outstanding behavior includes final authorized history
-reconciliation, stream model-middleware ordering, full batch result observation,
-atomic cancellation/commit ordering, secondary-failure storage, uniform
-middleware/hook/error propagation, complete legacy and adapter mappings, pure
-Policy exception classification, and separate execution/delivery/effect
-outcomes. No retries or zero-effects guarantee can be inferred from any code.
-Default error projection alone does not establish metrics/exporter conformance
-or full ERR/OBS acceptance.
+Remaining gaps include the isolated packaged Cabal consumer, complete legacy and
+adapter mappings, and pure Policy exception classification. The consumer harness
+under `language/haskell/consumer/` reports BLOCKED because `cabal-install` is not
+available in the local toolchain; it does not report a false pass. No retries or
+zero-effects guarantee can be inferred from any code.

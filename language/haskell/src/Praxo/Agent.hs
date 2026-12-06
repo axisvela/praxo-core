@@ -97,43 +97,64 @@ runAgent options history prompt =
                         else if null (responseToolCalls response)
                             then pure (Right (RunResult (responseContent response) step totalIn totalOut next))
                             else do
-                                result <- tools next (responseToolCalls response)
+                                result <- tools (length next - 1) next (responseToolCalls response)
                                 case result of
                                     Left err -> pure (Left err)
                                     Right updated -> loop (step + 1) totalIn totalOut updated
-    tools messages [] = pure (Right messages)
-    tools messages (call:rest) = case checkTool call of
-        Left err -> pure (Left err)
-        Right () -> do
-            prepared <- applyBeforeTool call
-            case prepared of
-                Left err -> pure (Left err)
-                Right active -> do
-                    interrupted <- applyInterrupt active
-                    case interrupted of
-                        Left err -> pure (Left err)
-                        Right outcome
-                            | outcomeSkip outcome -> finishSkipped messages outcome rest
-                            | otherwise -> do
-                                let final = outcomeCall outcome
-                                    recheck = if outcomeEdited outcome || final /= call
-                                        then checkTool final
-                                        else Right ()
-                                ensureAllowed recheck $ do
-                                    event <- emit options "tool.call"
-                                    case event of
-                                        Left err -> pure (Left err)
-                                        Right () -> do
-                                            result <- invoke options final
-                                            case result of
-                                                Left err -> pure (Left err)
-                                                Right value -> case encodeJson value of
-                                                    Left detail -> pure (Left (AgentError "TOOL_RESULT" detail))
-                                                    Right content -> tools (messages ++ [Message "tool" content [] (toolCallId final)]) rest
-    finishSkipped messages outcome rest =
-        case encodeJson (JString (outcomeResponse outcome)) of
+    tools assistantIndex = go Nothing
+      where
+        go firstErr messages [] = pure (case firstErr of
+            Nothing -> Right messages
+            Just err -> Left err)
+        go firstErr messages pending@(_:rest) = do
+            outcome <- process messages pending
+            case outcome of
+                Left err -> go (keepFirst firstErr err) messages rest
+                Right updated -> go firstErr updated rest
+        process _ [] = pure (Right [])
+        process messages pending@(call:_) = case checkTool call of
+            Left err -> pure (Left err)
+            Right () -> do
+                prepared <- applyBeforeTool call
+                case prepared of
+                    Left err -> pure (Left err)
+                    Right active -> do
+                        interrupted <- applyInterrupt active
+                        case interrupted of
+                            Left err -> pure (Left err)
+                            Right outcome
+                                | outcomeSkip outcome -> finishSkipped assistantIndex messages pending (outcomeCall outcome) (outcomeResponse outcome)
+                                | otherwise -> do
+                                    let final = outcomeCall outcome
+                                        recheck = if outcomeEdited outcome || final /= call
+                                            then checkTool final
+                                            else Right ()
+                                    ensureAllowed recheck $ do
+                                        event <- emit options "tool.call"
+                                        case event of
+                                            Left err -> pure (Left err)
+                                            Right () -> do
+                                                result <- invoke options final
+                                                case result of
+                                                    Left err -> pure (Left err)
+                                                    Right value -> case encodeJson value of
+                                                        Left detail -> pure (Left (AgentError "TOOL_RESULT" detail))
+                                                        Right content -> pure (Right (recordEffective assistantIndex messages pending final content))
+    keepFirst Nothing err = Just err
+    keepFirst existing _ = existing
+    finishSkipped assistantIndex messages pending final response =
+        case encodeJson (JString response) of
             Left detail -> pure (Left (AgentError "TOOL_RESULT" detail))
-            Right content -> tools (messages ++ [Message "tool" content [] (toolCallId (outcomeCall outcome))]) rest
+            Right content -> pure (Right (recordEffective assistantIndex messages pending final content))
+    recordEffective assistantIndex messages pending final content =
+        let current = messageToolCalls (messages !! assistantIndex)
+            processed = length current - length pending
+            effective = take processed current ++ [final] ++ drop 1 pending
+            rewritten = [ if index == assistantIndex
+                    then message { messageToolCalls = effective }
+                    else message
+                | (index, message) <- zip [0 ..] messages ]
+        in rewritten ++ [Message "tool" content [] (toolCallId final)]
     applyBeforeTool call = case beforeTool options of
         Nothing -> pure (Right call)
         Just handler -> handler call

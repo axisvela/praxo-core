@@ -2,11 +2,16 @@ module Praxo.Candidate.Errors
     ( Boundary(..)
     , ClassifiedError(..)
     , CandidateFailure(..)
+    , EffectCertainty(..)
     , classifyAt
     , classifyAgentError
     , classifyException
     , candidateError
     , projection
+    , withEffect
+    , metricLabels
+    , metricLabelNames
+    , metricLabelAllowed
     , boundaryOperation
     , boundaryFallback
     ) where
@@ -38,12 +43,19 @@ data Boundary
     | InternalFailure
     deriving (Eq, Show)
 
+data EffectCertainty
+    = Committed
+    | NoEffect
+    | Unknown
+    deriving (Eq, Show)
+
 data ClassifiedError = ClassifiedError
     { classifiedCode :: String
     , classifiedCategory :: String
     , classifiedOperation :: String
     , classifiedAgentCause :: Maybe AgentError
     , classifiedExceptionCause :: Maybe SomeException
+    , classifiedEffect :: EffectCertainty
     } deriving (Show)
 
 newtype CandidateFailure = CandidateFailure ClassifiedError
@@ -181,7 +193,7 @@ multiOperations =
 
 candidateError :: String -> String -> String -> ClassifiedError
 candidateError code category operation =
-    ClassifiedError code category operation Nothing Nothing
+    ClassifiedError code category operation Nothing Nothing Unknown
 
 classifyAt :: Boundary -> Maybe AgentError -> Maybe SomeException -> ClassifiedError
 classifyAt boundary agentCause exceptionCause =
@@ -190,11 +202,11 @@ classifyAt boundary agentCause exceptionCause =
         _ -> case agentCause of
             Just agent -> case lookup (errorCode agent) knownCodes of
                 Just (category, Just owner) ->
-                    ClassifiedError (errorCode agent) category owner (Just agent) exceptionCause
+                    ClassifiedError (errorCode agent) category owner (Just agent) exceptionCause Unknown
                 Just (category, Nothing) ->
                     case lookup (errorCode agent) multiOperations of
                         Just operations | boundaryOperation boundary `elem` operations ->
-                            ClassifiedError (errorCode agent) category (boundaryOperation boundary) (Just agent) exceptionCause
+                            ClassifiedError (errorCode agent) category (boundaryOperation boundary) (Just agent) exceptionCause Unknown
                         _ -> fallback boundary (Just agent) exceptionCause
                 Nothing -> fallback boundary (Just agent) exceptionCause
             Nothing -> fallback boundary Nothing exceptionCause
@@ -208,7 +220,23 @@ classifyException boundary exception = classifyAt boundary Nothing (Just excepti
 fallback :: Boundary -> Maybe AgentError -> Maybe SomeException -> ClassifiedError
 fallback boundary agentCause exceptionCause =
     let (code, category) = boundaryFallback boundary
-    in ClassifiedError code category (boundaryOperation boundary) agentCause exceptionCause
+    in ClassifiedError code category (boundaryOperation boundary) agentCause exceptionCause Unknown
+
+withEffect :: EffectCertainty -> ClassifiedError -> ClassifiedError
+withEffect effect classified = classified { classifiedEffect = effect }
+
+metricLabels :: ClassifiedError -> [(String, String)]
+metricLabels classified =
+    [ ("code", classifiedCode classified)
+    , ("category", classifiedCategory classified)
+    , ("operation", classifiedOperation classified)
+    ]
+
+metricLabelNames :: [String]
+metricLabelNames = ["code", "category", "operation"]
+
+metricLabelAllowed :: String -> Bool
+metricLabelAllowed name = name `elem` metricLabelNames
 
 projection :: ClassifiedError -> Json
 projection classified = JObject
