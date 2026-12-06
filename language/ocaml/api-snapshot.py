@@ -56,6 +56,8 @@ def parity_errors():
     for line in text.splitlines():
         if not line.startswith("| `"):
             continue
+        if "candidate" in line.lower():
+            continue
         cells = line.split("|")
         symbol = cells[2].strip(" `")
         name = symbol.split(".")[-1]

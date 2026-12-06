@@ -924,6 +924,295 @@ let test_seams () =
   check (invalid_code = "SUBAGENT_INVALID") "delegate invalid";
   print_endline "test_seams passed"
 
+let test_candidate () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "candidate" [] in
+  let response text = response_make (assistant_message text []) (usage_make 0 0) in
+  let static = static_model "done" in
+  let model_calls = ref 0 in
+  let counting text = {
+    generate = (fun _ -> incr model_calls; response text);
+    generate_stream = None;
+  } in
+  let ask name = {
+    generate = (fun _ ->
+      response_make (assistant_message "" [tool_invocation_make "call-1" name Null])
+        (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let expect code thunk =
+    try
+      ignore (thunk ());
+      fail ("expected " ^ code)
+    with Execution_failure failure ->
+      check (failure.failure_code = code)
+        ("expected " ^ code ^ ", got " ^ failure.failure_code);
+      failure
+  in
+
+  let raw = options (counting "done") in
+  let guarded = { raw with
+    base = { raw.base with agent_events = Some (fun _ ->
+      raise (Failure "event before validation")) } } in
+  let failure = expect "AGENT_POLICY_REQUIRED" (fun () -> run guarded session "go") in
+  check (failure.failure_operation = "run.validate") "missing policy operation";
+  check (!model_calls = 0) "missing policy must not call model";
+  let missing_scope = { guarded with allow_no_policy = true } in
+  let failure = expect "AGENT_TOOL_SCOPE_REQUIRED" (fun () -> run missing_scope session "go") in
+  check (failure.failure_operation = "run.validate") "missing scope operation";
+  let missing_policy = { raw with allow_all_tools = true } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run missing_policy session "go"));
+  let permissive = { raw with
+    allow_no_policy = true;
+    allow_all_tools = true;
+    base = { raw.base with agent_events = None } } in
+  check ((run permissive session "go").result_output = "done") "independent opt-outs";
+  let forced_policy = { permissive with
+    base = { permissive.base with agent_require_policy = true } } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run forced_policy session "go"));
+  let forced_scope = { permissive with
+    base = { permissive.base with agent_require_tool_scope = true } } in
+  ignore (expect "AGENT_TOOL_SCOPE_REQUIRED" (fun () -> run forced_scope session "go"));
+  let conflict = { permissive with scope = Some [] } in
+  ignore (expect "AGENT_INVALID_OPTIONS" (fun () -> run conflict session "go"));
+  let empty_name = { permissive with scope = Some [""] } in
+  ignore (expect "AGENT_INVALID_OPTIONS" (fun () -> run empty_name session "go"));
+
+  let tool_calls = ref 0 in
+  let echo = tool_make "echo" "" (fun _ -> incr tool_calls; String "ok") in
+  let empty_scope = options (ask "echo") in
+  let empty_scope = { empty_scope with
+    base = { empty_scope.base with
+      agent_tools = [echo];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some [] } in
+  let failure = expect "AGENT_TOOL_NOT_ALLOWED" (fun () -> run empty_scope session "go") in
+  check (failure.failure_operation = "tool.authorize") "empty scope authorization";
+  check (!tool_calls = 0) "empty scope invokes no tools";
+  let seen_specs = ref [] in
+  let inspect = {
+    generate = (fun request ->
+      seen_specs := List.map (fun spec -> spec.spec_name) request.request_tools;
+      response "done");
+    generate_stream = None;
+  } in
+  let empty_scope = { empty_scope with
+    base = { empty_scope.base with
+      agent_model = inspect;
+      agent_require_tool_scope = true } } in
+  check ((run empty_scope session "go").result_output = "done")
+    "empty scope valid with legacy require flag";
+  check (!seen_specs = []) "empty scope advertises zero tools";
+
+  let late_calls = ref 0 in
+  let late = tool_make "late" "" (fun _ -> incr late_calls; String "late") in
+  let registry = ref [echo] in
+  let advertised = ref [] in
+  let late_model = {
+    generate = (fun request ->
+      advertised := List.map (fun spec -> spec.spec_name) request.request_tools;
+      response_make (assistant_message "" [tool_invocation_make "c1" "late" Null])
+        (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let assembled = options late_model in
+  let assembled = { assembled with
+    base = { assembled.base with
+      agent_tools = !registry;
+      agent_policy = Some (fun _ -> true) } } in
+  let assembled = all_registered_tools assembled in
+  check (assembled.scope = Some ["echo"]) "assembly snapshots registered names";
+  registry := !registry @ [late];
+  ignore (expect "AGENT_TOOL_NOT_ALLOWED" (fun () -> run assembled session "go"));
+  check (!advertised = ["echo"]) "late registration is not advertised";
+  check (!late_calls = 0) "late registration is not permitted";
+
+  let limit = call_limit 4 4 in
+  let revalidated = options static in
+  let revalidated = { revalidated with
+    base = { revalidated.base with
+      agent_policy = Some (fun _ -> true);
+      agent_call_limit = Some limit };
+    scope = Some [] } in
+  check ((run revalidated session "go").result_output = "done") "valid entry runs";
+  check (limit.models_called = 0 && limit.tools_called = 0)
+    "effective call limit is copied at entry";
+  let invalid = { revalidated with
+    base = { revalidated.base with agent_policy = None } } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run invalid session "go"));
+
+  let native = Failure "credential=do-not-export" in
+  let failing = { generate = (fun _ -> raise native); generate_stream = None } in
+  let model_failure = { (options failing) with allow_no_policy = true; scope = Some [] } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () -> run model_failure session "go") in
+  check (failure.failure_operation = "model.generate") "model operation";
+  check (failure.failure_category = "model") "model category";
+  check (failure.failure_cause == native) "native cause retained";
+  let different = {
+    generate = (fun _ -> raise (Failure "another message"));
+    generate_stream = None;
+  } in
+  let model_different = { model_failure with
+    base = { model_failure.base with agent_model = different } } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run model_different session "go"));
+  let spoof = {
+    generate = (fun _ -> raise (Failure "AGENT_CANCELLED"));
+    generate_stream = None;
+  } in
+  let model_spoof = { model_failure with
+    base = { model_failure.base with agent_model = spoof } } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run model_spoof session "go"));
+  let trusted = Core_error ("AGENT_POLICY_DENIED", "trusted") in
+  let trusted_model = {
+    generate = (fun _ -> raise trusted);
+    generate_stream = None;
+  } in
+  let model_trusted = { model_failure with
+    base = { model_failure.base with agent_model = trusted_model } } in
+  let failure = expect "AGENT_POLICY_DENIED" (fun () -> run model_trusted session "go") in
+  check (failure.failure_operation = "policy.authorize") "trusted identity operation";
+
+  let policy_failure = options static in
+  let policy_failure = { policy_failure with
+    base = { policy_failure.base with
+      agent_policy = Some (fun _ -> raise native) };
+    scope = Some [] } in
+  let failure = expect "AGENT_POLICY_FAILED" (fun () -> run policy_failure session "go") in
+  check (failure.failure_operation = "policy.authorize") "policy failure operation";
+  check (failure.failure_cause == native) "policy failure cause";
+  let policy_denial = options static in
+  let policy_denial = { policy_denial with
+    base = { policy_denial.base with agent_policy = Some (fun _ -> false) };
+    allow_all_tools = true } in
+  let failure = expect "AGENT_POLICY_DENIED" (fun () -> run policy_denial session "go") in
+  check (failure.failure_operation = "policy.authorize") "policy denial operation";
+
+  let selector = options (ask "echo") in
+  let selector = { selector with
+    base = { selector.base with
+      agent_tools = [echo];
+      agent_tool_selection = Some [] };
+    allow_no_policy = true;
+    allow_all_tools = true } in
+  let before = !tool_calls in
+  let failure = expect "AGENT_TOOL_NOT_SELECTED" (fun () -> run selector session "go") in
+  check (failure.failure_operation = "tool.authorize") "all-tools opt-out retains selector";
+  check (!tool_calls = before) "selector rejection has no effect";
+
+  let two_calls = {
+    generate = (fun _ ->
+      response_make (assistant_message "" [
+        tool_invocation_make "c1" "echo" Null;
+        tool_invocation_make "c2" "echo" Null]) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let limited = options two_calls in
+  let limited = { limited with
+    base = { limited.base with
+      agent_tools = [echo];
+      agent_call_limit = Some (call_limit 4 1) };
+    allow_no_policy = true;
+    allow_all_tools = true } in
+  let before = !tool_calls in
+  let failure = expect "AGENT_TOOL_CALL_LIMIT" (fun () -> run limited session "go") in
+  check (failure.failure_operation = "tool.invoke") "all-tools opt-out retains tool limit";
+  check (!tool_calls = before) "tool limit rejects before effect";
+
+  let boom = tool_make "boom" "" (fun _ -> raise native) in
+  let tool_model = scripted_model [
+    response_make (assistant_message "" [tool_invocation_make "c1" "boom" Null])
+      (usage_make 0 0) ] in
+  let tool_run = options tool_model in
+  let tool_run = { tool_run with
+    base = { tool_run.base with
+      agent_tools = [boom];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some ["boom"] } in
+  let failure = expect "TOOL_INVOCATION_FAILED" (fun () -> run tool_run session "go") in
+  check (failure.failure_operation = "tool.invoke") "tool operation";
+  check (failure.failure_cause == native) "tool cause";
+
+  let unsupported = options static in
+  let unsupported = { unsupported with allow_no_policy = true; scope = Some [] } in
+  let failure = expect "MODEL_OPERATION_UNSUPPORTED" (fun () ->
+    run_stream unsupported session "go" (fun _ -> ())) in
+  check (failure.failure_operation = "model.stream") "unsupported stream operation";
+  let streaming = {
+    generate = (fun _ -> response "streamed");
+    generate_stream = Some (fun _ deliver -> deliver "delta"; response "streamed");
+  } in
+  let stream_ok = { (options streaming) with allow_no_policy = true; scope = Some [] } in
+  let deltas = ref [] in
+  check ((run_stream stream_ok session "go" (fun delta ->
+    deltas := !deltas @ [delta])).result_output = "streamed") "stream output";
+  check (!deltas = ["delta"]) "stream delta delivered";
+  let failure = expect "STREAM_DELIVERY_FAILED" (fun () ->
+    run_stream stream_ok session "go" (fun _ -> raise native)) in
+  check (failure.failure_operation = "stream.deliver") "delivery operation";
+  check (failure.failure_cause == native) "delivery cause";
+  let provider_fail = {
+    generate = (fun _ -> response "x");
+    generate_stream = Some (fun _ _ -> raise native);
+  } in
+  let provider = { stream_ok with
+    base = { stream_ok.base with agent_model = provider_fail } } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () ->
+    run_stream provider session "go" (fun _ -> ())) in
+  check (failure.failure_operation = "model.stream") "provider stream operation";
+
+  let events = ref [] in
+  let reporting_model = {
+    generate = (fun _ -> raise native);
+    generate_stream = None;
+  } in
+  let reported = options reporting_model in
+  let reported = { reported with
+    base = { reported.base with agent_events = Some (fun event ->
+      events := event :: !events) };
+    allow_no_policy = true;
+    scope = Some [] } in
+  ignore (expect "AGENT_MODEL_FAILED" (fun () -> run reported session "go"));
+  let failed_event = List.hd !events in
+  check (failed_event.event_type = "run.failed") "failed event delivered";
+  check (failed_event.event_data =
+    Object [
+      ("code", String "AGENT_MODEL_FAILED");
+      ("category", String "model");
+      ("operation", String "model.generate");
+    ]) "failed event uses allowlisted projection";
+  let reporting_failure = { reported with
+    base = { reported.base with agent_events = Some (fun event ->
+      if event.event_type = "run.failed" then raise (Failure "report-secret")) } } in
+  let failure = expect "AGENT_MODEL_FAILED" (fun () ->
+    run reporting_failure session "go") in
+  check (failure.failure_cause == native) "report failure cannot replace primary";
+
+  let completion_types = ref [] in
+  let completion = options static in
+  let completion = { completion with
+    base = { completion.base with agent_events = Some (fun event ->
+      completion_types := !completion_types @ [event.event_type];
+      if event.event_type = "run.completed" then raise native) };
+    allow_no_policy = true;
+    scope = Some [] } in
+  let failure = expect "SINK_DELIVERY_FAILED" (fun () -> run completion session "go") in
+  check (failure.failure_operation = "sink.emit") "completion sink operation";
+  check (!completion_types = ["run.started"; "run.completed"])
+    "completion delivery does not emit an opposite terminal event";
+
+  let tool_result = Boundary.project (Boundary.at "tool.result" (Failure "serialize")) in
+  check (tool_result.failure_code = "TOOL_RESULT") "tool result classification";
+  check (tool_result.failure_operation = "tool.result") "tool result operation";
+
+  let legacy = { (agent_options static) with agent_tools = [echo] } in
+  check ((run_agent legacy session "legacy").result_output = "done")
+    "legacy permissive default unchanged";
+  check (spec_version = "0.2.0") "released contract version unchanged";
+  check (target_spec_version = "0.3.0") "candidate target contract";
+  check (candidate_version = "0.14.0") "candidate metadata version";
+  print_endline "test_candidate passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -951,6 +1240,7 @@ let () =
   test_agent_safe_defaults ();
   test_mcp ();
   test_seams ();
+  test_candidate ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

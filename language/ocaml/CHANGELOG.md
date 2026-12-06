@@ -1,5 +1,16 @@
 # OCaml Core Release Notes
 
+## Unreleased
+
+- Add the unreleased, opt-in `Praxo_candidate` module toward execution contract
+  0.3.0: candidate options with omitted-versus-empty scope and independent
+  Policy/tool-scope opt-outs, assembly-time all-registered name snapshots,
+  per-entry validation and effective-configuration copying, and a finite
+  error-boundary classifier with allowlisted `code`/`category`/`operation`
+  `run.failed` projection and local native causes. The shipped permissive
+  `Praxo_core` default, released API snapshots, and `SPEC_VERSION` remain
+  unchanged. See `CANDIDATE.md`.
+
 ## 0.13.0 - 2026-12-04
 
 Source tag `ocaml/v0.13.0`.

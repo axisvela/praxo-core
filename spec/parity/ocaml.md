@@ -48,3 +48,60 @@ by the declared gate.
 | `agent/hitl.InterruptDecision` | `interrupt_decision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `interrupt_handler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `agent_options` | parity | P2 |
+| `agent.Options.Scope` | `Praxo_candidate.options` `scope` (opt-in candidate only) | partial | P2 |
+| `agent.Options.AllowNoPolicy` | `Praxo_candidate.allow_without_policy` (opt-in candidate only) | partial | P2 |
+| `agent.ToolScopeAllRegistered` | `Praxo_candidate.all_registered_tools` (assembly-time name snapshot) | partial | P2 |
+| `agent.Agent.Run` | `Praxo_candidate.run`, `Praxo_candidate.run_stream`, `Praxo_candidate.Execution_failure`, `Praxo_candidate.Boundary` (opt-in candidate only) | partial | P2 |
+
+## Execution 0.3.0 Candidate
+
+The released contract binding above remains 0.2.0. OCaml candidate API version
+0.14.0 is opt-in through `Praxo_candidate`, with metadata in
+`Praxo_candidate.candidate_version` and `Praxo_candidate.target_spec_version`.
+The candidate module is included in the built library and is not re-exported
+through `Praxo_core`; released API snapshots are untouched. It is not a release
+or full acceptance. Migration and remaining gaps: `language/ocaml/CANDIDATE.md`
+and `language/ocaml/CHANGELOG.md`.
+
+Candidate public symbol inventory beyond the rows above:
+
+- `Praxo_candidate.options` wraps the legacy option surface in a candidate record,
+  with omitted scope represented by `None`, explicit empty scope by `Some []`,
+  and independent `allow_no_policy` and `allow_all_tools` boolean opt-outs.
+  `allow_without_policy` and `allow_all_registered_tools` set the opt-outs.
+- `Praxo_candidate.all_registered_tools` snapshots registry names into an explicit
+  scope at assembly time.
+- `Praxo_candidate.run` and `Praxo_candidate.run_stream` revalidate and copy the
+  effective configuration at every entry, including direct construction. They
+  snapshot model, Policy and callback references, configuration containers,
+  scoped tool bindings and advertised specs. Referenced service internals remain
+  caller-owned.
+- `Praxo_candidate.Execution_failure` adds `failure_code`, `failure_category`,
+  `failure_operation` and a local native `failure_cause`.
+  `Praxo_candidate.Boundary.classify`, `project`, `at` and `call` expose the
+  finite boundary catalog and an allowlisted `code`/`category`/`operation`
+  projection used for `run.failed` events. Unsupported streaming is distinct from
+  provider stream and stream delivery failure.
+- `Praxo_candidate.candidate_version` and
+  `Praxo_candidate.target_spec_version` distinguish candidate API metadata and
+  target contract from the unchanged released `SPEC_VERSION`.
+
+Deterministic candidate protocol: `language/ocaml/tests/praxo_tests.ml` via
+`python language/ocaml/run-tests.py` covers GOV-01 missing Policy before access;
+GOV-02 omitted versus explicit empty scope; GOV-03 assembly-time name snapshot;
+GOV-04 per-entry validation and configuration copying; GOV-05 independent
+opt-outs, configured denial and retained safety checks. ERR-01/02 coverage
+exercises stable boundary classification independent of message text, native
+causes, trusted identity preservation, spoof rejection, allowlisted failure-event
+projection, reporting-failure precedence, completion-delivery safeguards,
+unsupported streaming and stream delivery classification. This is implementation
+evidence only, not requirement acceptance or final-artifact consumer evidence.
+
+The default `api-snapshot.py --check` still verifies the untouched released
+`api/0.13.0.txt`; candidate modules live outside that snapshot. EXEC-01 through
+EXEC-06, ERR-03, OBS-01, SPEC-01, full exporter privacy, execution deadline and
+cancellation integration, remote-code handling, secondary-error storage,
+middleware/hook propagation parity, and final-artifact consumers remain
+incomplete or unverified. No 0.3.0 vector groups or release bindings were added
+or changed.
+
