@@ -17,6 +17,7 @@ sub read_text {
     local $/;
     my $text = <$fh>;
     close $fh;
+    $text =~ s/\r\n/\n/g;
     return $text;
 }
 

@@ -1,5 +1,29 @@
 # Perl Core Release Notes
 
+## Unreleased
+
+### Added
+
+- Opt-in, unreleased execution candidate toward spec 0.3.0 through
+  `Praxo::Candidate`, `Praxo::Candidate::Options`,
+  `Praxo::Candidate::Runner`, `Praxo::Candidate::Error` and
+  `Praxo::Candidate::Boundary`. Missing Policy rejects with
+  `AGENT_POLICY_REQUIRED` unless `allow_no_policy` is set; omitted scope rejects
+  with `AGENT_TOOL_SCOPE_REQUIRED`; explicit `[]` scope is valid; and
+  `all_registered_tools` snapshots registry names at assembly. Both opt-outs are
+  independent and do not disable Policy, approval or resource checks.
+- Candidate run entry revalidates and copies effective configuration, and
+  boundary classification retains native causes locally while projecting only
+  `code`, `category` and `operation` for `run.failed`.
+
+### Compatibility
+
+- The shipped 0.2.0 permissive default, `Praxo::Core::SPEC_VERSION`, the release
+  version, the existing conformance vector groups and `api/0.10.0.txt` remain
+  unchanged. Candidate modules live outside the released API snapshot. The
+  snapshot checker now normalizes CRLF for Windows checkouts. See
+  `CANDIDATE.md` for migration, supported boundaries and remaining gaps.
+
 ## 0.10.0 - 2026-12-04
 
 Source tag `perl/v0.10.0`; CPAN publication follows.

@@ -1081,4 +1081,6 @@ is(
 
 require "$FindBin::Bin/authorization.pl";
 authorization_tests();
+require "$FindBin::Bin/candidate.pl";
+candidate_tests();
 done_testing();
