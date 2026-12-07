@@ -111,10 +111,12 @@ original error instance.
 ## Verification And Gaps
 
 ```powershell
-v -path "@vlib|<kelivela-open>/sdk/v" -o build/praxo-v-tests language/v/tests/run.v
+v -path "@vlib" -o build/praxo-v-tests language/v/tests/run.v
 ./build/praxo-v-tests
-v -path "@vlib|<kelivela-open>/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
+v -path "@vlib" -o build/praxo-v-conformance language/v/conformance/run.v
 ./build/praxo-v-conformance
+# optional KELIVELA adapter build
+v -d kelivela -path "@vlib|<kelivela-open>/sdk/v" -o build/praxo-v-kelivela language/v/conformance/run.v
 python language/v/api-snapshot.py --check
 python language/v/packaged-consumer.py
 ```
