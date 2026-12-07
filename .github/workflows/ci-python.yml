@@ -40,6 +40,7 @@ on:
       - "!scripts/consumers/go/**"
       - "!scripts/consumers/java/**"
       - "!scripts/consumers/longrunning/**"
+      - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
@@ -81,6 +82,7 @@ on:
       - "!scripts/consumers/go/**"
       - "!scripts/consumers/java/**"
       - "!scripts/consumers/longrunning/**"
+      - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
@@ -180,3 +182,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m scripts.consumers.python.test_python_consumer -v
       - run: python -m scripts.consumers.python.test_python_upgrade -v
+      - run: python -m scripts.consumers.python.test_django_service_desk_consumer -v

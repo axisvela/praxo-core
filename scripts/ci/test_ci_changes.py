@@ -236,6 +236,17 @@ class CiChangesTests(unittest.TestCase):
         for workflow in ("ci.yml", "ci-java.yml", "ci-examples.yml", "ci-tutorials.yml"):
             self.assertEqual(selected_jobs(files, workflow), set())
 
+    def test_service_desk_consumer_scripts_select_their_language(self):
+        for language, filename, job in (
+            ("java", "scripts/consumers/java/service_desk/README.md", "current-java-consumer"),
+            ("python", "scripts/consumers/python/service_desk/service_desk.py", "current-python-consumer"),
+            ("ruby", "scripts/consumers/ruby/service_desk/service_desk.rb", "current-ruby-consumer"),
+        ):
+            files = [filename]
+            with self.subTest(language=language):
+                self.assertIn(language, json.loads(classify(files)["languages"]))
+                self.assertIn(job, selected_jobs(files, f"ci-{language}.yml"))
+
     def test_scenario_application_jobs_are_language_scoped(self):
         ruby = ["language/ruby/application/service-desk/run-tests.rb"]
         self.assertEqual(selected_jobs(ruby, "ci-applications.yml"),
