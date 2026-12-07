@@ -14,6 +14,13 @@ if (requireNamespace("praxocore", quietly = TRUE)) {
 }
 
 fixture_path <- file.path(root, "internal", "spec", "testdata", "governance-candidate.json")
+if (!file.exists(fixture_path)) {
+  fixture_path <- system.file("testdata", "governance-candidate.json", package = "praxocore")
+}
+if (!nzchar(fixture_path) || !file.exists(fixture_path)) {
+  cat("governance-candidate fixture unavailable; skipping\n")
+  quit(save = "no", status = 0)
+}
 fixture <- json_parse(paste(readLines(fixture_path, warn = FALSE), collapse = "\n"))
 vectors <- fixture$vectors
 stopifnot(length(vectors) > 0L)

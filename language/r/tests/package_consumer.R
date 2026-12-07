@@ -7,16 +7,19 @@ lib <- tempfile("praxocore-lib-")
 dir.create(lib)
 on.exit(unlink(lib, recursive = TRUE), add = TRUE)
 
-install <- system2(
-  file.path(R.home("bin"), "R"),
-  c("CMD", "INSTALL", "--no-multiarch", "--no-docs", "--no-byte-compile",
-    "-l", shQuote(lib), shQuote(pkg_dir)),
-  stdout = TRUE, stderr = TRUE
-)
-install_status <- attr(install, "status")
-if (!is.null(install_status) && install_status != 0L) {
-  cat(install, sep = "\n")
-  stop("R CMD INSTALL failed")
+has_source <- file.exists(file.path(pkg_dir, "DESCRIPTION"))
+if (has_source) {
+  install <- system2(
+    file.path(R.home("bin"), "R"),
+    c("CMD", "INSTALL", "--no-multiarch", "--no-docs", "--no-byte-compile",
+      "-l", shQuote(lib), shQuote(pkg_dir)),
+    stdout = TRUE, stderr = TRUE
+  )
+  install_status <- attr(install, "status")
+  if (!is.null(install_status) && install_status != 0L) {
+    cat(install, sep = "\n")
+    stop("R CMD INSTALL failed")
+  }
 }
 
 consumer <- tempfile(fileext = ".R")
@@ -47,8 +50,8 @@ writeLines(c(
 ), consumer)
 
 output <- system2(
-  file.path(R.home("bin"), "Rscript"),
-  c("--vanilla", shQuote(consumer), shQuote(lib)),
+  file.path(R.home("bin"), "R"),
+  c("--vanilla", "--slave", "-f", shQuote(consumer), "--args", shQuote(lib)),
   stdout = TRUE, stderr = TRUE
 )
 output_status <- attr(output, "status")
