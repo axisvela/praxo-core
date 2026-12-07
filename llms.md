@@ -47,7 +47,7 @@
 - R: `praxocore` — [r-universe](https://axisvela.r-universe.dev/praxocore) — `0.14.0` — https://axisvela.github.io/praxo-core/languages/r/
 - MATLAB: `PRAXO-CORE` — [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) — `0.10.0` — https://axisvela.github.io/praxo-core/languages/matlab/
 - GNU Octave: `praxo-core` — [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) — `0.9.0` — https://axisvela.github.io/praxo-core/languages/octave/
-- Delphi / Free Pascal: `PRAXO-CORE` — [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0) — `0.11.0` — https://axisvela.github.io/praxo-core/languages/delphi/
+- Delphi / Free Pascal: `PRAXO-CORE` — [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) — `0.12.2` — https://axisvela.github.io/praxo-core/languages/delphi/
 - Objective-C: `praxo-core-objc` — Source — not published — https://axisvela.github.io/praxo-core/languages/objc/
 - C: `praxo-core-c` — [xmake](https://packages.xmake.io/packages/praxo-core) — `0.16.0` — https://axisvela.github.io/praxo-core/languages/c/
 - C++: `praxo-core-cpp` — [xmake](https://packages.xmake.io/packages/praxo-core-cpp) — `0.12.0` — https://axisvela.github.io/praxo-core/languages/cpp/
