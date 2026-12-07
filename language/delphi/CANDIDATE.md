@@ -2,7 +2,7 @@
 
 This is the released Delphi/Free Pascal implementation of execution contract
 0.3.0 for praxo-core (praxocore). `PraxoSpecVersion` is `0.3.0`,
-`PraxoSdkVersion` and `VERSION` are `0.12.1`, and `api/0.12.1.txt` is the
+`PraxoSdkVersion` and `VERSION` are `0.12.2`, and `api/0.12.2.txt` is the
 current API snapshot for the prepared packaging patch. Its public API is unchanged
 from `0.12.0`. The legacy permissive `PraxoRunAgent` and
 `PraxoRunAgentSession` default is preserved for callers that have not adopted the

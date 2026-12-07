@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published baseline OPM 0.11.0.0 GitHub assets with sample project; prepared source tag delphi/v0.12.1 (not created); 0.12.0 published descriptor defective; 0.12.1 packaging patch not published; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified. Source version `0.12.1`, source
-tag `delphi/v0.12.1`. Published registry version: `0.11.0`. Registry
+**Status:** published 0.12.2 GitHub OPM assets in src layout; 0.12.0/0.12.1 superseded; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified. Source version `0.12.2`, source
+tag `delphi/v0.12.2`. Published registry version: `0.12.2`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,12 +13,12 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` |
-| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0) |
-| Source version | `0.12.1` |
-| Published registry version | `0.11.0` |
-| Install (published) | `Download 0.11.0.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0` |
+| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) |
+| Source version | `0.12.2` |
+| Published registry version | `0.12.2` |
+| Install (published) | `Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
-| Source tag | `delphi/v0.12.1` |
+| Source tag | `delphi/v0.12.2` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/delphi/ |

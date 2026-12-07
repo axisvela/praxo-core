@@ -37,7 +37,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
             "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
             "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
-            "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.11.0",
+            "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.12.2",
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -165,17 +165,17 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertIn("OPM listing unverified", delphi["status"])
         self.assertIn(delphi["url"], delphi["install"])
 
-    def test_delphi_packaging_patch_preserves_published_baseline(self):
+    def test_delphi_packaging_release_records_published_0122(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.12.1")
-        self.assertEqual(entry["tag"], "delphi/v0.12.1")
+        self.assertEqual(entry["source_version"], "0.12.2")
+        self.assertEqual(entry["tag"], "delphi/v0.12.2")
         self.assertEqual(entry["spec_version"], "0.3.0")
-        self.assertEqual(entry["published_version"], "0.11.0")
-        self.assertIn("delphi%2Fv0.11.0", entry["url"])
-        for marker in ("not created", "0.12.1 packaging patch not published",
-                       "OPM listing unverified", "Lazarus IDE/widgetsets unverified"):
+        self.assertEqual(entry["published_version"], "0.12.2")
+        self.assertIn("delphi%2Fv0.12.2", entry["url"])
+        for marker in ("OPM listing unverified", "Lazarus IDE/widgetsets unverified",
+                       "superseded"):
             self.assertIn(marker, entry["status"])
-        self.assertNotIn("0.12.1", entry["install"])
+        self.assertIn("0.12.2", entry["install"])
 
     def test_corrected_example_links(self):
         rust = (ROOT / "language/rust/README.md").read_text(encoding="utf-8")
