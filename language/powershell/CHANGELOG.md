@@ -2,8 +2,8 @@
 
 ## 0.12.0 - 2026-12-07
 
-Source tag `powershell/v0.12.0`; PowerShell Gallery publication pending. The
-Gallery remains on `0.11.3` until the `0.12.0` package is published.
+Source tag `powershell/v0.12.0`; published to PowerShell Gallery. A follow-up
+dispatch verified that the published payload matches the validated artifact.
 
 ### Added
 

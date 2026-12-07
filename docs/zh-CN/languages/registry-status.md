@@ -56,7 +56,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.12.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.12.0`；未记录消费者安装 smoke |
-| PowerShell Core | PowerShell Gallery | `0.11.3` | https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3 | 已发布 0.11.3；源码标签 `powershell/v0.12.0` 已准备，0.12.0 发布待完成 |
+| PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | 已发布 0.12.0；源码标签 `powershell/v0.12.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.11.2`；PAUSE 上传已接受；2026-12-07 观察到 MetaCPAN release 记录；0.11.2 索引与安装验证待完成 |
 | Haskell | Hackage | `0.13.0` | https://hackage.haskell.org/package/praxo-core-0.13.0 | 0.13.0 已发布；源码标签 `haskell/v0.13.0` |

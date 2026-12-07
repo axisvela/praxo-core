@@ -81,7 +81,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | Octave | `octave/v0.12.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26）；源码标签 `octave/v0.10.0` | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.15.0` | r-universe `praxocore==0.14.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` 已发布基线 | 0.11.2 PAUSE 上传已接受；2026-12-07 观察到 MetaCPAN release 记录；索引与安装验证待完成 |
-| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.11.3` 已发布 | 源码 0.12.0 准备治理化 0.3.0 选项、显式工具范围和命名 EXEC/ERR/OBS 验收；Gallery 0.12.0 发布待完成 |
+| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` 已发布 | 源码 0.12.0 增加治理化 0.3.0 选项、显式工具范围和命名 EXEC/ERR/OBS 验收；已核对发布内容与验证产物一致 |
 | Nim | `nim/v0.12.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
 | OCaml | `ocaml/v0.14.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
@@ -110,7 +110,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 | MATLAB | 0.12.0 | File Exchange `185166`（`0.10.0`） | 源码标签 `matlab/v0.11.0`；MATLAB 运行时未验证 |
 | Octave | 0.12.0 | Octave Packages `0.9.0` | 源码标签 `octave/v0.11.0`；注册表保持 `0.9.0`；仅验证 Octave |
 | Perl | 0.11.2 | CPAN `0.10.0` | 源码 0.11.2；注册表基线 0.10.0；0.11.2 索引与安装验证待完成 |
-| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `0.11.3` | 源码 0.12.0；注册表 0.11.3；0.12.0 发布待完成 |
+| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `0.12.0` | 源码 0.12.0；注册表 0.12.0；发布内容已核对 |
 | Haskell | 0.13.0 | Hackage `0.13.0` | 源码 0.13.0；注册表 0.13.0；路径策略调用现在需要 `IO` |
 | R | 0.15.0 | r-universe `0.14.0` | 源码 0.13.0；注册表 0.14.0；检查有 warnings；未发布 CRAN |
 | Nim | 0.12.0 | 未版本化 Nimble 条目；split 仓库已打 tag | 源码 0.11.0；split tag 0.11.0；nimpkgs 待重新抓取；不声称版本化 registry 已验收 |
