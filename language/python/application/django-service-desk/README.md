@@ -26,8 +26,12 @@ independently.
 - The model proposes; it cannot approve or execute.
 - `execute_remediation` is registered but always policy-denied.
 - Drafts require a bound ticket, `review_only=true` and a bounded proposal.
+- Create accepts an optional tenant-scoped `Idempotency-Key` (at most 120
+  characters). Replaying the key returns the original draft with
+  `replayed=true` and does not create another draft or `created` audit row.
 - Review requires `desk.review_draft`, same tenant, pending state and a valid
-  decision; replay returns `409` without another audit row.
+  decision. Repeating the same decision returns `200` with `replayed=true` and no
+  extra audit row; a different decision returns `409`.
 - Self-review is denied, and tenant comes from membership, not a request header.
 - Draft and audit writes share `transaction.atomic()`.
 
@@ -42,10 +46,10 @@ cd language/python/application/django-service-desk
 python manage.py test -v 2
 ```
 
-Six tests cover create/review/replay and audit count, cross-tenant and
-permission boundaries, session authentication plus CSRF, invalid output and
-dependency failure without persistence, forbidden external effects, and audit
-rollback.
+Eight tests cover create/review/replay and audit count, idempotent create/review,
+tenant-scoped keys, cross-tenant and permission boundaries, session authentication
+plus CSRF, invalid output and dependency failure without persistence, forbidden
+external effects, and audit rollback.
 
 ## Run
 
@@ -63,6 +67,10 @@ Endpoints are `GET /drafts/` and `POST /drafts/<id>/review/`.
 
 Deterministic fixture model and local SQLite database. Optional live-provider
 configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`, `PRAXO_API_KEY`)
-reuses the same tools and policy but was not executed for this application. No
-real ticket system, SSO, production database, remediation or portfolio acceptance
-is claimed.
+reuses the same tools and policy but was not executed for this application.
+
+Idempotency is best-effort within this host: a unique `(tenant, key)` constraint
+prevents duplicate drafts, but the key does not hash the request body, so reusing
+a key with different input returns the original draft. It is not an exactly-once
+effect guarantee. No real ticket system, SSO, production database, remediation or
+portfolio acceptance is claimed.
