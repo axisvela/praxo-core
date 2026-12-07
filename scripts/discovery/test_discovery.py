@@ -160,13 +160,13 @@ class DiscoveryTests(unittest.TestCase):
         ET.parse(ROOT / "language/java/pom.xml")
 
     def test_application_catalog_keeps_direct_implementation_roots(self):
-        for language in ("java", "rust", "cpp", "cobol", "elixir", "erlang", "julia", "ruby", "php"):
+        for language in ("java", "rust", "cpp", "cobol", "elixir", "erlang", "julia", "ruby", "php", "python"):
             with self.subTest(language=language):
                 text = catalog.content_links(ROOT / "language" / language)
                 self.assertIn(f"tree/main/language/{language}/application)", text)
                 self.assertNotIn("No accepted end-to-end reference application is recorded", text)
                 self.assertIn("not end-to-end portfolio acceptance", text)
-        for language in ("python", "typescript", "csharp"):
+        for language in ("typescript", "csharp"):
             text = catalog.content_links(ROOT / "language" / language)
             self.assertIn("No accepted end-to-end reference application is recorded", text)
 

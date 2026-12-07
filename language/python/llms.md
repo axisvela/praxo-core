@@ -56,7 +56,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/python/application): PRAXO-CORE (praxo-core, praxocore) can run inside a Python web application without owning its users, database or business effects.
+- [django-service-desk](https://github.com/axisvela/praxo-core/tree/main/language/python/application/django-service-desk): An AI-native Django reference application. An authenticated member selects a tenant-bound ticket; the agent reads only that ticket and proposes a review-only resolution. A different user with `desk.review_draft` approves or rejects it. Drafts and audit rows persist through the Django ORM, and the agent never executes remediation.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

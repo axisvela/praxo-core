@@ -119,7 +119,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/python/)
 - [Examples](https://github.com/axisvela/praxo-core/tree/main/language/python/examples): runnable language-specific examples; see each README for prerequisites and verification.
 - [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/python/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/python/application): read the scope and validation status; source is not portfolio acceptance.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/python/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/python/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/python/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)

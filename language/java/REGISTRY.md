@@ -61,7 +61,9 @@ published installation from source builds; a pending registry is not available.
 
 ### Reference applications
 
-- [application](https://github.com/axisvela/praxo-core/tree/main/language/java/application): A Spring Boot commerce application where the agent drives the primary shopping workflow: a customer states an intent, the agent searches the application-owned catalog, checks inventory, drafts a cart, and creates a review-only checkout request. The agent never charges, places an order, or ships.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/java/application): PRAXO-CORE (praxo-core, praxocore) embeds into Spring Boot without replacing application-owned identity, storage or business effects. Choose a scenario:
+- [commerce-assistant](https://github.com/axisvela/praxo-core/tree/main/language/java/application/commerce-assistant): A Spring Boot commerce application where the agent drives the primary shopping workflow: a customer states an intent, the agent searches the application-owned catalog, checks inventory, drafts a cart, and creates a review-only checkout request. The agent never charges, places an order, or ships.
+- [service-desk](https://github.com/axisvela/praxo-core/tree/main/language/java/application/service-desk): An integrated AI-native Spring Boot reference application. An authenticated analyst selects a tenant-bound ticket; the agent reads only that ticket and proposes a review-only resolution. A separate reviewer with the right role approves or rejects it. The host stores drafts and audit rows in JDBC, and the agent never executes remediation.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

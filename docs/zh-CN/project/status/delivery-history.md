@@ -413,7 +413,7 @@ AI-native 两个版本；其他语言直接实现 AI-native 流程，不再先�
 `f8242fb3` 仅通过 C++ 静态库构建，PHP 与其他应用作业均被跳过。两次运行均不是整个组合验收。
 
 优先级 2 已有 Spring Boot AI 电商源码：
-[`language/java/application`](https://github.com/axisvela/praxo-core/tree/main/language/java/application)。
+[`language/java/application/commerce-assistant`](https://github.com/axisvela/praxo-core/tree/main/language/java/application/commerce-assistant)。
 它使用已发布 `com.axisvela:praxo-core:0.12.3`，实现意图 -> 商品/库存 -> 购物车草案 ->
 仅审阅结算，checkout 始终拒绝。源码现已记录模型理由与 `agent_trace`，但本地 Windows JVM
 仍阻塞，因此尚未本地编译或测试，也没有真实模型运行记录。托管确定性 `java-ai-commerce`
@@ -463,7 +463,7 @@ diagnosis/rationale，`executions=0`。Go CI 已添加但尚未运行。
 实现：原生 `LinearAlgebra` 响应面 Copilot 通过六项确定性检查，托管 DeepSeek
 `deepseek-flash` 真实运行记录 `model=live`、模型选择工具、计算拟合证据和 `writes=0`。
 优先级 8 已在
-[`language/ruby/application`](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application)
+[`language/ruby/application/commerce-assistant`](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application/commerce-assistant)
 实现：Rails 8 商务宿主通过五项确定性检查，托管 DeepSeek `deepseek-flash` 真实运行记录
 `model=live`、模型选择工具、只读订单草案和零支付/退款效果。参考应用组合的八项优先级均已
 有源码实现，不等于完整宿主集成验收。Java 已有限定范围的托管确定性 CI 通过，不是真实模型证据；C++ 仅有构建证据；Go 的 module replace

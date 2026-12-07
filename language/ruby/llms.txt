@@ -38,7 +38,9 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ## Reference applications
 
-- [application](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application): A Rails-hosted commerce back-office copilot where the agent drives the primary workflow: a customer intent enters through `/assistant`, the agent searches the application-owned catalog, quotes an in-stock cart, and saves a review-only order draft. Payment and refund tools are always denied.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application): PRAXO-CORE (praxo-core, praxocore) embeds into Rails while the host owns identity, business state and effects. Choose a scenario:
+- [commerce-assistant](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application/commerce-assistant): A Rails-hosted commerce back-office copilot where the agent drives the primary workflow: a customer intent enters through `/assistant`, the agent searches the application-owned catalog, quotes an in-stock cart, and saves a review-only order draft. Payment and refund tools are always denied.
+- [service-desk](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application/service-desk): An integrated AI-native Rails reference application. An authenticated analyst selects a tenant-bound ticket; the agent reads only that ticket and proposes a review-only resolution. A reviewer approves or rejects it. Drafts and audit rows persist in SQLite through Active Record, and the agent never executes remediation.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

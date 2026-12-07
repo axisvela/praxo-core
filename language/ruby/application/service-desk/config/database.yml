@@ -1,0 +1,10 @@
+default: &default
+  adapter: sqlite3
+  database: <%= ENV.fetch('DESK_DATABASE', File.join(Rails.root, 'build/desk.sqlite3')) %>
+  timeout: 5000
+development:
+  <<: *default
+test:
+  <<: *default
+production:
+  <<: *default
