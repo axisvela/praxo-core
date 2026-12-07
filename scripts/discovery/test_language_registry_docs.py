@@ -33,9 +33,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.13.2",
             "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
-            "R": "0.14.0", "Ruby": "0.13.0", "PHP": "0.14.0",
-            "Dart": "0.10.0", "Elixir": "0.13.0", "Erlang": "0.12.0",
-            "Lua": "0.11.0-1", "Perl": "0.10.0", "Haskell": "0.12.1",
+            "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.14.0",
+            "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
+            "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
             "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.11.0",
         }
@@ -55,7 +55,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "TypeScript": ("0.14.0", "0.13.2"),
             "Java": ("0.15.2", "0.14.0"),
             "Rust": ("0.15.0", "0.14.1"),
-            "Haskell": ("0.13.0", "0.12.1"),
+            "Haskell": ("0.13.0", "0.13.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -84,6 +84,14 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertIn(entry["status"], SYNC.render_registry(entry, directory))
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])
         self.assertIn("0.10.1 is broken", (directory / "PUBLISHING.md").read_text(encoding="utf-8"))
+
+    def test_perl_upload_does_not_advance_published_baseline(self):
+        entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
+        self.assertEqual(entry["tag"], "perl/v0.11.2")
+        self.assertEqual(entry["published_version"], "0.10.0")
+        self.assertEqual(entry["install"], "cpanm Praxo::Core@0.10.0")
+        self.assertIn("PAUSE upload accepted", entry["status"])
+        self.assertIn("0.11.2 index/install verification pending", entry["status"])
 
     def test_publication_requires_positive_evidence(self):
         entry = {"status": "published", "published_version": "0.1.0", "url": "https://example.com/package"}

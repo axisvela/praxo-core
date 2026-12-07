@@ -2,6 +2,23 @@ from .docs_test_support import *
 
 
 class ConsumerDocumentationTests(unittest.TestCase):
+    def test_ruby_elixir_lua_guides_use_published_pins(self):
+        registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        for language, slug, pin in (
+            ("Ruby", "ruby", "gem 'praxo-core', '{version}'"),
+            ("Elixir", "elixir", '{{:praxo_core, \"~> {version}\"}}'),
+            ("Lua", "lua", "luarocks install praxo-core {version}"),
+        ):
+            version = registry[language]["published_version"]
+            for prefix in ("", "zh-CN/"):
+                with self.subTest(language=language, prefix=prefix):
+                    guide = (ROOT / "docs" / prefix / f"getting-started/consumer-{slug}.md").read_text(encoding="utf-8")
+                    self.assertIn(pin.format(version=version), guide)
+                    self.assertIn(version, guide.split("\n\n", 2)[1])
+            if language == "Ruby":
+                source = (ROOT / "language/ruby/examples/consumer/test_starter.rb").read_text(encoding="utf-8")
+                self.assertIn(f"version.to_s == '{version}'", source)
+
     def test_java_consumer_version_and_sources(self):
         namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
         source = ElementTree.parse(ROOT / "language/java/pom.xml").getroot()

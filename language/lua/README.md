@@ -41,8 +41,8 @@ reference implementation.
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
-- LuaRocks page: `praxo-core@0.11.0-1` remains the published release;
-  `0.12.0-1` is prepared for the next release. Releases are built and published
+- LuaRocks page: `praxo-core@0.12.0-1` is the published release.
+  Releases are built and published
   by `.github/workflows/release-lua.yml`
 
 ## Registry and Coding-Agent Entry
@@ -54,16 +54,15 @@ reference implementation.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/lua/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/lua/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/lua/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core)
+- Registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started
 
-Install the prepared `0.12.0-1` release, or the current published `0.11.0-1`
-pin:
+Install the current published `0.12.0-1` release:
 
 ```bash
-luarocks install praxo-core 0.11.0-1
+luarocks install praxo-core 0.12.0-1
 ```
 
 Then run the smallest deterministic example:
@@ -98,7 +97,7 @@ Runnable examples live under [`language/lua/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-luarocks install praxo-core 0.11.0-1
+luarocks install praxo-core 0.12.0-1
 ```
 
 ## Scope

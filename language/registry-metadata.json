@@ -226,17 +226,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/dart/",
-    "install": "dart pub add praxo_core:0.10.0",
+    "install": "dart pub add praxo_core:0.11.0",
     "package": "praxo_core",
-    "published_version": "0.10.0",
+    "published_version": "0.11.0",
     "registry": "pub.dev",
     "source_install": "dart pub add praxo_core --path language/dart",
     "source_version": "0.11.0",
     "spec_version": "0.3.0",
-    "status": "published 0.10.0; source tag dart/v0.11.0",
+    "status": "published 0.11.0; source tag dart/v0.11.0",
     "tag": "dart/v0.11.0",
     "tier": "Core",
-    "url": "https://pub.dev/packages/praxo_core/versions/0.10.0"
+    "url": "https://pub.dev/packages/praxo_core/versions/0.11.0"
   },
   "Delphi / Free Pascal": {
     "dir": "language/delphi",
@@ -307,17 +307,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/elixir/",
-    "install": "{:praxo_core, \"~> 0.13.0\"}",
+    "install": "{:praxo_core, \"~> 0.14.0\"}",
     "package": "praxo_core",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "Hex",
     "source_install": "{:praxo_core, path: \"language/elixir\"}",
     "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Hex; source tag elixir/v0.14.0",
+    "status": "published 0.14.0 on Hex; source tag elixir/v0.14.0",
     "tag": "elixir/v0.14.0",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core/0.13.0"
+    "url": "https://hex.pm/packages/praxo_core/0.14.0"
   },
   "Erlang": {
     "dir": "language/erlang",
@@ -349,17 +349,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/erlang/",
-    "install": "{praxo_core, \"0.12.0\", {pkg, praxo_core_erlang}}",
+    "install": "{praxo_core, \"0.13.0\", {pkg, praxo_core_erlang}}",
     "package": "praxo_core_erlang",
-    "published_version": "0.12.0",
+    "published_version": "0.13.0",
     "registry": "Hex",
     "source_install": "{praxo_core, {path, \"language/erlang\"}}",
     "source_version": "0.13.0",
     "spec_version": "0.3.0",
-    "status": "published 0.12.0 on Hex; source tag erlang/v0.13.0",
+    "status": "published 0.13.0 on Hex; source tag erlang/v0.13.0",
     "tag": "erlang/v0.13.0",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core_erlang/0.12.0"
+    "url": "https://hex.pm/packages/praxo_core_erlang/0.13.0"
   },
   "Fortran": {
     "dir": "language/fortran",
@@ -506,17 +506,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/haskell/",
-    "install": "cabal install --lib praxo-core-0.12.1",
+    "install": "cabal install --lib praxo-core-0.13.0",
     "package": "praxo-core",
-    "published_version": "0.12.1",
+    "published_version": "0.13.0",
     "registry": "Hackage",
     "source_install": "cabal build --project-dir=language/haskell",
     "source_version": "0.13.0",
     "spec_version": "0.3.0",
-    "status": "published 0.12.1 on Hackage; source tag haskell/v0.13.0",
+    "status": "published 0.13.0 on Hackage; source tag haskell/v0.13.0",
     "tag": "haskell/v0.13.0",
     "tier": "Core",
-    "url": "https://hackage.haskell.org/package/praxo-core-0.12.1"
+    "url": "https://hackage.haskell.org/package/praxo-core-0.13.0"
   },
   "Java": {
     "dir": "language/java",
@@ -626,17 +626,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/lua/",
-    "install": "luarocks install praxo-core 0.11.0-1",
+    "install": "luarocks install praxo-core 0.12.0-1",
     "package": "praxo-core",
-    "published_version": "0.11.0-1",
+    "published_version": "0.12.0-1",
     "registry": "LuaRocks",
-    "source_install": "luarocks make language/lua/praxo-core-0.11.0-1.rockspec",
+    "source_install": "luarocks make language/lua/praxo-core-0.12.0-1.rockspec",
     "source_version": "0.12.0-1",
     "spec_version": "0.3.0",
-    "status": "published 0.11.0-1; source tag lua/v0.12.0",
+    "status": "published 0.12.0-1; source tag lua/v0.12.0",
     "tag": "lua/v0.12.0",
     "tier": "Core",
-    "url": "https://luarocks.org/modules/hanhhuiwen/praxo-core"
+    "url": "https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1"
   },
   "MATLAB": {
     "dir": "language/matlab",
@@ -895,7 +895,7 @@
     "source_install": "cpanm ./language/perl",
     "source_version": "0.11.2",
     "spec_version": "0.3.0",
-    "status": "published 0.10.0 on CPAN; source tag perl/v0.11.2",
+    "status": "published baseline 0.10.0 on CPAN; source tag perl/v0.11.2; PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; 0.11.2 index/install verification pending",
     "tag": "perl/v0.11.2",
     "tier": "Core",
     "url": "https://metacpan.org/dist/Praxo-Core"
@@ -1048,17 +1048,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/ruby/",
-    "install": "gem install praxo-core -v 0.13.0",
+    "install": "gem install praxo-core -v 0.14.0",
     "package": "praxo-core",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "RubyGems",
-    "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.13.0.gem",
+    "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.14.0.gem",
     "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0; source tag ruby/v0.14.0",
+    "status": "published 0.14.0; source tag ruby/v0.14.0",
     "tag": "ruby/v0.14.0",
     "tier": "Core",
-    "url": "https://rubygems.org/gems/praxo-core/versions/0.13.0"
+    "url": "https://rubygems.org/gems/praxo-core/versions/0.14.0"
   },
   "Rust": {
     "dir": "language/rust",
