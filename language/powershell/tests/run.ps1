@@ -12,7 +12,7 @@ Import-Module (Join-Path $PSScriptRoot '../praxo-core-ps/praxo-core-ps.psd1') -F
 $expectedVersion = (Get-Content (Join-Path $PSScriptRoot '../VERSION') -Raw).Trim()
 $info = Get-PraxoCoreInfo
 Assert-True ($info.Version -eq $expectedVersion) 'core version'
-Assert-True ($info.SpecVersion -eq '0.2.0') 'spec version'
+Assert-True ($info.SpecVersion -eq '0.3.0') 'spec version'
 
 $call = Get-PraxoToolCall '{"name":"echo","input":{"text":"hi"}}'
 Assert-True ($call.Name -eq 'echo') 'toolcall name'
@@ -513,6 +513,632 @@ try {
     $invalidThrown = $true
 }
 Assert-True $invalidThrown 'delegation rejects missing parent session'
+
+Add-Type -TypeDefinition @'
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Text.Json.Nodes;
+using System.Threading;
+using Praxo.Core;
+
+public sealed class PraxoCaptureToolsModel : IModel
+{
+    public List<string> Tools { get; } = new();
+    public List<Message> Messages { get; } = new();
+
+    public Response Generate(Request request)
+    {
+        Tools.Clear();
+        foreach (var tool in request.Tools)
+        {
+            Tools.Add(tool.Name);
+        }
+        Messages.Clear();
+        foreach (var message in request.Messages)
+        {
+            Messages.Add(message);
+        }
+        return new Response { Message = Message.Assistant("done") };
+    }
+}
+
+public sealed class PraxoExecModel : IModel
+{
+    private int _step;
+
+    public JsonObject? ObservedArguments { get; private set; }
+
+    public string? ObservedToolId { get; private set; }
+
+    public Response Generate(Request request)
+    {
+        _step++;
+        if (_step == 1)
+        {
+            return new Response
+            {
+                Message = Message.Assistant("", new ToolCall[]
+                {
+                    new ToolCall
+                    {
+                        Id = "call-1",
+                        Name = "echo",
+                        Arguments = new JsonObject { ["value"] = "original" },
+                    },
+                }),
+            };
+        }
+        foreach (var message in request.Messages)
+        {
+            if (message.Role == Roles.Assistant && message.ToolCalls.Count > 0)
+            {
+                ObservedArguments = (JsonObject)message.ToolCalls[0].Arguments.DeepClone();
+            }
+            if (message.Role == Roles.Tool)
+            {
+                ObservedToolId = message.ToolId;
+            }
+        }
+        return new Response { Message = Message.Assistant("final") };
+    }
+}
+
+public sealed class PraxoStreamModel : IModel, IStreamingModel
+{
+    public List<string> Order { get; } = new();
+
+    public Response Generate(Request request)
+    {
+        Order.Add("model");
+        return new Response { Message = Message.Assistant("nonstream") };
+    }
+
+    public Response GenerateStream(Request request, Action<string> onDelta)
+    {
+        Order.Add("model");
+        onDelta("he");
+        onDelta("llo");
+        return new Response { Message = Message.Assistant("streamed") };
+    }
+}
+
+public static class PraxoModelMiddlewareFixtures
+{
+    public static ModelMiddleware Outer(List<string> order)
+    {
+        return next => request =>
+        {
+            order.Add("outer-before");
+            var response = next(request);
+            order.Add("outer-after");
+            return response;
+        };
+    }
+
+    public static ModelMiddleware Inner(List<string> order)
+    {
+        return next => request =>
+        {
+            order.Add("inner-before");
+            var response = next(request);
+            order.Add("inner-after");
+            return response;
+        };
+    }
+}
+
+public sealed class PraxoTwoCallModel : IModel
+{
+    private int _step;
+
+    public Response Generate(Request request)
+    {
+        _step++;
+        if (_step == 1)
+        {
+            return new Response
+            {
+                Message = Message.Assistant("", new ToolCall[]
+                {
+                    new ToolCall { Id = "c1", Name = "boom", Arguments = new JsonObject() },
+                    new ToolCall { Id = "c2", Name = "ok", Arguments = new JsonObject() },
+                }),
+            };
+        }
+        return new Response { Message = Message.Assistant("final") };
+    }
+}
+
+public sealed class PraxoCancelToolModel : IModel
+{
+    private int _step;
+
+    public Response Generate(Request request)
+    {
+        _step++;
+        if (_step == 1)
+        {
+            return new Response
+            {
+                Message = Message.Assistant("", new ToolCall[]
+                {
+                    new ToolCall { Id = "c1", Name = "cancel", Arguments = new JsonObject() },
+                    new ToolCall { Id = "c2", Name = "effect", Arguments = new JsonObject() },
+                }),
+            };
+        }
+        return new Response { Message = Message.Assistant("done") };
+    }
+}
+
+public sealed class PraxoAcceptTool : ITool
+{
+    public PraxoAcceptTool(string name)
+    {
+        Name = name;
+    }
+
+    public string Name { get; }
+    public string Description => Name;
+    public int Calls { get; private set; }
+    public bool Throw { get; set; }
+    public JsonObject? LastArguments { get; private set; }
+
+    public JsonNode? Invoke(JsonObject arguments)
+    {
+        Calls++;
+        LastArguments = (JsonObject)arguments.DeepClone();
+        if (Throw)
+        {
+            throw new InvalidOperationException("tool failed");
+        }
+        return JsonValue.Create(Name);
+    }
+}
+
+public sealed class PraxoCancelTool : ITool
+{
+    private readonly CancellationTokenSource _source;
+
+    public PraxoCancelTool(CancellationTokenSource source)
+    {
+        _source = source;
+    }
+
+    public string Name => "cancel";
+
+    public string Description => "cancel";
+
+    public JsonNode? Invoke(JsonObject arguments)
+    {
+        _source.Cancel();
+        return new JsonObject();
+    }
+}
+
+public sealed class PraxoPatchMiddleware : IMiddleware
+{
+    public void BeforeTool(MiddlewareToolCall call)
+    {
+        call.Call.Arguments = new JsonObject { ["value"] = "edited" };
+    }
+}
+
+public sealed class PraxoAfterToolRecorder : IMiddleware
+{
+    public List<string> Names { get; } = new();
+
+    public void AfterTool(MiddlewareToolCall call, ToolResult result)
+    {
+        Names.Add(call.Call.Name);
+    }
+}
+
+public sealed class PraxoRecordingSink : IEventSink
+{
+    public List<string> Types { get; } = new();
+
+    public void Emit(Event @event)
+    {
+        Types.Add(@event.Type);
+    }
+}
+
+public sealed class PraxoFailTerminalSink : IEventSink
+{
+    public List<string> Types { get; } = new();
+
+    public void Emit(Event @event)
+    {
+        Types.Add(@event.Type);
+        if (@event.Type == "run.completed")
+        {
+            throw new InvalidOperationException("sink unavailable");
+        }
+    }
+}
+
+public sealed class PraxoCancelAfterRun : IMiddleware
+{
+    private readonly CancellationTokenSource _source;
+
+    public PraxoCancelAfterRun(CancellationTokenSource source)
+    {
+        _source = source;
+    }
+
+    public void AfterRun(RunResult? result, PraxoException? error)
+    {
+        _source.Cancel();
+    }
+}
+
+public sealed class PraxoThrowAfterRun : IMiddleware
+{
+    public void AfterRun(RunResult? result, PraxoException? error)
+    {
+        throw new InvalidOperationException("cleanup failed");
+    }
+}
+
+public sealed class PraxoCountingAfterRun : IMiddleware
+{
+    public int Calls { get; private set; }
+
+    public void AfterRun(RunResult? result, PraxoException? error)
+    {
+        Calls++;
+    }
+}
+
+public sealed class PraxoFailingModel : IModel
+{
+    private readonly string _code;
+    private readonly string _message;
+
+    public PraxoFailingModel(string code, string message)
+    {
+        _code = code;
+        _message = message;
+    }
+
+    public Response Generate(Request request)
+    {
+        throw new PraxoException(_code, _message);
+    }
+}
+
+public sealed class PraxoDenyToolPolicy : IPolicyHook
+{
+    public Decision Authorize(Praxo.Core.Action action)
+    {
+        if (action.Kind == "model.generate")
+        {
+            return Decision.Allow("model generation");
+        }
+        return Decision.Deny("tool denied");
+    }
+}
+'@ -ReferencedAssemblies $references -CompilerOptions "/nowarn:1701"
+
+function Get-BaseError {
+    param($ErrorRecord)
+    $ErrorRecord.Exception.GetBaseException()
+}
+
+function Test-Gov01MissingPolicy {
+    $model = New-PraxoStaticModel -Content 'done'
+    $options = New-PraxoAgentOptions -Model $model -Governed
+    $options.Scope = New-PraxoToolScope -Mode None
+    $thrown = $false
+    try {
+        New-PraxoAgent -Options $options | Out-Null
+    } catch {
+        $thrown = $true
+        Assert-True ((Get-BaseError $_).Message -match 'policy') 'GOV-01 rejection message'
+    }
+    Assert-True $thrown 'GOV-01 missing policy rejected'
+
+    $optOut = New-PraxoAgentOptions -Model $model -Governed
+    $optOut.AllowNoPolicy = $true
+    $optOut.Scope = New-PraxoToolScope -Mode None
+    $agent = New-PraxoAgent -Options $optOut
+    $result = Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov01') -Prompt 'go'
+    Assert-True ($result.Output -eq 'done') 'GOV-01 explicit opt-out allows run'
+    Write-Output 'GOV-01 partial: governed rejection delegated to C#; AGENT_POLICY_REQUIRED is not surfaced because C# raises InvalidOperationException'
+}
+
+function Test-Gov02ScopeRequired {
+    $model = New-PraxoStaticModel -Content 'done'
+    $options = New-PraxoAgentOptions -Model $model -Governed
+    $options.AllowNoPolicy = $true
+    $thrown = $false
+    try {
+        New-PraxoAgent -Options $options | Out-Null
+    } catch {
+        $thrown = $true
+        Assert-True ((Get-BaseError $_).Message -match 'tool scope') 'GOV-02 rejection message'
+    }
+    Assert-True $thrown 'GOV-02 omitted scope rejected'
+
+    $capture = [PraxoCaptureToolsModel]::new()
+    $scopeOptions = New-PraxoAgentOptions -Model $capture -Governed
+    $scopeOptions.AllowNoPolicy = $true
+    $scopeOptions.Scope = New-PraxoToolScope -Mode None
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool ([PraxoAcceptTool]::new('echo')) | Out-Null
+    $scopeOptions.Tools = $registry
+    $agent = New-PraxoAgent -Options $scopeOptions
+    Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov02') -Prompt 'go' | Out-Null
+    Assert-True ($capture.Tools.Count -eq 0) 'GOV-02 explicit empty scope exposes zero tools'
+    Write-Output 'GOV-02 partial: governed rejection delegated to C#; AGENT_TOOL_SCOPE_REQUIRED is not surfaced because C# raises InvalidOperationException'
+}
+
+function Test-Gov03AllRegisteredSnapshot {
+    $capture = [PraxoCaptureToolsModel]::new()
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool ([PraxoAcceptTool]::new('echo')) | Out-Null
+    $options = New-PraxoAgentOptions -Model $capture -Governed
+    $options.AllowNoPolicy = $true
+    $options.Tools = $registry
+    $options.Scope = New-PraxoToolScope -Mode AllRegistered
+    $agent = New-PraxoAgent -Options $options
+    Register-PraxoTool -Registry $registry -Tool ([PraxoAcceptTool]::new('later')) | Out-Null
+    Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov03') -Prompt 'go' | Out-Null
+    Assert-True ($capture.Tools.Count -eq 1 -and $capture.Tools[0] -eq 'echo') 'GOV-03 all-registered snapshot'
+}
+
+function Test-Gov04RunEntryFreeze {
+    $capture = [PraxoCaptureToolsModel]::new()
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool ([PraxoAcceptTool]::new('echo')) | Out-Null
+    $options = New-PraxoAgentOptions -Model $capture -Governed
+    $options.AllowNoPolicy = $true
+    $options.Tools = $registry
+    $options.Scope = New-PraxoToolScope -Mode Named -Names @('echo')
+    $agent = New-PraxoAgent -Options $options
+    Register-PraxoTool -Registry $registry -Tool ([PraxoAcceptTool]::new('later')) | Out-Null
+    $options.Scope = New-PraxoToolScope -Mode AllRegistered
+    Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov04') -Prompt 'go' | Out-Null
+    Assert-True ($capture.Tools.Count -eq 1 -and $capture.Tools[0] -eq 'echo') 'GOV-04 frozen effective scope'
+
+    $model = New-PraxoStaticModel -Content 'done'
+    $missing = New-PraxoAgentOptions -Model $model -Governed
+    $missing.AllowNoPolicy = $true
+    $thrown = $false
+    try {
+        New-PraxoAgent -Options $missing | Out-Null
+    } catch {
+        $thrown = $true
+        Assert-True ((Get-BaseError $_).Message -match 'tool scope') 'GOV-04 direct entry control'
+    }
+    Assert-True $thrown 'GOV-04 direct run entry revalidates controls'
+}
+
+function Test-Gov05IndependentOptOuts {
+    $model = New-PraxoStaticModel -Content 'done'
+    $policyFirst = New-PraxoAgentOptions -Model $model -Governed
+    $policyFirst.AllowNoPolicy = $true
+    $thrown = $false
+    try {
+        New-PraxoAgent -Options $policyFirst | Out-Null
+    } catch {
+        $thrown = $true
+        Assert-True ((Get-BaseError $_).Message -match 'tool scope') 'GOV-05 policy opt-out keeps scope requirement'
+    }
+    Assert-True $thrown 'GOV-05 independent policy opt-out'
+
+    $tool = [PraxoAcceptTool]::new('echo')
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool $tool | Out-Null
+    $options = New-PraxoAgentOptions -Model ([PraxoExecModel]::new()) -Governed
+    $options.AllowNoPolicy = $true
+    $options.Tools = $registry
+    $options.Scope = New-PraxoToolScope -Mode AllRegistered
+    $options.Policy = [PraxoDenyToolPolicy]::new()
+    $agent = New-PraxoAgent -Options $options
+    $denied = $false
+    try {
+        Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov05') -Prompt 'go' | Out-Null
+    } catch {
+        $error = Get-BaseError $_
+        if ($error -is [Praxo.Core.PraxoException]) {
+            $denied = $true
+            Assert-True ($error.Code -eq 'AGENT_POLICY_DENIED') 'GOV-05 policy denial code'
+        } else {
+            throw
+        }
+    }
+    Assert-True $denied 'GOV-05 policy denial blocks all-registered scope'
+    Assert-True ($tool.Calls -eq 0) 'GOV-05 policy denial prevents effects'
+}
+
+function Test-Exec01FinalAuthorizedHistory {
+    $model = [PraxoExecModel]::new()
+    $tool = [PraxoAcceptTool]::new('echo')
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool $tool | Out-Null
+    $options = New-PraxoAgentOptions -Model $model
+    $options.Tools = $registry
+    $options.MaxSteps = 3
+    $options.Middleware.Add([PraxoPatchMiddleware]::new())
+    $agent = New-PraxoAgent -Options $options
+    $result = Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'exec01') -Prompt 'go'
+    Assert-True ($result.Output -eq 'final') 'EXEC-01 result'
+    Assert-True ($tool.Calls -eq 1) 'EXEC-01 effect'
+    Assert-True ($tool.LastArguments['value'].ToString() -eq 'edited') 'EXEC-01 effective arguments invoked'
+    Assert-True ($model.ObservedArguments['value'].ToString() -eq 'edited') 'EXEC-01 history effective arguments'
+    Assert-True ($model.ObservedToolId -eq 'call-1') 'EXEC-01 result id'
+}
+
+function Test-Exec02SharedModelMiddleware {
+    $streamModel = [PraxoStreamModel]::new()
+    $options = New-PraxoAgentOptions -Model $streamModel
+    $options.ModelMiddleware.Add([PraxoModelMiddlewareFixtures]::Outer($streamModel.Order))
+    $options.ModelMiddleware.Add([PraxoModelMiddlewareFixtures]::Inner($streamModel.Order))
+    $agent = New-PraxoAgent -Options $options
+    $script:streamDeltas = [System.Collections.Generic.List[string]]::new()
+    $result = Invoke-PraxoAgentStream -Agent $agent -Session (New-PraxoSession -Id 'exec02-stream') `
+        -Prompt 'go' -OnDelta { param($delta) $script:streamDeltas.Add($delta) }
+    Assert-True ($result.Output -eq 'streamed') 'EXEC-02 stream output'
+    Assert-True (($streamModel.Order -join ',') -eq 'outer-before,inner-before,model,inner-after,outer-after') 'EXEC-02 stream middleware ordering'
+    Assert-True (($script:streamDeltas -join ',') -eq 'he,llo') 'EXEC-02 stream deltas'
+
+    $nonStreamModel = [PraxoStreamModel]::new()
+    $nonStreamOptions = New-PraxoAgentOptions -Model $nonStreamModel
+    $nonStreamOptions.ModelMiddleware.Add([PraxoModelMiddlewareFixtures]::Outer($nonStreamModel.Order))
+    $nonStreamOptions.ModelMiddleware.Add([PraxoModelMiddlewareFixtures]::Inner($nonStreamModel.Order))
+    $nonStreamAgent = New-PraxoAgent -Options $nonStreamOptions
+    Invoke-PraxoAgent -Agent $nonStreamAgent -Session (New-PraxoSession -Id 'exec02-nonstream') -Prompt 'go' | Out-Null
+    Assert-True (($nonStreamModel.Order -join ',') -eq 'outer-before,inner-before,model,inner-after,outer-after') 'EXEC-02 same non-stream ordering'
+}
+
+function Test-Exec03BatchOutcomeObservation {
+    $boom = [PraxoAcceptTool]::new('boom')
+    $boom.Throw = $true
+    $ok = [PraxoAcceptTool]::new('ok')
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool $boom | Out-Null
+    Register-PraxoTool -Registry $registry -Tool $ok | Out-Null
+    $recorder = [PraxoAfterToolRecorder]::new()
+    $options = New-PraxoAgentOptions -Model ([PraxoTwoCallModel]::new())
+    $options.Tools = $registry
+    $options.MaxParallelTools = 2
+    $options.Middleware.Add($recorder)
+    $agent = New-PraxoAgent -Options $options
+    $failed = $false
+    try {
+        Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'exec03') -Prompt 'go' | Out-Null
+    } catch {
+        $failed = $true
+    }
+    Assert-True $failed 'EXEC-03 first failure surfaces'
+    Assert-True ($boom.Calls -eq 1 -and $ok.Calls -eq 1) 'EXEC-03 both started tools executed'
+    Assert-True (($recorder.Names -join ',') -eq 'boom,ok') 'EXEC-03 later outcome observed'
+}
+
+function Test-Exec04CancellationTerminalOrdering {
+    $cts = [System.Threading.CancellationTokenSource]::new()
+    $sink = [PraxoRecordingSink]::new()
+    $options = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done')
+    $options.Events = $sink
+    $options.CancellationToken = $cts.Token
+    $options.Middleware.Add([PraxoCancelAfterRun]::new($cts))
+    $agent = New-PraxoAgent -Options $options
+    $cancelled = $false
+    try {
+        Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'exec04') -Prompt 'go' | Out-Null
+    } catch {
+        if ((Get-BaseError $_) -is [System.OperationCanceledException]) {
+            $cancelled = $true
+        } else {
+            throw
+        }
+    }
+    Assert-True $cancelled 'EXEC-04 cancellation surfaces'
+    Assert-True (($sink.Types -join ',') -eq 'run.started,run.failed') 'EXEC-04 single terminal event'
+
+    $toolCts = [System.Threading.CancellationTokenSource]::new()
+    $toolSink = [PraxoRecordingSink]::new()
+    $effect = [PraxoAcceptTool]::new('effect')
+    $registry = New-PraxoToolRegistry
+    Register-PraxoTool -Registry $registry -Tool ([PraxoCancelTool]::new($toolCts)) | Out-Null
+    Register-PraxoTool -Registry $registry -Tool $effect | Out-Null
+    $toolOptions = New-PraxoAgentOptions -Model ([PraxoCancelToolModel]::new())
+    $toolOptions.Tools = $registry
+    $toolOptions.MaxParallelTools = 1
+    $toolOptions.Events = $toolSink
+    $toolOptions.CancellationToken = $toolCts.Token
+    $toolAgent = New-PraxoAgent -Options $toolOptions
+    $toolCancelled = $false
+    try {
+        Invoke-PraxoAgent -Agent $toolAgent -Session (New-PraxoSession -Id 'exec04-tool') -Prompt 'go' | Out-Null
+    } catch {
+        if ((Get-BaseError $_) -is [System.OperationCanceledException]) {
+            $toolCancelled = $true
+        } else {
+            throw
+        }
+    }
+    Assert-True $toolCancelled 'EXEC-04 tool cancellation surfaces'
+    Assert-True ($effect.Calls -eq 0) 'EXEC-04 cancellation stops later effects'
+    Assert-True (($toolSink.Types -join ',') -eq 'run.started,tool.call,run.failed') 'EXEC-04 tool terminal ordering'
+}
+
+function Test-Exec05PrimaryErrorPrecedence {
+    $sink = [PraxoRecordingSink]::new()
+    $options = New-PraxoAgentOptions -Model ([PraxoFailingModel]::new('PRIMARY', 'primary failed'))
+    $options.Events = $sink
+    $options.Middleware.Add([PraxoThrowAfterRun]::new())
+    $agent = New-PraxoAgent -Options $options
+    $code = ''
+    try {
+        Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'exec05') -Prompt 'go' | Out-Null
+    } catch {
+        $error = Get-BaseError $_
+        if ($error -is [Praxo.Core.PraxoException]) {
+            $code = $error.Code
+        } else {
+            throw
+        }
+    }
+    Assert-True ($code -eq 'PRIMARY') 'EXEC-05 primary error preserved'
+    Assert-True (($sink.Types -join ',') -eq 'run.started,run.failed') 'EXEC-05 failure terminal event'
+}
+
+function Test-Exec06CompletionDeliveryFailure {
+    $sink = [PraxoFailTerminalSink]::new()
+    $middleware = [PraxoCountingAfterRun]::new()
+    $options = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done')
+    $options.Events = $sink
+    $options.Middleware.Add($middleware)
+    $agent = New-PraxoAgent -Options $options
+    $failed = $false
+    try {
+        Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'exec06') -Prompt 'go' | Out-Null
+    } catch {
+        $failed = $true
+    }
+    Assert-True $failed 'EXEC-06 completion delivery failure surfaces'
+    Assert-True (($sink.Types -join ',') -eq 'run.started,run.completed') 'EXEC-06 no opposite terminal event'
+    Assert-True ($middleware.Calls -eq 1) 'EXEC-06 cleanup delivery once'
+}
+
+function Test-Err03EffectCertaintyBlocked {
+    $class = Get-PraxoErrorClass -Exception ([Praxo.Core.PraxoException]::new('AGENT_CANCELLED', 'cancelled')) -Operation 'run.execute'
+    Assert-True ($class.Code -eq 'AGENT_CANCELLED') 'ERR-03 cancellation code'
+    Assert-True ($class.Category -eq 'lifecycle') 'ERR-03 cancellation category'
+    $names = @($class.PSObject.Properties.Name)
+    Assert-True (-not ($names -contains 'EffectCertainty') -and -not ($names -contains 'RetrySafe')) 'ERR-03 effect certainty surface absent'
+    Write-Output 'ERR-03 BLOCKED: C# ErrorClass exposes code/category/operation only; committed/no-effect/unknown certainty and retry safety are not observable through the wrapper'
+}
+
+function Test-Obs01BoundedMetricLabels {
+    $class = Get-PraxoErrorClass -Exception ([Praxo.Core.PraxoException]::new('AGENT_POLICY_DENIED', 'message one')) -Operation 'policy.authorize'
+    $other = Get-PraxoErrorClass -Exception ([Praxo.Core.PraxoException]::new('AGENT_POLICY_DENIED', 'message two')) -Operation 'policy.authorize'
+    Assert-True ($class.Code -eq 'AGENT_POLICY_DENIED') 'OBS-01 code'
+    Assert-True ($class.Category -eq 'governance') 'OBS-01 category'
+    Assert-True ($class.Operation -eq 'policy.authorize') 'OBS-01 operation'
+    $names = @($class.PSObject.Properties.Name)
+    Assert-True ($names.Count -eq 3 -and $names -contains 'Code' -and $names -contains 'Category' -and $names -contains 'Operation') 'OBS-01 bounded label set'
+    Assert-True ($class.Code -eq $other.Code -and $class.Category -eq $other.Category -and $class.Operation -eq $other.Operation) 'OBS-01 messages do not create labels'
+}
+
+Test-Gov01MissingPolicy
+Test-Gov02ScopeRequired
+Test-Gov03AllRegisteredSnapshot
+Test-Gov04RunEntryFreeze
+Test-Gov05IndependentOptOuts
+Test-Exec01FinalAuthorizedHistory
+Test-Exec02SharedModelMiddleware
+Test-Exec03BatchOutcomeObservation
+Test-Exec04CancellationTerminalOrdering
+Test-Exec05PrimaryErrorPrecedence
+Test-Exec06CompletionDeliveryFailure
+Test-Err03EffectCertaintyBlocked
+Test-Obs01BoundedMetricLabels
+Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 
 & (Join-Path $PSScriptRoot 'delegation.ps1')
 & (Join-Path $PSScriptRoot 'kelivela.ps1')

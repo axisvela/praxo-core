@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.11.3'
+    ModuleVersion     = '0.12.0'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -80,8 +80,10 @@ Source and license (MIT):
     PowerShellVersion = '7.4'
     FunctionsToExport = @(
         'Get-PraxoCoreInfo',
+        'Get-PraxoErrorClass',
         'New-PraxoStaticModel',
         'New-PraxoSession',
+        'New-PraxoToolScope',
         'New-PraxoAgentOptions',
         'New-PraxoInterruptDecision',
         'New-PraxoInterruptHandler',
@@ -153,12 +155,16 @@ Source and license (MIT):
     VariablesToExport = @()
     AliasesToExport   = @()
     PrivateData = @{
-        PraxoSpecVersion = '0.2.0'
+        PraxoSpecVersion = '0.3.0'
         PSData = @{
             Tags       = @('praxo-core', 'praxocore', 'powershell', 'dotnet', 'ai-agents', 'agent-framework', 'llm', 'tool-calling', 'human-in-the-loop', 'checkpoints', 'mcp', 'opentelemetry')
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'
+0.12.0
+- Move the shared C# Core binding to SPEC_VERSION 0.3.0 with governed AgentOptions, explicit tool scopes, and execution error classification helpers.
+- Add named acceptance tests for GOV-01..05, EXEC-01..06, ERR-03, and OBS-01 delegated through the C# Core.
+
 0.11.3
 - Add the KELIVELA sandbox adapter with fs/exec tools and lifecycle helpers.
 
