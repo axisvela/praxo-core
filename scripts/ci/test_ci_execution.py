@@ -184,19 +184,19 @@ class CiExecutionTests(unittest.TestCase):
 
     def test_local_sdk_sources_select_only_dependent_applications(self):
         cases = {
-            "erlang": ("src/praxo_agent.erl", "erlang-ai-ops"),
-            "rust": ("src/agent.rs", "rust-ai-ops"),
-            "julia": ("src/PraxoCore.jl", "julia-ai-science"),
-            "cpp": ("include/praxo/agent.hpp", "cpp-ai-edge-application"),
-            "ruby": ("lib/praxo_core.rb", "ruby-ai-commerce"),
-            "cobol": ("src/agent.cob", "cobol-batch-analyst"),
+            "erlang": ("src/praxo_agent.erl", {"erlang-ai-ops"}),
+            "rust": ("src/agent.rs", {"rust-ai-ops"}),
+            "julia": ("src/PraxoCore.jl", {"julia-ai-science"}),
+            "cpp": ("include/praxo/agent.hpp", {"cpp-ai-edge-application"}),
+            "ruby": ("lib/praxo_core.rb", {"ruby-ai-commerce", "ruby-service-desk"}),
+            "cobol": ("src/agent.cob", {"cobol-batch-analyst"}),
         }
-        for language, (source, job) in cases.items():
+        for language, (source, jobs) in cases.items():
             for event in ("push", "pull_request"):
                 files = [f"language/{language}/{source}"]
                 with self.subTest(language=language, event=event):
                     self.assertEqual(json.loads(classify(files)["applications"]), [language])
-                    self.assertEqual(selected_jobs(files, "ci-applications.yml", event), {job})
+                    self.assertEqual(selected_jobs(files, "ci-applications.yml", event), jobs)
                     self.assertEqual(selected_jobs(files, "ci-python.yml", event), set())
             for source in ("README.md", "src/docs/guide.md", "examples/consumer/lockfile"):
                 self.assertEqual(selected_jobs([f"language/{language}/{source}"], "ci-applications.yml"), set())
@@ -378,7 +378,7 @@ class CiExecutionTests(unittest.TestCase):
     def test_representative_runner_counts(self):
         cases = {"README.md": (1, 3), "language/python/Tutorial/bug-repair/README.md": (4, 7),
                  "language/php/src/Agent.php": (9, 13), "language/python/praxo/agent.py": (9, 13),
-                 "language/java/application/src/main/java/App.java": (3, 7),
+                 "language/java/application/src/main/java/App.java": (4, 8),
                  "language/php/examples/consumer/composer.json": (10, 13),
                  "scripts/labs/test_behavior_lab.py": (4, 6)}
         for file, (pull_request, push) in cases.items():
