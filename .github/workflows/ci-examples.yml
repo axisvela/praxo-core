@@ -239,6 +239,11 @@ jobs:
         working-directory: language/python/examples/langchain-interop
       - run: PYTHONPATH=language/python python -m unittest discover -s language/python/examples/langchain-interop -p 'test_*.py' -v
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'python')
+      - run: python -m pip install -r requirements.txt
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'python')
+        working-directory: language/python/examples/langgraph-node
+      - run: PYTHONPATH=language/python python -m unittest discover -s language/python/examples/langgraph-node -p 'test_*.py' -v
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'python')
       - run: npm ci --no-audit --no-fund
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'typescript')
         working-directory: language/typescript/examples/mcp

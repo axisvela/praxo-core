@@ -1,7 +1,7 @@
 # LangChain 与 LangGraph 互操作
 
-**状态：** 实验性示例；已在离线测试中验证固定 `langchain-core` `1.9.2` 的消息与模型类。
-未验证真实 Provider、真实模型端点或 LangGraph 图编排。本页定义边界。
+**状态：** 实验性示例；已在离线测试中验证固定 `langchain-core` `1.9.2` 消息/模型类与
+`langgraph` `1.2.25` 节点编排。未验证真实 Provider、真实模型端点或已部署图。本页定义边界。
 
 PRAXO-CORE（praxo-core、praxocore）与 LangChain 属于不同层次。Core 负责受治理的 Agent
 运行：工具授权、范围、取消、Checkpoint 与事件。LangChain 风格库提供模型访问、提示词、
@@ -33,10 +33,15 @@ PRAXO-CORE（praxo-core、praxocore）与 LangChain 属于不同层次。Core �
 离线测试使用真实 `AIMessage`/`HumanMessage`/`SystemMessage`/`ToolMessage` 类、工具绑定和
 受治理往返。未使用真实 Provider 或模型端点。
 
-### 提议模式：Core 作为图节点
+### 已实现示例：Core 作为图节点
 
-应用可以在一个 LangGraph 节点中调用完整的 Core 运行。这样每次运行保留一个 Core 执行边界，
-但外围图状态、扇出、重试和副作用仍由应用负责。该模式仅设计，无实现或证据。
+[LangGraph 节点示例](https://github.com/axisvela/praxo-core/tree/main/language/python/examples/langgraph-node)
+在固定 `langgraph` `1.2.25` 中从一个 LangGraph 节点调用完整 Core 运行。图负责状态与节点顺序；
+Core 节点负责工具授权、范围、执行与拒绝；独立宿主节点批准草案。这样每次运行保留一个
+Core 执行边界，但外围图状态、扇出、重试和副作用仍由应用负责。
+
+离线测试覆盖图流程与禁止工具零效果拒绝。未验证已部署图、LangGraph checkpointer 或
+Streaming 运行。
 
 ### 不支持
 
@@ -47,9 +52,9 @@ PRAXO-CORE（praxo-core、praxocore）与 LangChain 属于不同层次。Core �
 
 ## 证据与提升条件
 
-当前证据仅限示例针对固定 `langchain-core` `1.9.2` 的确定性测试：消息转换、工具绑定、
-同步与异步响应、受治理只读工具往返、禁止工具零效果拒绝。未验证真实 Provider、Streaming、
-检索、LangGraph 图编排或 Checkpoint 集成。
+当前证据仅限确定性测试：固定 `langchain-core` `1.9.2` 的消息转换、工具绑定、同步/异步响应、
+受治理只读往返、禁止工具零效果拒绝；以及固定 `langgraph` `1.2.25` 的节点流程，宿主审阅在
+Core 之外完成。未验证真实 Provider、Streaming、检索、已部署图、checkpointer 或 Checkpoint 集成。
 
 提升为受支持适配器需要固定依赖与版本、已发布或外部消费者、工具与消息映射一致性测试、
 Streaming 行为、取消、错误分类，以及隔离的打包消费者检查。在此之前，声明保持为“示例”，
