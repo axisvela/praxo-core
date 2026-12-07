@@ -22,7 +22,11 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "PRAXO-CORE"
         self.root.mkdir()
-        for source in [*ROOT.glob("praxo*.pas"), ROOT / "VERSION", ROOT / "praxo_core.lpk"]:
+        self.src = self.root / "src"
+        self.src.mkdir()
+        for source in (ROOT / "src").glob("praxo*.pas"):
+            shutil.copy2(source, self.src / source.name)
+        for source in (ROOT / "VERSION", ROOT / "praxo_core.lpk"):
             shutil.copy2(source, self.root / source.name)
         self.tree = ET.parse(self.root / "praxo_core.lpk")
         self.files = self.tree.getroot().find("Package/Files")
@@ -47,12 +51,12 @@ class PackageTests(unittest.TestCase):
             validate_package(self.root)
 
     def test_removed_source(self):
-        (self.root / "praxo_candidate.pas").unlink()
+        (self.src / "praxo_candidate.pas").unlink()
         with self.assertRaisesRegex(ValueError, "unit inventory"):
             validate_package(self.root)
 
     def test_extra_source(self):
-        (self.root / "praxo_extra.pas").write_text("unit praxo_extra;", encoding="utf-8")
+        (self.src / "praxo_extra.pas").write_text("unit praxo_extra;", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "unit inventory"):
             validate_package(self.root)
 
@@ -69,7 +73,7 @@ class PackageTests(unittest.TestCase):
             validate_package(self.root)
 
     def test_duplicate_unit(self):
-        self.files[-1].find("Filename").set("Value", "praxo.pas")
+        self.files[-1].find("Filename").set("Value", "src/praxo.pas")
         self.save()
         with self.assertRaisesRegex(ValueError, "unit inventory"):
             validate_package(self.root)
@@ -94,7 +98,7 @@ class PackageTests(unittest.TestCase):
             validate_package(self.root)
 
     def test_source_version(self):
-        source = self.root / "praxo.pas"
+        source = self.src / "praxo.pas"
         source.write_text(source.read_text(encoding="utf-8").replace(
             "PraxoSdkVersion = '0.12.1'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "source/VERSION"):
@@ -125,8 +129,9 @@ class PackageTests(unittest.TestCase):
     def test_existing_artifact_full_validation(self):
         artifact = Path(self.temp.name) / "PRAXO-CORE.zip"
         with zipfile.ZipFile(artifact, "w") as archive:
-            for source in self.root.iterdir():
-                archive.write(source, f"PRAXO-CORE/{source.name}")
+            for source in self.root.rglob("*"):
+                if source.is_file():
+                    archive.write(source, f"PRAXO-CORE/{source.relative_to(self.root).as_posix()}")
         content = artifact.read_bytes()
         metadata = {
             "PackageData0": {"RepositoryFileName": artifact.name,
@@ -164,8 +169,9 @@ class PackageTests(unittest.TestCase):
         self.save()
         artifact = Path(self.temp.name) / "broken.zip"
         with zipfile.ZipFile(artifact, "w") as archive:
-            for source in self.root.iterdir():
-                archive.write(source, f"PRAXO-CORE/{source.name}")
+            for source in self.root.rglob("*"):
+                if source.is_file():
+                    archive.write(source, f"PRAXO-CORE/{source.relative_to(self.root).as_posix()}")
         result = subprocess.run(
             [sys.executable, str(ROOT / "tests" / "packaged_consumer.py"),
              "--artifact", str(artifact), "--mode", "declared"],

@@ -29,7 +29,7 @@
       <Filename Value="opm_sample"/>
     </Target>
     <SearchPaths>
-      <OtherUnitFiles Value="..\.."/>
+      <OtherUnitFiles Value="..\..\src"/>
     </SearchPaths>
     <Linking>
       <Options>

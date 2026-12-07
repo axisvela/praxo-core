@@ -10,7 +10,7 @@ REPO = ROOT.parents[1]
 
 
 def declared_version() -> str:
-    text = (ROOT / "praxo.pas").read_text(encoding="utf-8")
+    text = (ROOT / "src" / "praxo.pas").read_text(encoding="utf-8")
     match = re.search(r"PraxoSpecVersion\s*=\s*'([^']+)'", text)
     if not match:
         raise ValueError("PraxoSpecVersion is missing")
