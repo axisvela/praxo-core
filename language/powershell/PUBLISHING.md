@@ -2,15 +2,15 @@
 
 ## Status
 
-Source tag `powershell/v0.12.0` is prepared for PowerShell Gallery package
-`praxo-core-ps` version `0.12.0`. The latest Gallery publication remains
-`0.11.3`; do not claim `0.12.0` is published until the release workflow
-completes. The module is a shared-runtime wrapper over the C# Core. The legacy
+PowerShell Gallery package `praxo-core-ps` version `0.12.0` is published from
+source tag `powershell/v0.12.0`. Release workflow run 47774355742 published the
+module with the `powershell-gallery` environment secret, and a follow-up
+dispatch verified that the published payload exactly matches the validated
+artifact. The module is a shared-runtime wrapper over the C# Core. The legacy
 bridge package `praxo-core-ps-br` is published separately as `0.1.0`.
 
 Local build, wrapper tests, and the API snapshot pass for `0.12.0` against the
-released C# Core `SPEC_VERSION` `0.3.0`. Release workflow run 45922472866
-published the `0.9.1` module with the `powershell-gallery` environment secret.
+released C# Core `SPEC_VERSION` `0.3.0`.
 
 The PowerShell Gallery page does not render `README.md`. Its introduction and
 starter links come from `Description` and `PrivateData.PSData.ReleaseNotes` in

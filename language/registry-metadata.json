@@ -928,17 +928,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/powershell/",
-    "install": "Install-Module praxo-core-ps -RequiredVersion 0.11.3",
+    "install": "Install-Module praxo-core-ps -RequiredVersion 0.12.0",
     "package": "praxo-core-ps",
-    "published_version": "0.11.3",
+    "published_version": "0.12.0",
     "registry": "PowerShell Gallery",
     "source_install": "Install-Module praxo-core-ps",
     "source_version": "0.12.0",
     "spec_version": "0.3.0",
-    "status": "published 0.11.3; source tag powershell/v0.12.0; Gallery 0.11.3 published, 0.12.0 publish pending",
+    "status": "published 0.12.0; source tag powershell/v0.12.0",
     "tag": "powershell/v0.12.0",
     "tier": "Core (.NET)",
-    "url": "https://www.powershellgallery.com/packages/praxo-core-ps/0.11.3"
+    "url": "https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0"
   },
   "Python": {
     "dir": "language/python",

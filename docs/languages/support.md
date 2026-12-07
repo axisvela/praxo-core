@@ -110,7 +110,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Octave | `octave/v0.12.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.15.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
 | Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` published baseline | 0.11.2 PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; index/install verification pending |
-| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Source 0.12.0 prepares governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; Gallery publication of 0.12.0 pending |
+| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.12.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.11.0 prepared; publish pending |
 | OCaml | `ocaml/v0.14.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
@@ -139,7 +139,7 @@ its latest version matches the manifest at the release tag.
 | MATLAB | `matlab/v0.12.0` | File Exchange `185166` (`0.10.0`) | source 0.12.0; source tag `matlab/v0.11.0`; MATLAB runtime unverified |
 | Octave | `octave/v0.12.0` | Octave Packages `0.9.0` | source 0.12.0; source tag `octave/v0.11.0`; registry remains `0.9.0`; Octave-only verification |
 | Perl | `perl/v0.11.2` | CPAN `0.10.0` | source 0.11.2; registry baseline 0.10.0; 0.11.2 index/install verification pending |
-| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `0.11.3` | source 0.12.0; registry 0.11.3; 0.12.0 publish pending |
+| PowerShell | `powershell/v0.12.0` | PowerShell Gallery `0.12.0` | source 0.12.0; registry 0.12.0; published payload verified |
 | Haskell | `haskell/v0.13.0` | Hackage `0.13.0` | source 0.13.0; registry 0.13.0 |
 | R | `r/v0.15.0` | r-universe `0.14.0` | source 0.15.0; registry 0.14.0 |
 | Nim | `nim/v0.12.0` | unversioned Nimble entry; split repository tagged | source 0.12.0; split tag 0.11.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
