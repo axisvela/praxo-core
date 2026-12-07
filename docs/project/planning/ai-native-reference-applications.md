@@ -5,7 +5,7 @@ implementation is not full host-integration acceptance. PHP v1 harness is
 implemented locally at
 `language/php/application/ai-editorial-studio`; the sibling `content-review`
 application remains a host-integration precursor. Java v1 source is added at
-`language/java/application` using Spring Boot and published Core 0.12.3. Hosted
+`language/java/application/commerce-assistant` using Spring Boot and published Core 0.12.3. Hosted
 deterministic CI passed; the local Windows JVM is blocked, so Java has not been
 compiled or tested locally, and no Java live-model run is recorded.
 Elixir v1 harness is implemented locally at `language/elixir/application` with a
@@ -34,7 +34,7 @@ bundled. Julia v1 is implemented at `language/julia/application`; its native
 `LinearAlgebra` response-surface harness passes six deterministic checks and a
 hosted DeepSeek `deepseek-flash` live run records `model=live`, model-selected
 tools, computed fit evidence, and `writes=0`. Ruby v1 is implemented at
-`language/ruby/application`; a Rails 8 host passes five deterministic checks and
+`language/ruby/application/commerce-assistant`; a Rails 8 host passes five deterministic checks and
 a hosted DeepSeek `deepseek-flash` live run records `model=live`, model-selected
 tools, a review-only draft, and zero payment/refund effects. PHP, Elixir, Erlang,
 Go, Rust, Julia, and Ruby have recorded live-model reasoning runs with hosted

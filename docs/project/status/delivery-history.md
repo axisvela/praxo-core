@@ -517,7 +517,7 @@ at `f8242fb3` passed only the C++ static-library build; PHP and all other
 application jobs were skipped. Neither run is full portfolio acceptance.
 
 Priority 2 has a Spring Boot AI commerce source at
-[`language/java/application`](https://github.com/axisvela/praxo-core/tree/main/language/java/application).
+[`language/java/application/commerce-assistant`](https://github.com/axisvela/praxo-core/tree/main/language/java/application/commerce-assistant).
 It uses published `com.axisvela:praxo-core:0.12.3` and implements intent ->
 catalog/inventory -> cart draft -> review-only checkout, with checkout always
 denied. The source now records model rationale and `agent_trace`, but the local
@@ -584,7 +584,7 @@ a native `LinearAlgebra` response-surface copilot passes six deterministic check
 and a hosted DeepSeek `deepseek-flash` live run records `model=live`,
 model-selected tools, computed fit evidence, and `writes=0`. Priority 8 is
 implemented at
-[`language/ruby/application`](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application):
+[`language/ruby/application/commerce-assistant`](https://github.com/axisvela/praxo-core/tree/main/language/ruby/application/commerce-assistant):
 a Rails 8 commerce host passes five deterministic checks and a hosted DeepSeek
 `deepseek-flash` live run records `model=live`, model-selected tools, a
 review-only draft, and zero payment/refund effects. All eight portfolio

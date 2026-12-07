@@ -231,9 +231,19 @@ class CiChangesTests(unittest.TestCase):
 
     def test_java_application_does_not_run_sdk_or_consumers(self):
         files = ["language/java/application/src/main/java/App.java"]
-        self.assertEqual(selected_jobs(files, "ci-applications.yml"), {"java-ai-commerce"})
+        self.assertEqual(selected_jobs(files, "ci-applications.yml"),
+                         {"java-ai-commerce", "java-service-desk"})
         for workflow in ("ci.yml", "ci-java.yml", "ci-examples.yml", "ci-tutorials.yml"):
             self.assertEqual(selected_jobs(files, workflow), set())
+
+    def test_scenario_application_jobs_are_language_scoped(self):
+        ruby = ["language/ruby/application/service-desk/run-tests.rb"]
+        self.assertEqual(selected_jobs(ruby, "ci-applications.yml"),
+                         {"ruby-ai-commerce", "ruby-service-desk"})
+        python = ["language/python/application/django-service-desk/manage.py"]
+        self.assertEqual(selected_jobs(python, "ci-applications.yml"), {"python-django-service-desk"})
+        for workflow in ("ci.yml", "ci-python.yml", "ci-ruby.yml"):
+            self.assertEqual(selected_jobs(python + ruby, workflow), set())
 
     def test_workflow_change_is_local_not_global_full(self):
         files = [".github/workflows/ci-java.yml"]

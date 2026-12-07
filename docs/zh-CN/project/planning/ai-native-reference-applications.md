@@ -2,7 +2,7 @@
 
 **状态：** 设计于 2026-11-25 采纳，证据于 2026-11-28 更新。源码实现不等于完整宿主集成验收。PHP v1 harness 已在
 `language/php/application/ai-editorial-studio` 本地实现；同级 `content-review`
-应用仍是宿主集成前驱。Java v1 源码已添加到 `language/java/application`，使用 Spring Boot
+应用仍是宿主集成前驱。Java v1 源码已添加到 `language/java/application/commerce-assistant`，使用 Spring Boot
 和已发布 Core 0.12.3。托管确定性 CI 已通过，但本地 Windows JVM 阻塞，因此 Java 尚未本地编译或测试，也没有真实模型运行。
 Elixir v1 harness 已在 `language/elixir/application` 本地实现：监督树中的遥测存储与修复
 执行器，源码模式测试 6/6 通过，包含租户拒绝与监督进程重启；结果记录模型
@@ -20,7 +20,7 @@ COBOL v1 已在
 通过，但未捆绑 live model transport。Julia v1 已在 `language/julia/application` 实现：
 原生 `LinearAlgebra` 响应面 harness 六项确定性检查通过，托管 DeepSeek
 `deepseek-flash` 真实运行记录 `model=live`、模型选择工具、计算拟合证据与 `writes=0`。
-Ruby v1 已在 `language/ruby/application` 实现：Rails 8 宿主通过五项确定性检查，托管
+Ruby v1 已在 `language/ruby/application/commerce-assistant` 实现：Rails 8 宿主通过五项确定性检查，托管
 DeepSeek `deepseek-flash` 真实运行记录 `model=live`、模型选择工具、只读订单草案和零支付/
 退款效果。PHP、Elixir、Erlang、Go、Rust、Julia、Ruby 已使用托管 DeepSeek
 `deepseek-flash` 记录真实模型推理运行；Java/C++/COBOL 真实推理、SDK CI、Drupal、支付和

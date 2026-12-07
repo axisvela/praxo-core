@@ -241,13 +241,18 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | Priority | Language | Application | Status |
 | --- | --- | --- | --- |
 | 1 | PHP | [Drupal/Laravel content portal](language/php/application) | Source implementation; acceptance pending |
-| 2 | Java | [Spring Boot commerce](language/java/application) | Hosted deterministic CI passed (2026-11-28); no live model; full acceptance pending |
+| 2 | Java | [Spring Boot service desk](language/java/application/service-desk) | New integrated JDBC/review path; [commerce assistant](language/java/application/commerce-assistant) retained |
 | 3 | Elixir / Erlang | [OTP real-time operations](language/elixir/application), [Erlang](language/erlang/application) | Source implementations; acceptance pending |
 | 4 | Go | [Cloud and DevOps](language/go/application) | Source implementation; acceptance pending |
 | 5 | C++ / Rust | [Industrial/embedded](language/cpp/application), [Systems/edge](language/rust/application) | Source implementations; acceptance pending |
 | 6 | COBOL | [Batch exception analysis](language/cobol/application) | Source implementation; acceptance pending |
 | 7 | Julia | [Scientific computing](language/julia/application) | Source implementation; acceptance pending |
-| 8 | Ruby | [Rails back-office](language/ruby/application) | Source implementation; acceptance pending |
+| 8 | Ruby | [Rails service desk](language/ruby/application/service-desk) | New Active Record/review path; [commerce assistant](language/ruby/application/commerce-assistant) retained |
+
+Python also has a separate host-integration line:
+[Django service desk](language/python/application/django-service-desk). It is not a
+LangChain integration claim. New scenarios have local deterministic tests; their
+acceptance remains separate from the historical commerce evidence.
 
 See the [reference application portfolio](docs/project/status/delivery-history.md#reference-application-portfolio)
 for acceptance criteria and current limits.

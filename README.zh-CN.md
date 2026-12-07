@@ -183,13 +183,16 @@ optional。当前覆盖见[行为实验](docs/zh-CN/languages/behavior-lab.md)�
 | 优先级 | 语言 | 应用 | 状态 |
 | --- | --- | --- | --- |
 | 1 | PHP | [Drupal/Laravel 内容门户](language/php/application) | 源码实现；端到端验收待完成 |
-| 2 | Java | [Spring Boot 电商](language/java/application) | 托管确定性 CI 已通过（2026-11-28）；无真实模型；完整验收待完成 |
+| 2 | Java | [Spring Boot 服务台](language/java/application/service-desk) | 新增 JDBC 持久化与审阅路径；保留[电商助手](language/java/application/commerce-assistant) |
 | 3 | Elixir / Erlang | [OTP 实时运维](language/elixir/application)、[Erlang](language/erlang/application) | 源码实现；端到端验收待完成 |
 | 4 | Go | [云与 DevOps](language/go/application) | 源码实现；端到端验收待完成 |
 | 5 | C++ / Rust | [工业/嵌入式](language/cpp/application)、[系统/边缘](language/rust/application) | 源码实现；端到端验收待完成 |
 | 6 | COBOL | [批处理异常分析](language/cobol/application) | 源码实现；端到端验收待完成 |
 | 7 | Julia | [科学计算](language/julia/application) | 源码实现；端到端验收待完成 |
-| 8 | Ruby | [Rails 后台](language/ruby/application) | 源码实现；端到端验收待完成 |
+| 8 | Ruby | [Rails 服务台](language/ruby/application/service-desk) | 新增 Active Record 持久化与审阅路径；保留[商务助手](language/ruby/application/commerce-assistant) |
+
+Python 另有一条宿主集成路线：[Django 服务台](language/python/application/django-service-desk)，
+不构成 LangChain 集成声明。新场景已有本地确定性测试，其验收仍与历史电商证据分开。
 
 验收标准与当前限制见[参考应用组合](docs/zh-CN/project/planning/roadmap.md)。
 
