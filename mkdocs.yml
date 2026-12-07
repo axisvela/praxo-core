@@ -118,6 +118,7 @@ plugins:
             Integrations: 适配与生态
             Adapter Directory: 适配器目录
             Ecosystem: 生态集成
+            LangChain Interoperability: LangChain 互操作
             Reference: 技术参考
             Architecture: 架构
             Contract Evolution: 契约演进设计
@@ -287,6 +288,7 @@ nav:
   - Integrations:
       - Adapter Directory: integrations/index.md
       - Ecosystem: integrations/ecosystem.md
+      - LangChain Interoperability: integrations/langchain-interop.md
   - Reference:
       - Architecture: reference/architecture.md
       - Contract Evolution: reference/contract-evolution.md

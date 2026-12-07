@@ -48,6 +48,11 @@ MCP 模块通过 `tool.Gateway` 暴露工具，并提供 resources 和 prompts �
 Harmovela 是已发布的适配器模块，而不是 recipe：它直接使用 HTTP events 协议，
 不需要较重的 Harmovela Go 模块。
 
+## 框架互操作
+
+- [LangChain 与 LangGraph 互操作](langchain-interop.md)：实验性 chat-model 接缝与边界规则。
+  Core 保留工具授权与执行；未验证具体 LangChain 版本或图编排。
+
 ## 一致性检查
 
 在实现方自己的测试中使用 `pkg/conformance` 验证公开契约：
