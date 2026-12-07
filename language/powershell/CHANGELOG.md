@@ -1,5 +1,33 @@
 # PowerShell Core Release Notes
 
+## 0.12.0 - 2026-12-07
+
+Source tag `powershell/v0.12.0`; PowerShell Gallery publication pending. The
+Gallery remains on `0.11.3` until the `0.12.0` package is published.
+
+### Added
+
+- Bind the wrapper to `SPEC_VERSION` 0.3.0 through the shared C# Core.
+- `New-PraxoAgentOptions -Governed` constructs the C# governed options surface;
+  the default remains the legacy permissive options object for compatibility.
+- `New-PraxoToolScope` creates `None`, `Named`, and `AllRegistered` tool scopes
+  for governed options.
+- `Get-PraxoErrorClass` exposes the C# `ErrorClassifier` projection as
+  `{Code, Category, Operation}`.
+- Named tests for GOV-01..05, EXEC-01..06, ERR-03, and OBS-01 where the shared
+  C# Core can exercise them.
+
+### Compatibility
+
+- The default `New-PraxoAgentOptions -Model` remains the legacy permissive
+  constructor, so existing callers keep the 0.2.0 behavior. Use `-Governed` for
+  the 0.3.0 defaults: a Policy is required unless `AllowNoPolicy` is set, and an
+  explicit `Scope` is required.
+- The C# Core raises `InvalidOperationException` for missing governed controls
+  rather than the `AGENT_POLICY_REQUIRED` and `AGENT_TOOL_SCOPE_REQUIRED`
+  sentinels. The wrapper surfaces the rejection but not those exact codes.
+- No wire change beyond the shared C# Core contract.
+
 ## 0.11.3 - 2026-12-04
 
 Source tag `powershell/v0.11.3`.

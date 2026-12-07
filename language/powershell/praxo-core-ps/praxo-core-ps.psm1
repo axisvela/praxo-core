@@ -86,6 +86,15 @@ function Get-PraxoCoreInfo {
     }
 }
 
+function Get-PraxoErrorClass {
+    param(
+        [Parameter(Mandatory = $true)][System.Exception]$Exception,
+        [Parameter(Mandatory = $true)][string]$Operation
+    )
+    Import-PraxoCoreAssembly
+    [Praxo.Core.ErrorClassifier]::Classify($Exception, $Operation)
+}
+
 function New-PraxoStaticModel {
     param([Parameter(Mandatory = $true)][string]$Content)
     Import-PraxoCoreAssembly
@@ -105,10 +114,30 @@ function New-PraxoSession {
     $session
 }
 
-function New-PraxoAgentOptions {
-    param([Parameter(Mandatory = $true)]$Model)
+function New-PraxoToolScope {
+    param(
+        [ValidateSet('None', 'Named', 'AllRegistered')][string]$Mode = 'None',
+        [string[]]$Names = @()
+    )
     Import-PraxoCoreAssembly
-    [Praxo.Core.AgentOptions+Legacy]::new($Model)
+    switch ($Mode) {
+        'None' { [Praxo.Core.ToolScope]::None() }
+        'AllRegistered' { [Praxo.Core.ToolScope]::AllRegistered() }
+        'Named' { [Praxo.Core.ToolScope]::Named([string[]]$Names) }
+    }
+}
+
+function New-PraxoAgentOptions {
+    param(
+        [Parameter(Mandatory = $true)]$Model,
+        [switch]$Governed
+    )
+    Import-PraxoCoreAssembly
+    if ($Governed) {
+        [Praxo.Core.AgentOptions]::new($Model)
+    } else {
+        [Praxo.Core.AgentOptions+Legacy]::new($Model)
+    }
 }
 
 function New-PraxoInterruptDecision {
@@ -562,8 +591,10 @@ function Close-PraxoMcp {
 
 Export-ModuleMember -Function (@(
     'Get-PraxoCoreInfo',
+    'Get-PraxoErrorClass',
     'New-PraxoStaticModel',
     'New-PraxoSession',
+    'New-PraxoToolScope',
     'New-PraxoAgentOptions',
     'New-PraxoInterruptDecision',
     'New-PraxoInterruptHandler',
