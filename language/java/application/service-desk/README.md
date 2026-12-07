@@ -25,8 +25,12 @@ This is the deeper Java path. The introductory
 - The model proposes; it cannot approve or execute.
 - `execute_remediation` is registered but always policy-denied.
 - Drafts require `ticket_id`, `review_only=true` and a bounded proposal.
+- Create accepts an optional `Idempotency-Key` (tenant-scoped, at most 120
+  characters). Replaying the key returns the original draft with
+  `replayed=true` and does not create another draft or `created` audit row.
 - Review requires a distinct reviewer identity, the same tenant, a pending draft
-  and a valid decision; repeated review returns `409` without a second audit row.
+  and a valid decision. Repeating the same decision returns `200` with
+  `replayed=true` and no extra audit row; a different decision returns `409`.
 - Draft and audit writes share a transaction.
 
 Bearer tokens are demo credentials read from the environment. They are not
@@ -39,8 +43,9 @@ cd language/java/application/service-desk
 mvn -B -ntp test
 ```
 
-Four tests cover draft/review/replay, authentication and tenant separation,
-invalid model output and forbidden tools, and invalid review decisions.
+Six tests cover draft/review/replay, authentication and tenant separation,
+invalid model output and forbidden tools, invalid review decisions, idempotent
+create/review, and tenant-scoped idempotency keys.
 
 ## Run
 
@@ -59,6 +64,10 @@ The default database is `jdbc:h2:file:./build/desk`; override it with
 
 Deterministic fixture model and local H2 persistence. Optional live-provider
 configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`, `PRAXO_API_KEY`)
-reuses the same tools and policy but was not executed for this application. No
-real ticket system, SSO, production database, remediation or portfolio acceptance
-is claimed.
+reuses the same tools and policy but was not executed for this application.
+
+Idempotency is best-effort within this host: a unique `(tenant, key)` index
+prevents duplicate drafts, but the key does not hash the request body, so reusing
+a key with different input returns the original draft. It is not an exactly-once
+effect guarantee. No real ticket system, SSO, production database, remediation or
+portfolio acceptance is claimed.
