@@ -1,0 +1,2 @@
+Django==5.2.20
+praxo-core==0.14.0

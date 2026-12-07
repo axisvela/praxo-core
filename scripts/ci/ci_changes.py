@@ -31,6 +31,7 @@ LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/consumers/longrunning/": "go",
     "scripts/consumers/python/": "python",
     "scripts/consumers/java/": "java",
+    "scripts/consumers/ruby/": "ruby",
     "scripts/consumers/typescript/": "typescript",
 }
 DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md",
