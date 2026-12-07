@@ -43,9 +43,11 @@ cd language/java/application/service-desk
 mvn -B -ntp test
 ```
 
-Six tests cover draft/review/replay, authentication and tenant separation,
+Eight tests cover draft/review/replay, authentication and tenant separation,
 invalid model output and forbidden tools, invalid review decisions, idempotent
-create/review, and tenant-scoped idempotency keys.
+create/review, tenant-scoped idempotency keys, and two loopback OpenAI-compatible
+provider paths. The provider tests start a local HTTP server and exercise the
+real adapter and tool flow; they do not use a hosted endpoint.
 
 ## Run
 
@@ -62,9 +64,11 @@ The default database is `jdbc:h2:file:./build/desk`; override it with
 
 ## Evidence limits
 
-Deterministic fixture model and local H2 persistence. Optional live-provider
-configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`, `PRAXO_API_KEY`)
-reuses the same tools and policy but was not executed for this application.
+Deterministic fixture model and local H2 persistence. A loopback
+OpenAI-compatible HTTP stub exercises the real adapter path; optional hosted
+live-provider configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`,
+`PRAXO_API_KEY`) reuses the same tools and policy but was not executed against a
+hosted endpoint.
 
 Idempotency is best-effort within this host: a unique `(tenant, key)` index
 prevents duplicate drafts, but the key does not hash the request body, so reusing
