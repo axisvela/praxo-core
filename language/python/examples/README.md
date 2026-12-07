@@ -26,6 +26,8 @@
   reject effects before execution.
 - [`langchain-interop/`](langchain-interop/): experimental duck-typed chat-model
   seam; Core keeps tool authorization and execution.
+- [`langgraph-node/`](langgraph-node/): one Core run as a LangGraph node, with
+  host review outside Core and pinned LangGraph dependencies.
 
 Most examples install a published package and do not require a repository
 checkout or local package replacement. The HITL example is a source-mode

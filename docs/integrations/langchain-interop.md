@@ -1,8 +1,9 @@
 # LangChain and LangGraph Interoperability
 
-**Status:** experimental example verified against pinned `langchain-core` `1.9.2`
-message and model classes in offline tests. No live provider, real model endpoint
-or LangGraph orchestration is verified. This page defines the boundary.
+**Status:** experimental examples verified against pinned `langchain-core` `1.9.2`
+message/model classes and `langgraph` `1.2.25` node orchestration in offline
+tests. No live provider, real model endpoint or deployed graph is verified. This
+page defines the boundary.
 
 PRAXO-CORE (praxo-core, praxocore) and LangChain are different layers. Core owns a
 governed agent run: tool authorization, scope, cancellation, checkpoints and
@@ -40,12 +41,17 @@ Offline tests exercise real `AIMessage`/`HumanMessage`/`SystemMessage`/`ToolMess
 classes, tool binding, and a governed round trip. No live provider or real model
 endpoint is used.
 
-### Proposed pattern: Core as a graph node
+### Implemented example: Core as a graph node
 
-An application may call a complete Core run from one LangGraph node. That preserves
-one Core-owned execution boundary per run, but the surrounding graph state,
-fan-out, retries and side effects remain application-owned. This pattern is design
-only; no implementation or evidence exists.
+The [LangGraph node example](https://github.com/axisvela/praxo-core/tree/main/language/python/examples/langgraph-node)
+calls one complete Core run from a LangGraph node against pinned `langgraph`
+`1.2.25`. The graph owns state and node ordering; the Core node owns tool
+authorization, scope, execution and denial; a separate host node approves the
+draft. This preserves one Core-owned execution boundary per run, but surrounding
+graph state, fan-out, retries and side effects remain application-owned.
+
+Offline tests cover the graph flow and a forbidden tool denial with zero effects.
+No deployed graph, LangGraph checkpointer or streaming run is verified.
 
 ### Not supported
 
@@ -56,11 +62,12 @@ only; no implementation or evidence exists.
 
 ## Evidence and Promotion
 
-Current evidence is limited to the example's deterministic tests against pinned
-`langchain-core` `1.9.2`: message conversion, tool binding, sync and async
-response handling, a governed read-only tool round trip, and denial of a forbidden
-tool with zero effects. No live provider, streaming, retrieval, LangGraph
-orchestration or checkpoint integration is verified.
+Current evidence is limited to deterministic tests: pinned `langchain-core`
+`1.9.2` message conversion, tool binding, sync and async responses, a governed
+read-only round trip, and forbidden-tool denial with zero effects; plus a pinned
+`langgraph` `1.2.25` node flow with host review outside Core. No live provider,
+streaming, retrieval, deployed graph, checkpointer or checkpoint integration is
+verified.
 
 Promotion to a supported adapter requires a pinned dependency and version, a
 published-or-external consumer, conformance tests for tool and message mapping,
