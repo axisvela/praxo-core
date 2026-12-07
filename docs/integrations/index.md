@@ -80,8 +80,9 @@ HTTP events protocol directly and does not need the heavier Harmovela Go module.
 ## Framework Interoperability
 
 - [LangChain and LangGraph interoperability](langchain-interop.md): experimental
-  chat-model seam and boundary rules. Core keeps tool authorization and execution;
-  no specific LangChain version or graph orchestration is verified.
+  seam verified against pinned `langchain-core` `1.9.2` message/model classes.
+  Core keeps tool authorization and execution; no live provider or graph
+  orchestration is verified.
 
 ## Conformance Checks
 

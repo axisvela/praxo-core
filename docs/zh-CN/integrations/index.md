@@ -50,8 +50,9 @@ Harmovela 是已发布的适配器模块，而不是 recipe：它直接使用 HT
 
 ## 框架互操作
 
-- [LangChain 与 LangGraph 互操作](langchain-interop.md)：实验性 chat-model 接缝与边界规则。
-  Core 保留工具授权与执行；未验证具体 LangChain 版本或图编排。
+- [LangChain 与 LangGraph 互操作](langchain-interop.md)：实验性接缝，已针对固定
+  `langchain-core` `1.9.2` 消息/模型类验证。Core 保留工具授权与执行；未验证真实 Provider
+  或图编排。
 
 ## 一致性检查
 
