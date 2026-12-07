@@ -77,6 +77,12 @@ and are examples rather than published adapter modules.
 Harmovela is a published adapter module rather than a recipe because it uses the
 HTTP events protocol directly and does not need the heavier Harmovela Go module.
 
+## Framework Interoperability
+
+- [LangChain and LangGraph interoperability](langchain-interop.md): experimental
+  chat-model seam and boundary rules. Core keeps tool authorization and execution;
+  no specific LangChain version or graph orchestration is verified.
+
 ## Conformance Checks
 
 Use `pkg/conformance` to verify an implementation against the public contract

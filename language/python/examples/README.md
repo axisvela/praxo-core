@@ -24,6 +24,8 @@
   deterministic tests.
 - [`identity-policy/`](identity-policy/): bind a trusted principal to policy and
   reject effects before execution.
+- [`langchain-interop/`](langchain-interop/): experimental duck-typed chat-model
+  seam; Core keeps tool authorization and execution.
 
 Most examples install a published package and do not require a repository
 checkout or local package replacement. The HITL example is a source-mode
