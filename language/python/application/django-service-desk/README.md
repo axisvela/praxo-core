@@ -46,10 +46,12 @@ cd language/python/application/django-service-desk
 python manage.py test -v 2
 ```
 
-Eight tests cover create/review/replay and audit count, idempotent create/review,
+Ten tests cover create/review/replay and audit count, idempotent create/review,
 tenant-scoped keys, cross-tenant and permission boundaries, session authentication
 plus CSRF, invalid output and dependency failure without persistence, forbidden
-external effects, and audit rollback.
+external effects, audit rollback, and two loopback OpenAI-compatible provider
+paths. The provider tests start a local HTTP server and exercise the real adapter
+and tool flow; they do not use a hosted endpoint.
 
 ## Run
 
@@ -65,9 +67,11 @@ Endpoints are `GET /drafts/` and `POST /drafts/<id>/review/`.
 
 ## Evidence limits
 
-Deterministic fixture model and local SQLite database. Optional live-provider
-configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`, `PRAXO_API_KEY`)
-reuses the same tools and policy but was not executed for this application.
+Deterministic fixture model and local SQLite database. A loopback
+OpenAI-compatible HTTP stub exercises the real adapter path; optional hosted
+live-provider configuration (`PRAXO_LIVE`, `PRAXO_BASE_URL`, `PRAXO_MODEL`,
+`PRAXO_API_KEY`) reuses the same tools and policy but was not executed against a
+hosted endpoint.
 
 Idempotency is best-effort within this host: a unique `(tenant, key)` constraint
 prevents duplicate drafts, but the key does not hash the request body, so reusing
