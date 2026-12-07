@@ -1,7 +1,12 @@
+import io
 import json
 import re
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+
+from scripts.discovery.sync_support_status import main as sync_support_status, replace_freshness
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -131,13 +136,13 @@ class RoadmapTests(unittest.TestCase):
         matrix = (ROOT / "spec/languages.md").read_text(encoding="utf-8")
         registry = (ROOT / "docs/languages/registry-status.md").read_text(encoding="utf-8")
         metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
-        for language in ("Ruby", "PowerShell", "Perl", "Lua"):
+        for language in ("Python", "TypeScript", "Java", "Rust", "C#", "Ruby", "PowerShell", "Perl", "Lua"):
             version = metadata[language]["published_version"]
             with self.subTest(language=language):
                 row = next(line for line in matrix.splitlines() if line.startswith(f"| {language} |"))
                 registry_name = "PowerShell Core" if language == "PowerShell" else language
                 published = next(line for line in registry.splitlines() if line.startswith(f"| {registry_name} |"))
-                self.assertIn(f"=={version}`", row)
+                self.assertRegex(row, r"(?:==|@|:)" + re.escape(version) + r"`")
                 self.assertIn(f"`{version}`", published)
                 self.assertNotIn("publication pending", row)
 
@@ -158,6 +163,12 @@ class RoadmapTests(unittest.TestCase):
         mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         self.assertIn(f"releases/{version}.md", mkdocs)
 
+    def test_release_index_rows_do_not_contain_literal_newlines(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "releases/index.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertNotIn("\\n|", text)
+
     def test_current_status_headers_match_root_version(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         major_minor = ".".join(version.split(".")[:2]) + ".x"
@@ -177,33 +188,24 @@ class RoadmapTests(unittest.TestCase):
 
     def test_support_freshness_matches_recorded_versions(self):
         metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
-        for prefix, heading in (("", "### Registry freshness against code"),
-                                ("zh-CN/", "### 注册表相对代码的新旧状态")):
+        for prefix in ("", "zh-CN/"):
             text = (ROOT / "docs" / prefix / "languages/support.md").read_text(encoding="utf-8")
-            block = re.search(r"(?m)^\| .+(?:\n\| .+)+", text.split(heading, 1)[1])[0]
-            rows = [line for line in block.splitlines() if line.startswith("| ")]
-            self.assertGreater(len(rows), 20)
-            for line in rows:
-                name, source, registry, status = [cell.strip() for cell in line.strip("|").split("|")]
-                if not re.fullmatch(r"\d+\.\d+\.\d+(?:-\d+)?", source):
-                    continue
-                with self.subTest(language=prefix, implementation=name):
-                    key = "GNU Octave" if name == "Octave" else name
-                    self.assertEqual(source, metadata[key]["source_version"].lstrip("v"))
-                    source_row = next((line for line in text.split(heading, 1)[0].splitlines()
-                                       if line.startswith(f"| {name} |")), None)
-                    if source_row is not None:
-                        self.assertIn(f"`{metadata[key]['tag']}`", source_row)
-                    published = re.search(r"`v?(\d+\.\d+\.\d+(?:-\d+)?)`", registry)
-                    if published and name not in ("Julia", "Nim", "V"):
-                        self.assertEqual(published[1], metadata[key]["published_version"].lstrip("v"))
-                    if re.search(r"version matches|版本一致", status):
-                        self.assertIsNotNone(published)
-                        self.assertEqual(source, published[1])
-                    if name == "PHP":
-                        self.assertIn(metadata[key]["published_version"], registry)
-                        self.assertIn(metadata[key]["published_version"], status)
-                        self.assertIn("split", status)
+            with self.subTest(language=prefix):
+                self.assertEqual(text, replace_freshness(text, metadata, chinese=bool(prefix)),
+                                 "run python -m scripts.discovery.sync_support_status")
+
+    def test_source_governance_status_is_explicit_and_bilingual(self):
+        version = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+        for prefix in ("", "zh-CN/"):
+            with self.subTest(language=prefix):
+                roadmap = (ROOT / "docs" / prefix / "project/planning/roadmap.md").read_text(encoding="utf-8")
+                current = roadmap.split("\n## ", 2)[1]
+                self.assertIn(f"`{version}`", current)
+                self.assertIn("NewLegacy", current)
+                status = (ROOT / "docs" / prefix / "project/status/contract-status.md").read_text(encoding="utf-8")
+                row = next(line for line in status.splitlines() if line.startswith("| Standard Embedding |"))
+                for marker in ("agent.New", "Policy", "Scope", "NewLegacy", version):
+                    self.assertIn(marker, row)
 
     def test_registry_version_links_are_bilingual(self):
         metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
@@ -225,6 +227,73 @@ class RoadmapTests(unittest.TestCase):
             self.assertGreater(len(rows), 20)
             tables.append(rows)
         self.assertEqual(*tables)
+
+
+class SupportStatusProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.entry = {"source_version": "v2.15.0", "published_version": "v2.14.0",
+                      "registry": "fixture", "url": "https://example.com/package",
+                      "status": "published", "tier": "Core"}
+        self.metadata = {"Go": self.entry}
+        self.english = "Evidence stays.\n### Registry freshness against code\nstale\nDo not install a source-tag-only language.\nHistory stays.\n"
+        self.chinese = "证据保留。\n### 注册表相对代码的新旧状态\n旧表\n不要从注册表安装只有源码标签的语言。\n历史保留。\n"
+
+    def test_projection_preserves_evidence_and_detects_version_drift(self):
+        text = replace_freshness(self.english, self.metadata)
+        self.assertTrue(text.startswith("Evidence stays.\n"))
+        self.assertTrue(text.endswith("History stays.\n"))
+        self.assertIn("| Go | `2.15.0` |", text)
+        self.assertIn("recorded versions differ", text)
+        self.assertEqual(text, replace_freshness(text, self.metadata))
+        self.entry["published_version"] = "2.15.0"
+        updated = replace_freshness(text, self.metadata)
+        self.assertNotEqual(text, updated)
+        self.assertIn("recorded versions equal", updated)
+        self.assertIn("do not establish installation, contract or adoption acceptance", updated.replace("\n", " "))
+
+    def test_unpublished_or_incomplete_records_do_not_imply_availability(self):
+        for change in ({"published_version": ""}, {"url": ""}, {"status": "prepared"},
+                       {"status": "source-only"}):
+            with self.subTest(change=change):
+                result = replace_freshness(self.english, {"Go": self.entry | change})
+                self.assertIn("no recorded publication", result)
+                self.assertIn("availability not inferred", result)
+                self.assertNotIn("recorded versions equal", result)
+
+    def test_chinese_and_core_scope(self):
+        metadata = self.metadata | {"Shared": self.entry | {"tier": "Shared"}}
+        result = replace_freshness(self.chinese, metadata, chinese=True)
+        self.assertIn("记录版本不同", result)
+        self.assertNotIn("| Shared |", result)
+        self.assertTrue(result.startswith("证据保留。\n"))
+        self.assertTrue(result.endswith("历史保留。\n"))
+
+    def test_missing_duplicate_or_reversed_boundaries_fail(self):
+        for text in ("", self.english.replace("### ", "## "),
+                     self.english + self.english, "Do not install a source-tag-only language\n### Registry freshness against code\n"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                replace_freshness(text, self.metadata)
+
+    def test_check_mode_is_read_only_and_write_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            root = Path(directory)
+            (root / "language").mkdir()
+            (root / "language/registry-metadata.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+            for prefix, text in (("", self.english), ("zh-CN/", self.chinese)):
+                path = root / "docs" / prefix / "languages/support.md"
+                path.parent.mkdir(parents=True)
+                path.write_text(text, encoding="utf-8")
+            self.assertEqual(sync_support_status(["--check"], root), 1)
+            self.assertEqual((root / "docs/languages/support.md").read_text(encoding="utf-8"), self.english)
+            self.assertEqual(sync_support_status([], root), 0)
+            self.assertEqual(sync_support_status(["--check"], root), 0)
+            self.assertEqual(sync_support_status([], root), 0)
+            english = root / "docs/languages/support.md"
+            english.write_text(self.english, encoding="utf-8")
+            (root / "docs/zh-CN/languages/support.md").write_text("missing boundaries\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                sync_support_status([], root)
+            self.assertEqual(english.read_text(encoding="utf-8"), self.english)
 
 
 if __name__ == "__main__":
