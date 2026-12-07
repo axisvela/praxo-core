@@ -18,6 +18,7 @@ public class DeskController {
     public record Identity(String name, String tenant, boolean reviewer) {}
     public record DraftRequest(@NotBlank @Size(max=80) String ticket_id, @NotBlank @Size(max=2000) String prompt) {}
     public record ReviewRequest(@NotBlank String decision) {}
+
     private final DeskAgent agent;
     private final DeskStore store;
     private final Map<String, Identity> identities = new HashMap<>();
@@ -44,7 +45,9 @@ public class DeskController {
         if (header != null && header.startsWith("Bearer ")) {
             byte[] supplied = header.substring(7).getBytes(StandardCharsets.UTF_8);
             for (var entry : identities.entrySet()) {
-                if (MessageDigest.isEqual(supplied, entry.getKey().getBytes(StandardCharsets.UTF_8))) return entry.getValue();
+                if (MessageDigest.isEqual(supplied, entry.getKey().getBytes(StandardCharsets.UTF_8))) {
+                    return entry.getValue();
+                }
             }
         }
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -57,12 +60,21 @@ public class DeskController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Object create(@RequestHeader(value="Authorization", required=false) String auth, @Valid @RequestBody DraftRequest request) {
+    public Object create(@RequestHeader(value="Authorization", required=false) String auth,
+                         @RequestHeader(value="Idempotency-Key", required=false) String idempotencyKey,
+                         @Valid @RequestBody DraftRequest request) {
         Identity identity = authenticate(auth);
+        if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > 120)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid idempotency key");
+        }
+        Map<String, Object> existing = store.findByKey(identity.tenant(), idempotencyKey);
+        if (existing != null) {
+            return body(existing.get("id"), existing.get("state"), List.of(), true);
+        }
         try {
             var proposal = agent.propose(identity.tenant(), request.ticket_id(), request.prompt());
-            String id = store.create(identity, request.ticket_id(), proposal);
-            return Map.of("id", id, "state", "pending", "trace", proposal.trace(), "executions", 0);
+            var result = store.create(identity, request.ticket_id(), proposal, idempotencyKey);
+            return body(result.id(), "pending", proposal.trace(), result.replayed());
         } catch (IllegalArgumentException error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid ticket or model output");
         } catch (Exception error) {
@@ -71,9 +83,20 @@ public class DeskController {
     }
 
     @PostMapping("/{id}/review")
-    public Object review(@RequestHeader(value="Authorization", required=false) String auth, @PathVariable String id,
+    public Object review(@RequestHeader(value="Authorization", required=false) String auth,
+                         @PathVariable String id,
                          @Valid @RequestBody ReviewRequest request) {
-        store.review(authenticate(auth), id, request.decision());
-        return Map.of("id", id, "state", request.decision(), "executions", 0);
+        boolean replayed = store.review(authenticate(auth), id, request.decision());
+        return body(id, request.decision(), List.of(), replayed);
+    }
+
+    private static Map<String, Object> body(Object id, Object state, Object trace, boolean replayed) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", id);
+        out.put("state", state);
+        out.put("trace", trace);
+        out.put("executions", 0);
+        out.put("replayed", replayed);
+        return out;
     }
 }
