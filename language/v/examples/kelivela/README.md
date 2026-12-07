@@ -11,8 +11,11 @@ endpoint, credentials, or network access.
 From the repository root:
 
 ```bash
-v -path "@vlib|kelivela-open/sdk/v" run language/v/examples/kelivela/main.v
+v -d kelivela -path "@vlib|kelivela-open/sdk/v" run language/v/examples/kelivela/main.v
 ```
+
+The adapter is compiled only when `-d kelivela` is set and the external
+`kelivela-open/sdk/v` module is on the path.
 
 This uses V's temporary build output and does not write an executable into the
 repository.
