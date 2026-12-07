@@ -1,4 +1,8 @@
 import json
+import os
+import threading
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission, User
@@ -7,6 +11,52 @@ from praxo.model import Message, Response, ToolCall
 
 from .agent import propose
 from .models import Audit, Draft, Membership
+
+
+class _ProviderHandler(BaseHTTPRequestHandler):
+    responses: list = []
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        self.rfile.read(length)
+        body = self.responses.pop(0) if self.responses else "{}"
+        data = body.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *_args):
+        pass
+
+
+@contextmanager
+def provider(responses):
+    _ProviderHandler.responses = list(responses)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _ProviderHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/v1"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def tool_call(name, arguments):
+    return json.dumps({"choices": [{
+        "message": {"content": "", "tool_calls": [{
+            "id": "call-1", "type": "function",
+            "function": {"name": name, "arguments": json.dumps(arguments)},
+        }]},
+        "finish_reason": "tool_calls",
+    }]})
+
+
+def content(text):
+    return json.dumps({"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
 
 
 class DeskTests(TestCase):
@@ -96,6 +146,30 @@ class DeskTests(TestCase):
         with self.assertRaises(Exception):
             propose("acme", "ticket-100", "execute now", model=HostileModel())
         self.assertEqual(Draft.objects.count(), 0)
+
+    def test_loopback_provider_drives_the_review_flow(self):
+        responses = [
+            tool_call("read_ticket", {"ticket_id": "ticket-100"}),
+            tool_call("draft_resolution", {"ticket_id": "ticket-100", "review_only": True,
+                                           "proposal": "Check reset token expiry."}),
+            content("Resolution ready for human review."),
+        ]
+        with provider(responses) as base, patch.dict(os.environ, {
+            "PRAXO_LIVE": "1", "PRAXO_BASE_URL": base,
+            "PRAXO_MODEL": "fixture", "PRAXO_API_KEY": "",
+        }):
+            state = propose("acme", "ticket-100", "help the customer")
+        self.assertEqual(state["proposal"], "Check reset token expiry.")
+        self.assertEqual(state["trace"], ["read_ticket", "draft_resolution"])
+
+    def test_loopback_provider_cannot_execute_remediation(self):
+        with provider([tool_call("execute_remediation", {"ticket_id": "ticket-100"})]) as base, \
+                patch.dict(os.environ, {
+                    "PRAXO_LIVE": "1", "PRAXO_BASE_URL": base,
+                    "PRAXO_MODEL": "fixture", "PRAXO_API_KEY": "",
+                }):
+            with self.assertRaises(Exception):
+                propose("acme", "ticket-100", "execute now")
 
     def test_audit_failure_rolls_back_draft(self):
         with patch("desk.views.Audit.objects.create", side_effect=RuntimeError("store unavailable")):
