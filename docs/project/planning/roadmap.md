@@ -2,7 +2,31 @@
 
 Current core release: `2.15.0`.
 
+## Current Source and Distribution
+
+**Status reconciliation: 2026-12-07.** The active source contract is
+`SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
+missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
+See [governance migration](../release/migration-governance.md).
+
+The remote `v2.15.0` source tag exists. No GitHub Release for that tag was found
+in this observation; GitHub Latest remains `v2.14.0`. The recorded Go registry
+version is `v2.14.0`; this observation did not audit proxy resolution of `v2.15.0`.
+Source version, source tag, Release assets, registry availability and consumer
+acceptance are separate claims. See [Support](../../languages/support.md) and
+[Status Reporting](../../contributing/status-reporting.md).
+
+Issues [#30](https://github.com/axisvela/praxo-core/issues/30),
+[#31](https://github.com/axisvela/praxo-core/issues/31),
+[#32](https://github.com/axisvela/praxo-core/issues/32),
+[#33](https://github.com/axisvela/praxo-core/issues/33) and
+[#34](https://github.com/axisvela/praxo-core/issues/34) remain open in this snapshot.
+The next outcome is one complete reference-application path and independent
+consumer evidence, not another increase in language or API count.
+
 ## Go 2.14 Released
+
+This section records the historical `2.14.0` release, not current source defaults.
 
 1. `v2.14.0` includes authorization snapshots, bounded context reads, plugin
    limits, subagent cancellation, effective-call history, and the optional
@@ -12,9 +36,9 @@ Current core release: `2.15.0`.
    compatibility and isolation strength remain unverified.
 3. Continue the adoption priorities below without expanding the SDK or API count.
 
-This release adds no root sandbox public API and changes neither the active
-`SPEC_VERSION` `0.2.0` contract nor governance defaults. Design proposals remain
-candidate work, not delivered claims.
+The `2.14.0` release added no root sandbox public API and retained the then-active
+`SPEC_VERSION` `0.2.0` contract and governance defaults. This historical statement
+does not describe the `2.15.0` source defaults or complete the proposed Profiles.
 
 This roadmap is organized around developer outcomes: choose the framework,
 run something useful, build a real prototype, embed it in an application, and

@@ -109,6 +109,7 @@ plugins:
             Implementation Directory: 实现目录
             Language Matrix: 语言总表
             Support Policy: 支持政策
+            Status Reporting: 状态报告架构
             Registry Status: 注册表发布状态
             Registry Pages: 注册表页面
             Compatibility Lab: 兼容性实验
@@ -342,6 +343,7 @@ nav:
       - Core and Adapter Layout: contributing/adapter-layout.md
       - Language Policy: contributing/language-policy.md
       - Test Evidence: contributing/test-evidence.md
+      - Status Reporting: contributing/status-reporting.md
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md

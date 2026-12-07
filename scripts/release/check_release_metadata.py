@@ -70,7 +70,8 @@ def _published_version(root: Path, errors: list[str]) -> str:
 
 
 def _check_release_indexes(root: Path, version: str, published: str, errors: list[str]) -> None:
-    prepared = version != published
+    pending = version != published
+    statuses = []
     for relative, marker in (
         ("docs/releases/index.md", f"Core `{published}` is the current framework release."),
         ("docs/zh-CN/releases/index.md", f"当前框架核心版本为 `{published}`"),
@@ -85,28 +86,38 @@ def _check_release_indexes(root: Path, version: str, published: str, errors: lis
             errors.append(f"{relative}: first release row is {rows[0]}, want {version}")
         if f"]({version}.md)" not in text:
             errors.append(f"{relative}: missing release-note link for {version}")
-        if prepared:
+        notes = _read(root / str(Path(relative).parent / f"{version}.md"), errors)
+        status = next((line.removeprefix("**Status:** ") for line in notes.splitlines()
+                       if line.startswith("**Status:** ")), "")
+        statuses.append(status)
+        if pending:
+            if status not in ("prepared", "source tagged"):
+                errors.append(f"{relative}: source {version} release notes must declare prepared or source tagged status")
             row = next((line for line in text.splitlines() if re.match(r"^\|\s*" + re.escape(version) + r"\s*\|", line)), "")
-            if "**prepared**" not in row:
-                errors.append(f"{relative}: source {version} row must be explicitly prepared")
+            if f"**{status}**" not in row:
+                errors.append(f"{relative}: source {version} row must be explicitly {status or 'prepared'}")
             stale = (
                 f"Core `{version}` is the current framework release.",
                 f"当前框架核心版本为 `{version}`",
             )
             if any(label in text for label in stale):
-                errors.append(f"{relative}: prepared version must not be represented as published")
-        notes = _read(root / str(Path(relative).parent / f"{version}.md"), errors)
-        status = "**Status:** prepared" in notes.splitlines()
-        if prepared and not status:
-            errors.append(f"{relative}: source {version} release notes must declare '**Status:** prepared'")
-        if not prepared and status:
-            errors.append(f"{relative}: prepared version must not match published_version")
-        if prepared and re.search(
-            r"\*\*(?:Released|Published|Tag|已发布|发布日期|标签)[：:]\*\*|"
-            r"(?:Source tag|source tag|源码标签)\s*`v" + re.escape(version) + r"`",
-            notes + "\n" + text,
-        ):
-            errors.append(f"{relative}: prepared version must not claim release, publication, or tag evidence")
+                errors.append(f"{relative}: pending version must not be represented as published")
+        if not pending and status in ("prepared", "source tagged"):
+            errors.append(f"{relative}: pending source status must not match published_version")
+        if pending:
+            claims = notes + "\n" + text
+            if re.search(r"\*\*(?:Released|Published|已发布|发布日期)[：:]\*\*", claims):
+                errors.append(f"{relative}: pending version must not claim release or publication evidence")
+            tag = f"**Tag:** `v{version}`"
+            if status == "source tagged" and tag not in notes.splitlines():
+                errors.append(f"{relative}: source tagged notes require matching Tag field")
+            if status == "prepared" and re.search(
+                r"\*\*(?:Tag|标签)[：:]\*\*|"
+                r"(?:Source tag|source tag|源码标签)\s*`v" + re.escape(version) + r"`", claims,
+            ):
+                errors.append(f"{relative}: prepared version must not claim release, publication, or tag evidence")
+    if len(set(statuses)) != 1:
+        errors.append("release notes: bilingual source statuses must match")
 
 
 def _check_module(root: Path, major: int | None, errors: list[str]) -> None:

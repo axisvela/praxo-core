@@ -7,7 +7,27 @@
 
 当前核心版本为 `2.15.0`。
 
+## 当前源码与分发
+
+**状态核对：2026-12-07。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
+Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
+在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
+
+远端已存在 `v2.15.0` 源码标签。本次观察未找到该标签的 GitHub Release，GitHub Latest
+仍为 `v2.14.0`。已记录 Go 注册表版本为 `v2.14.0`；本次未审计代理能否解析 `v2.15.0`。
+源码版本、源码标签、Release 资产、注册表可获取性和消费者验收是独立声明。
+参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
+
+本快照中的 [#30](https://github.com/axisvela/praxo-core/issues/30)、
+[#31](https://github.com/axisvela/praxo-core/issues/31)、
+[#32](https://github.com/axisvela/praxo-core/issues/32)、
+[#33](https://github.com/axisvela/praxo-core/issues/33) 和
+[#34](https://github.com/axisvela/praxo-core/issues/34) 仍开放。
+下一项成果是一条完整参考应用路径与独立消费者证据，不是继续增加语言或 API 数量。
+
 ## Go 2.14 已发布
+
+本节记录 `2.14.0` 的历史发布，不描述当前源码默认值。
 
 1. `v2.14.0` 包含授权快照、有界上下文读取、插件限制、子 Agent 取消、有效调用历史和
    可选 KELIVELA 适配器源码。
@@ -15,8 +35,8 @@
    并通过 allow/deny 与清理验证。实际 provider 兼容性和隔离强度仍未验证。
 3. 继续下文采用优先级，不扩张 SDK 或 API 数量。
 
-本次发布不增加根 sandbox 公开 API，不改变现行 `SPEC_VERSION` `0.2.0` 契约或治理
-默认值。设计提案仍是候选工作，不声明已交付。
+`2.14.0` 未增加根 sandbox 公开 API，保留当时的 `SPEC_VERSION` `0.2.0` 契约和治理
+默认值。这是历史说明，不描述 `2.15.0` 源码默认值，也不表示提议的 Profile 已完成。
 
 本路线图按开发者成果组织：判断是否适用、跑出有用结果、完成真实原型、嵌入应用，
 最后再加固具体集成。它不是交付排期、产品路线图，也不表示所有语言实现都支持每项能力。

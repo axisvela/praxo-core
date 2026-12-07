@@ -81,6 +81,30 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.prepare()
         self.assertEqual(self.errors(), [])
 
+    def test_source_tag_does_not_imply_registry_publication(self):
+        self.prepare()
+        for directory in ("docs/releases", "docs/zh-CN/releases"):
+            self.write(f"{directory}/2.14.0.md",
+                       "# PRAXO-CORE 2.14.0\n\n**Status:** source tagged\n**Tag:** `v2.14.0`\n")
+            path = self.root / directory / "index.md"
+            self.write(f"{directory}/index.md",
+                       path.read_text(encoding="utf-8").replace("**prepared**", "**source tagged**"))
+        self.assertEqual(self.errors(), [])
+        for mutation, expected in (
+            ("**Tag:** `v2.13.0`", "matching Tag field"),
+            ("**Published:** 2026-12-07", "must not claim"),
+        ):
+            with self.subTest(mutation=mutation):
+                self.write("docs/releases/2.14.0.md",
+                           "# PRAXO-CORE 2.14.0\n\n**Status:** source tagged\n" + mutation + "\n")
+                self.assertTrue(any(expected in error for error in self.errors()))
+
+    def test_bilingual_pending_source_statuses_must_match(self):
+        self.prepare()
+        self.write("docs/releases/2.14.0.md",
+                   "# PRAXO-CORE 2.14.0\n\n**Status:** source tagged\n**Tag:** `v2.14.0`\n")
+        self.assertTrue(any("bilingual source statuses" in error for error in self.errors()))
+
     def test_prepared_notes_require_explicit_status_in_both_languages(self):
         for directory in ("docs/releases", "docs/zh-CN/releases"):
             with self.subTest(directory=directory):
