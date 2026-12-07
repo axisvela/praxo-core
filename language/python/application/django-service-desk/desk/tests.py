@@ -19,8 +19,10 @@ class DeskTests(TestCase):
         self.reviewer.user_permissions.add(Permission.objects.get(codename="review_draft"))
         self.client.force_login(self.author)
 
-    def create_draft(self):
-        return self.client.post("/drafts/", json.dumps({"prompt": "Help the customer sign in.", "ticket_id": "ticket-100"}), content_type="application/json")
+    def create_draft(self, key=None, ticket="ticket-100", prompt="Help the customer sign in."):
+        extra = {"HTTP_IDEMPOTENCY_KEY": key} if key is not None else {}
+        return self.client.post("/drafts/", json.dumps({"prompt": prompt, "ticket_id": ticket}),
+                                content_type="application/json", **extra)
 
     def test_draft_review_and_replay(self):
         response = self.create_draft()
@@ -33,6 +35,36 @@ class DeskTests(TestCase):
         self.assertEqual(self.client.post(url, '{"decision":"rejected"}', content_type="application/json").status_code, 409)
         self.assertEqual(Audit.objects.count(), 2)
         self.assertEqual(Draft.objects.get(pk=pk).state, "approved")
+
+    def test_idempotent_draft_and_review(self):
+        first = self.create_draft(key="create-1")
+        second = self.create_draft(key="create-1", prompt="Different prompt with the same key.")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.json()["id"], second.json()["id"])
+        self.assertFalse(first.json()["replayed"])
+        self.assertTrue(second.json()["replayed"])
+        self.assertEqual(Draft.objects.count(), 1)
+        self.assertEqual(Audit.objects.count(), 1)
+
+        pk = first.json()["id"]
+        self.client.force_login(self.reviewer)
+        url = f"/drafts/{pk}/review/"
+        approved = self.client.post(url, '{"decision":"approved"}', content_type="application/json")
+        replay = self.client.post(url, '{"decision":"approved"}', content_type="application/json")
+        self.assertFalse(approved.json()["replayed"])
+        self.assertTrue(replay.json()["replayed"])
+        self.assertEqual(Audit.objects.count(), 2)
+        self.assertEqual(self.client.post(url, '{"decision":"rejected"}',
+                                          content_type="application/json").status_code, 409)
+
+    def test_idempotency_key_is_tenant_scoped_and_validated(self):
+        acme = self.create_draft(key="shared-key")
+        self.client.force_login(self.other)
+        beta = self.create_draft(key="shared-key", ticket="ticket-200", prompt="Help beta.")
+        self.assertNotEqual(acme.json()["id"], beta.json()["id"])
+        self.assertEqual(Draft.objects.count(), 2)
+        self.client.force_login(self.author)
+        self.assertEqual(self.create_draft(key="x" * 121).status_code, 400)
 
     def test_cross_tenant_and_permission_boundaries(self):
         pk = self.create_draft().json()["id"]

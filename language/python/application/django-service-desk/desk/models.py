@@ -14,10 +14,14 @@ class Draft(models.Model):
     proposal = models.TextField()
     trace = models.JSONField(default=list)
     state = models.CharField(max_length=20, default="pending")
+    idempotency_key = models.CharField(max_length=120, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         permissions = [("review_draft", "Can review another user's resolution draft")]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "idempotency_key"], name="desk_unique_tenant_idempotency"),
+        ]
 
 
 class Audit(models.Model):
