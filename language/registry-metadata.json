@@ -266,17 +266,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/delphi/",
-    "install": "Download 0.11.0.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0",
+    "install": "Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2",
     "package": "PRAXO-CORE",
-    "published_version": "0.11.0",
+    "published_version": "0.12.2",
     "registry": "GitHub release (OPM listing unverified)",
     "source_install": "Source checkout: language/delphi (see README)",
-    "source_version": "0.12.1",
+    "source_version": "0.12.2",
     "spec_version": "0.3.0",
-    "status": "published baseline OPM 0.11.0.0 GitHub assets with sample project; prepared source tag delphi/v0.12.1 (not created); 0.12.0 published descriptor defective; 0.12.1 packaging patch not published; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified",
-    "tag": "delphi/v0.12.1",
+    "status": "published 0.12.2 GitHub OPM assets in src layout; 0.12.0/0.12.1 superseded; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified",
+    "tag": "delphi/v0.12.2",
     "tier": "Core",
-    "url": "https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0"
+    "url": "https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2"
   },
   "Elixir": {
     "dir": "language/elixir",

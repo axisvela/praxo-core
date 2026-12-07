@@ -1,5 +1,16 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.12.2 - src Layout Packaging (this release)
+
+Source tag `delphi/v0.12.2`; OPM assets for `0.12.2.0`. Packaging-only change:
+the 21 Core units now live in `src/` for convention, with the `.lpk`
+`Filename` entries, OPM sample unit path and packaging/consumer tooling updated
+accordingly. `examples/` and `Tutorial/` are unchanged. The `.lpk` version is
+`0.12.2.0` and declares all 21 units including `praxo_harmovela` and the
+governed-execution units. Verified under FPC 3.2.2: native suite, API snapshot,
+raw and declared-unit allow/deny consumers, and packaging regressions. OPM
+listing and Lazarus IDE installation remain unverified.
+
 ## 0.12.1 - Packaging Correction (Prepared, Not Published)
 
 Prepared source tag `delphi/v0.12.1`; no tag or release has been created.
