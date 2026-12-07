@@ -90,7 +90,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | --- | --- | --- | --- | --- |
 | Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror tag `0.10.0`; General PR pending review |
 | V | VPM | unverified | https://github.com/axisvela/praxo-core-v | registry availability unverified; split repo `0.8.0` tagged; VPM submission pending |
-| Delphi / Free Pascal | OPM / GitHub release | `0.11.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0 | 0.11.0.0 OPM assets published with sample project; OPM listing pending |
+| Delphi / Free Pascal | OPM / GitHub release | `0.11.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0 | Verified GitHub asset baseline 0.11.0.0 with sample project; published 0.12.0 descriptor defective; source `delphi/v0.12.1` packaging patch prepared, tag not created or published; OPM listing and Lazarus IDE/widgetsets unverified |
 
 ## Source-only or not published to a registry
 

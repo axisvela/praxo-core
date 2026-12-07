@@ -1,5 +1,34 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.12.1 - Packaging Correction (Prepared, Not Published)
+
+Prepared source tag `delphi/v0.12.1`; no tag or release has been created.
+`PraxoSpecVersion` remains `0.3.0`. This is a packaging-only correction;
+the Pascal runtime behavior and public API are unchanged from `delphi/v0.12.0`.
+
+- Align source, `VERSION`, API snapshot and `praxo_core.lpk` at `0.12.1`
+  (OPM `0.12.1.0`) and declare
+  all 21 units, including the seven `praxo_candidate*.pas` units and
+  `praxo_execution.pas`, in dependency-consistent order.
+- Reject source, `VERSION`, descriptor and generated OPM JSON version drift,
+  missing/extra/duplicate units, wrong file counts, and dependency-order drift.
+  Include `VERSION` in the ZIP for independent artifact verification.
+- Verify packaged allow/deny behavior both from raw sources and from only the
+  declared compiled units, without falling back to source discovery. Accept an
+  existing artifact path without rebuilding it.
+- Narrow generated compatibility metadata to tested FPC 3.2.2. Local evidence is
+  Windows i386 only; Lazarus IDE/OPM installation, widgetsets, FPC 3.2.0, other
+  targets and commercial Delphi remain unverified.
+- Add packaging regression tests and both fresh-build and existing-artifact
+  consumer gates to the direct Delphi CI workflow without expanding matrices.
+
+The published `delphi/v0.12.0` ZIP contains all source units but its descriptor
+reports `0.11.0` and declares only 13 units. Raw-source allow/deny passes while
+declared-only compilation fails. Its tag and release assets must remain
+immutable. This separately versioned `0.12.1` packaging patch does not advance
+the verified published metadata baseline of `0.11.0` or establish OPM listing
+or Lazarus IDE installation. Publication remains pending parent verification.
+
 ## 0.12.0 - 2026-12-06
 
 Source tag `delphi/v0.12.0`. `PraxoSpecVersion` binds `0.3.0`.

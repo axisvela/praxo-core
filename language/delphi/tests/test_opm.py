@@ -1,0 +1,180 @@
+from pathlib import Path
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from build_opm import validate_package
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="praxo-opm-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "PRAXO-CORE"
+        self.root.mkdir()
+        for source in [*ROOT.glob("praxo*.pas"), ROOT / "VERSION", ROOT / "praxo_core.lpk"]:
+            shutil.copy2(source, self.root / source.name)
+        self.tree = ET.parse(self.root / "praxo_core.lpk")
+        self.files = self.tree.getroot().find("Package/Files")
+
+    def save(self):
+        self.tree.write(self.root / "praxo_core.lpk", encoding="utf-8")
+
+    def test_current_inventory(self):
+        self.assertEqual(len(validate_package(self.root)), 21)
+
+    def test_patch_api_matches_previous_release(self):
+        previous = (ROOT / "api" / "0.12.0.txt").read_text(encoding="utf-8").splitlines()
+        current = (ROOT / "api" / "0.12.1.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.12.1")
+        self.assertEqual(current[1:], previous[1:])
+
+    def test_removed_declaration(self):
+        self.files.remove(self.files[-1])
+        self.files.set("Count", "20")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "unit inventory"):
+            validate_package(self.root)
+
+    def test_removed_source(self):
+        (self.root / "praxo_candidate.pas").unlink()
+        with self.assertRaisesRegex(ValueError, "unit inventory"):
+            validate_package(self.root)
+
+    def test_extra_source(self):
+        (self.root / "praxo_extra.pas").write_text("unit praxo_extra;", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unit inventory"):
+            validate_package(self.root)
+
+    def test_file_count(self):
+        self.files.set("Count", "13")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "file count"):
+            validate_package(self.root)
+
+    def test_numbering(self):
+        self.files[-1].tag = "Item22"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "numbering"):
+            validate_package(self.root)
+
+    def test_duplicate_unit(self):
+        self.files[-1].find("Filename").set("Value", "praxo.pas")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "unit inventory"):
+            validate_package(self.root)
+
+    def test_unit_name(self):
+        self.files[-1].find("UnitName").set("Value", "wrong")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "unit name"):
+            validate_package(self.root)
+
+    def test_dependency_order(self):
+        first, second = self.files[0], self.files[1]
+        first.tag, second.tag = second.tag, first.tag
+        self.files[0], self.files[1] = second, first
+        self.save()
+        with self.assertRaisesRegex(ValueError, "dependency order"):
+            validate_package(self.root)
+
+    def test_version_file(self):
+        (self.root / "VERSION").write_text("0.11.0\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "source/VERSION"):
+            validate_package(self.root)
+
+    def test_source_version(self):
+        source = self.root / "praxo.pas"
+        source.write_text(source.read_text(encoding="utf-8").replace(
+            "PraxoSdkVersion = '0.12.1'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "source/VERSION"):
+            validate_package(self.root)
+
+    def test_descriptor_version(self):
+        self.tree.getroot().find("Package/Version").set("Minor", "11")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "source/lpk"):
+            validate_package(self.root)
+
+    def test_json_version(self):
+        with self.assertRaisesRegex(ValueError, "JSON version"):
+            validate_package(self.root, {"PackageFiles0": [
+                {"Name": "praxo_core.lpk", "VersionAsString": "0.12.0.0"}]})
+
+    def test_descriptor_patch_version(self):
+        self.tree.getroot().find("Package/Version").set("Release", "0")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "source/lpk"):
+            validate_package(self.root)
+
+    def test_json_file_count(self):
+        with self.assertRaisesRegex(ValueError, "JSON package file inventory"):
+            validate_package(self.root, {"PackageFiles0": []})
+
+    @unittest.skipUnless(shutil.which(os.environ.get("FPC", "fpc")), "FPC required")
+    def test_existing_artifact_full_validation(self):
+        artifact = Path(self.temp.name) / "PRAXO-CORE.zip"
+        with zipfile.ZipFile(artifact, "w") as archive:
+            for source in self.root.iterdir():
+                archive.write(source, f"PRAXO-CORE/{source.name}")
+        content = artifact.read_bytes()
+        metadata = {
+            "PackageData0": {"RepositoryFileName": artifact.name,
+                             "RepositoryFileSize": len(content),
+                             "RepositoryFileHash": hashlib.md5(content).hexdigest()},
+            "PackageFiles0": [{"Name": "praxo_core.lpk", "VersionAsString": "0.12.1.0"}],
+        }
+        for failure in (None, "JSON version", "ZIP name/size/hash"):
+            with self.subTest(failure=failure):
+                if failure == "JSON version":
+                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.0.0"
+                elif failure == "ZIP name/size/hash":
+                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.1.0"
+                    metadata["PackageData0"]["RepositoryFileSize"] += 1
+                artifact.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "tests" / "packaged_consumer.py"),
+                     "--artifact", str(artifact)], capture_output=True, text=True,
+                    stdin=subprocess.DEVNULL, timeout=120,
+                )
+                self.assertIn("raw: allow passed\ndeny passed", result.stdout)
+                self.assertIn("declared: allow passed\ndeny passed", result.stdout)
+                self.assertNotIn("version=", result.stdout)
+                if failure is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("JSON integrity passed", result.stdout)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(failure, result.stderr)
+
+    @unittest.skipUnless(shutil.which(os.environ.get("FPC", "fpc")), "FPC required")
+    def test_artifact_declared_consumer_rejects_removed_unit(self):
+        self.files.remove(self.files[-1])
+        self.files.set("Count", "20")
+        self.save()
+        artifact = Path(self.temp.name) / "broken.zip"
+        with zipfile.ZipFile(artifact, "w") as archive:
+            for source in self.root.iterdir():
+                archive.write(source, f"PRAXO-CORE/{source.name}")
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tests" / "packaged_consumer.py"),
+             "--artifact", str(artifact), "--mode", "declared"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Can't find unit praxo_candidate", result.stdout)
+        self.assertNotIn("version=", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

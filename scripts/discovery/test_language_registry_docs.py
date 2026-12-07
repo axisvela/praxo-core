@@ -165,6 +165,18 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertIn("OPM listing unverified", delphi["status"])
         self.assertIn(delphi["url"], delphi["install"])
 
+    def test_delphi_packaging_patch_preserves_published_baseline(self):
+        entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
+        self.assertEqual(entry["source_version"], "0.12.1")
+        self.assertEqual(entry["tag"], "delphi/v0.12.1")
+        self.assertEqual(entry["spec_version"], "0.3.0")
+        self.assertEqual(entry["published_version"], "0.11.0")
+        self.assertIn("delphi%2Fv0.11.0", entry["url"])
+        for marker in ("not created", "0.12.1 packaging patch not published",
+                       "OPM listing unverified", "Lazarus IDE/widgetsets unverified"):
+            self.assertIn(marker, entry["status"])
+        self.assertNotIn("0.12.1", entry["install"])
+
     def test_corrected_example_links(self):
         rust = (ROOT / "language/rust/README.md").read_text(encoding="utf-8")
         self.assertNotIn("language/go/examples", rust)

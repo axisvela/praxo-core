@@ -8,8 +8,8 @@
     <Author Value="AxisVela"/>
     <Description Value="PRAXO-CORE native Free Pascal/Delphi Core: JSON, tool calls, JSON Schema subset, plugin manifests, policy, memory, checkpoints, context, middleware, events, and an agent loop."/>
     <License Value="MIT"/>
-    <Version Major="0" Minor="11" Release="0"/>
-    <Files Count="13">
+    <Version Major="0" Minor="12" Release="1"/>
+    <Files Count="21">
       <Item1>
         <Filename Value="praxo.pas"/>
         <UnitName Value="praxo"/>
@@ -23,8 +23,8 @@
         <UnitName Value="praxo_agent"/>
       </Item3>
       <Item4>
-        <Filename Value="praxo_anthropic.pas"/>
-        <UnitName Value="praxo_anthropic"/>
+        <Filename Value="praxo_openai.pas"/>
+        <UnitName Value="praxo_openai"/>
       </Item4>
       <Item5>
         <Filename Value="praxo_delegation.pas"/>
@@ -43,8 +43,8 @@
         <UnitName Value="praxo_mcp"/>
       </Item8>
       <Item9>
-        <Filename Value="praxo_openai.pas"/>
-        <UnitName Value="praxo_openai"/>
+        <Filename Value="praxo_anthropic.pas"/>
+        <UnitName Value="praxo_anthropic"/>
       </Item9>
       <Item10>
         <Filename Value="praxo_otel.pas"/>
@@ -62,6 +62,38 @@
         <Filename Value="praxo_kelivela.pas"/>
         <UnitName Value="praxo_kelivela"/>
       </Item13>
+      <Item14>
+        <Filename Value="praxo_candidate_types.pas"/>
+        <UnitName Value="praxo_candidate_types"/>
+      </Item14>
+      <Item15>
+        <Filename Value="praxo_candidate_errors.pas"/>
+        <UnitName Value="praxo_candidate_errors"/>
+      </Item15>
+      <Item16>
+        <Filename Value="praxo_candidate_controls.pas"/>
+        <UnitName Value="praxo_candidate_controls"/>
+      </Item16>
+      <Item17>
+        <Filename Value="praxo_candidate_model.pas"/>
+        <UnitName Value="praxo_candidate_model"/>
+      </Item17>
+      <Item18>
+        <Filename Value="praxo_candidate_context.pas"/>
+        <UnitName Value="praxo_candidate_context"/>
+      </Item18>
+      <Item19>
+        <Filename Value="praxo_candidate_runtime.pas"/>
+        <UnitName Value="praxo_candidate_runtime"/>
+      </Item19>
+      <Item20>
+        <Filename Value="praxo_execution.pas"/>
+        <UnitName Value="praxo_execution"/>
+      </Item20>
+      <Item21>
+        <Filename Value="praxo_candidate.pas"/>
+        <UnitName Value="praxo_candidate"/>
+      </Item21>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

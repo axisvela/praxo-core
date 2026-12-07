@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import zipfile
+import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
@@ -16,15 +17,59 @@ ZIP_NAME = "PRAXO-CORE.zip"
 PACKAGE_NAME = "PRAXO-CORE"
 
 
-def package_version() -> str:
-    source = (ROOT / "praxo.pas").read_text(encoding="utf-8")
+def package_version(root: Path = ROOT) -> str:
+    source = (root / "praxo.pas").read_text(encoding="utf-8")
     match = re.search(r"PraxoSdkVersion\s*=\s*'([^']+)'", source)
     if not match:
         raise SystemExit("PraxoSdkVersion not found")
     return match.group(1)
 
 
+def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
+    version = package_version(root)
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("invalid source version")
+    if (root / "VERSION").read_text(encoding="utf-8").strip() != version:
+        raise ValueError("source/VERSION mismatch")
+    package = ET.parse(root / "praxo_core.lpk").getroot().find("Package")
+    descriptor_version = package.find("Version")
+    full_version = ".".join(descriptor_version.get(key, "0")
+                            for key in ("Major", "Minor", "Release", "Build"))
+    if full_version != f"{version}.0":
+        raise ValueError("source/lpk version mismatch")
+    files = package.find("Files")
+    items = list(files)
+    if files.get("Count") != str(len(items)) or [item.tag for item in items] != [
+        f"Item{i}" for i in range(1, len(items) + 1)
+    ]:
+        raise ValueError("lpk file count/numbering mismatch")
+    names = [item.find("Filename").get("Value") for item in items]
+    sources = {path.name for path in root.glob("praxo*.pas")}
+    if len(names) != len(set(names)) or set(names) != sources:
+        raise ValueError(f"lpk unit inventory mismatch: {sorted(set(names) ^ sources)}")
+    seen = set()
+    for item, name in zip(items, names):
+        source = (root / name).read_text(encoding="utf-8")
+        unit = re.search(r"\bunit\s+(\w+)\s*;", source, re.IGNORECASE)
+        if not unit or unit.group(1) != Path(name).stem or item.find("UnitName").get("Value") != unit.group(1):
+            raise ValueError(f"lpk unit name mismatch: {name}")
+        dependencies = set()
+        for clause in re.findall(r"\buses\s+([^;]+);", source, re.IGNORECASE):
+            dependencies.update(re.findall(r"\bpraxo\w*\b", clause, re.IGNORECASE))
+        if not dependencies <= seen:
+            raise ValueError(f"lpk dependency order mismatch: {name}: {sorted(dependencies - seen)}")
+        seen.add(unit.group(1))
+    if metadata is not None:
+        entries = metadata["PackageFiles0"]
+        if len(entries) != 1 or entries[0]["Name"] != "praxo_core.lpk":
+            raise ValueError("JSON package file inventory mismatch")
+        if entries[0]["VersionAsString"] != full_version:
+            raise ValueError("source/lpk/JSON version mismatch")
+    return names
+
+
 def main() -> None:
+    units = validate_package(ROOT)
     version = package_version()
     full_version = f"{version}.0"
     if STAGE.exists():
@@ -36,6 +81,7 @@ def main() -> None:
     shutil.copy2(ROOT / "praxo_core.lpk", STAGE / "praxo_core.lpk")
     shutil.copy2(ROOT / "README.md", STAGE / "README.md")
     shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")
+    shutil.copy2(ROOT / "VERSION", STAGE / "VERSION")
     sample = ROOT / "examples" / "opm-sample"
     if sample.is_dir():
         shutil.copytree(sample, STAGE / "examples" / "opm-sample")
@@ -90,22 +136,27 @@ def main() -> None:
                 "License": "MIT",
                 "RelativeFilePath": "",
                 "VersionAsString": full_version,
-                "LazCompatibility": (
-                    "Trunk, 4.8.0, 4.6.0, 4.4.0, 4.2.0, 4.0.0, 3.8.0, "
-                    "3.6.0, 3.4.0, 3.2.0"
-                ),
-                "FPCCompatibility": "3.2.2, 3.2.0",
-                "SupportedWidgetSet": "win32/win64, gtk2, qt5, qt6",
+                "LazCompatibility": "",
+                "FPCCompatibility": "3.2.2",
+                "SupportedWidgetSet": "",
                 "PackageType": 3,
                 "DependenciesAsString": "FCL",
             }
         ],
     }
+    validate_package(STAGE, package)
+    with zipfile.ZipFile(zip_path) as archive:
+        archived = archive.namelist()
+        staged = [f"{PACKAGE_NAME}/{path.relative_to(STAGE).as_posix()}"
+                  for path in STAGE.rglob("*") if path.is_file()]
+        if len(archived) != len(set(archived)) or set(archived) != set(staged):
+            raise ValueError("ZIP file count/inventory mismatch")
     json_path = BUILD / "PRAXO-CORE.json"
     json_path.write_text(json.dumps(package, indent=2), encoding="utf-8", newline="\n")
     print(f"version={version}")
-    print(f"zip={zip_path} size={len(content)} md5={digest}")
-    print(f"json={json_path}")
+    print(f"units={len(units)} files={len(archived)}")
+    print(f"zip={zip_path} size={len(content)} md5={digest} sha256={hashlib.sha256(content).hexdigest()}")
+    print(f"json={json_path} sha256={hashlib.sha256(json_path.read_bytes()).hexdigest()}")
 
 
 if __name__ == "__main__":
