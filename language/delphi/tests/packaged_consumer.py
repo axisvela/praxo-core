@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -7,10 +10,13 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ZIP = ROOT / "build" / "opm" / "PRAXO-CORE.zip"
+sys.path.insert(0, str(ROOT))
+from build_opm import validate_package
 
 CONSUMER = r"""
 program consumer;
@@ -135,28 +141,82 @@ end.
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--artifact", type=Path, help="existing ZIP to test without rebuilding")
+    parser.add_argument("--metadata", type=Path, help="OPM JSON (defaults to ZIP sibling)")
+    parser.add_argument("--mode", choices=("all", "raw", "declared"), default="all")
+    args = parser.parse_args()
     compiler = os.environ.get("FPC", "fpc")
     if not shutil.which(compiler):
         print("Free Pascal compiler not found; set FPC", file=sys.stderr)
         return 1
-    subprocess.run([sys.executable, str(ROOT / "build_opm.py")], check=True)
+    if args.artifact is None:
+        subprocess.run([sys.executable, str(ROOT / "build_opm.py")], check=True)
+    artifact = (args.artifact or ZIP).resolve()
     with tempfile.TemporaryDirectory(prefix="praxo-delphi-consumer-") as raw:
         workspace = Path(raw)
-        with zipfile.ZipFile(ZIP) as archive:
+        with zipfile.ZipFile(artifact) as archive:
+            names = archive.namelist()
+            if len(names) != len(set(names)) or archive.testzip() is not None:
+                raise ValueError("ZIP duplicate entries or CRC failure")
+            for name in names:
+                if "\\" in name or not (workspace / name).resolve().is_relative_to(workspace):
+                    raise ValueError(f"unsafe ZIP path: {name}")
             archive.extractall(workspace)
         package = workspace / "PRAXO-CORE"
-        (package / "consumer.lpr").write_text(CONSUMER, encoding="utf-8", newline="\n")
-        (package / "out").mkdir()
-        subprocess.run(
-            [compiler, "-Mobjfpc", "-Scghi", "-O2", "-Fu.", "-FEout", "consumer.lpr"],
-            cwd=package, check=True, stdin=subprocess.DEVNULL, timeout=120,
-        )
-        executable = package / "out" / ("consumer.exe" if os.name == "nt" else "consumer")
-        result = subprocess.run(
-            [str(executable)], cwd=package, check=True, stdin=subprocess.DEVNULL,
-            capture_output=True, text=True, timeout=120,
-        )
-        print(result.stdout.strip())
+        for mode in ("raw", "declared") if args.mode == "all" else (args.mode,):
+            consumer = workspace / mode
+            consumer.mkdir()
+            output = consumer / "out"
+            output.mkdir()
+            unit_path = package
+            if mode == "declared":
+                unit_path = workspace / "compiled"
+                unit_path.mkdir()
+                files = ET.parse(package / "praxo_core.lpk").getroot().find("Package/Files")
+                for item in files:
+                    name = item.find("Filename").get("Value")
+                    if Path(name).name != name or not name.endswith(".pas"):
+                        raise ValueError(f"unsafe declared unit: {name}")
+                    with tempfile.TemporaryDirectory(dir=workspace, prefix="unit-") as scratch:
+                        source = Path(scratch) / name
+                        shutil.copy2(package / name, source)
+                        subprocess.run(
+                            [compiler, "-Mobjfpc", "-Scghi", "-O2", f"-Fu{unit_path}",
+                             f"-FU{unit_path}", str(source)], cwd=scratch, check=True,
+                            stdin=subprocess.DEVNULL, timeout=120,
+                        )
+                expected = {item.find("UnitName").get("Value").lower() for item in files}
+                if {path.stem.lower() for path in unit_path.glob("*.ppu")} != expected:
+                    raise ValueError("compiled declared-unit inventory mismatch")
+            (consumer / "consumer.lpr").write_text(CONSUMER, encoding="utf-8", newline="\n")
+            subprocess.run(
+                [compiler, "-Mobjfpc", "-Scghi", "-O2", f"-Fu{unit_path}",
+                 f"-FU{output}", f"-FE{output}", "consumer.lpr"],
+                cwd=consumer, check=True, stdin=subprocess.DEVNULL, timeout=120,
+            )
+            executable = output / ("consumer.exe" if os.name == "nt" else "consumer")
+            result = subprocess.run(
+                [str(executable)], cwd=consumer, check=True, stdin=subprocess.DEVNULL,
+                capture_output=True, text=True, timeout=120,
+            )
+            if not all(message in result.stdout.splitlines() for message in
+                       ("allow passed", "deny passed", "packaged consumer passed")):
+                raise ValueError(f"{mode} consumer did not confirm allow/deny")
+            print(f"{mode}: {result.stdout.strip()}", flush=True)
+        if args.mode == "all":
+            metadata_path = args.metadata or artifact.with_suffix(".json")
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            validate_package(package, metadata)
+            content = artifact.read_bytes()
+            data = metadata["PackageData0"]
+            if (data["RepositoryFileName"] != artifact.name or
+                    data["RepositoryFileSize"] != len(content) or
+                    data["RepositoryFileHash"].lower() != hashlib.md5(content).hexdigest()):
+                raise ValueError("JSON ZIP name/size/hash mismatch")
+            print("package versions, inventory, and JSON integrity passed")
+            print(f"artifact sha256={hashlib.sha256(content).hexdigest()}")
+            print(f"metadata sha256={hashlib.sha256(metadata_path.read_bytes()).hexdigest()}")
     return 0
 
 

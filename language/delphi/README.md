@@ -11,12 +11,17 @@ crawler, hosted agent service, or model provider. It includes native
 OpenAI-compatible, Anthropic, and Gemini model adapters, including Anthropic and Gemini
 SSE streaming, and a JSON-Lines process plugin host.
 
-Current source is `delphi/v0.11.0`. It passes all eleven vector groups.
+Current source version is `0.12.1` (packaging patch prepared, not yet tagged or
+published). It passes all eleven vector groups.
 
 Local validation uses Free Pascal 3.2.2 on Windows i386. It does not establish
 commercial Delphi compiler compatibility, Linux/macOS support, production
-readiness, or a delivery date. The `0.11.0.0` OPM descriptor and submission archive
-are available as [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0).
+readiness, or a delivery date. Lazarus IDE/OPM installation, widgetsets and FPC
+3.2.0 remain unverified. The published `0.12.0` [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.0)
+contain all sources, but their descriptor reports `0.11.0` and omits eight units.
+Raw-source consumption passes; declared compiled-unit consumption fails. The
+`0.12.1` packaging correction is a separate patch, not a replacement for those
+immutable assets; see [patch notes](CHANGELOG.md) and [package verification](PUBLISHING.md).
 An OPM listing is not verified; GitHub assets do not establish OPM publication.
 The `0.11.0.0` submission was posted to the Lazarus OPM forum on 2026-12-01;
 the listing is pending. The CI recipe targets Free Pascal on Ubuntu.

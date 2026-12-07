@@ -137,4 +137,9 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y fp-compiler fp-units-base fp-units-fcl
       - run: python language/delphi/run-tests.py --compiler fpc
-
+      - name: Delphi OPM packaging regressions
+        run: python -m unittest discover -s language/delphi/tests -p test_opm.py -v
+      - name: Delphi OPM packaged consumers
+        run: python language/delphi/tests/packaged_consumer.py
+      - name: Delphi OPM existing artifact verification
+        run: python language/delphi/tests/packaged_consumer.py --artifact language/delphi/build/opm/PRAXO-CORE.zip --metadata language/delphi/build/opm/PRAXO-CORE.json

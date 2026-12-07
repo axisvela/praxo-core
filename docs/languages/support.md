@@ -114,7 +114,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Nim | `nim/v0.12.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.11.0 prepared; publish pending |
 | OCaml | `ocaml/v0.14.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
-| Delphi / Free Pascal | `delphi/v0.12.0` | OPM `0.11.0.0` assets published with sample project; listing pending | Not recorded; commercial Delphi unverified |
+| Delphi / Free Pascal | `delphi/v0.12.1` (prepared, tag not created) | Verified GitHub OPM asset baseline `0.11.0.0`; `0.12.0` descriptor defective; `0.12.1` packaging patch not published; OPM listing unverified | Local FPC 3.2.2 Windows i386 raw/declared-unit allow/deny; Lazarus IDE/widgetsets and commercial Delphi unverified |
 
 ### Registry freshness against code
 
@@ -146,7 +146,7 @@ its latest version matches the manifest at the release tag.
 | OCaml | `ocaml/v0.14.0` | not published to opam; replacement submission pending | source 0.14.0; split source aligned and native-fixture package validated |
 | Swift | `swift/v0.13.0` | SPM split `0.11.0`; last recorded SPI index `0.9.0` | source 0.13.0; registry 0.11.0; SPI re-indexing pending |
 | V | `v/v0.11.0` | split repository `0.8.0` tagged | source 0.11.0; VPM submission pending; not accepted |
-| Delphi / Free Pascal | `delphi/v0.12.0` | GitHub release assets `0.11.0` | source 0.12.0; OPM `0.11.0.0`; listing unverified |
+| Delphi / Free Pascal | `delphi/v0.12.1` | GitHub release assets `0.11.0` | source 0.12.1 packaging patch prepared, tag not created; published 0.12.0 descriptor defective; OPM listing and Lazarus IDE/widgetsets unverified |
 | D | `d/v0.11.0` | DUB `0.10.0` | source 0.11.0; registry 0.10.0 |
 
 Do not install a source-tag-only language from a registry, and do not assume a

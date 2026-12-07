@@ -1,9 +1,9 @@
 # Publishing the Delphi/Free Pascal Core
 
-Source tag `delphi/v0.11.0` maps to OPM package `PRAXO-CORE` version `0.11.0.0`.
-The package descriptor is `praxo_core.lpk`; it lists all Core units, and the
-archive includes `examples/opm-sample/opm_sample.lpi`, a runnable Lazarus console
-project with deterministic allow and deny checks.
+The prepared source version is `0.12.1`; its corrected local descriptor is
+`praxo_core.lpk` version `0.12.1.0` with 21 dependency-ordered units. The archive
+includes `examples/opm-sample/opm_sample.lpi`, a console project with
+deterministic allow and deny checks.
 This is the Lazarus Online Package Manager (OPM), not Delphi OPM
 (`delphiopm.com`) and not Embarcadero GetIt.
 
@@ -14,42 +14,46 @@ python language/delphi/build_opm.py
 ```
 
 This creates `language/delphi/build/opm/PRAXO-CORE.zip` and
-`language/delphi/build/opm/PRAXO-CORE.json`. The 0.11.0.0 assets are on the
-GitHub release:
+`language/delphi/build/opm/PRAXO-CORE.json`. The builder rejects version,
+descriptor inventory, file-count and dependency-order drift and includes
+`VERSION` for independent verification. This separate `0.12.1` patch must
+not replace the published `delphi/v0.12.0` tag or assets. The published ZIP has
+source version `0.12.0`, descriptor version `0.11.0` and only 13 declared units.
+See [the packaging-only patch notes](CHANGELOG.md). The source version has been
+bumped for preparation; no tag or release has been created. The intended tag is
+`delphi/v0.12.1`. Published registry metadata remains at the verified `0.11.0`
+GitHub asset baseline; it does not imply OPM indexing.
 
-- <https://github.com/axisvela/praxo-core/releases/download/delphi/v0.11.0/PRAXO-CORE.zip>
-- <https://github.com/axisvela/praxo-core/releases/download/delphi/v0.11.0/PRAXO-CORE.json>
+Verify a fresh build, or an already downloaded remote ZIP without rebuilding:
 
-The 0.11.0.0 zip is 58,193 bytes with MD5
-`17e34f8fca667ddabf92143496ca4b40`. `run-tests.py`, the API snapshot, and the
-sample project pass locally with Free Pascal 3.2.2.
-
-The OPM Submit endpoint (`lazarusopm.org`) no longer resolves; OPM now uses the
-manual path. The package maintainer commits to maintaining this package in OPM.
-The contact address is `releases@axisvela.com`; the public maintainer identity is
-`hanhuiwen`. The 0.10.0 package was submitted through the OPM forum thread on
-2026-12-01, and the 0.11.0.0 archive adds the sample project requested there:
-<https://forum.lazarus.freepascal.org/index.php/topic,34297.0.html>.
-The listing is pending. The OPM wiki is
-<https://wiki.lazarus.freepascal.org/Online_Package_Manager>.
-
-Submission message for the maintainer address listed on the OPM wiki:
-
-```text
-Package: PRAXO-CORE 0.11.0.0
-Descriptor: praxo_core.lpk
-Zip: https://github.com/axisvela/praxo-core/releases/download/delphi/v0.11.0/PRAXO-CORE.zip
-JSON: https://github.com/axisvela/praxo-core/releases/download/delphi/v0.11.0/PRAXO-CORE.json
-MD5: 17e34f8fca667ddabf92143496ca4b40
-License: MIT
-Maintainer: hanhuiwen <releases@axisvela.com>
-Sample project: examples/opm-sample/opm_sample.lpi
-Commitment: AxisVela will maintain PRAXO-CORE in OPM and respond to issue reports.
+```bash
+python language/delphi/tests/packaged_consumer.py
+python language/delphi/tests/packaged_consumer.py --artifact /path/to/PRAXO-CORE.zip --metadata /path/to/PRAXO-CORE.json
+python -m unittest discover -s language/delphi/tests -p test_opm.py -v
 ```
 
-After the maintainer adds the package to `packagelist.json`, verify
-installation from OPM in a clean Lazarus/Free Pascal environment. Commercial
-Delphi and other targets remain unverified.
+Set `FPC` to the compiler executable if it is not on `PATH`. The artifact check
+extracts into a temporary workspace, runs raw-source allow/deny, compiles each
+descriptor unit with only preceding compiled units available, then runs the
+same allow/deny consumer with no package sources on its search path. It also
+checks source/`VERSION`/LPK/JSON versions and ZIP size/hash metadata. JSON
+and ZIP SHA256 digests are reported by both the builder and full artifact check
+to identify the exact files verified for upload. JSON
+defaults to the ZIP's sibling `.json` file. `--mode raw` and `--mode declared`
+isolate either compilation/behavior diagnostic; they do not run the full
+metadata validation and are not publication gates.
+
+Evidence is limited to Free Pascal 3.2.2 on Windows i386. Compiling the declared
+units with FPC verifies their inventory and order, not Lazarus package loading
+or IDE installation. Lazarus versions, widgetsets, FPC 3.2.0, Linux/macOS and
+commercial Delphi are unverified. Generated JSON therefore leaves Lazarus and
+widgetset compatibility empty and lists only FPC 3.2.2; this is not a claim of
+support on every FPC 3.2.2 target.
+
+The OPM listing remains unverified. The historical submission thread is
+<https://forum.lazarus.freepascal.org/index.php/topic,34297.0.html>; package
+assets on GitHub do not establish OPM publication or successful installation.
+The OPM wiki is <https://wiki.lazarus.freepascal.org/Online_Package_Manager>.
 
 ## DPM (delphi.dev)
 

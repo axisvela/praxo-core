@@ -271,10 +271,10 @@
     "published_version": "0.11.0",
     "registry": "GitHub release (OPM listing unverified)",
     "source_install": "Source checkout: language/delphi (see README)",
-    "source_version": "0.12.0",
+    "source_version": "0.12.1",
     "spec_version": "0.3.0",
-    "status": "published OPM 0.11.0.0 GitHub assets with sample project; source tag delphi/v0.12.0; OPM listing unverified",
-    "tag": "delphi/v0.12.0",
+    "status": "published baseline OPM 0.11.0.0 GitHub assets with sample project; prepared source tag delphi/v0.12.1 (not created); 0.12.0 published descriptor defective; 0.12.1 packaging patch not published; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified",
+    "tag": "delphi/v0.12.1",
     "tier": "Core",
     "url": "https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.11.0"
   },
