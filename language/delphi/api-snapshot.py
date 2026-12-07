@@ -9,7 +9,7 @@ REPO = ROOT.parents[1]
 
 
 def interface_text(filename="praxo.pas"):
-    text = (ROOT / filename).read_text(encoding="utf-8")
+    text = (ROOT / "src" / filename).read_text(encoding="utf-8")
     match = re.search(r"\binterface\b(.*?)\bimplementation\b", text, re.DOTALL)
     if not match:
         raise ValueError("missing interface section")

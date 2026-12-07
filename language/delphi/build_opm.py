@@ -18,7 +18,7 @@ PACKAGE_NAME = "PRAXO-CORE"
 
 
 def package_version(root: Path = ROOT) -> str:
-    source = (root / "praxo.pas").read_text(encoding="utf-8")
+    source = (root / "src" / "praxo.pas").read_text(encoding="utf-8")
     match = re.search(r"PraxoSdkVersion\s*=\s*'([^']+)'", source)
     if not match:
         raise SystemExit("PraxoSdkVersion not found")
@@ -44,7 +44,7 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
     ]:
         raise ValueError("lpk file count/numbering mismatch")
     names = [item.find("Filename").get("Value") for item in items]
-    sources = {path.name for path in root.glob("praxo*.pas")}
+    sources = {f"src/{path.name}" for path in (root / "src").glob("praxo*.pas")}
     if len(names) != len(set(names)) or set(names) != sources:
         raise ValueError(f"lpk unit inventory mismatch: {sorted(set(names) ^ sources)}")
     seen = set()
@@ -76,8 +76,9 @@ def main() -> None:
         shutil.rmtree(STAGE)
     STAGE.mkdir(parents=True)
 
-    for source in sorted(ROOT.glob("praxo*.pas")):
-        shutil.copy2(source, STAGE / source.name)
+    (STAGE / "src").mkdir(parents=True, exist_ok=True)
+    for source in sorted((ROOT / "src").glob("praxo*.pas")):
+        shutil.copy2(source, STAGE / "src" / source.name)
     shutil.copy2(ROOT / "praxo_core.lpk", STAGE / "praxo_core.lpk")
     shutil.copy2(ROOT / "README.md", STAGE / "README.md")
     shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")

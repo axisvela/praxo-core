@@ -169,17 +169,19 @@ def main() -> int:
             consumer.mkdir()
             output = consumer / "out"
             output.mkdir()
-            unit_path = package
+            unit_path = package / "src"
             if mode == "declared":
                 unit_path = workspace / "compiled"
                 unit_path.mkdir()
                 files = ET.parse(package / "praxo_core.lpk").getroot().find("Package/Files")
                 for item in files:
                     name = item.find("Filename").get("Value")
-                    if Path(name).name != name or not name.endswith(".pas"):
+                    if (not name.endswith(".pas") or Path(name).is_absolute()
+                            or ".." in Path(name).parts):
                         raise ValueError(f"unsafe declared unit: {name}")
                     with tempfile.TemporaryDirectory(dir=workspace, prefix="unit-") as scratch:
                         source = Path(scratch) / name
+                        source.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(package / name, source)
                         subprocess.run(
                             [compiler, "-Mobjfpc", "-Scghi", "-O2", f"-Fu{unit_path}",
