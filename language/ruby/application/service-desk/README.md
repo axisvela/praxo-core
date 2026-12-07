@@ -46,8 +46,10 @@ ruby language/ruby/application/service-desk/run-tests.rb
 
 The test script uses a temporary SQLite database and covers create/review/replay,
 persistence after reconnect, authentication and role, tenant binding, invalid
-review, invalid/forbidden model output, idempotent create/review and tenant-scoped
-idempotency keys.
+review, invalid/forbidden model output, idempotent create/review, tenant-scoped
+idempotency keys, and two loopback OpenAI-compatible provider paths. The provider
+tests start a local HTTP server and exercise the real adapter and tool flow; they
+do not use a hosted endpoint.
 
 ## Run
 
@@ -63,9 +65,10 @@ Endpoints are `GET /drafts`, `POST /drafts` and `POST /drafts/{id}/review`.
 
 ## Evidence limits
 
-Deterministic fixture model and local SQLite persistence. Optional live-provider
-configuration reuses the same tools and policy but was not executed for this
-application.
+Deterministic fixture model and local SQLite persistence. A loopback
+OpenAI-compatible HTTP stub exercises the real adapter path; optional hosted
+live-provider configuration reuses the same tools and policy but was not executed
+against a hosted endpoint.
 
 Idempotency is best-effort within this host: a unique `(tenant, key)` index
 prevents duplicate drafts, but the key does not hash the request body, so reusing

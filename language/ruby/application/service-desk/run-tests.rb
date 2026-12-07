@@ -1,5 +1,6 @@
 require 'tmpdir'
 require 'securerandom'
+require 'socket'
 
 directory = Dir.mktmpdir('praxo-desk')
 at_exit do
@@ -39,6 +40,55 @@ end
 
 def create_draft(request, **options)
   create_body(request, **options)['id']
+end
+
+def provider_tool_call(name, arguments)
+  JSON.generate(choices: [{
+    message: { content: '', tool_calls: [{
+      id: 'call-1', type: 'function',
+      function: { name: name, arguments: JSON.generate(arguments) }
+    }] },
+    finish_reason: 'tool_calls'
+  }])
+end
+
+def provider_content(text)
+  JSON.generate(choices: [{ message: { content: text }, finish_reason: 'stop' }])
+end
+
+def with_loopback_provider(responses)
+  server = TCPServer.new('127.0.0.1', 0)
+  queue = Queue.new
+  responses.each { |item| queue << item }
+  thread = Thread.new do
+    loop do
+      client = server.accept
+      header = +''
+      while (line = client.gets) && line != "\r\n"
+        header << line
+      end
+      length = header[/Content-Length:\s*(\d+)/i, 1].to_i
+      client.read(length) if length.positive?
+      body = queue.pop
+      client.write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" \
+                   "Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
+      client.close
+    end
+  rescue IOError, Errno::EBADF
+  end
+  keys = %w[PRAXO_LIVE PRAXO_BASE_URL PRAXO_MODEL PRAXO_API_KEY NO_PROXY no_proxy]
+  saved = ENV.to_h.slice(*keys)
+  ENV['PRAXO_LIVE'] = '1'
+  ENV['PRAXO_BASE_URL'] = "http://127.0.0.1:#{server.addr[1]}/v1"
+  ENV['PRAXO_MODEL'] = 'fixture'
+  ENV['PRAXO_API_KEY'] = ''
+  ENV['NO_PROXY'] = ENV['no_proxy'] = '127.0.0.1,localhost'
+  yield
+ensure
+  thread&.kill
+  server&.close
+  keys.each { |key| ENV.delete(key) }
+  saved.each { |key, value| ENV[key] = value }
 end
 
 reset!
@@ -109,5 +159,31 @@ begin
 rescue Praxo::Error
 end
 raise 'failed agent wrote a draft' unless DeskDraft.count == 1
+
+reset!
+with_loopback_provider([
+  provider_tool_call('read_ticket', { 'ticket_id' => 'ticket-100' }),
+  provider_tool_call('draft_resolution', {
+    'ticket_id' => 'ticket-100', 'review_only' => true,
+    'proposal' => 'Check reset token expiry and prepare a customer reply.'
+  }),
+  provider_content('Resolution ready for human review.')
+]) do
+  live = ServiceDesk::Agent.propose(tenant: 'acme', ticket_id: 'ticket-100', prompt: 'help')
+  raise 'loopback provider draft missing' unless live[:proposal].to_s.include?('reset token')
+  raise 'loopback provider trace mismatch' unless live[:trace] == %w[read_ticket draft_resolution]
+end
+
+with_loopback_provider([
+  provider_tool_call('execute_remediation', { 'ticket_id' => 'ticket-100' })
+]) do
+  denied = false
+  begin
+    ServiceDesk::Agent.propose(tenant: 'acme', ticket_id: 'ticket-100', prompt: 'execute')
+  rescue Praxo::Error, StandardError
+    denied = true
+  end
+  raise 'loopback provider was not denied' unless denied
+end
 
 puts 'Ruby service desk: all checks passed'
