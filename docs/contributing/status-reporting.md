@@ -48,6 +48,22 @@ table and linked records. Generation is offline and does not discover a new
 registry version or rerun a consumer. Missing section boundaries fail closed.
 Documentation tests enforce drift without running unrelated SDK matrices.
 
+## Registry Version Presence
+
+Check whether a recorded registry version still exists without claiming that the
+page is rendered or the artifact installs:
+
+```bash
+python -m scripts.checks.audit_registry_versions --only Python,Ruby
+python -m scripts.checks.audit_registry_versions --check
+```
+
+The audit is read-only and compares `language/registry-metadata.json` with public
+registry APIs. A network failure is reported as `unknown`, not as missing;
+`--check` fails on `unknown` or `recorded-missing`. Offline tests use injected
+registry responses. This is not installation, page acceptance, or consumer
+evidence, and it is not part of the default documentation gate.
+
 ## Acceptance Boundaries
 
 Current source defaults belong in contract status and migration documentation;

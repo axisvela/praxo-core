@@ -43,6 +43,19 @@ python -m unittest scripts.validation.test_roadmap -v
 重跑消费者。缺少区段边界时失败，不静默新增重复表格。文档测试检查漂移，不启动无关
 SDK 矩阵。
 
+## 注册表版本存在性
+
+只检查已记录注册表版本是否仍存在，不声称页面已渲染或产物可安装：
+
+```bash
+python -m scripts.checks.audit_registry_versions --only Python,Ruby
+python -m scripts.checks.audit_registry_versions --check
+```
+
+该审计为只读，将 `language/registry-metadata.json` 与公共注册表 API 对比。网络失败记为
+`unknown`，不记为缺失；`--check` 在 `unknown` 或 `recorded-missing` 时失败。离线测试注入
+注册表响应。它不是安装、页面验收或消费者证据，也不在默认文档门禁中。
+
 ## 验收边界
 
 当前源码默认值写入契约状态与迁移说明，旧行为必须明确标为 Legacy。路线图优先级描述
