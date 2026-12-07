@@ -25,8 +25,12 @@ live-model record remain unchanged.
 - The model proposes; it cannot approve or execute.
 - `execute_remediation` is registered but always policy-denied.
 - Drafts require a bound ticket, `review_only=true` and a bounded proposal.
+- Create accepts an optional tenant-scoped `Idempotency-Key` (at most 120
+  characters). Replaying the key returns the original draft with
+  `replayed=true` and does not create another draft or `created` audit row.
 - Review requires a reviewer token, same tenant, pending state and a valid
-  decision; replay returns `409` without another audit row.
+  decision. Repeating the same decision returns `200` with `replayed=true` and
+  no extra audit row; a different decision returns `409`.
 - Tenant comes from the authenticated token, never from a request header.
 
 Bearer tokens are demo credentials read from the environment. They are not SSO,
@@ -42,7 +46,8 @@ ruby language/ruby/application/service-desk/run-tests.rb
 
 The test script uses a temporary SQLite database and covers create/review/replay,
 persistence after reconnect, authentication and role, tenant binding, invalid
-review and invalid/forbidden model output.
+review, invalid/forbidden model output, idempotent create/review and tenant-scoped
+idempotency keys.
 
 ## Run
 
@@ -60,5 +65,10 @@ Endpoints are `GET /drafts`, `POST /drafts` and `POST /drafts/{id}/review`.
 
 Deterministic fixture model and local SQLite persistence. Optional live-provider
 configuration reuses the same tools and policy but was not executed for this
-application. No real ticket system, SSO, production database, remediation or
+application.
+
+Idempotency is best-effort within this host: a unique `(tenant, key)` index
+prevents duplicate drafts, but the key does not hash the request body, so reusing
+a key with different input returns the original draft. It is not an exactly-once
+effect guarantee. No real ticket system, SSO, production database, remediation or
 portfolio acceptance is claimed.
