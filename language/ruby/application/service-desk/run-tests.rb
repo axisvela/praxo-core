@@ -17,9 +17,9 @@ ActiveRecord::MigrationContext.new(File.join(__dir__, 'db/migrate')).migrate
 
 request = Rack::MockRequest.new(Rails.application)
 
-def post(request, path, body, actor = 'ANALYST')
+def post(request, path, body, actor = 'ANALYST', headers: {})
   request.post(path, input: JSON.generate(body), 'CONTENT_TYPE' => 'application/json',
-               'HTTP_AUTHORIZATION' => "Bearer #{ENV.fetch("DESK_#{actor}_TOKEN")}")
+               'HTTP_AUTHORIZATION' => "Bearer #{ENV.fetch("DESK_#{actor}_TOKEN")}", **headers)
 end
 
 def reset!
@@ -27,12 +27,18 @@ def reset!
   DeskDraft.delete_all
 end
 
-def create_draft(request)
-  response = post(request, '/drafts', prompt: 'Help the customer sign in.', ticket_id: 'ticket-100')
+def create_body(request, ticket: 'ticket-100', prompt: 'Help the customer sign in.',
+                actor: 'ANALYST', key: nil)
+  headers = key ? { 'HTTP_IDEMPOTENCY_KEY' => key } : {}
+  response = post(request, '/drafts', { prompt: prompt, ticket_id: ticket }, actor, headers: headers)
   raise "draft create failed: #{response.status} #{response.body}" unless response.status == 201
   body = JSON.parse(response.body)
   raise 'unexpected executions' unless body['executions'].zero?
-  body['id']
+  body
+end
+
+def create_draft(request, **options)
+  create_body(request, **options)['id']
 end
 
 reset!
@@ -42,6 +48,29 @@ raise 'replay must conflict' unless post(request, "/drafts/#{id}/review", { deci
 ActiveRecord::Base.connection_pool.disconnect!
 raise 'state not persisted' unless DeskDraft.find(id).state == 'approved'
 raise 'audit mismatch' unless DeskAudit.count == 2
+
+reset!
+first = create_body(request, key: 'create-1')
+second = create_body(request, key: 'create-1', prompt: 'Different prompt with the same key.')
+raise 'idempotent create returned a different draft' unless first['id'] == second['id']
+raise 'first create must not be replayed' unless first['replayed'] == false
+raise 'second create must be replayed' unless second['replayed'] == true
+raise 'idempotent create duplicated draft/audit' unless DeskDraft.count == 1 && DeskAudit.count == 1
+id = first['id']
+approved = post(request, "/drafts/#{id}/review", { decision: 'approved' }, 'REVIEWER')
+raise 'review failed' unless approved.status == 200 && JSON.parse(approved.body)['replayed'] == false
+replay = post(request, "/drafts/#{id}/review", { decision: 'approved' }, 'REVIEWER')
+raise 'same review must replay' unless replay.status == 200 && JSON.parse(replay.body)['replayed'] == true
+raise 'replayed review wrote audit' unless DeskAudit.count == 2
+raise 'different review must conflict' unless post(request, "/drafts/#{id}/review", { decision: 'rejected' }, 'REVIEWER').status == 409
+
+reset!
+acme = create_body(request, key: 'shared-key')
+beta = create_body(request, ticket: 'ticket-200', prompt: 'Help beta.', actor: 'OTHER', key: 'shared-key')
+raise 'idempotency key leaked across tenants' if acme['id'] == beta['id']
+raise 'tenant-scoped keys were not stored' unless DeskDraft.count == 2
+raise 'long key must fail' unless post(request, '/drafts', { prompt: 'Help.', ticket_id: 'ticket-100' },
+                                       'ANALYST', headers: { 'HTTP_IDEMPOTENCY_KEY' => 'x' * 121 }).status == 400
 
 reset!
 raise 'anonymous must be rejected' unless request.get('/drafts').status == 401

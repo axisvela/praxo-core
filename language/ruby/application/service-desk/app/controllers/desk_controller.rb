@@ -14,15 +14,28 @@ class DeskController < ActionController::API
     prompt = body['prompt']
     raise ArgumentError unless prompt.is_a?(String) && prompt.strip.length.between?(1, 2000)
 
+    key = request.headers['Idempotency-Key']
+    if !key.nil? && (key.strip.empty? || key.length > 120)
+      raise ArgumentError, 'invalid idempotency key'
+    end
+
+    existing = ServiceDesk::Store.find_by_key(@identity[:tenant], key)
+    if existing
+      return render json: { id: existing.id, state: existing.state, trace: [], executions: 0,
+                            replayed: true }, status: 201
+    end
+
     result = ServiceDesk::Agent.propose(tenant: @identity[:tenant], ticket_id: body['ticket_id'], prompt: prompt)
-    draft = ServiceDesk::Store.create(@identity, body['ticket_id'], result[:proposal])
-    render json: { id: draft.id, state: draft.state, trace: result[:trace], executions: 0 }, status: 201
+    draft, replayed = ServiceDesk::Store.create(@identity, body['ticket_id'], result[:proposal],
+                                                idempotency_key: key)
+    render json: { id: draft.id, state: draft.state, trace: result[:trace], executions: 0,
+                   replayed: replayed }, status: 201
   end
 
   def review
     decision = JSON.parse(request.raw_post)['decision']
-    ServiceDesk::Store.review(@identity, params[:id], decision)
-    render json: { id: params[:id], state: decision, executions: 0 }
+    replayed = ServiceDesk::Store.review(@identity, params[:id], decision)
+    render json: { id: params[:id], state: decision, executions: 0, replayed: replayed }
   end
 
   private
