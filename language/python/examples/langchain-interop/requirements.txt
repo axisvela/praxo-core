@@ -1,0 +1,2 @@
+langchain-core==1.9.2
+praxo-core==0.14.0

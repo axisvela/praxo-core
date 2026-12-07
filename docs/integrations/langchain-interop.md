@@ -1,7 +1,8 @@
 # LangChain and LangGraph Interoperability
 
-**Status:** experimental example; no specific LangChain or LangGraph version is
-verified. This page defines the boundary and the first bounded seam.
+**Status:** experimental example verified against pinned `langchain-core` `1.9.2`
+message and model classes in offline tests. No live provider, real model endpoint
+or LangGraph orchestration is verified. This page defines the boundary.
 
 PRAXO-CORE (praxo-core, praxocore) and LangChain are different layers. Core owns a
 governed agent run: tool authorization, scope, cancellation, checkpoints and
@@ -29,12 +30,15 @@ describe a whole LangGraph run as governed merely because one node calls Core.
 ### Implemented example: chat-model seam
 
 The [LangChain interoperability example](https://github.com/axisvela/praxo-core/tree/main/language/python/examples/langchain-interop)
-adapts a LangChain-style chat callable to the Python `Model` protocol. The adapter
-maps messages and tool specs into a documented payload and maps message-like
-responses back. Core still authorizes and executes every tool call.
+provides two adapters. `LangChainModel` uses pinned `langchain-core` `1.9.2`
+messages and a `BaseChatModel`, binds tool specs when present, and maps
+`AIMessage` responses back. `LangChainChatAdapter` remains a dependency-free
+duck-typed seam for a custom shim. Core still authorizes and executes every tool
+call.
 
-The example is duck-typed and offline-tested. It does not import LangChain, so it
-does not claim compatibility with a particular release.
+Offline tests exercise real `AIMessage`/`HumanMessage`/`SystemMessage`/`ToolMessage`
+classes, tool binding, and a governed round trip. No live provider or real model
+endpoint is used.
 
 ### Proposed pattern: Core as a graph node
 
@@ -52,10 +56,11 @@ only; no implementation or evidence exists.
 
 ## Evidence and Promotion
 
-Current evidence is limited to the example's deterministic tests: payload
-conversion, sync and async response handling, a governed read-only tool round trip,
-and denial of a forbidden tool with zero effects. No live provider, real LangChain
-package, streaming, retrieval, graph or checkpoint integration is verified.
+Current evidence is limited to the example's deterministic tests against pinned
+`langchain-core` `1.9.2`: message conversion, tool binding, sync and async
+response handling, a governed read-only tool round trip, and denial of a forbidden
+tool with zero effects. No live provider, streaming, retrieval, LangGraph
+orchestration or checkpoint integration is verified.
 
 Promotion to a supported adapter requires a pinned dependency and version, a
 published-or-external consumer, conformance tests for tool and message mapping,
