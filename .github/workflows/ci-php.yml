@@ -41,6 +41,7 @@ on:
       - "!scripts/consumers/java/**"
       - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
+      - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
   pull_request:
@@ -82,6 +83,7 @@ on:
       - "!scripts/consumers/java/**"
       - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
+      - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/ocaml/**"
   workflow_dispatch:
