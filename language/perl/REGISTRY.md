@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Perl, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.10.0 on CPAN; source tag perl/v0.11.2. Source version `0.11.2`, source
+**Status:** published baseline 0.10.0 on CPAN; source tag perl/v0.11.2; PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; 0.11.2 index/install verification pending. Source version `0.11.2`, source
 tag `perl/v0.11.2`. Published registry version: `0.10.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 

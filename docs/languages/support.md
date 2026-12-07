@@ -97,23 +97,23 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Java | `java/v0.15.2` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.15.2 prepared; 0.15.2 publish pending |
 | Rust | `rust/v0.15.0` | crates.io `praxo-core==0.14.1` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
-| Elixir | `elixir/v0.14.0` | Hex `praxo_core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
-| Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.12.0` published | 0.12.0 published; consumer smoke not rerun |
-| Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.13.0` published | source 0.14.0; registry 0.13.0 published; consumer smoke not rerun |
-| Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.11.0-1` published | source 0.12.0-1; registry 0.11.0-1 published; consumer smoke not rerun |
+| Elixir | `elixir/v0.14.0` | Hex `praxo_core==0.14.0` published | 0.14.0 published; consumer smoke not rerun |
+| Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
+| Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.14.0` published | source and registry 0.14.0; consumer smoke not rerun |
+| Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
 | PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` published; split tag `v0.14.0` at `e57e658d` | Fresh registry-dist install, compatibility/governed allow/deny and missing-plugin negative control passed on 2026-12-06; see the PHP publishing evidence |
-| Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.10.0` published | Source 0.11.0 prepared; publish pending |
+| Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.11.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.13.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.13.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.12.0` | MATLAB File Exchange `185166` published (`0.10.0`); source tag `matlab/v0.11.0` | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.12.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26); source tag `octave/v0.10.0` | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.15.0` | r-universe `praxocore==0.14.0` published; CRAN not published | Source 0.14.0 prepared; publish pending |
-| Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` published | 0.10.0 published; consumer smoke not rerun |
+| Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` published baseline | 0.11.2 PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; index/install verification pending |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `praxo-core-ps==0.11.3` published | Release workflow published 0.11.3 example, tutorial, and reference-application lists in the Gallery description |
 | Nim | `nim/v0.12.0` | Split repository tagged; nimpkgs recrawl pending | Source 0.11.0 prepared; publish pending |
 | OCaml | `ocaml/v0.14.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
-| Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.12.1` published | 0.12.1 published; consumer smoke not rerun |
+| Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
 | Delphi / Free Pascal | `delphi/v0.12.0` | OPM `0.11.0.0` assets published with sample project; listing pending | Not recorded; commercial Delphi unverified |
 
 ### Registry freshness against code
@@ -129,18 +129,18 @@ its latest version matches the manifest at the release tag.
 | Java | `java/v0.15.2` | Maven Central `0.14.0` | source 0.15.2; registry 0.14.0 published 2026-11-29 |
 | Rust | `rust/v0.15.0` | crates.io `0.14.1` | source 0.15.0; registry 0.14.1 |
 | C# | `csharp/v0.15.1` | NuGet `0.14.0` | source 0.15.1; registry 0.14.0; adapter 0.1.0 |
-| Elixir | `elixir/v0.14.0` | Hex `0.13.0` | source 0.14.0; registry 0.13.0 |
-| Erlang | `erlang/v0.13.0` | Hex `0.12.0` | source 0.13.0; registry 0.12.0 |
-| Ruby | `ruby/v0.14.0` | RubyGems `0.13.0` | source 0.14.0; registry 0.13.0 |
+| Elixir | `elixir/v0.14.0` | Hex `0.14.0` | source 0.14.0; registry 0.14.0 |
+| Erlang | `erlang/v0.13.0` | Hex `0.13.0` | source 0.13.0; registry 0.13.0 |
+| Ruby | `ruby/v0.14.0` | RubyGems `0.14.0` | source 0.14.0; registry 0.14.0 |
 | PHP | 0.14.0 | Packagist `0.14.0` | source, split tag and registry 0.14.0; isolated registry consumer verified |
-| Lua | 0.12.0-1 | LuaRocks `0.11.0-1` | source 0.12.0-1; registry 0.11.0-1 |
-| Dart | `dart/v0.11.0` | pub.dev `0.10.0` | source 0.11.0; registry 0.10.0 |
+| Lua | 0.12.0-1 | LuaRocks `0.12.0-1` | source 0.12.0-1; registry 0.12.0-1 |
+| Dart | `dart/v0.11.0` | pub.dev `0.11.0` | source 0.11.0; registry 0.11.0 |
 | Julia | `julia/v0.13.0` | not registered; General Registry PR #178224 pending | source 0.13.0; mirror tag `0.10.0`; merge pending |
 | MATLAB | `matlab/v0.12.0` | File Exchange `185166` (`0.10.0`) | source 0.12.0; source tag `matlab/v0.11.0`; MATLAB runtime unverified |
 | Octave | `octave/v0.12.0` | Octave Packages `0.9.0` | source 0.12.0; source tag `octave/v0.11.0`; registry remains `0.9.0`; Octave-only verification |
-| Perl | `perl/v0.11.2` | CPAN `0.10.0` | source 0.11.2; registry 0.10.0 |
+| Perl | `perl/v0.11.2` | CPAN `0.10.0` | source 0.11.2; registry baseline 0.10.0; 0.11.2 index/install verification pending |
 | PowerShell | `powershell/v0.11.3` | PowerShell Gallery `0.11.3` | source 0.11.3; registry 0.11.3 |
-| Haskell | `haskell/v0.13.0` | Hackage `0.12.1` | source 0.13.0; registry 0.12.1 |
+| Haskell | `haskell/v0.13.0` | Hackage `0.13.0` | source 0.13.0; registry 0.13.0 |
 | R | `r/v0.15.0` | r-universe `0.14.0` | source 0.15.0; registry 0.14.0 |
 | Nim | `nim/v0.12.0` | unversioned Nimble entry; split repository tagged | source 0.12.0; split tag 0.11.0; nimpkgs recrawl pending; no versioned registry acceptance claimed |
 | OCaml | `ocaml/v0.14.0` | not published to opam; replacement submission pending | source 0.14.0; split source aligned and native-fixture package validated |

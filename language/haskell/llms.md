@@ -7,10 +7,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core`
-- registry: [Hackage](https://hackage.haskell.org/package/praxo-core-0.12.1)
+- registry: [Hackage](https://hackage.haskell.org/package/praxo-core-0.13.0)
 - source_version: `0.13.0`
-- published_version: `0.12.1`
-- install_published: `cabal install --lib praxo-core-0.12.1`
+- published_version: `0.13.0`
+- install_published: `cabal install --lib praxo-core-0.13.0`
 - install_source: `cabal build --project-dir=language/haskell`
 - source_tag: `haskell/v0.13.0`
 - tier: Core
