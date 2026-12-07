@@ -189,12 +189,15 @@ gates and do not require all languages to advance together.
 
 ## Current Priorities
 
-1. **P0: Deliver ecosystem-native reference applications.** Follow the ordered
-   portfolio below, starting with the PHP business application. Prove integration
-   with an existing host and its runtime behavior, not another generic agent loop.
-   Deliver one coherent path before expanding the next; these are proposed
-   acceptance targets with source implementations, not completed host integrations
-   or a commitment to parallel delivery.
+1. **P0: Deepen the Spring Boot and Rails reference paths.** Start with the
+   Spring Boot service desk, then the Rails service desk, proving host-owned
+   identity, persistence, review and audit inside existing application styles.
+   The PHP Laravel applications remain maintained; deepen them only with named
+   consumer demand. Python Django is a separate host line. A LangChain/LangGraph
+   interoperability track stays separate and must not claim Core governance over
+   an external graph. Deliver one coherent path before expanding the next; these
+   are proposed acceptance targets with source implementations, not completed
+   host integrations or a commitment to parallel delivery.
 2. **P0: Validate the reference path with a consumer.** Run published-package
    install/run/deny, then a real provider tool call and application integration.
    Record time, failures, author assistance, and independent reproduction. Track
