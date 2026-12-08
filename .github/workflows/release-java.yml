@@ -62,6 +62,11 @@ jobs:
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.retriever.RetrieverSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentConcurrencySelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentSafeDefaultsSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.ErrorClassifierSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleContractSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentCancellationSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentAuthorizationSelfTest
@@ -85,7 +90,7 @@ jobs:
           cp language/java/target/*.jar dist/java/
           cp language/java/pom.xml dist/java/
           python3 -m scripts.release.artifact_digest seal dist/java
-          python3 -m scripts.release.java_artifact_consumer "dist/java/praxo-core-${version}.jar"
+          python3 -m scripts.release.java_artifact_consumer "dist/java/praxo-core-${version}.jar" --expected-version "$version"
           PRAXO_RELEASE_JAR="dist/java/praxo-core-${version}.jar" python3 -m unittest scripts.release.test_release_correctness.JavaConsumerRegressionTests -v
           java -cp "dist/java/praxo-core-${version}.jar" com.axisvela.praxo.conformance.Run
           python3 -m scripts.release.artifact_digest verify dist/java

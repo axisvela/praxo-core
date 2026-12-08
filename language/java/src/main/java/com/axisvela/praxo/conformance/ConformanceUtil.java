@@ -5,6 +5,7 @@ import com.axisvela.praxo.event.Sink;
 import com.axisvela.praxo.util.Json;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -82,6 +83,11 @@ final class ConformanceUtil {
 
     static String readString(Path path) throws IOException {
         return Files.readString(path);
+    }
+
+    static boolean snapshotMatches(Path path, String content) throws IOException {
+        return Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n")
+                .equals(content.replace("\r\n", "\n"));
     }
 
     static Map<String, Object> object(Object value) {

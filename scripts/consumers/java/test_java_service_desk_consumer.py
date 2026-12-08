@@ -30,7 +30,7 @@ class JavaServiceDeskConsumerTests(unittest.TestCase):
             command = [*maven_command(), "-B", "-q", "compile",
                        "org.codehaus.mojo:exec-maven-plugin:3.5.0:java"]
             result = subprocess.run(
-                command, cwd=app, capture_output=True, text=True,
+                command, cwd=app, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                 encoding="utf-8", errors="replace", timeout=600,
             )
             output = (result.stdout or "") + (result.stderr or "")

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def maven_command():
-    mvn = shutil.which("mvn")
+    mvn = os.environ.get("PRAXO_MVN") or shutil.which("mvn")
     if mvn is None:
         raise AssertionError("Maven is required for the Java consumer test")
     if os.name == "nt" and mvn.lower().endswith((".cmd", ".bat")):
@@ -34,7 +34,7 @@ class JavaConsumerTests(unittest.TestCase):
             for command in commands:
                 with self.subTest(command=command):
                     result = subprocess.run(
-                        command, cwd=app,
+                        command, cwd=app, stdin=subprocess.DEVNULL,
                         capture_output=True, text=True, encoding="utf-8",
                         errors="replace", timeout=600,
                     )
