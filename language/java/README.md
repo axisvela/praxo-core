@@ -15,7 +15,7 @@ notes. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
 Published `0.14.0` contract:
 `SPEC_VERSION` `0.2.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
-The current source version is `0.15.2`, bound to `SPEC_VERSION` `0.3.0` with
+The current source version is `0.16.0`, bound to `SPEC_VERSION` `0.3.0` with
 governed defaults. Source conformance and local candidate-JAR checks do not
 establish Maven Central availability or SDK `1.0` acceptance. See
 [governance migration](../../docs/project/release/migration-governance.md) and

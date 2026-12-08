@@ -1,5 +1,16 @@
 # TypeScript Core Release Notes
 
+
+## 0.16.0 - 2026-12-08
+
+Source tag `typescript/v0.16.0`; npm publication follows.
+
+- Prepare the next minor source release after the published `0.15.1`.
+- No public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## 0.15.1 - 2026-12-08
 
 Source tag `typescript/v0.15.1`; npm publication follows.

@@ -1,5 +1,16 @@
 # Python Core Release Notes
 
+
+## 0.16.0 - 2026-12-08
+
+Source tag `python/v0.16.0`; PyPI publication follows.
+
+- Prepare the next minor source release after `0.15.0`.
+- No public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## 0.15.0 - 2026-12-05
 
 Source tag `python/v0.15.0`; PyPI publication follows.

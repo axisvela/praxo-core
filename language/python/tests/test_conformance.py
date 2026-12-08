@@ -51,7 +51,7 @@ class ConformanceTest(unittest.TestCase):
             self.fail("\n".join(failures))
 
     def test_version(self) -> None:
-        self.assertEqual(praxo.__version__, "0.15.0")
+        self.assertEqual(praxo.__version__, "0.16.0")
 
     def test_spec_version_matches_contract(self) -> None:
         from praxo.conformance_contract import select_vectors
