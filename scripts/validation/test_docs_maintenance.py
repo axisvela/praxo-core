@@ -132,6 +132,16 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("c43d6a13e0bbd3dacc2c5ba06513da03d37d27ddf06a3d90ad813ac2febd4251", text)
                 self.assertIn("a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e", text)
 
+    def test_rust_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#rust-candidate-review-2026-12-08}", text)
+                for marker in ("0.15.0", "0.14.1", "0.3.0", "1.96.0", "Rust 1.80", "cargo test --locked", "crates.io"):
+                    self.assertIn(marker, text)
+                self.assertIn("0562f5d1509308a16e1bfe9a42e2cfc0414c31a370c617d72439032a5c6237da", text)
+                self.assertIn("521b2663cb77a1dbca3ef6e52633fc588422a4d3814ee5fcd8c2242e7d721788", text)
+
 
 if __name__ == "__main__":
     unittest.main()

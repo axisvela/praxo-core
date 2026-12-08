@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use praxo_core::adapters::anthropic::{Anthropic, AnthropicConfig, AnthropicTransport};
 use praxo_core::adapters::gemini::{Gemini, GeminiConfig, GeminiTransport};
 use praxo_core::errors::Result;
-use praxo_core::model::{Message, Request, StreamingModel, ToolSpec, ROLE_SYSTEM};
+use praxo_core::model::{Message, Request, ToolSpec, ROLE_SYSTEM};
 use serde_json::{json, Value};
 
 struct AnthropicFake {
