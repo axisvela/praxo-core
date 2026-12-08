@@ -91,7 +91,7 @@ Index: [language/csharp/Tutorial](https://github.com/axisvela/praxo-core/tree/ma
 
 | Application | Status |
 | --- | --- |
-| Enterprise line-of-business / ASP.NET Core service | Candidate; no accepted end-to-end implementation |
+| [Industrial maintenance review](application/industrial-maintenance/README.md) | Source implementation; local self-tests and build pass; CI job added; acceptance pending |
 
 See the [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio)
 for acceptance criteria and current limits.
@@ -117,7 +117,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/csharp/)
 - [Examples](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples): runnable language-specific examples; see each README for prerequisites and verification.
 - [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application): read the scope and validation status; source is not portfolio acceptance.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)

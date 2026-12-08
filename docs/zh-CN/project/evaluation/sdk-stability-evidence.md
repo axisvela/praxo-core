@@ -77,7 +77,7 @@
 | 范围 | 结果 | 证据与剩余限制 |
 | --- | --- | --- |
 | 源码契约/API | 本地范围通过 | Release 构建、一致性向量、API 快照、172 项原生测试、治理候选检查（四项通过、一项不支持的审批后 hook seam）和错误分类通过。README 原先错误声明 `SPEC_VERSION` `0.2.0`；现已区分当前源码 `0.3.0` 与已发布 `0.14.0`，并记录治理默认值迁移。 |
-| 候选制品 | 本地范围通过 | `Praxo.Core.0.15.1.nupkg`，SHA-256 为 `b1a5810c0b828e00bf3fefbec855347363d23096a02b4c868f75c8842c827911`；包含所需 nuspec、DLL、README、registry 与发现文件，并声明 Praxo.Core 身份、准确版本和 MIT expression。隔离消费者只从本地包源安装，验证受治理 allow/deny、缺 Policy/Scope 拒绝、显式 None 零工具、拒绝零效果和准确 informational version。移除 DLL 会在 dotnet 运行前被拒绝。 |
+| 候选制品 | 本地范围通过 | `Praxo.Core.0.15.1.nupkg`，SHA-256 为 `98d90d6c455561b69e0902834cc7c5b9d9523a64a58f217fbbf13a818f20dd39`；包含所需 nuspec、DLL、README、registry 与发现文件，并声明 Praxo.Core 身份、准确版本和 MIT expression。隔离消费者只从本地包源安装，验证受治理 allow/deny、缺 Policy/Scope 拒绝、显式 None 零工具、拒绝零效果和准确 informational version。移除 DLL 会在 dotnet 运行前被拒绝。 |
 | 基线迁移 | 待完成 | 已发布 `0.14.0` starter 使用 `AllowedTools`，在不增加 `Scope` 或 `AgentOptions.Legacy` 时与受治理 `0.15.1` 源码不兼容。本地基线包下载超时，因此不宣称不改源码升级；迁移说明已记录所需变更。 |
 | 运行时/发布 | 本地之外待完成 | Windows .NET 8.0.428；不代表其他平台、托管 Provider 或生产证据。发布工作流现使用隔离 nupkg 消费者，但新增预检尚未在托管 CI 运行。 |
 

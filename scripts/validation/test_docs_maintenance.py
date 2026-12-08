@@ -129,7 +129,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("{#csharp-candidate-review-2026-12-08}", text)
                 for marker in ("0.15.1", "0.14.0", "0.3.0", "172", "8.0.428", "AllowedTools"):
                     self.assertIn(marker, text)
-                self.assertIn("b1a5810c0b828e00bf3fefbec855347363d23096a02b4c868f75c8842c827911", text)
+                self.assertIn("98d90d6c455561b69e0902834cc7c5b9d9523a64a58f217fbbf13a818f20dd39", text)
 
     def test_typescript_candidate_evidence_is_scoped_and_bilingual(self):
         for prefix in ("", "zh-CN/"):
