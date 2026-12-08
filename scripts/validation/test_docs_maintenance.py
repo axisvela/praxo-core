@@ -138,7 +138,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
             with self.subTest(language=prefix):
                 self.assertIn("{#typescript-candidate-review-2026-12-08}", text)
                 for marker in ("0.15.0", "0.14.0", "0.13.2", "0.3.0", "Node 24", "140", "npm",
-                               "3c13a48d", "47531167199", "48046625414"):
+                               "3c13a48d", "47531167199", "48046625414", "48048349608"):
                     self.assertIn(marker, text)
                 self.assertIn("0ba5b261318596a22c015021eea0325112f5c19a5648239617d9cfc3524e0a97", text)
                 self.assertIn("a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e", text)

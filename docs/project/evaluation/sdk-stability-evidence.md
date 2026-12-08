@@ -75,7 +75,9 @@ Candidate source is `0.15.0`, prepared from the `0.14.0` tag commit
 | Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `0ba5b261318596a22c015021eea0325112f5c19a5648239617d9cfc3524e0a97` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
 | Runtime/release | pass for candidate runtime; release preflight pending | The `typescript-source-runtime` matrix covers candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS; the 0.15.0 candidate-source matrix run `48046625414` passed. Hosted `ci-typescript` run `47531167199` at the prior source tag also passed source conformance and the published `0.13.2` consumer matrix. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. The release tarball preflight has not run in hosted CI. |
 
-The candidate was rebuilt at `0.15.0`; earlier tarballs are superseded. This
+The candidate was rebuilt at `0.15.0`; earlier tarballs are superseded. Source
+tag `typescript/v0.15.0` exists and release run `48048349608` staged the npm
+package; npm stage approval and postpublication retrieval remain pending. This
 next-minor candidate must pass before any 1.0 review. API compatibility,
 governance, packaged upgrade and candidate-source runtime coverage pass at the
 stated scope; error/deadline/native-cause review and postpublication payload
