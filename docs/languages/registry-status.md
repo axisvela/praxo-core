@@ -48,7 +48,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | --- | --- | --- | --- | --- |
 | Go | Go module proxy / pkg.go.dev | `v2.14.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0 | published v2.14.0; source tag v2.15.0 |
 | Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | published 2026-11-30; source tag `python/v0.15.0` pending |
-| TypeScript | npm | `0.13.2` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2 | published 0.13.2; source tag `typescript/v0.15.0` pending |
+| TypeScript | npm | `0.15.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0 | published 0.15.0; source tag `typescript/v0.15.1` pending |
 | Java | Maven Central | `0.14.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/ | published 2026-11-29; source tag `java/v0.15.2` pending |
 | Rust | crates.io | `0.14.1` | https://crates.io/crates/praxo-core/0.14.1 | published 0.14.1; source tag `rust/v0.15.0` pending |
 | C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | published 0.14.0; source tag `csharp/v0.15.1` pending; adapter `Praxo.Core.Kelivela` 0.1.0 |

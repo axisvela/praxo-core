@@ -137,11 +137,11 @@ class MaintenanceDocumentationTests(unittest.TestCase):
             text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
             with self.subTest(language=prefix):
                 self.assertIn("{#typescript-candidate-review-2026-12-08}", text)
-                for marker in ("0.15.0", "0.14.0", "0.13.2", "0.3.0", "Node 24", "140", "npm",
-                               "3c13a48d", "47531167199", "48046625414", "48048349608"):
+                for marker in ("0.15.1", "0.15.0", "0.13.2", "0.3.0", "Node 24", "140", "npm",
+                               "48046625414"):
                     self.assertIn(marker, text)
-                self.assertIn("0ba5b261318596a22c015021eea0325112f5c19a5648239617d9cfc3524e0a97", text)
-                self.assertIn("a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e", text)
+                self.assertIn("a119ac06b95c9c65e6c15e98944c2f26702140f0a458d48304f8fee1b9a7a904", text)
+                self.assertIn("4df3f16f35a8ee1200827797596f487460f848855f232d4e20dc87dbbac30d89", text)
 
     def test_go_readme_tracks_source_published_and_contract_versions(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

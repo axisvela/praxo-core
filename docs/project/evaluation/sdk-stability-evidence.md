@@ -61,28 +61,26 @@ requires stable API/legacy retention review, published-to-candidate migration,
 the declared runtime/platform evidence and retrieved published-payload acceptance.
 No SDK version, support scope, maturity or historical matrix is promoted here.
 
-## TypeScript 0.15.0 Candidate Follow-up (2026-12-08) {#typescript-candidate-review-2026-12-08}
+## TypeScript 0.15.1 Page Patch Follow-up (2026-12-08) {#typescript-candidate-review-2026-12-08}
 
-Candidate source is `0.15.0`, prepared from the `0.14.0` tag commit
-`3c13a48d1267dc17aa61ef02a78c1415396bf57d` and reviewed locally. Contract is
-`0.3.0`; these locally built artifacts are not verification of a published npm
-`0.15.0` artifact. This is the next-minor step before any 1.0 decision.
+Candidate source is `0.15.1`, a documentation-only patch prepared after the
+published `0.15.0` release. Contract is `0.3.0`. The npm README order now leads
+with install and a five-minute quickstart, compresses adapters, and moves
+community links to the footer; governance and embodied-AI discovery keywords
+were added. No exported TypeScript API change is claimed.
 
 | Area | Result | Scope and remaining limits |
 | --- | --- | --- |
-| Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Windows CRLF caused false stale reports; normalized comparison fixes this without rewriting snapshots, and true content, final-newline and bare-CR negative tests pass. Native suite: 140 tests, 139 pass, one unsupported approval-hook seam skip, no failures. The exported symbol set is identical to published `0.13.2` and `0.14.0`; signature comparison against `0.14.0` differs only in API/SPEC/SDK version metadata. Added negative coverage that classification projections omit messages and causes. |
-| Installed governance | pass at tested scope | The packed tarball installs offline in an isolated consumer outside the checkout. Smoke checks exact SDK/distribution version, MIT metadata and license, governed construction, missing policy/scope rejection, explicit None scope, actual tool authorization, allowed effect and denied zero effect. Removing `dist/index.js` is rejected before install. |
-| Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `0ba5b261318596a22c015021eea0325112f5c19a5648239617d9cfc3524e0a97` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
-| Runtime/release | pass for candidate runtime; release preflight pending | The `typescript-source-runtime` matrix covers candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS; the 0.15.0 candidate-source matrix run `48046625414` passed. Hosted `ci-typescript` run `47531167199` at the prior source tag also passed source conformance and the published `0.13.2` consumer matrix. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. The release tarball preflight has not run in hosted CI. |
+| Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Native suite: 140 tests, 139 pass, one unsupported approval-hook seam skip, no failures. The exported symbol set is unchanged from `0.15.0` and `0.13.2`; signature comparison differs only in API/SPEC/SDK version metadata. |
+| Installed governance | pass at tested scope | The packed tarball installs outside the checkout in an isolated consumer. Smoke checks exact SDK/distribution version, MIT metadata and license, governed construction, missing policy/scope rejection, explicit None scope, actual tool authorization, allowed effect and denied zero effect. |
+| Baseline upgrade | pass for the starter | Published `0.15.0` tarball SHA-256 `4df3f16f35a8ee1200827797596f487460f848855f232d4e20dc87dbbac30d89` and candidate `0.15.1` SHA-256 `a119ac06b95c9c65e6c15e98944c2f26702140f0a458d48304f8fee1b9a7a904` run the unchanged starter with allow and deny checks. The prior `0.13.2` -> `0.15.0` baseline evidence remains separate. |
+| Runtime/release | pass for candidate runtime; publication pending | The `typescript-source-runtime` matrix covers candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS; the 0.15.0 run `48046625414` passed, and the 0.15.1 rerun is recorded in its PR. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. |
 
-The candidate was rebuilt at `0.15.0`; earlier tarballs are superseded. Source
-tag `typescript/v0.15.0` exists and release run `48048349608` staged the npm
-package; npm stage approval and postpublication retrieval remain pending. This
-next-minor candidate must pass before any 1.0 review. API compatibility,
-governance, packaged upgrade and candidate-source runtime coverage pass at the
-stated scope; error/deadline/native-cause review and postpublication payload
-acceptance remain later gates. No support-scope, maturity or 1.0 approval is
-claimed here.
+Published `0.15.0` was retrieved from npm and its exact tarball was installed
+outside the checkout; the unchanged `0.13.2` -> `0.15.0` upgrade passed. The
+`0.15.1` page patch is not yet published. A 1.0 review remains a later step;
+error/deadline/native-cause scope and final publication acceptance are still
+open. No support-scope, maturity or 1.0 approval is claimed here.
 
 ## C# Candidate Follow-up (2026-12-08) {#csharp-candidate-review-2026-12-08}
 

@@ -83,7 +83,7 @@ name the version that was actually installed.
 
 - [Current registry versions and addresses](../../languages/registry-status.md)
 - [praxo-core 0.14.0 on PyPI](https://pypi.org/project/praxo-core/0.14.0/)
-- [@axisvela/praxo-core 0.13.2 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2)
+- [@axisvela/praxo-core 0.15.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0)
 - [praxo-core 0.14.1 on crates.io](https://crates.io/crates/praxo-core/0.14.1)
 - [praxo_core 0.11.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
 - [praxo-core 0.14.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.14.0)

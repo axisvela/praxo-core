@@ -7,7 +7,7 @@ identity, storage, review or business effects.
 | --- | --- | --- | --- |
 | `storefront/` | Next.js App Router | Authenticated storefront BFF: search, quote, draft-order review and audit, with checkout always denied | Source implementation; local tests and build pass; hosted CI job added |
 
-The storefront application installs the published `@axisvela/praxo-core@0.13.2`
+The storefront application installs the published `@axisvela/praxo-core@0.15.0`
 package and does not change the TypeScript Core API. The agent can create only a
 review-only draft order; payment, checkout and refund remain under host control
 and are denied.
