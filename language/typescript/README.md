@@ -89,8 +89,12 @@ Index: [language/typescript/Tutorial](https://github.com/axisvela/praxo-core/tre
 
 ### Reference Applications
 
-No accepted end-to-end reference application is recorded for TypeScript yet.
-Candidate goals are tracked in the
+No accepted end-to-end reference application is recorded for TypeScript yet. A
+source implementation exists at
+[application/storefront](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application/storefront):
+a Next.js storefront/BFF that creates review-only draft orders and denies
+checkout. Local typecheck, service/route tests and `next build` pass; it is not
+independent-consumer or portfolio acceptance. Candidate goals are tracked in the
 [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio).
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
@@ -114,7 +118,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/typescript/)
 - [Examples](https://github.com/axisvela/praxo-core/tree/main/language/typescript/examples): runnable language-specific examples; see each README for prerequisites and verification.
 - [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/typescript/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application): read the scope and validation status; source is not portfolio acceptance.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)

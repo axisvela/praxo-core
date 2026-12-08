@@ -253,8 +253,10 @@ class CiChangesTests(unittest.TestCase):
                          {"ruby-ai-commerce", "ruby-service-desk"})
         python = ["language/python/application/django-service-desk/manage.py"]
         self.assertEqual(selected_jobs(python, "ci-applications.yml"), {"python-django-service-desk"})
-        for workflow in ("ci.yml", "ci-python.yml", "ci-ruby.yml"):
-            self.assertEqual(selected_jobs(python + ruby, workflow), set())
+        typescript = ["language/typescript/application/storefront/app/page.tsx"]
+        self.assertEqual(selected_jobs(typescript, "ci-applications.yml"), {"typescript-storefront"})
+        for workflow in ("ci.yml", "ci-python.yml", "ci-ruby.yml", "ci-typescript.yml"):
+            self.assertEqual(selected_jobs(python + ruby + typescript, workflow), set())
 
     def test_workflow_change_is_local_not_global_full(self):
         files = [".github/workflows/ci-java.yml"]

@@ -45,7 +45,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application): PRAXO-CORE embeds into a host application without replacing application-owned identity, storage, review or business effects.
+- [storefront](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application/storefront): An AI-native Next.js reference application. An authenticated analyst asks for a storefront product; the agent searches the tenant catalogue, quotes the cart and creates a review-only draft order. A separate reviewer approves or rejects the draft. The agent never executes checkout, payment or refund.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
