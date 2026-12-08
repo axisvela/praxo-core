@@ -71,10 +71,11 @@ acquire their product state or domain authority.
 
 ## Multilingual Core implementations
 
-The Go module is the reference implementation. Python, TypeScript, and Java
-Core implementations share one language-neutral contract in `spec/`, enforced by a single
-conformance suite. Wire shapes are identical across languages; source APIs map
-one-to-one with idiomatic names. The design is in
+The Go module is the reference implementation. Independent Core implementations
+follow versioned language-neutral contracts in `spec/`. Each release declares its
+exact contract binding and supported capabilities, verified through the applicable
+vectors and native tests. Shared wire shapes follow that declared contract;
+source APIs use idiomatic names and declare their own scope. The design is in
 [Core contract and design](../contributing/core-design.md); implementation types,
 distribution, and limitations are described in the [Core support policy](../languages/support.md).
 

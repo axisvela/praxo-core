@@ -10,7 +10,7 @@
 
 - `v2` uses the `github.com/axisvela/praxo-core/v2` module path.
 - v1 remains available for consumers that have not migrated.
-- The v2 exported API is functionally identical to v1.7.0; see
+- At the `2.0.0` migration, the exported API was functionally identical to v1.7.0; see
   [v2 migration](../release/migration-v2.md).
 - `2.1.0` is additive outside `pkg/...`; the exported `pkg/...` API remains
   identical to `2.0.0`.
@@ -61,10 +61,13 @@
   model-request behavior but not the exported `pkg/...` API or shared wire
   shape; `api/2.9.0.txt` is identical to `api/2.8.0.txt`.
 
-- Framework versions start at `0.x`.
+- Go remains on the `v2.x.y` module line. Independent SDKs version separately;
+  each `0.x` SDK advances toward `1.0` through its own acceptance gates, not a
+  synchronized framework-wide version change.
 - PRAXOVELA product versions are independent.
 - External consumers declare the supported framework range.
-- Breaking changes require a minor bump before `1.0.0`.
+- For an independent `0.x` SDK, breaking changes require a minor bump and migration
+  note before `1.0.0`; this is not the Go v2 compatibility rule.
 
 ## Memory Recall Change in 2.9.0
 
@@ -100,10 +103,10 @@ quickstart, adapters, and published consumer checks.
 Exported interfaces are the stable surface. Concrete adapters and internal
 helpers may change between minor versions.
 
-Canonical package paths added in `0.16.0` are `pkg/toolcall`, `pkg/formatter`,
+Historical Go migration: canonical package paths added in `0.16.0` are `pkg/toolcall`, `pkg/formatter`,
 and `pkg/tool/jsonschema`. The previous paths (`pkg/output`, `pkg/format`,
 `pkg/tool/schema`) are deprecated aliases. PRAXOVELA migrated in `0.16.0`;
-the aliases are removed in `1.0.0` as tracked in
+the aliases were removed in Go `1.0.0` as tracked in
 [API freeze inventory](api-stability.md).
 
 The frozen plugin v1 surfaces are:

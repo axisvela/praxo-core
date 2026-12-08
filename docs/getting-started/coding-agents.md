@@ -41,8 +41,10 @@ discover, rank, or load this repository.
 2. **Verify without credentials first.** Use a deterministic model and an
    in-memory tool. No API key or model service should be required to prove
    installation and authorization behavior.
-3. **Use explicit scope.** Configure an allowlist and policy. In the current
-   Core API an empty tool scope is unrestricted, not deny-all.
+3. **Use explicit scope.** Configure an allowlist and policy. Current Go source
+   requires explicit scope; `ToolScopeNone` permits zero tools. Empty legacy
+   `AllowedTools` means unrestricted, not deny-all. Check the installed SDK's
+   version and entry point rather than assuming current source defaults.
 4. **Authorize the final operation.** Middleware and approval edits that change
    the tool name or arguments must be reauthorized.
 5. **Fail closed.** A failure of required policy or identity infrastructure must

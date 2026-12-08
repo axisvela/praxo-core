@@ -1,6 +1,6 @@
 # SDK Stability Acceptance
 
-**Status:** proposed acceptance policy, 2026-12-04. No SDK version, support level
+**Status:** active acceptance policy, 2026-12-08. No SDK version, support level
 or maturity label is raised by this document. The active
 [compatibility policy](../project/status/compatibility-policy.md) still applies.
 
@@ -67,8 +67,29 @@ state the host version range instead.
 
 ## Promotion Rules
 
+The project is maintenance-oriented; these are independent release decisions,
+not a synchronized portfolio campaign. Broad adoption, independent reproduction
+and production deployment remain separate milestones, not universal prerequisites
+for scoped `1.0` acceptance. This policy does not promote any SDK automatically.
+
 Resolve intended breaking defaults and error behavior before stabilizing the
 API. Until acceptance, retain current versions and supported contract claims.
-After acceptance, publish a per-SDK compatibility note and verify the immutable
-published payload through the declared consumer path. A successful upload is not
-consumer acceptance; do not retroactively promote an old unverified result.
+Resolve the retention policy for legacy constructors and independent policy/tool
+scope opt-outs. Pass applicable vectors, parity, API and native gates; test the
+previous published version's upgrade path. Compatible usage keeps unchanged
+consumer checks; intentional migration is documented and tested separately.
+
+Before publication, install the final candidate artifact in an isolated consumer
+without repository imports, local replacements or source path dependencies.
+Record dependency resolution, an allowed effect, a denied call with zero effects
+and packaging negative controls for required runtime files. A reviewer records
+the candidate revision, version, digest, environments, commands, results and
+limits against STAB-01 through STAB-09, with a per-SDK compatibility note.
+
+After publication, retrieve the exact version through the documented distribution
+channel and rerun install/run/allow/deny against that immutable payload. Record
+distribution acceptance separately from the candidate review and update existing
+distribution metadata. A tag, registry presence, rendered page or successful
+upload is not consumer acceptance; do not retroactively promote old evidence.
+The accountable maintainer or team accepts the maintenance scope explicitly;
+organization-level ownership is valid and does not create a response-time SLA.

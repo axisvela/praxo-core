@@ -2,12 +2,14 @@
 
 Current core release: `2.15.0`.
 
-Go source tag [`v2.14.0`](docs/releases/2.14.0.md) is released with the optional
-KELIVELA sandbox boundary and root behavior fixes. The shared contract remains
-`SPEC_VERSION` `0.2.0`, with no new root sandbox API or active
-governance-default change. The optional workspace and KELIVELA adapter `v0.1.0`
-tags are published; a no-replacement consumer passed allow/deny and cleanup.
-Live provider and isolation evidence remain separate.
+**Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
+security, correctness, compatibility, dependency updates and reliable published
+packages over new languages, APIs or application counts. Independent SDKs move
+toward `1.0` individually; Go remains on its existing `v2` module line.
+
+The active source contract is `SPEC_VERSION` `0.3.0`, including governed
+defaults and explicit migration escapes. This does not upgrade older installed
+packages. See [governance migration](docs/project/release/migration-governance.md).
 
 SDK source tags, registry availability, and consumer verification are separate;
 see [support and distribution](docs/languages/support.md) and the
@@ -16,22 +18,16 @@ see [support and distribution](docs/languages/support.md) and the
 The [public roadmap](docs/project/planning/roadmap.md) organizes current work around
 developer outcomes. It is not a delivery schedule.
 
-The next-stage direction is practical adoption: help developers choose the
-framework, run a useful agent from a published package, build a coherent
-prototype, embed it in an application, and only then apply broader hardening and
-verification. Advanced integrations remain demand-driven.
+The immediate work is to close the active contract migration, packaged-artifact
+allow/deny and upgrade checks for selected SDKs, using the
+[SDK 1.0 readiness checklist](docs/project/status/compatibility-policy.md#sdk-1-0-readiness).
+Maintenance direction is not a portfolio-wide stability or production claim.
 
-The next delivery priority is ecosystem-native reference applications, ordered
-PHP (Drupal/Laravel), Java (Spring Boot), Elixir/Erlang (OTP), Go
-(infrastructure), C++/Rust (edge/embodied), COBOL (batch exceptions), Julia
-(scientific computing/optimization), then Ruby (Rails). All eight priorities have
-source implementations, not full portfolio acceptance or parallel delivery promises.
-PHP has passing application CI; Java has a scoped hosted deterministic CI pass
-(2026-11-28), not live-model verification; C++ is build-only, and
-Go/Rust use local source dependencies. Seven reference applications have hosted
-live-model runs; these do not verify the separate published-package starter path.
-A bounded coding-agent selection benchmark supports those paths; it does not
-precede their delivery.
+Keep one active reference-application validation path: the Spring Boot service
+desk unless a named consumer selects another existing path. Rails, Django, PHP
+and the remaining applications stay maintained without an automatic next-host
+expansion sequence. External reproduction and continued use remain separate
+milestones, not universal prerequisites for maintenance or a scoped `1.0`.
 
 The roadmap covers the Go reference and the independently versioned language
 SDKs. Examples, installation paths, and feature availability must state their

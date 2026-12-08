@@ -43,9 +43,12 @@ the same tools as an optional, separately recorded check.
 
 ## Implementation Sequence
 
-Start with D record parsing, then V preflight, Haskell rule validation, OCaml
-diagnostics, Erlang supervision, Julia optimization and Octave signal analysis.
-Extend the existing COBOL and Zig paths rather than copying their hosts.
+The original sequence started with D record parsing, followed by V preflight,
+Haskell rule validation, OCaml diagnostics, Erlang supervision, Julia optimization
+and Octave signal analysis, with extensions to the existing COBOL and Zig hosts.
+It is historical planning, not a current expansion queue; the recorded CI result
+above covers these bounded paths. Maintain useful examples and select additions
+from consumer needs and reproduction feedback under the existing contribution gates.
 Publish a tutorial only after its own checks run; design approval is not runtime
 evidence. Record toolchain limitations without treating them as product behavior.
 

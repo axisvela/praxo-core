@@ -79,7 +79,8 @@ class ReleasePresentationTests(unittest.TestCase):
     def test_public_guidance_separates_claims_and_evidence(self):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         for phrase in ('What Core Implements', 'What Tests Verify',
-                       'What the Consumer Must Supply', 'without Policy',
+                       'What the Consumer Must Supply', 'requires Policy unless explicitly opted out',
+                       'explicit tool scope', 'legacy defaults are migration-only',
                        'not OS isolation', 'exactly-once', 'Language Release Index'):
             self.assertIn(phrase, readme)
         for prefix in ('', 'zh-CN/'):

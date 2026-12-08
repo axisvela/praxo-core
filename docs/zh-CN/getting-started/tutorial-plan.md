@@ -10,15 +10,16 @@
 也不承诺全部语言具备全部能力。100 个完整目标仍无已记录的端到端参考应用；
 切片按自身有界范围独立验收。
 
-下一阶段优先[参考应用组合](../project/status/delivery-history.md)：PHP、Java、Elixir/Erlang、Go、
-C++/Rust、COBOL、Julia、Ruby。复用有用切片，证明宿主生态和运行时集成，而非再次证明
-该语言能实现通用 Agent Loop。
+[参考应用组合](../project/status/delivery-history.md#reference-application-portfolio)记录早期 PHP、Java、
+Elixir/Erlang、Go、C++/Rust、COBOL、Julia、Ruby 的选择顺序，不是当前扩展排期。
+当前方向以维护为主；新增仍可按既有贡献门禁推进。复用有用切片，证明宿主生态和运行时集成，
+而非再次证明该语言能实现通用 Agent Loop。
 
 ## 规划位置
 
 | 层级 | 位置 | 用途 |
 | --- | --- | --- |
-| 公开方向 | 本页与[路线图](../project/planning/roadmap.md) | 范围、优先级、标准与证据链接 |
+| 公开方向 | [路线图](../project/planning/roadmap.md)；本页记录教程标准 | 当前方向、限定标准与证据链接 |
 | 唯一库存 | [教程总目录](tutorial-catalog.md) | 生成的场景、语言与源码入口 |
 | 各语言入口 | `language/<language>/Tutorial/README.md` | 运行时依据、命令和逐教程限制 |
 | 参考应用 | `language/<language>/application/README.md` | 宿主集成、安装/运行命令、证据与限制 |
@@ -60,9 +61,10 @@ OTP 需要故障恢复测试，Flutter 需要真实入口，规则语言需要�
 
 ## 场景地图
 
-[路线图](../project/planning/roadmap.md)规定下一轮宿主集成顺序；现有源码、能力和范围由
-[总目录](tutorial-catalog.md)索引。Laravel、Spring Boot、Rails 等参考应用是验收目标；八项优先级均已有源码，
-不代表现有 fixture 已完成完整生态应用。优先 PHP，先完成一条连贯路径再扩展。
+[参考应用组合](../project/status/delivery-history.md#reference-application-portfolio)记录历史宿主选择与
+剩余验收缺口；现有源码、能力和范围由[总目录](tutorial-catalog.md)索引。八项历史选择均已有源码，
+不代表已完成完整 Laravel、Spring Boot、Rails 等宿主集成。后续工作由实际消费者需要与复现反馈选择，
+不按早期组合顺序推进，也不要求扩充语言矩阵。
 
 ## 扩展场景目录
 
@@ -151,7 +153,9 @@ OTP 需要故障恢复测试，Flutter 需要真实入口，规则语言需要�
 
 ## 下一步
 
-1. 基于已记录的 PHP Laravel 与 Java 确定性 CI 结果争取消费者复现，补齐宿主/验收缺口；不将 Java 的限定范围通过视为真实模型或整个组合验收。
+维护既有路径；后续宿主深化由消费者需要驱动，不承诺执行历史组合顺序。
+
+1. 维护既有路径，按消费者需要与复现反馈选择宿主/验收缺口。保留已记录的 PHP Laravel 与 Java 结果；Java 的限定范围通过不是真实模型或整个组合验收。
 2. 使用宿主真实服务、身份和业务边界，分别公开确定性与真实模型命令。
 3. 验证拒绝、依赖失败和运行时行为，再获取消费者复现和持续使用证据。
 4. 用有界选型基准发现路径阻力，不把基准作为参考应用交付的前置条件。

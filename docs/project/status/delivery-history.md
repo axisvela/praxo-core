@@ -436,7 +436,10 @@ action APIs without a named consumer and a concrete gap.
 
 ## Reference Application Portfolio {#reference-application-portfolio}
 
-The next-stage priority is reference-application acceptance, in the order below.
+The following records the earlier portfolio selection and acceptance gaps, not
+a current expansion schedule. Current maintenance direction is in the
+[roadmap](../planning/roadmap.md); additions remain possible when justified by
+consumer needs and the existing contribution gates.
 Reference applications live at `language/<language>/application/`; tutorials and mechanism
 examples remain under `language/<language>/Tutorial/` and their existing paths.
 They must be AI-native: the agent drives the primary workflow, not an add-on review
@@ -450,9 +453,9 @@ still applies; public scope, runtime, dependency versions, and limits must be
 documented before claiming ecosystem integration. Concrete build sequencing and
 operator procedures remain internal.
 
-| Priority | Language | Proposed reference application | Ecosystem behavior to demonstrate |
+| Historical order | Language | Earlier reference application proposal | Ecosystem behavior to demonstrate |
 | --- | --- | --- | --- |
-| 1 | PHP | Drupal CMS editorial workflow and Laravel content portal | Content management and editorial portals are the typical PHP scenario, not order processing. Demonstrate CMS/portal bootstrap, routes or commands, container/service wiring, authenticated editor context, article workflow, and review-only publication. The first implementation is a Laravel content portal; a Drupal module host is next. Test framework authorization and Core tool policy together; no Python sidecar or separate Agent service required |
+| 1 | PHP | Drupal CMS editorial workflow and Laravel content portal | Content management and editorial portals are the typical PHP scenario, not order processing. Demonstrate CMS/portal bootstrap, routes or commands, container/service wiring, authenticated editor context, article workflow, and review-only publication. The first implementation is a Laravel content portal; a Drupal module host was proposed as a follow-up, not a current commitment. Test framework authorization and Core tool policy together; no Python sidecar or separate Agent service required |
 | 2 | Java | E-commerce catalog, order, and checkout Agent on Spring Boot | E-commerce is the typical Java enterprise scenario: Spring Boot services, commerce domain, inventory/order tools, transactional boundaries, principal propagation, approval, and audit. Show application transactions versus remote effects; banking/ERP are secondary scenarios |
 | 3 | Elixir / Erlang | OTP real-time messaging, telecom, and high-availability operations Agent | Real-time messaging, notification, telecom, and OTP supervision are the typical Erlang/Elixir scenarios. Exercise supervision trees, failure/restart, bounded work, cancellation, and reconciliation before repeating an unknown-effect action. AIOps is a secondary scenario; record Elixir and Erlang entry points separately |
 | 4 | Go | Cloud infrastructure and DevOps Agent | Services, CLIs, control planes, and infrastructure automation are typical Go scenarios. Use existing service/CLI integration, infrastructure client interfaces, cancellation/deadlines, tracing, and allowlisted operations; begin read-only and gate mutations |
@@ -466,7 +469,7 @@ outside the first eight. They are selection hypotheses, not market-share ranking
 delivery promises, or proof of ecosystem advantage. Existing slices remain bounded
 integration checks until they meet the reference-application acceptance criteria.
 
-| Language | Typical scenario | Current status |
+| Language | Typical scenario | Earlier portfolio snapshot |
 | --- | --- | --- |
 | Python | Data/AI pipeline, automation, Django/FastAPI services | Proposed |
 | TypeScript | Web frontend/BFF, Node services, storefront | Proposed |
@@ -492,7 +495,7 @@ integration checks until they meet the reference-application acceptance criteria
 | Objective-C | Apple legacy applications | Existing privacy slice |
 | Shell/bridges | Process orchestration and host automation | Bridge contract only |
 
-**Current progress (2026-11-25).** Priority 1 now has two Laravel 12 paths under
+**Recorded progress (2026-11-25).** Historical selection 1 had two Laravel 12 paths under
 [`language/php/application`](https://github.com/axisvela/praxo-core/tree/main/language/php/application):
 `content-review/` is the host-integration precursor, and `ai-editorial-studio/` is
 the AI-native reference implementation. The AI-native studio accepts a brief,
@@ -501,8 +504,8 @@ description, saves the draft, and creates a review-only publication request. A
 direct-publish brief is denied before retrieval, drafting, or publication.
 It installs the published `axisvela/praxo-core==0.8.1` package and passes nine
 deterministic tests (56 assertions); the precursor passes seven (29 assertions).
-Order/checkout is reserved for the Java e-commerce reference; Drupal remains the
-next PHP host. A hosted live run on 2026-11-25 with DeepSeek `deepseek-flash`
+The earlier plan assigned order/checkout to the Java e-commerce reference and
+proposed Drupal as a PHP follow-up. A hosted live run on 2026-11-25 with DeepSeek `deepseek-flash`
 recorded `model=live`, a four-step trace (`search_content` -> `draft_article` ->
 `suggest_taxonomy` -> `request_publish_review`), a model-written rationale (858
 characters in the latest run), and `publications_executed=0`. It used a custom cURL transport for the local

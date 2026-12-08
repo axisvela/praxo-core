@@ -77,10 +77,11 @@ experimental profile may reference these contracts but cannot relax them.
 
 `contract-versions.json` distinguishes active, supported and proposed contracts.
 Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
-entry cannot declare active vectors. This catalog does not yet select fixtures
-for individual SDK runners; concurrent-version runner isolation and explicit
-release bindings are prerequisites for staged activation. Never relabel an
-unmigrated SDK by changing only the global version.
+entry cannot declare active vectors. Version-specific runners select the catalog
+entry for their declared contract; staged adoption requires isolated fixture
+selection and explicit implementation/release bindings. Supported `0.2.0`
+artifacts retain their own suite. Never relabel an unmigrated SDK by changing
+only the global version.
 
 `implementation-bindings.json` records the source release tags currently listed
 in the language matrix. Samples and bridges record their baseline contract
@@ -99,10 +100,10 @@ contracts; they do not authorize candidate defaults or new release bindings.
 
 ## Running Vectors
 
-Every Core implementation provides a runner that consumes `vectors/**/*.json` and reports
+Every Core implementation provides a runner that consumes its bound contract's vectors and reports
 `{vector id, pass|fail, detail}`. CI fails on any mismatch for a released Core implementation.
-The Go runner is built first and is the authority for whether a vector is
-correct.
+The Go runner is the reference validation implementation. A disagreement requires
+normative review; the runner does not override the specification.
 
 A runner must fail on a missing required group, an empty group, an unknown
 group, a version mismatch, or a duplicate vector ID. Reporting success while a

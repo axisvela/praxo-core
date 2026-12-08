@@ -196,6 +196,24 @@ Apply these rules per implementation, not to the language matrix as a whole:
 
 ## Release Gates
 
+### SDK 1.0 Readiness {#sdk-1-0-readiness}
+
+The project is maintenance-oriented. Independently versioned `0.x` Core SDKs
+advance to `1.0` individually; Go stays on its existing `v2` module line.
+Maintenance direction does not declare any SDK ready or change best-effort
+support. Use this checklist for a selected SDK, not as a portfolio release gate.
+
+The canonical checklist is [SDK Stability Acceptance](../../contributing/sdk-stability.md),
+STAB-01 through STAB-09. It covers scope, governance, errors, lifecycle, API,
+runtimes, artifacts, delivery and maintenance. Candidate review precedes
+publication; acceptance of the retrieved published payload follows separately.
+A source tag or `complete` maturity label is not approval. Unready SDKs remain
+`0.x` under the existing compatibility rules. Broad adoption, independent
+reproduction and production deployment are separate milestones, not universal
+prerequisites for a scoped `1.0`; no production-security certification is implied.
+
+### Existing Release Checks
+
 A release candidate must pass:
 
 - `api/` snapshot and diff review

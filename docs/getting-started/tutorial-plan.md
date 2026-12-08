@@ -13,15 +13,18 @@ It is not a release schedule, independent adoption, or a promise of every featur
 in every language. No end-to-end reference application for the hundred full goals
 is recorded. A bounded slice is accepted against its own scope.
 
-The next-stage priority is the [reference application portfolio](../project/status/delivery-history.md#reference-application-portfolio):
-PHP, Java, Elixir/Erlang, Go, C++/Rust, COBOL, Julia, then Ruby. Reuse useful slices,
-but demonstrate the host ecosystem and runtime rather than another generic loop.
+The [reference application portfolio](../project/status/delivery-history.md#reference-application-portfolio)
+records the earlier PHP, Java, Elixir/Erlang, Go, C++/Rust, COBOL, Julia and Ruby
+selection order, not a current expansion schedule. Current direction is
+maintenance-oriented; additions remain possible under the existing contribution
+gates. Reuse useful slices, but demonstrate host/runtime integration rather than
+another generic loop.
 
 ## Where the Plan Lives
 
 | Layer | Location | Purpose |
 | --- | --- | --- |
-| Public direction | This page and the [roadmap](../project/planning/roadmap.md) | Scope, priorities, standards and evidence links |
+| Public direction | [Roadmap](../project/planning/roadmap.md); this page for tutorial standards | Current direction; scoped standards and evidence links |
 | Canonical inventory | [Tutorial Catalog](tutorial-catalog.md) | Generated scenario, language and source-path index |
 | Per-language entry | `language/<language>/Tutorial/README.md` | Runtime rationale, commands and per-tutorial limits |
 | Reference application | `language/<language>/application/README.md` | Host integration, install/run commands, evidence and limits |
@@ -77,12 +80,12 @@ This is a claim-quality gate, not a requirement to deepen every unused tutorial.
 ## Scenario Map
 
 The [reference application portfolio](../project/status/delivery-history.md#reference-application-portfolio)
-defines the next ordered host integrations. Existing source paths and their
-capabilities are indexed in the [catalog](tutorial-catalog.md); the roadmap's host
-names are acceptance targets. Source implementations exist for all eight priorities,
-but do not establish complete Laravel, Spring Boot, Rails or other host integrations.
-Prioritize PHP first and finish one coherent path
-before opening another broad language campaign.
+records historical host selections and remaining acceptance gaps. Existing source
+paths and their capabilities are indexed in the [catalog](tutorial-catalog.md).
+Source implementations exist for all eight historical selections, but do not
+establish complete Laravel, Spring Boot, Rails or other host integrations.
+Select further work from actual consumer needs and reproduction feedback, not
+the earlier portfolio order or a requirement to expand the language matrix.
 
 ## Extended Scenario Catalog
 
@@ -182,7 +185,10 @@ criteria. Do not expand Core or wire APIs for application-specific logic.
 
 ## Next Work
 
-1. Build on the recorded PHP Laravel and Java deterministic CI results, seek consumer reproduction, and close the remaining host/acceptance gaps; do not treat the scoped Java pass as live-model or portfolio acceptance.
+Maintain existing paths; further host depth is consumer-led rather than a
+commitment to execute the historical portfolio order.
+
+1. Maintain existing paths and use consumer needs or reproduction feedback to select host/acceptance gaps. Preserve the recorded PHP Laravel and Java results; the scoped Java pass is not live-model or portfolio acceptance.
 2. Use the host's actual service, identity and business boundaries; publish deterministic and live-model commands separately.
 3. Record denial, dependency failure and host/runtime behavior, then seek consumer reproduction and continued use.
 4. Use the bounded selection benchmark to identify friction in those paths, not as a prerequisite for application delivery.
