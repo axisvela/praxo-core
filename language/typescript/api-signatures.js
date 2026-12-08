@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
+const { matches } = require("./api-compare");
 
 function isPrivate(symbol) {
   return (symbol.declarations || []).some((declaration) => {
@@ -164,7 +165,7 @@ function main() {
     if (!fs.existsSync(target)) {
       console.error(`missing signature snapshot: ${target}`);
       process.exitCode = 1;
-    } else if (fs.readFileSync(target, "utf8") !== content) {
+    } else if (!matches(fs.readFileSync(target, "utf8"), content)) {
       console.error(`signature snapshot is stale: ${target}`);
       process.exitCode = 1;
     } else {

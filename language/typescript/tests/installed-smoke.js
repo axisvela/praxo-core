@@ -5,13 +5,17 @@ const praxo = require("@axisvela/praxo-core");
 const pkg = require("@axisvela/praxo-core/package.json");
 
 class ToolCallingModel {
-  constructor(toolName, args) {
+  constructor(toolName, args, onRequest) {
     this.toolName = toolName;
     this.args = args;
+    this.onRequest = onRequest;
     this.step = 0;
   }
 
-  async generate() {
+  async generate(request) {
+    if (this.onRequest) {
+      this.onRequest(request);
+    }
     this.step += 1;
     if (this.step === 1) {
       return {
@@ -26,7 +30,108 @@ class ToolCallingModel {
   }
 }
 
+const allowPolicy = {
+  authorize: () => ({ allowed: true }),
+};
+
+function toolRegistry(name, onInvoke) {
+  const tools = new praxo.Registry();
+  tools.register(new praxo.FuncTool(name, name, onInvoke));
+  return tools;
+}
+
+async function checkGovernedDefaults() {
+  let allowedEffects = 0;
+  const allowTools = toolRegistry("echo", (args) => {
+    allowedEffects += 1;
+    return args;
+  });
+  const allowAgent = new praxo.Agent({
+    model: new ToolCallingModel("echo", { text: "hi" }),
+    tools: allowTools,
+    policy: allowPolicy,
+    scope: { mode: "named", names: ["echo"] },
+  });
+  const allowResult = await allowAgent.run({ id: "installed-allow" }, "hello");
+  assert.equal(allowResult.output, "done");
+  assert.equal(allowedEffects, 1, "allowed call must run exactly once");
+
+  assert.throws(
+    () =>
+      new praxo.Agent({
+        model: new ToolCallingModel("echo", {}),
+        tools: allowTools,
+        scope: { mode: "none" },
+      }),
+    /policy required/
+  );
+  assert.throws(
+    () =>
+      new praxo.Agent({
+        model: new ToolCallingModel("echo", {}),
+        tools: allowTools,
+        policy: allowPolicy,
+      }),
+    /explicit tool scope required/
+  );
+}
+
+async function checkDeniedToolHasNoEffect() {
+  let deniedEffects = 0;
+  const denyTools = toolRegistry("blocked", (args) => {
+    deniedEffects += 1;
+    return args;
+  });
+  const authorizations = [];
+  const denyModel = new ToolCallingModel("blocked", {});
+  const denyAgent = new praxo.Agent({
+    model: denyModel,
+    tools: denyTools,
+    scope: { mode: "named", names: ["blocked"] },
+    policy: {
+      authorize: (action) => {
+        authorizations.push(action.kind);
+        return action.kind === "tool.invoke"
+          ? { allowed: false, reason: "blocked by policy" }
+          : { allowed: true };
+      },
+    },
+  });
+  await assert.rejects(
+    () => denyAgent.run({ id: "installed-deny" }, "hello"),
+    (error) => error.code === "AGENT_POLICY_DENIED"
+  );
+  assert.equal(deniedEffects, 0, "denied call must produce zero effects");
+  assert.equal(denyModel.step, 1, "tool authorization must be exercised");
+  assert.deepEqual(authorizations, ["model.generate", "tool.invoke"]);
+}
+
+async function checkNoneScopeExposesNoTools() {
+  let hiddenEffects = 0;
+  let advertised = null;
+  const hiddenTools = toolRegistry("hidden", () => {
+    hiddenEffects += 1;
+    return "unexpected";
+  });
+  const agent = new praxo.Agent({
+    model: new ToolCallingModel("hidden", {}, (request) => {
+      advertised = request.tools;
+    }),
+    tools: hiddenTools,
+    policy: allowPolicy,
+    scope: { mode: "none" },
+  });
+  await assert.rejects(
+    () => agent.run({ id: "installed-none" }, "hello"),
+    /not allowed/
+  );
+  assert.deepEqual(advertised, [], "None scope must not advertise tools");
+  assert.equal(hiddenEffects, 0, "None scope must produce zero effects");
+}
+
 async function main() {
+  assert.equal(pkg.name, "@axisvela/praxo-core");
+  assert.equal(pkg.license, "MIT");
   assert.equal(praxo.SDK_VERSION, pkg.version);
   assert.equal(praxo.SPEC_VERSION, "0.3.0");
   const resolved = require.resolve("@axisvela/praxo-core");
@@ -38,60 +143,9 @@ async function main() {
     );
   }
 
-  let allowedEffects = 0;
-  const allowTools = new praxo.Registry();
-  allowTools.register(
-    new praxo.FuncTool("echo", "Echo", (args) => {
-      allowedEffects += 1;
-      return args;
-    })
-  );
-  const allowEvents = [];
-  const allowAgent = new praxo.Agent({ legacy: true,
-    model: new ToolCallingModel("echo", { text: "hi" }),
-    tools: allowTools,
-    events: { async emit(event) { allowEvents.push(event.type); } },
-    policy: { authorize: () => ({ allowed: true }) },
-    allowedTools: ["echo"],
-    requirePolicy: true,
-    requireToolScope: true,
-  });
-  const allowResult = await allowAgent.run({ id: "installed-allow" }, "hello");
-  assert.equal(allowResult.output, "done");
-  assert.equal(allowedEffects, 1, "allowed call must run exactly once");
-  assert.deepEqual(allowEvents, [
-    "run.started",
-    "tool.call",
-    "run.completed",
-  ]);
-
-  let deniedEffects = 0;
-  const denyTools = new praxo.Registry();
-  denyTools.register(
-    new praxo.FuncTool("blocked", "Blocked", (args) => {
-      deniedEffects += 1;
-      return args;
-    })
-  );
-  const denyAgent = new praxo.Agent({ legacy: true,
-    model: new ToolCallingModel("blocked", {}),
-    tools: denyTools,
-    policy: {
-      authorize: (action) =>
-        action.kind === "tool.invoke"
-          ? { allowed: false, reason: "blocked by policy" }
-          : { allowed: true },
-    },
-    allowedTools: ["blocked"],
-    requirePolicy: true,
-    requireToolScope: true,
-  });
-  await assert.rejects(
-    () => denyAgent.run({ id: "installed-deny" }, "hello"),
-    /denied/
-  );
-  assert.equal(deniedEffects, 0, "denied call must produce zero effects");
-
+  await checkGovernedDefaults();
+  await checkDeniedToolHasNoEffect();
+  await checkNoneScopeExposesNoTools();
   console.log(`installed package smoke passed: ${resolved}`);
 }
 

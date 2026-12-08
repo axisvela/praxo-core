@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
+const { matches } = require("./api-compare");
 const { sdkContractVersion } = require("./sdk-contract-version");
 
 const root = __dirname;
@@ -49,7 +50,7 @@ if (check) {
   if (!fs.existsSync(target)) {
     console.error(`missing snapshot: ${target}`);
     process.exitCode = 1;
-  } else if (fs.readFileSync(target, "utf8") !== content) {
+  } else if (!matches(fs.readFileSync(target, "utf8"), content)) {
     console.error(`snapshot is stale: ${target}`);
     process.exitCode = 1;
   } else {

@@ -39,7 +39,7 @@ class TypeScriptConsumerTests(unittest.TestCase):
             for command in commands:
                 with self.subTest(command=command):
                     result = subprocess.run(
-                        command, cwd=app, env=env,
+                        command, cwd=app, env=env, stdin=subprocess.DEVNULL,
                         capture_output=True, text=True, encoding="utf-8",
                         errors="replace", timeout=180,
                     )

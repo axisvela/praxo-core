@@ -14,6 +14,12 @@ orchestration platform:
   Gemini adapters.
 - No runtime dependencies; Node.js 20 or newer.
 
+Current source is `0.14.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+defaults. The published `0.13.2` installation pin below retains its `0.2.0`
+contract. Local candidate checks do not establish npm publication or `1.0`
+acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
+and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
+
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for TypeScript, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Get started
@@ -146,10 +152,19 @@ class EchoModel {
 const tools = new Registry();
 tools.register(new FuncTool("echo", "Echo", (args) => args));
 
-const agent = new Agent({ model: new EchoModel(), tools });
+const agent = new Agent({
+  model: new EchoModel(),
+  tools,
+  allowedTools: ["echo"],
+  policy: { authorize: () => ({ allowed: true }) },
+});
 const result = await agent.run({ id: "session-1" }, "hi");
 console.log(result.output, result.steps, result.usage);
 ```
+
+The explicit `allowedTools` and policy work with the published `0.13.2` pin and
+the current governed source. Current source also accepts an explicit `scope`;
+governed construction rejects a missing policy or omitted tool scope.
 
 ## What you get
 
@@ -173,9 +188,16 @@ const events = new HarmovelaSink({
   baseUrl: "http://127.0.0.1:8790/aep/api",
 });
 
-const agent = new Agent({ model, events });
+const agent = new Agent({
+  model,
+  events,
+  scope: { mode: "none" },
+  policy: { authorize: () => ({ allowed: true }) },
+});
 ```
 
+The `scope` form above targets current governed source. On the published
+`0.13.2` pin, reuse the Quickstart's explicit `allowedTools` and policy.
 Supply `transport` to run without network access. Limits: the sink adds no
 authentication, retries, buffering, acknowledgements, ordering, or exactly-once
 delivery. Apply caller-side filtering before emitting sensitive event data, and
@@ -224,11 +246,12 @@ output remains untrusted content.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. This package supports `SPEC_VERSION` `0.2.0` and
-passes the TypeScript conformance and parity checks. Source tag
-`typescript/v0.13.2` is the current source tag; npm publishes `@axisvela/praxo-core@0.13.2`; see
-[CHANGELOG.md](CHANGELOG.md) for upgrade notes. VFS and plugin hosts are not yet
-implemented.
+reference implementation. Current source `0.14.0` supports `SPEC_VERSION` `0.3.0`
+with governed defaults and passes the TypeScript conformance and parity checks.
+npm publishes `@axisvela/praxo-core@0.13.2`, which retains its `0.2.0` contract;
+source tags and registry versions are separate. See [CHANGELOG.md](CHANGELOG.md)
+for upgrade notes and the [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/)
+for optional integration scope. VFS is not yet implemented.
 
 ## Requirements
 
