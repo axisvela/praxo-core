@@ -1,4 +1,4 @@
-﻿# SDK Stability Evidence
+# SDK Stability Evidence
 
 **Status:** public evidence summary; historical baseline 2026-12-05, Java/Python
 candidate follow-ups 2026-12-08. Source contract `0.3.0` is active. Historical
@@ -73,7 +73,7 @@ Candidate source is `0.15.0`, prepared from the `0.14.0` tag commit
 | Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Windows CRLF caused false stale reports; normalized comparison fixes this without rewriting snapshots, and true content, final-newline and bare-CR negative tests pass. Native suite: 140 tests, 139 pass, one unsupported approval-hook seam skip, no failures. The exported symbol set is identical to published `0.13.2` and `0.14.0`; signature comparison against `0.14.0` differs only in API/SPEC/SDK version metadata. Added negative coverage that classification projections omit messages and causes. |
 | Installed governance | pass at tested scope | The packed tarball installs offline in an isolated consumer outside the checkout. Smoke checks exact SDK/distribution version, MIT metadata and license, governed construction, missing policy/scope rejection, explicit None scope, actual tool authorization, allowed effect and denied zero effect. Removing `dist/index.js` is rejected before install. |
 | Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `0ba5b261318596a22c015021eea0325112f5c19a5648239617d9cfc3524e0a97` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
-| Runtime/release | pass for candidate runtime; release preflight pending | The `typescript-source-runtime` matrix covers candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS; the 0.15.0 rerun is recorded in PR #212. Hosted `ci-typescript` run `47531167199` at the prior source tag also passed source conformance and the published `0.13.2` consumer matrix. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. The release tarball preflight has not run in hosted CI. |
+| Runtime/release | pass for candidate runtime; release preflight pending | The `typescript-source-runtime` matrix covers candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS; the 0.15.0 candidate-source matrix run `48046625414` passed. Hosted `ci-typescript` run `47531167199` at the prior source tag also passed source conformance and the published `0.13.2` consumer matrix. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. The release tarball preflight has not run in hosted CI. |
 
 The candidate was rebuilt at `0.15.0`; earlier tarballs are superseded. This
 next-minor candidate must pass before any 1.0 review. API compatibility,
@@ -244,4 +244,3 @@ This page summarizes evidence only. It does not promise production readiness,
 independently verified security, registry availability, or compatibility with
 the next specification. See the
 [Test and Evidence Taxonomy](test-and-evidence-taxonomy.md) for claim levels.
-
