@@ -73,12 +73,12 @@ published npm `0.14.0` artifact.
 | Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Windows CRLF caused false stale reports; normalized comparison fixes this without rewriting snapshots, and true content, final-newline and bare-CR negative tests pass. Native suite: 140 tests, 139 pass, one unsupported approval-hook seam skip, no failures. The exported symbol set is identical to published `0.13.2`; signature comparison differs only in API/SPEC/SDK version metadata. Added negative coverage that classification projections omit messages and causes. |
 | Installed governance | pass at tested scope | The packed tarball installs offline in an isolated consumer outside the checkout. Smoke checks exact SDK/distribution version, MIT metadata and license, governed construction, missing policy/scope rejection, explicit None scope, actual tool authorization, allowed effect and denied zero effect. Removing `dist/index.js` is rejected before install. |
 | Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `bfe7234c05e482b92be4b185e94480e502e51272c639730c34fc31b3bf54294a` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
-| Runtime/release | partial at reviewed scope | Hosted `ci-typescript` run `47531167199` at tag `3c13a48d` passed source conformance on Ubuntu Node 20, plus the published `0.13.2` consumer matrix on Node 20/22 across Ubuntu, Windows and macOS. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. Candidate source on macOS and Linux Node 22 was not separately run, and the new release tarball preflight has not run in hosted CI. |
+| Runtime/release | pass for candidate runtime; release preflight pending | Hosted `typescript-source-runtime` matrix run `48038435556` passed candidate-source build, API, conformance and native tests on Node 20/22 across Ubuntu, Windows and macOS. Hosted `ci-typescript` run `47531167199` at tag `3c13a48d` also passed source conformance on Ubuntu Node 20 and the published `0.13.2` consumer matrix. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. The new release tarball preflight has not run in hosted CI. |
 
 The candidate was rebuilt after the README and smoke updates; earlier tarballs
 are superseded. A TypeScript 1.0 gate review has started: API compatibility,
-governance and packaged upgrade pass at the stated scope, while error/deadline/
-native-cause review, candidate-source platform coverage and postpublication
+governance, packaged upgrade and candidate-source runtime coverage pass at the
+stated scope, while error/deadline/native-cause review and postpublication
 payload acceptance remain open. No SDK version, support scope, maturity or 1.0
 approval is claimed here.
 
