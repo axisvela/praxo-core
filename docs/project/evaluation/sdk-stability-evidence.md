@@ -80,6 +80,25 @@ review, broader migration review, declared minimum-runtime/platform evidence and
 retrieved published-payload acceptance. No SDK version, support scope or maturity
 label changes here.
 
+## Rust Candidate Follow-up (2026-12-08) {#rust-candidate-review-2026-12-08}
+
+Local working-tree review based on `9f77b969` on the Rust readiness branch.
+Source is `0.15.0`, contract `0.3.0`; this local crate is not verification of the
+immutable `rust/v0.15.0` tag or a published crates.io `0.15.0` package. crates.io
+continues to publish `0.14.1`.
+
+| Area | Result | Scope and remaining limits |
+| --- | --- | --- |
+| Source contract/API | pass at local scope | `cargo test --locked` and `cargo test --locked --features http-ureq` pass. The conformance binary reports all spec vectors passed, and the API snapshot/parity check passes. An initial snapshot check overlapped another Cargo process and hit a file lock; rerunning it alone passed. The README now distinguishes source `0.15.0` / `SPEC_VERSION` `0.3.0` from published `0.14.1` / `0.2.0`. |
+| Installed governance | pass at tested scope | The packaged crate is extracted outside the checkout and used as a path dependency by an isolated consumer. It checks exact SDK and `SPEC_VERSION` values, MIT metadata and license, governed construction, missing-policy and missing-scope rejection, explicit None scope with no tools exposed, an allowed effect, and a deny path with zero effects. Required-file omissions are rejected before Cargo runs; this is a local artifact, not a registry install. |
+| Baseline upgrade | pass for the starter | `praxo-core-0.14.1.crate` SHA-256 `521b2663cb77a1dbca3ef6e52633fc588422a4d3814ee5fcd8c2242e7d721788` and candidate SHA-256 `0562f5d1509308a16e1bfe9a42e2cfc0414c31a370c617d72439032a5c6237da` both run the unchanged starter with allow and deny checks. This covers explicit `allowed_tools` plus policy usage, not all API compatibility or intentional default migrations. |
+| Runtime/release | pending beyond local scope | rustc/cargo 1.96.0 on Windows. This is not the declared Rust 1.80 minimum, the recorded Ubuntu-only CI matrix, other platforms or production evidence. The new packaged-crate preflight has not run in hosted CI in this review. |
+
+Full 1.0 acceptance still requires stable API/legacy retention review, a broader
+published-to-candidate migration review, declared minimum-runtime/platform
+evidence and retrieved published-payload acceptance. No SDK version, support
+scope or maturity label changes here.
+
 ## Gate Status
 
 `pass` means the gate is supported at the stated scope. `partial` means useful
