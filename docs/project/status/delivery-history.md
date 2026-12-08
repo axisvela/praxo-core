@@ -495,6 +495,14 @@ integration checks until they meet the reference-application acceptance criteria
 | Objective-C | Apple legacy applications | Existing privacy slice |
 | Shell/bridges | Process orchestration and host automation | Bridge contract only |
 
+**TypeScript source implementation (2026-12-08).** The additional-scenarios table
+above records earlier selection hypotheses. A TypeScript source implementation
+now exists at [`language/typescript/application/storefront`](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application/storefront):
+a Next.js App Router storefront/BFF that creates review-only draft orders and
+denies checkout. Local typecheck, 15 service/route tests and `next build` pass;
+a hosted CI job is added but not yet run. This is not an accepted portfolio
+reference application or independent-consumer evidence.
+
 **Recorded progress (2026-11-25).** Historical selection 1 had two Laravel 12 paths under
 [`language/php/application`](https://github.com/axisvela/praxo-core/tree/main/language/php/application):
 `content-review/` is the host-integration precursor, and `ai-editorial-studio/` is

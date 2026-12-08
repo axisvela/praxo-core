@@ -125,7 +125,7 @@ Additional typical AI-native directions:
 | Language | AI-native direction |
 | --- | --- |
 | Python | Data/AI pipeline copilot or Django/FastAPI service assistant |
-| TypeScript | Storefront or BFF assistant with streaming UI |
+| TypeScript | Next.js storefront/BFF draft-order assistant (source implementation; acceptance pending) |
 | C# | Enterprise service-desk or line-of-business copilot |
 | Perl | Legacy log/ticket analyst |
 | Lua | Host/game extension assistant |
