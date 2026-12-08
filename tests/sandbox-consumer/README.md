@@ -2,7 +2,7 @@
 
 This fixture checks praxo-core (praxocore) Go sandbox composition using staged
 module ZIP payloads, not checkout replacements or a published installation.
-The source manifests prepare core `v2.14.0`, workspace `v0.1.0`, and KELIVELA
+The source manifests prepare core `v2.15.0`, workspace `v0.1.0`, and KELIVELA
 adapter `v0.1.0`. These are candidate coordinates, not evidence that public tags
 or registry artifacts exist. Publication of that complete module closure and a
 separate registry-backed consumer check remain release gates.
