@@ -44,6 +44,13 @@
   `allowNoPolicy` 选择范围与 Policy 退出项。
 - `ErrorClassifier.classify` / `ErrorClass` 对已知编码与边界分类。
 
+## C#
+
+- `AgentOptions` 默认受治理；`AgentOptions.Legacy(model)` 保留旧行为。
+- `ToolScope.None()`、`ToolScope.Named(...)` 或 `ToolScope.AllRegistered()` 与
+  `AllowNoPolicy` 选择范围与 Policy 退出项。
+- `ErrorClassifier.classify` / `ErrorClass` 对已知编码与边界分类。
+
 ## 规则
 
 - 设置 Policy 退出项后，已配置的 Policy 仍会被调用；退出项只允许缺省。

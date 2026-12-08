@@ -50,6 +50,14 @@ design.
   `allowNoPolicy` select the scope and policy opt-out.
 - `ErrorClassifier.classify` / `ErrorClass` classify known codes and boundaries.
 
+## C#
+
+- `AgentOptions` is governed; `AgentOptions.Legacy(model)` keeps the previous
+  behavior.
+- `ToolScope.None()`, `ToolScope.Named(...)` or `ToolScope.AllRegistered()` and
+  `AllowNoPolicy` select the scope and policy opt-out.
+- `ErrorClassifier.classify` / `ErrorClass` classify known codes and boundaries.
+
 ## Rules
 
 - A configured Policy is still called when the policy opt-out is set; the opt-out
