@@ -1,6 +1,6 @@
-# PRAXO-CORE R
+# PRAXO-CORE R Framework
 
-PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for R, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+PRAXO-CORE (also written praxocore) is a native R agent framework for governed agent execution, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the R-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 This is a language-specific discovery entry, not a guarantee of indexing or adoption.
 
@@ -42,7 +42,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/r/application): An AI-native R reference application for statistical demand forecasting and a review-only pricing recommendation. The agent owns the primary workflow: operator intent -> tenant-scoped sales and inventory reads -> deterministic demand fit -> a draft pricing review -> separate human review.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

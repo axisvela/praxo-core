@@ -145,7 +145,7 @@ separate source and published versions. No 1.0 approval is claimed.
 | Area | Result | Scope and remaining limits |
 | --- | --- | --- |
 | Source contract/API | pass at local scope | `Rscript language/r/conformance/run.R` reports all spec vectors passed; `tests/run_tests.R` and the execution-contract tests pass. The governance-candidate runner reports four passes and one unsupported seam skip. The API snapshot matches `api/0.15.0.txt`. Local runtime is R 4.6.1 on Windows. |
-| Package artifact | pass at local scope | `R CMD build language/r` produced `praxocore_0.15.0.tar.gz`, SHA-256 `716823118c99b52aa995db85ba3094cc956082ca52ae5dfd3b629b5a94663b8e`. `R CMD check --no-manual --no-build-vignettes` finished with `Status: OK`; its package tests ran `governance_candidate.R`, `package_consumer.R` and `run_tests.R`. CRAN index warnings were network-related. |
+| Package artifact | pass at local scope | `R CMD build language/r` produced `praxocore_0.15.0.tar.gz`, SHA-256 `9adf7b8887a66c43acf338398fe9ed8e95e818288b426d344c978f1a275cfebc`. `R CMD check --no-manual --no-build-vignettes` finished with `Status: OK`; its package tests ran `governance_candidate.R`, `package_consumer.R` and `run_tests.R`. CRAN index warnings were network-related. |
 | Published baseline | pending | r-universe publishes `0.14.0`; no retrieved `0.14.0` tarball or unchanged `0.14.0` -> `0.15.0` consumer install is recorded in this review. |
 | Runtime/release | pending beyond local scope | Local Windows R 4.6.1 only. The release workflow builds and checks the source package but has no separate isolated registry consumer or retrieved r-universe payload check in this review. |
 

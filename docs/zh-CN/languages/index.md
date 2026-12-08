@@ -73,7 +73,7 @@ Model、MCP 与 Harmovela 覆盖见[适配器状态](adapter-status.md)。
 | Dart | [Dart Core](dart/index.md) |
 | Swift | [Swift Core](swift/index.md) |
 | Julia | [Julia Core](julia/index.md) |
-| R | [R Core](r/index.md) |
+| R | [R Framework](r/index.md) |
 | D | [D Core](d/index.md) |
 | Zig | [Zig Core](zig/index.md) |
 | COBOL | [COBOL Core](cobol/index.md) |

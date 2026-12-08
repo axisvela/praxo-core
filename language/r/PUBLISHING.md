@@ -1,4 +1,4 @@
-# Publishing the R Core
+# Publishing the R Framework
 
 ## Status
 

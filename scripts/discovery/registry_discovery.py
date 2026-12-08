@@ -32,6 +32,8 @@ def community_entry() -> str:
 
 
 def product_intro(entry: dict) -> str:
+    if entry.get("intro"):
+        return entry["intro"]
     if entry["tier"] == "Shared":
         return (
             "PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed "
