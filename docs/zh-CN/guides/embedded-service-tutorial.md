@@ -5,7 +5,25 @@
 项目，展示厂商中立服务的最小形态：调用方上下文通过 HTTP 进入，应用选择租户，
 Core 执行 Agent，服务返回结构化输出。
 
-## 运行
+`X-Praxo-Principal` 只是上下文占位，不是认证。生产服务必须验证调用方，并从可信
+应用状态中推导 principal 和 tenant。可通过下文的认证变体了解已验证身份的接入。
+
+## 前提条件 {#prerequisites}
+
+使用源码检出，从仓库根目录开始执行各变体的命令，并为服务端和客户端分别打开 Shell。
+基础 Go 服务需要 Go 工具链和 OpenAI-compatible 端点，例如已安装所选模型的本地
+Ollama。下文的确定性测试不需要模型端点。
+
+## 请求流程 {#_5}
+
+1. 基础 HTTP Handler 检查 `X-Praxo-Principal` 是否存在；认证变体验证 Bearer Token
+   并推导 principal。
+2. 应用选择租户，并将 principal 和 tenant 传入 Core Session。
+3. Agent 在显式超时下调用模型。
+4. Policy 只允许模型生成和 `get_time` 工具。
+5. Handler 返回包含模型输出的 JSON。
+
+## 运行 {#_1}
 
 ```bash
 export PRAXO_BASE_URL=http://localhost:11434/v1
@@ -48,7 +66,7 @@ curl -s http://127.0.0.1:8080/run \
 .venv/bin/python -m unittest test_service.py -v
 ```
 
-## 已验证身份变体
+## 已验证身份变体 {#_2}
 
 [认证服务示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/embedded-service-auth)
 增加应用侧 HMAC Bearer Token、subject/tenant claims、过期检查、Agent 运行前的
@@ -150,7 +168,7 @@ Java 和 C# 服务示例也支持 RFC 7662 introspection 与 RFC 7009 撤销：
 C# OIDC 测试使用 loopback discovery/JWKS Provider；introspection 与撤销测试使用
 loopback 或 fake 端点。不需要外部身份提供商。
 
-## 传输中立与可注入认证变体
+## 传输中立与可注入认证变体 {#_3}
 
 Ruby、PHP、Dart、Elixir、Erlang 和 Perl 服务示例仍是请求处理器，不是可执行
 HTTP 服务。它们提供可注入 transport 的 introspection 与撤销模块：
@@ -170,7 +188,7 @@ HTTP 服务。它们提供可注入 transport 的 introspection 与撤销模块�
 
 相同的 introspection/撤销契约已在 Rust、Lua、D、C、C++、Objective-C、
 Delphi/Free Pascal、Zig、Fortran 和 PowerShell 本地验证；模块路径与确定性测试命令见各自的
-`language/go/examples/service/README.md`。
+`language/<language>/examples/service/README.md`。
 
 应用必须在 Handler 之前完成认证，并从验证结果派生 principal/tenant。不包含 OIDC/JWKS。
 前六种语言的确定性测试命令为：
@@ -187,7 +205,7 @@ Java、C# 和 Swift 保留标准客户端 transport；Java 与 C# 使用 loopbac
 目前只能本地类型检查。Haskell、OCaml、Julia、Nim、V、R 和 MATLAB/Octave 已有源码，
 但因工具链缺失未验证。COBOL 仅记录 transport 边界。
 
-## 其他语言示例
+## 其他语言示例 {#_4}
 
 每种已声明 Core 都提供 `language/<language>/examples/service` 示例。下表列出在仓库根目录运行的
 确定性命令。Go、Python、TypeScript、Java、C# 和 Rust 包含可执行的 HTTP 服务；其余包含
@@ -230,19 +248,7 @@ Java、C# 和 Swift 保留标准客户端 transport；Java 与 C# 使用 loopbac
 源码模式 Handler 示例的 `service example passed` 只说明本地断言通过。状态码检查不能证明
 零工具效果，后者需要经过 Core 并统计工具调用。它们不证明身份验证、持久状态或生产 HTTP 行为。
 
-## 请求流程
-
-1. 基础 HTTP Handler 检查 `X-Praxo-Principal` 是否存在；认证变体验证 Bearer Token
-   并推导 principal。
-2. 应用选择租户，并将 principal 和 tenant 传入 Core Session。
-3. Agent 在显式超时下调用模型。
-4. Policy 只允许模型生成和 `get_time` 工具。
-5. Handler 返回包含模型输出的 JSON。
-
-`X-Praxo-Principal` 只是上下文占位，不是认证。生产服务必须验证调用方，并从可信
-应用状态中推导 principal 和 tenant。
-
-## 服务边界
+## 服务边界 {#_6}
 
 基础示例包含：
 
@@ -256,7 +262,7 @@ Java、C# 和 Swift 保留标准客户端 transport；Java 与 C# 使用 loopbac
 基础示例有意不包含持久 Session、Checkpoint、审批或租户存储。这些属于应用或产品职责。
 认证变体增加了有界 Token 校验和文件型 Checkpoint。
 
-## 无需模型的测试
+## 无需模型的测试 {#_7}
 
 ```bash
 cd language/go/examples/embedded-service
@@ -265,7 +271,7 @@ go test ./...
 
 测试使用 fake model 和 `httptest`，不需要真实端点。
 
-## 下一步
+## 下一步 {#_8}
 
 - 用已认证身份替换 principal Header。
 - 按租户隔离 Checkpoint、事件和工具访问。
@@ -273,7 +279,7 @@ go test ./...
 - 将 Shell、文件和网络工具置于应用拥有的隔离之后。
 - 上线前使用[应用嵌入清单](application-integration-checklist.md)。
 
-## 相关文档
+## 相关文档 {#_9}
 
 - [应用嵌入清单](application-integration-checklist.md)
 - [身份与策略](identity-policy.md)

@@ -45,13 +45,14 @@ not independent security sign-off or re-verification of every SDK.
 
 ## Known Limitations
 
-- **Governance is opt-in by default.** A nil `Policy` permits actions, and an
-  empty `AllowedTools` permits all registered tools. The `agent.New` options
-  `RequirePolicy` and `RequireToolScope` fail closed at construction when a
-  policy or a non-empty tool scope is missing. A governed application should
-  enforce both through a mandatory assembly entry with an explicit opt-out
-  rather than rely on the permissive default; the framework is not an
-  authorization service.
+- **Governed defaults are not deployment security.** Current Go source requires
+  Policy unless `AllowNoPolicy` is explicit, and requires explicit tool scope;
+  `ToolScopeNone` exposes no tools. `NewLegacy` retains the earlier permissive
+  behavior for migration, including unrestricted scope for empty legacy
+  `AllowedTools`. Older published packages retain their release-specific contract.
+  A governed application still needs a trusted mandatory assembly entry and actual
+  effect-boundary enforcement; the framework is not an authorization service.
+  See [contract evolution](../reference/contract-evolution.md).
 - **Final tool-call checks since 2.3.3.** Original policy denials still stop
   preparation. Changes to a tool name or JSON arguments during preparation are
   rechecked before the batch executes; unchanged calls keep one policy request.
@@ -96,6 +97,10 @@ not independent security sign-off or re-verification of every SDK.
   current plugin hosts.
 
 ## Release Review Checklist
+
+Historical release-review evidence below does not attest to every later revision
+or establish that a matching GitHub Release and assets exist for source `2.15.0`.
+See [current contract and distribution status](../project/status/contract-status.md).
 
 - [x] exported API doc-comment audit
 - [x] fuzz tests added: manifest parser, tool-call parser, JSON Schema, path checker

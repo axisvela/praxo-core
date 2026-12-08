@@ -2,9 +2,10 @@
 
 1. Decide whether the framework fits with the [overview](overview.md) and
    [When Not to Use PRAXO-CORE](when-not-to-use.md).
-2. Run the [quickstart](quickstart.md) to connect a real model endpoint.
-3. Choose a published-package [consumer starter](consumer-go.md) for your
-   language.
+2. Follow the [quickstart](quickstart.md) to choose a published-package
+   [consumer starter](consumer-go.md) for your language and verify deterministic
+   allow/deny behavior without credentials or a model service.
+3. Optionally connect a real model with the [Live Model Golden Path](live-model-golden-path.md).
 4. Use the [adoption guide](adoption.md) to turn the first run into an
    application integration.
 5. Follow the [public roadmap](../project/planning/roadmap.md) for prototype, embedding,
@@ -19,7 +20,7 @@ operate, or is an advanced boundary exercised.
 
 | Task | Path layer | Start here | What the path proves |
 | --- | --- | --- | --- |
-| Get a model or tool result quickly | Try | [Quickstart](quickstart.md), [Live Model Golden Path](live-model-golden-path.md) | The application starts and reaches an OpenAI-compatible endpoint; not package or production verification |
+| Get a model or tool result quickly | Try | [Quickstart](quickstart.md), [Live Model Golden Path](live-model-golden-path.md) | Start with a deterministic published-package check, then optionally reach an OpenAI-compatible endpoint; not production verification |
 | Install a published package and prove allow/deny | Verify | [Consumer starters](consumer-go.md) for Go, Python, TypeScript, Java, Ruby, PHP, Elixir, or Lua | One allowed call and one denied call with zero effects against a published package |
 | Add a model/tool loop to an existing application | Embed | [Adoption guide](adoption.md), [Application integration checklist](../guides/application-integration-checklist.md) | Core is embedded behind application-owned configuration, identity, persistence, and shutdown |
 | Add verified identity, approvals, checkpoints, or recovery | Harden | [Identity and policy](../guides/identity-policy.md), [Checkpoint and continuation](../guides/checkpoint-continuation.md), [Long-running operations](../guides/long-running-operations.md) | The specific integration fails closed and can be upgraded, cancelled, and recovered |

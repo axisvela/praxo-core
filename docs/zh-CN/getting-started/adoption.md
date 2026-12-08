@@ -50,11 +50,12 @@ Java 应用可从 [Java 独立消费者](consumer-java.md)开始。
    tools.Register(myTool{})
 
    ag, err := agent.New(agent.Options{
-       Model:    adapter,
-       Tools:    tools,
-       MaxSteps: 4,
-       Policy:   policy.FuncHook(allow),
-       Events:   event.FuncSink(logEvent),
+       Model:        adapter,
+       Tools:        tools,
+       AllowedTools: []string{(myTool{}).Name()},
+       MaxSteps:     4,
+       Policy:       policy.FuncHook(allow),
+       Events:       event.FuncSink(logEvent),
    })
    ```
 
@@ -69,6 +70,11 @@ Java 应用可从 [Java 独立消费者](consumer-java.md)开始。
    ```
 
 可运行版本参见 [快速开始](quickstart.md) 和 [Recipes](../guides/recipes.md)。
+
+本原型继续固定使用 `v2.14.0`。该版本包和当前受治理源码均支持旧式的具名
+`AllowedTools` 写法；它通过 `tool.Tool` 接口的 `Name() string` 方法获取已注册工具的名称。
+固定版本包不提供较新的 `Scope` API，因此这里刻意不使用该 API。
+迁移到当前受治理默认行为时，应保留显式策略 Hook。
 
 ## 3. 映射集成点
 

@@ -1,8 +1,9 @@
 # 阅读导览
 
 1. 通过[概览](overview.md)和[何时不应选择 PRAXO-CORE](when-not-to-use.md)判断是否适合。
-2. 运行[快速开始](quickstart.md)，连接真实模型端点。
-3. 按语言选择使用发布包的[独立消费者](consumer-go.md)。
+2. 按[快速开始](quickstart.md)选择对应语言的发布包[独立消费者](consumer-go.md)，
+   无需凭据或模型服务，先验证确定性的 allow/deny 行为。
+3. 可选：通过[真实模型 Golden Path](live-model-golden-path.md)连接真实模型。
 4. 使用[采用指南](adoption.md)将首次运行扩展为应用集成。
 5. 按[公开路线图](../project/planning/roadmap.md)继续原型、嵌入、加固和高级路径。
 
@@ -13,7 +14,7 @@
 
 | 任务 | 路径层级 | 起点 | 这条路径证明什么 |
 | --- | --- | --- | --- |
-| 快速获得模型或工具结果 | 体验 | [快速开始](quickstart.md)、[真实模型 Golden Path](live-model-golden-path.md) | 应用能启动并到达 OpenAI-compatible 端点；不证明包可用或生产就绪 |
+| 快速获得模型或工具结果 | 体验 | [快速开始](quickstart.md)、[真实模型 Golden Path](live-model-golden-path.md) | 先完成确定性发布包检查，再按需连接 OpenAI-compatible 端点；不证明生产就绪 |
 | 安装发布包并证明 allow/deny | 验证 | [独立消费者](consumer-go.md)：Go、Python、TypeScript、Java、Ruby、PHP、Elixir 或 Lua | 对发布包完成一次允许调用和一次零效果拒绝 |
 | 为现有应用加入模型/工具循环 | 嵌入 | [采用指南](adoption.md)、[应用嵌入清单](../guides/application-integration-checklist.md) | Core 被嵌入，配置、身份、持久化和退出由应用负责 |
 | 加入已验证身份、审批、Checkpoint 或恢复 | 加固 | [身份与策略](../guides/identity-policy.md)、[Checkpoint 与续跑](../guides/checkpoint-continuation.md)、[长时操作](../guides/long-running-operations.md) | 具体集成失败关闭，并可升级、取消和恢复 |

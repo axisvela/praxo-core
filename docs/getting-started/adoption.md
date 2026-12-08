@@ -67,11 +67,12 @@ modules or security fixes are supported on that toolchain.
    tools.Register(myTool{})
 
    ag, err := agent.New(agent.Options{
-       Model:    adapter,
-       Tools:    tools,
-       MaxSteps: 4,
-       Policy:   policy.FuncHook(allow),
-       Events:   event.FuncSink(logEvent),
+       Model:        adapter,
+       Tools:        tools,
+       AllowedTools: []string{(myTool{}).Name()},
+       MaxSteps:     4,
+       Policy:       policy.FuncHook(allow),
+       Events:       event.FuncSink(logEvent),
    })
    ```
 
@@ -87,6 +88,12 @@ modules or security fixes are supported on that toolchain.
 
 The [Quickstart](quickstart.md) and [Recipes](../guides/recipes.md) cover runnable
 variants.
+
+This prototype remains pinned to `v2.14.0`. The legacy named `AllowedTools` form
+is supported by both that package and current governed source; it names the
+registered tool via the `tool.Tool` interface's `Name() string` method. The newer
+`Scope` API is not available in the pinned package and is intentionally not used
+here. Keep the explicit policy hook when moving to current governed defaults.
 
 ## 3. Map Your Integration
 

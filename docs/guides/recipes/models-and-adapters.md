@@ -2,6 +2,13 @@
 
 Provider, protocol, telemetry, and adapter recipes.
 
+These snippets target Go 2.15+ source and its governed defaults; older pinned
+packages differ. `applicationPolicy` is a host-supplied `policy.Hook`. Examples
+have no tools unless shown, and model-only agent assemblies explicitly use
+`ToolScopeNone`. These are assembly fragments, not standalone programs; use the
+linked [Quickstart](../../getting-started/quickstart.md) and runnable recipe paths
+below for complete examples.
+
 ## OpenAI-Compatible Model {#openai-compatible-model}
 
 Works with Ollama, vLLM, and hosted OpenAI-compatible APIs. The adapter uses
@@ -14,6 +21,8 @@ adapter := openaicompat.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -85,6 +94,8 @@ adapter := anthropic.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -106,6 +117,8 @@ adapter := gemini.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -125,6 +138,8 @@ provider := sdktrace.NewTracerProvider(
 defer provider.Shutdown(ctx)
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Events: otelsink.New(provider),
 })

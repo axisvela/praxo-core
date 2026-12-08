@@ -62,7 +62,7 @@ historical run evidence. The current Go release is `v2.14.0`; references to
 
 Package rows below retain the versions and registry observations from their
 recorded runs; they are historical evidence, not the current release index.
-Current published versions are linked under [Public Evidence Links](#public-evidence-links)
+Current published versions are linked under [Public Evidence Links](verification-evidence.md#public-evidence-links)
 and in [Registry Publication Status](../../languages/registry-status.md). Updating
 those links does not establish a new consumer install or upgrade result.
 

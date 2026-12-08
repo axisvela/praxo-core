@@ -4,6 +4,9 @@
 （Go 参考实现 `v2.12.0`）。这是内部工程评审，不是渗透测试或独立安全签署。
 独立 containment 评审仍在 issue #8 跟踪。
 
+判断下方历史发现是否仍未解决前，先阅读[源码标签与注册表后续记录](#current-source-tag-and-registry-status-2026-12-01)。
+更晚的分发记录见[支持政策](../../languages/support.md)。源码包含修复或本次审计本身均不构成制品验收。
+
 ## 方法与证据级别
 
 - 对 Go、Python、TypeScript、R、Fortran、Zig、Dart、PowerShell、OCaml、C# 实现

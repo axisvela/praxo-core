@@ -2,6 +2,11 @@
 
 Provider、协议、遥测与适配器配方。
 
+本页片段面向 Go 2.15+ 源码及其受治理默认行为；较早的固定版本包有所不同。
+`applicationPolicy` 是宿主提供的 `policy.Hook`。除非明确展示，否则示例不包含工具，
+仅使用模型的 Agent 装配显式设置 `ToolScopeNone`。这些是装配片段，不是独立程序；
+完整示例参见[快速开始](../../getting-started/quickstart.md)及下方链接的可运行配方路径。
+
 ## OpenAI 兼容模型 {#openai-compatible-model}
 
 适用于 Ollama、vLLM 和托管的 OpenAI 兼容 API。适配器只使用标准库。
@@ -13,6 +18,8 @@ adapter := openaicompat.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -80,6 +87,8 @@ adapter := anthropic.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -100,6 +109,8 @@ adapter := gemini.Adapter{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    adapter,
     MaxSteps: 4,
 })
@@ -119,6 +130,8 @@ provider := sdktrace.NewTracerProvider(
 defer provider.Shutdown(ctx)
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Events: otelsink.New(provider),
 })
@@ -128,3 +141,83 @@ ag, err := agent.New(agent.Options{
 适配器 v0.2.0 默认排除事件数据，可通过 `AllowedDataKeys` 选择经过审查的字段。
 已发布的 v0.1.0 会导出全部事件数据，需在调用 `Emit` 前自行过滤。参见
 [OpenTelemetry Sink](https://github.com/axisvela/praxo-core/tree/main/adapters/otel)。
+适配器模块还提供无需 collector 的可运行示例：
+
+```bash
+cd adapters/otel
+GOWORK=off go run ./example
+```
+
+## 适配器一致性检查 {#adapter-conformance-checks}
+
+使用 `pkg/conformance` 验证自定义模型、流式模型、工具和检索器适配器，
+无需 Provider 凭据。
+
+```go
+if err := conformance.CheckModel(ctx, adapter, conformance.ModelCase{
+    Request:             model.Request{Messages: []model.Message{{Role: model.RoleUser, Content: "hi"}}},
+    WantContentContains: "hello",
+}); err != nil {
+    return err
+}
+```
+
+`CheckStreamingModel` 检查流式增量；`CheckTool` 检查名称、规格和调用；
+`CheckRetriever` 检查结果及结果数量限制。参见
+[适配器一致性配方](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/recipes/conformance-go)。
+这些是契约检查，不是真实 Provider 的验证证据。
+
+## 重试安全与未知结果 {#retry-safety-and-unknown-outcomes}
+
+`pkg/tool.Retry` 按策略重试失败的调用。零值只尝试一次；应有意识地配置
+`Attempts`、`BaseDelay`、`MaxDelay` 和 `ShouldRetry`。当 `Attempts > 1` 且未设置
+`ShouldRetry` 时，所有错误都会重试，包括外部效果未知的传输或超时错误。
+不要将这种配置用于非幂等工具。
+
+```go
+wrapped := tool.Wrap(charge, tool.Retry(tool.RetryPolicy{
+    Attempts:    3,
+    ShouldRetry: func(err error) bool { return errors.Is(err, errTransient) },
+}))
+```
+
+只有已知失败无害，或目标提供幂等性/状态确认能力时，重试才是安全的。
+对于非幂等效果，应在重试前查询权威状态：
+
+```go
+value, err := charge.Invoke(ctx, args)
+if err != nil {
+    applied, statusErr := charge.Status(ctx, args)
+    if statusErr != nil {
+        return nil, statusErr
+    }
+    if applied {
+        return "charged", nil
+    }
+    return charge.Invoke(ctx, args)
+}
+```
+
+参见[重试安全配方](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/recipes/retry-go)。
+该配方演示重复效果风险及基于状态确认的替代方案；它不提供 Core 效果账本或
+恰好一次保证。
+
+## 事件 Sink 与证据失败 {#event-sinks-and-evidence-failures}
+
+`pkg/event` 支持过滤、扇出和发布器适配。失败的 Sink 不会被静默视为持久证据。
+
+```go
+sink := event.MultiSink{
+    requiredAuditSink,
+    event.FilterSink{
+        Sink:      event.PublisherSink{Publisher: publisher},
+        Predicate: func(e event.Event) bool { return e.Type == "run.completed" },
+    },
+}
+```
+
+`MultiSink` 遇到首个失败即停止，因此应将必需的 Sink 放在前面。
+`FilterSink` 限制哪些事件可到达被包装的 Sink；`PublisherSink` 适配应用发布器。
+工具调用前发生的 Sink 失败会阻止调用；`run.failed` 的 Sink 失败不会掩盖原始错误。
+参见[事件 Sink 配方](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/recipes/event-sinks-go)。
+该配方不证明持久确认、存储或生产遥测能力。

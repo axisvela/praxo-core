@@ -6,6 +6,27 @@ project. It shows the minimum shape of a vendor-neutral service: a caller
 context enters through HTTP, the application selects the tenant, Core runs the
 agent, and the service returns structured output.
 
+`X-Praxo-Principal` is a context stand-in, not authentication. A production
+service must verify the caller and derive the principal and tenant from trusted
+application state. Use the authenticated variants below to explore verified identity.
+
+## Prerequisites
+
+Use a source checkout and start each variant's commands from the repository root,
+using separate shells for the server and client. The base Go service needs the Go
+toolchain and an OpenAI-compatible endpoint, such as local Ollama with the
+selected model installed. The deterministic tests below do not need an endpoint.
+
+## Request Flow
+
+1. The base HTTP handler checks that `X-Praxo-Principal` is present; the
+   authenticated variants verify a bearer token and derive the principal.
+2. The application selects the tenant and passes both values into the Core
+   session.
+3. The agent calls the model under an explicit timeout.
+4. Policy permits model generation and only the `get_time` tool.
+5. The handler returns JSON containing the model output.
+
 ## Run
 
 ```bash
@@ -185,7 +206,7 @@ revocation modules with an injectable transport:
 The same introspection/revocation contract is locally verified for Rust, Lua,
 D, C, C++, Objective-C, Delphi/Free Pascal, Zig, Fortran, and PowerShell. Their
 module paths and deterministic test commands are documented in each
-`language/go/examples/service/README.md`.
+`language/<language>/examples/service/README.md`.
 
 The application must authenticate before the handler and derive the principal
 and tenant from the verified result. OIDC/JWKS is not included. The first six
@@ -254,20 +275,6 @@ line for their local assertions. A handler status-code check alone does not
 prove zero tool effects; that requires an instrumented tool invocation through
 Core. These examples do not prove identity verification, durable state, or
 production HTTP behavior.
-
-## Request Flow
-
-1. The base HTTP handler checks that `X-Praxo-Principal` is present; the
-   authenticated variants verify a bearer token and derive the principal.
-2. The application selects the tenant and passes both values into the Core
-   session.
-3. The agent calls the model under an explicit timeout.
-4. Policy permits model generation and only the `get_time` tool.
-5. The handler returns JSON containing the model output.
-
-`X-Praxo-Principal` is a context stand-in, not authentication. A production
-service must verify the caller and derive the principal and tenant from trusted
-application state.
 
 ## Service Boundary
 
