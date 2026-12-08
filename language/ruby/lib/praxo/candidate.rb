@@ -4,7 +4,7 @@ require_relative 'candidate/runner'
 
 module Praxo
   module Candidate
-    VERSION = '0.14.0'.freeze
+    VERSION = '0.15.0'.freeze
     TARGET_SPEC_VERSION = '0.3.0'.freeze
 
     class Options < Agent::AgentOptions

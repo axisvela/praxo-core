@@ -77,7 +77,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
 | Elixir | `elixir/v0.14.0` | Hex `praxo_core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
 | Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
-| Ruby | `ruby/v0.14.0` | RubyGems `praxo-core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
+| Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` 已发布 | 0.12.0-1 已发布；未重跑消费者 smoke |
 | PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` 已发布；split 标签 `v0.14.0` 指向 `e57e658d` | 2026-12-06 全新注册表 dist 安装、兼容与治理 allow/deny、缺失 plugin 文件负例均通过；见 PHP 发布证据 |
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` 已发布 | 未重跑消费者 smoke；公共 API 已有 dartdoc 注释覆盖 |
@@ -127,7 +127,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本一致 |
 | Python | `0.15.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | 记录版本不同 |
 | R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
-| Ruby | `0.14.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | 记录版本一致 |
+| Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | 记录版本不同 |
 | Rust | `0.15.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | 记录版本不同 |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
 | TypeScript | `0.15.1` | [npm `0.15.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0) | 记录版本不同 |

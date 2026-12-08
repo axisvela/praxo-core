@@ -1,5 +1,17 @@
 # Ruby Core Release Notes
 
+## 0.15.0 - 2026-12-08
+
+Source tag `ruby/v0.15.0`; RubyGems publication follows the release workflow.
+
+- Refresh the Ruby release documentation and align it with the current
+  execution-contract 0.3.0 source.
+- Keep the native candidate path, adapters, API snapshot, reference applications,
+  and legacy `Praxo::Agent` compatibility unchanged.
+- The released API snapshot is `api/0.15.0.txt`; the candidate snapshot is
+  `api/candidate-0.15.0.txt`.
+- This is a minor source release, not a 1.0 or maturity promotion.
+
 ## 0.14.0 - 2026-12-06
 
 Source tag `ruby/v0.14.0`; RubyGems publication follows. This release promotes

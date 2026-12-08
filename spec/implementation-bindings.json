@@ -29,7 +29,7 @@
         "C#": "csharp/v0.15.1",
         "PowerShell": "powershell/v0.12.0",
         "PHP": "php/v0.14.0",
-        "Ruby": "ruby/v0.14.0",
+        "Ruby": "ruby/v0.15.0",
         "Lua": "lua/v0.12.0",
         "C": "c/v0.18.0",
         "C++": "cpp/v0.14.0",
