@@ -143,6 +143,15 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("a119ac06b95c9c65e6c15e98944c2f26702140f0a458d48304f8fee1b9a7a904", text)
                 self.assertIn("4df3f16f35a8ee1200827797596f487460f848855f232d4e20dc87dbbac30d89", text)
 
+    def test_r_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#r-candidate-review-2026-12-08}", text)
+                for marker in ("0.15.0", "0.14.0", "0.3.0", "R 4.6.1", "R CMD check"):
+                    self.assertIn(marker, text)
+                self.assertIn("716823118c99b52aa995db85ba3094cc956082ca52ae5dfd3b629b5a94663b8e", text)
+
     def test_go_readme_tracks_source_published_and_contract_versions(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         spec_version = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()

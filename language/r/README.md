@@ -36,8 +36,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Package
 
-- `SPEC_VERSION`: `0.2.0`
+- `SPEC_VERSION`: `0.3.0`
 - Core version: `0.15.0`
+- Published r-universe version: `0.14.0`
 - Tier: core
 - License: MIT
 - Dependencies: none (base R JSON parser/serializer)
@@ -239,7 +240,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ## Release
 
-Tag shape: `r/v0.14.0`. The tag targets `SPEC_VERSION` `0.2.0`. r-universe
+Tag shape: `r/v0.15.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](PUBLISHING.md) and [CHANGELOG.md](CHANGELOG.md).
 
