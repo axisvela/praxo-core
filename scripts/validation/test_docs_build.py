@@ -1,3 +1,5 @@
+import posixpath
+
 from .docs_test_support import *
 
 
@@ -149,19 +151,72 @@ class BuiltDocumentationTests(unittest.TestCase):
     def test_built_local_links(self):
         site = ROOT / "site"
         self.assertTrue((site / "index.html").is_file(), "Run mkdocs build --strict first")
-        for path in site.rglob("*.html"):
+        site = site.resolve()
+        files = {path.relative_to(site).as_posix() for path in site.rglob("*") if path.is_file()}
+        pages = {}
+        for relative in sorted(name for name in files if name.endswith(".html")):
             parser = Links()
-            parser.feed(path.read_text(encoding="utf-8"))
+            parser.feed((site / relative).read_text(encoding="utf-8"))
+            pages[relative] = parser
+        targets = {}
+        failures = []
+        for path, parser in pages.items():
             for link in parser.targets:
                 parts = urlsplit(link)
-                if parts.scheme or parts.netloc or not parts.path:
+                if parts.scheme or parts.netloc:
                     continue
-                if parts.path.startswith("/"):
-                    local = parts.path.removeprefix("/praxo-core/").lstrip("/")
-                    target = site / unquote(local)
+                if not parts.path:
+                    target = path
                 else:
-                    target = path.parent / unquote(parts.path)
-                self.assertTrue(target.exists(), f"{path.relative_to(site)} -> {link}")
+                    key = (posixpath.dirname(path), parts.path)
+                    if key not in targets:
+                        local = unquote(parts.path)
+                        if local.startswith("/"):
+                            local = local.removeprefix("/praxo-core/").lstrip("/")
+                        else:
+                            local = posixpath.join(key[0], local)
+                        local = posixpath.normpath(local)
+                        if local not in files:
+                            local = posixpath.normpath(posixpath.join(local, "index.html"))
+                        targets[key] = local
+                    target = targets[key]
+                if target not in files:
+                    failures.append(f"{path} -> {link}: missing path")
+                    continue
+                if parts.fragment and target in pages and unquote(parts.fragment) not in pages[target].ids:
+                    failures.append(f"{path} -> {link}: missing fragment")
+        self.assertEqual(failures, [], "\n".join(failures))
+
+    def test_link_parser_tracks_fragments_and_headings(self):
+        parser = Links()
+        parser.feed('<h1 id="title">Title</h1><h2 id="section">Section</h2>'
+                    '<a name="legacy"></a><a href="#missing">Broken</a>')
+        self.assertEqual(parser.headings, [(1, "title"), (2, "section")])
+        self.assertEqual(parser.ids, {"title", "section", "legacy"})
+        self.assertNotIn(urlsplit(parser.targets[0]).fragment, parser.ids)
+
+    def test_bilingual_articles_and_built_heading_order(self):
+        docs = ROOT / "docs"
+        english = {path.relative_to(docs) for path in docs.rglob("*.md")
+                   if not path.is_relative_to(docs / "zh-CN")}
+        chinese = {path.relative_to(docs / "zh-CN") for path in (docs / "zh-CN").rglob("*.md")}
+        self.assertEqual(english, chinese)
+        for relative in sorted(english):
+            for prefix in ("", "zh-CN/"):
+                target = ROOT / "site" / prefix / relative.with_suffix("")
+                if relative.name == "index.md":
+                    target = target.parent
+                target /= "index.html"
+                with self.subTest(page=prefix + relative.as_posix()):
+                    parser = Links()
+                    parser.feed(target.read_text(encoding="utf-8"))
+                    levels = [level for level, _ in parser.headings]
+                    self.assertEqual(levels.count(1), 1)
+                    self.assertEqual(levels[0], 1)
+                    for previous, current in zip(levels, levels[1:]):
+                        self.assertLessEqual(current, previous + 1)
+                    ids = [anchor for _, anchor in parser.headings if anchor]
+                    self.assertEqual(len(ids), len(set(ids)))
 
     def test_bilingual_home_and_sdk_content(self):
         for prefix in ("", "zh-CN/"):
@@ -181,4 +236,3 @@ class BuiltDocumentationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -1,0 +1,127 @@
+import re
+import unittest
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class MaintenanceDocumentationTests(unittest.TestCase):
+    def test_per_sdk_readiness_uses_existing_stability_gates(self):
+        for prefix in ("", "zh-CN/"):
+            with self.subTest(language=prefix):
+                base = ROOT / "docs" / prefix
+                policy = (base / "project/status/compatibility-policy.md").read_text(encoding="utf-8")
+                stability = (base / "contributing/sdk-stability.md").read_text(encoding="utf-8")
+                self.assertIn("{#sdk-1-0-readiness}", policy)
+                self.assertIn("../../contributing/sdk-stability.md", policy)
+                self.assertEqual(re.findall(r"^\| (STAB-\d+) \|", stability, re.MULTILINE),
+                                 [f"STAB-{number:02}" for number in range(1, 10)])
+                for marker in ("0.x", "1.0", "v2"):
+                    self.assertIn(marker, policy)
+                self.assertIn("SLA", stability)
+                for page in ("project/planning/roadmap.md", "languages/support.md"):
+                    text = (base / page).read_text(encoding="utf-8")
+                    self.assertIn("compatibility-policy.md#sdk-1-0-readiness", text)
+                    self.assertIn("2026-12-08" if "roadmap" in page else "v2", text)
+
+    def test_candidate_and_published_acceptance_remain_separate(self):
+        for prefix, terms in (
+            ("", ("Before publication", "After publication", "previous published version",
+                  "zero effects", "source path dependencies", "packaging negative controls",
+                  "separate milestones", "does not promote any SDK automatically")),
+            ("zh-CN/", ("发布前", "发布后", "上一已发布版本", "拒绝零效果", "源码路径依赖",
+                        "打包负例", "独立里程碑", "不自动晋级任何 SDK")),
+        ):
+            with self.subTest(language=prefix):
+                text = (ROOT / "docs" / prefix / "contributing/sdk-stability.md").read_text(encoding="utf-8")
+                for term in terms:
+                    self.assertIn(term, text)
+                self.assertLess(text.index(terms[0]), text.index(terms[1]))
+
+    def test_navigation_prioritizes_first_run_over_catalogs(self):
+        config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+        started = next(group["Getting Started"] for group in config["nav"] if "Getting Started" in group)
+        paths = [path for item in started for path in item.values()]
+        self.assertLess(paths.index("getting-started/when-not-to-use.md"),
+                        paths.index("getting-started/quickstart.md"))
+        self.assertLess(paths.index("getting-started/consumer-go.md"),
+                        paths.index("getting-started/live-model-golden-path.md"))
+        self.assertLess(paths.index("getting-started/consumer-lua.md"),
+                        paths.index("getting-started/tutorial-catalog.md"))
+
+    def test_product_recipe_anchors_match_subjects(self):
+        subjects = {
+            "noetivela": "NOETIVELA", "mnemovela": "Mnemovela", "gnosivela": "GNOSIVELA",
+            "aegivela-policy": "AEGIVELA", "limenora-gateway": "LIMENORA",
+            "harmovela-events": "Harmovela", "a2a-server": "A2A", "rheovela-workflow": "RHEOVELA",
+        }
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "guides/recipes/product-integrations.md").read_text(encoding="utf-8")
+            headings = re.findall(r"^## (.+?) \{#([^}]+)\}$", text, re.MULTILINE)
+            by_id = {anchor: heading for heading, anchor in headings}
+            for anchor, subject in subjects.items():
+                with self.subTest(language=prefix, anchor=anchor):
+                    self.assertIn(subject, by_id[anchor])
+
+    def test_go_recipe_assemblies_declare_governance(self):
+        for prefix in ("", "zh-CN/"):
+            for name in ("models-and-adapters", "runs-and-state", "product-integrations"):
+                path = ROOT / "docs" / prefix / "guides/recipes" / f"{name}.md"
+                blocks = re.findall(r"```go\n(.*?)\n```", path.read_text(encoding="utf-8"), re.DOTALL)
+                assemblies = [block.split("agent.New(agent.Options{", 1)[1]
+                              for block in blocks if "agent.New(agent.Options{" in block]
+                self.assertTrue(assemblies, path)
+                for assembly in assemblies:
+                    with self.subTest(language=prefix, page=name):
+                        self.assertRegex(assembly, r"Policy:\s+applicationPolicy")
+                        self.assertRegex(assembly, r"Scope:\s+&agent.ToolScope\{Mode: agent.ToolScopeNone\}")
+            adoption = (ROOT / "docs" / prefix / "getting-started/adoption.md").read_text(encoding="utf-8")
+            self.assertIn("AllowedTools:", adoption)
+            self.assertIn("@v2.14.0", adoption)
+
+    def test_published_chinese_fragments_keep_their_subjects(self):
+        expected = {
+            "languages/support": {"_3": "行为证据", "_4": "支持模式", "_5": "版本与分发",
+                                  "_6": "注册表相对代码的新旧状态", "_7": "功能边界", "_8": "贡献门槛"},
+            "guides/embedded-service-tutorial": {"_1": "运行", "_2": "已验证身份变体",
+                                                "_5": "请求流程", "_6": "服务边界"},
+            "project/status/compatibility-policy": {"_14": "如何审查变更", "_15": "相关文档"},
+            "project/evaluation/verification-evidence": {"_6": "未声明", "_7": "报告缺口"},
+        }
+        for page, headings in expected.items():
+            html = (ROOT / "site/zh-CN" / page / "index.html").read_text(encoding="utf-8")
+            for anchor, subject in headings.items():
+                with self.subTest(page=page, anchor=anchor):
+                    match = re.search(rf'<h[1-6] id="{anchor}">(.*?)</h[1-6]>', html, re.DOTALL)
+                    self.assertIsNotNone(match)
+                    self.assertIn(subject, re.sub(r"<[^>]+>", "", match[1]))
+
+    def test_maintenance_tests_run_in_documentation_ci(self):
+        config = yaml.safe_load((ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8"))
+        commands = "\n".join(step.get("run", "") for step in config["jobs"]["build"]["steps"])
+        self.assertIn("scripts.validation.test_docs_maintenance", commands)
+
+    def test_java_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#java-candidate-review-2026-12-08}", text)
+                for marker in ("0.15.2", "0.3.0", "0.14.0", "25.0.5", "Java 21", "STAB-01", "STAB-09"):
+                    self.assertIn(marker, text)
+                self.assertIn("1e48eb868c0a6b919f9be72036fc058cf9bbbd9b7a6a9053a08f21d7a0846cbc", text)
+
+    def test_python_candidate_evidence_keeps_publication_and_runtime_limits(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#python-candidate-review-2026-12-08}", text)
+                for marker in ("0.15.0", "0.14.0", "3.12.8", "Python 3.11", "154", "PyPI"):
+                    self.assertIn(marker, text)
+                self.assertIn("6eb53054b16de3060162ec06060d4f18fa3cfa8ab238810db26f05b7eaf89c57", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
