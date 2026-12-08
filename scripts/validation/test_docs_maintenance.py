@@ -122,6 +122,16 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                     self.assertIn(marker, text)
                 self.assertIn("6eb53054b16de3060162ec06060d4f18fa3cfa8ab238810db26f05b7eaf89c57", text)
 
+    def test_typescript_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#typescript-candidate-review-2026-12-08}", text)
+                for marker in ("0.14.0", "0.13.2", "0.3.0", "Node 24", "139", "npm"):
+                    self.assertIn(marker, text)
+                self.assertIn("c43d6a13e0bbd3dacc2c5ba06513da03d37d27ddf06a3d90ad813ac2febd4251", text)
+                self.assertIn("a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e", text)
+
 
 if __name__ == "__main__":
     unittest.main()
