@@ -122,6 +122,15 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                     self.assertIn(marker, text)
                 self.assertIn("6eb53054b16de3060162ec06060d4f18fa3cfa8ab238810db26f05b7eaf89c57", text)
 
+    def test_csharp_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#csharp-candidate-review-2026-12-08}", text)
+                for marker in ("0.15.1", "0.14.0", "0.3.0", "172", "8.0.428", "AllowedTools"):
+                    self.assertIn(marker, text)
+                self.assertIn("98d90d6c455561b69e0902834cc7c5b9d9523a64a58f217fbbf13a818f20dd39", text)
+
     def test_typescript_candidate_evidence_is_scoped_and_bilingual(self):
         for prefix in ("", "zh-CN/"):
             text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")

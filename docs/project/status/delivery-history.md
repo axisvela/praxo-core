@@ -503,6 +503,13 @@ denies checkout. Local typecheck, 15 service/route tests and `next build` pass;
 a hosted CI job is added but not yet run. This is not an accepted portfolio
 reference application or independent-consumer evidence.
 
+**C# source implementation (2026-12-08).** A C# source implementation now exists
+at [`language/csharp/application/industrial-maintenance`](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application/industrial-maintenance):
+an ASP.NET Core + Blazor Server/SignalR maintenance review app with a simulated
+gateway. Local self-tests, build and tenant/policy checks pass; a hosted CI job
+was added but has not run. It is not an accepted portfolio reference application
+or independent-consumer evidence.
+
 **Recorded progress (2026-11-25).** Historical selection 1 had two Laravel 12 paths under
 [`language/php/application`](https://github.com/axisvela/praxo-core/tree/main/language/php/application):
 `content-review/` is the host-integration precursor, and `ai-editorial-studio/` is

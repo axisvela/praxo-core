@@ -255,8 +255,10 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(selected_jobs(python, "ci-applications.yml"), {"python-django-service-desk"})
         typescript = ["language/typescript/application/storefront/app/page.tsx"]
         self.assertEqual(selected_jobs(typescript, "ci-applications.yml"), {"typescript-storefront"})
-        for workflow in ("ci.yml", "ci-python.yml", "ci-ruby.yml", "ci-typescript.yml"):
-            self.assertEqual(selected_jobs(python + ruby + typescript, workflow), set())
+        csharp = ["language/csharp/application/industrial-maintenance/Program.cs"]
+        self.assertEqual(selected_jobs(csharp, "ci-applications.yml"), {"csharp-industrial-maintenance"})
+        for workflow in ("ci.yml", "ci-python.yml", "ci-ruby.yml", "ci-typescript.yml", "ci-dotnet.yml"):
+            self.assertEqual(selected_jobs(python + ruby + typescript + csharp, workflow), set())
 
     def test_workflow_change_is_local_not_global_full(self):
         files = [".github/workflows/ci-java.yml"]

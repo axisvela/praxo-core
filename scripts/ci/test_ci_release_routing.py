@@ -119,7 +119,9 @@ jobs:
         self.assertNotIn("Praxo.Core.Kelivela.csproj", commands)
         self.assertNotIn("dotnet nuget push dist/*.nupkg", commands)
         self.assertIn('dotnet nuget push "dist/Praxo.Core.${version}.nupkg"', commands)
-        self.assertLess(commands.index("nupkg consumer allow/deny passed"), commands.index("dotnet nuget push"))
+        self.assertIn("scripts.release.csharp_artifact_consumer", commands)
+        self.assertIn("--expected-version", commands)
+        self.assertLess(commands.index("scripts.release.csharp_artifact_consumer"), commands.index("dotnet nuget push"))
 
 
 if __name__ == "__main__":

@@ -80,6 +80,24 @@ review, broader migration review, declared minimum-runtime/platform evidence and
 retrieved published-payload acceptance. No SDK version, support scope or maturity
 label changes here.
 
+## C# Candidate Follow-up (2026-12-08) {#csharp-candidate-review-2026-12-08}
+
+Local working-tree review based on `9f77b969` after PR #207. Source is `0.15.1`,
+contract `0.3.0`; this is not verification of the immutable `csharp/v0.15.1` tag
+or a published NuGet `0.15.1` artifact.
+
+| Area | Result | Scope and remaining limits |
+| --- | --- | --- |
+| Source contract/API | pass at local scope | Release build, conformance vectors, API snapshot, 172 native tests, governance-candidate checks (four pass, one unsupported approval-hook seam) and error classifier pass. The README incorrectly advertised `SPEC_VERSION` `0.2.0`; it now distinguishes current source `0.3.0` from published `0.14.0` and documents the governed-default migration. |
+| Candidate artifact | pass at local scope | `Praxo.Core.0.15.1.nupkg`, SHA-256 `98d90d6c455561b69e0902834cc7c5b9d9523a64a58f217fbbf13a818f20dd39`, has the required nuspec, DLL, README, registry and discovery files plus Praxo.Core identity, exact version and MIT expression. An isolated consumer installs only from the local package source and verifies governed allow/deny, missing Policy/Scope rejection, explicit None scope with no tools, denied zero effects and exact informational version. Removing the DLL is rejected before dotnet runs. |
+| Baseline migration | pending | The published `0.14.0` starter uses `AllowedTools` and is not source-compatible with governed `0.15.1` without adding `Scope` or `AgentOptions.Legacy`. The baseline package download timed out locally, so no unchanged-source upgrade is claimed; the migration note now states the required change. |
+| Runtime/release | pending beyond local scope | .NET 8.0.428 on Windows. This is not other-platform, hosted-provider or production evidence. The release workflow now runs the isolated nupkg consumer, but the new preflight has not run in hosted CI. |
+
+The candidate was rebuilt after the README and migration-note updates; earlier
+local nupkg hashes are superseded. Full 1.0 acceptance still requires stable
+API/legacy retention review, a published-baseline migration run, declared
+runtime/platform evidence and retrieved published-payload acceptance. No SDK
+version, support scope or maturity label changes here.
 ## Rust Candidate Follow-up (2026-12-08) {#rust-candidate-review-2026-12-08}
 
 Local working-tree review based on `9f77b969` on the Rust readiness branch.

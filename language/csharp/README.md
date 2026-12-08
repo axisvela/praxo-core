@@ -6,13 +6,20 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.2.0`
+- `SPEC_VERSION`: `0.3.0` for current source; published `0.14.0` retains `0.2.0`
 - Source version: `0.15.1` (latest source tag `csharp/v0.15.1`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
 - The latest NuGet package is `Praxo.Core@0.14.0`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+
+## Upgrading from 0.14.0
+
+0.15.x requires a Policy unless `AllowNoPolicy` is set and an explicit
+`ToolScope`. A caller that previously used only `AllowedTools` must add
+`Scope = ToolScope.Named(...)` or use `AgentOptions.Legacy` during migration.
+Published `0.14.0` retains its `0.2.0` contract.
 
 ## Get started
 
@@ -84,7 +91,7 @@ Index: [language/csharp/Tutorial](https://github.com/axisvela/praxo-core/tree/ma
 
 | Application | Status |
 | --- | --- |
-| Enterprise line-of-business / ASP.NET Core service | Candidate; no accepted end-to-end implementation |
+| [Industrial maintenance review](application/industrial-maintenance/README.md) | Source implementation; local self-tests and build pass; CI job added; acceptance pending |
 
 See the [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio)
 for acceptance criteria and current limits.
@@ -110,7 +117,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/csharp/)
 - [Examples](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples): runnable language-specific examples; see each README for prerequisites and verification.
 - [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application): read the scope and validation status; source is not portfolio acceptance.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)

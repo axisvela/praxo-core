@@ -126,7 +126,7 @@ Additional typical AI-native directions:
 | --- | --- |
 | Python | Data/AI pipeline copilot or Django/FastAPI service assistant |
 | TypeScript | Next.js storefront/BFF draft-order assistant (source implementation; acceptance pending) |
-| C# | Enterprise service-desk or line-of-business copilot |
+| C# | Industrial maintenance review on ASP.NET Core + Blazor/SignalR with a simulated gateway (source implementation; acceptance pending) |
 | Perl | Legacy log/ticket analyst |
 | Lua | Host/game extension assistant |
 | C | Constrained embedded diagnostic component |

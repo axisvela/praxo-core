@@ -416,15 +416,16 @@ class ReleaseChecksTests(unittest.TestCase):
         text = (ROOT / ".github/workflows/release-csharp.yml").read_text(encoding="utf-8")
         for expected in (
             "Verify packed nupkg in isolated consumer",
-            "dotnet add package Praxo.Core",
-            "--source \"$GITHUB_WORKSPACE/dist\"",
-            "nupkg consumer allow/deny passed",
+            "scripts.release.csharp_artifact_consumer",
+            "--expected-version",
         ):
             self.assertIn(expected, text)
         self.assertLess(
             text.index("Verify packed nupkg in isolated consumer"),
             text.index("dotnet nuget push"),
         )
+        consumer = (ROOT / "scripts/release/CSharpArtifactConsumer.cs").read_text(encoding="utf-8")
+        self.assertIn("nupkg consumer governed allow/deny passed", consumer)
 
     def test_java_ci_runs_service_example(self):
         text = (ROOT / ".github/workflows/ci-java.yml").read_text(encoding="utf-8")

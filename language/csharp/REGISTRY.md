@@ -55,7 +55,8 @@ published installation from source builds; a pending registry is not available.
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application): PRAXO-CORE embeds into a host application without replacing application-owned identity, storage, review or business effects.
+- [industrial-maintenance](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application/industrial-maintenance): An AI-native industrial maintenance reference application. An authenticated analyst reviews a tenant-scoped equipment snapshot; the agent reads telemetry, drafts a maintenance recommendation and creates a review-only work order. A separate reviewer approves or rejects the draft. The agent never executes a maintenance command.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
