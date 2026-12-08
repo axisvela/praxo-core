@@ -273,6 +273,18 @@ jobs:
       - run: gem install praxo-core -v 0.14.0 --no-document
       - run: ruby language/ruby/application/service-desk/run-tests.rb
 
+  r-demand-pricing:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.applications), 'r')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        with:
+          r-version: 'release'
+      - run: Rscript language/r/application/run-tests.R
+
   python-django-service-desk:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.applications), 'python')

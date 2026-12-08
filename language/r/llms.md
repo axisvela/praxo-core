@@ -42,7 +42,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/r/application): An AI-native R reference application for statistical demand forecasting and a review-only pricing recommendation. The agent owns the primary workflow: operator intent -> tenant-scoped sales and inventory reads -> deterministic demand fit -> a draft pricing review -> separate human review.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
