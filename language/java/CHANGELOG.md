@@ -1,5 +1,16 @@
 # Java Core Release Notes
 
+
+## 0.16.0 - 2026-12-08
+
+Target tag `java/v0.16.0`; Maven Central publication follows.
+
+- Prepare the next minor source release after `0.15.2`.
+- No public API or wire contract change; the released API snapshot is
+  `api/0.16.0.txt` and the contract remains `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## Unreleased
 
 - Observe each started parallel tool outcome before raising the first primary

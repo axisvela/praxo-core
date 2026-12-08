@@ -99,9 +99,9 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | `v2.15.0` | Go proxy `v2.14.0` | Source tag v2.15.0; published registry v2.14.0; new consumer smoke pending |
-| Python | `python/v0.15.0` | PyPI `praxo-core==0.14.0` published | No new consumer smoke for the current source version recorded here |
-| TypeScript | `typescript/v0.15.1` | npm `@axisvela/praxo-core@0.15.0` published as `latest` | Source 0.15.1 prepared; 0.15.1 publish pending |
-| Java | `java/v0.15.2` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.15.2 prepared; 0.15.2 publish pending |
+| Python | `python/v0.16.0` | PyPI `praxo-core==0.14.0` published | No new consumer smoke for the current source version recorded here |
+| TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.15.1` published as `latest` | Source 0.16.0 prepared; 0.16.0 publish pending |
+| Java | `java/v0.16.0` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.16.0 prepared; 0.16.0 publish pending |
 | Rust | `rust/v0.15.0` | crates.io `praxo-core==0.14.1` published | No new consumer smoke for the current source version recorded here |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Elixir | `elixir/v0.14.0` | Hex `praxo_core==0.14.0` published | 0.14.0 published; consumer smoke not rerun |
@@ -145,7 +145,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Octave | `0.12.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
 | Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions equal |
-| Java | `0.15.2` | [Maven Central `0.14.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/) | recorded versions differ |
+| Java | `0.16.0` | [Maven Central `0.14.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/) | recorded versions differ |
 | Julia | `0.13.0` | no recorded publication | availability not inferred |
 | Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | recorded versions equal |
 | MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
@@ -155,12 +155,12 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | PHP | `0.14.0` | [Packagist `0.14.0`](https://packagist.org/packages/axisvela/praxo-core/0.14.0) | recorded versions equal |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
-| Python | `0.15.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | recorded versions differ |
+| Python | `0.16.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | recorded versions differ |
 | R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions differ |
 | Rust | `0.15.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | recorded versions differ |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
-| TypeScript | `0.15.1` | [npm `0.15.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0) | recorded versions differ |
+| TypeScript | `0.16.0` | [npm `0.15.1`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.1) | recorded versions differ |
 | V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
 | Zig | `0.12.0` | no recorded publication | availability not inferred |
 
