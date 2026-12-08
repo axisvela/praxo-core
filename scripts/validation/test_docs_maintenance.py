@@ -1,3 +1,4 @@
+import json
 import re
 import unittest
 from pathlib import Path
@@ -140,6 +141,37 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                     self.assertIn(marker, text)
                 self.assertIn("c43d6a13e0bbd3dacc2c5ba06513da03d37d27ddf06a3d90ad813ac2febd4251", text)
                 self.assertIn("a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e", text)
+
+    def test_go_readme_tracks_source_published_and_contract_versions(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        spec_version = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+        registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        published = registry["Go"]["published_version"].lstrip("v")
+        readme = (ROOT / "language/go/README.md").read_text(encoding="utf-8")
+        self.assertIn(f"`SPEC_VERSION`: `{spec_version}`", readme)
+        self.assertIn(
+            f"Source module: `github.com/axisvela/praxo-core/v2@v{version}`", readme
+        )
+        self.assertIn(
+            f"Published module: `github.com/axisvela/praxo-core/v2@v{published}`", readme
+        )
+        self.assertIn(
+            f"go get github.com/axisvela/praxo-core/v2@v{published}", readme
+        )
+        starter = (ROOT / "language/go/examples/consumer-go/README.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(f"published Core `{published}`", starter)
+        historical = (ROOT / "tests/consumer/README.md").read_text(encoding="utf-8")
+        self.assertIn(f"pins Core `{published}`", historical)
+
+    def test_go_v2_candidate_evidence_is_scoped_and_bilingual(self):
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertIn("{#go-v2-candidate-review-2026-12-08}", text)
+                for marker in ("2.15.0", "2.14.0", "0.3.0", "Go 1.25.0", "v2.15.0", "sandbox", "go vet"):
+                    self.assertIn(marker, text)
 
     def test_rust_candidate_evidence_is_scoped_and_bilingual(self):
         for prefix in ("", "zh-CN/"):

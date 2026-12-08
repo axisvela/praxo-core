@@ -117,6 +117,22 @@ published-to-candidate migration review, declared minimum-runtime/platform
 evidence and retrieved published-payload acceptance. No SDK version, support
 scope or maturity label changes here.
 
+## Go v2 Maintenance Candidate Follow-up (2026-12-08) {#go-v2-candidate-review-2026-12-08}
+
+Local working-tree review based on `9fc953e9`. Source is `2.15.0`, contract
+`0.3.0`; Go remains on the `v2` module line and is not a 1.0 candidate. The
+registry baseline remains `v2.14.0`, which retains `0.2.0`.
+
+| Area | Result | Scope and remaining limits |
+| --- | --- | --- |
+| Source contract/API | pass at local scope | The README now records source `2.15.0` / `SPEC_VERSION` `0.3.0`, published `v2.14.0`, and the published install pin instead of the stale `2.11.3` / `0.2.0` claims. The Go test run passed every listed package; the ignored local `build/` directory contains non-Go probe files and blocks an unqualified `./...` scan, so the core package trees were checked separately. `go vet` and `go build` pass for the core package trees, and the API snapshot matches `2.15.0`. |
+| Candidate package | pass at tested scope | Module ZIP payloads are staged from source and consumed outside the checkout through a template proxy: core `v2.15.0` with workspace and KELIVELA adapter `v0.1.0`. The consumer has no `replace`; sandbox authorization allow/deny and governance checks (missing policy, empty scope, final-argument reauthorization) pass, and an omitted runtime file is rejected. This is not a registry install or a published tag. |
+| Baseline migration | pass for the published starter | The published `v2.14.0` consumer and the unchanged `v2.5.0` -> `v2.14.0` upgrade pass locally with no module replacements and the governed negative checks. No unchanged `v2.14.0` -> `v2.15.0` upgrade is claimed because the candidate is not published. |
+| Runtime/release | pending beyond local scope | Local Go 1.25.0 on Windows; CI and release workflows use Go 1.26.11 and retain their existing platform matrix. This does not establish the new candidate on other platforms or complete a registry acceptance. |
+
+Go is not promoted to 1.0 and no module version, tag or registry metadata changes
+here. Existing published `v2.14.0` remains the install baseline.
+
 ## Gate Status
 
 `pass` means the gate is supported at the stated scope. `partial` means useful
