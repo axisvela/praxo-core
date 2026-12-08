@@ -1,9 +1,9 @@
 # R Execution Contract 0.3.0
 
-R releases execution contract `SPEC_VERSION` 0.3.0 in package version `0.15.0`.
+R releases execution contract `SPEC_VERSION` 0.3.0 in package version `0.16.0`.
 The governed path is `candidate_options`, `candidate_run`, and `candidate_runner`;
 the shipped `agent_run` function remains the permissive compatibility path. The
-released API snapshot `language/r/api/0.15.0.txt` includes the former
+released API snapshot `language/r/api/0.16.0.txt` includes the former
 candidate-only symbols.
 
 ## Opt In

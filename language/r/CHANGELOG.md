@@ -1,5 +1,21 @@
 # R Framework Release Notes
 
+## 0.16.0 - 2026-12-08
+
+Source tag `r/v0.16.0`; r-universe publication pending in the release run.
+
+- Add the AI-native Retail Demand and Pricing Review reference application:
+  tenant-scoped sales and inventory reads, deterministic demand fit, review-only
+  pricing draft, separate reviewer approval, and denied price/order effects.
+- Present the package as the Native R Framework for PRAXO-CORE in the
+  description, README, registry introduction, and language documentation.
+- Reorder the registry page so installation and quickstart come first, collapse
+  adapter details, move project layout into Development, and expose reference
+  applications before the tutorial catalog.
+- No API, wire, specification, provider, or effect-model change. The released
+  API snapshot is `api/0.16.0.txt`; the candidate snapshot is
+  `api/candidate-0.16.0.txt`.
+
 ## 0.15.0 - 2026-12-06
 
 Source tag `r/v0.15.0`; r-universe publication pending. Releases the execution

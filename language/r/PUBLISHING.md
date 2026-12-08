@@ -2,9 +2,9 @@
 
 ## Status
 
-Source tag `r/v0.15.0` maps to package `praxocore` version `0.15.0`. The package
+Source tag `r/v0.16.0` maps to package `praxocore` version `0.16.0`. The package
 is indexed by r-universe at <https://axisvela.r-universe.dev/praxocore>; the
-current r-universe build is `0.14.0` and the source is `0.15.0`. CRAN is the
+current r-universe build is `0.14.0` and the source is `0.16.0`. CRAN is the
 main additional registry candidate, but publication is not claimed. Submit only
 after `R CMD check --as-cran` passes and exported objects are documented.
 
@@ -14,7 +14,7 @@ From the repository root:
 
 ```bash
 R CMD build language/r
-R CMD check --no-manual --no-build-vignettes praxocore_0.15.0.tar.gz
+R CMD check --no-manual --no-build-vignettes praxocore_0.16.0.tar.gz
 ```
 
 `R CMD check` must finish without ERROR before submission. The package tests

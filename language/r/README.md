@@ -49,7 +49,7 @@ endpoint.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Source version: `0.15.0`
+- Source version: `0.16.0`
 - Published r-universe version: `0.14.0`
 - Tier: core
 - License: MIT
@@ -57,7 +57,7 @@ endpoint.
 
 ## Scope
 
-`0.15.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+`0.16.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, the agent loop, and human-in-the-loop
 interrupt decisions. OpenAI-compatible, Harmovela, and stdio MCP adapters are
@@ -274,7 +274,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ### Release
 
-Tag shape: `r/v0.15.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
+Tag shape: `r/v0.16.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
 [CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).

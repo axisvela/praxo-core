@@ -148,9 +148,9 @@ class MaintenanceDocumentationTests(unittest.TestCase):
             text = (ROOT / "docs" / prefix / "project/evaluation/sdk-stability-evidence.md").read_text(encoding="utf-8")
             with self.subTest(language=prefix):
                 self.assertIn("{#r-candidate-review-2026-12-08}", text)
-                for marker in ("0.15.0", "0.14.0", "0.3.0", "R 4.6.1", "R CMD check"):
+                for marker in ("0.16.0", "0.14.0", "0.3.0", "R 4.6.1", "R CMD check"):
                     self.assertIn(marker, text)
-                self.assertIn("9adf7b8887a66c43acf338398fe9ed8e95e818288b426d344c978f1a275cfebc", text)
+                self.assertIn("7d34fdedea019d6b55d0520be0b0242d2450e54220ea8167ab6076f1a0c21c61", text)
 
     def test_go_readme_tracks_source_published_and_contract_versions(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

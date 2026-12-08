@@ -37,7 +37,7 @@
         "Julia": "julia/v0.13.0",
         "Dart": "dart/v0.11.0",
         "Haskell": "haskell/v0.13.0",
-        "R": "r/v0.15.0",
+        "R": "r/v0.16.0",
         "Fortran": "fortran/v0.15.0",
         "MATLAB": "matlab/v0.12.0",
         "Octave": "octave/v0.12.0",
