@@ -8,6 +8,6 @@ defmodule PraxoConsumer.MixProject do
   def application, do: [extra_applications: [:logger]]
 
   defp deps do
-    [{:praxo_core, "~> 0.14.0"}]
+    [{:praxo_core, "~> 0.15.0"}]
   end
 end
