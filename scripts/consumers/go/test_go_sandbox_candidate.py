@@ -15,7 +15,7 @@ CORE = "github.com/axisvela/praxo-core/v2"
 WORKSPACE = "github.com/axisvela/praxo-core/adapters/workspace"
 KELIVELA = "github.com/axisvela/praxo-core/adapters/kelivela"
 MODULES = (
-    (CORE, "v2.14.0", ROOT),
+    (CORE, "v2.15.0", ROOT),
     (WORKSPACE, "v0.1.0", ROOT / "adapters/workspace"),
     (KELIVELA, "v0.1.0", ROOT / "adapters/kelivela"),
 )
