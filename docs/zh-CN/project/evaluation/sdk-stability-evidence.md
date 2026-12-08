@@ -126,7 +126,7 @@ crates.io 仍发布 `0.14.1`。
 | 范围 | 结果 | 证据与剩余限制 |
 | --- | --- | --- |
 | 源码契约/API | 本地范围通过 | `Rscript language/r/conformance/run.R` 报告全部 spec 向量通过；`tests/run_tests.R` 与执行契约测试通过。治理候选运行器报告四项通过、一项不支持的 seam 跳过。API 快照匹配 `api/0.15.0.txt`。本地运行时为 Windows R 4.6.1。 |
-| 包制品 | 本地范围通过 | `R CMD build language/r` 生成 `praxocore_0.15.0.tar.gz`，SHA-256 为 `716823118c99b52aa995db85ba3094cc956082ca52ae5dfd3b629b5a94663b8e`。`R CMD check --no-manual --no-build-vignettes` 以 `Status: OK` 完成；包测试运行了 `governance_candidate.R`、`package_consumer.R` 与 `run_tests.R`。CRAN 索引警告来自网络不可达。 |
+| 包制品 | 本地范围通过 | `R CMD build language/r` 生成 `praxocore_0.15.0.tar.gz`，SHA-256 为 `9c6f6f1914d0e54aa59055a009cfcc0b46022a90b38120875085bb69bee64c14`。`R CMD check --no-manual --no-build-vignettes` 以 `Status: OK` 完成；包测试运行了 `governance_candidate.R`、`package_consumer.R` 与 `run_tests.R`。CRAN 索引警告来自网络不可达。 |
 | 发布基线 | 待完成 | r-universe 当前发布 `0.14.0`；本次未记录实际抓取 `0.14.0` tarball，也未运行不改源码的 `0.14.0` -> `0.15.0` 消费者安装。 |
 | 运行时/发布 | 本地之外待完成 | 仅 Windows 本地 R 4.6.1。发布工作流构建并检查源码包，但本次没有单独的隔离 registry 消费者或 r-universe 已发布制品验收。 |
 
