@@ -14,6 +14,12 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
+Current source is `0.15.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+defaults. The published `0.14.0` installation pin below retains its `0.2.0`
+contract. Local candidate checks do not establish PyPI publication or `1.0`
+acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
+and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
+
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Python, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Get started
@@ -94,8 +100,12 @@ Index: [language/python/Tutorial](https://github.com/axisvela/praxo-core/tree/ma
 
 ### Reference Applications
 
-No accepted end-to-end reference application is recorded for Python yet.
-Candidate goals are tracked in the
+The [Django service desk](application/django-service-desk/README.md) has source
+and scoped tests for authenticated, tenant-bound draft creation and review,
+policy-denied remediation, transactional audit writes, and loopback provider
+integration. These are host-integration checks, not external-production or
+end-to-end portfolio acceptance; no accepted end-to-end reference application
+is recorded for Python yet. Candidate goals are tracked in the
 [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio).
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
@@ -144,12 +154,18 @@ For a complete application with explicit tool scope, policy denial tests, and
 virtual-environment package checks, use the
 [independent Python consumer](../../docs/getting-started/consumer-python.md).
 
+The assembly below uses named `allowed_tools` and a `FuncHook` policy supported
+by both the published `0.14.0` pin and current `0.15.0` source. The deterministic
+model returns text without invoking the registered tool; this is not an
+allow/deny test.
+
 ```python
 import asyncio
 
 from praxo.agent import Agent, AgentOptions, Session
 from praxo.event import Event
 from praxo.model import Message, Response, Usage
+from praxo.policy import Decision, FuncHook
 from praxo.tool import FuncTool, Registry
 
 
@@ -166,8 +182,15 @@ class LogSink:
 async def main() -> None:
     tools = Registry()
     tools.register(FuncTool("echo", "Echo input", lambda args: args))
+    policy = FuncHook(lambda action: Decision(
+        allowed=action.kind == "model.generate"
+        or (action.kind == "tool.invoke" and action.tool_name == "echo")
+    ))
     agent = Agent(
-        AgentOptions(model=EchoModel(), tools=tools, events=LogSink())
+        AgentOptions(
+            model=EchoModel(), tools=tools, events=LogSink(),
+            allowed_tools=["echo"], policy=policy,
+        )
     )
     result = await agent.run(Session(id="session-1"), "hi")
     print(result.output, result.steps, result.usage)
@@ -191,11 +214,17 @@ asyncio.run(main())
 with `spec_version`, `id`, `type`, `source`, `created_at`, and a payload that
 merges the event data with `session_id` and `run_id` when present.
 
+Inside the Quickstart's `main()`, replace the agent construction with this,
+reusing its named tool registry and policy on either version:
+
 ```python
 from praxo.adapters.harmovela import HarmovelaSink
 
 sink = HarmovelaSink("http://127.0.0.1:8790/aep/api")
-agent = Agent(AgentOptions(model=EchoModel(), events=sink))
+agent = Agent(AgentOptions(
+    model=EchoModel(), tools=tools, events=sink,
+    allowed_tools=["echo"], policy=policy,
+))
 ```
 
 Pass `transport` to run without network access; it receives
@@ -209,6 +238,11 @@ for remote endpoints.
 `MCPClient` connects to a local MCP server over newline-delimited JSON-RPC 2.0,
 runs the `initialize` / `notifications/initialized` handshake, lists tools with
 pagination checks, and calls tools through the Core registry seam.
+
+The stdio example below demonstrates the client seam, not an agent run.
+Direct `client.call_tool()` calls do not run agent policy checks; the caller
+must authorize them. Registering tools alone neither grants nor enforces an
+agent's tool scope.
 
 ```python
 from praxo.adapters.mcp import MCPClient, MCPServerConfig
@@ -226,23 +260,41 @@ async with MCPClient(config) as client:
 `list_tools()` follows `nextCursor`, preserves `inputSchema` on each `MCPTool`,
 and rejects repeated cursors and duplicate names. `call_tool()` returns
 `structuredContent` when present, otherwise a text string or an ordered list of
-text blocks; `isError` results raise `MCPToolError`. Registering tools does not
-bypass policy: the agent still authorizes each `tool.invoke` before calling the
-registered adapter. Limits: stdio only; no hosted service, authentication,
-sandboxing, schema promotion, resources, prompts, sampling, or server-initiated
-requests. Tool output is untrusted. Timeouts send `notifications/cancelled`, but
+text blocks; `isError` results raise `MCPToolError`. For agent-mediated calls,
+pass the populated registry to `AgentOptions` with explicit names such as
+`allowed_tools=["search"]` and a `FuncHook` policy allowing `model.generate`
+and only the intended `tool.invoke` actions. Keep the client open for the run.
+The agent applies scope and policy before invoking the registered adapter;
+discovery is not authorization.
+
+Both the `0.14.0` pin and current source also provide
+`praxo.adapters.mcp_http.StreamableHTTPConfig` and `StreamableHTTPTransport`,
+passed as `MCPClient(transport=StreamableHTTPTransport(config))`. This supports
+JSON or SSE POST responses, caller-supplied headers, session IDs, and best-effort
+session DELETE; it is not a persistent GET/SSE listener or resumable stream.
+Non-loopback endpoints require HTTPS. Credentials and server trust remain the
+caller's responsibility; the adapter does not provide a hosted service,
+authentication management, or sandboxing. Resources, prompts, sampling, and
+server-initiated requests are not supported.
+
+Tool output is untrusted. Timeouts send `notifications/cancelled`, but
 local cancellation does not prove remote work stopped. MCP failures use `MCP_*`
 codes such as `MCP_PROTOCOL`, `MCP_TRANSPORT`, `MCP_HANDSHAKE`, `MCP_TIMEOUT`,
 `MCP_PAGINATION`, `MCP_DUPLICATE_TOOL`, `MCP_TOOL_ERROR`, `MCP_RPC`, and
-`MCP_CLOSED`; `Registry.specs()` still carries only names and descriptions, so
-read `MCPTool.input_schema` when you need the model-facing schema.
+`MCP_CLOSED`. `MCPTool.input_schema` is propagated by `MCPToolAdapter.spec()`
+through `Registry.specs()` as `ToolSpec.parameters`; schema exposure does not
+itself validate arguments or authorize execution.
 
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. This package supports `SPEC_VERSION` `0.2.0` and
-passes all eleven conformance vector groups. Source tag `python/v0.14.0` is
-published on PyPI as `praxo-core==0.14.0`; `0.14.0` is the next source release. See [CHANGELOG.md](CHANGELOG.md) for
+reference implementation. Current `0.15.0` source binds to `SPEC_VERSION`
+`0.3.0` with governed defaults; the published `praxo-core==0.14.0` pin retains
+`0.2.0`. Run the version-matched conformance and parity checks below for the
+checkout being evaluated. Local source checks do not establish publication,
+external-production acceptance, or SDK `1.0` acceptance. See
+[CHANGELOG.md](CHANGELOG.md) and the
+[governance migration](../../docs/project/release/migration-governance.md) for
 upgrade notes.
 VFS is not yet implemented; see the support policy for current scope.
 
@@ -272,7 +324,8 @@ VFS is not yet implemented; see the support policy for current scope.
 | `praxo.adapters.anthropic` | Anthropic Messages adapter |
 | `praxo.adapters.gemini` | Gemini generateContent adapter |
 | `praxo.adapters.harmovela` | Harmovela HTTP event sink |
-| `praxo.adapters.mcp` | stdio MCP client, tool listing, and registry registration |
+| `praxo.adapters.mcp` | MCP client, stdio transport, tool listing, and registry registration |
+| `praxo.adapters.mcp_http` | Streamable HTTP transport with JSON or SSE POST responses |
 | `praxo.adapters.kelivela` | Optional KELIVELA sandbox session and `fs.*` tools; requires the official `kelivela-open` Python SDK |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`,
@@ -287,8 +340,16 @@ python conformance/run.py
 python -m unittest discover -s tests -v
 ```
 
-Both commands read `../../spec/vectors/*.json`. A released Core implementation must pass every
-vector and keep `spec/parity.md` current.
+Run these checks from the matching source checkout, not as installed-package
+smoke tests. The conformance runner defaults to the SDK's `SPEC_VERSION` and
+selects its vector directory through `../../spec/contract-versions.json`:
+current source uses `0.3.0` vectors in `../../spec/vectors/`; the `0.2.0`
+contract is retained in `../../spec/vectors-0.2.0/`. Do not evaluate
+the `0.14.0` pin against `0.3.0` vectors or treat a manually selected older
+contract as current-source acceptance. The unit suite covers runtime behavior
+as well as conformance selection; `conformance/run.py` also checks Python parity.
+A released Core implementation must pass every vector for its bound contract
+and keep `spec/parity.md` current.
 
 ## API Reference and Build
 
