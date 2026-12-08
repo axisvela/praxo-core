@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`ruby/v0.14.0` ships the core loop with middleware/lifecycle authorization,
+`ruby/v0.15.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, and the released execution contract 0.3.0 governance and
 candidate path. The Core passes all eleven vector groups at `SPEC_VERSION`
