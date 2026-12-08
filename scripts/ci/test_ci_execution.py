@@ -57,6 +57,22 @@ def runner_counts(files, event="pull_request"):
 
 
 class CiExecutionTests(unittest.TestCase):
+    def test_typescript_candidate_runtime_matrix_covers_advertised_versions(self):
+        config = workflow("ci-typescript.yml")
+        job = config["jobs"]["typescript-source-runtime"]
+        matrix = job["strategy"]["matrix"]
+        self.assertEqual(matrix["os"], ["ubuntu-latest", "windows-latest", "macos-latest"])
+        self.assertEqual(matrix["node"], ["20", "22"])
+        commands = [step.get("run") for step in job["steps"]]
+        for command in ("npm run build", "npm run api:check", "npm run conformance",
+                        "node --test tests/all.test.js"):
+            self.assertIn(command, commands)
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event):
+                self.assertIn("typescript-source-runtime",
+                              selected_jobs(["language/typescript/src/agent.ts"],
+                                            "ci-typescript.yml", event))
+
     def test_sandbox_candidate_runs_in_adapter_owner(self):
         command = "python -m unittest scripts.consumers.go.test_go_sandbox_candidate -v"
         for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
