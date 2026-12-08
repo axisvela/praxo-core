@@ -40,7 +40,8 @@ runtime.
 
 ## Two Paths
 
-Start with the smaller path, then add governance when you need it.
+Start with the smaller runnable path, then expand application-level governance
+acceptance. This does not disable the selected version's governance defaults.
 
 1. **Deterministic embed:** install a published package, use a fixture model,
    register one tool, and run one allow/deny check. Five minutes is a target with
@@ -133,12 +134,12 @@ demonstrates tools, streamed text, events, and policy. See the
 ### Implements, Verifies, Requires
 
 **Governed, Embeddable Agent Execution Kernel** describes an embedding boundary,
-not a turnkey enterprise security system. The Go reference implements the full
-surface; each language implementation declares its own scope and evidence.
+not a turnkey enterprise security system. Go is the reference implementation;
+each language implementation declares its own scope and evidence.
 
 | Area | What Core Implements | What Tests Verify | What the Consumer Must Supply |
 | --- | --- | --- | --- |
-| Governed | Policy hooks, tool authorization and HITL integration | Configured allow/deny and approval paths | Authentication, policy configuration and enforcement; an Agent can run without Policy |
+| Governed | Policy hooks, tool authorization and HITL integration | Configured allow/deny and approval paths | Authentication, policy configuration and enforcement; current Go source requires Policy unless explicitly opted out, plus explicit tool scope; legacy defaults are migration-only |
 | Sandbox support | Execution contracts and adapters | Contract behavior and selected adapter boundaries | A real isolated runtime and deployment hardening; an interface is not OS isolation |
 | Checkpoint and session | Session/checkpoint contracts with message-history continuation | Serialization and scoped recovery fixtures | Durable stores, run-step recovery, effect verification and idempotency; checkpoints are not external transactions or exactly-once guarantees |
 | Multilingual | Shared specification and independent implementations | Each language's declared vectors and behavior coverage | Selection against that language's limitations; not assumed Go feature parity |
@@ -150,8 +151,8 @@ the [consumer starters](docs/getting-started/coding-agents.md) for package-level
 One Kernel supports three [integration levels](docs/reference/execution-profiles.md):
 **Standard Embedding** (existing behavior), **Governed Execution Profile**
 (proposed acceptance design with partial evidence), and **Embodied Integration
-Profile** (proposed design; AKROVELA's product-owned P1 adapter and deterministic
-slice exist, while the E1-E8 pilot has not run). They are not separate
+Profile** (proposed design; AKROVELA's P1/F5 and E1-E8 deterministic/local component
+evidence exists, but no accepted P2/P3 pilot run is recorded). They are not separate
 packages or runtime switches. Required governance is enforced by trusted product
 entry points and actual effect boundaries, not by a profile name.
 
@@ -162,8 +163,9 @@ or turnkey chat UI. Review the [adoption guide](docs/getting-started/adoption.md
 
 ## Runtime Scope and Evidence
 
-Go is the reference implementation. Core implementations share a normative contract in
-[`spec/`](spec/README.md), with language-specific APIs and declared limitations.
+Go is the reference implementation. Core implementations follow versioned normative
+contracts in [`spec/`](spec/README.md), with exact release bindings,
+language-specific APIs and declared limitations.
 
 | Runtime | Start here |
 | --- | --- |
@@ -212,7 +214,8 @@ Task-oriented and language-organized catalogs:
 
 Scenario tutorials are bounded teaching slices. Reference applications are
 portfolio integrations: source implementations exist, while end-to-end portfolio
-acceptance remains tracked in the roadmap.
+acceptance remains per application. The order below records the earlier portfolio
+selection, not a current expansion schedule.
 
 ### Scenario Tutorials
 
@@ -238,7 +241,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 
 ### Reference Applications
 
-| Priority | Language | Application | Status |
+| Historical order | Language | Application | Status |
 | --- | --- | --- | --- |
 | 1 | PHP | [Drupal/Laravel content portal](language/php/application) | Source implementation; acceptance pending |
 | 2 | Java | [Spring Boot service desk](language/java/application/service-desk) | New integrated JDBC/review path; [commerce assistant](language/java/application/commerce-assistant) retained |
@@ -285,9 +288,16 @@ or [optional AxisVela integrations](docs/integrations/ecosystem.md). See the
 Core `2.15.0` is the current source release. Source tag `v2.15.0` activates
 `SPEC_VERSION` 0.3.0 with governed defaults, stable execution classification,
 and per-release bindings. The Go module path remains
-`github.com/axisvela/praxo-core/v2`. The GitHub release includes the
-source archive, SBOM, release manifest, and checksums. Optional adapter
-publication remains separate from the root release.
+`github.com/axisvela/praxo-core/v2`. The recorded 2026-12-07 observation found the
+source tag but no matching GitHub Release; Latest remained `v2.14.0`. This is not
+a new registry or release-asset audit. Optional adapter publication remains
+separate from the root release.
+
+The [roadmap](docs/project/planning/roadmap.md) sets a maintenance-oriented
+direction, not deprecation or a blanket prohibition on additions. Independent
+0.x SDKs advance toward 1.0 through their own
+[readiness gates](docs/project/status/compatibility-policy.md#sdk-1-0-readiness);
+Go stays on v2.
 
 The earlier `2.9.0` fixed the Go memory recall role: recalled content is injected
 as untrusted user data with frame/source labels instead of a system message, and

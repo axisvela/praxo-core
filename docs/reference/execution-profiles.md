@@ -29,11 +29,13 @@ configure budgets and optional controls, and own deployment and external effects
 | Local model/tool loop, configured policy/HITL, events and cancellation | Declared unit/vector behavior and published-package consumer fixtures | Model adapters, tool implementations, credentials and task-specific controls |
 | Session/checkpoint and sandbox contracts | Serialization, resume/adapter behavior in the named tests | Durable storage, effect reconciliation and actual execution isolation |
 
-A Go Agent can omit Policy; this is not an implicit fail-closed security mode.
-An empty `AllowedTools` currently means unrestricted, not deny-all. Standard
-Embedding can use strong controls, but their presence does not automatically
-satisfy the full Governed Execution Profile. Optional does not mean unnecessary
-for a particular application's risk.
+Current Go source uses governed defaults: `agent.New` requires Policy unless
+`AllowNoPolicy` is explicit, and requires explicit tool scope. `ToolScopeNone`
+exposes no tools. `NewLegacy` retains the previous permissive behavior, including
+unrestricted scope for empty legacy `AllowedTools`, for migration. Older published
+packages retain their release-specific contract; see [contract evolution](contract-evolution.md).
+These defaults do not establish full Governed Execution Profile acceptance or
+deployment security. Optional controls may still be necessary for an application's risk.
 
 Start with the [consumer starters](../getting-started/index.md) and
 [adoption guide](../getting-started/adoption.md). Pin the actual package version
@@ -62,7 +64,7 @@ security. No `Profile: Governed` switch or certification is provided.
 The proposed improvement is a unified consumer-owned assembly entry with
 structured configuration and dependency checks, not a boolean security promise.
 It selects G1-G8 obligations, rejects incomplete assembly before exposure or
-execution and never falls back to Standard Embedding. Core, Effect PEP, remote
+execution and never falls back to a less restrictive assembly or legacy defaults. Core, Effect PEP, remote
 authority and deployment still enforce their own boundaries. Configuration
 validation and tested integration acceptance are separate evidence. See the
 [unified assembly design](governed-execution.md#unified-assembly-design); it is

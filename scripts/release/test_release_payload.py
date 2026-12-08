@@ -226,24 +226,93 @@ class ReleasePayloadTests(unittest.TestCase):
 
     def test_consumer_uses_only_jar_outside_checkout_and_checks_failures(self):
         jar = self.root / "sdk.jar"
-        jar.write_bytes(b"final jar")
+        with zipfile.ZipFile(jar, "w") as archive:
+            for name in java_artifact_consumer.REQUIRED_FILES:
+                archive.writestr(name, b"fixture")
+        payload = jar.read_bytes()
         commands = []
 
         def run(command, **kwargs):
             commands.append(command)
             cwd = Path(kwargs["cwd"])
             self.assertNotEqual(cwd, ROOT)
-            self.assertEqual((cwd / "sdk.jar").read_bytes(), b"final jar")
+            self.assertEqual((cwd / "sdk.jar").read_bytes(), payload)
             self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
             self.assertTrue(kwargs["check"])
             self.assertNotIn("target/classes", str(command))
 
         with patch.object(java_artifact_consumer.subprocess, "run", side_effect=run):
             java_artifact_consumer.main([str(jar)])
-        self.assertEqual([command[0] for command in commands], ["javac", "java"])
+        self.assertEqual([command[0] for command in commands],
+                         [os.environ.get("JAVAC", "javac"), os.environ.get("JAVA", "java")])
+        self.assertIn("--release", commands[0])
         with patch.object(java_artifact_consumer.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "java")):
             with self.assertRaises(subprocess.CalledProcessError):
                 java_artifact_consumer.main([str(jar)])
+
+    def test_consumer_supports_explicit_toolchains_and_rejects_incomplete_payload(self):
+        jar = self.root / "sdk.jar"
+        with zipfile.ZipFile(jar, "w") as archive:
+            for name in java_artifact_consumer.REQUIRED_FILES:
+                archive.writestr(name, b"fixture")
+        with patch.object(java_artifact_consumer.subprocess, "run") as run:
+            java_artifact_consumer.main([str(jar), "--java", "path with spaces/runtime", "--javac", "compiler",
+                                         "--expected-version", "0.15.2"])
+        self.assertEqual(run.call_args_list[0].args[0][0], "compiler")
+        self.assertEqual(run.call_args_list[1].args[0][0], "path with spaces/runtime")
+        self.assertEqual(run.call_args_list[1].args[0][-1], "0.15.2")
+        for missing in java_artifact_consumer.REQUIRED_FILES:
+            with self.subTest(missing=missing):
+                with zipfile.ZipFile(jar, "w") as archive:
+                    for name in java_artifact_consumer.REQUIRED_FILES:
+                        if name != missing:
+                            archive.writestr(name, b"fixture")
+                with patch.object(java_artifact_consumer.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "missing required files"):
+                        java_artifact_consumer.main([str(jar)])
+                    run.assert_not_called()
+
+    def test_java_consumers_use_closed_stdin_and_explicit_maven(self):
+        import ast
+        from scripts.consumers.java import test_java_consumer, test_java_upgrade, test_java_service_desk_consumer
+
+        for module in (test_java_consumer, test_java_upgrade, test_java_service_desk_consumer):
+            with self.subTest(module=module.__name__):
+                with patch.dict(os.environ, {"PRAXO_MVN": "tool path/mvn.cmd"}), patch.object(
+                        module.shutil, "which", return_value=None):
+                    self.assertEqual(module.maven_command()[-1], "tool path/mvn.cmd")
+                source = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+                calls = [node for node in ast.walk(source) if isinstance(node, ast.Call)
+                         and isinstance(node.func, ast.Attribute) and node.func.attr == "run"
+                         and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess"]
+                self.assertTrue(calls)
+                for call in calls:
+                    keywords = {item.arg: item.value for item in call.keywords}
+                    self.assertEqual(ast.unparse(keywords["stdin"]), "subprocess.DEVNULL")
+                    self.assertIn("timeout", keywords)
+
+    def test_candidate_upgrade_reuses_baseline_compiled_starter(self):
+        candidate = self.root / "candidate.jar"
+        baseline = self.root / "baseline.jar"
+        for target in (candidate, baseline):
+            with zipfile.ZipFile(target, "w") as archive:
+                for name in java_artifact_consumer.REQUIRED_FILES:
+                    archive.writestr(name, target.name.encode())
+        with patch.object(java_artifact_consumer.subprocess, "run") as run:
+            java_artifact_consumer.main([str(candidate), "--baseline-jar", str(baseline)])
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(len(commands), 5)
+        self.assertEqual(commands[2][-1], "App.java")
+        self.assertIn("baseline.jar", commands[2])
+        self.assertNotIn("sdk.jar", commands[2])
+        self.assertEqual(commands[3][-1], "starter.App")
+        self.assertEqual(commands[4][-1], "starter.App")
+        self.assertEqual(commands[3][-2], "compat-classes" + os.pathsep + "baseline.jar")
+        self.assertEqual(commands[4][-2], "compat-classes" + os.pathsep + "sdk.jar")
+        with patch.object(java_artifact_consumer.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "distinct baseline"):
+                java_artifact_consumer.main([str(candidate), "--baseline-jar", str(candidate)])
+            run.assert_not_called()
 
     def test_workflows_promote_sealed_payloads_from_protected_tags(self):
         for language, artifact in (("java", "java-package"), ("elixir", "elixir-hex"), ("erlang", "erlang-hex")):
@@ -263,6 +332,9 @@ class ReleasePayloadTests(unittest.TestCase):
         java = (ROOT / ".github/workflows/release-java.yml").read_text(encoding="utf-8")
         self.assertIn("ApiSignatures --check", java)
         self.assertIn("ApiSignaturesSelfTest", java)
+        for name in ("AgentSafeDefaultsSelfTest", "AgentGovernanceCandidateSelfTest",
+                     "AgentGovernanceSelfTest", "ErrorClassifierSelfTest", "AgentLifecycleContractSelfTest"):
+            self.assertIn(name, java)
         self.assertIn("MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}", java)
         for workflow in (java, (ROOT / ".github/workflows/ci-java.yml").read_text(encoding="utf-8")):
             self.assertIn("com.axisvela.praxo.plugin.ProcessHostBackpressureSelfTest", workflow)

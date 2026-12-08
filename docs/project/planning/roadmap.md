@@ -21,8 +21,9 @@ Issues [#30](https://github.com/axisvela/praxo-core/issues/30),
 [#32](https://github.com/axisvela/praxo-core/issues/32),
 [#33](https://github.com/axisvela/praxo-core/issues/33) and
 [#34](https://github.com/axisvela/praxo-core/issues/34) remain open in this snapshot.
-The next outcome is one complete reference-application path and independent
-consumer evidence, not another increase in language or API count.
+The next outcome is an accepted maintenance baseline for selected SDKs and one
+complete reference-application path, not another increase in language or API
+count. Independent consumer evidence remains separately tracked.
 
 ## Go 2.14 Released
 
@@ -52,6 +53,22 @@ or a promise that every language implementation supports every feature.
 - [Verification Evidence](../evaluation/verification-evidence.md) records exact runs and limits.
 
 ## Next-stage Direction
+
+**Decision: 2026-12-08.** The project is maintenance-oriented; independently
+versioned SDKs move toward `1.0` individually. Go stays on its existing `v2`
+module line. Maintenance prioritizes security, correctness, compatibility,
+dependency updates and reliable distribution. It does not mean that every SDK
+is stable, that current release acceptance is complete, or that new useful
+capabilities are prohibited.
+
+The immediate stabilization boundary is the active `SPEC_VERSION` `0.3.0`
+migration, artifact acceptance and upgrade verification for selected SDKs.
+Apply the [SDK 1.0 readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
+per implementation; no portfolio-wide version bump, new SLA or maturity change
+follows from this decision. External adoption and production deployment remain
+separate milestones, not universal prerequisites for maintenance or `1.0`.
+Earlier dated planning updates below are historical context; current priorities
+take precedence over their application-expansion sequence.
 
 **Planning update: 2026-11-13.** The immediate priority is to shorten the path
 from discovery to a useful project. New users should not need to understand the
@@ -189,39 +206,36 @@ gates and do not require all languages to advance together.
 
 ## Current Priorities
 
-1. **P0: Deepen the Spring Boot and Rails reference paths.** Start with the
-   Spring Boot service desk, then the Rails service desk, proving host-owned
-   identity, persistence, review and audit inside existing application styles.
-   The PHP Laravel applications remain maintained; deepen them only with named
-   consumer demand. Python Django is a separate host line. A LangChain/LangGraph
-   interoperability track stays separate and must not claim Core governance over
-   an external graph. Deliver one coherent path before expanding the next; these
-   are proposed acceptance targets with source implementations, not completed
-   host integrations or a commitment to parallel delivery.
-2. **P0: Validate the reference path with a consumer.** Run published-package
-   install/run/deny, then a real provider tool call and application integration.
-   Record time, failures, author assistance, and independent reproduction. Track
-   third-party continued use and a consented non-author production application as
-   separate milestones, not current claims or prerequisites for basic examples.
-3. **P1: Stabilize the paths users choose.** Exercise the documented public APIs
-   and unchanged-consumer upgrade checks for selected mainstream SDKs; publish
-   migration notes and address observed breaks rather than promising identical
-   APIs or freezing all `0.x` packages. Deepen an ecosystem tutorial only when a
-   reproduction attempt or named consumer demonstrates the need.
-4. **P1: Measure selection and keep distribution truthful.** Use the bounded
-   [Agent Selection Benchmark](../evaluation/adoption-baseline.md#next-stage-agent-selection-benchmark)
-   to assess whether tools correctly select and run the available reference paths;
-   report candidate appearance, recommendation rank, exclusions, install/build,
-   behavior, and repair cost separately. This supports application delivery rather
-   than preceding it or opening a broad model/skill campaign. Maintain registry
-   versions, package descriptions, the coding-agent package map, and bilingual
-   evidence together. Describe the combination of native embedding, provider
-   choice, and shared governance contracts with per-SDK limits; do not claim
-   universal feature parity or superiority to orchestration frameworks.
-5. **P2: Close demonstrated capability gaps.** Prioritize correctness and security
-   fixes throughout; expand parity, delegation semantics, or adapters when actual
-   usage proves a gap. New languages remain consumer/maintainer-gated, with no
-   default expansion quota. Reuse checkpoint recipes before adding Core APIs.
+1. **P0: Establish the maintenance baseline.** Prioritize security and correctness
+   fixes; close the active contract migration and candidate-artifact allow/deny,
+   cancellation, error and lifecycle regressions for selected SDKs. Verify the
+   documented distribution path after publication. A tag or registry listing
+   alone does not complete acceptance.
+2. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
+   active path unless a named consumer selects another existing application.
+   Validate published-package install/run/deny, a real provider tool call and
+   host integration, recording failures and author assistance. Rails, Django,
+   PHP Laravel and the remaining portfolio stay maintained; there is no automatic
+   next-host expansion. Independent reproduction, continued use and production
+   adoption remain distinct evidence, not universal release gates.
+3. **P1: Advance SDKs toward 1.0 individually.** Use the
+   [readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
+   to review a selected SDK's API/behavior scope, maintenance responsibility,
+   verified environments, conformance, artifact and migration evidence. Keep
+   unready implementations at `0.x`; do not promote from a `complete` label or
+   package publication alone. Go retains its `v2` compatibility policy.
+4. **P1: Maintain truthful distribution and upgrade guidance.** Keep source,
+   registry and consumer results distinct and align package descriptions,
+   coding-agent maps and bilingual documentation. Test the previous published
+   version's upgrade path, preserving unchanged-consumer checks where compatible
+   and documenting intentional migration. No full portfolio rerun is required
+   for documentation-only changes.
+5. **P2: Extend only for demonstrated needs.** New APIs, languages, adapters,
+   deeper host integrations and [selection benchmarks](../evaluation/adoption-baseline.md)
+   require a concrete consumer
+   need and maintenance capacity. LangChain/LangGraph interoperability does not
+   establish Core governance over an external graph. Reuse recipes before
+   expanding Core; security fixes do not wait for adoption evidence.
 
 These priorities favor fewer complete paths over more isolated features. A
 single Go example is not sufficient evidence that the developer path works for

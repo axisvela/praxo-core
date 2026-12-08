@@ -31,7 +31,7 @@ public final class ApiSignatures {
         if (write) {
             Files.writeString(target, content, StandardCharsets.UTF_8);
             System.out.println("wrote " + target);
-        } else if (!Files.readString(target, StandardCharsets.UTF_8).equals(content)) {
+        } else if (!ConformanceUtil.snapshotMatches(target, content)) {
             throw new IllegalStateException("API signatures are stale: " + target);
         } else {
             System.out.println("API signatures are current: " + target);

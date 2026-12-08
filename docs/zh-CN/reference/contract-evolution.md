@@ -91,7 +91,7 @@ type ToolScope struct {
 }
 ```
 
-`Options` 将携带 `Scope *ToolScope` 与 `AllowNoPolicy bool`。
+`Options` 携带 `Scope *ToolScope` 与 `AllowNoPolicy bool`。
 `agent.New` 校验并冻结，`Run` 重新校验冻结值。
 `Scope` 为 nil 表示 `unspecified`，绝不表示“全部”。
 
@@ -100,9 +100,10 @@ type ToolScope struct {
 该原型不实现运行入口校验或运行时授权，不能作为 GOV-04 验收。
 
 Go 已把目标接入默认构造器：`agent.New` 在未设置 `AllowNoPolicy` 时要求 Policy，
-要求显式 `ToolScope`，组装时快照 `AllRegistered` 名称，并同时过滤展示与可执行
+要求显式 `Scope` 或具名的旧式 `AllowedTools`，组装时快照 `AllRegistered` 名称，并同时过滤展示与可执行
 工具；命名范围必须引用已注册工具。`agent.NewLegacy` 保留旧的宽松默认供迁移。
-运行入口拒绝直接构造 Agent 仍待完成。
+运行入口已拒绝未通过支持的构造器直接创建的 Agent。此保护本身不代表完整 GOV-04 验收，
+也不冻结应用拥有的可变依赖。
 
 Python 现在同样是默认治理：除非设置 `legacy=True`，`AgentOptions` 采用受治理模式。
 `ToolScope` 选择 `none`/`named`/`all-registered`，`allow_no_policy` 是独立的 Policy

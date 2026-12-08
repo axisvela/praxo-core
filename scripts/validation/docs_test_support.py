@@ -22,29 +22,20 @@ class Links(HTMLParser):
         self.targets = []
         self.alternates = []
         self.text = []
+        self.ids = set()
+        self.headings = []
 
     def handle_data(self, data):
         self.text.append(data)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "a" and "href" in attrs:
-            self.targets.append(attrs["href"])
-        if tag == "link" and attrs.get("rel") == "alternate":
-            self.alternates.append(attrs)
-
-class Links(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.targets = []
-        self.alternates = []
-        self.text = []
-
-    def handle_data(self, data):
-        self.text.append(data)
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings.append((int(tag[1]), attrs.get("id")))
+        if tag == "a" and "name" in attrs:
+            self.ids.add(attrs["name"])
         if tag == "a" and "href" in attrs:
             self.targets.append(attrs["href"])
         if tag == "link" and attrs.get("rel") == "alternate":

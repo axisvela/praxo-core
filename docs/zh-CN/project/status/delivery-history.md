@@ -344,7 +344,8 @@ Action API。
 
 ## 参考应用顺序 {#reference-application-portfolio}
 
-下一阶段以参考应用为重点，按以下顺序推进。参考应用统一放在
+以下记录历史组合选择与验收缺口，不是当前扩展排期。当前维护方向见
+[路线图](../planning/roadmap.md)；新增仍可依据消费者需要及既有贡献门禁推进。参考应用统一放在
 `language/<language>/application/`；教程与机制示例仍保留在
 `language/<language>/Tutorial/` 及既有路径。参考应用必须是 AI-native：Agent 驱动主流程，
 而不是传统应用外挂一个审阅端点。验收问题、场景地图与 PHP/Java 流程提案见
@@ -354,9 +355,9 @@ AI-native 两个版本；其他语言直接实现 AI-native 流程，不再先�
 遵守语言选择门槛，先明确公开范围、运行时、依赖版本和限制，再声明生态集成。
 具体执行顺序与操作流程留在内部文档。
 
-| 优先级 | 语言 | 拟建设参考应用 | 必须演示的生态行为 |
+| 历史顺序 | 语言 | 早期参考应用提案 | 必须演示的生态行为 |
 | --- | --- | --- | --- |
-| 1 | PHP | Drupal CMS 编辑流程与 Laravel 内容门户 | 内容管理与编辑门户是 PHP 的典型场景，不是订单处理。演示 CMS/门户启动、路由或命令、容器/服务接线、已认证编辑上下文、文章工作流与仅审阅发布。首个实现是 Laravel 内容门户，下一宿主为 Drupal 模块。联测框架授权和 Core 工具策略，不强制 Python sidecar 或独立 Agent 服务 |
+| 1 | PHP | Drupal CMS 编辑流程与 Laravel 内容门户 | 内容管理与编辑门户是 PHP 的典型场景，不是订单处理。演示 CMS/门户启动、路由或命令、容器/服务接线、已认证编辑上下文、文章工作流与仅审阅发布。首个实现是 Laravel 内容门户；Drupal 模块曾被提议为后续宿主，不是当前承诺。联测框架授权和 Core 工具策略，不强制 Python sidecar 或独立 Agent 服务 |
 | 2 | Java | Spring Boot 电商目录、订单与结算 Agent | 电商是 Java 企业应用的典型场景：Spring Boot 服务、商品域、库存/订单工具、事务边界、身份传递、审批与审计。区分应用事务和远程效果；银行/ERP 为次要场景 |
 | 3 | Elixir / Erlang | OTP 实时消息、电信与高可用运维 Agent | 实时消息、通知、电信与 OTP 监督是 Erlang/Elixir 的典型场景。验证监督树、故障/重启、有界工作、取消与未知效果重试前对账；AIOps 为次要场景。Elixir 与 Erlang 入口分别记录 |
 | 4 | Go | 云基础设施与 DevOps Agent | 服务、CLI、控制平面和基础设施自动化是 Go 的典型场景。使用既有服务/CLI、基础设施客户端接口、取消/deadline、追踪和操作 allowlist；先只读，变更操作设门禁 |
@@ -369,7 +370,7 @@ AI-native 两个版本；其他语言直接实现 AI-native 流程，不再先�
 不是市场份额排名、交付承诺或生态优势证明。既有切片仍是有限集成检查，达到参考应用
 验收标准后才能升级。
 
-| 语言 | 典型场景 | 当前状态 |
+| 语言 | 典型场景 | 早期组合快照 |
 | --- | --- | --- |
 | Python | 数据/AI 流水线、自动化、Django/FastAPI 服务 | 拟建设 |
 | TypeScript | Web 前端/BFF、Node 服务、店面 | 拟建设 |
@@ -395,13 +396,13 @@ AI-native 两个版本；其他语言直接实现 AI-native 流程，不再先�
 | Objective-C | Apple 旧有应用 | 既有隐私切片 |
 | Shell/Bridge | 进程编排与宿主自动化 | 仅 Bridge 契约 |
 
-**当前进度（2026-11-25）。** 优先级 1 在
+**进度记录（2026-11-25）。** 历史选择 1 在
 [`language/php/application`](https://github.com/axisvela/praxo-core/tree/main/language/php/application)
 下有两个 Laravel 12 路径：`content-review/` 是宿主集成前驱，`ai-editorial-studio/`
 是 AI-native 参考实现。AI-native 版本接收选题、检索既有内容、由模型生成草案/分类/SEO，
 保存草案并创建仅审阅发布请求；直接发布选题在检索、起草或发布前被拒绝。
 它安装已发布 `axisvela/praxo-core==0.8.1`，本地确定性测试 9/9 通过（56 条断言）；
-前驱 7/7 通过（29 条断言）。订单/结算留给 Java 电商参考应用；Drupal 仍是下一 PHP 宿主。
+前驱 7/7 通过（29 条断言）。早期计划将订单/结算分配给 Java 电商参考应用，并提议 Drupal 作为 PHP 后续宿主。
 2026-11-25 使用托管 DeepSeek `deepseek-flash` 完成一次真实运行：`model=live`，trace 为
 `search_content` -> `draft_article` -> `suggest_taxonomy` -> `request_publish_review`，
 生成模型理由（最近一次 858 字符），`publications_executed=0`。运行使用自定义 cURL transport 处理

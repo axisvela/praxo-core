@@ -151,6 +151,8 @@ jobs:
       - run: mvn -q -DskipTests test-compile
       - run: mvn -q -DskipTests package
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ApiSignaturesSelfTest
       - run: java -cp target/classes com.axisvela.praxo.conformance.Run
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
@@ -163,6 +165,7 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentAuthorizationSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentHitlSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentSafeDefaultsSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.ErrorClassifierSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleContractSelfTest

@@ -5,6 +5,12 @@ source revision `6661ab9e` (Go reference `v2.12.0`). This is an internal
 engineering review, not a penetration test or independent security sign-off.
 Independent containment review remains tracked in issue #8.
 
+For the recorded post-audit disposition, read the
+[source-tag and registry follow-up](#current-source-tag-and-registry-status-2026-12-01)
+before treating the historical findings below as current unresolved defects.
+For later distribution records, use [support](../../languages/support.md).
+Neither source inclusion nor this audit establishes artifact acceptance.
+
 ## Method and Evidence Level
 
 The findings, remediation status, and plan below are the historical 2026-11-30

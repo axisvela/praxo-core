@@ -28,7 +28,7 @@
 ## 当前证据
 
 下文包版本与 registry 观察保留各次运行的历史快照，不是当前发布索引。
-当前发布版本见[公开证据链接](#公开证据链接)和 [Registry 发布状态](../../languages/registry-status.md)。
+当前发布版本见[公开证据链接](verification-evidence.md#public-evidence-links)和 [Registry 发布状态](../../languages/registry-status.md)。
 更新链接不代表新增消费者安装或升级验证。
 
 详细证据分为[Core 与执行](verification-core-and-execution.md)和[应用](verification-applications.md)。
@@ -61,7 +61,9 @@ Moved to [编程 Agent 与采用](verification-applications.md#coding-agent-and-
 
 Moved to [产品与具身证据](verification-applications.md#product-and-embedded-evidence).
 
-## 公开证据链接
+<span id="_5"></span>
+
+## 公开证据链接 {#public-evidence-links}
 
 - [兼容性实验](../../languages/compatibility-lab.md) 与 [已记录的 CI compatibility job](https://github.com/axisvela/praxo-core/actions/runs/41000572198/job/123883752839)
 - [行为实验](../../languages/behavior-lab.md) 与 [commit `b6218e5` 的 CI behavior job](https://github.com/axisvela/praxo-core/actions/runs/41407891314/job/125153985339)
@@ -70,7 +72,7 @@ CI 链接指向已记录的运行；它们只证明该 run 所指的 revision，
 Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明实际安装的版本。
 
 - [Registry 发布状态（当前版本与地址）](../../languages/registry-status.md)
-- [PyPI 上的 praxo-core 0.13.0](https://pypi.org/project/praxo-core/0.14.0/)
+- [PyPI 上的 praxo-core 0.14.0](https://pypi.org/project/praxo-core/0.14.0/)
 - [npm 上的 @axisvela/praxo-core 0.13.2](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2)
 - [crates.io 上的 praxo-core 0.14.1](https://crates.io/crates/praxo-core/0.14.1)
 - [pub.dev 上的 praxo_core 0.11.0](https://pub.dev/packages/praxo_core/versions/0.11.0)
@@ -95,7 +97,7 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 - [隔离能力评估](../../security/containment.md)
 - [RHEOVELA](https://github.com/axisvela/rheovela)、[PRAXOVELA](https://github.com/axisvela/praxovela) 与 [AKROVELA](https://github.com/axisvela/akrovela) 仓库
 
-## 未声明
+## 未声明 {#_6}
 
 - 生产就绪、部署 SLO 或负载容量。
 - 独立安全评审、渗透测试或合规认证。
@@ -108,7 +110,7 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 - 从源码标签推断包仓库可用性。
 - CI 全绿。取消、失败或未运行的 job 都不是通过；请查看已记录的 CI 链接及其限制。
 
-## 报告缺口
+## 报告缺口 {#_7}
 
 如果声明无法复现，请提交 issue，包含 commit、平台、命令、输入、预期结果、实际结果，以及
 差异属于测试缺陷还是行为缺陷。不要用后续成功覆盖失败记录，二者都应保留。

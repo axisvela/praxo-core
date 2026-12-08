@@ -12,8 +12,14 @@ are included. VFS and other plugin hosts are not yet implemented.
 Source tag `java/v0.14.0` is published on Maven Central as
 `com.axisvela:praxo-core:0.14.0`; see [CHANGELOG.md](CHANGELOG.md) for upgrade
 notes. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
-Supported contract:
+Published `0.14.0` contract:
 `SPEC_VERSION` `0.2.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).
+
+The current source version is `0.15.2`, bound to `SPEC_VERSION` `0.3.0` with
+governed defaults. Source conformance and local candidate-JAR checks do not
+establish Maven Central availability or SDK `1.0` acceptance. See
+[governance migration](../../docs/project/release/migration-governance.md) and
+[SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md#java-candidate-review-2026-12-08).
 
 Check Central metadata rather than inferring availability from the working-tree
 source version when upgrading.
@@ -91,6 +97,8 @@ cd language/java
 mvn -q -DskipTests test-compile
 mvn -q -DskipTests package
 java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
+java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
+java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ApiSignaturesSelfTest
 java -cp target/classes com.axisvela.praxo.conformance.Run
 java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
 java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.HarmovelaSinkSelfTest

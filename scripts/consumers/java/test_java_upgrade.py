@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def maven_command():
-    mvn = shutil.which("mvn")
+    mvn = os.environ.get("PRAXO_MVN") or shutil.which("mvn")
     if mvn is None:
         raise AssertionError("Maven is required for the Java upgrade test")
     if os.name == "nt" and mvn.lower().endswith((".cmd", ".bat")):
@@ -56,7 +56,7 @@ class JavaUpgradeTests(unittest.TestCase):
 
             def run(*args):
                 result = subprocess.run(
-                    [*args], cwd=app,
+                    [*args], cwd=app, stdin=subprocess.DEVNULL,
                     capture_output=True, text=True, encoding="utf-8",
                     errors="replace", timeout=900,
                 )

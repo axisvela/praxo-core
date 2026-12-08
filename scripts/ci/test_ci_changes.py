@@ -396,6 +396,7 @@ class CiChangesTests(unittest.TestCase):
             "scripts/release/release_manifest.py",
             "scripts/execution/execution_correctness.py",
             "scripts/validation/test_docs_content.py",
+            "scripts/validation/test_docs_maintenance.py",
         ]
         for file in files:
             values = classify([file])

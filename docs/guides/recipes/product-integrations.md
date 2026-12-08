@@ -2,6 +2,13 @@
 
 Optional AxisVela product and protocol integration recipes.
 
+These snippets target Go 2.15+ source and its governed defaults; older pinned
+packages differ. `applicationPolicy` is a host-supplied `policy.Hook`. Examples
+have no tools unless shown, and model-only agent assemblies explicitly use
+`ToolScopeNone`. These are assembly fragments, not standalone programs; use the
+linked [runnable ecosystem SDK examples](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk)
+and recipe paths below for complete examples.
+
 ## Workspace Session Contract (Evaluation) {#workspace-session-contract-evaluation}
 
 The `adapters/workspace` module evaluates a provider-neutral session contract
@@ -68,6 +75,8 @@ store := mnemovelaadapter.Store{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Memory: store,
     Recall: true,
@@ -165,6 +174,8 @@ sink := harmovela.Sink{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Events: sink,
 })

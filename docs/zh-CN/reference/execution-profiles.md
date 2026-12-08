@@ -25,9 +25,10 @@ Tool 接口，配置预算和可选控制，负责部署与外部效果。
 | 局部模型/工具循环、已配置的 Policy/HITL、事件与取消 | 声明范围的单元/向量行为及发布包消费者 fixture | 模型适配器、工具、凭据和任务所需控制 |
 | Session/Checkpoint 与 Sandbox 契约 | 指定测试的序列化、恢复/适配器行为 | 持久存储、效果对账与真实执行隔离 |
 
-Go Agent 可以不配置 Policy，这不表示默认启用 fail-closed 安全模式。当前空 `AllowedTools`
-表示不限制，而非全部禁止。Standard Embedding 可以使用严格控制，但控制存在不等于满足完整
-Governed Execution Profile；框架可选不代表某个风险场景可以省略。
+当前 Go 源码默认受治理：`agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`，并要求
+显式工具范围。`ToolScopeNone` 不暴露工具。`NewLegacy` 为迁移保留旧宽松行为，包括将空的
+旧式 `AllowedTools` 解释为不限制。旧发布包保留各自发行版的契约，见[契约演进](contract-evolution.md)。
+这些默认值不代表完整 Governed Execution Profile 验收或部署安全；框架可选不代表某个风险场景可以省略。
 
 从[消费者 Starter](../getting-started/index.md)和[采用指南](../getting-started/adoption.md)
 开始，固定实际包版本；接入真实 Provider 后仍保留确定性允许/拒绝测试。
@@ -46,7 +47,7 @@ Core 执行已配置的 Hook 与生命周期检查；消费者拒绝缺失必需
 审批持久或完整部署安全。没有 `Profile: Governed` 开关或认证。
 
 改进提案是消费者拥有的统一装配入口、结构化配置和依赖校验，而不是布尔安全承诺。
-入口选择 G1-G8 义务，在暴露或执行前拒绝不完整装配，不回退 Standard Embedding。
+入口选择 G1-G8 义务，在暴露或执行前拒绝不完整装配，不回退更弱的装配或旧宽松默认值。
 Core、Effect PEP、远程权威和部署仍各自执行约束；配置校验与集成行为验收分别记录。
 见[统一装配设计](governed-execution.md)，它不是已实现的复用包或 Core 新构造器。
 

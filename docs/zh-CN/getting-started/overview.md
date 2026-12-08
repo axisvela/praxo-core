@@ -62,10 +62,9 @@ Core 不获取它们的产品状态或领域权威。
 
 ## 多语言 Core
 
-Go 模块是参考实现。Python、TypeScript、Java、Rust、C#、R 等 Core 实现共享
-`spec/` 中的一份语言无关契约，并由一致性测试强制执行。各语言 wire 形状完全相同；
-源码 API 一对一映射，但使用符合语言习惯的名称。C、C++、Fortran、COBOL、Ruby、
-PHP、Elixir、Erlang 和 Lua 等实现按各自声明的范围提供 Core 或聚焦实现。设计见
+Go 模块是参考实现。独立 Core 实现遵循 `spec/` 中版本化的语言无关契约。每个发行版
+声明准确的契约绑定和支持能力，由适用向量与原生测试验证。共享 wire 形状遵循所声明的
+契约；源码 API 使用符合语言习惯的名称，并分别声明支持范围。设计见
 [多语言 Core 设计](../contributing/core-design.md)；实现类型、分发与限制见
 [Core 支持政策](../languages/support.md)。
 

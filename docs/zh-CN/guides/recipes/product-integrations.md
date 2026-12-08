@@ -2,7 +2,40 @@
 
 可选的 AxisVela 产品与协议集成配方。
 
-## NOETIVELA {#workspace-session-contract-evaluation}
+本页片段面向 Go 2.15+ 源码及其受治理默认行为；较早的固定版本包有所不同。
+`applicationPolicy` 是宿主提供的 `policy.Hook`。除非明确展示，否则示例不包含工具，
+仅使用模型的 Agent 装配显式设置 `ToolScopeNone`。这些是装配片段，不是独立程序；
+完整示例参见[可运行的生态 SDK 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk)
+及下方的配方路径链接。
+
+## 工作区会话契约（评估） {#workspace-session-contract-evaluation}
+
+`adapters/workspace` 模块评估厂商中立的会话契约，尚未将其提升到 `pkg/`。
+会话组合 `sandbox.Sandbox`、`vfs.Backend`、文件传输和生命周期方法；
+`Pauser` 与 `Snapshotter` 是通过类型断言发现的可选能力。
+
+```go
+provider := fake.NewProvider()
+if err := conformance.CheckProvider(ctx, provider, conformance.Case{
+    Command:            []string{"echo", "ok"},
+    WantStdoutContains: "echo ok",
+    Path:               "nested/file.txt",
+    Content:            []byte("conformance"),
+}); err != nil {
+    return err
+}
+```
+
+共享一致性套件检查创建、文件传输、VFS 操作、命令执行、附加、可选暂停/恢复、
+关闭及关闭后附加的拒绝。评估用 `profile` 包还会在返回工具前验证 `state`、`local`
+和 `sandbox` 运行时 Profile：state 不暴露执行能力，local 执行必须显式启用，
+sandbox 的上传、下载和暂停能力需要匹配的会话。参见
+[工作区会话示例](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example)、
+[运行时 Profile 实现](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/profile)
+与[工作区/会话评估](../../reference/workspace-session.md)。fake Provider 不是隔离边界，
+未使用真实 Provider，该契约也不是 Core API 承诺。
+
+## NOETIVELA {#noetivela}
 
 NOETIVELA 是 AxisVela 的推理基础设施。将其受治理 Chat API 包装为
 `model.Model` 适配器。
@@ -24,7 +57,7 @@ adapter := noetivelaadapter.Adapter{
 字段的自定义 HTTP 适配器。参见
 [NOETIVELA SDK 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk/noetivela)。
 
-## Mnemovela {#noetivela}
+## Mnemovela {#mnemovela}
 
 Mnemovela 是 Agent Cognition Runtime。其 JSON-RPC 传输可支撑 `memory.Store`。
 
@@ -36,6 +69,8 @@ store := mnemovelaadapter.Store{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Memory: store,
     Recall: true,
@@ -47,7 +82,7 @@ ag, err := agent.New(agent.Options{
 不能提升自身指令权限。参见
 [Mnemovela Core 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk/mnemovela)。
 
-## GNOSIVELA {#mnemovela}
+## GNOSIVELA {#gnosivela}
 
 GNOSIVELA grounding 映射到 `retriever.Retriever`。
 
@@ -66,7 +101,7 @@ GNOSIVELA 尚未为该模块路径发布 `v3` semver 标签；示例模块固定
 pseudo-version。参见
 [GNOSIVELA Core 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk/gnosivela)。
 
-## AEGIVELA 策略 {#gnosivela}
+## AEGIVELA 策略 {#aegivela-policy}
 
 将 AEGIVELA 策略评估映射到 `policy.Hook`。
 
@@ -91,7 +126,7 @@ Hook 仅在结果精确为 `allow` 时放行，其他结果一律拒绝。`Workl
 应在运行时从密钥管理系统读取，不要硬编码；`Route` 值应保持静态。参见
 [AEGIVELA Core 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk/aegivela)。
 
-## LIMENORA 网关 {#aegivela-policy}
+## LIMENORA 网关 {#limenora-gateway}
 
 将工具名映射为受治理的出站请求，并通过 LIMENORA 网络网关发送。
 
@@ -117,7 +152,7 @@ Route 应保持静态并加入允许列表。不要从模型输出推导 `URL`�
 出站策略由 LIMENORA 执行。参见
 [LIMENORA Core 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/ecosystem-sdk/limenora)。
 
-## Harmovela 事件 {#limenora-gateway}
+## Harmovela 事件 {#harmovela-events}
 
 通过 `event.Sink` 将生命周期事件发布到 Harmovela HTTP API。
 
@@ -128,6 +163,8 @@ sink := harmovela.Sink{
 }
 
 ag, err := agent.New(agent.Options{
+    Policy: applicationPolicy,
+    Scope:  &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:  modelAdapter,
     Events: sink,
 })
@@ -138,7 +175,7 @@ session、run 和事件数据的 payload。发送前应清除或省略密钥、�
 强制脱敏的事件 Sink。参见
 [Harmovela 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/harmovela)。
 
-## A2A 服务端 {#harmovela-events}
+## A2A 服务端 {#a2a-server}
 
 将 PRAXO-CORE Agent 暴露为 A2A 服务端 Executor。
 
@@ -172,7 +209,7 @@ identity 初始化 panic 已解除；后端无缓存全量测试、vet 和 build
 这不代表完整 v2 A2A、实例租约校验或真实 LIMENORA 反向入口已验证；
 未修改框架公开 API 或适配器版本。
 
-## RHEOVELA 工作流 {#a2a-server}
+## RHEOVELA 工作流 {#rheovela-workflow}
 
 将 Agent 会话映射为 RHEOVELA 工作流实例。RHEOVELA 拥有图与子图执行；
 PRAXO-CORE 提供 Agent 节点/会话边界。

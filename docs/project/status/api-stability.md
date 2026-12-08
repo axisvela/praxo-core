@@ -1,5 +1,10 @@
 # API Freeze Inventory
 
+This page preserves historical Go API audits and Go 1.0 acceptance evidence; it
+is not an independent SDK 1.0 readiness decision. Go remains on v2. Current
+compatibility decisions are in the [compatibility policy](compatibility-policy.md),
+and later declarations are tracked by versioned API snapshots.
+
 **Status:** v2 module-path audit for `2.0.0`; `2.1.0` and `2.2.0` add no
 `pkg/...` declarations. `2.3.0` adds `SubagentManager.Wait` and
 `SubagentManager.Prune`; all other declarations are unchanged. `2.3.1` through
@@ -90,8 +95,8 @@ The following paths were deprecated in `0.16.0`:
 | `pkg/format` | `pkg/formatter` |
 | `pkg/tool/schema` | `pkg/tool/jsonschema` |
 
-PRAXOVELA migrated to the canonical paths in `0.16.0`. The aliases are removed
-in `1.0.0`; the release note and migration line live in
+PRAXOVELA migrated to the canonical paths in `0.16.0`. The aliases were removed
+in Go `1.0.0`; the release note and migration line live in
 `docs/project/status/version-compatibility.md`.
 
 ## Multilingual Projection
@@ -126,6 +131,9 @@ the full review and removal process.
 
 ## Resolved Decisions
 
+The decisions below record the historical Go 1.0 scope, not future Go v2 or
+independent SDK release work.
+
 1. `toolcall.ToolCall` keeps `Operation`, `Resource`, `Risk`, `Reason`, and
    `IdempotencyKey` in 1.0 as optional pass-through product metadata. The
    parser does not interpret them; removing them would break PRAXOVELA's
@@ -139,6 +147,9 @@ the full review and removal process.
    `0.16.0`.
 
 ## 1.0 Gate Checklist
+
+Historical Go 1.0 evidence only; these checked items do not accept another SDK
+or attest to a later release's assets, runtime coverage, or security review.
 
 - [x] exported API inventory
 - [x] every exported declaration has a doc comment

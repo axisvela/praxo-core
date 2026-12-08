@@ -26,13 +26,16 @@ guarantee.
 
 ## Mandatory Entry Boundary
 
-Current Go behavior intentionally permits `Policy == nil` and treats empty
-`AllowedTools` as unrestricted. Keep that Standard Embedding behavior compatible.
-A governed product such as PRAXOVELA must instead provide a mandatory assembly
-entry that rejects missing controls before model calls, tool discovery/exposure
-and tool execution. A caller must not silently fall back to ordinary `agent.New`
-after validation fails. This entry is a product requirement, not a newly
-implemented Core constructor.
+Current Go source uses governed defaults: `agent.New` requires Policy unless
+`AllowNoPolicy` is explicit, and requires explicit tool scope. `Policy == nil`
+alone is not an opt-out. `NewLegacy` retains
+the previous permissive behavior for migration; older published packages keep
+their release-specific contract. See [contract evolution](contract-evolution.md).
+A governed product such as PRAXOVELA must additionally provide a mandatory assembly
+entry that rejects missing product controls before model calls, tool discovery/exposure
+and tool execution. A caller must not bypass failed product validation by falling
+back to `agent.New` or `NewLegacy`. This product entry is not supplied by the Core
+constructor or its governed defaults.
 
 The enforcing boundary must be owned by trusted assembly/tool services, not only
 an optional middleware chain. Middleware must not remove required checks, replace
@@ -40,18 +43,19 @@ trusted identity or approval evidence, or cause the actual operation to differ
 from the authorized one without reauthorization. Untrusted same-process code
 needs an external isolation/enforcement boundary; a Go wrapper cannot contain it.
 
-| Configuration or event | Standard Embedding today | Governed integration requirement |
+| Configuration or event | Current Go source defaults | Governed integration requirement |
 | --- | --- | --- |
-| Missing Policy | Authorization helper permits execution | Reject startup before model/tool access |
-| Empty AllowedTools | All registered tools permitted by name scope | Reject missing scope; explicitly distinguish an allowed set, All and None |
+| Missing Policy | Reject unless `AllowNoPolicy` is explicit | Reject startup before model/tool access; protected operations require policy |
+| Omitted or empty scope | Omitted scope rejects; explicit `ToolScopeNone` exposes zero tools | Enforce explicit scope at exposure and invocation; distinguish an allowed set, All and None |
 | Required policy service unavailable | Hook errors terminate the affected path | Keep fail-closed; no permissive fallback |
 | HITL edits final arguments | Core reauthorizes edited operations | Also bind approval evidence to final operation, context, validity and permitted use |
 | Authorization revoked during an operation | No guarantee of immediate remote termination | Actual Effect PEP enforces commit-time constraints and the authority confirms stop/outcome |
 
-All/None are conceptual scope choices, not new enum values or a changed wire
-contract. Consumers must enforce them at tool exposure and invocation. In
-particular, mapping None to today's empty AllowedTools would grant unrestricted
-scope, not deny-all; explicit All still requires policy for each protected call.
+Go source provides `ToolScopeAllRegistered`, `ToolScopeNone` and `ToolScopeNamed`.
+These source API choices do not create a new wire contract or full-profile switch.
+Consumers must enforce scope at tool exposure and invocation. On the legacy path,
+empty `AllowedTools` means unrestricted, not None; explicit All still requires
+policy for each protected call.
 
 ## Unified Assembly Design
 
@@ -114,7 +118,7 @@ queued work must still satisfy its execution-time constraints.
 | Requirement | Rejection or verification condition |
 | --- | --- |
 | Mandatory authorization | Missing policy prevents model requests and tool execution |
-| Explicit tool scope | Distinguish unrestricted scope, an allowed set, and deny-all; do not interpret today's empty `AllowedTools` as deny-all |
+| Explicit tool scope | Distinguish unrestricted scope, an allowed set, and deny-all; use explicit None, not empty legacy `AllowedTools`, for deny-all |
 | Trusted security context | Reject missing, invalid, expired, or mismatched identity and tenant/resource bindings at the enforcing boundary |
 | Final operation binding | Authorization and any approval evidence cover the final tool name and arguments; edits cannot reuse unrelated approval |
 | Dependency failure | Required identity, policy, and pre-execution evidence failures cannot silently permit execution |
@@ -157,10 +161,11 @@ negative tests, and compatibility review.
 
 ## Context Trust
 
-Current Go recall and skill assembly uses System messages. The target is explicit
-separation of deployment-owned instructions, approved skill instructions, and
-untrusted retrieved or tool-provided data. A skill is not trusted merely because
-it implements a skill interface.
+Go `2.9.0` changed automatic recall from System messages to untrusted user data
+with frame/source labels; `2.8.0` retained the earlier behavior. Skill instruction
+trust is a separate concern. Keep deployment-owned instructions, approved skill
+instructions, and untrusted retrieved or tool-provided data distinct. A skill is
+not trusted merely because it implements a skill interface.
 
 Source and trust distinctions must survive assembly, summarization, compaction,
 offload, and restore. Tests should inspect the constructed context and attempt

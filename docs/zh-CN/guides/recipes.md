@@ -1,7 +1,7 @@
 # Recipes
 
 常用集成的可复制起点。完整可运行示例位于
-[`language/go/examples/`](https://github.com/axisvela/praxo-core/tree/main/examples)。
+[`language/go/examples/`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples)。
 
 
 ## Recipe Pages
@@ -15,66 +15,102 @@
 
 ## Moved Sections
 
-## OpenAI 兼容模型
+### OpenAI 兼容模型
 
 Moved to [OpenAI 兼容模型](recipes/models-and-adapters.md#openai-compatible-model).
 
-## MCP 工具
+### MCP 工具
 
 Moved to [MCP 工具](recipes/models-and-adapters.md#mcp-tools).
 
-## Anthropic Messages
+### Anthropic Messages
 
 Moved to [Anthropic Messages](recipes/models-and-adapters.md#anthropic-messages).
 
-## Gemini generateContent
+### Gemini generateContent
 
 Moved to [Gemini generateContent](recipes/models-and-adapters.md#gemini-generatecontent).
 
-## OpenTelemetry 事件
+### OpenTelemetry 事件
 
 Moved to [OpenTelemetry 事件](recipes/models-and-adapters.md#opentelemetry-events).
 
-## NOETIVELA
+### 上下文预算与压缩
 
-Moved to [NOETIVELA](recipes/product-integrations.md#workspace-session-contract-evaluation).
+参见[上下文预算与压缩](recipes/runs-and-state.md#context-budgets-and-compaction)。
 
-## Mnemovela
+### 持久化 Checkpoint 存储
 
-Moved to [Mnemovela](recipes/product-integrations.md#noetivela).
+参见[持久化 Checkpoint 存储](recipes/runs-and-state.md#durable-checkpoint-store)。
 
-## GNOSIVELA
+### 结构化输出与工具 Schema
 
-Moved to [GNOSIVELA](recipes/product-integrations.md#mnemovela).
+参见[结构化输出与工具 Schema](recipes/runs-and-state.md#structured-output-and-tool-schema)。
 
-## AEGIVELA 策略
+### VFS 与路径隔离
 
-Moved to [AEGIVELA 策略](recipes/product-integrations.md#gnosivela).
+参见[VFS 与路径隔离](recipes/runs-and-state.md#vfs-and-path-containment)。
 
-## LIMENORA 网关
+### Provider 回退
 
-Moved to [LIMENORA 网关](recipes/product-integrations.md#aegivela-policy).
+参见[Provider 回退](recipes/runs-and-state.md#provider-fallback)。
 
-## Harmovela 事件
+### 插件生命周期
 
-Moved to [Harmovela 事件](recipes/product-integrations.md#limenora-gateway).
+参见[插件生命周期](recipes/runs-and-state.md#plugin-lifecycle)。
 
-## A2A 服务端
+### 委派子 Agent
 
-Moved to [A2A 服务端](recipes/product-integrations.md#harmovela-events).
+参见[委派子 Agent](recipes/runs-and-state.md#delegated-subagents)。
 
-## RHEOVELA 工作流
+### 流式输出
 
-Moved to [RHEOVELA 工作流](recipes/product-integrations.md#a2a-server).
+参见[流式输出](recipes/runs-and-state.md#streaming)。
 
-## Sandbox 与策略
+### 工作区会话契约（评估）
+
+参见[工作区会话契约（评估）](recipes/product-integrations.md#workspace-session-contract-evaluation)。
+
+### NOETIVELA
+
+Moved to [NOETIVELA](recipes/product-integrations.md#noetivela).
+
+### Mnemovela
+
+Moved to [Mnemovela](recipes/product-integrations.md#mnemovela).
+
+### GNOSIVELA
+
+Moved to [GNOSIVELA](recipes/product-integrations.md#gnosivela).
+
+### AEGIVELA 策略
+
+Moved to [AEGIVELA 策略](recipes/product-integrations.md#aegivela-policy).
+
+### LIMENORA 网关
+
+Moved to [LIMENORA 网关](recipes/product-integrations.md#limenora-gateway).
+
+### Harmovela 事件
+
+Moved to [Harmovela 事件](recipes/product-integrations.md#harmovela-events).
+
+### A2A 服务端
+
+Moved to [A2A 服务端](recipes/product-integrations.md#a2a-server).
+
+### RHEOVELA 工作流
+
+Moved to [RHEOVELA 工作流](recipes/product-integrations.md#rheovela-workflow).
+
+### Sandbox 与策略
 
 Moved to [Sandbox 与策略](recipes/workspace-and-policy.md#sandbox-and-policy).
 
-## Governed Workspace Demo
+### Governed Workspace Demo
 
 Moved to [Governed Workspace Demo](recipes/workspace-and-policy.md#governed-workspace-demo).
 
-## Reference Workspace Agent
+### Reference Workspace Agent
 
 Moved to [Reference Workspace Agent](recipes/workspace-and-policy.md#reference-workspace-agent).

@@ -1,5 +1,11 @@
 # Java Core Release Notes
 
+## Unreleased
+
+- Observe each started parallel tool outcome before raising the first primary
+  tool error. Cancelled siblings report a cancellation outcome to observers;
+  external cancellation still cancels outstanding work. No public API change.
+
 ## 0.15.2 - 2026-12-05
 
 Target tag `java/v0.15.2`; Maven Central publication pending.

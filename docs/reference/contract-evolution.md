@@ -120,11 +120,12 @@ enforces a Policy. This prototype implements neither run-entry validation nor
 runtime authorization and does not establish GOV-04 acceptance.
 
 Go now wires this into the default constructor. `agent.New` requires a Policy
-unless `AllowNoPolicy` is set, requires an explicit `ToolScope`, snapshots
+unless `AllowNoPolicy` is set, requires an explicit `Scope` or named legacy `AllowedTools`, snapshots
 `AllRegistered` names at construction, and filters both advertised and invokable
 tools. A named scope must reference registered tools. `agent.NewLegacy` keeps the
-previous permissive defaults for migration. Rejecting directly constructed agents
-at run entry is still pending.
+previous permissive defaults for migration. Run entry rejects directly constructed
+agents that did not use a supported constructor. This safeguard alone does not
+establish complete GOV-04 acceptance or freeze mutable application-owned dependencies.
 
 Python now matches this default: `AgentOptions` is governed unless `legacy=True`
 is set. `ToolScope` selects `none`/`named`/`all-registered`, and

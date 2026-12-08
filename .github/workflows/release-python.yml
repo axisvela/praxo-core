@@ -64,11 +64,11 @@ jobs:
           python -m venv "$RUNNER_TEMP/praxo-py-wheel"
           "$RUNNER_TEMP/praxo-py-wheel/bin/python" -m pip install --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/praxo-py-wheel/bin/python" "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
+          "$RUNNER_TEMP/praxo-py-wheel/bin/python" -I "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
       - name: Run installed wheel conformance
         run: |
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/praxo-py-wheel/bin/python" - "$GITHUB_WORKSPACE" <<'PY'
+          "$RUNNER_TEMP/praxo-py-wheel/bin/python" -I - "$GITHUB_WORKSPACE" <<'PY'
           import sys
           from pathlib import Path
 
@@ -90,12 +90,18 @@ jobs:
               raise SystemExit(1)
           print("installed artifact conformance and parity passed")
           PY
+      - name: Reject incomplete final wheel
+        working-directory: ${{ github.workspace }}
+        run: |
+          version="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("language/python/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])')"
+          PRAXO_RELEASE_WHEEL="language/python/dist/praxo_core-${version}-py3-none-any.whl" python -m unittest scripts.release.test_python_artifact_consumer.PythonArtifactRegressionTests.test_actual_wheel_missing_runtime_file_fails_before_execution -v
+          PRAXO_RELEASE_WHEEL="language/python/dist/praxo_core-${version}-py3-none-any.whl" PRAXO_RELEASE_SDIST="language/python/dist/praxo_core-${version}.tar.gz" python -m unittest scripts.release.test_python_artifact_consumer.PythonArtifactRegressionTests.test_wheel_and_sdist_runtime_files_agree -v
       - name: Run installed sdist smoke
         run: |
           python -m venv "$RUNNER_TEMP/praxo-py-sdist"
           "$RUNNER_TEMP/praxo-py-sdist/bin/python" -m pip install --no-deps dist/*.tar.gz
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/praxo-py-sdist/bin/python" "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
+          "$RUNNER_TEMP/praxo-py-sdist/bin/python" -I "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: python-dist

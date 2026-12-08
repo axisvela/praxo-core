@@ -39,7 +39,7 @@ public final class ApiSnapshot {
                 System.err.println("missing snapshot: " + target);
                 System.exit(1);
             }
-            if (!Files.readString(target, StandardCharsets.UTF_8).equals(content)) {
+            if (!ConformanceUtil.snapshotMatches(target, content)) {
                 System.err.println("snapshot is stale: " + target);
                 System.exit(1);
             }

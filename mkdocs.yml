@@ -74,12 +74,17 @@ plugins:
             Examples: 示例目录
             Language Coverage: 语言覆盖矩阵
             Tutorial Plan: Tutorial 整体规划
+            Runtime-Aligned Design: 运行时适配设计
             Tutorial Catalog: 教程与场景总目录
             Agent Scenarios: 100 个智能体场景
             Go Consumer: Go 独立消费者
             Python Consumer: Python 独立消费者
             TypeScript Consumer: TypeScript 独立消费者
             Java Consumer: Java 独立消费者
+            Ruby Consumer: Ruby 独立消费者
+            PHP Consumer: PHP 独立消费者
+            Elixir Consumer: Elixir 独立消费者
+            Lua Consumer: Lua 独立消费者
             Coding Agents: 面向编程 Agent
             Adoption: 采用指南
             When Not to Use: 何时不应选择
@@ -107,6 +112,8 @@ plugins:
             Plugins: 插件编写
             Language Implementations: 语言实现
             Implementation Directory: 实现目录
+            Language Repositories: 语言仓库
+            Adapter Status: 适配器状态
             Language Matrix: 语言总表
             Support Policy: 支持政策
             Status Reporting: 状态报告架构
@@ -127,6 +134,12 @@ plugins:
             Primitives: 基础能力
             Events: 事件
             Workspace and Session: 工作区与会话
+            Workspace and Session (Evaluation): 工作区与会话（评估）
+            OpenAI-Compatible Adapter: OpenAI 兼容适配器
+            MCP Client: MCP 客户端
+            Harmovela Sink: Harmovela 事件接收器
+            OpenTelemetry Sink: OpenTelemetry 事件接收器
+            Delegation and Retrieval: 委派与检索
             Execution Profiles: 嵌入与执行 Profile
             Governed Execution: 受治理执行
             Embodied Integration: 具身集成
@@ -156,13 +169,19 @@ plugins:
             Roadmap: 公开路线图
             Delivery History: 交付历史
             AI-Native Reference Applications: AI-Native 参考应用设计
+            Embodied Pilot Plan: 具身试点计划
             Verification Evidence: 验证证据
             Core And Execution Evidence: Core 与执行证据
             Application Evidence: 应用证据
+            Execution Correctness Evidence: 执行正确性证据
+            SDK Stability Evidence: SDK 稳定性证据
+            Adoption Baseline: 采用基线
+            Governed Defaults Migration: 治理默认值迁移
             License and Provenance: 许可证与来源
             Repository Layout: 仓库布局
             Contributing: 参与贡献
             Core Design: Core 设计
+            Core and Adapter Layout: Core 与适配器布局
             Language Policy: 语言支持规范
             Test Evidence: 测试证据
             CI Workflows: CI Workflows
@@ -190,14 +209,8 @@ nav:
   - Getting Started:
       - Start Here: getting-started/index.md
       - Overview: getting-started/overview.md
+      - When Not to Use: getting-started/when-not-to-use.md
       - Quickstart: getting-started/quickstart.md
-      - Live Model Golden Path: getting-started/live-model-golden-path.md
-      - Examples: getting-started/examples.md
-      - Language Coverage: getting-started/language-coverage.md
-      - Tutorial Catalog: getting-started/tutorial-catalog.md
-      - Tutorial Plan: getting-started/tutorial-plan.md
-      - Runtime-Aligned Design: getting-started/runtime-scenario-design.md
-      - Agent Scenarios: getting-started/agent-scenarios.md
       - Go Consumer: getting-started/consumer-go.md
       - Python Consumer: getting-started/consumer-python.md
       - TypeScript Consumer: getting-started/consumer-typescript.md
@@ -206,9 +219,15 @@ nav:
       - PHP Consumer: getting-started/consumer-php.md
       - Elixir Consumer: getting-started/consumer-elixir.md
       - Lua Consumer: getting-started/consumer-lua.md
-      - Coding Agents: getting-started/coding-agents.md
+      - Live Model Golden Path: getting-started/live-model-golden-path.md
       - Adoption: getting-started/adoption.md
-      - When Not to Use: getting-started/when-not-to-use.md
+      - Coding Agents: getting-started/coding-agents.md
+      - Examples: getting-started/examples.md
+      - Tutorial Catalog: getting-started/tutorial-catalog.md
+      - Language Coverage: getting-started/language-coverage.md
+      - Tutorial Plan: getting-started/tutorial-plan.md
+      - Runtime-Aligned Design: getting-started/runtime-scenario-design.md
+      - Agent Scenarios: getting-started/agent-scenarios.md
   - Guides:
       - Integration: guides/integration.md
       - Workspace Agent Tutorial: guides/workspace-agent-tutorial.md
@@ -291,19 +310,19 @@ nav:
       - LangChain Interoperability: integrations/langchain-interop.md
   - Reference:
       - Architecture: reference/architecture.md
-      - Contract Evolution: reference/contract-evolution.md
-      - Execution Errors: reference/execution-errors.md
       - Primitives: reference/primitives.md
       - Events: reference/events.md
-      - Workspace and Session: reference/workspace-session.md
+      - Execution Profiles: reference/execution-profiles.md
+      - Governed Execution: reference/governed-execution.md
+      - Execution Errors: reference/execution-errors.md
+      - Workspace and Session (Evaluation): reference/workspace-session.md
       - OpenAI-Compatible Adapter: reference/openai-compatible-adapter.md
       - MCP Client: reference/mcp-client.md
       - Harmovela Sink: reference/harmovela-sink.md
       - OpenTelemetry Sink: reference/otel-sink.md
       - Delegation and Retrieval: reference/delegation-and-retrieval.md
-      - Execution Profiles: reference/execution-profiles.md
-      - Governed Execution: reference/governed-execution.md
       - Embodied Integration: reference/embodied-integration.md
+      - Contract Evolution: reference/contract-evolution.md
   - Security:
       - Security Model: security/index.md
       - Boundary Hardening: security/boundary-hardening.md

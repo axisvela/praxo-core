@@ -1,13 +1,65 @@
 # SDK Stability Evidence
 
-**Status:** public evidence summary, 2026-12-05. Source contract `0.3.0` is
-active; the packaged evidence below covers published `0.2.0` artifacts. This page
-does not publish a new SDK version or claim release acceptance for `0.3.0`.
+**Status:** public evidence summary; historical baseline 2026-12-05, Java/Python
+candidate follow-ups 2026-12-08. Source contract `0.3.0` is active. Historical
+`0.2.0` evidence and the new local `0.3.0` candidate checks remain separate.
+This page does not publish a new SDK version or claim release acceptance.
 Gate definitions are in [SDK Stability Acceptance](../../contributing/sdk-stability.md).
 
-Revision: `1ed0f3079c5374034ef9faf7719346b8f769ef7f`. All CI workflows passed
-for this revision. Evidence below is repository and packaged-artifact evidence,
+Historical baseline revision: `1ed0f3079c5374034ef9faf7719346b8f769ef7f`. All CI workflows passed
+for that revision. Its evidence below is repository and packaged-artifact evidence,
 not independent production verification.
+
+## Java Candidate Follow-up (2026-12-08) {#java-candidate-review-2026-12-08}
+
+Local working-tree review based on `c0991cd1861cdb0599641aef1b2f3895f1d9cf77`,
+including the proposed conformance-checker and release-tooling changes. This is
+not verification of the immutable `java/v0.15.2` tag or a Maven Central artifact.
+The historical matrices below retain their original scope and are not promoted.
+
+| Area | Result | Scope and remaining limits |
+| --- | --- | --- |
+| Source contract/API | pass at local scope | Conformance vectors, parity, inventory negative controls, API snapshot and signatures pass. Windows CRLF snapshots previously produced false stale reports; normalizing CRLF resolves this without changing the snapshots or public API. Signature-drift and newline negative controls pass. |
+| Governance/error/lifecycle | pass at tested scope | Governance, safe-default flags, error classifier, lifecycle contract, cancellation, final authorization, HITL and streaming self-tests pass. A parallel failure cancels outstanding work but projects a cancellation outcome for every started sibling; the lifecycle contract test now forces this path and passed 20 consecutive local runs. The separate governance-candidate fixture reports four passes and one unsupported post-approval hook seam, not five passes. |
+| Candidate artifact | pass at local scope | `praxo-core-0.15.2.jar`, SHA-256 `a5c5f29e5e3e58b5917b968238e37cb076e7a5b2a2897767c86f89d9572a950b`, compiles/runs an isolated consumer against only the copied JAR. It checks exact SDK version, allow/deny effects, missing policy/scope rejection and explicit None advertisement/invocation denial. Removing LICENSE or ToolScope, providing a wrong version, and substituting blanket model denial all fail as expected. |
+| Published upgrade/service desk | pass for recorded versions | Existing cached Maven artifacts `0.3.0` -> `0.14.0` pass unchanged-consumer upgrade checks; the `0.14.0` service-desk consumer passes review/deny with zero execution effects. No new registry fetch is established. |
+| Candidate binary upgrade | pass for the named-scope starter | The unchanged published-package starter is compiled once against cached `0.14.0`, SHA-256 `035b0c34e0340345b0da9f2692c03167f709ee446342d74bc297bfbf3f7dda67`, then the same compiled consumer runs against baseline and candidate JARs separately. Both verify one allowed effect and denied zero effects. This covers explicit policy/named AllowedTools usage, not all API compatibility or intentional default migrations. |
+| Runtime/release acceptance | pending beyond local scope | Windows JDK 25.0.5, Maven 3.9.10, Java 21 compilation target and an existing local launcher workaround. This is not Java 21 runtime, other-platform, hosted-provider or production evidence. The initial hosted run executed the new checks and exposed the parallel batch outcome gap above. Hosted `java-conformance` passed on the fix at `ba20b366` (run `47960760101`); broader portfolio checks may still be pending. |
+
+The candidate was rebuilt after the conformance and batch-outcome fixes; earlier local
+artifacts had different digests and are not the artifact named above. Full
+STAB-01 through STAB-09 acceptance still requires a selected stable API/legacy
+retention decision, migration review beyond the scoped starter, declared minimum
+runtime/platform evidence and retrieved published-payload acceptance. No SDK
+version, support scope or maturity label changes here.
+
+## Python Candidate Follow-up (2026-12-08) {#python-candidate-review-2026-12-08}
+
+Local working-tree review based on `c0991cd1861cdb0599641aef1b2f3895f1d9cf77`,
+including the proposed Python packaging and test-harness changes. Source is
+`0.15.0`, contract `0.3.0`; these locally built artifacts are not verification
+of the immutable `python/v0.15.0` tag or a published PyPI `0.15.0` artifact.
+
+| Area | Result | Scope and remaining limits |
+| --- | --- | --- |
+| Source contract/API | pass at local scope | Python 3.12.8 conformance, parity, symbol snapshot and signature snapshot pass without regenerating API baselines. Native suite: 154 tests, six explicit skips (one unsupported approval-hook seam and five unavailable optional KELIVELA tests), no failures. |
+| Redirect evidence | pass at fixture scope | Initial Windows connection-abort failures exposed a fixture that closed unread POST bodies. Fixtures now consume bodies, count original provider requests and capture redirected GET as well as POST. Each provider must specifically report cross-origin rejection; an unrestricted redirect reaches the capture server as a negative control. No provider runtime behavior was changed. |
+| Installed governance | pass at tested scope | Wheel consumers run outside checkout in clean virtual environments using isolated Python. Missing Policy/scope and explicit None are tested, together with allowed effects, denied zero effects, actual tool authorization, exact code/distribution version, MIT metadata and license presence. Legacy-only and blanket-model-denial false greens are rejected by smoke regression tests. |
+| Wheel/sdist | pass at local scope | Both artifacts pass Twine checks; every runtime Python file agrees between wheel and sdist. A fresh wheel built from the sdist also passes isolated starter, governance, installed conformance and parity. Required-runtime-file removal is rejected before execution and is connected to the release workflow. |
+| Build environment | scoped result | Built with existing Python 3.14, setuptools 83.0.0 and packaging 26.2; installed/runtime checks use Python 3.12.8 on Windows. The old setuptools lower bound did not support the SPDX license string; build-only requirements now declare setuptools >=77.0.3 and packaging >=24.2. Runtime dependencies remain empty. This does not verify the minimum build-tool versions or Python 3.11 runtime. |
+| Upgrade/distribution | pending | PyPI `0.14.0` metadata was observable, but local pip/curl artifact retrieval attempts timed out. No published-baseline install or `0.14.0` -> candidate upgrade is claimed. The unchanged starter passes against the candidate alone. New release-workflow checks have not been run in hosted CI in this review. |
+
+| Local candidate artifact | SHA-256 |
+| --- | --- |
+| Direct wheel `praxo_core-0.15.0-py3-none-any.whl` | `6eb53054b16de3060162ec06060d4f18fa3cfa8ab238810db26f05b7eaf89c57` |
+| Source distribution `praxo_core-0.15.0.tar.gz` | `87c250a148abf2bbe514829d161325d09f3757f349398e05bdac09988b1babe6` |
+| Wheel rebuilt from that source distribution | `c07dee13c44e822ed4796a7aa3d6967ded1dc8e1f3abf79790cb88349836a52a` |
+
+These are the final local builds after the README and smoke updates, not earlier
+intermediate hashes or a byte-reproducible-build claim. Full 1.0 acceptance still
+requires stable API/legacy retention review, published-to-candidate migration,
+the declared runtime/platform evidence and retrieved published-payload acceptance.
+No SDK version, support scope, maturity or historical matrix is promoted here.
 
 ## Gate Status
 
@@ -30,7 +82,7 @@ against previous APIs, and candidate-source minimum-runtime/platform coverage
 remain to be traced. Matrix passes below include released-package consumers;
 they are not automatically candidate-source runtime passes.
 
-STAB-01 is pending because no new release-to-spec binding is active. STAB-08 is
+In the historical baseline, STAB-01 was pending because no new release-to-spec binding was active. STAB-08 is
 partial because the published Java jar predates the LICENSE fix and rendered
 registry pages were not re-audited.
 STAB-09 passes at organization level: `MAINTAINERS.md` names AxisVela as the

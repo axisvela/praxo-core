@@ -29,7 +29,9 @@ Bridge、Sample 描述运行时的接入方式，不证明其语言缺乏 Framew
 Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core 的示例；除非升级为
 独立版本化的 Core，否则不需要单独仓库或独立包。
 
-## 行为证据
+<span id="behavior-evidence"></span>
+
+## 行为证据 {#_3}
 
 当前 wired 集合中所有独立实现的 Core SDK 都应覆盖同一组声明的 agent 行为。不存在公开的能力等级。契约交付形式（`Core`、`Wire`、`Bridge`、`Sample`）与行为证据相互独立。
 
@@ -41,13 +43,18 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 
 每个单元格和证据类型见[行为实验矩阵](behavior-lab-matrix.md)。契约成熟度不表示完整行为一致。
 
-## 支持模式
+## 支持模式 {#_4}
+
+项目进入维护导向：安全、正确性、兼容性、依赖更新和可靠分发优先于广度扩张。独立 `0.x`
+SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#sdk-1-0-readiness)
+迈向 `1.0`，Go 保持 `v2`。本决策不改变声明能力、成熟度或现有支持范围，也不表示当前
+全部制品已完成验收。
 
 所有已发布的 Core 实现都遵循相同的尽力维护政策。不提供响应时间 SLA、完整 Go 功能一致或每个 provider 集成的保证。运行时、工具链、注册表和验证限制按语言记录在本矩阵及链接的证据页面中。
 
 只有真正弃用或实验性的实现才应带有明确例外；不要根据契约成熟度、源码标签或注册表可用性推断例外。
 
-## 版本与分发
+## 版本与分发 {#_5}
 
 - 核心、Core、适配器与契约独立版本化，每个 Core 声明其 `SPEC_VERSION`。
 - 版本标签与成熟度相互独立：源码标签记录发布，成熟度记录声明范围的完成情况与验证状态。
@@ -209,7 +216,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 - Prolog 已有 SWI-Prolog 桥接的源码标签 `prolog/v0.1.1`，不提供原生 Prolog 循环；
   转发、UTF-8、错误和退出码测试已通过。包管理器发布与生产就绪仍未声明。
 
-## 功能边界
+## 功能边界 {#_7}
 
 Python、TypeScript、Java、Rust、R、C# 包含人工审批中断决策；Python、TypeScript、
 Java、C# 还包含流式路径与 OpenAI 兼容适配器，不能据此推断其他语言也具备这些能力。`complete` 表示声明范围内的契约一致性；parity 清单仍可包含
@@ -221,7 +228,7 @@ VFS、插件宿主、调度与可选集成应以对应 Core 的 README 和 API �
 贡献要求见 [Core 设计](../contributing/core-design.md)和
 [语言支持规范](../contributing/language-policy.md)。
 
-## 贡献门槛
+## 贡献门槛 {#_8}
 
 Core 变更需要声明的向量组、parity 清单、API 检查和语言测试。Wire、Bridge 和 Sample 实现的门槛更窄。
 参见[语言政策](../contributing/language-policy.md)和 [Core 设计](../contributing/core-design.md)。安全敏感行为除了共享夹具外，还需要语言特定测试。

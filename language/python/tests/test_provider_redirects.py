@@ -6,6 +6,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import Request as HTTPRequest, build_opener
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -20,11 +21,16 @@ class _Capture(BaseHTTPRequestHandler):
     hits: list[str] = []
 
     def do_POST(self) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length", "0")))
         _Capture.hits.append(self.path)
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", "2")
         self.end_headers()
         self.wfile.write(b"{}")
+
+    def do_GET(self) -> None:
+        self.do_POST()
 
     def log_message(self, *args: object) -> None:
         return
@@ -33,6 +39,7 @@ class _Capture(BaseHTTPRequestHandler):
 class _Redirector(BaseHTTPRequestHandler):
     target: str = ""
     final_hits: int = 0
+    initial_hits: int = 0
 
     def do_GET(self) -> None:
         if self.path.endswith("/final"):
@@ -41,11 +48,14 @@ class _Redirector(BaseHTTPRequestHandler):
         self.send_error(405)
 
     def do_POST(self) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length", "0")))
         if self.path.endswith("/final"):
             self._final()
             return
+        _Redirector.initial_hits += 1
         self.send_response(302)
         self.send_header("Location", _Redirector.target)
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def _final(self) -> None:
@@ -78,6 +88,10 @@ def _serve(handler: type[BaseHTTPRequestHandler]) -> tuple[ThreadingHTTPServer, 
 
 
 class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        _Capture.hits = []
+        _Redirector.initial_hits = 0
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.capture, cls.capture_thread = _serve(_Capture)
@@ -101,6 +115,7 @@ class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
         return Request(messages=[Message(role="user", content="hi")])
 
     def _assert_not_forwarded(self) -> None:
+        self.assertEqual(_Redirector.initial_hits, 1, "provider did not reach the redirect source")
         self.assertEqual(
             _Capture.hits,
             [],
@@ -113,7 +128,7 @@ class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
         model = OpenAICompatibleModel(
             OpenAIConfig(base_url=self.redirect_base, api_key="dummy", model="m")
         )
-        with self.assertRaises(PraxoError):
+        with self.assertRaisesRegex(PraxoError, "cross-origin redirect rejected"):
             await model.generate(self.request())
         self._assert_not_forwarded()
 
@@ -123,7 +138,7 @@ class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
         model = AnthropicModel(
             AnthropicConfig(api_key="dummy", model="m", base_url=self.redirect_base)
         )
-        with self.assertRaises(PraxoError):
+        with self.assertRaisesRegex(PraxoError, "cross-origin redirect rejected"):
             await model.generate(self.request())
         self._assert_not_forwarded()
 
@@ -133,7 +148,7 @@ class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
         model = GeminiModel(
             GeminiConfig(api_key="dummy", model="m", base_url=self.redirect_base)
         )
-        with self.assertRaises(PraxoError):
+        with self.assertRaisesRegex(PraxoError, "cross-origin redirect rejected"):
             await model.generate(self.request())
         self._assert_not_forwarded()
 
@@ -147,6 +162,14 @@ class ProviderRedirectTest(unittest.IsolatedAsyncioTestCase):
         response = await model.generate(self.request())
         self.assertEqual(response.message.content, "ok")
         self.assertEqual(_Redirector.final_hits, 1)
+
+    def test_unrestricted_redirect_reaches_capture_as_get(self) -> None:
+        _Capture.hits = []
+        _Redirector.target = self.capture_url
+        request = HTTPRequest(self.redirect_base, data=b"{}", method="POST")
+        with build_opener().open(request, timeout=5) as response:
+            self.assertEqual(response.read(), b"{}")
+        self.assertEqual(_Capture.hits, ["/capture"])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,12 @@
 
 Context, checkpoints, structured output, cancellation, and run-scoped state.
 
+These snippets target Go 2.15+ source and its governed defaults; older pinned
+packages differ. `applicationPolicy` is a host-supplied `policy.Hook`. Examples
+have no tools unless shown, and model-only agent assemblies explicitly use
+`ToolScopeNone`. These are assembly fragments, not standalone programs; use the
+linked runnable recipe paths below for complete examples.
+
 ## Context Budgets and Compaction {#context-budgets-and-compaction}
 
 `pkg/agent/context` provides a deterministic budget pass and an optional model
@@ -183,6 +189,8 @@ final response still carries the complete content and any tool calls.
 
 ```go
 ag, err := agent.New(agent.Options{
+    Policy:   applicationPolicy,
+    Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
     Model:    streamingModel,
     MaxSteps: 4,
     OnDelta:  func(delta string) { fmt.Fprint(w, delta) },

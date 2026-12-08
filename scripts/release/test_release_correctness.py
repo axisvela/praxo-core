@@ -250,13 +250,36 @@ class JavaConsumerRegressionTests(unittest.TestCase):
                 path.write_text(source.replace('return Decision.allow("consumer");',
                                                'return allow ? Decision.allow("consumer") : Decision.deny("consumer");')
                                 if deny_model else source)
-                subprocess.run(["javac", "-cp", jar, str(path)], cwd=temp, stdin=subprocess.DEVNULL,
+                subprocess.run([os.environ.get("JAVAC", "javac"), "--release", "21", "-cp", jar, str(path)], cwd=temp, stdin=subprocess.DEVNULL,
                                check=True, capture_output=True, timeout=120)
-                result = subprocess.run(["java", "-cp", temp + os.pathsep + jar, "JavaArtifactConsumer"],
+                result = subprocess.run([os.environ.get("JAVA", "java"), "-cp", temp + os.pathsep + jar, "JavaArtifactConsumer"],
                                         cwd=temp, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
                 self.assertEqual(result.returncode == 0, not deny_model, result.stderr.decode(errors="replace"))
                 if deny_model:
                     self.assertIn(b"tool authorization was not exercised", result.stderr)
+
+    def test_real_jar_missing_governance_class_is_rejected_before_execution(self):
+        jar = Path(os.environ["PRAXO_RELEASE_JAR"]).resolve(strict=True)
+        from scripts.release import java_artifact_consumer
+
+        for omitted in ("LICENSE", "com/axisvela/praxo/agent/ToolScope.class"):
+            with self.subTest(omitted=omitted), tempfile.TemporaryDirectory() as temp:
+                broken = Path(temp) / "broken.jar"
+                with zipfile.ZipFile(jar) as original, zipfile.ZipFile(broken, "w") as archive:
+                    self.assertIn(omitted, original.namelist())
+                    for entry in original.infolist():
+                        if entry.filename != omitted:
+                            archive.writestr(entry, original.read(entry))
+                with patch.object(java_artifact_consumer.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "missing required files"):
+                        java_artifact_consumer.main([str(broken)])
+                    run.assert_not_called()
+
+    def test_real_jar_rejects_unexpected_version(self):
+        from scripts.release import java_artifact_consumer
+
+        with self.assertRaises(subprocess.CalledProcessError):
+            java_artifact_consumer.main([os.environ["PRAXO_RELEASE_JAR"], "--expected-version", "invalid-version"])
 
 
 @unittest.skipUnless(os.environ.get("PRAXO_TEST_CARGO_PACKAGE"), "set PRAXO_TEST_CARGO_PACKAGE for real Cargo regression")

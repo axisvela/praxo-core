@@ -22,7 +22,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 
 ## 两条路径
 
-先走较小的路径，再按需增加治理。
+先走较小的可运行路径，再扩展应用级治理验收；这不关闭所选版本的治理默认值。
 
 1. **确定性嵌入：** 安装发布包、使用 fixture 模型、注册一个工具，运行一次 allow/deny
    检查。工具链已安装后五分钟完成是目标，不是实测结果。从
@@ -89,11 +89,11 @@ CI 与发布使用 Go 1.26.11。示例展示工具调用、流式文本、事件
 ### 实现、证据与消费者责任
 
 **Governed, Embeddable Agent Execution Kernel** 描述嵌入边界，不代表开箱即用的企业安全体系。
-Go 参考实现覆盖完整接口；各语言实现分别声明范围与证据。
+Go 是参考实现；各语言实现分别声明范围与证据。
 
 | 领域 | Core 实现什么 | 测试验证什么 | 消费者必须提供什么 |
 | --- | --- | --- | --- |
-| Governed | Policy 钩子、工具授权与 HITL 集成 | 配置后的允许、拒绝与审批路径 | 身份认证、策略配置与强制执行；Agent 可以不配置 Policy |
+| Governed | Policy 钩子、工具授权与 HITL 集成 | 配置后的允许、拒绝与审批路径 | 身份认证、策略配置与强制执行；当前 Go 源码要求 Policy，除非显式退出，并要求显式工具范围；旧默认值仅供迁移 |
 | Sandbox Support | 执行契约与适配器 | 契约行为与选定适配器边界 | 真实隔离运行时和部署加固；接口不等于操作系统隔离 |
 | Recoverable | Session/Checkpoint 契约与恢复集成 | 序列化与限定范围的恢复夹具 | 持久存储、效果验证和幂等；Checkpoint 不保证外部事务或 exactly-once |
 | Multilingual | 共享规范与独立语言实现 | 各语言声明的向量和行为覆盖 | 按语言限制选型，不假设完整 Go 功能对齐 |
@@ -104,7 +104,7 @@ Go 参考实现覆盖完整接口；各语言实现分别声明范围与证据�
 
 一个 Kernel 支持三个[集成层次](docs/zh-CN/reference/execution-profiles.md)：
 **Standard Embedding**（现有行为）、**Governed Execution Profile**（验收提案，已有部分证据）、
-**Embodied Integration Profile**（设计提案；AKROVELA 产品侧 P1 适配器与确定性切片已存在，E1-E8 试点未运行）。它们不是独立包或运行时开关。
+**Embodied Integration Profile**（设计提案；AKROVELA 已有 P1/F5 与 E1-E8 确定性/本地组件证据，尚无已接受的 P2/P3 试点运行记录）。它们不是独立包或运行时开关。
 必需治理由可信产品入口和实际效果边界执行，不能靠 Profile 名称产生。
 
 它不是托管 Agent 服务、向量数据库、模型提供商或开箱即用的聊天产品。采用前请阅读
@@ -113,8 +113,8 @@ Go 参考实现覆盖完整接口；各语言实现分别声明范围与证据�
 
 ## 选择语言
 
-Go 是参考实现，语言 SDK 共享 [`spec/`](spec/README.md) 中的规范契约，
-提供符合各语言习惯的 API，并分别声明支持范围与限制。
+Go 是参考实现，语言 SDK 遵循 [`spec/`](spec/README.md) 中版本化的规范契约，
+按发行版准确绑定，提供符合各语言习惯的 API，并分别声明支持范围与限制。
 
 | 运行时 | 使用入口 |
 | --- | --- |
@@ -128,9 +128,8 @@ Go 是参考实现，语言 SDK 共享 [`spec/`](spec/README.md) 中的规范契
 源码发布、包管理器发布、一致性测试和生产验证是不同状态。请按各语言页面安装，
 并阅读[支持政策](docs/zh-CN/languages/support.md)，不能从源码标签推断完整功能一致或包仓库可用。
 
-行为覆盖与契约阶段分开跟踪：agent-capable 为 Go、Python、TypeScript、Java、Rust、R、C#；
-extended 为 PHP、C、Fortran、COBOL、Ruby、Elixir、Erlang、C++、Lua；其他已声明实现属于
-optional。当前覆盖见[行为实验](docs/zh-CN/languages/behavior-lab.md)。
+行为证据与契约交付形式分开跟踪，不设能力等级。[行为实验](docs/zh-CN/languages/behavior-lab.md)
+记录已接入语言的场景级或原生套件证据；不支持项仍须明确记录。
 
 ## 可运行示例
 
@@ -154,7 +153,8 @@ optional。当前覆盖见[行为实验](docs/zh-CN/languages/behavior-lab.md)�
 
 ## 场景教程与参考应用
 
-场景教程是有界的教学切片；参考应用是组合级集成，源码实现已存在，端到端验收仍由路线图跟踪。
+场景教程是有界的教学切片；参考应用是组合级集成，源码实现已存在，端到端验收仍按应用分别进行。
+下表顺序记录历史组合选择，不是当前扩展排期。
 
 ### 场景教程
 
@@ -180,7 +180,7 @@ optional。当前覆盖见[行为实验](docs/zh-CN/languages/behavior-lab.md)�
 
 ### 参考应用
 
-| 优先级 | 语言 | 应用 | 状态 |
+| 历史顺序 | 语言 | 应用 | 状态 |
 | --- | --- | --- | --- |
 | 1 | PHP | [Drupal/Laravel 内容门户](language/php/application) | 源码实现；端到端验收待完成 |
 | 2 | Java | [Spring Boot 服务台](language/java/application/service-desk) | 新增 JDBC 持久化与审阅路径；保留[电商助手](language/java/application/commerce-assistant) |
@@ -194,7 +194,7 @@ optional。当前覆盖见[行为实验](docs/zh-CN/languages/behavior-lab.md)�
 Python 另有一条宿主集成路线：[Django 服务台](language/python/application/django-service-desk)，
 不构成 LangChain 集成声明。新场景已有本地确定性测试，其验收仍与历史电商证据分开。
 
-验收标准与当前限制见[参考应用组合](docs/zh-CN/project/planning/roadmap.md)。
+验收标准与当前限制见[参考应用组合](docs/zh-CN/project/status/delivery-history.md#reference-application-portfolio)。
 
 ## 仓库导览
 
@@ -226,8 +226,13 @@ PRAXO-CORE 是独立的 MIT 框架。
 Go `2.15.0` 是当前源码发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
 稳定执行分类和按发行版绑定。安装已发布版本仍使用
 `go get github.com/axisvela/praxo-core/v2@v2.14.0`。Go 模块路径仍为
-`github.com/axisvela/praxo-core/v2`。GitHub Release 包含源码包、SBOM、发布清单与
-校验和。可选适配器发布与根发布分开处理。
+`github.com/axisvela/praxo-core/v2`。2026-12-07 的已记录观察发现源码标签，但未发现对应
+GitHub Release，Latest 仍为 `v2.14.0`；这不是新的 Registry 或发布资产审计。
+可选适配器发布与根发布分开处理。
+
+[路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。
+独立 0.x SDK 按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
+向 1.0 推进，Go 保持 v2。
 
 - [2.15.0 发布说明](docs/zh-CN/releases/2.15.0.md)
 - [上一版本说明](docs/zh-CN/releases/2.14.0.md)

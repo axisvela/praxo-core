@@ -37,7 +37,7 @@ implementations such as Kotlin, VB.NET, and Scala remain in the monorepo as
 examples over their host Core; they do not need an independent repository or
 package unless promoted to a separately versioned Core.
 
-## Behavior Evidence
+## Behavior Evidence {#behavior-evidence}
 
 All independently implemented Core SDKs in the current wired set are expected to
 cover the same declared agent behavior. There is no public capability tier.
@@ -59,6 +59,13 @@ See the [Behavior Lab matrix](behavior-lab-matrix.md) for every cell and
 evidence type. Contract maturity does not imply full behavior parity.
 
 ## Support Model
+
+The project is maintenance-oriented: security, correctness, compatibility,
+dependency updates and reliable distribution take priority over breadth.
+Independent `0.x` SDKs advance toward `1.0` separately using the
+[SDK 1.0 readiness checklist](../project/status/compatibility-policy.md#sdk-1-0-readiness);
+Go remains on `v2`. This decision changes neither declared capability/maturity
+nor existing support scope, and does not mean all current artifacts are accepted.
 
 All released Core implementations follow the same best-effort maintenance
 policy. There is no response-time SLA, full Go feature parity, or guarantee of

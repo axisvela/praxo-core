@@ -66,6 +66,22 @@ public final class ApiSignaturesSelfTest {
             Files.delete(empty);
         }
         detectsSignatureDrift();
+        Path snapshot = Files.createTempFile("praxo-api-lines", ".txt");
+        try {
+            String content = "# API\npublic String value()\n";
+            Files.writeString(snapshot, content);
+            check(ConformanceUtil.snapshotMatches(snapshot, content), "LF snapshot rejected");
+            Files.writeString(snapshot, content.replace("\n", "\r\n"));
+            check(ConformanceUtil.snapshotMatches(snapshot, content), "CRLF snapshot rejected");
+            check(!ConformanceUtil.snapshotMatches(snapshot, content.replace("String", "Number")),
+                    "signature change hidden by newline normalization");
+            check(!ConformanceUtil.snapshotMatches(snapshot, content.stripTrailing()),
+                    "missing final newline silently accepted");
+            Files.writeString(snapshot, content.replace("\n", "\r"));
+            check(!ConformanceUtil.snapshotMatches(snapshot, content), "bare CR silently accepted");
+        } finally {
+            Files.delete(snapshot);
+        }
         System.out.println("API signatures ok");
     }
 

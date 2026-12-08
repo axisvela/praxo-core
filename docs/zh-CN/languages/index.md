@@ -30,7 +30,7 @@ Model、MCP 与 Harmovela 覆盖见[适配器状态](adapter-status.md)。
 [示例深度审计](../getting-started/language-coverage.md)，实际运行记录见
 [验证证据](../project/evaluation/verification-evidence.md)。
 
-选定实现的可复现一致性证据见[兼容性实验](compatibility-lab.md)，跨语言 agent 行为场景见[行为实验](behavior-lab.md)。行为证据不存在能力层级，见[行为证据](support.md#行为证据)。
+选定实现的可复现一致性证据见[兼容性实验](compatibility-lab.md)，跨语言 agent 行为场景见[行为实验](behavior-lab.md)。行为证据不存在能力层级，见[行为证据](support.md#behavior-evidence)。
 
 具备原生实现能力的独立语言默认以 Framework 为最终目标。处于 Wire 阶段的实现
 当前尚不提供完整 Framework；仅有明确的技术限制时才以 Wire 为最终范围。当前能力
