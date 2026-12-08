@@ -68,10 +68,11 @@ dotnet build language/csharp/application/industrial-maintenance/IndustrialMainte
 dotnet run --project language/csharp/application/industrial-maintenance/IndustrialMaintenance.csproj -c Release -- --test
 ```
 
-The self-test starts the real ASP.NET Core app on loopback and checks health,
-Blazor dashboard rendering, bearer authentication, draft creation, policy-denied
-maintenance commands with zero effects, tenant isolation, idempotent creation,
-self-review denial, SignalR negotiation and persistence after restart.
+The self-test starts the real ASP.NET Core app on loopback and 28 checks cover
+health, Blazor dashboard rendering, bearer authentication, draft creation,
+policy-denied maintenance commands with zero effects, tenant isolation,
+idempotent creation, self-review denial, SignalR negotiation, persistence after
+restart, and a loopback OpenAI-compatible provider path through the real adapter.
 
 ## SDK version
 
@@ -81,8 +82,9 @@ This source application references the repository `Praxo.Core` project at
 
 ## Evidence limits
 
-Deterministic fixture model and equipment snapshots, a simulated gateway and a
-local file-backed store. SignalR publishes only a simulator tick. There is no
-real OPC UA, MQTT, Modbus, socket, device SDK, hardware effect, production
-database, SSO, independent consumer or portfolio acceptance. The application is
+Deterministic fixture model and equipment snapshots, a simulated gateway, a
+loopback OpenAI-compatible provider self-test and a local file-backed store.
+SignalR publishes only a simulator tick. There is no hosted provider, real OPC
+UA, MQTT, Modbus, socket, device SDK, hardware effect, production database, SSO,
+independent consumer or portfolio acceptance. The application is
 not a safety-certified industrial control system.

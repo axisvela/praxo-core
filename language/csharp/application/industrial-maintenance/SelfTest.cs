@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using IndustrialMaintenance.Domain;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Logging;
 using Praxo.Core;
 
 public static class SelfTest
@@ -31,6 +33,7 @@ public static class SelfTest
             await CheckSelfReview(http);
             await CheckSignalR(http);
             await CheckForbiddenTool();
+            await CheckLoopbackProvider();
         }
         finally
         {
@@ -160,6 +163,109 @@ public static class SelfTest
         Check((await store.ListDraftsAsync("acme")).Count == 0, "no policy effect");
         Directory.Delete(root, recursive: true);
     }
+
+    private static async Task CheckLoopbackProvider()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var provider = builder.Build();
+        var step = 0;
+        provider.MapPost("/v1/chat/completions", () =>
+        {
+            step += 1;
+            if (step == 1)
+            {
+                var arguments = new JsonObject
+                {
+                    ["equipmentId"] = "press-100",
+                }.ToJsonString();
+                return Results.Json(Chat("", new JsonArray
+                {
+                    ToolCall("loop-1", "read_equipment", arguments),
+                }));
+            }
+            if (step == 2)
+            {
+                var arguments = new JsonObject
+                {
+                    ["equipmentId"] = "press-100",
+                    ["diagnosis"] = "Loopback diagnosis",
+                    ["action"] = "Loopback action",
+                }.ToJsonString();
+                return Results.Json(Chat("", new JsonArray
+                {
+                    ToolCall("loop-2", "draft_maintenance", arguments),
+                }));
+            }
+            return Results.Json(Chat("loopback done"));
+        });
+        await provider.StartAsync();
+        var root = Path.Combine(
+            Path.GetTempPath(), $"praxo-industrial-loopback-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var store = new MaintenanceStore(root);
+            var service = new MaintenanceService(new IndustrialGateway(), store);
+            using var client = new HttpClient(new HttpClientHandler
+            {
+                UseProxy = false,
+                AllowAutoRedirect = false,
+            })
+            {
+                Timeout = TimeSpan.FromSeconds(10),
+            };
+            var model = new OpenAiCompatibleModel(client, new OpenAiCompatibleOptions
+            {
+                BaseUrl = $"{provider.Urls.First()}/v1",
+                Model = "fixture",
+                ApiKey = "test",
+            });
+            var result = await service.RunAsync(
+                new Identity("analyst-1", "acme", "analyst"),
+                "press-100",
+                "loopback provider",
+                null,
+                model);
+            Check(result.Draft.Status == "pending", "loopback draft");
+            Check(result.Effects.MaintenanceCommands == 0, "loopback no command");
+            Check(step == 3, "loopback request count");
+        }
+        finally
+        {
+            await provider.StopAsync();
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static JsonObject Chat(string content, JsonArray? calls = null) => new()
+    {
+        ["choices"] = new JsonArray
+        {
+            new JsonObject
+            {
+                ["message"] = new JsonObject
+                {
+                    ["role"] = "assistant",
+                    ["content"] = content,
+                    ["tool_calls"] = calls ?? new JsonArray(),
+                },
+                ["finish_reason"] = calls is null ? "stop" : "tool_calls",
+            },
+        },
+    };
+
+    private static JsonObject ToolCall(string id, string name, string arguments) => new()
+    {
+        ["id"] = id,
+        ["type"] = "function",
+        ["function"] = new JsonObject
+        {
+            ["name"] = name,
+            ["arguments"] = arguments,
+        },
+    };
 
     private static async Task CheckPersistence(string dataDir)
     {
