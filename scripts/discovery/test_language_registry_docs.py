@@ -52,7 +52,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": ("v2.15.0", "v2.14.0"),
             "Python": ("0.15.0", "0.14.0"),
-            "TypeScript": ("0.14.0", "0.13.2"),
+            "TypeScript": ("0.15.0", "0.13.2"),
             "Java": ("0.15.2", "0.14.0"),
             "Rust": ("0.15.0", "0.14.1"),
             "Haskell": ("0.13.0", "0.13.0"),
@@ -431,4 +431,3 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

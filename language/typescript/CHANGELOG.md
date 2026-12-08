@@ -1,5 +1,15 @@
 # TypeScript Core Release Notes
 
+## 0.15.0 - 2026-12-08
+
+Source tag `typescript/v0.15.0`; npm publication follows.
+
+- Next-minor candidate before any 1.0 decision. No exported TypeScript API
+  change against `0.14.0`; API signatures differ only in version metadata.
+- Add candidate-source runtime coverage for Node 20/22 on Ubuntu, Windows and
+  macOS, plus negative coverage that error classification projections omit
+  messages and causes. `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.14.0 - 2026-12-05
 
 Source tag `typescript/v0.14.0`; npm publication follows.
