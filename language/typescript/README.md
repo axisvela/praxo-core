@@ -14,7 +14,7 @@ orchestration platform:
   Gemini adapters.
 - No runtime dependencies; Node.js 20 or newer.
 
-Current source is `0.14.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+Current source is `0.15.0`, bound to `SPEC_VERSION` `0.3.0` with governed
 defaults. The published `0.13.2` installation pin below retains its `0.2.0`
 contract. Local candidate checks do not establish npm publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
@@ -250,7 +250,7 @@ output remains untrusted content.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current source `0.14.0` supports `SPEC_VERSION` `0.3.0`
+reference implementation. Current source `0.15.0` supports `SPEC_VERSION` `0.3.0`
 with governed defaults and passes the TypeScript conformance and parity checks.
 npm publishes `@axisvela/praxo-core@0.13.2`, which retains its `0.2.0` contract;
 source tags and registry versions are separate. See [CHANGELOG.md](CHANGELOG.md)

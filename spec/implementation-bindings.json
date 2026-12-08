@@ -1,4 +1,4 @@
-{
+﻿{
   "schema": 1,
   "releaseGroups": [
     {
@@ -23,7 +23,7 @@
       "releases": {
         "Go": "v2.15.0",
         "Python": "python/v0.15.0",
-        "TypeScript": "typescript/v0.14.0",
+        "TypeScript": "typescript/v0.15.0",
         "Java": "java/v0.15.2",
         "Rust": "rust/v0.15.0",
         "C#": "csharp/v0.15.1",
