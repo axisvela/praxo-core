@@ -1,4 +1,4 @@
-# SDK Stability Evidence
+﻿# SDK Stability Evidence
 
 **Status:** public evidence summary; historical baseline 2026-12-05, Java/Python
 candidate follow-ups 2026-12-08. Source contract `0.3.0` is active. Historical
@@ -63,22 +63,24 @@ No SDK version, support scope, maturity or historical matrix is promoted here.
 
 ## TypeScript Candidate Follow-up (2026-12-08) {#typescript-candidate-review-2026-12-08}
 
-Local working-tree review based on `c6dd0aa7` after PR #205. Source is `0.14.0`,
-contract `0.3.0`; these locally built artifacts are not verification of the
-immutable `typescript/v0.14.0` tag or a published npm `0.14.0` artifact.
+Candidate source is `0.14.0` at tag commit
+`3c13a48d1267dc17aa61ef02a78c1415396bf57d`, reviewed locally on current main.
+Contract is `0.3.0`; these locally built artifacts are not verification of a
+published npm `0.14.0` artifact.
 
 | Area | Result | Scope and remaining limits |
 | --- | --- | --- |
-| Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Windows CRLF caused false stale reports; normalized comparison fixes this without rewriting snapshots, and true content, final-newline and bare-CR negative tests pass. Native suite: 139 tests, one unsupported approval-hook seam skip, no failures. |
+| Source contract/API | pass at local scope | Build, conformance/parity, API symbol and signature snapshots pass. Windows CRLF caused false stale reports; normalized comparison fixes this without rewriting snapshots, and true content, final-newline and bare-CR negative tests pass. Native suite: 140 tests, 139 pass, one unsupported approval-hook seam skip, no failures. The exported symbol set is identical to published `0.13.2`; signature comparison differs only in API/SPEC/SDK version metadata. Added negative coverage that classification projections omit messages and causes. |
 | Installed governance | pass at tested scope | The packed tarball installs offline in an isolated consumer outside the checkout. Smoke checks exact SDK/distribution version, MIT metadata and license, governed construction, missing policy/scope rejection, explicit None scope, actual tool authorization, allowed effect and denied zero effect. Removing `dist/index.js` is rejected before install. |
-| Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `c43d6a13e0bbd3dacc2c5ba06513da03d37d27ddf06a3d90ad813ac2febd4251` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
-| Runtime/release | pending beyond local scope | Node 24.18.0 / npm 11.16.0 on Windows. This is not Node 20 minimum, other-platform, hosted-provider or production evidence. The new release tarball preflight has not run in hosted CI in this review. |
+| Baseline upgrade | pass for the starter | npm `0.13.2` tarball SHA-256 `a6056e0dc454c1e944712a9ec898ee65e71ae37a9abb23043f8dce530d34207e` and candidate SHA-256 `bfe7234c05e482b92be4b185e94480e502e51272c639730c34fc31b3bf54294a` both run the unchanged starter before and after installation. Published consumer and `0.1.5` -> `0.13.2` upgrade checks also pass. This covers explicit AllowedTools/policy usage, not all API compatibility or intentional default migrations. |
+| Runtime/release | partial at reviewed scope | Hosted `ci-typescript` run `47531167199` at tag `3c13a48d` passed source conformance on Ubuntu Node 20, plus the published `0.13.2` consumer matrix on Node 20/22 across Ubuntu, Windows and macOS. Local Windows Node 22.13.0 and Node 24.18.0 pass the full suite. Candidate source on macOS and Linux Node 22 was not separately run, and the new release tarball preflight has not run in hosted CI. |
 
 The candidate was rebuilt after the README and smoke updates; earlier tarballs
-are superseded. Full 1.0 acceptance still requires stable API/legacy retention
-review, broader migration review, declared minimum-runtime/platform evidence and
-retrieved published-payload acceptance. No SDK version, support scope or maturity
-label changes here.
+are superseded. A TypeScript 1.0 gate review has started: API compatibility,
+governance and packaged upgrade pass at the stated scope, while error/deadline/
+native-cause review, candidate-source platform coverage and postpublication
+payload acceptance remain open. No SDK version, support scope, maturity or 1.0
+approval is claimed here.
 
 ## C# Candidate Follow-up (2026-12-08) {#csharp-candidate-review-2026-12-08}
 
@@ -242,3 +244,4 @@ This page summarizes evidence only. It does not promise production readiness,
 independently verified security, registry availability, or compatibility with
 the next specification. See the
 [Test and Evidence Taxonomy](test-and-evidence-taxonomy.md) for claim levels.
+

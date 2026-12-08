@@ -28,6 +28,24 @@ test("cancellation is conditional", () => {
   assert.equal(unowned.code, "AGENT_POLICY_FAILED");
 });
 
+test("classification projects no message or cause", () => {
+  const classified = praxo.classifyError(
+    new praxo.PolicyDeniedError("token=secret"),
+    "policy.authorize"
+  );
+  assert.deepEqual(Object.keys(classified).sort(), [
+    "category",
+    "code",
+    "operation",
+  ]);
+  assert.equal(JSON.stringify(classified).includes("secret"), false);
+  const fallback = praxo.classifyError(
+    new Error("secret", { cause: new Error("nested-secret") }),
+    "tool.invoke"
+  );
+  assert.equal(JSON.stringify(fallback).includes("secret"), false);
+});
+
 test("boundary fallback", () => {
   const cases = {
     "policy.authorize": "AGENT_POLICY_FAILED",
