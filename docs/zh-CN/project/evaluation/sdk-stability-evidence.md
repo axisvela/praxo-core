@@ -84,6 +84,21 @@
 候选制品在 README 与迁移说明更新后重建；更早的本地 nupkg 摘要已被替代。完整 1.0
 验收仍需稳定 API/legacy 保留审查、发布基线迁移运行、声明运行时/平台证据和实际取得的
 发布制品验收。本次不改变 SDK 版本、支持范围或成熟度。
+## Rust 候选后续检查（2026-12-08） {#rust-candidate-review-2026-12-08}
+
+本地工作树检查基于 Rust 就绪分支的 `9f77b969`。源码为 `0.15.0`、契约为 `0.3.0`；
+该本地 crate 不代表验证了不可变 `rust/v0.15.0` 标签或已发布 crates.io `0.15.0` 包。
+crates.io 仍发布 `0.14.1`。
+
+| 范围 | 结果 | 证据与剩余限制 |
+| --- | --- | --- |
+| 源码契约/API | 本地范围通过 | `cargo test --locked` 与 `cargo test --locked --features http-ureq` 通过；conformance 二进制报告全部 spec 向量通过，API 快照/parity 检查通过。首次快照检查与另一 Cargo 进程重叠并遇到文件锁，单独重跑通过。README 现已区分源码 `0.15.0` / `SPEC_VERSION` `0.3.0` 与已发布 `0.14.1` / `0.2.0`。 |
+| 已安装治理 | 已测范围通过 | 打包 crate 在 checkout 外解包，由隔离消费者作为 path 依赖使用。检查准确 SDK 与 `SPEC_VERSION`、MIT 元数据和许可证、受治理构造、缺 Policy/Scope 拒绝、显式 None scope 且模型看不到工具、允许效果，以及 deny 后零效果。缺少必需文件会在 Cargo 运行前拒绝；这是本地制品，不是 registry 安装。 |
+| 基线升级 | starter 通过 | `praxo-core-0.14.1.crate` SHA-256 为 `521b2663cb77a1dbca3ef6e52633fc588422a4d3814ee5fcd8c2242e7d721788`，候选 SHA-256 为 `0562f5d1509308a16e1bfe9a42e2cfc0414c31a370c617d72439032a5c6237da`；两者均运行同一 starter 的 allow 与 deny 检查。只覆盖显式 `allowed_tools` 加 policy 用法，不代表全部 API 兼容或有意默认值迁移。 |
+| 运行时/发布 | 本地之外待完成 | Windows 上 rustc/cargo 1.96.0；不代表声明的 Rust 1.80 最低版本、已记录的 Ubuntu-only CI 矩阵、其他平台或生产证据。新增打包 crate 预检本次未在托管 CI 运行。 |
+
+完整 1.0 验收仍需稳定 API/legacy 保留审查、更广的已发布版本到候选版本迁移审查、
+声明最低运行时/平台证据和实际取得的发布制品验收。本次不改变 SDK 版本、支持范围或成熟度。
 
 ## 门槛状态
 

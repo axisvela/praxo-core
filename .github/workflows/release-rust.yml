@@ -65,6 +65,12 @@ jobs:
         run: cargo publish --locked --dry-run
       - name: Package crate artifact
         run: cargo package --locked
+      - name: Verify packaged crate
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          version="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("language/rust/Cargo.toml").read_text(encoding="utf-8"))["package"]["version"])')"
+          python -m scripts.release.rust_artifact_consumer "language/rust/target/package/praxo-core-${version}.crate" --expected-version "${version}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-crate

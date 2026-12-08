@@ -16,9 +16,12 @@ included. A streaming SSE parser is always available. An HTTP
 OpenAI-compatible client is available behind the optional `http-ureq` feature;
 VFS and plugin hosts are not yet implemented.
 
-Source tag `rust/v0.14.1` is published; crates.io publishes `praxo-core@0.14.1`; see
-[CHANGELOG.md](CHANGELOG.md) for upgrade notes. Supported contract:
-`SPEC_VERSION` `0.2.0` (`praxo_core::SPEC_VERSION`).
+Source version is `0.15.0` (tag `rust/v0.15.0`); crates.io publishes
+`praxo-core@0.14.1`, which retains `SPEC_VERSION` `0.2.0`. The current source
+supports `SPEC_VERSION` `0.3.0` (`praxo_core::SPEC_VERSION`) with governed
+defaults; see [CHANGELOG.md](CHANGELOG.md) and
+[migration governance](../../docs/project/release/migration-governance.md) for
+upgrade notes.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Rust, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
