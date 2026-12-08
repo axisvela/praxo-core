@@ -54,7 +54,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Python": ("0.16.0", "0.14.0"),
             "TypeScript": ("0.16.0", "0.15.1"),
             "Java": ("0.16.0", "0.14.0"),
-            "Rust": ("0.15.0", "0.14.1"),
+            "Rust": ("0.16.0", "0.14.1"),
             "Haskell": ("0.13.0", "0.13.0"),
         }
         for entry in SYNC.LANGUAGES:
