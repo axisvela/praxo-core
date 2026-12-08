@@ -111,7 +111,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("{#java-candidate-review-2026-12-08}", text)
                 for marker in ("0.15.2", "0.3.0", "0.14.0", "25.0.5", "Java 21", "STAB-01", "STAB-09"):
                     self.assertIn(marker, text)
-                self.assertIn("1e48eb868c0a6b919f9be72036fc058cf9bbbd9b7a6a9053a08f21d7a0846cbc", text)
+                self.assertIn("a5c5f29e5e3e58b5917b968238e37cb076e7a5b2a2897767c86f89d9572a950b", text)
 
     def test_python_candidate_evidence_keeps_publication_and_runtime_limits(self):
         for prefix in ("", "zh-CN/"):
