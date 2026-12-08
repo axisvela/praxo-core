@@ -86,7 +86,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Julia | `julia/v0.13.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并；未注册 | 未记录 |
 | MATLAB | `matlab/v0.12.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
 | Octave | `octave/v0.12.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26） | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
-| R | `r/v0.15.0` | r-universe `praxocore==0.14.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
+| R | `r/v0.16.0` | r-universe `praxocore==0.14.0` 已发布；CRAN 未发布 | 实际构建 HEAD `9b417e3`；检查有 warnings，并非全部无警告通过。未记录发布后消费者安装；CRAN 需 `R CMD check --as-cran` |
 | Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` 已发布基线 | 0.11.2 PAUSE 上传已接受；2026-12-07 观察到 MetaCPAN release 记录；索引与安装验证待完成 |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` 已发布 | 源码 0.12.0 增加治理化 0.3.0 选项、显式工具范围和命名 EXEC/ERR/OBS 验收；已核对发布内容与验证产物一致 |
 | Nim | `nim/v0.12.0` | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 待重新抓取 | 未记录 |
@@ -126,7 +126,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本一致 |
 | Python | `0.15.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | 记录版本不同 |
-| R | `0.15.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
+| R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
 | Ruby | `0.14.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | 记录版本一致 |
 | Rust | `0.15.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | 记录版本不同 |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |

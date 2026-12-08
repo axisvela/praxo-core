@@ -1,4 +1,4 @@
-candidate_version <- "0.15.0"
+candidate_version <- "0.16.0"
 candidate_target_spec_version <- "0.3.0"
 candidate_released_spec_version <- "0.3.0"
 candidate_empty_scope_token <- "\u0001praxo-candidate-empty-scope"

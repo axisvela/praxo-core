@@ -1,7 +1,7 @@
 Package: praxocore
 Type: Package
 Title: Native R Framework for PRAXO-CORE
-Version: 0.15.0
+Version: 0.16.0
 Authors@R: person("AxisVela", role = c("aut", "cre"), email = "releases@axisvela.com")
 Description: Native R Framework for PRAXO-CORE (also written praxocore), an embeddable MIT-licensed
     agent framework. Provides an in-process agent loop with tool calls, JSON Schema
