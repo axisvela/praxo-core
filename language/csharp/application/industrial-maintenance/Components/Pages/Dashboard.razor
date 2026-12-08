@@ -1,0 +1,191 @@
+@page "/"
+@rendermode InteractiveServer
+@using System.Text.Json
+@inject IndustrialGateway Gateway
+@inject MaintenanceService Service
+@inject IdentityDirectory Identities
+@implements IDisposable
+
+<header>
+    <p class="eyebrow">PRAXO-CORE reference application</p>
+    <h1>Industrial maintenance review</h1>
+    <p>
+        Blazor Server dashboard for tenant-scoped equipment telemetry and
+        review-only maintenance drafts. Maintenance commands remain denied.
+    </p>
+</header>
+
+<section class="grid">
+    <div class="panel">
+        <h2>Draft maintenance</h2>
+        <label>
+            Equipment
+            <select @bind="_selectedEquipment">
+                @foreach (var item in _equipment)
+                {
+                    <option value="@item.Id">@item.Name (@item.Id)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Prompt
+            <input @bind="_prompt" />
+        </label>
+        <button @onclick="RunAsync" disabled="@_busy">Create draft</button>
+        <p>@_message</p>
+    </div>
+    <div class="panel">
+        <h2>Telemetry</h2>
+        <table>
+            <thead>
+                <tr><th>Equipment</th><th>Status</th><th>Temp</th><th>Vibration</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _equipment)
+                {
+                    <tr>
+                        <td>@item.Name</td>
+                        <td>@item.Status</td>
+                        <td>@item.TemperatureC °C</td>
+                        <td>@item.VibrationMmS mm/s</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Drafts</h2>
+    <table>
+        <thead>
+            <tr><th>Equipment</th><th>Status</th><th>Diagnosis</th><th>Action</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var draft in _drafts)
+            {
+                <tr>
+                    <td>@draft.EquipmentId</td>
+                    <td>@draft.Status</td>
+                    <td>@draft.Diagnosis</td>
+                    <td>@draft.Action</td>
+                    <td>
+                        @if (draft.Status == "pending")
+                        {
+                            <button @onclick="() => ApproveAsync(draft.Id)">Approve</button>
+                            <button @onclick="() => RejectAsync(draft.Id)">Reject</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@if (_result is not null)
+{
+    <section class="panel">
+        <h2>Last run</h2>
+        <p>@_result.Output</p>
+        <p>Maintenance commands: @_result.Effects.MaintenanceCommands</p>
+        <pre>@JsonSerializer.Serialize(_result, new JsonSerializerOptions { WriteIndented = true })</pre>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<EquipmentSnapshot> _equipment = Array.Empty<EquipmentSnapshot>();
+    private IReadOnlyList<MaintenanceDraft> _drafts = Array.Empty<MaintenanceDraft>();
+    private string _selectedEquipment = "press-100";
+    private string _prompt = "Review press-100 and draft maintenance.";
+    private string _message = "";
+    private bool _busy;
+    private AssistantResult? _result;
+    private CancellationTokenSource? _cancellation;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        _cancellation = new CancellationTokenSource();
+        _ = LoopAsync(_cancellation.Token);
+    }
+
+    private async Task RefreshAsync()
+    {
+        _equipment = Gateway.List(Identities.DefaultAnalyst.Tenant);
+        _drafts = await Service.ListDraftsAsync(Identities.DefaultAnalyst.Tenant);
+        if (_equipment.Count > 0 && !_equipment.Any(item => item.Id == _selectedEquipment))
+        {
+            _selectedEquipment = _equipment[0].Id;
+        }
+    }
+
+    private async Task LoopAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await RefreshAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        _busy = true;
+        try
+        {
+            _result = await Service.RunAsync(
+                Identities.DefaultAnalyst, _selectedEquipment, _prompt);
+            _message = $"Draft {_result.Draft.Id} is {_result.Draft.Status}.";
+            await RefreshAsync();
+        }
+        catch (AppException error)
+        {
+            _message = $"{error.Code}: {error.Message}";
+        }
+        catch (PraxoException error)
+        {
+            _message = $"{error.Code}: {error.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ApproveAsync(string draftId) => await ReviewAsync(draftId, "approve");
+
+    private async Task RejectAsync(string draftId) => await ReviewAsync(draftId, "reject");
+
+    private async Task ReviewAsync(string draftId, string decision)
+    {
+        try
+        {
+            var reviewed = await Service.ReviewAsync(
+                Identities.DefaultReviewer, draftId, decision, "Blazor host review", null);
+            _message = $"Draft {reviewed.Draft.Id} is {reviewed.Draft.Status}.";
+            await RefreshAsync();
+        }
+        catch (AppException error)
+        {
+            _message = $"{error.Code}: {error.Message}";
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _cancellation?.Cancel();
+        _cancellation?.Dispose();
+    }
+}
