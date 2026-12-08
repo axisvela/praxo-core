@@ -121,7 +121,7 @@ do not repair them. A new publication and a fresh audit are still required.
 | --- | --- | --- | --- | --- |
 | Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0) | `v2.14.0` | README installs `@v2.14.0` and calls `v2.14.0` current | Rendered-page re-audit pending |
 | Python | [PyPI](https://pypi.org/project/praxo-core/0.14.0/) | `0.14.0` | Published 2026-11-30; 0.14.0 pending | Rendered-page re-audit pending |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0) | `0.15.0` | Published 2026-12-08; page re-audit pending | Rendered-page re-audit pending |
+| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.1) | `0.15.1` | Published 2026-12-08; page re-audit pending | Rendered-page re-audit pending |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/praxo-core-0.14.0.pom) | `0.14.0` | SCM tag is `java/v0.14.0`; published 2026-11-29 | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
