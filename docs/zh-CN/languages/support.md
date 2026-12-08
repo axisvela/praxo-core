@@ -75,8 +75,8 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Java | `java/v0.16.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 源码 0.15.2 准备发布；注册表仍为 0.14.0 |
 | Rust | `rust/v0.16.0` | crates.io `praxo-core==0.14.1` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
-| Elixir | `elixir/v0.14.0` | Hex `praxo_core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
-| Erlang | `erlang/v0.13.0` | Hex `praxo_core_erlang==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
+| Elixir | `elixir/v0.15.0` | Hex `praxo_core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
+| Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
 | Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` 已发布 | 0.12.0-1 已发布；未重跑消费者 smoke |
 | PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` 已发布；split 标签 `v0.14.0` 指向 `e57e658d` | 2026-12-06 全新注册表 dist 安装、兼容与治理 allow/deny、缺失 plugin 文件负例均通过；见 PHP 发布证据 |
@@ -109,8 +109,8 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | D | `0.11.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
 | Dart | `0.11.0` | [pub.dev `0.11.0`](https://pub.dev/packages/praxo_core/versions/0.11.0) | 记录版本一致 |
 | Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | 记录版本一致 |
-| Elixir | `0.14.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | 记录版本一致 |
-| Erlang | `0.13.0` | [Hex `0.13.0`](https://hex.pm/packages/praxo_core_erlang/0.13.0) | 记录版本一致 |
+| Elixir | `0.15.0` | [Hex `0.15.0`](https://hex.pm/packages/praxo_core/0.15.0) | 记录版本一致 |
+| Erlang | `0.14.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core_erlang/0.14.0) | 记录版本一致 |
 | Fortran | `0.15.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.12.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |

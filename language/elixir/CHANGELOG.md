@@ -1,5 +1,15 @@
 # Elixir Core Release Notes
 
+## 0.15.0 - 2026-12-08
+
+Source tag `elixir/v0.15.0`; Hex publication follows.
+
+- Prepare the next minor source release after `0.14.0`.
+- No public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## 0.14.0 - 2026-12-06
 
 Source tag `elixir/v0.14.0`; declares execution contract `SPEC_VERSION` 0.3.0.

@@ -307,17 +307,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/elixir/",
-    "install": "{:praxo_core, \"~> 0.14.0\"}",
+    "install": "{:praxo_core, \"~> 0.15.0\"}",
     "package": "praxo_core",
-    "published_version": "0.14.0",
+    "published_version": "0.15.0",
     "registry": "Hex",
     "source_install": "{:praxo_core, path: \"language/elixir\"}",
-    "source_version": "0.14.0",
+    "source_version": "0.15.0",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on Hex; source tag elixir/v0.14.0",
-    "tag": "elixir/v0.14.0",
+    "status": "published 0.15.0 on Hex; source tag elixir/v0.15.0",
+    "tag": "elixir/v0.15.0",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core/0.14.0"
+    "url": "https://hex.pm/packages/praxo_core/0.15.0"
   },
   "Erlang": {
     "dir": "language/erlang",
@@ -349,17 +349,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/erlang/",
-    "install": "{praxo_core, \"0.13.0\", {pkg, praxo_core_erlang}}",
+    "install": "{praxo_core, \"0.14.0\", {pkg, praxo_core_erlang}}",
     "package": "praxo_core_erlang",
-    "published_version": "0.13.0",
+    "published_version": "0.14.0",
     "registry": "Hex",
     "source_install": "{praxo_core, {path, \"language/erlang\"}}",
-    "source_version": "0.13.0",
+    "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Hex; source tag erlang/v0.13.0",
-    "tag": "erlang/v0.13.0",
+    "status": "published 0.14.0 on Hex; source tag erlang/v0.14.0",
+    "tag": "erlang/v0.14.0",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core_erlang/0.13.0"
+    "url": "https://hex.pm/packages/praxo_core_erlang/0.14.0"
   },
   "Fortran": {
     "dir": "language/fortran",

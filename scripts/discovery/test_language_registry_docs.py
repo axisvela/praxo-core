@@ -34,7 +34,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.15.1",
             "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
             "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.14.0",
-            "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
+            "Dart": "0.11.0", "Elixir": "0.15.0", "Erlang": "0.14.0",
             "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
             "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.12.2",
