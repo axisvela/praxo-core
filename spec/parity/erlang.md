@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `erlang/v0.13.0` ships the native core loop on Erlang/OTP 29
+Released source tag `erlang/v0.14.0` ships the native core loop on Erlang/OTP 29
 bound to execution contract `SPEC_VERSION` 0.3.0, with HITL interrupt decisions,
 middleware/lifecycle authorization, cancellation, stream callbacks, a native SSE
 parser, bounded parallel tools, run-scoped call limits, and the released
@@ -106,19 +106,19 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.3.0
 
-Erlang package `0.13.0` releases contract `SPEC_VERSION` 0.3.0. The
+Erlang package `0.14.0` releases contract `SPEC_VERSION` 0.3.0. The
 `praxo_candidate` modules are part of the released API snapshot; `praxo_agent`
 remains the shipped permissive compatibility path. The default
 `python language/erlang/api-snapshot.py --check` verifies
-`language/erlang/api/0.13.0.txt`, which includes the formerly candidate-only
+`language/erlang/api/0.14.0.txt`, which includes the formerly candidate-only
 symbols. `--candidate` stays coherent at the same version and verifies
-`language/erlang/api/candidate-0.13.0.txt`. Migration notes and remaining
+`language/erlang/api/candidate-0.14.0.txt`. Migration notes and remaining
 boundaries: `language/erlang/CANDIDATE.md` and `language/erlang/CHANGELOG.md`.
 
 Released public symbol inventory beyond the rows above:
 
 - `released_spec_version/0` reports the `0.3.0` released contract binding;
-  `version/0` and `target_spec_version/0` report the `0.13.0` API.
+  `version/0` and `target_spec_version/0` report the `0.14.0` API.
 - `new_options/1` wraps the legacy option map. Omitted scope is `undefined`,
   explicit empty scope is `[]`, and `allow_no_policy/2` and `allow_all_tools/2`
   are independent boolean opt-outs.

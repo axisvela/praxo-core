@@ -5,7 +5,7 @@ defmodule Praxo.Candidate do
   The shipped `Praxo.Agent` path and `SPEC_VERSION` binding remain unchanged.
   """
 
-  def version, do: "0.14.0"
+  def version, do: "0.15.0"
 
   def target_spec_version, do: "0.3.0"
 end
