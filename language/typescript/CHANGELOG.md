@@ -1,5 +1,15 @@
 # TypeScript Core Release Notes
 
+## 0.15.1 - 2026-12-08
+
+Source tag `typescript/v0.15.1`; npm publication follows.
+
+- Documentation-only patch: reorder the npm package page around install, a
+  five-minute quickstart, governance, compact adapter links, examples, and
+  compatibility details; move community links to the footer.
+- Add governance and embodied-AI discovery keywords. No exported API change
+  against `0.15.0`; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.15.0 - 2026-12-08
 
 Source tag `typescript/v0.15.0`; npm publication follows.

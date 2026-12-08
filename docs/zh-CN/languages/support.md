@@ -71,7 +71,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | --- | --- | --- | --- |
 | Go | v2.15.0 | Go proxy `v2.14.0` | 源码 v2.15.0；注册表 v2.14.0；本次未新增消费者 smoke |
 | Python | `python/v0.15.0` | PyPI `praxo-core==0.14.0` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
-| TypeScript | `typescript/v0.15.0` | npm `@axisvela/praxo-core@0.13.2` 已作为 `latest` 发布 | 源码 0.15.0 已准备；0.15.0 发布待完成 |
+| TypeScript | `typescript/v0.15.1` | npm `@axisvela/praxo-core@0.15.0` 已作为 `latest` 发布 | 源码 0.15.1 已准备；0.15.1 发布待完成 |
 | Java | `java/v0.15.2` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 源码 0.15.2 准备发布；注册表仍为 0.14.0 |
 | Rust | `rust/v0.15.0` | crates.io `praxo-core==0.14.1` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
@@ -130,7 +130,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Ruby | `0.14.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | 记录版本一致 |
 | Rust | `0.15.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | 记录版本不同 |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
-| TypeScript | `0.15.0` | [npm `0.13.2`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2) | 记录版本不同 |
+| TypeScript | `0.15.1` | [npm `0.15.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0) | 记录版本不同 |
 | V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | 记录版本不同 |
 | Zig | `0.12.0` | 未记录发布 | 不推断可获取性 |
 

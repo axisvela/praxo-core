@@ -78,7 +78,7 @@ handlers.
 
 ## SDK version
 
-This application installs the published `@axisvela/praxo-core@0.13.2` package,
+This application installs the published `@axisvela/praxo-core@0.15.0` package,
 which implements the `0.2.0` contract. The TypeScript Core source test suite
 separately covers the current `0.14.0` source and `0.3.0` governed defaults.
 

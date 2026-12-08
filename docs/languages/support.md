@@ -100,7 +100,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | --- | --- | --- | --- |
 | Go | `v2.15.0` | Go proxy `v2.14.0` | Source tag v2.15.0; published registry v2.14.0; new consumer smoke pending |
 | Python | `python/v0.15.0` | PyPI `praxo-core==0.14.0` published | No new consumer smoke for the current source version recorded here |
-| TypeScript | `typescript/v0.15.0` | npm `@axisvela/praxo-core@0.13.2` published as `latest` | Source 0.15.0 prepared; 0.15.0 publish pending |
+| TypeScript | `typescript/v0.15.1` | npm `@axisvela/praxo-core@0.15.0` published as `latest` | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Java | `java/v0.15.2` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.15.2 prepared; 0.15.2 publish pending |
 | Rust | `rust/v0.15.0` | crates.io `praxo-core==0.14.1` published | No new consumer smoke for the current source version recorded here |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
@@ -160,7 +160,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Ruby | `0.14.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions equal |
 | Rust | `0.15.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | recorded versions differ |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
-| TypeScript | `0.15.0` | [npm `0.13.2`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.13.2) | recorded versions differ |
+| TypeScript | `0.15.1` | [npm `0.15.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.0) | recorded versions differ |
 | V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
 | Zig | `0.12.0` | no recorded publication | availability not inferred |
 
