@@ -1,59 +1,17 @@
-# PRAXO-CORE R Core
+# PRAXO-CORE R Framework
 
-PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native R Core: an in-process agent loop with tools, policy, events, memory,
-checkpoints, middleware, and JSON Schema validation, implemented in base R.
+**Native R Framework for PRAXO-CORE.** Build governed agents in base R with
+tools, policy hooks, human-in-the-loop approval, checkpoints, and execution
+events.
+
+PRAXO-CORE (also written praxocore) is the native R framework for governed agent
+execution. This package is an in-process agent loop with memory, middleware, JSON
+Schema validation, and provider seams, implemented in base R with no package
+dependencies beyond base R.
 
 Use it when an existing R analysis or automation script needs a governed
 model/tool loop without moving orchestration into Python. It is not an HTTP user
 agent, crawler, hosted agent service, or model provider.
-
-PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for R, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
-
-## Features
-
-- A base-R agent loop with tool registration and dispatch.
-- Policy hooks, tool scope, HITL interrupt decisions, events, memory, context
-  budgets, middleware, checkpoints, and a JSON Schema subset.
-- OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming.
-- stdio MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and
-  synchronous delegation seams.
-- Cancellation, streaming callbacks, and bounded parallel tools.
-- No package dependencies beyond base R.
-
-## Limits
-
-- Core is an execution framework, not a model provider, hosted agent service,
-  crawler, workflow engine, or production sandbox.
-- Checkpoints are recovery hints, not transactions. Core does not provide
-  durable execution, exactly-once effects, or an effect ledger.
-- Provider credentials, authentication, retries, and durable state remain
-  application-owned.
-- Base R lacks persistent bidirectional stdio in some environments; the MCP
-  client accepts a caller-supplied transport.
-- Go remains the reference implementation; full Go feature parity is not
-  claimed.
-
-## Package
-
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.15.0`
-- Published r-universe version: `0.14.0`
-- Tier: core
-- License: MIT
-- Dependencies: none (base R JSON parser/serializer)
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/r/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/r/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/r/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/r/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/r/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [r-universe](https://axisvela.r-universe.dev/praxocore)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started
 
@@ -72,34 +30,6 @@ See the [R documentation](https://axisvela.github.io/praxo-core/languages/r/) fo
 [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/) for
 current scope.
 
-## Examples
-
-Runnable examples live under [`language/r/examples`](https://github.com/axisvela/praxo-core/tree/main/language/r/examples).
-
-| Goal | Example |
-| --- | --- |
-| Install and deny one unsafe call | [consumer](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
-| Connect a real model | [live-model](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/live-model) |
-| Connect MCP tools | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/mcp) |
-| Validate structured output | [structured-output](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/structured-output) |
-| Stream a response | [streaming](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/streaming) |
-| Add identity and policy | [identity-policy](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/identity-policy) |
-| Persist checkpoints | [checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/checkpoint) |
-| Run behind HTTP | [service](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/service) |
-| Approve or edit a tool call | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/hitl) |
-| Resume a multi-turn session | [session-checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/session-checkpoint) |
-| Retry transient failures | [retry](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/retry) |
-| Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/provider-fallback) |
-| Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/event-sink) |
-
-## Scope
-
-`0.11.0` implements all eleven conformance vector groups: tool-call parsing, JSON
-Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
-path policy, context budgets, middleware, the agent loop, and human-in-the-loop
-interrupt decisions. OpenAI-compatible, Harmovela, and stdio MCP adapters are
-included.
-
 ## Quickstart
 
 ```r
@@ -112,11 +42,57 @@ Tools are ordinary lists with `name`, `description`, optional `parameters`, and
 an `invoke` function. Pass `session = session(id, messages = ...)` to continue a
 conversation; `result$messages` contains the updated history.
 
-See [`language/go/examples/consumer`](language/go/examples/consumer) for a deterministic allow/deny
-starter and [`language/go/examples/live-model`](language/go/examples/live-model) for an OpenAI-compatible
+See the [consumer starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) for a deterministic allow/deny
+starter and the [live model](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/live-model) for an OpenAI-compatible
 endpoint.
 
-## OpenAI-Compatible Adapter
+## Package
+
+- `SPEC_VERSION`: `0.3.0`
+- Source version: `0.15.0`
+- Published r-universe version: `0.14.0`
+- Tier: core
+- License: MIT
+- Dependencies: none (base R JSON parser/serializer)
+
+## Scope
+
+`0.15.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
+path policy, context budgets, middleware, the agent loop, and human-in-the-loop
+interrupt decisions. OpenAI-compatible, Harmovela, and stdio MCP adapters are
+included.
+
+## Limits
+
+- The framework is not a model provider, hosted agent service,
+  crawler, workflow engine, or production sandbox.
+- Checkpoints are recovery hints, not transactions. It does not provide
+  durable execution, exactly-once effects, or an effect ledger.
+- Provider credentials, authentication, retries, and durable state remain
+  application-owned.
+- Base R lacks persistent bidirectional stdio in some environments; the MCP
+  client accepts a caller-supplied transport.
+- Go remains the reference implementation; full Go feature parity is not
+  claimed.
+
+## What it provides
+
+- A base-R agent loop with tool registration and dispatch.
+- Policy hooks, tool scope, HITL interrupt decisions, events, memory, context
+  budgets, middleware, checkpoints, and a JSON Schema subset.
+- OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming.
+- stdio MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and
+  synchronous delegation seams.
+- Cancellation, streaming callbacks, and bounded parallel tools.
+- No package dependencies beyond base R.
+
+## Adapters and integrations
+
+<details>
+<summary>Adapter and integration details</summary>
+
+### OpenAI-Compatible Adapter
 
 `R/openaicompat.R` adds an OpenAI-compatible adapter over the native model
 seam. It posts to `{base_url}/chat/completions` and maps assistant content, tool
@@ -140,7 +116,7 @@ Provider HTTP failures raise `praxo_error` with code `PROVIDER_HTTP`; invalid
 tool-argument JSON raises `PROVIDER_JSON`; truncated or malformed streams raise
 `MODEL_STREAM`.
 
-## Anthropic and Gemini Adapters
+### Anthropic and Gemini Adapters
 
 `R/anthropic.R` maps the Anthropic Messages API, and `R/gemini.R` maps the
 Gemini generateContent API. Both accept a caller-supplied `transport` for
@@ -153,7 +129,7 @@ claude <- anthropic(model = "claude-sonnet-4-5", api_key = Sys.getenv("ANTHROPIC
 gemini_model <- gemini(model = "gemini-2.5-pro", api_key = Sys.getenv("GEMINI_API_KEY"))
 ```
 
-## MCP Client
+### MCP Client
 
 `R/mcp.R` implements the JSON-RPC 2.0 MCP client boundary over a caller-supplied
 transport: `initialize` / `notifications/initialized`, paginated `tools/list`
@@ -181,7 +157,7 @@ output is untrusted content. Timeouts send `notifications/cancelled`, and a
 caller cancellation callback sends the same notification and raises
 `MCP_CANCELLED`.
 
-## KELIVELA Sandbox Adapter
+### KELIVELA Sandbox Adapter
 
 `R/kelivela.R` maps a KELIVELA sandbox session to the Core tool list with
 `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses a
@@ -203,7 +179,7 @@ destruction only for `destroy`. The adapter validates endpoint scheme, token,
 template, TTL, and cleanup mode, and does not prove isolation or live-provider
 compatibility.
 
-## Harmovela Event Sink
+### Harmovela Event Sink
 
 `R/harmovela.R` adds a native sink that posts lifecycle events to
 `{base_url}/events` as JSON envelopes with `spec_version`, `id`, `type`,
@@ -221,35 +197,39 @@ authentication, retries, buffering, acknowledgements, ordering, or exactly-once
 delivery. Filter sensitive event data at the caller, and use HTTPS for remote
 endpoints.
 
-## Build and test
+</details>
 
-```bat
-Rscript r\conformance\run.R
-Rscript r\api-snapshot.R --check
-Rscript r\tests\run_tests.R
-```
+## Examples
 
-Local toolchain used by the repository maintainers lives at `D:\dev\R`.
+Runnable examples live under [`language/r/examples`](https://github.com/axisvela/praxo-core/tree/main/language/r/examples).
 
-## Layout
+| Goal | Example |
+| --- | --- |
+| Install and deny one unsafe call | [consumer](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| Connect a real model | [live-model](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/live-model) |
+| Connect MCP tools | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/mcp) |
+| Validate structured output | [structured-output](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/structured-output) |
+| Stream a response | [streaming](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/streaming) |
+| Add identity and policy | [identity-policy](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/identity-policy) |
+| Persist checkpoints | [checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/checkpoint) |
+| Run behind HTTP | [service](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/service) |
+| Approve or edit a tool call | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/hitl) |
+| Resume a multi-turn session | [session-checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/session-checkpoint) |
+| Retry transient failures | [retry](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/retry) |
+| Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/provider-fallback) |
+| Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/event-sink) |
 
-- `R/` package source.
-- `conformance/run.R` vector runner.
-- `api-snapshot.R` and `api/` public API snapshot.
-- `tests/run_tests.R` dependency-free tests.
+## Reference applications
 
-## Release
+A source implementation exists at
+[application](https://github.com/axisvela/praxo-core/tree/main/language/r/application):
+a retail demand and pricing review Copilot with tenant-scoped data, deterministic
+forecasting, review-only drafts, and denied price/order effects. It is not
+independent-consumer or portfolio acceptance.
 
-Tag shape: `r/v0.15.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
-builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
-[PUBLISHING.md](PUBLISHING.md) and [CHANGELOG.md](CHANGELOG.md).
+## Scenario tutorials
 
-
-## Tutorials and Reference Applications
-
-Language-specific scenario tutorials and reference applications for R.
-
-### Scenario Tutorials
+Language-specific scenario tutorials for R.
 
 | Tutorial | What it shows |
 | --- | --- |
@@ -268,15 +248,50 @@ Language-specific scenario tutorials and reference applications for R.
 
 Index: [language/r/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/r/Tutorial).
 
-### Reference Applications
-
-A source implementation exists at
-[application](https://github.com/axisvela/praxo-core/tree/main/language/r/application):
-a retail demand and pricing review Copilot with tenant-scoped data, deterministic
-forecasting, review-only drafts, and denied price/order effects. It is not
-independent-consumer or portfolio acceptance.
-
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
+## Development
+
+<details>
+<summary>Project layout, build/test, and release</summary>
+
+### Project layout
+
+- `R/` package source.
+- `conformance/run.R` vector runner.
+- `api-snapshot.R` and `api/` public API snapshot.
+- `tests/run_tests.R` dependency-free tests.
+
+### Build and test
+
+```bat
+Rscript r\conformance\run.R
+Rscript r\api-snapshot.R --check
+Rscript r\tests\run_tests.R
+```
+
+Local toolchain used by the repository maintainers lives at `D:\dev\R`.
+
+### Release
+
+Tag shape: `r/v0.15.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
+builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
+[PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
+[CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).
+
+</details>
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/r/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/r/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/r/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/r/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/r/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [r-universe](https://axisvela.r-universe.dev/praxocore)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 
@@ -290,4 +305,3 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - GitHub Issues: <https://github.com/axisvela/praxo-core/issues>
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
-

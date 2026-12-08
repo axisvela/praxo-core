@@ -65,5 +65,5 @@ invalid model output, self-review rejection and reviewer-role rejection.
 - In-memory drafts and fixture identity; no durable store, SSO or real approval
   system.
 - No live model run, hosted service, external consumer or production deployment.
-- R Core is embedded from source in this application; this is not a registry
+- The R framework is embedded from source in this application; this is not a registry
   installation.

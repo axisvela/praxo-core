@@ -1,10 +1,10 @@
 Package: praxocore
 Type: Package
-Title: Embeddable AI Agent Framework for R
+Title: Native R Framework for PRAXO-CORE
 Version: 0.15.0
 Authors@R: person("AxisVela", role = c("aut", "cre"), email = "releases@axisvela.com")
-Description: Native R Core for PRAXO-CORE (also written praxocore), an embeddable MIT-licensed agent
-    framework. Provides an in-process agent loop with tool calls, JSON Schema
+Description: Native R Framework for PRAXO-CORE (also written praxocore), an embeddable MIT-licensed
+    agent framework. Provides an in-process agent loop with tool calls, JSON Schema
     subset, plugin manifests, memory, events, checkpoint envelopes, policy,
     context, and middleware. It is not an HTTP user agent, crawler, hosted
     service, or model provider.

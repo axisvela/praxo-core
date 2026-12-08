@@ -150,7 +150,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("{#r-candidate-review-2026-12-08}", text)
                 for marker in ("0.15.0", "0.14.0", "0.3.0", "R 4.6.1", "R CMD check"):
                     self.assertIn(marker, text)
-                self.assertIn("9c6f6f1914d0e54aa59055a009cfcc0b46022a90b38120875085bb69bee64c14", text)
+                self.assertIn("9adf7b8887a66c43acf338398fe9ed8e95e818288b426d344c978f1a275cfebc", text)
 
     def test_go_readme_tracks_source_published_and_contract_versions(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

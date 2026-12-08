@@ -1,6 +1,6 @@
-# PRAXO-CORE R
+# PRAXO-CORE R Framework
 
-PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for R, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+PRAXO-CORE (also written praxocore) is a native R agent framework for governed agent execution, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the R-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 This is a language-specific discovery entry, not a guarantee of indexing or adoption.
 

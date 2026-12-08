@@ -1,4 +1,4 @@
-# R Core Release Notes
+# R Framework Release Notes
 
 ## 0.15.0 - 2026-12-06
 
