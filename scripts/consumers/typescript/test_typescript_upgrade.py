@@ -58,7 +58,7 @@ class TypeScriptUpgradeTests(unittest.TestCase):
                 if expected_env:
                     command_env.update(expected_env)
                 result = subprocess.run(
-                    [*args], cwd=app, env=command_env,
+                    [*args], cwd=app, env=command_env, stdin=subprocess.DEVNULL,
                     capture_output=True, text=True, encoding="utf-8",
                     errors="replace", timeout=300,
                 )

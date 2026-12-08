@@ -69,18 +69,17 @@ jobs:
       - name: Language release audit
         working-directory: ${{ github.workspace }}
         run: python3 -m scripts.checks.check_language_releases --no-tags
-      - name: Pack and consume the package
+      - name: Pack the package
         shell: bash
         run: |
+          rm -rf build
           mkdir -p build
           npm pack --pack-destination build
-          consumer="$RUNNER_TEMP/praxo-ts-consumer"
-          mkdir -p "$consumer"
-          cd "$consumer"
-          npm init -y >/dev/null
-          npm install --no-save --no-audit --no-fund "$GITHUB_WORKSPACE/language/typescript/build"/axisvela-praxo-core-*.tgz
-          cp "$GITHUB_WORKSPACE/language/typescript/tests/installed-smoke.js" .
-          PRAXO_CONSUMER_ROOT="$consumer" node installed-smoke.js
+      - name: Verify packed tarball
+        working-directory: ${{ github.workspace }}
+        run: |
+          version="$(node -p "require('./language/typescript/package.json').version")"
+          python3 -m scripts.release.typescript_artifact_consumer "language/typescript/build/axisvela-praxo-core-${version}.tgz" --expected-version "$version"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: typescript-package
