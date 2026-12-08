@@ -109,8 +109,8 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | D | `0.11.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
 | Dart | `0.11.0` | [pub.dev `0.11.0`](https://pub.dev/packages/praxo_core/versions/0.11.0) | 记录版本一致 |
 | Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | 记录版本一致 |
-| Elixir | `0.15.0` | [Hex `0.15.0`](https://hex.pm/packages/praxo_core/0.15.0) | 记录版本一致 |
-| Erlang | `0.14.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core_erlang/0.14.0) | 记录版本一致 |
+| Elixir | `0.15.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | 记录版本一致 |
+| Erlang | `0.14.0` | [Hex `0.13.0`](https://hex.pm/packages/praxo_core_erlang/0.13.0) | 记录版本一致 |
 | Fortran | `0.15.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.12.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
