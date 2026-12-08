@@ -18,6 +18,7 @@ import com.axisvela.praxo.tool.Tool;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 
 public final class AgentLifecycleContractSelfTest {
@@ -62,6 +63,8 @@ public final class AgentLifecycleContractSelfTest {
     private static void laterBatchOutcomesAreObserved() {
         int[] boomCalls = {0};
         int[] okCalls = {0};
+        CountDownLatch okStarted = new CountDownLatch(1);
+        CountDownLatch boomFailed = new CountDownLatch(1);
         Registry tools = new Registry();
         tools.register(new Tool() {
             @Override
@@ -75,8 +78,10 @@ public final class AgentLifecycleContractSelfTest {
             }
 
             @Override
-            public Object invoke(Map<String, Object> arguments) {
+            public Object invoke(Map<String, Object> arguments) throws Exception {
                 boomCalls[0] += 1;
+                okStarted.await();
+                boomFailed.countDown();
                 throw new IllegalStateException("tool failed");
             }
         });
@@ -92,8 +97,11 @@ public final class AgentLifecycleContractSelfTest {
             }
 
             @Override
-            public Object invoke(Map<String, Object> arguments) {
+            public Object invoke(Map<String, Object> arguments) throws Exception {
                 okCalls[0] += 1;
+                okStarted.countDown();
+                boomFailed.await();
+                Thread.sleep(100);
                 return arguments;
             }
         });

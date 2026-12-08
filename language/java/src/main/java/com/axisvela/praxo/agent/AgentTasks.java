@@ -2,6 +2,7 @@ package com.axisvela.praxo.agent;
 
 import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.middleware.Middleware;
+import com.axisvela.praxo.middleware.ToolResult;
 import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.Response;
 import com.axisvela.praxo.model.StreamingModel;
@@ -79,14 +80,17 @@ final class AgentTasks {
         }
     }
 
-    static <P, R, T> List<T> parallel(List<P> prepared, int limit,
+    static <P, T> List<T> parallel(List<P> prepared, int limit,
             ExecutorService executor, CancellationToken token,
-            Function<P, R> execute, Finisher<P, R, T> finish) throws Exception {
+            Function<P, ToolResult> execute, Finisher<P, ToolResult, T> finish) throws Exception {
         Semaphore permits = new Semaphore(Math.min(limit, prepared.size()));
-        List<Future<R>> futures = new ArrayList<>();
+        List<Future<ToolResult>> futures = new ArrayList<>();
+        List<AtomicBoolean> started = new ArrayList<>();
         AtomicBoolean stopped = new AtomicBoolean();
         try {
             for (P item : prepared) {
+                AtomicBoolean began = new AtomicBoolean();
+                started.add(began);
                 futures.add(executor.submit(() -> {
                     permits.acquire();
                     try {
@@ -94,6 +98,7 @@ final class AgentTasks {
                                 || (token != null && token.isCancelled())) {
                             throw PraxoException.aborted();
                         }
+                        began.set(true);
                         return execute.apply(item);
                     } finally {
                         permits.release();
@@ -103,15 +108,23 @@ final class AgentTasks {
             List<T> out = new ArrayList<>();
             Exception firstError = null;
             for (int index = 0; index < prepared.size(); index++) {
+                Future<ToolResult> future = futures.get(index);
                 try {
                     out.add(finish.finish(prepared.get(index),
-                            await(futures.get(index), token)));
+                            await(future, token)));
                 } catch (Exception error) {
                     if (firstError == null) {
                         firstError = error;
                         stopped.set(true);
-                        for (Future<R> future : futures) {
-                            future.cancel(true);
+                        for (Future<ToolResult> item : futures) {
+                            item.cancel(true);
+                        }
+                    }
+                    if (started.get(index).get() && future.isCancelled()) {
+                        try {
+                            finish.finish(prepared.get(index),
+                                    new ToolResult(null, PraxoException.aborted()));
+                        } catch (Exception ignored) {
                         }
                     }
                 }
@@ -122,7 +135,7 @@ final class AgentTasks {
             return out;
         } finally {
             stopped.set(true);
-            for (Future<R> future : futures) {
+            for (Future<ToolResult> future : futures) {
                 future.cancel(true);
             }
         }
