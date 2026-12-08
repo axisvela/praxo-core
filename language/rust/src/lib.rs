@@ -23,5 +23,5 @@ pub mod toolcall;
 pub use adapters::{harmovela, mcp, openai_compat, otel};
 pub use classify::{classify_error, ErrorClass};
 
-pub const SDK_VERSION: &str = "0.15.0";
+pub const SDK_VERSION: &str = "0.16.0";
 pub const SPEC_VERSION: &str = "0.3.0";
