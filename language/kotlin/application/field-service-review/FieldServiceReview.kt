@@ -100,6 +100,7 @@ class DeterministicFieldModel(
                 "Review-only field action prepared for inspection $inspectionID."
             else
                 "Inspection $inspectionID reviewed. A technician must verify the findings.",
+            emptyList(),
         ))
     }
 }
@@ -203,3 +204,4 @@ fun main(args: Array<String>) {
     println(result.output)
     println("reads=${result.reads} drafts=${result.drafts} dispatches=${result.dispatches}")
 }
+
