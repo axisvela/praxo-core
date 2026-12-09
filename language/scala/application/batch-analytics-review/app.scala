@@ -3,7 +3,8 @@ import com.axisvela.praxo.model.{Message, Model, Request, Response, ToolCall}
 import com.axisvela.praxo.policy.{Action, Decision, Hook}
 import com.axisvela.praxo.tool.{FuncTool, Registry}
 
-import java.util.LinkedHashMap\nimport scala.jdk.CollectionConverters.*
+import java.util.LinkedHashMap
+import scala.jdk.CollectionConverters.*
 
 object BatchAnalyticsReview:
   private val sales = List(

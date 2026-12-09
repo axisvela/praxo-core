@@ -1,11 +1,11 @@
 (ns market-risk-review
   (:require [clojure.spec.alpha :as spec]
             [clojure.string :as string])
-  (:import '[com.axisvela.praxo.agent Agent AgentOptions Session]
-           '[com.axisvela.praxo.model Message Model Response ToolCall]
-           '[com.axisvela.praxo.policy Decision Hook]
-           '[com.axisvela.praxo.tool FuncTool Registry]
-           '[java.util LinkedHashMap]))
+  (:import [com.axisvela.praxo.agent Agent AgentOptions Session]
+           [com.axisvela.praxo.model Message Model Response ToolCall]
+           [com.axisvela.praxo.policy Decision Hook]
+           [com.axisvela.praxo.tool FuncTool Registry]
+           [java.util LinkedHashMap]))
 
 (spec/def ::account #{"account-100"})
 (spec/def ::shares pos-int?)
