@@ -39,7 +39,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [field-service-review](https://github.com/axisvela/praxo-core/tree/main/language/dart/application/field-service-review): A cross-platform mobile domain example for Flutter/iOS/Android hosts. The agent reads an application-owned inspection, answers a technician question, and drafts a review-only field action. It never dispatches a work order.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
