@@ -144,6 +144,25 @@ demonstrated ecosystem capability and state when not to choose that runtime.
 - Keep credentials, identity, durable state, isolation, and product data in the
   embedding application.
 
+### Bounded Recursive Self-Improvement (Proposed)
+
+Start with an offline Go recipe for structured document extraction. Compare a
+baseline and a candidate that changes only task instructions or examples. Reuse
+the existing run lifecycle, explicit tool scope and policy, and run results
+(output, run ID, and usage). Core executes each individual run; the embedding
+application owns the iteration budget, candidate versions, and promotion.
+Only an externally approved and activated configuration becomes the next
+baseline. Do not use a checkpoint as an experiment ledger or approval store.
+
+Use a fake model to check two rounds of baseline advancement, rejection of a
+regression or an out-of-scope change, and stopping when the budget is exhausted.
+Those checks prove the recipe's control flow, not quality gains. Real-task gains
+require independent evaluation. [TEKMOVELA](https://github.com/axisvela/tekmovela-open)
+is an optional external assurance integration, not a Core dependency. The
+recipe does not require a public API or `spec/` change. Revisit framework changes
+only when real consumers demonstrate a reusable single-run gap. This is not
+shipped functionality, cross-language coverage, or verified interoperability.
+
 ## Language Scope
 
 This roadmap applies to the whole PRAXO-CORE family, not only the Go reference
