@@ -50,7 +50,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Erlang | Hex | `0.13.0` | https://hex.pm/packages/praxo_core_erlang/0.13.0 | 0.13.0 已发布；源码标签 `erlang/v0.13.0` |
 | Ruby | RubyGems | `0.14.0` | https://rubygems.org/gems/praxo-core/versions/0.14.0 | 0.14.0 已发布；源码标签 `ruby/v0.15.0` 已准备 |
 | Lua | LuaRocks | `0.12.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1 | 0.12.0-1 已发布；源码标签 `lua/v0.12.0` |
-| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split 标签 `v0.15.0` 位于 `1ea0bf7` 并已索引；源码标签 `php/v0.15.0` |
+| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split 标签 `v0.15.0` 位于 `1ea0bf7` 并已索引；源码标签 `php/v0.16.0` 已准备 |
 | Dart | pub.dev | `0.11.0` | https://pub.dev/packages/praxo_core/versions/0.11.0 | 已发布；源码标签 `dart/v0.11.0`；公共 API 已有 dartdoc 注释覆盖 |
 | D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | 已发布；源码标签 `d/v0.11.0`；DMD plugin-process 测试通过 |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
