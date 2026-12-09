@@ -2,8 +2,8 @@
 
 ## 0.15.0 - 2026-12-08
 
-Source tag `php/v0.15.0`; split-repository synchronization and Packagist
-publication follow.
+Source tag `php/v0.15.0`; split tag `v0.15.0` at `1ea0bf7` is published
+on Packagist.
 
 - Prepare the next minor source release after `0.14.0`.
 - No public API or wire contract change; the contract remains

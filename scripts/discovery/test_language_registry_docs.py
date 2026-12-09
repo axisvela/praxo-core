@@ -33,7 +33,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.15.1",
             "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
-            "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.14.0",
+            "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.15.0",
             "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
             "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
             "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
@@ -77,7 +77,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")
         self.assertTrue(SYNC.published_available(entry))
-        self.assertEqual(entry["published_version"], "0.14.0")
+        self.assertEqual(entry["published_version"], "0.15.0")
         self.assertIn("0.10.2 fixes", entry["status"])
         self.assertIn("Packagist dist install", entry["status"])
         directory = ROOT / entry["dir"]

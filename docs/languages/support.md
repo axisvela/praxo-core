@@ -108,7 +108,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
-| PHP | `php/v0.15.0` | Packagist `axisvela/praxo-core==0.14.0` published; split tag `v0.14.0` at `e57e658d` | Fresh registry-dist install, compatibility/governed allow/deny and missing-plugin negative control passed on 2026-12-06; see the PHP publishing evidence |
+| PHP | `php/v0.15.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.15.0` at `1ea0bf7` | Packagist index observed; fresh registry-dist consumer recheck pending |
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.11.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.13.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
@@ -152,7 +152,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Nim | `0.12.0` | no recorded publication | availability not inferred |
 | OCaml | `0.14.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.11.0` | no recorded publication | availability not inferred |
-| PHP | `0.15.0` | [Packagist `0.14.0`](https://packagist.org/packages/axisvela/praxo-core/0.14.0) | recorded versions differ |
+| PHP | `0.15.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | recorded versions equal |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
 | Python | `0.16.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | recorded versions differ |
