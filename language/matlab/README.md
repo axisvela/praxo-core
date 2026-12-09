@@ -67,6 +67,29 @@ Each example directory has a README with the exact `octave-cli` or
 `matlab -batch` command and expected output. Examples are currently validated
 under GNU Octave; native MATLAB execution remains unverified.
 
+## Tutorials and Reference Applications
+
+Language-specific scenario tutorials and reference applications for MATLAB.
+
+### Scenario Tutorials
+
+| Tutorial | What it shows |
+| --- | --- |
+| [data-quality](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial/data-quality) | A bounded data-quality tutorial. It computes fixed mean/median/outlier statistics, then lets Core choose normal or outlier review. No source data is modified. |
+| [signal-trends](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial/signal-trends) | A native MATLAB/Octave signal-analysis tutorial. The Agent has one fixed tool, `review_signal`, which computes metrics over a fixed signal and returns a structured report with a... |
+
+Index: [language/matlab/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial).
+
+### Reference Applications
+
+| Application | Scope |
+| --- | --- |
+| [signal-trends-review](https://github.com/axisvela/praxo-core/tree/main/language/matlab/application/signal-trends-review) | MATLAB signal trends review; review-only with fixed fixtures and zero effectful actions. |
+
+Reference-app acceptance and limits are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+
+Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
 ## Capabilities
 
 | Capability | Status |
@@ -98,18 +121,6 @@ MATLAB and Octave share the implementation in
 11.3.0, including the shared service-auth test; native MATLAB compatibility is a
 target, not yet independently verified. The source tag does not imply production
 readiness or a delivery date.
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/matlab/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/matlab/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/matlab/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/matlab/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/matlab/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Run the Checks
 
@@ -329,24 +340,17 @@ See [language policy](../../docs/contributing/language-policy.md),
 [implementation support](../../docs/languages/support.md).
 
 
-## Tutorials and Reference Applications
+## Registry and Coding-Agent Entry
 
-Language-specific scenario tutorials and reference applications for MATLAB.
-
-### Scenario Tutorials
-
-| Tutorial | What it shows |
-| --- | --- |
-| [data-quality](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial/data-quality) | A bounded data-quality tutorial. It computes fixed mean/median/outlier statistics, then lets Core choose normal or outlier review. No source data is modified. |
-| [signal-trends](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial/signal-trends) | A native MATLAB/Octave signal-analysis tutorial. The Agent has one fixed tool, `review_signal`, which computes metrics over a fixed signal and returns a structured report with a... |
-
-Index: [language/matlab/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial).
-
-### Reference Applications
-
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
-
-Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/matlab/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/matlab/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/matlab/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/matlab/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/matlab/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/matlab/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/matlab/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

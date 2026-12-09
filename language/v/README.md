@@ -19,18 +19,6 @@ outside the declared Core scope.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for V, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/v/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/v/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/v/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [VPM](https://vpm.vlang.io/packages/axisvela.praxocore)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
-
 ## Install
 
 Install the published package:
@@ -61,6 +49,25 @@ resolves `import praxo` from the language tree.
 
 The complete local environment procedure, including manual V installation,
 is in [SETUP.md](SETUP.md).
+
+## Tutorials and Reference Applications
+
+Language-specific scenario tutorials and reference applications for V.
+
+### Scenario Tutorials
+
+| Tutorial | What it shows |
+| --- | --- |
+| [production-scheduling](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial/production-scheduling) | A bounded first slice of [IN-02](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not an APS/MES integration. It reads a fixed job queue, computes a dete... |
+| [release-preflight](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial/release-preflight) | A local release-planning tutorial in native V. It reads `app.json` from a bounded temporary directory, validates required fields, semantic-version shape and the entry allowlist,... |
+
+Index: [language/v/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial).
+
+### Reference Applications
+
+No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+
+Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
 ## API
 
@@ -296,24 +303,17 @@ See [language policy](../../docs/contributing/language-policy.md),
 [implementation support](../../docs/languages/support.md).
 
 
-## Tutorials and Reference Applications
+## Registry and Coding-Agent Entry
 
-Language-specific scenario tutorials and reference applications for V.
-
-### Scenario Tutorials
-
-| Tutorial | What it shows |
-| --- | --- |
-| [production-scheduling](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial/production-scheduling) | A bounded first slice of [IN-02](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not an APS/MES integration. It reads a fixed job queue, computes a dete... |
-| [release-preflight](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial/release-preflight) | A local release-planning tutorial in native V. It reads `app.json` from a bounded temporary directory, validates required fields, semantic-version shape and the entry allowlist,... |
-
-Index: [language/v/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial).
-
-### Reference Applications
-
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
-
-Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/v/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/v/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/v/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/v/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/v/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [VPM](https://vpm.vlang.io/packages/axisvela.praxocore)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

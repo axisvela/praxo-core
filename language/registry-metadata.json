@@ -22,6 +22,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "c",
         "cmake"
       ]
@@ -62,6 +65,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "csharp",
         "dotnet",
         "nuget"
@@ -103,6 +109,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "cpp",
         "cmake"
       ]
@@ -143,6 +152,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "cobol"
       ]
     },
@@ -182,6 +194,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "dlang",
         "dub"
       ]
@@ -222,6 +237,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "dart"
       ]
     },
@@ -261,6 +279,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "delphi",
         "freepascal"
       ]
@@ -301,6 +322,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "elixir",
         "beam",
         "hex"
@@ -342,6 +366,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "erlang",
         "beam",
         "otp",
@@ -384,6 +411,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "fortran"
       ]
     },
@@ -423,6 +453,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "octave"
       ]
     },
@@ -462,6 +495,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "golang"
       ]
     },
@@ -501,6 +537,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "haskell",
         "cabal"
       ]
@@ -541,6 +580,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "java",
         "jvm",
         "maven"
@@ -582,6 +624,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "julia"
       ]
     },
@@ -621,6 +666,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "lua",
         "luarocks"
       ]
@@ -661,6 +709,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "matlab"
       ]
     },
@@ -724,6 +775,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "nim",
         "nimble"
       ]
@@ -764,6 +818,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "ocaml",
         "opam"
       ]
@@ -804,6 +861,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "objective-c"
       ]
     },
@@ -843,6 +903,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "php",
         "composer"
       ]
@@ -883,6 +946,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "perl",
         "cpan"
       ]
@@ -923,6 +989,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "powershell",
         "dotnet"
       ]
@@ -963,6 +1032,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "python",
         "pypi"
       ]
@@ -1003,6 +1075,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "r",
         "rstats"
       ]
@@ -1043,6 +1118,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "ruby",
         "rubygems"
       ]
@@ -1083,6 +1161,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "rust",
         "cargo"
       ]
@@ -1123,6 +1204,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "swift",
         "swift-package-manager"
       ]
@@ -1163,6 +1247,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "typescript",
         "javascript",
         "nodejs",
@@ -1205,6 +1292,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "vlang"
       ]
     },
@@ -1244,6 +1334,9 @@
         "checkpoints",
         "embeddable",
         "mit",
+        "agent-governance",
+        "ai-governance",
+        "policy-engine",
         "zig"
       ]
     },

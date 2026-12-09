@@ -28,18 +28,6 @@ date are not claimed.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for OCaml, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/ocaml/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [opam (pending)](https://github.com/axisvela/praxo-core-ocaml)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
-
 ## Install
 
 Use the source checkout at `language/ocaml` and the build instructions below.
@@ -85,6 +73,32 @@ python language/ocaml/run-tests.py
 
 Examples and tutorials load `src/praxo_core_bundle.ml`, which registers the
 internal modules with `#mod_use` before opening the public module.
+
+## Tutorials and Reference Applications
+
+Language-specific scenario tutorials and reference applications for OCaml.
+
+### Scenario Tutorials
+
+| Tutorial | What it shows |
+| --- | --- |
+| [architecture-graph](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/architecture-graph) | A bounded first slice of OG-01, not an enterprise-architecture control plane. It compares a fixed application/API graph with stated standards and drafts review-only change findings. |
+| [bom-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/bom-review) | A bounded first slice of [IN-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not CAD/BIM parsing or engineering certification. It reads a fixed parsed drawing, reports one clearance conflict, and drafts a review-only BOM. No CAD access or live model. |
+| [code-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/code-review) | A bounded first slice of [SE-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not a full security or license audit. It reads a fixed diff and dependency manifest, flags a high-severity unsafe-shell rule and a missing test, and drafts a review-only comment set. |
+| [contract-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/contract-review) | A bounded first slice of [FC-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not legal advice or an e-signature system. It compares fixed contract clauses to a redline set and drafts review-only redlines. No document store or live model. |
+| [static-diagnostics](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/static-diagnostics) | A bounded static-analysis review tutorial. It parses structured diagnostic lines, counts high/low rules, returns source locations, and chooses a review level from the actual counts. No compiler integration or source edit. |
+
+Index: [language/ocaml/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial).
+
+### Reference Applications
+
+| Application | Scope |
+| --- | --- |
+| [architecture-graph-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/application/architecture-graph-review) | OCaml architecture graph review; review-only with fixed fixtures and zero effectful actions. |
+
+Reference-app acceptance and limits are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+
+Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
 ## API
 
@@ -240,28 +254,6 @@ cross-process worker.
 the framework JSON-Lines process plugin protocol with token authentication,
 health handshake, invocation timeout, and typed errors.
 
-## Tutorials and Reference Applications
-
-Language-specific scenario tutorials and reference applications for OCaml.
-
-### Scenario Tutorials
-
-| Tutorial | What it shows |
-| --- | --- |
-| [architecture-graph](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/architecture-graph) | A bounded first slice of OG-01, not an enterprise-architecture control plane. It compares a fixed application/API graph with stated standards and drafts review-only change findings. |
-| [bom-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/bom-review) | A bounded first slice of [IN-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not CAD/BIM parsing or engineering certification. It reads a fixed parsed drawing, reports one clearance conflict, and drafts a review-only BOM. No CAD access or live model. |
-| [code-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/code-review) | A bounded first slice of [SE-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not a full security or license audit. It reads a fixed diff and dependency manifest, flags a high-severity unsafe-shell rule and a missing test, and drafts a review-only comment set. |
-| [contract-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/contract-review) | A bounded first slice of [FC-05](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), not legal advice or an e-signature system. It compares fixed contract clauses to a redline set and drafts review-only redlines. No document store or live model. |
-| [static-diagnostics](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial/static-diagnostics) | A bounded static-analysis review tutorial. It parses structured diagnostic lines, counts high/low rules, returns source locations, and chooses a review level from the actual counts. No compiler integration or source edit. |
-
-Index: [language/ocaml/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial).
-
-### Reference Applications
-
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
-
-Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
-
 ## Current Limits
 
 - The verified target is OCaml 4.14.2 bytecode. Native `ocamlopt`, other
@@ -292,6 +284,18 @@ toolchain components, not vendored code.
 See [language policy](../../docs/contributing/language-policy.md),
 [parity inventory](../../spec/parity/ocaml.md), and
 [implementation support](../../docs/languages/support.md).
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/ocaml/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [opam (pending)](https://github.com/axisvela/praxo-core-ocaml)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

@@ -34,7 +34,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/haskell/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Haskell application without owning the host's identity, data, or business effects.
+- [policy-simulation-review](https://github.com/axisvela/praxo-core/tree/main/language/haskell/application/policy-simulation-review): A native Haskell reference application that summarizes a fixed synthetic population and drafts a review-only policy sensitivity report. It does not run a calibrated model, predict policy outcomes, or claim population scale.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

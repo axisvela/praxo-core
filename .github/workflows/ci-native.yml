@@ -153,6 +153,10 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/praxo-c"
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure
+      - name: Compile device diagnostics reference application object
+        run: |
+          cc -std=c11 -I include -c application/device-diagnostics-review/main.c \
+            -o build/praxo-c-device-review.o
       - name: Sanitizer build and focused tests
         env:
           ASAN_OPTIONS: detect_leaks=0:halt_on_error=1

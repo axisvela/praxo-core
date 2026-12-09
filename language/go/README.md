@@ -56,24 +56,6 @@ OpenAI-compatible endpoint with a `get_time(zone)` tool, and
 - [`language/go/examples/multiagent`](../../language/go/examples/multiagent): local delegation.
 - [`language/go/examples/plugin`](../../language/go/examples/plugin): process plugin host.
 
-## Verify
-
-From the repository root:
-
-```bash
-GOWORK=off go test ./...
-GOWORK=off go vet ./...
-GOWORK=off go build ./...
-```
-
-## Documentation
-
-- [Go Core documentation](https://axisvela.github.io/praxo-core/languages/go/)
-- [API reference](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
-- [Specification](../../spec/README.md)
-- [Public roadmap](../../ROADMAP.md)
-
-
 ## Tutorials and Reference Applications
 
 Language-specific scenario tutorials and reference applications for Go.
@@ -100,6 +82,24 @@ Index: [language/go/Tutorial](https://github.com/axisvela/praxo-core/tree/main/l
 No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
+## Verify
+
+From the repository root:
+
+```bash
+GOWORK=off go test ./...
+GOWORK=off go vet ./...
+GOWORK=off go build ./...
+```
+
+## Documentation
+
+- [Go Core documentation](https://axisvela.github.io/praxo-core/languages/go/)
+- [API reference](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
+- [Specification](../../spec/README.md)
+- [Public roadmap](../../ROADMAP.md)
+
 
 ## Community
 

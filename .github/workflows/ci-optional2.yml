@@ -157,6 +157,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave
       - run: python language/matlab/run-tests.py --octave octave-cli
+      - run: octave-cli --no-gui --quiet language/matlab/application/signal-trends-review/run.m
 
   octave-conformance:
     needs: changes
@@ -169,6 +170,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave default-jre-headless
       - run: python language/octave/run-tests.py --octave octave-cli
+      - run: octave-cli --no-gui --quiet language/octave/application/signal-trends-review/run.m
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: axisvela/kelivela-open
@@ -204,6 +206,8 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ocaml
       - run: python language/ocaml/run-tests.py --compiler ocamlc
+      - run: ocaml unix.cma review.ml --test < /dev/null
+        working-directory: language/ocaml/application/architecture-graph-review
 
   objc-conformance:
     needs: changes
@@ -314,6 +318,7 @@ jobs:
       - run: zig test src/plugin.zig
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
+      - run: zig build-obj --dep praxo -Mroot=application/gateway-health-review/main.zig -Mpraxo=src/praxo.zig -femit-bin=build/gateway-health-review.o
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: axisvela/kelivela-open

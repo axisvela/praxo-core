@@ -6,7 +6,7 @@
   "license": "MIT",
   "homepage": "https://axisvela.github.io/praxo-core/",
   "documentation": "https://axisvela.github.io/praxo-core/languages/d/",
-  "tags": ["ai", "agent", "agent-framework", "llm", "tool-calling", "policy", "human-in-the-loop", "checkpoints", "mit", "dlang"],
+  "tags": ["ai", "agent", "agent-framework", "llm", "tool-calling", "agent-governance", "ai-governance", "policy-engine", "policy", "human-in-the-loop", "checkpoints", "mit", "dlang"],
   "targetType": "library",
   "sourcePaths": [],
   "excludedSourceFiles": ["source/conformance.d", "source/tests.d"],

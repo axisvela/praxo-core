@@ -35,7 +35,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing OCaml application without owning the host's identity, data, or business effects.
+- [architecture-graph-review](https://github.com/axisvela/praxo-core/tree/main/language/ocaml/application/architecture-graph-review): A native OCaml reference application that compares a fixed application/API graph with stated standards and drafts review-only change findings. It does not scan a production CMDB or block changes.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

@@ -154,6 +154,7 @@ jobs:
           ghc-version: "9.12.2"
           cabal-version: "3.14.2.0"
       - run: python language/haskell/run-tests.py
+      - run: runghc -ilanguage/haskell/src language/haskell/application/policy-simulation-review/app.hs --test
       - run: cabal build --offline all
         working-directory: language/haskell
 

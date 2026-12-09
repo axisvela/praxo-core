@@ -169,24 +169,31 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 
 | Language | Application | Status |
 | --- | --- | --- |
-| Go | [Cloud and DevOps source](language/go/application) | Source implementation; acceptance pending |
-| Python | [Django service desk](language/python/application/django-service-desk) | Source and local tests; acceptance pending |
-| TypeScript | [Next.js storefront](language/typescript/application/storefront) | Source and local tests; acceptance pending |
-| Java | [Service desk](language/java/application/service-desk), [commerce assistant](language/java/application/commerce-assistant) | Source implementations; acceptance pending |
-| Rust | [Edge gateway](language/rust/application) | Source implementation; acceptance pending |
+| C | [C device diagnostics review](language/c/application/device-diagnostics-review) | Source/object compile; no executable; review-only |
 | C# | [Industrial maintenance](language/csharp/application/industrial-maintenance) | Source and local tests; acceptance pending |
-| R | [Retail demand and pricing](language/r/application) | Source and local tests; acceptance pending |
-| Ruby | [Service desk](language/ruby/application/service-desk), [commerce assistant](language/ruby/application/commerce-assistant) | Source implementations; acceptance pending |
-| PHP | [Drupal content copilot](language/php/application/drupal-content-copilot), [Laravel editorial studio](language/php/application/ai-editorial-studio) | Source and local tests; Drupal runtime unverified |
-| Elixir | [OTP operations](language/elixir/application) | Source implementation; acceptance pending |
-| Erlang | [OTP operations](language/erlang/application) | Source implementation; acceptance pending |
-| Julia | [Scientific computing](language/julia/application) | Source implementation; General Registry pending |
-| Fortran | [Weather simulation verification](language/fortran/application/weather-simulation-review) | Source and local numerical tests; review-only |
-| Swift | [iOS field service review](language/swift/application/field-service-review) | Source domain + SwiftUI host sketch; no iOS runtime acceptance |
-| Dart | [Cross-platform field service review](language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; no mobile runtime acceptance |
-| Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
 | C++ | [Industrial edge](language/cpp/application) | Source/static library; no runtime acceptance |
 | COBOL | [Batch exception analysis](language/cobol/application) | Source and local tests; acceptance pending |
+| Dart | [Cross-platform field service review](language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; no mobile runtime acceptance |
+| Elixir | [OTP operations](language/elixir/application) | Source implementation; acceptance pending |
+| Erlang | [OTP operations](language/erlang/application) | Source implementation; acceptance pending |
+| Fortran | [Weather simulation verification](language/fortran/application/weather-simulation-review) | Source and local numerical tests; review-only |
+| Go | [Cloud and DevOps source](language/go/application) | Source implementation; acceptance pending |
+| Haskell | [Haskell policy simulation review](language/haskell/application/policy-simulation-review) | Source and local tests; review-only |
+| Java | [Service desk](language/java/application/service-desk), [commerce assistant](language/java/application/commerce-assistant) | Source implementations; acceptance pending |
+| Julia | [Scientific computing](language/julia/application) | Source implementation; General Registry pending |
+| Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
+| Lua | [Lua irrigation plan review](language/lua/application/irrigation-plan-review) | Source and local tests; review-only |
+| MATLAB | [MATLAB signal trends review](language/matlab/application/signal-trends-review) | Source and local Octave tests; MATLAB runtime unverified |
+| OCaml | [OCaml architecture graph review](language/ocaml/application/architecture-graph-review) | Source and local tests; review-only |
+| Octave | [Octave signal trends review](language/octave/application/signal-trends-review) | Source and local tests; review-only |
+| PHP | [Drupal content copilot](language/php/application/drupal-content-copilot), [Laravel editorial studio](language/php/application/ai-editorial-studio) | Source and local tests; Drupal runtime unverified |
+| Python | [Django service desk](language/python/application/django-service-desk) | Source and local tests; acceptance pending |
+| R | [Retail demand and pricing](language/r/application) | Source and local tests; acceptance pending |
+| Ruby | [Service desk](language/ruby/application/service-desk), [commerce assistant](language/ruby/application/commerce-assistant) | Source implementations; acceptance pending |
+| Rust | [Edge gateway](language/rust/application) | Source implementation; acceptance pending |
+| Swift | [iOS field service review](language/swift/application/field-service-review) | Source domain + SwiftUI host sketch; no iOS runtime acceptance |
+| TypeScript | [Next.js storefront](language/typescript/application/storefront) | Source and local tests; acceptance pending |
+| Zig | [Zig gateway health review](language/zig/application/gateway-health-review) | Source/object compile; no executable; review-only |
 
 See the [reference application portfolio](docs/project/status/delivery-history.md#reference-application-portfolio)
 for acceptance criteria and current limits.

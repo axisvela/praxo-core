@@ -87,7 +87,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update
-        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'c') || contains(fromJSON(needs.changes.outputs.example_languages), 'cobol') || contains(fromJSON(needs.changes.outputs.example_languages), 'cpp') || contains(fromJSON(needs.changes.outputs.example_languages), 'fortran') || contains(fromJSON(needs.changes.outputs.example_languages), 'lua') || contains(fromJSON(needs.changes.outputs.example_languages), 'r')
       - run: sudo apt-get install -y octave
       - run: octave --no-gui --quiet --path language/matlab/examples/retry --eval retry_example
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'matlab')
