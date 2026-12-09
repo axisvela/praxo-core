@@ -102,7 +102,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Python | `python/v0.16.0` | PyPI `praxo-core==0.14.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.15.1` published as `latest` | Source 0.16.0 prepared; 0.16.0 publish pending |
 | Java | `java/v0.16.0` | Maven Central `com.axisvela:praxo-core:0.14.0` published | Source 0.16.0 prepared; 0.16.0 publish pending |
-| Rust | `rust/v0.16.0` | crates.io `praxo-core==0.14.1` published | No new consumer smoke for the current source version recorded here |
+| Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Elixir | `elixir/v0.15.0` | Hex `praxo_core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0 |
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` published | source 0.14.0 prepared; registry 0.13.0 |
@@ -158,7 +158,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Python | `0.16.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | recorded versions differ |
 | R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions differ |
-| Rust | `0.16.0` | [crates.io `0.14.1`](https://crates.io/crates/praxo-core/0.14.1) | recorded versions differ |
+| Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | recorded versions equal |
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
 | TypeScript | `0.16.0` | [npm `0.15.1`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.1) | recorded versions differ |
 | V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |

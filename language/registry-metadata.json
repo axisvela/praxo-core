@@ -1088,17 +1088,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/rust/",
-    "install": "cargo add praxo-core@0.14.1",
+    "install": "cargo add praxo-core@0.16.0",
     "package": "praxo-core",
-    "published_version": "0.14.1",
+    "published_version": "0.16.0",
     "registry": "crates.io",
     "source_install": "cargo add --path language/rust",
     "source_version": "0.16.0",
     "spec_version": "0.3.0",
-    "status": "published 0.14.1; source tag rust/v0.16.0",
+    "status": "published 0.16.0; source tag rust/v0.16.0",
     "tag": "rust/v0.16.0",
     "tier": "Core",
-    "url": "https://crates.io/crates/praxo-core/0.14.1"
+    "url": "https://crates.io/crates/praxo-core/0.16.0"
   },
   "Swift": {
     "dir": "language/swift",

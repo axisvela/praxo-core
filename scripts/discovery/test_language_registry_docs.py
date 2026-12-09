@@ -32,7 +32,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.15.1",
-            "Java": "0.14.0", "Rust": "0.14.1", "C#": "0.14.0",
+            "Java": "0.14.0", "Rust": "0.16.0", "C#": "0.14.0",
             "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.14.0",
             "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
             "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
@@ -54,7 +54,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Python": ("0.16.0", "0.14.0"),
             "TypeScript": ("0.16.0", "0.15.1"),
             "Java": ("0.16.0", "0.14.0"),
-            "Rust": ("0.16.0", "0.14.1"),
+            "Rust": ("0.16.0", "0.16.0"),
             "Haskell": ("0.13.0", "0.13.0"),
         }
         for entry in SYNC.LANGUAGES:
