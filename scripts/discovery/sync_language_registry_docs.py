@@ -183,9 +183,17 @@ def block(entry: dict, directory: Path) -> str:
     registry = f"[{entry['registry']}]({entry['url']})" if entry["url"] else entry["registry"]
     if relative == ".":
         registry = "[Language Release Index](docs/languages/registry-status.md)"
+    routes = (
+        "- [Language implementations](language)\n"
+        "- [Examples](docs/getting-started/examples.md)\n"
+        "- [Scenario tutorials](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/)\n"
+        "- [Reference applications](#reference-applications)\n"
+        if relative == "."
+        else readme_routes(entry)
+    )
     return (
         f"{BLOCK_START}\n\n"
-        f"{readme_routes(entry)}"
+        f"{routes}"
         f"- Registry introduction: [REGISTRY.md]({prefix}/REGISTRY.md)\n"
         f"- Machine-readable entry: [llms.txt]({prefix}/llms.txt) and [llms.md]({prefix}/llms.md)\n"
         f"- Coding-agent contract: [docs/getting-started/coding-agents.md]({coding})\n"
