@@ -1,0 +1,4 @@
+access praxo content copilot:
+  title: Use the PRAXO content copilot
+  description: Ask questions about accessible Drupal content and create review-only revision drafts.
+  restrict access: true

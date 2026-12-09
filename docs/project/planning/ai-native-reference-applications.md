@@ -111,7 +111,7 @@ record and owns identity, persistence, approval, and effect reconciliation.
 
 | Priority | Language | AI-native product | Primary workflow | Host integration | Governance and effects |
 | --- | --- | --- | --- | --- | --- |
-| 1 | PHP | AI editorial studio for a content portal/CMS | Brief -> retrieve existing content -> draft article, taxonomy and SEO -> request publish review | Laravel first; Drupal module next | No CMS write; review-only publication; `publications_executed=0` |
+| 1 | PHP | AI editorial studio for a content portal/CMS | Brief -> retrieve existing content -> draft article, taxonomy and SEO -> request publish review | Laravel and Drupal module source; Drupal runtime unverified | No CMS write; review-only publication; `publications_executed=0` |
 | 2 | Java | AI commerce assistant | Natural-language discovery -> compare -> cart/checkout draft -> order/refund approval | Spring Boot commerce services | Application transactions versus remote effects; no payment without approval |
 | 3 | Elixir / Erlang | Real-time operations copilot | Telemetry/anomaly -> triage -> remediation draft -> approval | OTP supervision and messaging | Bounded work, cancel/reconcile, no unreviewed remediation |
 | 4 | Go | Infrastructure operator | Alert -> diagnosis -> allowlisted remediation draft | Existing service/CLI and control-plane clients | Read-only first; mutation requires explicit approval |
@@ -158,9 +158,9 @@ AI-native acceptance question and the reference-application evidence standard.
 - `POST /api/editorial/drafts` with a brief and authenticated tenant.
 - Artisan command `content:draft-article` for the same workflow.
 - Laravel route, middleware, container bindings, configuration, and content index.
-- Drupal is the next host: map the same workflow to CMS entities, editorial
-  workflow states, and permissions. Do not vendor Drupal core into this MIT
-  repository; keep the module code MIT and treat Drupal as an external GPL
+- The Drupal module host is implemented: map the same workflow to CMS entities,
+  editorial workflow states, and permissions. Do not vendor Drupal core into
+  this MIT repository; keep the module code MIT and treat Drupal as an external GPL
   dependency.
 
 ### Tools
@@ -328,7 +328,7 @@ A missing package, host, runtime, or credential is a blocked claim, not a pass.
 3. Add CI and an optional live-model command.
 4. Record evidence and update the tracking issue.
 5. Start the Java e-commerce assistant.
-6. Add the Drupal host and record its licensing and deployment boundary.
+6. Verify the Drupal host runtime and record its licensing and deployment boundary.
 7. Continue the ordered portfolio only with maintainer capacity and consumer
    feedback.
 

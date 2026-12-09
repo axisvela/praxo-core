@@ -1,0 +1,7 @@
+name: PRAXO Content Copilot
+description: Review-only Drupal content question answering and revision drafting with PRAXO-CORE.
+type: module
+core_version_requirement: ^10.3 || ^11
+package: PRAXO
+dependencies:
+  - drupal:node

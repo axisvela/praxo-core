@@ -1,0 +1,15 @@
+{
+  "name": "axisvela/praxo-drupal-content-copilot",
+  "description": "Review-only Drupal content question answering and revision drafting with PRAXO-CORE",
+  "type": "drupal-module",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "axisvela/praxo-core": "^0.15"
+  },
+  "autoload": {
+    "psr-4": {
+      "Drupal\\praxo_content_copilot\\": "src/"
+    }
+  }
+}

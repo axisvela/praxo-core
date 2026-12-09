@@ -1,0 +1,12 @@
+services:
+  praxo_content_copilot.node_store:
+    class: Drupal\praxo_content_copilot\Service\DrupalNodeStore
+    arguments: ['@entity_type.manager', '@current_user']
+  praxo_content_copilot.revision_store:
+    class: Drupal\praxo_content_copilot\Service\InMemoryRevisionStore
+  praxo_content_copilot.factory:
+    class: Drupal\praxo_content_copilot\Service\ContentCopilotFactory
+    arguments:
+      - '@praxo_content_copilot.node_store'
+      - '@praxo_content_copilot.revision_store'
+      - null
