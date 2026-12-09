@@ -193,14 +193,13 @@ for acceptance criteria and current limits.
 | --- | --- |
 | [`pkg/`](pkg) | Go implementation APIs |
 | [`adapters/`](adapters) | Optional model, protocol, telemetry, and runtime integrations |
-| [`language/`](language/README.md) | Independent language Core source, builds, tests, and API references |
+| [`language/`](language/README.md) | Independent implementation source, builds, tests, examples, and API references |
 | [`bindings/`](bindings/README.md) | Shell and PowerShell runtime bridges |
 | [`spec/`](spec) | Normative wire contract, vectors, and parity inventories |
-| [`language/`](language) | Independent implementation source and examples |
 | [`docs/`](docs) | Public documentation grouped by user task |
 
-Go module paths remain unchanged. Language sources have moved under `language/` and `bindings/`; Go examples
-are under `language/go/examples/`; see the [source migration guide](docs/project/status/repository-layout.md).
+Implementation sources live under `language/` and `bindings/`; see the
+[source migration guide](docs/project/status/repository-layout.md).
 
 ## Framework and Ecosystem
 
