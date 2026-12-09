@@ -236,6 +236,8 @@ jobs:
           kotlinc/bin/kotlinc -cp "$cp" -d language/kotlin/examples/kelivela/build language/kotlin/examples/kelivela/KelivelaTools.kt
       - run: kotlinc/bin/kotlinc -cp language/java/build/classes -include-runtime -d language/kotlin/examples/sample.jar language/kotlin/examples/sample.kt
       - run: java -cp language/kotlin/examples/sample.jar:language/java/build/classes SampleKt
+      - run: kotlinc/bin/kotlinc -cp language/java/build/classes -include-runtime -d language/kotlin/application/field-service-review/app.jar language/kotlin/application/field-service-review/FieldServiceReview.kt
+      - run: java -cp language/kotlin/application/field-service-review/app.jar:language/java/build/classes FieldServiceReviewKt --test
 
   scala-sample:
     needs: changes

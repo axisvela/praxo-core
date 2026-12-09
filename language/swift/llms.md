@@ -39,7 +39,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/swift/application): - [field-service-review](https://github.com/axisvela/praxo-core/blob/main/language/swift/application/field-service-review): review-only field service inspection Q&A and action drafts; dispatch denied.
+- [field-service-review](https://github.com/axisvela/praxo-core/tree/main/language/swift/application/field-service-review): An iOS/macOS host example where the agent reads an application-owned inspection, answers a technician question, and drafts a review-only field action. The app does not dispatch a work order or execute a maintenance action.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
