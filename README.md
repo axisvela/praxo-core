@@ -218,8 +218,9 @@ release evidence. Do not infer full feature parity or registry availability from
 another implementation's tag. Use the [Language Release Index](docs/languages/registry-status.md)
 and [support policy](docs/languages/support.md) for the implementation you chose.
 The Go implementation's module and quickstart are maintained with its
-[Go split repository](https://github.com/axisvela/praxo-core-go). Its current
-release notes remain available in this repository at
+[Go split repository](https://github.com/axisvela/praxo-core-go). Its published
+module pin is `go get github.com/axisvela/praxo-core/v2@v2.14.0` with
+[2.14.0 release notes](docs/releases/2.14.0.md); the source release notes are
 [docs/releases/2.15.0.md](docs/releases/2.15.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
