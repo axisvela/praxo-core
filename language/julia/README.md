@@ -1,16 +1,17 @@
-# PRAXO-CORE Julia Core
+# PRAXO-CORE Julia Framework
 
-Julia implementation of the PRAXO-CORE AI agent framework contract.
+**Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.13.0`
+- Framework version: `0.13.0`
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Julia, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-## Install
+
+## Get started
 
 General registry merge is pending; no registry package is published. From the
 repository root, use the source checkout:
@@ -19,18 +20,6 @@ repository root, use the source checkout:
 using Pkg
 Pkg.develop(path="language/julia")
 ```
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/julia/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/julia/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/julia/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Scope
 
@@ -41,7 +30,12 @@ OpenAI-compatible and Anthropic and Gemini streaming model
 adapters, an OpenTelemetry event sink, and the `PluginProcess` process host are
 available under `src/adapters/` and `src/PluginProcess.jl`.
 
-## OpenAI-Compatible Adapter
+## Adapters and integrations
+
+<details>
+<summary>Adapter and integration details</summary>
+
+### OpenAI-Compatible Adapter
 
 `OpenAICompatibleModel` implements the native `AbstractModel` seam. It posts to
 `{base_url}/chat/completions` and maps assistant content, tool calls, and token
@@ -60,7 +54,7 @@ parses SSE, reassembles content, fragmented tool calls, usage, and
 `finish_reason`, and calls the delta callback. Inject `stream_transport`
 returning raw SSE text; set `on_delta` in `AgentOptions` to use it.
 
-## Anthropic and Gemini Adapters
+### Anthropic and Gemini Adapters
 
 `AnthropicModel` and `GeminiModel` implement the native `AbstractModel` seam for
 the Messages and generateContent APIs. Both accept `transport` receiving
@@ -71,7 +65,7 @@ claude = anthropic("https://api.anthropic.com", "claude-sonnet-4-5"; api_key = "
 gemini_model = gemini("https://generativelanguage.googleapis.com", "gemini-2.5-pro"; api_key = "gk")
 ```
 
-## Harmovela Event Sink
+### Harmovela Event Sink
 
 `harmovela_sink` implements the native `AbstractSink` seam. It posts each event
 to `POST {base_url}/events` with the documented envelope. Supply `transport` to
@@ -91,7 +85,7 @@ A 2xx status is success. Other statuses raise `PraxoError` with code
 authentication, retries, buffering, ordering, or exactly-once delivery. Use
 HTTPS and caller-side filtering for sensitive event data.
 
-## OpenTelemetry Event Sink
+### OpenTelemetry Event Sink
 
 `otel_sink` implements the native `AbstractSink` seam and posts OTLP/HTTP spans
 to the caller-supplied endpoint. Supply `transport` to run without network
@@ -113,7 +107,7 @@ span IDs are deterministic; a missing endpoint raises `OTEL_URL`. A 2xx status
 is success. Other statuses raise `PraxoError` with code `OTEL_HTTP` and a
 bounded response body. No OpenTelemetry SDK is required.
 
-## Retriever
+### Retriever
 
 `Document`, `Retriever`, `FuncRetriever`, and `retrieve_documents` form the
 retriever seam. A retriever is a function receiving `(query, limit)` and
@@ -128,7 +122,7 @@ documents = retrieve_documents(retriever, "query", 5)
 
 A negative limit raises `PraxoError` with code `RETRIEVER_INVALID`.
 
-## Delegation
+### Delegation
 
 `subagent_run` invokes a `SubagentRunner` synchronously and returns a terminal
 `SubagentTask` with `completed` or `failed` status. A `PraxoError` code is
@@ -145,7 +139,7 @@ task = subagent_run(
 An empty parent session or agent ID raises `PraxoError` with code
 `SUBAGENT_INVALID`.
 
-## Human-in-the-Loop Approval
+### Human-in-the-Loop Approval
 
 `AgentOptions` accepts `interrupt_on`, `on_interrupt_decision`, and
 `on_interrupt` to pause matching tool calls. The agent checks allowed tools,
@@ -167,29 +161,7 @@ the tool and use the response). A matching call with no handler raises
 `AGENT_INTERRUPT_UNHANDLED`; an unknown action or edit without arguments raises
 `AGENT_INTERRUPT_DECISION_INVALID`. See [`language/go/examples/hitl`](language/go/examples/hitl/).
 
-## Build and test
-
-```bash
-julia --project=language/julia -e 'using Pkg; Pkg.instantiate()'
-julia --project=language/julia language/julia/conformance/run.jl
-julia --project=language/julia language/julia/api-snapshot.jl --check
-julia --project=language/julia language/julia/test/runtests.jl
-```
-
-Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
-
-## Layout
-
-- `src/` package source.
-- `conformance/run.jl` vector runner.
-- `api-snapshot.jl` and `api/` public API snapshot.
-- `test/runtests.jl` Julia test suite.
-
-## Release
-
-Tag shape: `julia/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. The mirror `axisvela/PraxoCore.jl` registers the package through
-JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
-
+</details>
 
 ## Tutorials and Reference Applications
 
@@ -223,9 +195,53 @@ Index: [language/julia/Tutorial](https://github.com/axisvela/praxo-core/tree/mai
 
 ### Reference Applications
 
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+| Application | Status |
+| --- | --- |
+| [AI scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application) | Source and deterministic tests; hosted live run recorded; General Registry pending; not portfolio acceptance |
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
+## Development
+
+<details>
+<summary>Build/test, layout, and release</summary>
+
+### Build and test
+
+```bash
+julia --project=language/julia -e 'using Pkg; Pkg.instantiate()'
+julia --project=language/julia language/julia/conformance/run.jl
+julia --project=language/julia language/julia/api-snapshot.jl --check
+julia --project=language/julia language/julia/test/runtests.jl
+```
+
+Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
+
+### Layout
+
+- `src/` package source.
+- `conformance/run.jl` vector runner.
+- `api-snapshot.jl` and `api/` public API snapshot.
+- `test/runtests.jl` Julia test suite.
+
+### Release
+
+Tag shape: `julia/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. The mirror `axisvela/PraxoCore.jl` registers the package through
+JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
+
+</details>
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/julia/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/julia/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/julia/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 
@@ -239,4 +255,3 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - GitHub Issues: <https://github.com/axisvela/praxo-core/issues>
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
-

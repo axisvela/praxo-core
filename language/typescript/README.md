@@ -13,7 +13,7 @@ of identity, storage and business effects.
 - No runtime dependencies; Node.js 20 or newer.
 
 Current source is `0.16.0`, bound to `SPEC_VERSION` `0.3.0` with governed
-defaults. The published npm package is `0.15.1`; install that pin below. See
+defaults. The published npm package is `0.16.0`; install that pin below. See
 [release status](https://axisvela.github.io/praxo-core/languages/registry-status/)
 and [governance migration](https://axisvela.github.io/praxo-core/project/release/migration-governance/).
 
@@ -22,7 +22,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install and quickstart
 
 ```bash
-npm install @axisvela/praxo-core@0.15.1
+npm install @axisvela/praxo-core@0.16.0
 ```
 
 The smallest deterministic run registers one tool, allows only that tool, and
@@ -126,7 +126,7 @@ They are source implementations with explicit limits, not portfolio acceptance.
 The normative contract is [`spec/`](https://github.com/axisvela/praxo-core/blob/main/spec/README.md);
 Go remains the reference implementation. Current source `0.16.0` supports
 `SPEC_VERSION` `0.3.0` and passes TypeScript conformance and parity checks.
-Published `0.15.1` retains its own release evidence. Source tags and registry
+Published `0.16.0` retains its own release evidence. Source tags and registry
 versions are separate; see [CHANGELOG.md](CHANGELOG.md) and the
 [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/).
 VFS is not yet implemented.
@@ -182,7 +182,7 @@ call errors. See [the plugin guide](https://axisvela.github.io/praxo-core/guides
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/typescript/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.1)
+- Registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0)
 - Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community

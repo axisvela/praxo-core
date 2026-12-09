@@ -31,7 +31,7 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.15.1",
+            "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.16.0",
             "Java": "0.16.0", "Rust": "0.16.0", "C#": "0.14.0",
             "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.15.0",
             "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
@@ -52,7 +52,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": ("v2.15.0", "v2.14.0"),
             "Python": ("0.16.0", "0.14.0"),
-            "TypeScript": ("0.16.0", "0.15.1"),
+            "TypeScript": ("0.16.0", "0.16.0"),
             "Java": ("0.16.1", "0.16.0"),
             "Rust": ("0.16.0", "0.16.0"),
             "Haskell": ("0.13.0", "0.13.0"),

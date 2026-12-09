@@ -21,8 +21,8 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.15.0`, Python `0.15.0`, TypeScript `0.15.0`, Java `0.15.0`, and Rust
-`0.15.0` are current source tags; published registry artifacts remain at their
+Go `2.15.0`, Python `0.16.0`, TypeScript `0.16.0`, Java `0.16.1`, and Rust
+`0.16.0` are current source tags; published registry artifacts remain at their
 last released versions. Haskell's path-policy `IO` migration is part of this release; see each
 implementation's changelog.
 
@@ -48,7 +48,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | --- | --- | --- | --- | --- |
 | Go | Go module proxy / pkg.go.dev | `v2.14.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0 | published v2.14.0; source tag v2.15.0 |
 | Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | published 2026-11-30; source tag `python/v0.16.0` pending |
-| TypeScript | npm | `0.15.1` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.15.1 | published 0.15.1; source tag `typescript/v0.16.0` pending |
+| TypeScript | npm | `0.16.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0 | published 0.16.0; source tag `typescript/v0.16.0` |
 | Java | Maven Central | `0.16.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/ | published 2026-12-08; source tag `java/v0.16.1` pending |
 | Rust | crates.io | `0.16.0` | https://crates.io/crates/praxo-core/0.16.0 | published 0.16.0; source tag `rust/v0.16.0` |
 | C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | published 0.14.0; source tag `csharp/v0.15.1` pending; adapter `Praxo.Core.Kelivela` 0.1.0 |
