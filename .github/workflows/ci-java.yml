@@ -262,6 +262,7 @@ jobs:
           cp="language/java/build/classes:kelivela-open/sdk/java/target/classes:$(cat kelivela-open/sdk/java/target/classpath.txt)"
           scala-cli compile language/scala/examples/kelivela/KelivelaTools.scala --classpath "$cp" --server=false --jvm 21
       - run: scala-cli run language/scala/examples/sample.scala --classpath language/java/build/classes --server=false --jvm 21
+      - run: scala-cli run language/scala/application/batch-analytics-review/app.scala --classpath language/java/build/classes --server=false --jvm 21
 
   groovy-sample:
     needs: changes
@@ -311,3 +312,4 @@ jobs:
           cp="language/java/build/classes:kelivela-open/sdk/java/target/classes:language/clojure/examples:$(cat kelivela-open/sdk/java/target/classpath.txt)"
           CLASSPATH="$cp" clojure -e "(require 'kelivela.tools)"
       - run: CLASSPATH=language/java/build/classes clojure language/clojure/examples/sample.clj
+      - run: CLASSPATH=language/java/build/classes clojure language/clojure/application/market-risk-review/app.clj
