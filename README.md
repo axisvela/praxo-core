@@ -172,6 +172,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | C | [C device diagnostics review](language/c/application/device-diagnostics-review) | Source/object compile; no executable; review-only |
 | C# | [Industrial maintenance](language/csharp/application/industrial-maintenance) | Source and local tests; acceptance pending |
 | C++ | [Industrial edge](language/cpp/application) | Source/static library; no runtime acceptance |
+| Clojure | [Clojure market risk review](language/clojure/application/market-risk-review) | Source and local tests; review-only |
 | COBOL | [Batch exception analysis](language/cobol/application) | Source and local tests; acceptance pending |
 | D | [D portfolio risk review](language/d/application/portfolio-risk-review) | Source/object compile; review-only |
 | Dart | [Cross-platform field service review](language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; no mobile runtime acceptance |
@@ -182,6 +183,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | Go | [Cloud and DevOps source](language/go/application) | Source implementation; acceptance pending |
 | Haskell | [Haskell policy simulation review](language/haskell/application/policy-simulation-review) | Source and local tests; review-only |
 | Java | [Service desk](language/java/application/service-desk), [commerce assistant](language/java/application/commerce-assistant) | Source implementations; acceptance pending |
+| JavaScript | [JavaScript support chatbot](language/javascript/application/support-chatbot) | Source and local tests; review-only |
 | Julia | [Scientific computing](language/julia/application) | Source implementation; General Registry pending |
 | Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
 | Lua | [Lua irrigation plan review](language/lua/application/irrigation-plan-review) | Source and local tests; review-only |
@@ -197,6 +199,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | R | [Retail demand and pricing](language/r/application) | Source and local tests; acceptance pending |
 | Ruby | [Service desk](language/ruby/application/service-desk), [commerce assistant](language/ruby/application/commerce-assistant) | Source implementations; acceptance pending |
 | Rust | [Edge gateway](language/rust/application) | Source implementation; acceptance pending |
+| Scala | [Scala batch analytics review](language/scala/application/batch-analytics-review) | Source and local tests; no Spark; review-only |
 | Swift | [iOS field service review](language/swift/application/field-service-review) | Source domain + SwiftUI host sketch; no iOS runtime acceptance |
 | TypeScript | [Next.js storefront](language/typescript/application/storefront) | Source and local tests; acceptance pending |
 | V | [V release preflight](language/v/application/release-preflight) | Source check; review-only |

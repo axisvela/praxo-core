@@ -1,4 +1,4 @@
-name: ci-typescript
+﻿name: ci-typescript
 
 on:
   push:
@@ -260,3 +260,5 @@ jobs:
           npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
       - run: npm run build
       - run: node ../../language/javascript/examples/sample.mjs
+      - run: node ../../language/javascript/application/support-chatbot/test/run_tests.mjs
+
