@@ -17,7 +17,7 @@ WriteMakefile(
         'Cwd'       => 0,
     },
     META_MERGE => {
-        keywords => [qw(praxo-core praxocore perl ai-agents agent-framework llm tool-calling human-in-the-loop checkpoints)],
+        keywords => [qw(praxo-core praxocore perl ai-agents agent-framework llm tool-calling agent-governance ai-governance policy-engine human-in-the-loop checkpoints)],
         provides => {
             'Praxo::Core' => {
                 file    => 'lib/Praxo/Core.pm',

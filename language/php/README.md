@@ -94,6 +94,41 @@ Runnable examples live under [`language/php/examples`](https://github.com/axisve
 | Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/provider-fallback) |
 | Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/event-sink) |
 
+## Tutorials and Reference Applications
+
+Scenario tutorials are bounded teaching slices; reference applications are
+portfolio integrations whose end-to-end acceptance remains in the roadmap.
+
+### Scenario Tutorials
+
+| Scenario | Tutorial |
+| --- | --- |
+| SE-08 API orchestration | [api-orchestration](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/api-orchestration) |
+| OP-01 Internal service desk | [internal-service-desk](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/internal-service-desk) |
+| OP-05 Recruiting match | [recruiting-match](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/recruiting-match) |
+| Customer support | [customer-support](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/customer-support) |
+| Customs reroute | [customs-reroute](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/customs-reroute) |
+| Lead nurture | [lead-nurture](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/lead-nurture) |
+| Localization draft | [localization-draft](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/localization-draft) |
+| Public approval | [public-approval](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/public-approval) |
+| Retail replenishment | [retail-replenishment](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/retail-replenishment) |
+| Tender review | [tender-review](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/tender-review) |
+| Copyright evidence | [copyright-evidence](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/copyright-evidence) |
+
+Index: [language/php/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial).
+
+### Reference Applications
+
+| Application | Status |
+| --- | --- |
+| [Laravel content review portal](https://github.com/axisvela/praxo-core/tree/main/language/php/application/content-review) | Source implementation; acceptance pending |
+| [AI editorial studio](https://github.com/axisvela/praxo-core/tree/main/language/php/application/ai-editorial-studio) | Source implementation; acceptance pending |
+| [Drupal content copilot](https://github.com/axisvela/praxo-core/tree/main/language/php/application/drupal-content-copilot) | Drupal module host; review-only node Q&A and revision drafts; publish denied; standalone tests pass; Drupal runtime unverified |
+
+Index: [language/php/application](https://github.com/axisvela/praxo-core/tree/main/language/php/application).
+
+Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, jsonschema, plugin,
@@ -149,41 +184,6 @@ bounded body. The sink adds no authentication, retries, buffering, ordering, or
 exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 </details>
-
-## Tutorials and Reference Applications
-
-Scenario tutorials are bounded teaching slices; reference applications are
-portfolio integrations whose end-to-end acceptance remains in the roadmap.
-
-### Scenario Tutorials
-
-| Scenario | Tutorial |
-| --- | --- |
-| SE-08 API orchestration | [api-orchestration](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/api-orchestration) |
-| OP-01 Internal service desk | [internal-service-desk](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/internal-service-desk) |
-| OP-05 Recruiting match | [recruiting-match](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/recruiting-match) |
-| Customer support | [customer-support](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/customer-support) |
-| Customs reroute | [customs-reroute](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/customs-reroute) |
-| Lead nurture | [lead-nurture](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/lead-nurture) |
-| Localization draft | [localization-draft](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/localization-draft) |
-| Public approval | [public-approval](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/public-approval) |
-| Retail replenishment | [retail-replenishment](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/retail-replenishment) |
-| Tender review | [tender-review](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/tender-review) |
-| Copyright evidence | [copyright-evidence](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial/copyright-evidence) |
-
-Index: [language/php/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/php/Tutorial).
-
-### Reference Applications
-
-| Application | Status |
-| --- | --- |
-| [Laravel content review portal](https://github.com/axisvela/praxo-core/tree/main/language/php/application/content-review) | Source implementation; acceptance pending |
-| [AI editorial studio](https://github.com/axisvela/praxo-core/tree/main/language/php/application/ai-editorial-studio) | Source implementation; acceptance pending |
-| [Drupal content copilot](https://github.com/axisvela/praxo-core/tree/main/language/php/application/drupal-content-copilot) | Drupal module host; review-only node Q&A and revision drafts; publish denied; standalone tests pass; Drupal runtime unverified |
-
-Index: [language/php/application](https://github.com/axisvela/praxo-core/tree/main/language/php/application).
-
-Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
 ## Development
 

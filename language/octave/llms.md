@@ -33,7 +33,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/octave/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Octave application without owning the host's identity, data, or business effects.
+- [signal-trends-review](https://github.com/axisvela/praxo-core/tree/main/language/octave/application/signal-trends-review): A GNU Octave reference application that runs the shared MATLAB/Octave signal review fixture and returns metrics with no mutating actions. It does not establish native MATLAB behavior or device integration.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

@@ -157,7 +157,7 @@ Source and license (MIT):
     PrivateData = @{
         PraxoSpecVersion = '0.3.0'
         PSData = @{
-            Tags       = @('praxo-core', 'praxocore', 'powershell', 'dotnet', 'ai-agents', 'agent-framework', 'llm', 'tool-calling', 'human-in-the-loop', 'checkpoints', 'mcp', 'opentelemetry')
+            Tags       = @('praxo-core', 'praxocore', 'powershell', 'dotnet', 'ai-agents', 'agent-framework', 'llm', 'tool-calling', 'agent-governance', 'ai-governance', 'policy-engine', 'human-in-the-loop', 'checkpoints', 'mcp', 'opentelemetry')
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'

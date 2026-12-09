@@ -58,45 +58,17 @@ Runnable examples live under [`language/csharp/examples`](https://github.com/axi
 | Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/provider-fallback) |
 | Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/event-sink) |
 
-## Tutorials and Reference Applications
+## Registry and Coding-Agent Entry
 
-Scenario tutorials are bounded teaching slices. Reference applications are
-portfolio integrations whose end-to-end acceptance remains in the roadmap.
-
-### Scenario Tutorials
-
-| Scenario | Tutorial |
-| --- | --- |
-| TL-07 Airport recovery | [airport-recovery](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/airport-recovery) |
-| Architecture graph | [architecture-graph](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/architecture-graph) |
-| BOM review | [bom-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/bom-review) |
-| Construction safety | [construction-safety](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/construction-safety) |
-| Contract review | [contract-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/contract-review) |
-| Due diligence | [due-diligence](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/due-diligence) |
-| Healthcare scheduling | [healthcare-scheduling](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/healthcare-scheduling) |
-| OP-01 Internal service desk | [internal-service-desk](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/internal-service-desk) |
-| HC-04 Medical coding | [medical-coding](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/medical-coding) |
-| Order review | [order-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/order-review) |
-| Phishing awareness | [phishing-awareness](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/phishing-awareness) |
-| CT-03 Public approval | [public-approval](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/public-approval) |
-| OP-04 RPA reconciliation | [rpa-reconciliation](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/rpa-reconciliation) |
-| Sales CRM | [sales-crm](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/sales-crm) |
-| SE-04 Test generation | [test-generation](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/test-generation) |
-| Trial screening | [trial-screening](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/trial-screening) |
-| SE-05 Zero-trust review | [zero-trust-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/zero-trust-review) |
-
-Index: [language/csharp/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial).
-
-### Reference Applications
-
-| Application | Status |
-| --- | --- |
-| [Industrial maintenance review](application/industrial-maintenance/README.md) | Source implementation; local self-tests and build pass; CI job added; acceptance pending |
-
-See the [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio)
-for acceptance criteria and current limits.
-
-Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/csharp/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.14.0)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 
@@ -111,18 +83,6 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
 
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/csharp/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.14.0)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Install
 
@@ -178,6 +138,46 @@ var agent = new Agent(new AgentOptions(model)
     MaxSteps = 8,
 });
 ```
+
+## Tutorials and Reference Applications
+
+Scenario tutorials are bounded teaching slices. Reference applications are
+portfolio integrations whose end-to-end acceptance remains in the roadmap.
+
+### Scenario Tutorials
+
+| Scenario | Tutorial |
+| --- | --- |
+| TL-07 Airport recovery | [airport-recovery](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/airport-recovery) |
+| Architecture graph | [architecture-graph](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/architecture-graph) |
+| BOM review | [bom-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/bom-review) |
+| Construction safety | [construction-safety](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/construction-safety) |
+| Contract review | [contract-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/contract-review) |
+| Due diligence | [due-diligence](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/due-diligence) |
+| Healthcare scheduling | [healthcare-scheduling](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/healthcare-scheduling) |
+| OP-01 Internal service desk | [internal-service-desk](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/internal-service-desk) |
+| HC-04 Medical coding | [medical-coding](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/medical-coding) |
+| Order review | [order-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/order-review) |
+| Phishing awareness | [phishing-awareness](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/phishing-awareness) |
+| CT-03 Public approval | [public-approval](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/public-approval) |
+| OP-04 RPA reconciliation | [rpa-reconciliation](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/rpa-reconciliation) |
+| Sales CRM | [sales-crm](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/sales-crm) |
+| SE-04 Test generation | [test-generation](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/test-generation) |
+| Trial screening | [trial-screening](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/trial-screening) |
+| SE-05 Zero-trust review | [zero-trust-review](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial/zero-trust-review) |
+
+Index: [language/csharp/Tutorial](https://github.com/axisvela/praxo-core/tree/main/language/csharp/Tutorial).
+
+### Reference Applications
+
+| Application | Status |
+| --- | --- |
+| [Industrial maintenance review](application/industrial-maintenance/README.md) | Source implementation; local self-tests and build pass; CI job added; acceptance pending |
+
+See the [reference application portfolio](https://github.com/axisvela/praxo-core/blob/main/docs/project/planning/roadmap.md#reference-application-portfolio)
+for acceptance criteria and current limits.
+
+Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
 ## Model adapters
 

@@ -30,6 +30,7 @@
     "embeddable",
     "ai-governance",
     "agent-governance",
+    "policy-engine",
     "governed-agent",
     "ai-safety",
     "embodied-ai",

@@ -10,7 +10,7 @@
     <Version>0.15.1</Version>
     <Authors>AxisVela</Authors>
     <Description>PRAXO-CORE (praxocore): embeddable MIT-licensed AI agent framework for C# and .NET with tool calling, policy hooks, human-in-the-loop approvals, checkpoints, streaming, and events</Description>
-    <PackageTags>praxo-core;praxocore;csharp;dotnet;ai-agents;llm;agent-framework;tool-calling;tool-authorization;human-in-the-loop;checkpoints;streaming;mcp;opentelemetry;embeddable</PackageTags>
+    <PackageTags>praxo-core;praxocore;csharp;dotnet;ai-agents;llm;agent-framework;tool-calling;tool-authorization;agent-governance;ai-governance;policy-engine;human-in-the-loop;checkpoints;streaming;mcp;opentelemetry;embeddable</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://axisvela.github.io/praxo-core/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

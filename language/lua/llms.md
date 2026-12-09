@@ -36,7 +36,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/lua/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Lua application without owning the host's identity, data, or business effects.
+- [irrigation-plan-review](https://github.com/axisvela/praxo-core/tree/main/language/lua/application/irrigation-plan-review): A native Lua reference application that evaluates fixed soil and weather observations and drafts a review-only bounded irrigation request. It never commands a valve or drone and does not provide agronomic advice.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

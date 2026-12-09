@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "AxisVela" }]
-keywords = ["praxo-core", "praxocore", "python", "ai-agents", "agent-runtime", "agent-framework", "llm", "tool-calling", "tool-authorization", "policy-enforcement", "human-in-the-loop", "checkpoint", "embeddable", "mcp", "opentelemetry", "structured-output", "streaming"]
+keywords = ["praxo-core", "praxocore", "python", "ai-agents", "agent-runtime", "agent-framework", "llm", "tool-calling", "tool-authorization", "policy-enforcement", "agent-governance", "ai-governance", "policy-engine", "human-in-the-loop", "checkpoint", "embeddable", "mcp", "opentelemetry", "structured-output", "streaming"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",

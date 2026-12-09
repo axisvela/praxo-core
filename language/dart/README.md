@@ -74,6 +74,23 @@ repository examples. Fifteen runnable themes live under
 
 These are deterministic local checks, not live-provider or production evidence.
 
+## Scope
+
+The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
+memory, event, stream, checkpoint, policy, context, middleware, and the agent
+loop. It includes a public API snapshot and a dependency-free test runner.
+
+## Build and test
+
+```bash
+dart run conformance/run.dart
+python api-snapshot.py --check
+dart run test/run.dart
+```
+
+Run from the `dart/` directory, or use `dart language/dart/conformance/run.dart` from the
+repository root.
+
 ## Tutorials and Reference Applications
 
 Language-specific scenario tutorials and reference applications for Dart.
@@ -101,35 +118,6 @@ Index: [language/dart/Tutorial](https://github.com/axisvela/praxo-core/tree/main
 | [Cross-platform field service review](https://github.com/axisvela/praxo-core/tree/main/language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; deterministic tests; no mobile runtime acceptance |
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/dart/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/dart/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/dart/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
-
-## Scope
-
-The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
-memory, event, stream, checkpoint, policy, context, middleware, and the agent
-loop. It includes a public API snapshot and a dependency-free test runner.
-
-## Build and test
-
-```bash
-dart run conformance/run.dart
-python api-snapshot.py --check
-dart run test/run.dart
-```
-
-Run from the `dart/` directory, or use `dart language/dart/conformance/run.dart` from the
-repository root.
 
 ## OpenAI-Compatible Adapter
 
@@ -255,6 +243,18 @@ and typed call errors.
 ## Release
 
 Tag shape: `dart/v0.11.0`. The tag targets `SPEC_VERSION` `0.3.0`.
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/dart/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/dart/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/dart/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 
