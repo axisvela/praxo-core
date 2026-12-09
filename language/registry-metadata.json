@@ -855,7 +855,7 @@
     "source_install": "Composer path repository: language/php",
     "source_version": "0.15.0",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on Packagist; source tag php/v0.15.0; split synchronization pending",
+    "status": "published 0.14.0 on Packagist; source tag php/v0.15.0; split synchronization pending; 0.10.2 fixes the incomplete 0.10.1 split artifact; fresh Packagist dist install, governance allow/deny and missing-plugin negative control verified",
     "tag": "php/v0.15.0",
     "tier": "Core",
     "url": "https://packagist.org/packages/axisvela/praxo-core/0.14.0"
