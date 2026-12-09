@@ -88,6 +88,19 @@ class LanguageReleaseTests(unittest.TestCase):
         self.write("language/python/pyproject.toml", '[project]\nversion = "0.7.0"\n')
         self.assertTrue(any("manifest version" in error for error in self.errors()))
 
+    def test_split_readme_metadata_drift_is_rejected(self):
+        metadata = json.loads((self.root / "language/registry-metadata.json").read_text())
+        metadata["Python"]["spec_version"] = "0.3.0"
+        self.write("language/registry-metadata.json", json.dumps(metadata))
+        self.write("language/discovery.json", json.dumps({"split_sources": ["python"]}))
+        self.write(
+            "language/python/README.md",
+            "- Core version: `0.8.0`\n- `SPEC_VERSION`: `0.2.0`\nTag shape: `python/v0.7.0`\n",
+        )
+        errors = self.errors()
+        self.assertTrue(any("SPEC_VERSION" in error for error in errors))
+        self.assertTrue(any("tag shape" in error for error in errors))
+
     def test_source_tag_requires_release_notes(self):
         self.write("language/python/CHANGELOG.md", "# Python\n\n## 0.7.0 - 2026-11-14\n")
         self.assertTrue(any("missing release notes" in error for error in self.errors()))

@@ -2,7 +2,7 @@
 
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
-- `SPEC_VERSION`: `0.2.0`
+- Released contract target: `0.3.0`; the opt-in execution API is separate from legacy `AgentOptions` defaults.
 - Framework version: `0.13.0`
 - Tier: core
 - License: MIT
@@ -13,13 +13,20 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Get started
 
-General registry merge is pending; no registry package is published. From the
-repository root, use the source checkout:
+General registration is pending; no registry package is published. The standalone
+repository currently has a separate pending `0.11.0` registration; it is not this
+monorepo's `0.13.0` source. For development from the monorepo root:
 
 ```julia
 using Pkg
 Pkg.develop(path="language/julia")
 ```
+
+For an isolated standalone package, see the [package builder](../../scripts/languages/julia/README.md)
+and `python -m scripts.languages.julia.build_julia_package --help`. Package generation
+does not publish or overwrite the independent repository. Install that repository
+by a verified commit using `Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="<verified-commit>")`;
+do not assume its version or contents match this checkout.
 
 ## Tutorials and Reference Applications
 
@@ -226,7 +233,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ### Release
 
-Tag shape: `julia/v0.12.0`. The tag targets `SPEC_VERSION` `0.2.0`. The mirror `axisvela/PraxoCore.jl` registers the package through
+Monorepo source tag: `julia/v0.13.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
 JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
 
 </details>

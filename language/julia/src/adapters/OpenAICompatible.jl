@@ -3,6 +3,7 @@ module OpenAICompatible
 using ..Json
 using ..Errors
 using ..Models
+using ..PraxoHttp
 import ..Models: generate
 import ..AgentRuntime: generate_stream
 
@@ -134,50 +135,34 @@ function parse_response(data::AbstractDict)
 end
 
 function bounded(body::AbstractString)
-    return length(body) > 512 ? body[1:512] : String(body)
+    return first(body, 512)
 end
 
 function default_transport(adapter::OpenAICompatibleModel, path::String,
                            body::Dict{String,Any})
     isempty(adapter.base_url) &&
         throw(PraxoError("PROVIDER_HTTP", "provider base URL is required"))
-    input = tempname()
-    output = tempname()
-    try
-        open(input, "w") do io
-            write(io, Json.stringify(body))
-        end
-        args = String["curl", "-sS", "-X", "POST", "-H", "Content-Type: application/json"]
-        if adapter.api_key !== nothing && !isempty(adapter.api_key)
-            append!(args, ["-H", "Authorization: Bearer $(adapter.api_key)"])
-        end
-        append!(args, ["--data-binary", "@$input", "-o", output, "-w", "%{http_code}",
-                       adapter.base_url * path])
-        code_text = try
-            read(Cmd(args), String)
-        catch
-            throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
-        end
-        status = tryparse(Int, strip(code_text))
-        status === nothing &&
-            throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
-        response_body = isfile(output) ? read(output, String) : ""
-        if status < 200 || status >= 300
-            throw(PraxoError("PROVIDER_HTTP",
-                "provider returned HTTP $status: $(bounded(response_body))"))
-        end
-        parsed = try
-            Json.parse_json(response_body)
-        catch
-            throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
-        end
-        parsed isa AbstractDict ||
-            throw(PraxoError("PROVIDER_JSON", "provider response must be an object"))
-        return Dict{String,Any}(String(key) => value for (key, value) in parsed)
-    finally
-        rm(input; force=true)
-        rm(output; force=true)
+    headers = Dict("Content-Type" => "application/json")
+    if adapter.api_key !== nothing && !isempty(adapter.api_key)
+        headers["Authorization"] = "Bearer $(adapter.api_key)"
     end
+    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response === nothing &&
+        throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
+    status = response.status
+    response_body = response.body
+    if status < 200 || status >= 300
+        throw(PraxoError("PROVIDER_HTTP",
+            "provider returned HTTP $status: $(bounded(response_body))"))
+    end
+    parsed = try
+        Json.parse_json(response_body)
+    catch
+        throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
+    end
+    parsed isa AbstractDict ||
+        throw(PraxoError("PROVIDER_JSON", "provider response must be an object"))
+    return Dict{String,Any}(String(key) => value for (key, value) in parsed)
 end
 
 function generate(adapter::OpenAICompatibleModel, request::Request)
@@ -195,27 +180,18 @@ function default_stream_transport(adapter::OpenAICompatibleModel, path::String,
                                   body::Dict{String,Any})
     isempty(adapter.base_url) &&
         throw(PraxoError("PROVIDER_HTTP", "provider base URL is required"))
-    input = tempname()
-    try
-        open(input, "w") do io
-            write(io, Json.stringify(body))
-        end
-        args = String["curl", "-sS", "-N", "-X", "POST",
-                       "-H", "Content-Type: application/json",
-                       "-H", "Accept: text/event-stream"]
-        if adapter.api_key !== nothing && !isempty(adapter.api_key)
-            append!(args, ["-H", "Authorization: Bearer $(adapter.api_key)"])
-        end
-        append!(args, ["--data-binary", "@$input", adapter.base_url * path])
-        text = try
-            read(Cmd(args), String)
-        catch
-            throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
-        end
-        return text
-    finally
-        rm(input; force=true)
+    headers = Dict("Content-Type" => "application/json",
+                   "Accept" => "text/event-stream")
+    if adapter.api_key !== nothing && !isempty(adapter.api_key)
+        headers["Authorization"] = "Bearer $(adapter.api_key)"
     end
+    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response === nothing &&
+        throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
+    (response.status < 200 || response.status >= 300) &&
+        throw(PraxoError("PROVIDER_HTTP",
+            "provider returned HTTP $(response.status): $(bounded(response.body))"))
+    return response.body
 end
 
 function parse_sse_response(text::AbstractString, on_delta::Function)

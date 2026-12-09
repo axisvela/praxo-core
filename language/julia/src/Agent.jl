@@ -6,6 +6,7 @@ import ..Models: generate
 using ..Errors
 using ..Hitl
 using ..Runtime
+import ..Runtime: register!
 using ..Middleware
 import ..Middleware: middleware_name
 import ..Middleware: before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!

@@ -5,6 +5,7 @@ using ..Json
 using ..Errors
 using ..Models
 using ..Runtime
+using ..PraxoHttp
 import ..Runtime: emit
 
 export OtelSink, otel_sink
@@ -161,32 +162,10 @@ function response_parts(response)
 end
 
 function post(endpoint::String, body::String, headers::Dict{String,String})
-    input = tempname()
-    output = tempname()
-    try
-        open(input, "w") do io
-            write(io, body)
-        end
-        args = String["curl", "-sS", "-X", "POST"]
-        for (key, value) in headers
-            append!(args, ["-H", "$(key): $(value)"])
-        end
-        append!(args, ["--data-binary", "@$input", "-o", output, "-w", "%{http_code}",
-                       endpoint])
-        code_text = try
-            read(Cmd(args), String)
-        catch
-            throw(PraxoError("OTEL_HTTP", "otel request failed"))
-        end
-        status = tryparse(Int, strip(code_text))
-        status === nothing &&
-            throw(PraxoError("OTEL_HTTP", "otel request failed"))
-        response_body = isfile(output) ? read(output, String) : ""
-        return (status=status, body=response_body)
-    finally
-        rm(input; force=true)
-        rm(output; force=true)
-    end
+    response = PraxoHttp.post(endpoint, body, headers)
+    response === nothing &&
+        throw(PraxoError("OTEL_HTTP", "otel request failed"))
+    return response
 end
 
 function emit(sink::OtelSink, event::Event)

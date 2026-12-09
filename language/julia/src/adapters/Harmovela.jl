@@ -5,6 +5,7 @@ using ..Json
 using ..Errors
 using ..Models
 using ..Runtime
+using ..PraxoHttp
 import ..Runtime: emit
 
 export HarmovelaSink, harmovela_sink
@@ -106,32 +107,10 @@ end
 
 function post(base_url::String, path::String, body::String,
               headers::Dict{String,String})
-    input = tempname()
-    output = tempname()
-    try
-        open(input, "w") do io
-            write(io, body)
-        end
-        args = String["curl", "-sS", "-X", "POST"]
-        for (key, value) in headers
-            append!(args, ["-H", "$(key): $(value)"])
-        end
-        append!(args, ["--data-binary", "@$input", "-o", output, "-w", "%{http_code}",
-                       base_url * path])
-        code_text = try
-            read(Cmd(args), String)
-        catch
-            throw(PraxoError("HARMOVELA_HTTP", "harmovela request failed"))
-        end
-        status = tryparse(Int, strip(code_text))
-        status === nothing &&
-            throw(PraxoError("HARMOVELA_HTTP", "harmovela request failed"))
-        response_body = isfile(output) ? read(output, String) : ""
-        return (status=status, body=response_body)
-    finally
-        rm(input; force=true)
-        rm(output; force=true)
-    end
+    response = PraxoHttp.post(base_url * path, body, headers)
+    response === nothing &&
+        throw(PraxoError("HARMOVELA_HTTP", "harmovela request failed"))
+    return response
 end
 
 function emit(sink::HarmovelaSink, event::Event)

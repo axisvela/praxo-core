@@ -376,6 +376,34 @@ def _check_registry_status(root: Path, metadata: dict, errors: list[str]) -> Non
             )
 
 
+def _check_split_readmes(root: Path, metadata: dict, errors: list[str]) -> None:
+    discovery_path = root / "language/discovery.json"
+    if not discovery_path.is_file():
+        return
+    try:
+        split_sources = set(json.loads(discovery_path.read_text(encoding="utf-8"))["split_sources"])
+    except (KeyError, json.JSONDecodeError):
+        return
+    for name, entry in metadata.items():
+        directory = Path(entry.get("dir", ""))
+        if directory.name not in split_sources:
+            continue
+        readme = root / directory / "README.md"
+        if not readme.is_file():
+            continue
+        text = readme.read_text(encoding="utf-8")
+        for pattern, label, expected in (
+            (r"`SPEC_VERSION`: `([^`]+)`", "SPEC_VERSION", entry.get("spec_version")),
+            (r"Tag shape: `([^`]+)`", "tag shape", entry.get("tag")),
+            (r"source tag `([^`]+)`", "source tag", entry.get("tag")),
+        ):
+            match = re.search(pattern, text)
+            if match and expected and match.group(1) != expected:
+                errors.append(
+                    f"{readme}: {label} {match.group(1)!r} does not match metadata {expected!r} ({name})"
+                )
+
+
 def validate(root: Path, check_tags: bool = True) -> list[str]:
     errors: list[str] = []
     metadata_path = root / "language/registry-metadata.json"
@@ -397,6 +425,7 @@ def validate(root: Path, check_tags: bool = True) -> list[str]:
     _check_support(root, metadata, errors)
     _check_registry_status(root, metadata, errors)
     _check_language_readmes(root, metadata, errors)
+    _check_split_readmes(root, metadata, errors)
     return errors
 
 
