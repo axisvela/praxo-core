@@ -1,7 +1,7 @@
 # KELIVELA Sandbox
 
 This example uses the published Maven artifact
-`com.axisvela:praxo-core:0.14.0` to open a KELIVELA sandbox session, write and
+`com.axisvela:praxo-core:0.16.0` to open a KELIVELA sandbox session, write and
 read a UTF-8 file, execute a command, and close the sandbox.
 
 The example supplies an in-process fake transport so it runs without a

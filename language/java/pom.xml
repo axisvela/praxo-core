@@ -6,11 +6,11 @@
 
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.16.0</version>
+  <version>0.16.1</version>
   <packaging>jar</packaging>
 
-  <name>PRAXO-CORE Java SDK</name>
-  <description>PRAXO-CORE (praxocore) is an embeddable MIT-licensed Java AI agent framework with tool calling, policy hooks, human-in-the-loop approvals, checkpoints, events, and memory. Includes OpenAI-compatible, Anthropic, and Gemini adapters, MCP, OpenTelemetry, retrieval, and delegation. Get started: https://axisvela.github.io/praxo-core/getting-started/consumer-java/. Examples: https://github.com/axisvela/praxo-core/tree/main/language/java/examples. Scenario tutorials: https://github.com/axisvela/praxo-core/tree/main/language/java/Tutorial. Reference applications (source, not end-to-end portfolio acceptance): https://github.com/axisvela/praxo-core/tree/main/language/java/application. Limits: checkpoints are not transactions; policy hooks are not sandbox isolation or security certification. Community: https://x.com/axisvela | https://github.com/axisvela/praxo-core/discussions | https://axisvela.github.io/praxo-core/</description>
+  <name>PRAXO-CORE Java Framework</name>
+  <description>PRAXO-CORE (praxocore) is the native Java framework for governed agents, an embeddable MIT-licensed Java framework with tool calling, policy hooks, human-in-the-loop approvals, checkpoints, events, and memory. Includes OpenAI-compatible, Anthropic, and Gemini adapters, MCP, OpenTelemetry, retrieval, and delegation. Get started: https://axisvela.github.io/praxo-core/getting-started/consumer-java/. Examples: https://github.com/axisvela/praxo-core/tree/main/language/java/examples. Scenario tutorials: https://github.com/axisvela/praxo-core/tree/main/language/java/Tutorial. Reference applications (source, not end-to-end portfolio acceptance): https://github.com/axisvela/praxo-core/tree/main/language/java/application. Limits: checkpoints are not transactions; policy hooks are not sandbox isolation or security certification. Community: https://x.com/axisvela | https://github.com/axisvela/praxo-core/discussions | https://axisvela.github.io/praxo-core/</description>
   <url>https://axisvela.github.io/praxo-core/</url>
 
   <licenses>
@@ -32,7 +32,7 @@
     <connection>scm:git:https://github.com/axisvela/praxo-core.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/axisvela/praxo-core.git</developerConnection>
     <url>https://github.com/axisvela/praxo-core</url>
-    <tag>java/v0.16.0</tag>
+    <tag>java/v0.16.1</tag>
   </scm>
 
   <properties>

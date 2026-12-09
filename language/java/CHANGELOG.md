@@ -1,5 +1,16 @@
 # Java Core Release Notes
 
+## 0.16.1 - 2026-12-09
+
+Target tag `java/v0.16.1`; Maven Central metadata patch.
+
+- Rename the Maven project and description from Java SDK to Native Java
+  Framework for PRAXO-CORE.
+- No public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 
 ## 0.16.0 - 2026-12-08
 

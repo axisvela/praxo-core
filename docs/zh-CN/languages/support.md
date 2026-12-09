@@ -72,7 +72,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Go | v2.15.0 | Go proxy `v2.14.0` | 源码 v2.15.0；注册表 v2.14.0；本次未新增消费者 smoke |
 | Python | `python/v0.16.0` | PyPI `praxo-core==0.14.0` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.15.0` 已作为 `latest` 发布 | 源码 0.15.1 已准备；0.15.1 发布待完成 |
-| Java | `java/v0.16.0` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 源码 0.15.2 准备发布；注册表仍为 0.14.0 |
+| Java | `java/v0.16.1` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 源码 0.15.2 准备发布；注册表仍为 0.14.0 |
 | Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | `0.9.1` 安装为历史记录；未记录 `0.13.0` smoke |
 | Elixir | `elixir/v0.15.0` | Hex `praxo_core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
@@ -115,7 +115,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Octave | `0.12.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
 | Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | 记录版本一致 |
-| Java | `0.16.0` | [Maven Central `0.14.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/) | 记录版本不同 |
+| Java | `0.16.1` | [Maven Central `0.16.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/) | 记录版本不同 |
 | Julia | `0.13.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | 记录版本一致 |
 | MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |

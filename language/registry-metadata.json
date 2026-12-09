@@ -547,17 +547,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/java/",
-    "install": "Maven: com.axisvela:praxo-core:0.14.0",
+    "install": "Maven: com.axisvela:praxo-core:0.16.0",
     "package": "com.axisvela:praxo-core",
-    "published_version": "0.14.0",
+    "published_version": "0.16.0",
     "registry": "Maven Central",
     "source_install": "Maven source build (see README)",
-    "source_version": "0.16.0",
+    "source_version": "0.16.1",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0; source tag java/v0.16.0",
-    "tag": "java/v0.16.0",
+    "status": "published 0.16.0; source tag java/v0.16.1",
+    "tag": "java/v0.16.1",
     "tier": "Core",
-    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/"
+    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/"
   },
   "Julia": {
     "dir": "language/julia",
