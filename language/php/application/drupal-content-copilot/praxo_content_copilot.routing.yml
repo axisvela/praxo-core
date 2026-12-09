@@ -1,0 +1,13 @@
+praxo_content_copilot.ask:
+  path: '/admin/content/praxo-copilot/{node}'
+  defaults:
+    _controller: '\Drupal\praxo_content_copilot\Controller\ContentCopilotController::ask'
+    _title: 'PRAXO content copilot'
+  methods: [POST]
+  requirements:
+    _permission: 'access praxo content copilot'
+    node: \d+
+  options:
+    parameters:
+      node:
+        type: entity:node
