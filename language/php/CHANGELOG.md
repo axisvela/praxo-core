@@ -1,5 +1,19 @@
 # PHP Core Release Notes
 
+## 0.16.0 - 2026-12-09
+
+Source tag `php/v0.16.0`; split-repository synchronization and Packagist
+publication follow.
+
+- Add the review-only Drupal content copilot module host under
+  `application/drupal-content-copilot`.
+- Reorder the Packagist README as a PHP Framework page with Get started and
+  Quickstart first, collapsed adapters, and Development at the end.
+- No Core API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## 0.15.0 - 2026-12-08
 
 Source tag `php/v0.15.0`; split tag `v0.15.0` at `1ea0bf7` is published
