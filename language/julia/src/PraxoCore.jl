@@ -1,5 +1,8 @@
 module PraxoCore
 
+include("PraxoHttp.jl")
+using .PraxoHttp
+
 include("Json.jl")
 include("ToolCall.jl")
 include("JsonSchema.jl")

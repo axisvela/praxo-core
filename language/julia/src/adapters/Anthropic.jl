@@ -3,6 +3,7 @@ module Anthropic
 using ..Json
 using ..Errors
 using ..Models
+using ..PraxoHttp
 import ..Models: generate
 import ..AgentRuntime: generate_stream
 
@@ -119,23 +120,18 @@ function default_stream_transport(adapter::AnthropicModel, path::String,
                                   body::Dict{String,Any})
     isempty(adapter.base_url) &&
         throw(PraxoError("PROVIDER_HTTP", "provider base URL is required"))
-    input = tempname()
-    try
-        open(input, "w") do io
-            write(io, Json.stringify(body))
-        end
-        version = isempty(adapter.version) ? "2023-06-01" : adapter.version
-        args = String["curl", "-sS", "-N", "-X", "POST",
-                       "-H", "Content-Type: application/json",
-                       "-H", "Accept: text/event-stream",
-                       "-H", "x-api-key: $(adapter.api_key)",
-                       "-H", "anthropic-version: $version"]
-        append!(args, ["--data-binary", "@$input",
-                       adapter.base_url * path])
-        return read(Cmd(args), String)
-    finally
-        rm(input; force=true)
-    end
+    version = isempty(adapter.version) ? "2023-06-01" : adapter.version
+    headers = Dict("Content-Type" => "application/json",
+                   "Accept" => "text/event-stream",
+                   "x-api-key" => something(adapter.api_key, ""),
+                   "anthropic-version" => version)
+    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response === nothing &&
+        throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
+    (response.status < 200 || response.status >= 300) &&
+        throw(PraxoError("PROVIDER_HTTP",
+            "provider returned HTTP $(response.status): $(first(response.body, 512))"))
+    return response.body
 end
 
 function parse_stream_response(text::AbstractString, on_delta::Function)
@@ -282,42 +278,23 @@ function default_transport(adapter::AnthropicModel, path::String,
                            body::Dict{String,Any})
     isempty(adapter.base_url) &&
         throw(PraxoError("PROVIDER_HTTP", "provider base URL is required"))
-    input = tempname()
-    output = tempname()
-    try
-        open(input, "w") do io
-            write(io, Json.stringify(body))
-        end
-        args = String["curl", "-sS", "-X", "POST",
-            "-H", "Content-Type: application/json",
-            "-H", "x-api-key: $(something(adapter.api_key, ""))",
-            "-H", "anthropic-version: $(adapter.version)",
-            "--data-binary", "@$input", "-o", output, "-w", "%{http_code}",
-            adapter.base_url * path]
-        code_text = try
-            read(Cmd(args), String)
-        catch
-            throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
-        end
-        status = tryparse(Int, strip(code_text))
-        status === nothing &&
-            throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
-        response_body = read(output, String)
-        (status < 200 || status >= 300) &&
-            throw(PraxoError("PROVIDER_HTTP",
-                "provider returned HTTP $status: $(first(response_body, 512))"))
-        parsed = try
-            Json.parse_json(response_body)
-        catch
-            throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
-        end
-        parsed isa AbstractDict ||
-            throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
-        return parsed
-    finally
-        rm(input; force=true)
-        rm(output; force=true)
+    headers = Dict("Content-Type" => "application/json",
+                   "x-api-key" => something(adapter.api_key, ""),
+                   "anthropic-version" => adapter.version)
+    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response === nothing &&
+        throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
+    (response.status < 200 || response.status >= 300) &&
+        throw(PraxoError("PROVIDER_HTTP",
+            "provider returned HTTP $(response.status): $(first(response.body, 512))"))
+    parsed = try
+        Json.parse_json(response.body)
+    catch
+        throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
     end
+    parsed isa AbstractDict ||
+        throw(PraxoError("PROVIDER_JSON", "provider returned invalid JSON"))
+    return parsed
 end
 
 function generate(adapter::AnthropicModel, request::Request)

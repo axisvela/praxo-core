@@ -3,6 +3,7 @@ module Runtime
 using ..Json
 using ..Models
 using ..Errors
+import Base: put!
 
 export AbstractSink, MultiSink, FilterSink, emit
 export MemoryStore, put!, search

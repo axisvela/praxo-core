@@ -1,0 +1,140 @@
+"""Build a fresh standalone Julia package; never synchronize or publish a split."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import tomllib
+
+
+ROOT = Path(__file__).resolve().parents[3]
+GENERATOR = "scripts/languages/julia/build_julia_package.py"
+ROOT_LOOKUP = b'joinpath(@__DIR__, "..", "..", "..")'
+RELOCATED = ("test/candidate_errors.jl", "conformance/run.jl")
+
+
+def portable(data):
+    return data.replace(b"\r\n", b"\n")
+
+
+def safe_path(path):
+    for part in (path, *path.parents):
+        if part.is_symlink() or part.is_junction():
+            raise ValueError(f"Refusing linked path: {part}")
+
+
+def payload(root=ROOT):
+    root = Path(root)
+    sdk = root / "language/julia"
+    files = {}
+    inputs = {}
+
+    def copy(source, destination):
+        safe_path(source)
+        if not source.is_file():
+            raise ValueError(f"Missing regular source file: {source}")
+        data = portable(source.read_bytes())
+        inputs[source.relative_to(root).as_posix()] = hashlib.sha256(data).hexdigest()
+        files[destination] = data
+
+    def tree(source, destination):
+        safe_path(source)
+        if not source.is_dir():
+            raise ValueError(f"Missing source directory: {source}")
+        for path in sorted(source.rglob("*")):
+            safe_path(path)
+            if path.is_file():
+                copy(path, destination + "/" + path.relative_to(source).as_posix())
+
+    for name in ("Project.toml", "VERSION", "LICENSE", "CHANGELOG.md"):
+        copy(sdk / name, name)
+    project = tomllib.loads(files["Project.toml"].decode())
+    version = files["VERSION"].decode().strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or project["version"] != version:
+        raise ValueError("Project.toml and VERSION must agree on plain X.Y.Z")
+    if project["name"] != "PraxoCore":
+        raise ValueError("Expected PraxoCore package")
+    for name in ("src", "test", "conformance"):
+        tree(sdk / name, name)
+    for name in RELOCATED:
+        if files[name].count(ROOT_LOOKUP) != 1:
+            raise ValueError(f"Review standalone fixture root relocation: {name}")
+        files[name] = files[name].replace(ROOT_LOOKUP, b'joinpath(@__DIR__, "..")')
+    for name in ("SPEC_VERSION", "contract-versions.json", "execution/errors.json", "parity/julia.md"):
+        copy(root / "spec" / name, "spec/" + name)
+    catalog = json.loads(files["spec/contract-versions.json"])
+    for entry in catalog["versions"].values():
+        directory = entry["vectors"]
+        path = PurePosixPath(directory)
+        if path.is_absolute() or ".." in path.parts or not path.parts or "\\" in directory:
+            raise ValueError("Unsafe contract vector directory")
+        tree(root / "spec" / directory, "spec/" + directory)
+    template = root / "scripts/languages/julia/README.md"
+    copy(template, "README.md")
+    files["README.md"] = files["README.md"].replace(b"__VERSION__", version.encode())
+    inputs[GENERATOR] = hashlib.sha256(portable((root / GENERATOR).read_bytes())).hexdigest()
+    files["PROVENANCE.json"] = (json.dumps({
+        "generator": GENERATOR, "version": version, "inputs_lf_sha256": inputs,
+        "relocated_fixture_roots": list(RELOCATED),
+        "note": "Local worktree snapshot, normalized to LF; not proof of remote or registry synchronization.",
+    }, indent=2, sort_keys=True) + "\n").encode()
+    return version, files
+
+
+def check_managed(output, root=ROOT):
+    output = Path(os.path.abspath(output))
+    safe_path(output)
+    _, files = payload(root)
+    differences = []
+    for name, data in files.items():
+        target = output / name
+        safe_path(target)
+        if not target.is_file():
+            differences.append("missing: " + name)
+        elif portable(target.read_bytes()) != data:
+            differences.append("modified: " + name)
+    for directory in ("src", "test", "conformance", "spec"):
+        for path in sorted((output / directory).rglob("*")):
+            safe_path(path)
+            name = path.relative_to(output).as_posix()
+            if path.is_file() and name not in files:
+                differences.append("stale: " + name)
+    if differences:
+        raise ValueError("Managed package differs:\n" + "\n".join(differences))
+    return files
+
+
+def stage(output, root=ROOT):
+    output = Path(os.path.abspath(output))
+    safe_path(output)
+    canonical = Path(root).resolve()
+    if output == canonical or output in canonical.parents or ".git" in [p.lower() for p in output.parts]:
+        raise ValueError("Output must be a separate package directory outside .git")
+    if output.exists():
+        raise ValueError("Output already exists; use a fresh directory or --check-managed")
+    _, files = payload(root)
+    output.mkdir(parents=True)
+    for name, data in files.items():
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+    return files
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "build/julia-package")
+    parser.add_argument("--check-managed", action="store_true", help="read-only comparison with canonical inputs")
+    args = parser.parse_args()
+    try:
+        files = (check_managed if args.check_managed else stage)(args.output)
+    except (ValueError, OSError, KeyError) as error:
+        parser.error(str(error))
+    print(f"{'Checked' if args.check_managed else 'Staged'} {len(files)} files in {args.output}; no publication performed")
+
+
+if __name__ == "__main__":
+    main()

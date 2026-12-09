@@ -201,6 +201,16 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(selected_jobs(files, "ci-labs.yml"), set())
         self.assertEqual(selected_jobs(files, "ci-examples.yml"), set())
 
+    def test_julia_package_inputs_select_only_julia_runtime_gate(self):
+        for name in ("build_julia_package.py", "test_julia_package.py", "README.md", "verify_consumer.jl"):
+            files = ["scripts/languages/julia/" + name]
+            with self.subTest(name=name):
+                self.assertEqual(classify(files)["languages"], '["julia"]')
+                self.assertEqual(classify(files)["full"], "false")
+                self.assertEqual(selected_jobs(files, "ci-optional.yml"), {"julia-conformance"})
+                for workflow in ("ci-applications.yml", "ci-tutorial-julia.yml", "ci-examples-julia.yml", "ci-php.yml"):
+                    self.assertEqual(selected_jobs(files, workflow), set(), workflow)
+
     def test_php_consumer_pin_does_not_fan_out_to_apps_tutorials_labs_or_examples(self):
         files = ["language/php/examples/consumer/composer.json"]
         self.assertEqual(classify(files)["languages"], '["php"]')
