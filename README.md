@@ -173,7 +173,9 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | C# | [Industrial maintenance](language/csharp/application/industrial-maintenance) | Source and local tests; acceptance pending |
 | C++ | [Industrial edge](language/cpp/application) | Source/static library; no runtime acceptance |
 | COBOL | [Batch exception analysis](language/cobol/application) | Source and local tests; acceptance pending |
+| D | [D portfolio risk review](language/d/application/portfolio-risk-review) | Source/object compile; review-only |
 | Dart | [Cross-platform field service review](language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; no mobile runtime acceptance |
+| Delphi | [Delphi tax review](language/delphi/application/tax-review) | Source/object compile; review-only |
 | Elixir | [OTP operations](language/elixir/application) | Source implementation; acceptance pending |
 | Erlang | [OTP operations](language/erlang/application) | Source implementation; acceptance pending |
 | Fortran | [Weather simulation verification](language/fortran/application/weather-simulation-review) | Source and local numerical tests; review-only |
@@ -184,15 +186,20 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
 | Lua | [Lua irrigation plan review](language/lua/application/irrigation-plan-review) | Source and local tests; review-only |
 | MATLAB | [MATLAB signal trends review](language/matlab/application/signal-trends-review) | Source and local Octave tests; MATLAB runtime unverified |
+| Nim | [Nim maintenance triage review](language/nim/application/maintenance-triage-review) | Source check; review-only |
+| Objective-C | [Objective-C privacy review](language/objc/application/privacy-review) | Source/object compile; review-only |
 | OCaml | [OCaml architecture graph review](language/ocaml/application/architecture-graph-review) | Source and local tests; review-only |
 | Octave | [Octave signal trends review](language/octave/application/signal-trends-review) | Source and local tests; review-only |
+| Perl | [Perl compliance tracking review](language/perl/application/compliance-tracking-review) | Source and local tests; review-only |
 | PHP | [Drupal content copilot](language/php/application/drupal-content-copilot), [Laravel editorial studio](language/php/application/ai-editorial-studio) | Source and local tests; Drupal runtime unverified |
+| PowerShell | [PowerShell FinOps review](language/powershell/application/finops-review) | Source and local tests; review-only |
 | Python | [Django service desk](language/python/application/django-service-desk) | Source and local tests; acceptance pending |
 | R | [Retail demand and pricing](language/r/application) | Source and local tests; acceptance pending |
 | Ruby | [Service desk](language/ruby/application/service-desk), [commerce assistant](language/ruby/application/commerce-assistant) | Source implementations; acceptance pending |
 | Rust | [Edge gateway](language/rust/application) | Source implementation; acceptance pending |
 | Swift | [iOS field service review](language/swift/application/field-service-review) | Source domain + SwiftUI host sketch; no iOS runtime acceptance |
 | TypeScript | [Next.js storefront](language/typescript/application/storefront) | Source and local tests; acceptance pending |
+| V | [V release preflight](language/v/application/release-preflight) | Source check; review-only |
 | Zig | [Zig gateway health review](language/zig/application/gateway-health-review) | Source/object compile; no executable; review-only |
 
 See the [reference application portfolio](docs/project/status/delivery-history.md#reference-application-portfolio)

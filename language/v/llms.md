@@ -32,7 +32,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/v/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing V host without owning its identity, data, or business effects.
+- [release-preflight](https://github.com/axisvela/praxo-core/tree/main/language/v/application/release-preflight): A native V reference application that validates fixed release metadata and drafts a review-only release decision. It can be exposed through V's vweb framework while deployment stays host-owned.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

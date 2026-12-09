@@ -42,7 +42,8 @@ published installation from source builds; a pending registry is not available.
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/delphi/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Delphi host without owning its identity, data, or business effects.
+- [tax-review](https://github.com/axisvela/praxo-core/tree/main/language/delphi/application/tax-review): A native Delphi/Free Pascal reference application that reads a fixed ledger, computes taxable income and tax due, and drafts a review-only filing. The host can expose it through fpWeb or DelphiMVCFramework while retaining filing and audit ownership.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

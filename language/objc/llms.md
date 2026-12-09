@@ -34,7 +34,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/objc/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Objective-C host without owning its identity, data, or business effects.
+- [privacy-review](https://github.com/axisvela/praxo-core/tree/main/language/objc/application/privacy-review): A native Objective-C reference application that classifies a fixed message fixture for sensitive exposure and drafts a review-only deletion request. It is designed for Foundation-based macOS/iOS hosts.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
