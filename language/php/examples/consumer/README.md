@@ -1,9 +1,9 @@
 # Independent PHP Consumer
 
-This module installs published `axisvela/praxo-core` `0.14.0` and verifies an
+This module installs published `axisvela/praxo-core` `0.15.0` and verifies an
 allow/deny governed tool path without local replacements.
 
-The published `0.14.0` dist was installed and this consumer passed from a fresh
+The published `0.15.0` dist was installed and this consumer passed from a fresh
 external project with no path repository or local fallback. This is maintainer
 release evidence, not an independent consumer or production deployment.
 
