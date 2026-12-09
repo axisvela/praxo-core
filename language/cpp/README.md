@@ -1,10 +1,10 @@
-# PRAXO-CORE C++ Core
+# PRAXO-CORE C++ Framework
 
-C++20 implementation of the PRAXO-CORE agent contract. The normative contract
+**Native C++ Framework for PRAXO-CORE.** C++20 implementation of the governed agent contract. The normative contract
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
 - `SPEC_VERSION`: `0.2.0`
-- Core version: `0.14.0`
+- Framework version: `0.14.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links
@@ -12,19 +12,8 @@ is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C++, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-## Registry and Coding-Agent Entry
 
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/cpp/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/cpp/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/cpp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/cpp/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/cpp/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/cpp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/cpp/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
-
-## Install
+## Get started
 
 With xmake:
 
@@ -34,6 +23,30 @@ xrepo install praxo-core-cpp
 
 Or build from source with CMake as shown below.
 
+## Quickstart
+
+```cpp
+#include "praxo/agent.hpp"
+
+praxo::AgentOptions options(std::make_shared<praxo::StaticModel>("hello"));
+auto result = praxo::run_agent(
+    std::move(options),
+    praxo::Session{"demo", {}},
+    "hello",
+);
+std::cout << result.output << "\n";
+```
+
+Tools register on the options object:
+
+```cpp
+auto registry = std::make_shared<praxo::ToolRegistry>();
+registry->register_tool(std::make_shared<praxo::FuncTool>(
+    "echo", "Echo arguments",
+    [](const praxo::Json& arguments) { return arguments; }));
+options.tools = registry;
+```
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
@@ -41,7 +54,12 @@ memory, event, stream, checkpoint, policy, context, middleware, the agent loop,
 and human-in-the-loop interrupt decisions. It includes a public API snapshot and
 a dependency-free test runner.
 
-## Harmovela Event Sink
+## Adapters and integrations
+
+<details>
+<summary>Adapter and integration details</summary>
+
+### Harmovela Event Sink
 
 ```cpp
 #include "praxo/harmovela.hpp"
@@ -69,66 +87,7 @@ The sink adds no authentication, retries, buffering, ordering, or
 exactly-once-delivery guarantee. Apply caller-side filtering because event data
 may contain sensitive content, and use HTTPS for remote endpoints.
 
-## Build and test
-
-With CMake and a C++20 compiler:
-
-```bash
-cd language/cpp
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-python api-snapshot.py --check
-```
-
-With Zig on Windows:
-
-```powershell
-cd language/cpp
-zig c++ -std=c++20 -Iinclude src/agent.cpp src/jsonschema.cpp src/middleware.cpp `
-  src/plugin.cpp src/runtime.cpp src/toolcall.cpp conformance/main.cpp `
-  conformance/run.cpp -o build/praxo-cpp-conformance.exe
-.\build\praxo-cpp-conformance.exe
-```
-
-## Quickstart
-
-```cpp
-#include "praxo/agent.hpp"
-
-praxo::AgentOptions options(std::make_shared<praxo::StaticModel>("hello"));
-auto result = praxo::run_agent(
-    std::move(options),
-    praxo::Session{"demo", {}},
-    "hello",
-);
-std::cout << result.output << "\n";
-```
-
-Tools register on the options object:
-
-```cpp
-auto registry = std::make_shared<praxo::ToolRegistry>();
-registry->register_tool(std::make_shared<praxo::FuncTool>(
-    "echo", "Echo arguments",
-    [](const praxo::Json& arguments) { return arguments; }));
-options.tools = registry;
-```
-
-## Runtime options
-
-- `cancellation` is a predicate checked before model work and before and after
-  each tool. Cancellation raises `AGENT_CANCELLED` after after-run cleanup.
-- `on_stream` receives `StreamPart` values for `values` and `messages`. A
-  callback error aborts the run instead of completing it.
-- `max_parallel_tools` runs tool invocations with `std::async` within each batch
-  and preserves result order. Tool implementations own their thread safety.
-- `CallLimit::before_run` scopes counters by run ID so independent runs do not
-  share limits.
-- `parse_sse_stream` parses OpenAI-compatible server-sent-event text and throws
-  `MODEL_STREAM` for truncation or malformed half packets.
-
-## OpenAI-Compatible Adapter
+### OpenAI-Compatible Adapter
 
 `praxo/openai_compat.hpp` provides a `Model` with an injected transport. It maps
 role/content messages, assistant tool calls, tool results, and tool specs to the
@@ -173,7 +132,7 @@ auto response = adapter.generate(request);
 
 Set `AgentOptions::on_delta` to have the agent call the streaming path.
 
-## Anthropic and Gemini Adapters
+### Anthropic and Gemini Adapters
 
 `praxo/anthropic.hpp` and `praxo/gemini.hpp` provide the same transport-seam
 contract for Anthropic Messages and Gemini generateContent.
@@ -196,7 +155,7 @@ praxo::Gemini gemini(gemini_options, transport);
 Both adapters map tool calls, tools schemas, usage, finish reasons, and provider
 errors. Callers provide the HTTP transport.
 
-## KELIVELA Sandbox Adapter
+### KELIVELA Sandbox Adapter
 
 `praxo/kelivela.hpp` maps a KELIVELA sandbox to the Core `Tool` interface with
 `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. The adapter uses
@@ -220,19 +179,7 @@ destruction only for `destroy`. The adapter validates endpoint scheme, token,
 template, TTL, and cleanup mode, and does not prove isolation or live-provider
 compatibility.
 
-## Layout
-
-- `include/praxo/` public headers.
-- `src/` implementation.
-- `conformance/` vector runner.
-- `tests/` core tests.
-- `api-snapshot.py` and `api/` public API snapshot.
-
-## Release
-
-Tag shape: `cpp/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
-[CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
-
+</details>
 
 ## Tutorials and Reference Applications
 
@@ -265,9 +212,78 @@ Index: [language/cpp/Tutorial](https://github.com/axisvela/praxo-core/tree/main/
 
 ### Reference Applications
 
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+| Application | Status |
+| --- | --- |
+| [AI industrial edge agent](https://github.com/axisvela/praxo-core/tree/main/language/cpp/application) | Source/static-library host; deterministic fixture and live-transport source; no executable or runtime acceptance |
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
+
+## Development
+
+<details>
+<summary>Runtime options, build/test, layout, and release</summary>
+
+### Runtime options
+
+- `cancellation` is a predicate checked before model work and before and after
+  each tool. Cancellation raises `AGENT_CANCELLED` after after-run cleanup.
+- `on_stream` receives `StreamPart` values for `values` and `messages`. A
+  callback error aborts the run instead of completing it.
+- `max_parallel_tools` runs tool invocations with `std::async` within each batch
+  and preserves result order. Tool implementations own their thread safety.
+- `CallLimit::before_run` scopes counters by run ID so independent runs do not
+  share limits.
+- `parse_sse_stream` parses OpenAI-compatible server-sent-event text and throws
+  `MODEL_STREAM` for truncation or malformed half packets.
+
+### Build and test
+
+With CMake and a C++20 compiler:
+
+```bash
+cd language/cpp
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+python api-snapshot.py --check
+```
+
+With Zig on Windows:
+
+```powershell
+cd language/cpp
+zig c++ -std=c++20 -Iinclude src/agent.cpp src/jsonschema.cpp src/middleware.cpp `
+  src/plugin.cpp src/runtime.cpp src/toolcall.cpp conformance/main.cpp `
+  conformance/run.cpp -o build/praxo-cpp-conformance.exe
+.\build\praxo-cpp-conformance.exe
+```
+
+### Layout
+
+- `include/praxo/` public headers.
+- `src/` implementation.
+- `conformance/` vector runner.
+- `tests/` core tests.
+- `api-snapshot.py` and `api/` public API snapshot.
+
+### Release
+
+Tag shape: `cpp/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+[CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
+
+</details>
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/cpp/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/cpp/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/cpp/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/cpp/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/cpp/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/cpp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/cpp/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 
@@ -281,4 +297,3 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - GitHub Issues: <https://github.com/axisvela/praxo-core/issues>
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
-
