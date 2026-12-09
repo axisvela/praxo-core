@@ -24,7 +24,7 @@
         "Go": "v2.15.0",
         "Python": "python/v0.16.0",
         "TypeScript": "typescript/v0.16.0",
-        "Java": "java/v0.16.0",
+        "Java": "java/v0.16.1",
         "Rust": "rust/v0.16.0",
         "C#": "csharp/v0.15.1",
         "PowerShell": "powershell/v0.12.0",
