@@ -18,6 +18,9 @@
 - [`structured-output/`](structured-output/): JSON Schema validation.
 - [`mcp/`](mcp/): caller-owned MCP-shaped transport.
 - [`service/`](service/): embedded service boundary.
+- [`jump-optimization-agent/`](jump-optimization-agent/): JuMP + HiGHS fixed
+  production-allocation solve with a review-only plan draft; not arbitrary
+  model execution. It has its own project and dependency set.
 
-Run examples with `julia --project=language/julia language/julia/examples/<name>/<file>.jl` from the
-repository root.
+Run self-contained examples with `julia --project=language/julia language/julia/examples/<name>/<file>.jl`
+from the repository root. The JuMP example uses its own project; see its README.

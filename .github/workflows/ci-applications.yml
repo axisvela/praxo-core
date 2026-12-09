@@ -371,3 +371,5 @@ jobs:
           version: '1.13'
       - run: julia --project=language/julia -e 'using Pkg; Pkg.instantiate()'
       - run: julia --project=language/julia language/julia/application/application.jl --test
+      - run: julia --project=language/julia/examples/jump-optimization-agent -e 'using Pkg; Pkg.instantiate()'
+      - run: julia --project=language/julia/examples/jump-optimization-agent language/julia/examples/jump-optimization-agent/app.jl --test
