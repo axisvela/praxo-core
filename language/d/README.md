@@ -115,7 +115,11 @@ Index: [language/d/Tutorial](https://github.com/axisvela/praxo-core/tree/main/la
 
 ### Reference Applications
 
-No accepted end-to-end reference application is recorded for this language yet. Candidate goals are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
+| Application | Scope |
+| --- | --- |
+| [portfolio-risk-review](https://github.com/axisvela/praxo-core/tree/main/language/d/application/portfolio-risk-review) | D portfolio risk review; review-only with fixed fixtures and zero effectful actions. |
+
+Reference-app acceptance and limits are tracked in the [Reference Application Portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio).
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
@@ -234,7 +238,7 @@ Tag shape: `d/v0.10.0`. The tag targets `SPEC_VERSION` `0.2.0`.
 - Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/d/)
 - [Examples](https://github.com/axisvela/praxo-core/tree/main/language/d/examples): runnable language-specific examples; see each README for prerequisites and verification.
 - [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/d/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- Reference applications: no language-specific accepted end-to-end application recorded; see the [tutorial catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/).
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/d/application): read the scope and validation status; source is not portfolio acceptance.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/d/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/d/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/d/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)

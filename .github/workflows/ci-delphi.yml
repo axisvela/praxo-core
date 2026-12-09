@@ -139,6 +139,8 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y fp-compiler fp-units-base fp-units-fcl
       - run: python language/delphi/run-tests.py --compiler fpc
+      - run: fpc -Mobjfpc -Scghi -Cn -Fu. -FEbuild application/tax-review/tax.pas
+        working-directory: language/delphi
       - name: Delphi OPM packaging regressions
         run: python -m unittest discover -s language/delphi/tests -p test_opm.py -v
       - name: Delphi OPM packaged consumers

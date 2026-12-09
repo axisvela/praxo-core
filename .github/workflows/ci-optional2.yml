@@ -220,6 +220,8 @@ jobs:
           python-version: "3.12"
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build
+      - run: mkdir -p build
+      - run: clang -c -fobjc-arc -fblocks -I language/objc/src -I language/c/include language/objc/application/privacy-review/privacy.m -o build/privacy-review.o
       - run: python language/objc/run-tests.py --compiler clang
 
   nim-conformance:
@@ -235,6 +237,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python language/nim/api-snapshot.py --check
+      - run: nim check --path:language/nim/src language/nim/application/maintenance-triage-review/maintenance.nim
       - run: mkdir -p build
       - run: nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance language/nim/conformance/run.nim
       - run: ./build/praxo-nim-conformance
@@ -267,6 +270,7 @@ jobs:
           repository: axisvela/kelivela-open
           path: kelivela-open
       - run: python language/v/api-snapshot.py --check
+      - run: v -check -path "@vlib|@vmodules" language/v/application/release-preflight/preflight.v
       - run: mkdir -p build
       - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
       - run: ./build/praxo-v-conformance
@@ -296,6 +300,7 @@ jobs:
       - run: ./build/tests
       - run: dmd -i -Isource -O -release source/plugin_process_tests.d -of=build/plugin_process_tests
       - run: ./build/plugin_process_tests
+      - run: dmd -c -Isource application/portfolio-risk-review/risk.d -of=build/portfolio-risk-review.o
       - run: python3 api-snapshot.py --check
 
   zig-conformance:
@@ -340,3 +345,4 @@ jobs:
       - run: perl language/perl/conformance/run.pl
       - run: perl language/perl/api-snapshot.pl --check
       - run: perl language/perl/tests/run.pl
+      - run: perl language/perl/application/compliance-tracking-review/app.pl --test

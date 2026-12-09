@@ -32,7 +32,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/powershell/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing PowerShell host without owning its identity, data, or business effects.
+- [finops-review](https://github.com/axisvela/praxo-core/tree/main/language/powershell/application/finops-review): A native PowerShell reference application that reads fixed cloud cost data and drafts a review-only termination decision. Pester-style host checks cover success, denial, and dependency failure.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

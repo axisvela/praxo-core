@@ -43,7 +43,8 @@ published installation from source builds; a pending registry is not available.
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/perl/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing Perl host without owning its identity, data, or business effects.
+- [compliance-tracking-review](https://github.com/axisvela/praxo-core/tree/main/language/perl/application/compliance-tracking-review): A native Perl reference application that reads fixed compliance records and drafts a review-only action. It can be mounted in Mojolicious, Dancer2, or a Plack/PSGI host while the host owns records and evidence retention.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 

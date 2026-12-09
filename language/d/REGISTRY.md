@@ -43,7 +43,8 @@ published installation from source builds; a pending registry is not available.
 
 ### Reference applications
 
-No accepted end-to-end reference application is recorded for this language yet.
+- [application](https://github.com/axisvela/praxo-core/tree/main/language/d/application): PRAXO-CORE (praxo-core, praxocore) can embed a governed agent loop in an existing D host without owning its identity, data, or business effects.
+- [portfolio-risk-review](https://github.com/axisvela/praxo-core/tree/main/language/d/application/portfolio-risk-review): A native D reference application that reads a fixed portfolio, computes proposed-order exposure, and drafts a review-only order. It fits an existing D service or CLI and can be hosted behind vibe.d or Hunt without moving identity, market data, or trade execution into the framework.
 
 Application source is not end-to-end portfolio acceptance; read each README for scope and evidence.
 
