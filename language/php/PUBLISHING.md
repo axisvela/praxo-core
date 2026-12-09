@@ -71,6 +71,14 @@ integration, and is intentionally not a package keyword.
 
 ## Publication Boundary
 
+### Verified 0.15.0 Publication
+
+On 2026-12-09, split tag `v0.15.0` was published at
+[`1ea0bf7255ca72a78f62814128cdcdbacef7b494`](https://github.com/axisvela/praxo-core-php/commit/1ea0bf7255ca72a78f62814128cdcdbacef7b494),
+using canonical source tag `php/v0.15.0`. Packagist reports `0.15.0` at that
+reference. A fresh consumer recheck is still pending; the 0.14.0 verification
+below remains historical evidence.
+
 ### Verified 0.14.0 Publication
 
 On 2026-12-06, split tag `v0.14.0` was published at
