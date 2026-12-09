@@ -185,6 +185,12 @@ jobs:
       - run: dart run conformance/run.dart
       - run: python3 api-snapshot.py --check
       - run: dart run test/run.dart
+      - run: dart pub get
+        working-directory: language/dart/application/field-service-review
+      - run: dart run test/run_tests.dart
+        working-directory: language/dart/application/field-service-review
+      - run: dart run bin/field_service_review.dart
+        working-directory: language/dart/application/field-service-review
   julia-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'julia')

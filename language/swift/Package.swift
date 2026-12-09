@@ -36,6 +36,12 @@ let package = Package(
         .executableTarget(name: "praxo-dubbing-plan-tutorial", dependencies: ["PraxoCore"], path: "Tutorial/dubbing-plan"),
         .executableTarget(name: "praxo-audiobook-production-tutorial", dependencies: ["PraxoCore"], path: "Tutorial/audiobook-production"),
         .executableTarget(name: "praxo-digital-twin-memory-tutorial", dependencies: ["PraxoCore"], path: "Tutorial/digital-twin-memory"),
+        .target(name: "PraxoFieldServiceReview", dependencies: ["PraxoCore"],
+                path: "application/field-service-review/Sources/PraxoFieldServiceReview"),
+        .executableTarget(name: "praxo-field-service-review", dependencies: ["PraxoFieldServiceReview"],
+                          path: "application/field-service-review/Sources/praxo-field-service-review"),
         .testTarget(name: "PraxoCoreTests", dependencies: ["PraxoCore"]),
+        .testTarget(name: "PraxoFieldServiceReviewTests", dependencies: ["PraxoFieldServiceReview"],
+                    path: "application/field-service-review/Tests/PraxoFieldServiceReviewTests"),
     ]
 )

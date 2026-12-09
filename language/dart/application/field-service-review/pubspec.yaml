@@ -1,0 +1,8 @@
+name: field_service_review
+description: Cross-platform field service review reference application for PRAXO-CORE.
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  praxo_core:
+    path: ../..
