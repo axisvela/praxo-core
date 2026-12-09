@@ -56,7 +56,7 @@
                            :action "review_rebalance"
                            :status "draft_only"
                            :review_required true
-                           :trades_executed 0})))]
+                           :trades_executed 0}))))]
     [read-tool draft-tool]))
 
 (defn fixture-model [account]
