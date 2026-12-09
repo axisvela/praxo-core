@@ -181,6 +181,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | Elixir | [OTP operations](language/elixir/application) | Source implementation; acceptance pending |
 | Erlang | [OTP operations](language/erlang/application) | Source implementation; acceptance pending |
 | Julia | [Scientific computing](language/julia/application) | Source implementation; General Registry pending |
+| Fortran | [Weather simulation verification](language/fortran/application/weather-simulation-review) | Source and local numerical tests; review-only |
 | Swift | [iOS field service review](language/swift/application/field-service-review) | Source domain + SwiftUI host sketch; no iOS runtime acceptance |
 | Dart | [Cross-platform field service review](language/dart/application/field-service-review) | Shared Dart domain + Flutter boundary sketch; no mobile runtime acceptance |
 | Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
