@@ -80,7 +80,7 @@ fn build_agent(all_sink: Arc<RecordingSink>, tool_sink: Arc<RecordingSink>) -> A
         Arc::new(filtered) as Arc<dyn Sink>,
     ]);
 
-    let mut options = AgentOptions::new(Arc::new(ToolThenAnswerModel {
+    let mut options = AgentOptions::legacy(Arc::new(ToolThenAnswerModel {
         calls: AtomicUsize::new(0),
     }));
     options.tools = Some(Arc::new(tools));

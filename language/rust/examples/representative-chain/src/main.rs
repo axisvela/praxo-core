@@ -311,7 +311,7 @@ impl Tool for DelegateTool {
             Arc::new(ParentPolicy),
             Arc::new(ChildOnlyPolicy),
         ]));
-        let mut options = AgentOptions::new(self.child_model.clone());
+        let mut options = AgentOptions::legacy(self.child_model.clone());
         options.tools = Some(Arc::new(registry));
         options.events = Some(self.events.clone());
         options.allowed_tools = vec!["record".to_string()];
@@ -406,7 +406,7 @@ fn run_chain() -> Result<Summary> {
         events: events.clone(),
     }));
 
-    let mut options = AgentOptions::new(parent_model);
+    let mut options = AgentOptions::legacy(parent_model);
     options.tools = Some(Arc::new(registry));
     options.events = Some(events);
     options.allowed_tools = vec!["record".to_string(), "delegate".to_string()];
@@ -450,7 +450,7 @@ fn run_denial() -> Result<(usize, String)> {
         "UNEXPECTED",
         Arc::new(AtomicUsize::new(0)),
     ));
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(registry));
     options.allowed_tools = vec!["record".to_string()];
     options.policy = Some(Arc::new(ParentPolicy));

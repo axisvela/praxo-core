@@ -49,7 +49,7 @@ fn create_agent() -> Agent {
             Ok(Value::String(now.to_string()))
         },
     )));
-    let mut options = AgentOptions::new(Arc::new(StubModel));
+    let mut options = AgentOptions::legacy(Arc::new(StubModel));
     options.tools = Some(Arc::new(tools));
     options.system_prompt =
         "You are a concise service assistant. Use tools when they help.".to_string();

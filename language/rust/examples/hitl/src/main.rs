@@ -100,7 +100,7 @@ fn run_scenario(decision: InterruptDecision) -> (Result<String>, usize) {
         notes: notes.clone(),
     }));
 
-    let mut options = AgentOptions::new(Arc::new(FixtureModel));
+    let mut options = AgentOptions::legacy(Arc::new(FixtureModel));
     options.tools = Some(Arc::new(registry));
     options.max_steps = 3;
     options.allowed_tools = vec!["write_note".to_string()];

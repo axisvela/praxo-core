@@ -42,7 +42,7 @@ fn build_agent(
         calls: fallback_calls.clone(),
         fail: fallback_fail,
     });
-    let mut options = AgentOptions::new(primary);
+    let mut options = AgentOptions::legacy(primary);
     options.fallback_model = Some(fallback);
     (
         Agent::new(options).expect("agent"),

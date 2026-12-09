@@ -89,7 +89,7 @@ class MirrorSyncTests(unittest.TestCase):
     def test_readme_uses_language_intro_and_example_catalog(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["rust"]
         readme = sync.mirror_readme(entry, has_examples=True)
-        self.assertIn("native Rust Core", readme)
+        self.assertIn("Native Rust Framework", readme)
         self.assertIn("provider-fallback", readme)
         self.assertIn("## What's included", readme)
         self.assertIn("## Examples", readme)

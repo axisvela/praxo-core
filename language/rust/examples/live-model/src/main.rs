@@ -69,7 +69,7 @@ fn main() -> Result<()> {
     let mut tools = Registry::new();
     tools.register(Arc::new(TimeTool) as Arc<dyn Tool>);
 
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.tools = Some(Arc::new(tools));
     options.system_prompt =
         "You are a concise assistant. Use the provided tools when they help.".to_string();

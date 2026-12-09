@@ -82,7 +82,7 @@ impl ChildScope {
                 budget: self.authority.budget.clone(),
             }));
         }
-        let mut options = AgentOptions::new(model);
+        let mut options = AgentOptions::legacy(model);
         options.tools = Some(Arc::new(scoped));
         options.max_steps = 3;
         options.allowed_tools = names;

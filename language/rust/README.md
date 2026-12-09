@@ -1,48 +1,34 @@
-# PRAXO-CORE Rust Core
+# PRAXO-CORE Rust Framework
 
-PRAXO-CORE is an embeddable, MIT-licensed agent framework. This crate is its
-native Rust Core: an agent loop with tool registration and dispatch, policy
-hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
-Schema validation, and plugin manifest parsing. It runs in-process and does not
+**Native Rust Framework for PRAXO-CORE.** Build governed agents in Rust with
+tool calling, policy hooks, human-in-the-loop approval, checkpoints, and
+execution events.
+
+PRAXO-CORE (also written praxocore) is the native Rust framework for governed
+agent execution. This crate is an in-process agent loop with memory,
+middleware, JSON Schema validation, streaming, and provider seams. It does not
 require a hosted service.
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
-**Status:** core. The package passes all eleven conformance vector groups.
-Context budgets, middleware, streaming callbacks, cancellation, bounded parallel
-tools, human-in-the-loop interrupt decisions, and the synchronous agent loop are
-included. A streaming SSE parser is always available. An HTTP
-OpenAI-compatible client is available behind the optional `http-ureq` feature;
-VFS and plugin hosts are not yet implemented.
+**Status:** framework, not just a core kernel. The package passes all eleven
+conformance vector groups. Context budgets, middleware, streaming callbacks,
+cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
+and the synchronous agent loop are included. An HTTP OpenAI-compatible client
+is available behind the optional `http-ureq` feature.
 
-Source version is `0.16.0` (tag `rust/v0.16.0`); crates.io publishes
-`praxo-core@0.14.1`, which retains `SPEC_VERSION` `0.2.0`. The current source
-supports `SPEC_VERSION` `0.3.0` (`praxo_core::SPEC_VERSION`) with governed
-defaults; see [CHANGELOG.md](CHANGELOG.md) and
+Source and crates.io are `0.16.0`; the crate is bound to `SPEC_VERSION` `0.3.0`
+with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.
-
-PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Rust, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
-
-## Registry and Coding-Agent Entry
-
-- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/rust/)
-- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples): runnable language-specific examples; see each README for prerequisites and verification.
-- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/rust/Tutorial): read the scope and validation status; source is not portfolio acceptance.
-- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/rust/application): read the scope and validation status; source is not portfolio acceptance.
-- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/REGISTRY.md)
-- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.md)
-- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [crates.io](https://crates.io/crates/praxo-core/0.14.1)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Get started
 
 Install the published package:
 
 ```bash
-cargo add praxo-core@0.14.1
+cargo add praxo-core@0.16.0
 ```
 
 Then run the smallest deterministic example:
@@ -54,50 +40,7 @@ See the [Rust documentation](https://axisvela.github.io/praxo-core/languages/rus
 [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/) for
 current scope.
 
-## Examples
-
-Runnable examples live under [`language/rust/examples`](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples).
-
-| Goal | Example |
-| --- | --- |
-| Install and deny one unsafe call | [consumer](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| Connect a real model | [live-model](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/live-model) |
-| Connect MCP tools | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/mcp) |
-| Validate structured output | [structured-output](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/structured-output) |
-| Stream a response | [streaming](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/streaming) |
-| Add identity and policy | [identity-policy](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/identity-policy) |
-| Persist checkpoints | [checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/checkpoint) |
-| Run behind HTTP | [service](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/service) |
-| Approve or edit a tool call | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/hitl) |
-| Resume a multi-turn session | [session-checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/session-checkpoint) |
-| Retry transient failures | [retry](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/retry) |
-| Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/provider-fallback) |
-| Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/event-sink) |
-
-## Install
-
-```bash
-cargo add praxo-core@0.14.1
-```
-
-## Requirements
-
-- Rust 1.80 or newer
-- Python 3.10 or newer for the API gate (not a runtime dependency)
-- `http-ureq` is optional and adds the HTTP OpenAI-compatible client; the default
-  build remains dependency-light
-
-## Build and test
-
-```bash
-cd language/rust
-cargo test
-cargo run --quiet --bin conformance
-python api-snapshot.py --check
-python -m unittest discover -s tests -p "test_*.py" -v
-```
-
-## Usage
+## Quickstart
 
 ```rust
 use std::sync::Arc;
@@ -120,31 +63,25 @@ let result = agent.run(&Session::new("session-1"), "hi")?;
 println!("{} {}", result.output, result.steps);
 ```
 
-## OpenAI-compatible HTTP client
+## Examples
 
-Enable the optional feature and use `OpenAICompatible::with_ureq` in the
-published crate:
+Runnable examples live under [`language/rust/examples`](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples).
 
-```toml
-praxo-core = { version = "0.14.1", features = ["http-ureq"] }
-```
-
-```rust
-use std::sync::Arc;
-use praxo_core::openai_compat::{OpenAICompatConfig, OpenAICompatible};
-
-let model = OpenAICompatible::with_ureq(OpenAICompatConfig {
-    base_url: "http://localhost:11434/v1".to_string(),
-    api_key: String::new(),
-    model: "qwen3.5:4b".to_string(),
-    timeout_secs: 120,
-});
-let agent = Agent::new(AgentOptions::new(Arc::new(model)))?;
-```
-
-The adapter maps `tool_calls`, `tool_call_id`, tool parameters, usage, and
-streaming content. Hosted HTTPS endpoints use the `native-tls` path enabled by
-`http-ureq`.
+| Goal | Example |
+| --- | --- |
+| Install and deny one unsafe call | [consumer](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
+| Connect a real model | [live-model](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/live-model) |
+| Connect MCP tools | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/mcp) |
+| Validate structured output | [structured-output](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/structured-output) |
+| Stream a response | [streaming](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/streaming) |
+| Add identity and policy | [identity-policy](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/identity-policy) |
+| Persist checkpoints | [checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/checkpoint) |
+| Run behind HTTP | [service](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/service) |
+| Approve or edit a tool call | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/hitl) |
+| Resume a multi-turn session | [session-checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/session-checkpoint) |
+| Retry transient failures | [retry](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/retry) |
+| Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/provider-fallback) |
+| Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/event-sink) |
 
 ## Contract Surface
 
@@ -171,7 +108,38 @@ streaming content. Hosted HTTPS endpoints use the `native-tls` path enabled by
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`.
 
-## Harmovela event sink
+## Adapters and integrations
+
+<details>
+<summary>Adapter and integration details</summary>
+
+### OpenAI-compatible HTTP client
+
+Enable the optional feature and use `OpenAICompatible::with_ureq` in the
+published crate:
+
+```toml
+praxo-core = { version = "0.16.0", features = ["http-ureq"] }
+```
+
+```rust
+use std::sync::Arc;
+use praxo_core::openai_compat::{OpenAICompatConfig, OpenAICompatible};
+
+let model = OpenAICompatible::with_ureq(OpenAICompatConfig {
+    base_url: "http://localhost:11434/v1".to_string(),
+    api_key: String::new(),
+    model: "qwen3.5:4b".to_string(),
+    timeout_secs: 120,
+});
+let agent = Agent::new(AgentOptions::new(Arc::new(model)))?;
+```
+
+The adapter maps `tool_calls`, `tool_call_id`, tool parameters, usage, and
+streaming content. Hosted HTTPS endpoints use the `native-tls` path enabled by
+`http-ureq`.
+
+### Harmovela event sink
 
 `harmovela::Sink` posts lifecycle events to `{base_url}/events` as JSON
 envelopes with `spec_version`, `id`, `type`, `source`, `created_at`, and a
@@ -192,7 +160,7 @@ adds no authentication, retries, buffering, acknowledgements, ordering, or
 exactly-once delivery. Filter sensitive event data at the caller, and use HTTPS
 for remote endpoints.
 
-## MCP stdio client
+### MCP stdio client
 
 `mcp::McpClient` starts a child process that speaks newline-delimited JSON-RPC
 2.0 over stdio. It performs the `initialize` / `notifications/initialized`
@@ -222,36 +190,13 @@ belongs to the child process. `McpClient::close` and `Drop` terminate the child;
 in-flight timeouts send `notifications/cancelled` but do not prove remote work
 stopped. The included tests use a deterministic fake server, not a live service.
 
-## Process plugin host
+### Process plugin host
 
 `plugin_process::ProcessHost` speaks the framework JSON-Lines process plugin
 protocol: token authentication through `PRAXOVELA_PLUGIN_TOKEN`, health
 handshake, invocation timeout, cooperative cancel, and typed call errors.
-## Conformance
 
-The runner reads `../../spec/vectors/*.json`. A released Core implementation must pass every vector
-and keep `spec/parity.md` current.
-
-## API Gate
-
-`api-snapshot.py` uses stable compiler-generated rustdoc, not a source regex
-scanner. It records reachable public declarations, fields, inherent methods,
-and direct trait implementations, and checks implemented symbols against
-[`spec/parity/rust.md`](../../spec/parity/rust.md). Stale, unlinked rustdoc pages
-are excluded. Auto traits, blanket implementations, and expanded alias internals
-are excluded to avoid compiler/platform-specific noise.
-
-The baseline is [`api/0.3.0.txt`](api/0.3.0.txt). Regenerate it with
-`python api-snapshot.py` only after reviewing an intentional API change.
-This is not a binary ABI or automated semver-compatibility guarantee. Serde/wire
-attributes still require specification review and conformance tests; they are
-not inferred from rustdoc. The gate uses `Cargo.lock` and adds no Rust dependencies.
-
-## Release Notes
-
-See [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility
-notes.
-
+</details>
 
 ## Tutorials and Reference Applications
 
@@ -290,6 +235,71 @@ No accepted end-to-end reference application is recorded for this language yet. 
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
+## Development
+
+<details>
+<summary>Requirements, build/test, conformance, API gate, and release notes</summary>
+
+### Requirements
+
+- Rust 1.80 or newer
+- Python 3.10 or newer for the API gate (not a runtime dependency)
+- `http-ureq` is optional and adds the HTTP OpenAI-compatible client; the default
+  build remains dependency-light
+
+### Build and test
+
+```bash
+cd language/rust
+cargo test
+cargo run --quiet --bin conformance
+python api-snapshot.py --check
+python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+### Conformance
+
+The runner reads `../../spec/vectors/*.json`. A released Core implementation must pass every vector
+and keep `spec/parity.md` current.
+
+### API Gate
+
+`api-snapshot.py` uses stable compiler-generated rustdoc, not a source regex
+scanner. It records reachable public declarations, fields, inherent methods,
+and direct trait implementations, and checks implemented symbols against
+[`spec/parity/rust.md`](../../spec/parity/rust.md). Stale, unlinked rustdoc pages
+are excluded. Auto traits, blanket implementations, and expanded alias internals
+are excluded to avoid compiler/platform-specific noise.
+
+The baseline is [`api/0.3.0.txt`](api/0.3.0.txt). Regenerate it with
+`python api-snapshot.py` only after reviewing an intentional API change.
+This is not a binary ABI or automated semver-compatibility guarantee. Serde/wire
+attributes still require specification review and conformance tests; they are
+not inferred from rustdoc. The gate uses `Cargo.lock` and adds no Rust dependencies.
+
+### Release Notes
+
+See [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility
+notes.
+
+</details>
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Registry and Coding-Agent Entry
+
+- Get started, prerequisites, and installation: [language documentation](https://axisvela.github.io/praxo-core/languages/rust/)
+- [Examples](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples): runnable language-specific examples; see each README for prerequisites and verification.
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/rust/Tutorial): read the scope and validation status; source is not portfolio acceptance.
+- [Reference applications](https://github.com/axisvela/praxo-core/tree/main/language/rust/application): read the scope and validation status; source is not portfolio acceptance.
+- Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/REGISTRY.md)
+- Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.md)
+- Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
+- Registry: [crates.io](https://crates.io/crates/praxo-core/0.16.0)
+- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+
 ## Community
 
 - X: <https://x.com/axisvela>
@@ -302,8 +312,3 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - GitHub Issues: <https://github.com/axisvela/praxo-core/issues>
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
-
-
-## License
-
-MIT. See [LICENSE](LICENSE).
