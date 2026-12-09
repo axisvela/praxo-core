@@ -7,12 +7,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `com.axisvela:praxo-core`
-- registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.14.0/)
-- source_version: `0.16.0`
-- published_version: `0.14.0`
-- install_published: `Maven: com.axisvela:praxo-core:0.14.0`
+- registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/)
+- source_version: `0.16.1`
+- published_version: `0.16.0`
+- install_published: `Maven: com.axisvela:praxo-core:0.16.0`
 - install_source: `Maven source build (see README)`
-- source_tag: `java/v0.16.0`
+- source_tag: `java/v0.16.1`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/java/
