@@ -1,5 +1,16 @@
 # PHP Core Release Notes
 
+## 0.15.0 - 2026-12-08
+
+Source tag `php/v0.15.0`; split-repository synchronization and Packagist
+publication follow.
+
+- Prepare the next minor source release after `0.14.0`.
+- No public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+- This is not a 1.0 or maturity promotion.
+
+
 ## 0.14.0 - 2026-12-06
 
 Source tag `php/v0.14.0`; Packagist publication follows the split repository.

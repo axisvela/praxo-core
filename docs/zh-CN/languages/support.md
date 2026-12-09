@@ -1,4 +1,4 @@
-﻿# 语言实现支持政策
+# 语言实现支持政策
 
 Go 是参考实现。[语言支持矩阵](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md)
 记录各语言的声明范围、源码标签与 CI 覆盖；该矩阵是实现状态的规范来源。
@@ -79,7 +79,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` 已发布 | 0.13.0 已发布；未重跑消费者 smoke |
 | Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` 已发布 | 0.14.0 已发布；未重跑消费者 smoke |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` 已发布 | 0.12.0-1 已发布；未重跑消费者 smoke |
-| PHP | `php/v0.14.0` | Packagist `axisvela/praxo-core==0.14.0` 已发布；split 标签 `v0.14.0` 指向 `e57e658d` | 2026-12-06 全新注册表 dist 安装、兼容与治理 allow/deny、缺失 plugin 文件负例均通过；见 PHP 发布证据 |
+| PHP | `php/v0.15.0` | Packagist `axisvela/praxo-core==0.14.0` 已发布；split 标签 `v0.14.0` 指向 `e57e658d` | 2026-12-06 全新注册表 dist 安装、兼容与治理 allow/deny、缺失 plugin 文件负例均通过；见 PHP 发布证据 |
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` 已发布 | 未重跑消费者 smoke；公共 API 已有 dartdoc 注释覆盖 |
 | D | `d/v0.11.0` | DUB `praxo-core==0.10.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.13.0` | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引 | 本地 Windows 完整测试受阻；typecheck 通过；未记录消费者 smoke；split 发布不等于消费者验证 |
@@ -122,7 +122,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Nim | `0.12.0` | 未记录发布 | 不推断可获取性 |
 | OCaml | `0.14.0` | 未记录发布 | 不推断可获取性 |
 | Objective-C | `0.11.0` | 未记录发布 | 不推断可获取性 |
-| PHP | `0.14.0` | [Packagist `0.14.0`](https://packagist.org/packages/axisvela/praxo-core/0.14.0) | 记录版本一致 |
+| PHP | `0.15.0` | [Packagist `0.14.0`](https://packagist.org/packages/axisvela/praxo-core/0.14.0) | 记录版本不同 |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本一致 |
 | Python | `0.16.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | 记录版本不同 |
