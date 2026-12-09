@@ -220,7 +220,7 @@ and [support policy](docs/languages/support.md) for the implementation you chose
 The Go implementation's module and quickstart are maintained with its
 [Go split repository](https://github.com/axisvela/praxo-core-go). Its current
 release notes remain available in this repository at
-[releases/2.15.0.md](releases/2.15.0.md).
+[docs/releases/2.15.0.md](docs/releases/2.15.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)
