@@ -124,7 +124,7 @@ fn build_child(calls: Arc<AtomicUsize>) -> Result<Agent> {
     registry.register(Arc::new(RecordTool { calls }));
     let mut arguments = Map::new();
     arguments.insert("target".to_string(), json!("delegated"));
-    let mut options = AgentOptions::new(Arc::new(FixtureModel {
+    let mut options = AgentOptions::legacy(Arc::new(FixtureModel {
         tool_name: "record".to_string(),
         arguments,
         completion: "child-recorded".to_string(),
@@ -171,7 +171,7 @@ fn build_parent(calls: Arc<AtomicUsize>) -> Result<Agent> {
     registry.register(Arc::new(ParentOnlyTool));
     let mut arguments = Map::new();
     arguments.insert("task".to_string(), json!("record the delegated result"));
-    let mut options = AgentOptions::new(Arc::new(FixtureModel {
+    let mut options = AgentOptions::legacy(Arc::new(FixtureModel {
         tool_name: "delegate".to_string(),
         arguments,
         completion: "parent-done".to_string(),
@@ -214,7 +214,7 @@ fn main() {
     }));
     let mut arguments = Map::new();
     arguments.insert("target".to_string(), json!("parent"));
-    let mut options = AgentOptions::new(Arc::new(FixtureModel {
+    let mut options = AgentOptions::legacy(Arc::new(FixtureModel {
         tool_name: "record".to_string(),
         arguments,
         completion: "unexpected".to_string(),

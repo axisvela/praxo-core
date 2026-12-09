@@ -46,7 +46,7 @@ impl Model for FlakyModel {
 }
 
 fn build_agent(model: Arc<FlakyModel>, max_attempts: usize) -> Agent {
-    let mut options = AgentOptions::new(model);
+    let mut options = AgentOptions::legacy(model);
     options.model_middleware = vec![retry_model(max_attempts)];
     options.max_steps = 2;
     Agent::new(options).expect("agent")

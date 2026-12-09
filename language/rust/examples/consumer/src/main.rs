@@ -94,7 +94,7 @@ fn run_scenario(target: &str) -> (Result<String>, usize) {
         calls: calls.clone(),
     }));
 
-    let mut options = AgentOptions::new(Arc::new(FixtureModel {
+    let mut options = AgentOptions::legacy(Arc::new(FixtureModel {
         target: target.to_string(),
     }));
     options.tools = Some(Arc::new(registry));

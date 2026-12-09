@@ -45,7 +45,7 @@ fn main() -> Result<()> {
     ];
     let mut payload = save(&allowlist, &session)?;
 
-    let agent = Agent::new(AgentOptions::new(std::sync::Arc::new(TurnModel)))?;
+    let agent = Agent::new(AgentOptions::legacy(std::sync::Arc::new(TurnModel)))?;
 
     session.messages = restore(&allowlist, &payload)?;
     let result = agent.run(&session, "second")?;

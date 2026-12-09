@@ -104,7 +104,7 @@ fn run_case(
             Ok(Value::String("recorded".to_string()))
         },
     )));
-    let mut options = AgentOptions::new(Arc::new(ClaimingModel {
+    let mut options = AgentOptions::legacy(Arc::new(ClaimingModel {
         tenant: claimed_tenant.to_string(),
         role: claimed_role.to_string(),
     }));

@@ -39,7 +39,7 @@ impl StreamingModel for StreamingFake {
 }
 
 fn build_agent(chunks: &[&str]) -> Agent {
-    let mut options = AgentOptions::new(Arc::new(StreamingFake::new(chunks)));
+    let mut options = AgentOptions::legacy(Arc::new(StreamingFake::new(chunks)));
     options.streaming_model = Some(Arc::new(StreamingFake::new(chunks)));
     options.system_prompt = "Answer with the current status.".to_string();
     options.max_steps = 2;

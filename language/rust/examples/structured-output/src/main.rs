@@ -35,7 +35,7 @@ fn schema() -> serde_json::Map<String, Value> {
 }
 
 fn summarize(content: &'static str) -> Result<String> {
-    let mut options = AgentOptions::new(Arc::new(FakeModel { content }));
+    let mut options = AgentOptions::legacy(Arc::new(FakeModel { content }));
     options.system_prompt =
         "Summarize the supplied text as JSON with title, summary, and tags. Return only JSON."
             .to_string();
