@@ -137,9 +137,21 @@ private struct InterruptOutcome {
 class Runner {
     private Options options;
     private ExecutionOutcome outcome;
+    private Decision delegate(Action) frozenPolicy;
+    private bool frozenScopeProvided;
+    private string[] frozenScope;
+    private bool frozenAllTools;
 
     this(Options options) {
         this.options = options;
+        if (options !is null) {
+            this.frozenPolicy = options.policy;
+            this.frozenScopeProvided = options.toolScopeProvided;
+            if (options.toolScopeProvided) {
+                this.frozenScope = options.toolScope.dup;
+            }
+            this.frozenAllTools = options.allowAllTools;
+        }
     }
 
     ExecutionOutcome lastOutcome() {
@@ -167,17 +179,11 @@ class Runner {
             throw new CandidateError("AGENT_MODEL_REQUIRED", "configuration",
                 "run.validate", "model required");
         }
-        if (options.policy is null && (!options.allowNoPolicy || options.requirePolicy)) {
+        auto policy = frozenPolicy;
+        if (policy is null && options.policy !is null) policy = options.policy;
+        if (policy is null && (!options.allowNoPolicy || options.requirePolicy)) {
             throw new CandidateError("AGENT_POLICY_REQUIRED", "configuration",
                 "run.validate", "policy required");
-        }
-        if (!options.toolScopeProvided && (!options.allowAllTools || options.requireToolScope)) {
-            throw new CandidateError("AGENT_TOOL_SCOPE_REQUIRED", "configuration",
-                "run.validate", "scope required");
-        }
-        if (options.allowAllTools && options.toolScopeProvided) {
-            throw new CandidateError("AGENT_INVALID_OPTIONS", "configuration",
-                "run.validate", "scope conflicts with all-tools opt-out");
         }
         if (options.toolScopeProvided) {
             foreach (name; options.toolScope) {
@@ -187,9 +193,29 @@ class Runner {
                 }
             }
         }
+        bool scopeProvided = frozenScopeProvided || options.toolScopeProvided;
+        bool allowAll = frozenAllTools && options.allowAllTools;
+        if (!scopeProvided && (!allowAll || options.requireToolScope)) {
+            throw new CandidateError("AGENT_TOOL_SCOPE_REQUIRED", "configuration",
+                "run.validate", "scope required");
+        }
+        if (allowAll && scopeProvided) {
+            throw new CandidateError("AGENT_INVALID_OPTIONS", "configuration",
+                "run.validate", "scope conflicts with all-tools opt-out");
+        }
 
         string[] allowedNames;
-        if (options.toolScopeProvided) {
+        if (frozenScopeProvided) {
+            if (options.toolScopeProvided) {
+                foreach (name; options.toolScope) {
+                    if (frozenScope.canFind(name) && !allowedNames.canFind(name)) {
+                        allowedNames ~= name;
+                    }
+                }
+            } else {
+                allowedNames = frozenScope.dup;
+            }
+        } else if (options.toolScopeProvided) {
             allowedNames = options.toolScope.dup;
         } else {
             allowedNames = registryNames(options.tools);
@@ -199,7 +225,7 @@ class Runner {
         effective.model = options.model;
         effective.tools = snapshotRegistry(options.tools, allowedNames);
         effective.events = options.events;
-        effective.policy = options.policy;
+        effective.policy = policy;
         effective.systemPrompt = options.systemPrompt;
         effective.maxSteps = options.maxSteps;
         effective.maxTokens = options.maxTokens;

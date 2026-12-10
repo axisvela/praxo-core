@@ -210,6 +210,40 @@ void runCandidateTests() {
     check(frozenRejected.code == "AGENT_TOOL_NOT_ALLOWED", "candidate frozen scope at entry");
     check(frozenCount == 0, "candidate frozen scope prevents mutation");
 
+    auto retainedPolicy = baseOptions(new StepModel([Message.assistant("done")]));
+    retainedPolicy.policy = delegate Decision(Action action) {
+        return Decision(false, "retained deny");
+    };
+    auto retainedPolicyRunner = new Runner(retainedPolicy);
+    retainedPolicy.policy = null;
+    retainedPolicy.allowNoPolicy = true;
+    auto retainedPolicyError = capture(() {
+        retainedPolicyRunner.run(Session("s1"), "go");
+    }, "candidate retained policy blocks removal");
+    check(retainedPolicyError.code == "AGENT_POLICY_DENIED",
+        "candidate retained policy blocks removal");
+
+    auto retainedRegistry = new Registry();
+    size_t retainedEchoCount = 0;
+    size_t retainedEvilCount = 0;
+    retainedRegistry.register(new NamedTool("echo", &retainedEchoCount));
+    retainedRegistry.register(new NamedTool("evil", &retainedEvilCount));
+    auto retainedScope = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "evil", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    retainedScope.tools = retainedRegistry;
+    retainedScope.toolScope = ["echo"];
+    auto retainedScopeRunner = new Runner(retainedScope);
+    retainedScope.allRegisteredTools();
+    auto retainedScopeError = capture(() {
+        retainedScopeRunner.run(Session("s1"), "go");
+    }, "candidate retained scope rejects widening");
+    check(retainedScopeError.code == "AGENT_TOOL_NOT_ALLOWED",
+        "candidate retained scope rejects widening");
+    check(retainedEchoCount == 0 && retainedEvilCount == 0,
+        "candidate retained scope leaves zero effects");
+
     auto allToolsNoPolicy = new Options(new StepModel([Message.assistant("done")]));
     allToolsNoPolicy.allowAllTools = true;
     auto allToolsPolicy = capture(() {

@@ -1,5 +1,13 @@
 # R Framework Release Notes
 
+## Unreleased
+
+- Tighten the governed candidate path: a retained `candidate_runner` snapshots
+  Policy presence and tool scope at assembly so later source mutations cannot
+  remove Policy or widen scope. `require_policy` and `require_tool_scope`
+  continue to override the corresponding opt-outs, and an assembly-time
+  all-tools registration snapshot stays fixed. No API or snapshot change.
+
 ## 0.16.0 - 2026-12-08
 
 Source tag `r/v0.16.0`; r-universe publication pending in the release run.

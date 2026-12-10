@@ -131,10 +131,52 @@ candidate_test <- function() {
                               scope = character())
   runner <- candidate_runner(direct)
   direct$policy <- NULL
-  candidate_expect(runner("go"), "AGENT_POLICY_REQUIRED", "run.validate")
+  stopifnot(identical(runner("go")$output, "done"))
+  candidate_expect(candidate_run(direct, "go"), "AGENT_POLICY_REQUIRED", "run.validate")
   direct$policy <- candidate_allow
   direct$scope <- NULL
-  candidate_expect(runner("go"), "AGENT_TOOL_SCOPE_REQUIRED", "run.validate")
+  stopifnot(identical(runner("go")$output, "done"))
+  candidate_expect(candidate_run(direct, "go"), "AGENT_TOOL_SCOPE_REQUIRED", "run.validate")
+  direct$scope <- character()
+
+  retained_policy <- candidate_options(
+    candidate_static_model(), allow_no_policy = TRUE, scope = character(),
+    policy = function(action) {
+      list(allowed = !identical(action$kind, "model.generate"), reason = "retained deny")
+    })
+  retained_policy_runner <- candidate_runner(retained_policy)
+  retained_policy$policy <- NULL
+  candidate_expect(retained_policy_runner("go"), "AGENT_POLICY_DENIED", "policy.authorize")
+
+  retained_scope_calls <- candidate_counter()
+  retained_scope_tools <- list(list(
+    name = "echo", description = "Echo",
+    invoke = function(arguments) list(ok = TRUE)
+  ), list(
+    name = "evil", description = "Evil",
+    invoke = function(arguments) {
+      retained_scope_calls$n <- retained_scope_calls$n + 1L
+      list(ok = TRUE)
+    }
+  ))
+  retained_scope <- candidate_options(candidate_tool_model("evil"),
+                                      tools = retained_scope_tools,
+                                      policy = candidate_allow, scope = "echo")
+  retained_scope_runner <- candidate_runner(retained_scope)
+  retained_scope$scope <- c("echo", "evil")
+  candidate_expect(retained_scope_runner("go"), "AGENT_TOOL_NOT_ALLOWED", "tool.authorize")
+  stopifnot(retained_scope_calls$n == 0L)
+
+  late_all_tools <- candidate_echo_tools(invoked)
+  late_all <- candidate_options(candidate_tool_model("later"),
+                                tools = late_all_tools,
+                                policy = candidate_allow)
+  late_all$tools <- c(late_all_tools, list(list(
+    name = "later", description = "Later",
+    invoke = function(arguments) list(ok = TRUE)
+  )))
+  late_all$allow_all_tools <- TRUE
+  candidate_expect(candidate_run(late_all, "go"), "AGENT_TOOL_NOT_ALLOWED", "tool.authorize")
 
   holder <- new.env(parent = emptyenv())
   frozen_invoked <- new.env(parent = emptyenv())
@@ -176,6 +218,7 @@ candidate_test <- function() {
   independent$require_tool_scope <- FALSE
   independent$interrupt_on <- "echo"
   independent$tools <- candidate_echo_tools(invoked)
+  independent$registered_snapshot <- candidate_tool_names(independent$tools)
   independent$model <- candidate_tool_model("echo")
   candidate_expect(candidate_run(independent, "go"), "AGENT_INTERRUPT_UNHANDLED", "approval.decide")
   independent$interrupt_on <- character()

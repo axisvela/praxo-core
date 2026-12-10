@@ -79,11 +79,32 @@ const PrepareResult = union(enum) {
 pub const Candidate = struct {
     options: Options,
     registered_snapshot: ?[]const []const u8 = null,
+    frozen_scope: []const []const u8 = &.{},
+    frozen_allow_no_policy: bool = false,
+    frozen_require_policy: bool = false,
+    frozen_allow_all_registered_tools: bool = false,
+    frozen_require_tool_scope: bool = false,
 
     pub fn init(allocator: Allocator, options: Options) !Candidate {
-        var self = Candidate{ .options = options };
+        var frozen_scope: []const []const u8 = &.{};
+        switch (options.tool_scope) {
+            .explicit => |names| frozen_scope = try cloneNames(allocator, names),
+            .omitted => {
+                if (options.allow_all_registered_tools) {
+                    frozen_scope = try snapshotNames(allocator, options.tools);
+                }
+            },
+        }
+        var self = Candidate{
+            .options = options,
+            .frozen_scope = frozen_scope,
+            .frozen_allow_no_policy = options.allow_no_policy,
+            .frozen_require_policy = options.require_policy,
+            .frozen_allow_all_registered_tools = options.allow_all_registered_tools,
+            .frozen_require_tool_scope = options.require_tool_scope,
+        };
         if (options.allow_all_registered_tools and scopeOmitted(options.tool_scope)) {
-            self.registered_snapshot = try snapshotNames(allocator, options.tools);
+            self.registered_snapshot = frozen_scope;
         }
         return self;
     }
@@ -98,28 +119,31 @@ pub const Candidate = struct {
 
     fn prepare(self: *Candidate, allocator: Allocator) !PrepareResult {
         const options = self.options;
-        if (options.policy == null and (!options.allow_no_policy or options.require_policy)) {
+        const require_policy = options.require_policy or self.frozen_require_policy;
+        if (options.policy == null and (!self.frozen_allow_no_policy or require_policy)) {
             return .{ .failed = classify(.missing_policy, null) };
         }
         const omitted = scopeOmitted(options.tool_scope);
-        if (omitted and (!options.allow_all_registered_tools or options.require_tool_scope)) {
+        const require_scope = options.require_tool_scope or self.frozen_require_tool_scope;
+        if (omitted and (!self.frozen_allow_all_registered_tools or require_scope)) {
             return .{ .failed = classify(.omitted_scope, null) };
         }
         if (options.allow_all_registered_tools and !omitted) {
             return .{ .failed = classify(.invalid_options, null) };
         }
-        var scope: []const []const u8 = &.{};
+        var requested: []const []const u8 = &.{};
         switch (options.tool_scope) {
             .explicit => |names| {
                 for (names) |name| {
                     if (name.len == 0) return .{ .failed = classify(.invalid_options, null) };
                 }
-                scope = try cloneNames(allocator, names);
+                requested = names;
             },
             .omitted => {
-                scope = try cloneNames(allocator, self.registered_snapshot orelse &.{});
+                requested = self.frozen_scope;
             },
         }
+        const scope = try intersectNames(allocator, requested, self.frozen_scope);
         return .{ .effective = .{
             .model = options.model,
             .tools = try snapshotTools(allocator, options.tools, scope),
@@ -161,6 +185,15 @@ fn cloneNames(allocator: Allocator, names: []const []const u8) ![]const []const 
     const out = try allocator.alloc([]const u8, names.len);
     for (names, 0..) |name, index| out[index] = try allocator.dupe(u8, name);
     return out;
+}
+
+fn intersectNames(allocator: Allocator, requested: []const []const u8, ceiling: []const []const u8) ![]const []const u8 {
+    var out = std.array_list.Managed([]const u8).init(allocator);
+    for (requested) |name| {
+        if (!allowed(ceiling, name)) continue;
+        try out.append(try allocator.dupe(u8, name));
+    }
+    return out.toOwnedSlice();
 }
 
 fn snapshotNames(allocator: Allocator, registry: ?*agent.Registry) ![]const []const u8 {
