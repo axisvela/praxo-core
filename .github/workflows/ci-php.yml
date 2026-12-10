@@ -45,6 +45,7 @@ on:
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
+      - "!scripts/languages/ruby/**"
   pull_request:
     paths:
       - "spec/**"
@@ -88,6 +89,7 @@ on:
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
+      - "!scripts/languages/ruby/**"
   workflow_dispatch:
 
 permissions:

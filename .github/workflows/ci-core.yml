@@ -58,6 +58,7 @@ on:
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/ruby/**"
       - "scripts/release/powershell/**"
   pull_request:
     paths:
@@ -115,6 +116,7 @@ on:
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/ruby/**"
       - "scripts/release/powershell/**"
   workflow_dispatch:
 

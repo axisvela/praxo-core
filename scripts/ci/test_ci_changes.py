@@ -211,6 +211,17 @@ class CiChangesTests(unittest.TestCase):
                 for workflow in ("ci-applications.yml", "ci-tutorial-julia.yml", "ci-examples-julia.yml", "ci-php.yml"):
                     self.assertEqual(selected_jobs(files, workflow), set(), workflow)
 
+    def test_ruby_package_inputs_select_only_ruby_runtime_gate(self):
+        for name in ("build_ruby_package.py", "test_ruby_package.py"):
+            files = ["scripts/languages/ruby/" + name]
+            with self.subTest(name=name):
+                self.assertEqual(classify(files)["languages"], '["ruby"]')
+                self.assertEqual(classify(files)["full"], "false")
+                self.assertEqual(selected_jobs(files, "ci-ruby.yml"),
+                                 {"ruby-conformance", "current-ruby-consumer"})
+                for workflow in ("ci-applications.yml", "ci-tutorials.yml", "ci-examples.yml", "ci-php.yml"):
+                    self.assertEqual(selected_jobs(files, workflow), set(), workflow)
+
     def test_php_consumer_pin_does_not_fan_out_to_apps_tutorials_labs_or_examples(self):
         files = ["language/php/examples/consumer/composer.json"]
         self.assertEqual(classify(files)["languages"], '["php"]')
