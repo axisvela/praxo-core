@@ -16,8 +16,6 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
-const configVersion = "praxo.config/v1"
-
 var implementationContracts = map[string]string{
 	"go":     "0.3.0",
 	"python": "0.3.0",
