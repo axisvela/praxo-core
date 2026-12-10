@@ -40,8 +40,9 @@ func TestReadAndGrepByteLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if legacy.options != (Options{}) {
-		t.Fatalf("New limits = %+v; want unlimited", legacy.options)
+	want := Options{MaxReadBytes: defaultMaxReadBytes, MaxGrepFileBytes: defaultMaxGrepFileBytes, MaxResults: defaultMaxResults}
+	if legacy.options != want {
+		t.Fatalf("New limits = %+v; want %+v", legacy.options, want)
 	}
 	if err := legacy.Write(ctx, "a.txt", []byte("xxxx")); err != nil {
 		t.Fatal(err)
@@ -112,8 +113,8 @@ func TestResultLimits(t *testing.T) {
 	}
 }
 
-func TestLegacyGrepHasNoResultCap(t *testing.T) {
-	b, err := New(t.TempDir())
+func TestExplicitUnboundedGrepHasNoResultCap(t *testing.T) {
+	b, err := NewWithOptions(t.TempDir(), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +125,20 @@ func TestLegacyGrepHasNoResultCap(t *testing.T) {
 	matches, err := b.Grep(ctx, "x", "a")
 	if err != nil || len(matches) != 100001 {
 		t.Fatalf("Grep returned %d matches, %v", len(matches), err)
+	}
+}
+
+func TestNewAppliesSafeResultCap(t *testing.T) {
+	b, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := b.Write(ctx, "a", []byte(strings.Repeat("x\n", defaultMaxResults+1))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Grep(ctx, "x", "a"); err == nil || !strings.Contains(err.Error(), "exceeded") {
+		t.Fatalf("Grep with default limits = %v, want a result-cap error", err)
 	}
 }
 

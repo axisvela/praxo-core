@@ -15,6 +15,9 @@ changes except where noted.
 - The HTTP client retries idempotent requests on `429 Too Many Requests`, honoring
   `Retry-After` (capped at 30 seconds), and returns the final 429 response for
   caller inspection.
+- `vfs/localfs.New` now applies conservative defaults (8 MiB read, 1 MiB grep-file,
+  1000 results). `NewWithOptions` with zero limits remains the explicit unbounded
+  path.
 
 ### Fixed
 
@@ -31,6 +34,8 @@ changes except where noted.
 
 - Consumers that relied on `MultiSink` stopping at the first error must keep their
   own gating. The new contract is best-effort delivery with an aggregated error.
+- Callers that relied on `localfs.New` being unbounded must switch to
+  `NewWithOptions(root, localfs.Options{})`.
 
 ## [2.15.0] - 2026-12-05
 

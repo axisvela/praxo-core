@@ -26,9 +26,15 @@ type Backend struct {
 	options Options
 }
 
-// New creates a local backend rooted at root. The root is created when absent.
+// New creates a local backend rooted at root with conservative read, grep, and
+// result limits. The root is created when absent. Callers that need unbounded
+// access must pass zero limits to NewWithOptions explicitly.
 func New(root string) (*Backend, error) {
-	return NewWithOptions(root, Options{})
+	return NewWithOptions(root, Options{
+		MaxReadBytes:     defaultMaxReadBytes,
+		MaxGrepFileBytes: defaultMaxGrepFileBytes,
+		MaxResults:       defaultMaxResults,
+	})
 }
 
 func NewWithOptions(root string, options Options) (*Backend, error) {

@@ -13,6 +13,12 @@ type Options struct {
 	MaxResults       int
 }
 
+const (
+	defaultMaxReadBytes     int64 = 8 << 20
+	defaultMaxGrepFileBytes int64 = 1 << 20
+	defaultMaxResults             = 1000
+)
+
 func (o Options) bounded() bool {
 	return o.MaxReadBytes > 0 || o.MaxGrepFileBytes > 0 || o.MaxResults > 0
 }
