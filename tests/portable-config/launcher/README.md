@@ -42,6 +42,17 @@ conformance.
 - Diagnostics omit input values; validation is otherwise read-only.
 - `--allow-no-policy` represents a trusted host decision, not a config grant.
 
+## Isolated Binary Consumer
+
+`TestLauncherBinaryIsSelfContained` builds the launcher binary and runs
+`validate`/`check` on a config copied to a temporary directory whose working
+directory has no repository checkout. This checks that the binary is
+self-contained and does not depend on the source tree at runtime.
+
+It is a binary-level isolation check, not a module-proxy or registry packaged
+consumer. Because the prototype is internal and unpublished, a full Go
+module-proxy consumer does not apply yet.
+
 ## CI
 
 The Go binary compiles under `go build ./...`/`go vet ./...`, and these tests run

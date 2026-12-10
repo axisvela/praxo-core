@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -121,6 +123,58 @@ func TestCheckUnknownCapabilityRejected(t *testing.T) {
 	code, _, _ := runCLI("check", "--file", path, "--implementation", "go")
 	if code != 1 {
 		t.Fatalf("code = %d, want 1", code)
+	}
+}
+
+func TestLauncherBinaryIsSelfContained(t *testing.T) {
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain not on PATH")
+	}
+	binary := filepath.Join(t.TempDir(), "praxo-config-prototype")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	build := exec.Command(goTool, "build", "-o", binary, ".")
+	build.Stderr = os.Stderr
+	if err := build.Run(); err != nil {
+		t.Fatalf("build launcher: %v", err)
+	}
+	dir := t.TempDir()
+	data, err := os.ReadFile("../../../spec/proposals/portable-config/example.catalog-read.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) int {
+		command := exec.Command(binary, args...)
+		command.Dir = dir
+		var stdout, stderr bytes.Buffer
+		command.Stdout = &stdout
+		command.Stderr = &stderr
+		err := command.Run()
+		if err == nil {
+			return 0
+		}
+		exit, ok := err.(*exec.ExitError)
+		if !ok {
+			t.Fatalf("run launcher: %v", err)
+		}
+		return exit.ExitCode()
+	}
+	if code := run("validate", "--file", "config.json"); code != 0 {
+		t.Fatalf("validate outside checkout = %d", code)
+	}
+	if code := run("check", "--file", "config.json", "--implementation", "go"); code != 0 {
+		t.Fatalf("check outside checkout = %d", code)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bad.json"), []byte(`{"apiVersion":"praxo.config/v1"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := run("validate", "--file", "bad.json"); code != 1 {
+		t.Fatalf("invalid config = %d, want 1", code)
 	}
 }
 
