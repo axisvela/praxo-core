@@ -11,3 +11,5 @@
 | [框架对比](comparison.md) | 框架比较 |
 | [基准测试](benchmarks.md) | 基准结果 |
 | [测试与证据分类](test-and-evidence-taxonomy.md) | 证据层级与测试分类 |
+| [框架审计 2026-12](framework-audit-2026-12.md) | Go 参考实现的时点性审计与按优先级排序的修复计划 |
+| [SDK 深入分析 2026-12](sdk-deep-dive-2026-12.md) | 主要 SDK 相对 Go 参考实现的逐语言审查 |

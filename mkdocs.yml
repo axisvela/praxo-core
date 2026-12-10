@@ -165,6 +165,8 @@ plugins:
             API Stability: API 稳定性
             v2 Migration: v2 迁移
             Comparison: 框架对比
+            Framework Audit 2026-12: 框架审计 2026-12
+            SDK Deep Dive 2026-12: SDK 深入分析 2026-12
             Benchmarks: 基准测试
             Roadmap: 公开路线图
             Delivery History: 交付历史
@@ -358,6 +360,8 @@ nav:
       - Comparison: project/evaluation/comparison.md
       - Benchmarks: project/evaluation/benchmarks.md
       - Test and Evidence Taxonomy: project/evaluation/test-and-evidence-taxonomy.md
+      - Framework Audit 2026-12: project/evaluation/framework-audit-2026-12.md
+      - SDK Deep Dive 2026-12: project/evaluation/sdk-deep-dive-2026-12.md
   - Contributing:
       - Core Design: contributing/core-design.md
       - SDK Stability: contributing/sdk-stability.md
