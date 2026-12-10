@@ -260,5 +260,6 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   由 Python 参考承担。
 - 原型不新增公开 `pkg/...` API；Go 实现位于内部包。
 - 首批比较为 Go 与 Python 针对共享 fixture 清单，并包含源码级参考消费者，对相同提案
-  配置断言 named allow、policy 拒绝、后注册与 no-policy opt-in；已有按需的 Go/Python
-  transcript 对比 harness，CI 接入与打包消费者为下一门槛。
+  配置断言 named allow、policy 拒绝、后注册与 no-policy opt-in；Go/Python transcript
+  对比在 Python 可用时随核心 Go 测试运行，否则跳过；打包消费者与 proposal-only 触发
+  为下一门槛。

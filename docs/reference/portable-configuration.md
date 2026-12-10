@@ -308,6 +308,7 @@ would merely reproduce SDK differences in another format.
   internal.
 - The first comparison is Go and Python against the shared fixture manifest, plus
   source-level reference consumers that assert the same proposal configs for named
-  allow, policy denial, late registration, and no-policy opt-in. An on-demand
-  Go/Python transcript comparison harness exists; CI wiring and packaged
-  consumers remain the next gate.
+  allow, policy denial, late registration, and no-policy opt-in. A Go/Python
+  transcript comparison runs in the core Go test job when Python is available
+  and skips otherwise; packaged consumers and proposal-only CI triggering remain
+  the next gate.
