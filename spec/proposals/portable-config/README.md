@@ -1,0 +1,60 @@
+# Portable Configuration Proposal
+
+**Status: proposal only; not active; not implemented; 2026-12-10.**
+
+This directory is an isolated design artifact for the
+[Portable Configuration Design](../../../docs/reference/portable-configuration.md).
+It does not activate a contract, change `SPEC_VERSION`, add an active vector
+group, publish a package, or prove that any SDK can consume it.
+
+It is intentionally under `spec/proposals/` so existing contract checks and
+runners do not select it. Do not add it to `contract-versions.json` or a runner
+inventory without coordinated compatibility review.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `v1.schema.json` | Draft JSON Schema 2020-12 for the proposed `praxo.config/v1` shape. |
+| `example.catalog-read.json` | A single valid example definition. |
+| `invalid/*.json` | Negative examples; each violates exactly one schema rule. |
+
+## Assumptions (proposed, adjustable)
+
+These are working defaults for review, not frozen decisions:
+
+1. JSON is the canonical data model; YAML authoring is not part of this proposal.
+2. The initial field subset is model binding, policy, explicit tool scope,
+   declared tools, `maxSteps`, and required capability IDs.
+3. Duration fields are integer milliseconds.
+4. Bindings are stable IDs resolved by a trusted host registry, not class names,
+   import paths, URLs, or commands.
+5. Credentials are references (for example an environment variable name), never
+   inline secrets.
+
+## What The Schema Does Not Enforce
+
+JSON Schema alone cannot express the full contract. A consuming loader still
+must enforce, before any model request or tool execution:
+
+- A policy binding is present whenever policy mode is `required`.
+- `mode: none` for policy is only valid when the trusted host permits it.
+- `toolScope.mode: named` names are unique, non-empty, and all declared in
+  `agent.tools`.
+- `toolScope.mode: all-registered` binds only the declared `agent.tools`, never
+  every tool available to the runtime.
+- Tool `name` values are unique across `agent.tools`.
+- Every `binding` resolves to an installed, compatible, trusted implementation.
+- Every `requirements` entry is supported by the selected artifact; unknown or
+  unavailable mandatory capabilities reject.
+- `contractVersion` matches the selected artifact's declared release binding.
+- Assigned permissions are intersected with host ceilings.
+
+A schema-valid document is a definition, not an authorization decision, an
+installed artifact, or evidence of runtime capability.
+
+## Local Check
+
+Any JSON Schema 2020-12 validator can check `example.catalog-read.json` and the
+`invalid/` files. This proposal does not add a runtime or CI dependency and does
+not declare those examples as conformance vectors.
