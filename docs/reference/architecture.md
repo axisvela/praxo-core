@@ -4,6 +4,10 @@ For the active execution contract, see [Execution Contract Evolution](contract-e
 It defines governed defaults and per-SDK adoption; each SDK claims support only
 through its own conformance and release binding.
 
+[Portable Configuration Design](portable-configuration.md) proposes a separate,
+language-neutral assembly layer. It is design only, not a supported config file
+format or a runtime-selection CLI.
+
 ## Layers
 
 ```text

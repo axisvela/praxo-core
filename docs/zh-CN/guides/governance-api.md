@@ -6,6 +6,9 @@ PRAXO-CORE（praxo-core、praxocore）采用共同的治理语义形状：
 已安装包可能落后。升级前请对照[迁移指南](../project/release/migration-governance.md)、
 [注册表状态](../languages/registry-status.md)及所选发布版本的契约绑定。
 
+同一定义切换不同实现的方案见[可移植配置设计](../reference/portable-configuration.md)。
+其中配置格式与命令尚未由下列源码 API 实现。
+
 ## 共同语义
 
 | 选择 | 含义 |

@@ -8,6 +8,10 @@ Consult the [migration guide](../project/release/migration-governance.md),
 [registry status](../languages/registry-status.md), and the selected release's
 contract binding before upgrading.
 
+For the proposed same-definition/different-implementation approach, see
+[Portable Configuration Design](../reference/portable-configuration.md).
+Its config format and commands are not implemented by the source APIs below.
+
 ## Shared Behavior
 
 | Choice | Meaning |

@@ -130,6 +130,7 @@ plugins:
             Reference: 技术参考
             Architecture: 架构
             Contract Evolution: 契约演进设计
+            Portable Configuration Design: 可移植配置设计
             Execution Errors: 执行错误设计
             SDK Stability: SDK 稳定性验收
             Primitives: 基础能力
@@ -327,6 +328,7 @@ nav:
       - Delegation and Retrieval: reference/delegation-and-retrieval.md
       - Embodied Integration: reference/embodied-integration.md
       - Contract Evolution: reference/contract-evolution.md
+      - Portable Configuration Design: reference/portable-configuration.md
   - Security:
       - Security Model: security/index.md
       - Boundary Hardening: security/boundary-hardening.md
