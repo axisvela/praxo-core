@@ -206,10 +206,11 @@ TypeScript、Rust、Lua、Dart、PowerShell、Haskell、Delphi 目前一致。�
   设备阻塞。
 - PII 脱敏保持 `[]byte` 与 `json.RawMessage` 类型，不再转成 `string`，避免工具结果
   二次编码。
+- `event.MultiSink` 改为 best-effort 投递到全部 sink 并返回聚合错误，而非遇首个错误
+  即停止。
 
 上述计划中仍未完成：nil-policy 默认、localfs 默认上限、插件环境/权限强制、manifest
-签名验证、辅助调用治理、重试幂等、工具调用解析完整性、`MultiSink` 失败语义，以及
-发布/文档漂移项。改变行为或影响契约的修复需按兼容性政策评审。
+签名验证、辅助调用治理、重试幂等、工具调用解析完整性，以及发布/文档漂移项。改变行为或影响契约的修复需按兼容性政策评审。
 
 ## 非目标
 

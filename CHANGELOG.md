@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased]
+
+Target: the next Go minor release. These are backward-compatible behavioral
+changes except where noted.
+
+### Changed
+
+- `event.MultiSink` now delivers to every sink even when an earlier sink fails and
+  returns the joined errors instead of stopping at the first failure.
+- `toolcall.ParseToolCall` preserves a provider-supplied `call_id` in the JSON
+  tool-call shape instead of always replacing it.
+- `ContextEditingMiddleware` also clears content blocks on pruned tool results.
+
+### Fixed
+
+- The scheduler recovers a panicking dispatch callback instead of crashing the
+  process.
+- The memory store copies record metadata and keeps insertion order for equal
+  timestamps.
+- The HTTP client header helper matches the headers actually sent.
+- `vfs/localfs` rejects non-regular files on read in every mode.
+- PII redaction preserves `[]byte` and `json.RawMessage` types.
+- `tool.Registry` no longer invokes tool callbacks while holding its lock.
+
+### Migration
+
+- Consumers that relied on `MultiSink` stopping at the first error must keep their
+  own gating. The new contract is best-effort delivery with an aggregated error.
+
 ## [2.15.0] - 2026-12-05
 
 Source tag `v2.15.0`.
