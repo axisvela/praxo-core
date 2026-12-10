@@ -46,10 +46,15 @@ python tests/portable-config/compare.py
 `compare.py` runs both implementations for every scenario and exits non-zero on
 a mismatch.
 
-## CI Gap
+## CI
 
-`spec/proposals/**` is documentation-only in CI routing, and the Python and Go
-language workflows exclude it. This harness therefore runs on demand, not when
-only proposal fixtures change. Wiring it into a lightweight job that installs
-both toolchains is a separate decision. Until then, these results are local
-evidence, not a required check.
+`comparison_test.go` (`TestTranscriptsMatchPython`) runs the same scenarios and
+invokes the Python transcript when a `python3` or `python` interpreter is
+available, skipping otherwise. This runs inside the Go core test job
+(`go test ./...`) without adding or regenerating a workflow.
+
+`spec/proposals/**` remains documentation-only in CI routing, so editing only
+proposal fixtures does not trigger the core Go job. The docs job still runs the
+Python static validator. Cross-language runtime comparison is therefore CI-gated
+for core changes, not for proposal-only changes. The separate `compare.py` entry
+below remains available for on-demand runs.
