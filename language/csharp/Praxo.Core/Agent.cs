@@ -3,84 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace Praxo.Core;
 
-public class AgentOptions
-{
-    public IModel Model { get; }
-
-    public ToolRegistry? Tools { get; set; }
-
-    public IEventSink? Events { get; set; }
-
-    public IPolicyHook? Policy { get; set; }
-
-    public string SystemPrompt { get; set; } = "";
-
-    public List<string> MemoryFiles { get; set; } = new();
-
-    public ContextBudget? Context { get; set; }
-
-    public IContextCompactor? Compactor { get; set; }
-
-    public List<IMiddleware> Middleware { get; set; } = new();
-
-    public List<ModelMiddleware> ModelMiddleware { get; set; } = new();
-
-    public StructuredOutput? StructuredOutput { get; set; }
-
-    public List<string> AllowedTools { get; set; } = new();
-
-    public IToolSelector? ToolSelector { get; set; }
-
-    public PiiRedactor? PiiRedactor { get; set; }
-
-    public int ModelCallLimit { get; set; }
-
-    public int ToolCallLimit { get; set; }
-
-    public IModel? FallbackModel { get; set; }
-
-    public string? ToolChoice { get; set; }
-
-    public ResponseFormat? ResponseFormat { get; set; }
-
-    public int MaxSteps { get; set; } = 8;
-
-    public int MaxParallelTools { get; set; }
-
-    public CancellationToken CancellationToken { get; set; }
-
-    public long MaxTokens { get; set; }
-
-    public List<string> InterruptOn { get; set; } = new();
-
-    public IInterruptHandler? OnInterruptDecision { get; set; }
-
-    public IInterruptApproval? OnInterrupt { get; set; }
-
-    public bool RequirePolicy { get; set; }
-
-    public bool RequireToolScope { get; set; }
-
-    public bool AllowNoPolicy { get; set; }
-
-    public ToolScope? Scope { get; set; }
-
-    internal bool LegacyMode { get; set; }
-
-    public AgentOptions(IModel model)
-    {
-        Model = model;
-    }
-
-    public sealed class Legacy : AgentOptions
-    {
-        public Legacy(IModel model) : base(model)
-        {
-            LegacyMode = true;
-        }
-    }
-}
-
 public sealed class Agent
 {
     private static long _runSequence;
@@ -93,22 +15,32 @@ public sealed class Agent
 
     public Agent(AgentOptions options)
     {
+        options = options.Snapshot();
         if (!options.LegacyMode)
         {
+            if (options.RequirePolicy && options.AllowNoPolicy)
+            {
+                throw new InvalidOperationException(
+                    "agent: RequirePolicy conflicts with AllowNoPolicy");
+            }
             if (!options.AllowNoPolicy && options.Policy == null)
             {
                 throw new InvalidOperationException(
                     "agent: policy is required unless AllowNoPolicy is set");
             }
+            if (options.Scope != null && options.AllowedTools.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "agent: legacy AllowedTools and Scope must not be combined");
+            }
+            if (options.Scope == null && options.AllowedTools.Count > 0)
+            {
+                options.Scope = ToolScope.Named(options.AllowedTools.ToArray());
+            }
             if (options.Scope == null)
             {
                 throw new InvalidOperationException(
                     "agent: explicit tool scope required");
-            }
-            if (options.AllowedTools.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    "agent: legacy AllowedTools and Scope must not be combined");
             }
             _governedTools = ResolveScope(options.Scope, options.Tools);
         }
@@ -336,15 +268,16 @@ public sealed class Agent
         {
             return new HashSet<string>(StringComparer.Ordinal);
         }
+        if (scope.Mode == ToolScopeMode.AllRegistered)
+        {
+            return new HashSet<string>(
+                tools?.Specs().Select(spec => spec.Name) ?? Enumerable.Empty<string>(),
+                StringComparer.Ordinal);
+        }
         if (tools == null)
         {
             throw new InvalidOperationException(
                 "agent: tool scope requires a tool registry");
-        }
-        if (scope.Mode == ToolScopeMode.AllRegistered)
-        {
-            return new HashSet<string>(
-                tools.Specs().Select(spec => spec.Name), StringComparer.Ordinal);
         }
         foreach (var name in scope.Names)
         {

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable
 
+from ._agent_options import _copy_options
 from .context import (
     ContextBudget,
     ContextCompactor,
@@ -213,6 +214,8 @@ def _resolve_governed(options: AgentOptions) -> set[str]:
 
 class Agent:
     def __init__(self, options: AgentOptions) -> None:
+        options = _copy_options(options)
+        self._execution_options = options
         if options.governed and not options.legacy:
             self.governed_tools: set[str] | None = _resolve_governed(options)
         else:
@@ -223,7 +226,7 @@ class Agent:
                     "agent: require tool scope: allowed_tools must not be empty"
                 )
             self.governed_tools = None
-        self.options = options
+        self.options = _copy_options(options)
         system_prompt = options.system_prompt
         memory = load_agents_md(options.memory_files)
         if memory:
@@ -251,10 +254,13 @@ class Agent:
         self.model_middleware = model_middleware
 
     async def run(self, session: Session, prompt: str) -> Result:
-        model = self.options.model
+        model = self._execution_options.model
         if model is None:
             raise ValueError("agent: model is required")
-        max_steps = self.options.max_steps if self.options.max_steps > 0 else 8
+        max_steps = (
+            self._execution_options.max_steps
+            if self._execution_options.max_steps > 0 else 8
+        )
         run_id = f"run-{time.time_ns()}"
         messages = list(session.messages)
         if self.system_prompt:
@@ -285,8 +291,8 @@ class Agent:
                 request = Request(
                     messages=messages,
                     tools=self._tool_specs(),
-                    tool_choice=self.options.tool_choice,
-                    response_format=self.options.response_format,
+                    tool_choice=self._execution_options.tool_choice,
+                    response_format=self._execution_options.response_format,
                 )
                 model_call = ModelCall(run_id, session.id, request)
                 await self._before_model(model_call)
@@ -307,9 +313,9 @@ class Agent:
                     + response.usage.cached_tokens,
                 )
                 if (
-                    self.options.max_tokens > 0
+                    self._execution_options.max_tokens > 0
                     and usage.input_tokens + usage.output_tokens
-                    > self.options.max_tokens
+                    > self._execution_options.max_tokens
                 ):
                     raise MaxTokensError("agent: max tokens exceeded")
                 if not response.message.tool_calls:
@@ -352,43 +358,46 @@ class Agent:
             raise
 
     async def _compact(self, messages: list[Message]) -> list[Message]:
-        budget = self.options.context
+        budget = self._execution_options.context
         if budget is None or budget.max_tokens <= 0:
             return messages
         if (
-            self.options.compactor is not None
+            self._execution_options.compactor is not None
             and estimate_tokens(messages) > budget.max_tokens
         ):
-            messages = await self.options.compactor.compact(messages, budget)
+            messages = await self._execution_options.compactor.compact(messages, budget)
         out, ok = budget.compact(messages)
         if not ok:
             raise ContextBudgetError("agent: context budget exceeded")
         return out
 
     def _tool_specs(self) -> list[Any]:
-        if self.options.tools is None:
+        if self._execution_options.tools is None:
             return []
-        specs = self.options.tools.specs()
+        specs = self._execution_options.tools.specs()
         if self.governed_tools is not None:
             return [spec for spec in specs if spec.name in self.governed_tools]
-        if self.options.allowed_tools:
-            allowed = set(self.options.allowed_tools)
+        if self._execution_options.allowed_tools:
+            allowed = set(self._execution_options.allowed_tools)
             specs = [spec for spec in specs if spec.name in allowed]
         return specs
 
     def _tool_allowed(self, name: str) -> bool:
         if self.governed_tools is not None:
             return name in self.governed_tools
-        return not self.options.allowed_tools or name in self.options.allowed_tools
+        return (
+            not self._execution_options.allowed_tools
+            or name in self._execution_options.allowed_tools
+        )
 
     async def _generate(self, request: Request) -> Response:
-        model = self.options.model
+        model = self._execution_options.model
 
         async def base(req: Request) -> Response:
-            if self.options.on_delta is not None and callable(
+            if self._execution_options.on_delta is not None and callable(
                 getattr(model, "generate_stream", None)
             ):
-                return await model.generate_stream(req, self.options.on_delta)
+                return await model.generate_stream(req, self._execution_options.on_delta)
             return await model.generate(req)
 
         handler = base
@@ -399,7 +408,7 @@ class Agent:
     async def _invoke_tools(
         self, calls: list[Any], run_id: str, session_id: str
     ) -> tuple[list[Message], list[Any]]:
-        if self.options.max_parallel_tools <= 1 or len(calls) <= 1:
+        if self._execution_options.max_parallel_tools <= 1 or len(calls) <= 1:
             messages_out: list[Message] = []
             effective: list[Any] = []
             for call in calls:
@@ -411,7 +420,7 @@ class Agent:
             await self._prepare_tool(call, run_id, session_id)
             for call in calls
         ]
-        limit = min(self.options.max_parallel_tools, len(prepared))
+        limit = min(self._execution_options.max_parallel_tools, len(prepared))
         semaphore = asyncio.Semaphore(limit)
 
         async def run(item: _PreparedTool) -> ToolResult:
@@ -454,7 +463,7 @@ class Agent:
                 arguments=copy.deepcopy(original_arguments),
             )
         )
-        if self.options.tools is None:
+        if self._execution_options.tools is None:
             raise ToolNotFoundError(f"tool {original_name} is not registered")
         tool_call = MiddlewareToolCall(run_id, session_id, call)
         await self._before_tool(tool_call)
@@ -494,7 +503,7 @@ class Agent:
                 )
             )
         execution = copy.deepcopy(active)
-        tool = self.options.tools.get(execution.name)
+        tool = self._execution_options.tools.get(execution.name)
         await self._emit(
             Event(
                 "tool.call",
@@ -516,11 +525,11 @@ class Agent:
     async def _apply_interrupt(
         self, call: Any, run_id: str, session_id: str
     ) -> tuple[bool, Any]:
-        if call.name not in self.options.interrupt_on:
+        if call.name not in self._execution_options.interrupt_on:
             return False, None
         if (
-            self.options.on_interrupt_decision is None
-            and self.options.on_interrupt is None
+            self._execution_options.on_interrupt_decision is None
+            and self._execution_options.on_interrupt is None
         ):
             raise InterruptUnhandledError(
                 f"agent: approval handler not configured: {call.name}"
@@ -537,9 +546,9 @@ class Agent:
             )
         )
         interrupt = Interrupt(run_id, session_id, call)
-        if self.options.on_interrupt_decision is not None:
+        if self._execution_options.on_interrupt_decision is not None:
             decision = await maybe_await(
-                self.options.on_interrupt_decision(interrupt)
+                self._execution_options.on_interrupt_decision(interrupt)
             )
             if not isinstance(decision, InterruptDecision):
                 raise InterruptDecisionInvalidError(
@@ -564,7 +573,7 @@ class Agent:
             raise InterruptDecisionInvalidError(
                 f"agent: invalid interrupt decision: {decision.action!r}"
             )
-        approved = await maybe_await(self.options.on_interrupt(interrupt))
+        approved = await maybe_await(self._execution_options.on_interrupt(interrupt))
         if not approved:
             raise ApprovalDeniedError(
                 f"agent: tool call denied by approval: {call.name}"
@@ -599,11 +608,11 @@ class Agent:
             ) from exc
         content = raw.decode("utf-8")
         if (
-            self.options.offloader is not None
-            and self.options.offload_threshold_bytes > 0
-            and len(raw) > self.options.offload_threshold_bytes
+            self._execution_options.offloader is not None
+            and self._execution_options.offload_threshold_bytes > 0
+            and len(raw) > self._execution_options.offload_threshold_bytes
         ):
-            ref = await self.options.offloader.offload(
+            ref = await self._execution_options.offloader.offload(
                 active.name, active.id, raw
             )
             if not ref:
@@ -667,15 +676,15 @@ class Agent:
         return first_error
 
     async def _authorize(self, action: Action) -> None:
-        if self.options.policy is None:
+        if self._execution_options.policy is None:
             return
-        decision = await self.options.policy.authorize(action)
+        decision = await self._execution_options.policy.authorize(action)
         if not decision.allowed:
             raise PolicyDeniedError(
                 f"agent: {action.kind} denied: {decision.reason}"
             )
 
     async def _emit(self, event: Event) -> None:
-        if self.options.events is None:
+        if self._execution_options.events is None:
             return
-        await self.options.events.emit(event)
+        await self._execution_options.events.emit(event)

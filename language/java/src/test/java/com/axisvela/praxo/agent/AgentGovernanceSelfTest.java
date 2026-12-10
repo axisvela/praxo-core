@@ -1,14 +1,17 @@
 package com.axisvela.praxo.agent;
 
 import com.axisvela.praxo.PraxoException;
+import com.axisvela.praxo.context.ContextBudget;
 import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.Response;
+import com.axisvela.praxo.model.ResponseFormat;
 import com.axisvela.praxo.model.ToolCall;
 import com.axisvela.praxo.policy.Decision;
 import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.tool.Tool;
+import com.axisvela.praxo.util.Json;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +31,12 @@ public final class AgentGovernanceSelfTest {
         allRegisteredSnapshot();
         legacyAndScopeConflict();
         policyConflict();
+        emptyScopes();
+        legacyAllowedToolsNormalize();
+        policyMutationBeforeRun();
+        policyMutationDuringRun();
+        legacyAllowedToolsOwned();
+        responseFormatOwned();
         legacyConstructor();
         System.out.println("agent governance ok");
     }
@@ -119,6 +128,102 @@ public final class AgentGovernanceSelfTest {
         options.allowNoPolicy = true;
         options.scope = ToolScope.none();
         check(rejects(options), "policy conflict");
+        options.policy = action -> Decision.allow("");
+        check(rejects(options), "policy conflict even with policy");
+    }
+
+    private static void emptyScopes() throws Exception {
+        AgentOptions options = new AgentOptions(new ScriptModel(List.of(content("ok"))));
+        options.allowNoPolicy = true;
+        options.scope = ToolScope.named();
+        check(rejects(options), "empty named scope rejected");
+        options.scope = new ToolScope(ToolScope.Mode.UNSPECIFIED, List.of());
+        check(rejects(options), "unspecified scope rejected");
+        options.scope = ToolScope.named("echo");
+        check(rejects(options), "named scope needs registry");
+        options.scope = ToolScope.allRegistered();
+        check(new Agent(options).run(new Session("empty"), "go").output.equals("ok"),
+                "all registered with no registry is empty");
+        options.tools = new Registry();
+        options.model = new ScriptModel(List.of(content("ok")));
+        check(new Agent(options).run(new Session("empty-registry"), "go").output.equals("ok"),
+                "all registered with empty registry is empty");
+    }
+
+    private static void legacyAllowedToolsNormalize() throws Exception {
+        RecordingTool echo = new RecordingTool("echo");
+        AgentOptions options = new AgentOptions(
+                new ScriptModel(List.of(toolCall("echo"), toolCall("late"))));
+        options.allowNoPolicy = true;
+        options.tools = registry(echo);
+        options.allowedTools.add("missing");
+        check(rejects(options), "legacy names validated as named scope");
+        options.allowedTools.clear();
+        options.allowedTools.add("echo");
+        Agent agent = new Agent(options);
+        RecordingTool late = new RecordingTool("late");
+        options.tools.register(late);
+        options.allowedTools.add("late");
+        options.scope = ToolScope.allRegistered();
+        check(runRejects(agent), "normalized legacy names stay fixed");
+        check(late.calls == 0, "normalized scope denies late execution");
+        check(echo.calls == 1, "normalized scope allows original tool");
+    }
+
+    private static void policyMutationBeforeRun() {
+        for (boolean legacy : List.of(false, true)) {
+            int[] modelCalls = {0};
+            AgentOptions options = new AgentOptions(request -> {
+                modelCalls[0]++;
+                return content("bypassed");
+            });
+            options.legacy = legacy;
+            options.scope = ToolScope.none();
+            options.policy = action -> Decision.deny("blocked");
+            Agent agent = new Agent(options);
+            options.policy = null;
+            options.allowNoPolicy = true;
+            check(runRejects(agent), "policy removal before run denied");
+            options.policy = action -> Decision.allow("");
+            check(runRejects(agent), "policy replacement before run denied");
+            check(modelCalls[0] == 0, "owned policy blocks model calls");
+        }
+    }
+
+    private static void policyMutationDuringRun() {
+        for (boolean legacy : List.of(false, true)) {
+            RecordingTool echo = new RecordingTool("echo");
+            AgentOptions options = new AgentOptions(new ScriptModel(List.of(content("unused"))));
+            options.legacy = legacy;
+            options.scope = ToolScope.named("echo");
+            options.tools = registry(echo);
+            int[] authorizations = {0};
+            options.policy = action -> {
+                authorizations[0]++;
+                return action.kind().equals("tool.invoke")
+                        ? Decision.deny("blocked") : Decision.allow("");
+            };
+            options.model = request -> {
+                options.policy = null;
+                options.tools = new Registry();
+                return toolCall("echo");
+            };
+            Agent agent = new Agent(options);
+            check(runRejects(agent), "policy removal during run denied");
+            check(authorizations[0] == 2 && echo.calls == 0,
+                    "original services used for model and tool authorization");
+        }
+    }
+
+    private static void legacyAllowedToolsOwned() {
+        RecordingTool other = new RecordingTool("other");
+        AgentOptions options = AgentOptions.legacy(new ScriptModel(List.of(toolCall("other"))));
+        options.allowedTools.add("echo");
+        options.tools = registry(new RecordingTool("echo"), other);
+        Agent agent = new Agent(options);
+        options.allowedTools.clear();
+        check(runRejects(agent), "legacy allowlist copied");
+        check(other.calls == 0, "clearing legacy allowlist cannot widen authority");
     }
 
     private static void legacyConstructor() throws Exception {
@@ -137,8 +242,57 @@ public final class AgentGovernanceSelfTest {
     }
 
     private static boolean runRejects(AgentOptions options) {
+        return runRejects(new Agent(options));
+    }
+
+    private static void responseFormatOwned() throws Exception {
+        for (boolean legacy : List.of(false, true)) {
+            Map<String, Object> schema = Json.object("""
+                    {"title":"original","anyOf":[{"properties":{"value":{
+                    "enum":["original",{"enabled":true}]}}}],"required":["value"]}
+                    """);
+            String expected = Json.stringify(schema);
+            int[] modelCalls = {0};
+            AgentOptions options = new AgentOptions(request -> {
+                modelCalls[0]++;
+                check(request.responseFormat().name().equals("original"), "owned format name");
+                check(Json.stringify(request.responseFormat().schema()).equals(expected),
+                        "owned nested schema objects and arrays");
+                return content("ok");
+            });
+            options.legacy = legacy;
+            options.allowNoPolicy = true;
+            options.scope = ToolScope.none();
+            options.context = new ContextBudget(1000, 2);
+            options.responseFormat = new ResponseFormat("original", schema);
+            Agent agent = new Agent(options);
+            schema.put("title", "changed");
+            Map<String, Object> branch = Json.asObject(Json.asArray(schema.get("anyOf")).get(0));
+            Map<String, Object> properties = Json.asObject(branch.get("properties"));
+            List<Object> values = Json.asArray(Json.asObject(properties.get("value")).get("enum"));
+            values.set(0, "changed");
+            Json.asObject(values.get(1)).put("enabled", false);
+            Json.asArray(schema.get("required")).add("changed");
+            options.responseFormat = new ResponseFormat("changed", Map.of());
+            options.context = new ContextBudget(1, 1);
+            check(agent.run(new Session("config"), "go").output.equals("ok"),
+                    "original context budget retained");
+            check(modelCalls[0] == 1, "original model service retained");
+        }
+        AgentOptions options = new AgentOptions(request -> {
+            check(request.responseFormat().name().equals("name-only"), "format without schema name");
+            check(request.responseFormat().schema() == null, "null schema preserved");
+            return content("ok");
+        });
+        options.allowNoPolicy = true;
+        options.scope = ToolScope.none();
+        options.responseFormat = new ResponseFormat("name-only", null);
+        new Agent(options).run(new Session("null-schema"), "go");
+    }
+
+    private static boolean runRejects(Agent agent) {
         try {
-            new Agent(options).run(new Session("s1"), "go");
+            agent.run(new Session("s1"), "go");
             return false;
         } catch (PraxoException | IllegalArgumentException error) {
             return true;

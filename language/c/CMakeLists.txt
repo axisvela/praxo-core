@@ -97,7 +97,8 @@ target_link_libraries(praxo-c-json-bounds-tests PRIVATE praxo_core)
 add_executable(praxo-c-core-tests tests/test_core_api.c)
 target_link_libraries(praxo-c-core-tests PRIVATE praxo_core)
 
-add_executable(praxo-c-candidate-tests tests/test_candidate.c)
+add_executable(praxo-c-candidate-tests tests/test_candidate.c
+    tests/test_candidate_governance.c)
 target_link_libraries(praxo-c-candidate-tests PRIVATE praxo_core)
 
 add_executable(praxo-c-candidate-classification-tests

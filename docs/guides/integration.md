@@ -2,6 +2,10 @@
 
 ## With External Integrators
 
+Choose policy and an explicit assembly tool scope using the
+[Governance API](governance-api.md). It maps the shared behavior to each SDK's
+actual entry points, including legacy paths and validation timing.
+
 External integrators can implement the framework interfaces directly:
 
 - model adapter for their provider

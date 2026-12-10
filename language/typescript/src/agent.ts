@@ -63,6 +63,7 @@ import {
   usage,
 } from "./model";
 import { cleanupRunScoped } from "./internal/runscope";
+import { copyOptions } from "./internal/agentoptions";
 import { Action, Decision, Hook } from "./policy";
 import { Registry, Tool } from "./tool";
 
@@ -191,8 +192,12 @@ export class Agent {
   private readonly modelMiddleware: ModelMiddleware[];
   private readonly interruptOn: Set<string>;
   private readonly governedTools: Set<string> | null;
+  private readonly executionOptions: AgentOptions;
 
   constructor(readonly options: AgentOptions) {
+    options = copyOptions(options);
+    this.executionOptions = options;
+    this.options = copyOptions(options);
     if ((options.governed ?? true) && !options.legacy) {
       this.governedTools = resolveGoverned(options);
     } else {
@@ -241,11 +246,11 @@ export class Agent {
   }
 
   async run(session: Session, prompt: string): Promise<Result> {
-    const model = this.options.model;
+    const model = this.executionOptions.model;
     if (!model) throw new Error("agent: model is required");
     this.throwIfAborted();
     const maxSteps =
-      (this.options.maxSteps ?? 8) > 0 ? this.options.maxSteps ?? 8 : 8;
+      (this.executionOptions.maxSteps ?? 8) > 0 ? this.executionOptions.maxSteps ?? 8 : 8;
     const runId = nextRunId();
     const messages: Message[] = [...(session.messages ?? [])];
     if (this.systemPrompt) {
@@ -288,9 +293,9 @@ export class Agent {
         const request: Request = {
           messages,
           tools: this.toolSpecs(),
-          toolChoice: this.options.toolChoice,
-          responseFormat: this.options.responseFormat,
-          signal: this.options.signal,
+          toolChoice: this.executionOptions.toolChoice,
+          responseFormat: this.executionOptions.responseFormat,
+          signal: this.executionOptions.signal,
         };
         const modelCall: ModelCall = {
           runId,
@@ -316,9 +321,9 @@ export class Agent {
           (total.cachedTokens ?? 0) + (response.usage?.cachedTokens ?? 0)
         );
         if (
-          (this.options.maxTokens ?? 0) > 0 &&
+          (this.executionOptions.maxTokens ?? 0) > 0 &&
           total.inputTokens + total.outputTokens >
-            (this.options.maxTokens ?? 0)
+            (this.executionOptions.maxTokens ?? 0)
         ) {
           throw new MaxTokensError();
         }
@@ -381,14 +386,14 @@ export class Agent {
   }
 
   private async compact(messages: Message[]): Promise<Message[]> {
-    const budget = this.options.context;
+    const budget = this.executionOptions.context;
     if (!budget || budget.maxTokens <= 0) return messages;
     let current = messages;
     if (
-      this.options.compactor &&
+      this.executionOptions.compactor &&
       estimateTokens(current) > budget.maxTokens
     ) {
-      current = await this.options.compactor.compact(current, budget);
+      current = await this.executionOptions.compactor.compact(current, budget);
     }
     const [out, ok] = budget.compact(current);
     if (!ok) throw new ContextBudgetError();
@@ -396,11 +401,11 @@ export class Agent {
   }
 
   private toolSpecs(): ToolSpec[] {
-    const specs = this.options.tools?.specs() ?? [];
+    const specs = this.executionOptions.tools?.specs() ?? [];
     if (this.governedTools !== null) {
       return specs.filter((spec) => this.governedTools!.has(spec.name));
     }
-    const allowed = this.options.allowedTools ?? [];
+    const allowed = this.executionOptions.allowedTools ?? [];
     if (!allowed.length) return specs;
     const set = new Set(allowed);
     return specs.filter((spec) => set.has(spec.name));
@@ -410,17 +415,17 @@ export class Agent {
     if (this.governedTools !== null) {
       return this.governedTools.has(name);
     }
-    const allowed = this.options.allowedTools ?? [];
+    const allowed = this.executionOptions.allowedTools ?? [];
     return !allowed.length || allowed.includes(name);
   }
 
   private async generate(request: Request): Promise<Response> {
-    const model = this.options.model;
+    const model = this.executionOptions.model;
     const base: ModelHandler = async (req) => {
-      if (this.options.onDelta) {
+      if (this.executionOptions.onDelta) {
         const streaming = model as Partial<StreamingModel>;
         if (typeof streaming.generateStream === "function") {
-          return streaming.generateStream(req, this.options.onDelta);
+          return streaming.generateStream(req, this.executionOptions.onDelta);
         }
       }
       return model.generate(req);
@@ -437,7 +442,7 @@ export class Agent {
     runId: string,
     sessionId: string
   ): Promise<{ messages: Message[]; calls: ToolCall[] }> {
-    const limit = this.options.maxParallelTools ?? 1;
+    const limit = this.executionOptions.maxParallelTools ?? 1;
     if (limit <= 1 || calls.length <= 1) {
       const out: Message[] = [];
       const effective: ToolCall[] = [];
@@ -510,7 +515,7 @@ export class Agent {
       toolName: originalName,
       arguments: structuredClone(originalArguments),
     });
-    if (!this.options.tools) {
+    if (!this.executionOptions.tools) {
       throw new ToolNotFoundError(
         `tool ${originalName} is not registered`
       );
@@ -564,7 +569,7 @@ export class Agent {
       name: active.name,
       arguments: structuredClone(active.arguments),
     };
-    const tool = this.options.tools.get(execution.name);
+    const tool = this.executionOptions.tools.get(execution.name);
     await this.emit({
       type: "tool.call",
       sessionId,
@@ -584,8 +589,8 @@ export class Agent {
   ): Promise<{ result: unknown } | undefined> {
     if (!this.interruptOn.has(call.name)) return undefined;
     if (
-      !this.options.onInterruptDecision &&
-      !this.options.onInterrupt
+      !this.executionOptions.onInterruptDecision &&
+      !this.executionOptions.onInterrupt
     ) {
       throw new InterruptUnhandledError(
         `agent: approval handler not configured: ${call.name}`
@@ -601,9 +606,9 @@ export class Agent {
       },
     });
     const interrupt: Interrupt = { runId, sessionId, call };
-    if (this.options.onInterruptDecision) {
+    if (this.executionOptions.onInterruptDecision) {
       const decision = await maybeAwait(
-        this.options.onInterruptDecision(interrupt)
+        this.executionOptions.onInterruptDecision(interrupt)
       );
       const action = decision?.action;
       if (action === INTERRUPT_APPROVE) return undefined;
@@ -629,7 +634,7 @@ export class Agent {
         `agent: invalid interrupt decision: ${String(action)}`
       );
     }
-    const approval = this.options.onInterrupt!;
+    const approval = this.executionOptions.onInterrupt!;
     const approved = await maybeAwait(approval(interrupt));
     if (!approved) {
       throw new ApprovalDeniedError(
@@ -669,9 +674,9 @@ export class Agent {
     try {
       const raw = Buffer.from(JSON.stringify(result.value) ?? "null", "utf8");
       content = raw.toString("utf8");
-      const threshold = this.options.offloadThresholdBytes ?? 0;
-      if (this.options.offloader && threshold > 0 && raw.length > threshold) {
-        const ref = await this.options.offloader.offload(
+      const threshold = this.executionOptions.offloadThresholdBytes ?? 0;
+      if (this.executionOptions.offloader && threshold > 0 && raw.length > threshold) {
+        const ref = await this.executionOptions.offloader.offload(
           active.name,
           active.id,
           raw
@@ -769,15 +774,15 @@ export class Agent {
   }
 
   private throwIfAborted(): void {
-    if (this.options.signal?.aborted) {
+    if (this.executionOptions.signal?.aborted) {
       throw new AbortError();
     }
   }
 
   private async authorize(action: Action): Promise<void> {
-    if (!this.options.policy) return;
+    if (!this.executionOptions.policy) return;
     const decision = await maybeAwait(
-      this.options.policy.authorize(action)
+      this.executionOptions.policy.authorize(action)
     );
     if (!decision.allowed) {
       throw new PolicyDeniedError(
@@ -787,8 +792,8 @@ export class Agent {
   }
 
   private async emit(event: Event): Promise<void> {
-    if (!this.options.events) return;
-    await this.options.events.emit({
+    if (!this.executionOptions.events) return;
+    await this.executionOptions.events.emit({
       ...event,
       at: event.at ?? new Date().toISOString(),
     });

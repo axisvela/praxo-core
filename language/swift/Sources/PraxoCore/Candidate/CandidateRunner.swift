@@ -80,7 +80,7 @@ public final class CandidateRunner {
             throw PraxoError("AGENT_INVALID_OPTIONS", "candidate: scope names must be nonempty strings")
         }
         let names = source.allowedTools
-            ?? (source.allowAllTools ? (assemblyScope ?? Self.registryNames(source.tools)) : [])
+            ?? (assemblyScope ?? [])
         let toolMap = source.tools?.snapshot()
         let specs: [ToolSpec]
         if let toolMap = toolMap {

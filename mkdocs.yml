@@ -90,6 +90,7 @@ plugins:
             When Not to Use: 何时不应选择
             Guides: 使用指南
             Integration: 集成
+            Governance API: 治理 API
             Workspace Agent Tutorial: Workspace Agent 教程
             Provider and MCP: Provider 与 MCP
             Application Integration Checklist: 应用嵌入清单
@@ -232,6 +233,7 @@ nav:
       - Agent Scenarios: getting-started/agent-scenarios.md
   - Guides:
       - Integration: guides/integration.md
+      - Governance API: guides/governance-api.md
       - Workspace Agent Tutorial: guides/workspace-agent-tutorial.md
       - Provider and MCP: guides/provider-walkthrough.md
       - Application Integration Checklist: guides/application-integration-checklist.md

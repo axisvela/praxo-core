@@ -175,6 +175,12 @@ func TestNewGovernedAllRegisteredSnapshot(t *testing.T) {
 	}
 	late := &namedTool{name: "late"}
 	tools.Register(late)
+	ag.AllowedTools = []string{"late"}
+	for _, spec := range ag.toolSpecs() {
+		if spec.Name == "late" {
+			t.Fatal("scope advertised a tool registered after assembly")
+		}
+	}
 	if _, ok := ag.governedTools["late"]; ok {
 		t.Fatal("scope absorbed a tool registered after assembly")
 	}

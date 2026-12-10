@@ -73,6 +73,7 @@ func NewGoverned(opts Options) (*Agent, error) {
 	}
 	agent.governed = true
 	agent.governedTools = allowed
+	agent.allowNoPolicy = opts.AllowNoPolicy
 	return agent, nil
 }
 

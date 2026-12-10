@@ -41,3 +41,14 @@ func TestRedactValuePreservesTypes(t *testing.T) {
 		t.Fatalf("bytes = %q", bytesOut)
 	}
 }
+
+func TestRedactRawJSONPreservesNumbers(t *testing.T) {
+	redactor := NewPIIRedactor(NewPIIRule("secret", "private", "hidden"))
+	raw := json.RawMessage(`{"id":9007199254740993,"decimal":0.1234567890123456789,"exponent":1e10000,"text":"private"}`)
+	got := redactValue(redactor, raw).(json.RawMessage)
+	for _, want := range []string{"9007199254740993", "0.1234567890123456789", "1e10000", `"text":"hidden"`} {
+		if !strings.Contains(string(got), want) {
+			t.Fatalf("redaction changed numeric precision or missed text: %s", got)
+		}
+	}
+}

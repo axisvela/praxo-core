@@ -16,6 +16,26 @@ security guarantee, or a replacement for the normative contract in `spec/`.
 Per-language deep dives are recorded separately in
 [SDK Deep Dive 2026-12](sdk-deep-dive-2026-12.md).
 
+## Review Corrections
+
+Use the [Governance API guide](../../guides/governance-api.md) for current source
+forms and migration boundaries. `New`/`NewGoverned` already guard missing policy;
+`AllowNoPolicy` and `NewLegacy` deliberately permit its absence. The lower-level
+nil-policy branch is not a blanket vulnerability in governed construction.
+Review reachability and deliberate opt-outs rather than treating every nil as a
+missing guard. Historical parity `planned` rows do not prove implementation
+absence; preserve the inventory while checking actual source capabilities.
+
+The verification table below records the audit baseline. `internal/spec` counts
+can include cached results, not a fresh guarantee for subsequent working-tree
+edits. Final Java governance tests, including response-schema isolation,
+conformance/parity and API checks passed using the existing launcher workaround
+after initial timeouts. Swift follow-up
+evidence is module compilation only, not XCTest execution or runtime conformance.
+The [SDK review corrections](sdk-deep-dive-2026-12.md#review-corrections) also fix
+offload coverage, distinguish Julia's correct authoritative binding from stale
+prose, and record the already-corrected Java MCP documentation.
+
 ## Summary
 
 The framework's strongest asset is its **contract discipline**: a normative
@@ -26,8 +46,8 @@ multiple points.
 
 The main risks are not architectural. They cluster in three places:
 
-1. **Safety defaults of optional components** — a nil `Policy` allows all
-   actions, the local filesystem backend is unbounded by default, the process
+1. **Safety defaults of optional components** — nil `Policy` on deliberate
+   opt-out/legacy paths skips policy checks; the baseline local filesystem backend is unbounded by default, the process
    plugin host does not enforce manifest permissions or isolate the environment,
    and the manifest signature is presence-only.
 2. **Publish-versus-source drift** — most SDK registries lag their source tags,
@@ -80,7 +100,7 @@ Findings:
 
 | Severity | Finding | Reference |
 | --- | --- | --- |
-| High | A nil `Policy` is treated as allow-all, the opposite of `PathChecker`'s deny-by-default | `execution.go:140-143`, `policy/path.go:65-67` |
+| Review boundary | A nil `Policy` skips policy checks on explicit opt-out/legacy paths; `NewGoverned` already rejects unintended omission. This is not a blanket governed-constructor vulnerability | `governance.go`, `execution.go`, `policy/path.go` |
 | High | `vfs/localfs` defaults to unbounded reads/grep/list; `Read` does not reject non-regular files unless a limit is set | `vfs/localfs/localfs.go:30-32`, `limits.go:24-49` |
 | Medium | `tool.Retry` retries every error when `ShouldRetry` is nil, risking duplicate non-idempotent effects | `tool/retry.go:62` |
 | Medium | Tool-call parser recovers only one call and discards provider call IDs | `toolcall/toolcall.go:29-64` |
@@ -181,8 +201,9 @@ published to a registry.
 
 ### P0 — safety and correctness
 
-1. Make a missing `Policy` fail closed for governed runs, or require an explicit
-   `AllowNoPolicy` on every path; document the legacy exception loudly.
+1. Preserve the existing missing-policy guard in `NewGoverned` and document
+   explicit `AllowNoPolicy` and legacy exceptions; test their reachability rather
+   than reporting a blanket missing constructor guard.
 2. Bound `vfs/localfs` defaults and reject non-regular files on `Read` in all
    modes.
 3. In the process plugin host, stop inheriting the host environment by default
@@ -236,7 +257,7 @@ Landed in the Go reference with regression tests (no wire or contract change):
 - `vfs/localfs.New` applies conservative read, grep, and result defaults;
   unbounded access now requires `NewWithOptions` with zero limits.
 
-Still open from the plan above: nil-policy default, plugin environment/permission
+Still open from the plan above: plugin environment/permission
 enforcement, manifest signature verification, auxiliary-call governance, retry
 idempotency, tool-call parser completeness, and the release/documentation drift
 items.

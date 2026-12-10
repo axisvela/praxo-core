@@ -123,8 +123,12 @@ static void test_gov01(void) {
     assert(strcmp(px_candidate_agent_run(&arena, &options, &controls, NULL,
         "hi", &result, &failure), "AGENT_POLICY_REQUIRED") == 0);
 
-    options.require_policy = false;
     controls.tool_scope_provided = false;
+    controls.allow_all_registered_tools = true;
+    assert(strcmp(px_candidate_agent_run(&arena, &options, &controls, NULL,
+        "hi", &result, &failure), "AGENT_POLICY_REQUIRED") == 0);
+    options.require_policy = false;
+    controls.allow_all_registered_tools = false;
     assert(strcmp(px_candidate_agent_run(&arena, &options, &controls, NULL,
         "hi", &result, &failure), "AGENT_TOOL_SCOPE_REQUIRED") == 0);
 
@@ -153,6 +157,7 @@ static void test_gov02(void) {
         .generate = run_model,
         .invoke = run_invoke,
         .ctx = &state,
+        .require_tool_scope = true,
     };
     state.options = &options;
 
@@ -209,6 +214,12 @@ static void test_gov03(void) {
     assert(strcmp(px_candidate_agent_run(&arena, &widened_options, &controls,
         NULL, "go", &result, &failure), "AGENT_TOOL_NOT_ALLOWED") == 0);
     assert(widened.invoke_calls == 0);
+
+    RunContext fresh = {.request_name = "evil"};
+    widened_options.ctx = &fresh;
+    assert(px_candidate_agent_run(&arena, &widened_options, &controls, NULL,
+        "go", &result, &failure) == NULL);
+    assert(fresh.invoke_calls == 1);
 
     px_arena_free(&arena);
 }
@@ -442,7 +453,10 @@ static void test_projection_and_default(void) {
     px_arena_free(&arena);
 }
 
+void test_candidate_governance(void);
+
 int main(void) {
+    test_candidate_governance();
     test_gov01();
     test_gov02();
     test_gov03();

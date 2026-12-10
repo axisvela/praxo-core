@@ -12,6 +12,9 @@
 
 ## 如何阅读本页
 
+当前源码 API 形式及迁移边界见[治理 API 指南](../../guides/governance-api.md)。
+本审计是历史清单，不表示后续每项源码修改都已通过运行时检查。
+
 `spec/languages.md` 中的 `complete` 成熟度表示该 SDK 通过其声明范围的门禁
 （11 组向量、API 快照、parity 清单、CI）。它**不**表示每一行 `spec/parity` 都是
 `parity`，也不表示与 Go 全量特性对等。每节区分：
@@ -19,6 +22,21 @@
 - **已交付**：在声明范围内已实现并测试。
 - **Parity 缺口**：parity 清单中标记为 `partial` 或 `planned` 的行。
 - **风险**：采用前应核实的分歧。
+
+## 复核更正 {#review-corrections}
+
+- Python、TypeScript、Java、Rust 均已实现上下文 offload。原先“仅 Rust”的说法
+  错误；接口存在不等于行为完全相同，也不等于新的运行时验证。
+- `spec/implementation-bindings.json` 已将 Julia `julia/v0.13.0` 正确绑定到
+  `0.3.0`。先前文字混淆了过时清单注释与权威绑定，不意味着需要修复绑定。
+- 历史 parity 的 `planned` 行表示清单/覆盖状态，不能证明没有实现。应将历史状态
+  与源码能力区分，不要将历史清单改写成仿佛已重新验证的结果。
+- Java MCP 文档已更正为 stdio 与 Streamable HTTP；先前 README 问题不是尚未解决
+  的文档缺口。
+- Java 最终治理测试（包括 response-schema 隔离）、conformance/parity 和 API 检查
+  已在 JDK 25 通过；初始超时通过现有启动器方案解决。Swift 后续证据仅为模块编译，不是 XCTest 执行或运行时
+  conformance。下文“验证”命令是检查指引，不表示各 SDK 均已新近执行成功。
+- 历史 `internal/spec` 计数可能含缓存结果，不是当前源码修改或打包产物的新鲜保证。
 
 ## 跨 SDK 共同发现
 
@@ -35,8 +53,8 @@
    其他语言为 `CheckpointAllowlist`。均未提供具体持久化 store。
 5. **所有语言都缺插件 WASM 宿主。** Manifest 校验接受 `wasm` 与 `container`
    入口，但只有进程宿主存在。
-6. **上下文 offload 少见。** 本组中仅 Rust 实现了 Go 的 `Offloader` seam；其余只
-   做压缩/摘要，不 offload 大工具结果。
+6. **上下文 offload 覆盖不同。** Python、TypeScript、Java、Rust 均提供 offload
+   支持；其他被审查 SDK 未暴露同样的 Go 风格 seam。
 7. **并行度各异。** Rust、Ruby、Java、C#、C（Unix）、C++ 使用真实线程/任务；
    Swift、Dart、Julia 将 `maxParallelTools` 视为顺序批量；PHP 把并行委托给调用方
    提供的批量 invoker；C 仅 Unix 用 pthread，Windows 顺序。
@@ -53,7 +71,7 @@
 - 入口：`com.axisvela.praxo.agent.Agent` + `AgentOptions`。默认受治（要求 policy +
   tool scope）；以 `legacy=true` 或 `AgentOptions.legacy(model)` 退出。
 - 已交付：HITL（approve/edit/reject/respond）、取消（`CancellationToken`）、
-  虚拟线程并行工具、上下文压缩/摘要器、结构化输出、中间件、进程插件宿主、异步
+   虚拟线程并行工具、上下文压缩/摘要器/offload、结构化输出、中间件、进程插件宿主、异步
   委派（`Future.cancel(true)`）、retriever、内存 memory、事件 sink/OTel、stdio +
   Streamable HTTP MCP、OpenAI 兼容/Anthropic/Gemini SSE。
 - Parity 缺口（`partial`）：model、tool、jsonschema、agent、agent/types、
@@ -61,7 +79,7 @@
   `pkg/agent/delegation`、`pkg/retriever`、`pkg/plugin`、`pkg/vfs`、`pkg/scheduler`、
   `pkg/flow` 等即使已有 seam 仍标 `planned`。
 - 风险：
-  - README 称 MCP“仅 stdio”，但源码有 Streamable HTTP——文档过时。
+   - 先前 MCP README 不一致已更正，源码与文档均描述 stdio 与 Streamable HTTP。
   - `tool.SpecProvider` 通过反射（`spec()` 方法）发现，非接口；在 JPMS 强封装下脆弱。
   - Parity 把 `agent.New` 映射到并不存在的 `Agent.create`；只有构造器。
   - Checkpoint 仅 `Allowlist`；无 `Checkpoint`/`Store`。
@@ -95,7 +113,7 @@
 - 源码约 6.1k LOC（不含 conformance），测试约 3.9k LOC；11 组向量。
 - 入口：`new Agent(options)`。默认受治（`governed ?? true`）；以
   `legacy: true` 退出。
-- 已交付：HITL、取消（`AbortSignal`）、并行工具、压缩、结构化输出、中间件、进程
+- 已交付：HITL、取消（`AbortSignal`）、并行工具、压缩/offload、结构化输出、中间件、进程
   插件宿主、委派、retriever、memory、事件 sink/OTel、stdio + Streamable HTTP MCP、
   SSE 适配器。
 - Parity 缺口：与 Python 相同；checkpoint 仅 `Allowlist`/`Envelope`（弱于 Python）。
@@ -113,7 +131,7 @@
 - 源码约 8.8k LOC（含 conformance），测试约 3.8k LOC；11 组向量。
 - 入口：`AgentOptions::new(model)`；**默认受治**，以 `AgentOptions::legacy(model)`
   走 legacy。
-- 已交付：HITL、取消、线程并行工具、压缩**与 offload**（本组唯一有 offload）、
+- 已交付：HITL、取消、线程并行工具、压缩**与 offload**、
   结构化输出、中间件、进程插件宿主、委派、retriever、memory、checkpoint、事件
   sink/OTel、MCP stdio + HTTP 客户端、OpenAI 兼容（可选 `http-ureq`）、
   Anthropic、Gemini SSE，以及 `tool.Gateway`。
@@ -283,9 +301,9 @@
   事件 sink/OTel、三家 provider 及 SSE，以及最富的中间件生命周期。
 - Parity 缺口（`partial`）：`StreamPart`、jsonschema。
 - 风险：
-  - **发布绑定漂移**：`VERSION`/API `0.13.0` 且契约 `0.3.0`，但 `languages.md` 注释
-    与 parity 绑定仍引用 `0.2.0` 下的 `julia/v0.12.0`。待办 PR 号不一致
-    （`#176393` vs `#178224`）。
+   - **清单文字漂移，而非绑定漂移**：权威 `spec/implementation-bindings.json` 已将
+     `julia/v0.13.0` 正确映射到 `0.3.0`；较旧的 `languages.md`/parity 文字不是该
+     绑定。待办 PR 号不一致（`#176393` vs `#178224`）。
   - **MCP 仅 transport 函数 seam**；无内置 stdio/HTTP 客户端。
   - 通用 `generate_stream` 先缓冲再一次性发出；candidate 将通用 fallback 标记为
     不支持的 streaming。
@@ -302,7 +320,7 @@
 | HITL 四种动作 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 |
 | 一等取消 | 是 | 否 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | Cand. | Cand. | Cand. |
 | 真实并行工具 | 是 | 是 | 是 | 是 | 是 | 调用方 | 是 | Unix | 是 | 顺序 | 顺序 | 否 |
-| 上下文 offload | 否 | 是 | 否 | 是 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 |
+| 上下文 offload | 是 | 是 | 是 | 是 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 |
 | 进程插件宿主 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 是 | 桥接 | 是 | 是 | 是 |
 | WASM 插件宿主 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 否 |
 | 异步委派 | 是 | 是 | 弱 | 同步 | 是 | 同步 | 是 | 同步 | 同步 | 同步 | 是 | 同步 |
@@ -320,7 +338,7 @@
    SDK 对齐。
 4. 统一 C、C++、Julia 的 MCP 传输覆盖（提供 stdio + HTTP，或在语言页记录 seam
    预期）。
-5. 在下一次发布审计前解决 Swift 与 Julia 的发布绑定/版本漂移，以及 C/C++ 源码 tag
+5. 在下一次发布审计前解决 Swift 版本漂移、Julia 清单文字漂移，以及 C/C++ 源码 tag
    不一致。
 6. 在 CMake 中注册 C++ 进程宿主测试（并链接 C core），或记录该桥接由消费方链接。
 7. 按支持政策跟踪各语言注册表滞后；优先在宣称能力前发布源码 tag。

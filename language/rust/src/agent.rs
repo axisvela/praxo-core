@@ -239,6 +239,10 @@ fn resolve_governed(options: &AgentOptions) -> Result<HashSet<String>> {
     }
 }
 
+#[cfg(test)]
+#[path = "agent_governance_tests.rs"]
+mod governance_tests;
+
 pub struct Agent {
     options: AgentOptions,
     system_prompt: String,

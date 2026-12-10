@@ -3,6 +3,17 @@ module Praxo
     class Runner
       def initialize(options)
         @options = options
+        @assembly_error = nil
+        begin
+          @assembly_scope = if options.is_a?(Options) && options.allow_all_tools == true && options.allowed_tools.nil?
+                              copy(options.tools ? options.tools.specs.map(&:name) : [])
+                            else
+                              [].freeze
+                            end
+        rescue StandardError => error
+          @assembly_error = error
+          @assembly_scope = [].freeze
+        end
       end
 
       def run(session, prompt)
@@ -34,12 +45,13 @@ module Praxo
                source.allowed_tools.all? { |name| name.is_a?(String) && !name.empty? })
           Praxo.error('AGENT_INVALID_OPTIONS', 'scope must contain tool names')
         end
+        raise @assembly_error if @assembly_error
         effective = source.dup
         %i[system_prompt tool_choice allowed_tools interrupt_on].each do |name|
           effective.public_send("#{name}=", copy(source.public_send(name)))
         end
         registry = source.tools
-        names = source.allowed_tools || (registry ? registry.specs.map(&:name) : [])
+        names = source.allowed_tools || @assembly_scope
         effective.allowed_tools = copy(names)
         if registry
           tools = effective.allowed_tools.to_h { |name| [name, registry.get(name)] }

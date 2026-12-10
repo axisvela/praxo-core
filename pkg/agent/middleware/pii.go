@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"regexp"
@@ -144,7 +145,12 @@ func redactValue(redactor PIIRedactor, value any) any {
 
 func redactRawJSON(redactor PIIRedactor, raw json.RawMessage) any {
 	var value any
-	if err := json.Unmarshal(raw, &value); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if !json.Valid(raw) {
+		return redactor.Redact(string(raw))
+	}
+	if err := decoder.Decode(&value); err != nil {
 		return redactor.Redact(string(raw))
 	}
 	redacted, err := json.Marshal(redactValue(redactor, value))

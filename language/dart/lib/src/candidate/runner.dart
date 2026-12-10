@@ -10,8 +10,21 @@ class CandidateRunner {
   static int _runSequence = 0;
 
   final CandidateOptions options;
+  late final List<String> _assemblyScope;
+  Object? _assemblyError;
 
-  CandidateRunner(this.options);
+  CandidateRunner(this.options) {
+    try {
+      _assemblyScope = List<String>.unmodifiable(
+          options.allowAllRegisteredTools && options.scope == null
+              ? options.tools?.specs().map((spec) => spec.name) ?? <String>[]
+              : <String>[]);
+    } catch (error) {
+      if (error is! Exception && error is! Error) rethrow;
+      _assemblyError = error;
+      _assemblyScope = const <String>[];
+    }
+  }
 
   RunResult run(Session session, String prompt) {
     final plan = Boundary.call('run.validate', () => _snapshot());
@@ -43,13 +56,13 @@ class CandidateRunner {
         }
       }
     }
+    final assemblyError = _assemblyError;
+    if (assemblyError != null) throw assemblyError;
     final registry =
         source.tools == null ? null : _CandidateRegistry(source.tools!);
     final allowed = explicit != null
         ? List<String>.unmodifiable(explicit)
-        : List<String>.unmodifiable(registry == null
-            ? const <String>[]
-            : registry.specs().map((spec) => spec.name));
+        : _assemblyScope;
     final onDelta = source.onDelta;
     return _Plan(
       model: source.model,

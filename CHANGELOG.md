@@ -2,11 +2,17 @@
 
 ## [Unreleased]
 
-Target: the next Go minor release. These are backward-compatible behavioral
-changes except where noted.
+Targets: the next Go minor release and independently versioned SDK releases.
+Behavioral changes and migration requirements are listed below; these source
+changes do not update installed or published artifacts.
 
 ### Changed
 
+- Align cross-SDK source governance around policy, explicit none/named/all-registered
+  tool scope, and an independent no-policy opt-out. Preserve native candidate and
+  controls entry points, assembly-time name bounds, and per-SDK validation timing.
+  Configuration snapshots do not deep-clone service implementations. These
+  follow-up source changes are unreleased, not a uniform published API claim.
 - `event.MultiSink` now delivers to every sink even when an earlier sink fails and
   returns the joined errors instead of stopping at the first failure.
 - `toolcall.ParseToolCall` preserves a provider-supplied `call_id` in the JSON
@@ -26,12 +32,26 @@ changes except where noted.
 - The memory store copies record metadata and keeps insertion order for equal
   timestamps.
 - The HTTP client header helper matches the headers actually sent.
+- Bound numeric `Retry-After` values before duration conversion, including values
+  larger than uint64, and normalize case-insensitive header overrides.
 - `vfs/localfs` rejects non-regular files on read in every mode.
 - PII redaction preserves `[]byte` and `json.RawMessage` types.
+- Raw-JSON PII redaction retains exact JSON numbers rather than rounding through
+  float64.
 - `tool.Registry` no longer invokes tool callbacks while holding its lock.
 
 ### Migration
 
+- Use the bilingual [Governance API guide](docs/guides/governance-api.md) to map
+  actual SDK forms. Missing scope is not explicit empty; all-registered scope
+  cannot expand through later registration. Remove conflicting legacy controls.
+  Java's final governance, conformance and API checks passed on JDK 25; Swift
+  follow-up evidence is module compilation, not XCTest.
+- Python, TypeScript, Java and C# capture owned configuration at construction;
+  create another agent rather than changing the source or exposed options to
+  reconfigure execution. Go captures effective configuration at run entry and
+  rejects removal of a required policy before that entry. Mutable service
+  implementations remain application-owned in every language.
 - Consumers that relied on `MultiSink` stopping at the first error must keep their
   own gating. The new contract is best-effort delivery with an aggregated error.
 - Callers that relied on `localfs.New` being unbounded must switch to

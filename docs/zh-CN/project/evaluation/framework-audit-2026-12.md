@@ -13,6 +13,20 @@
 
 逐语言深入分析见 [SDK 深入分析 2026-12](sdk-deep-dive-2026-12.md)。
 
+## 复核更正
+
+当前源码形式与迁移边界见[治理 API 指南](../../guides/governance-api.md)。
+`New`/`NewGoverned` 已检查缺失 policy；`AllowNoPolicy` 与 `NewLegacy` 有意允许
+缺失。底层 nil-policy 分支不等于受治构造器的普遍漏洞。应检查路径可达性及有意
+退出，而不是将所有 nil 都视为遗漏防护。历史 parity 的 `planned` 行不能证明实现
+不存在；应保留清单并核实实际源码能力。
+
+下方验证表记录审计基线。`internal/spec` 计数可能包含缓存结果，不是后续工作树
+修改的新鲜保证。Java 最终治理测试（包括 response-schema 隔离）、conformance/parity
+和 API 检查已通过；初始启动超时通过现有启动器方案解决。Swift 后续证据仅为模块编译，不是 XCTest 执行或运行时
+conformance。[SDK 复核更正](sdk-deep-dive-2026-12.md#review-corrections)也修正 offload
+覆盖、区分 Julia 正确的权威绑定与过时文字，并记录 Java MCP 文档已经更正。
+
 ## 概述
 
 框架最强的资产是**契约纪律**：规范的 `spec/`、可复现的 Go 参考运行器、冻结的
@@ -21,8 +35,8 @@ wire 命名、按发布绑定的契约，以及机器校验的 parity。治理�
 
 主要风险不在架构层，而集中在三处：
 
-1. **可选组件的安全默认值**：`Policy` 为 nil 时放行全部动作；本地文件系统默认
-   无上限；进程插件宿主不强制执行 manifest 权限也不隔离环境；manifest 签名只
+1. **可选组件的安全默认值**：有意退出/legacy 路径的 nil `Policy` 跳过 policy
+   检查；基线本地文件系统默认无上限；进程插件宿主不强制执行 manifest 权限也不隔离环境；manifest 签名只
    校验存在性。
 2. **已发布版本与源码漂移**：多数 SDK 的注册表版本落后于源码 tag，若干文档页
    仍在使用旧版本号。
@@ -72,7 +86,7 @@ wire 命名、按发布绑定的契约，以及机器校验的 parity。治理�
 
 | 严重度 | 问题 | 位置 |
 | --- | --- | --- |
-| 高 | `Policy` 为 nil 视为放行全部，与 `PathChecker` 默认拒绝相反 | `execution.go:140-143`、`policy/path.go:65-67` |
+| 边界复核 | 显式退出/legacy 路径的 nil `Policy` 跳过 policy 检查；`NewGoverned` 已拒绝非有意遗漏，不是受治构造器的普遍漏洞 | `governance.go`、`execution.go`、`policy/path.go` |
 | 高 | `vfs/localfs` 默认对读/grep/list 无上限；未设限制时 `Read` 不拒绝非普通文件 | `vfs/localfs/localfs.go:30-32`、`limits.go:24-49` |
 | 中 | `ShouldRetry` 为 nil 时 `tool.Retry` 重试所有错误，非幂等工具可能重复副作用 | `tool/retry.go:62` |
 | 中 | 工具调用解析器只恢复一个调用并丢弃 provider call ID | `toolcall/toolcall.go:29-64` |
@@ -166,8 +180,8 @@ TypeScript、Rust、Lua、Dart、PowerShell、Haskell、Delphi 目前一致。�
 
 ### P0——安全与正确性
 
-1. 让缺失 `Policy` 的受治运行 fail-closed，或在所有路径显式要求
-   `AllowNoPolicy`；并显著记录 legacy 例外。
+1. 保持 `NewGoverned` 已有的缺失 policy 防护，记录显式 `AllowNoPolicy` 与 legacy
+   例外；测试其可达性，而不是报告普遍缺失构造器防护。
 2. 为 `vfs/localfs` 设定默认上限，并在所有模式下让 `Read` 拒绝非普通文件。
 3. 进程插件宿主默认不继承宿主环境，并强制执行（或显式记录为不强制）manifest
    权限。
@@ -211,7 +225,7 @@ TypeScript、Rust、Lua、Dart、PowerShell、Haskell、Delphi 目前一致。�
 - `vfs/localfs.New` 采用保守的读取/grep/结果默认上限；无界访问需改用零值
   `NewWithOptions`。
 
-上述计划中仍未完成：nil-policy 默认、插件环境/权限强制、manifest 签名验证、辅助调用
+上述计划中仍未完成：插件环境/权限强制、manifest 签名验证、辅助调用
 治理、重试幂等、工具调用解析完整性，以及发布/文档漂移项。改变行为或影响契约的修复需按兼容性政策评审。
 
 ## 非目标

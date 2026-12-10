@@ -234,6 +234,9 @@ static PxValue *wrap_before_tool(PxArena *arena, const char **name,
 }
 
 static bool valid_scope(const char *const *names, size_t count) {
+    if (count > 0 && names == NULL) {
+        return false;
+    }
     for (size_t index = 0; index < count; index++) {
         if (names[index] == NULL || names[index][0] == '\0') {
             return false;
@@ -278,11 +281,13 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
         px_candidate_failure_init(failure);
     }
 
-    PxCandidateControls defaults;
+    PxCandidateControls frozen_controls;
     if (controls == NULL) {
-        px_candidate_controls_init(&defaults);
-        controls = &defaults;
+        px_candidate_controls_init(&frozen_controls);
+    } else {
+        frozen_controls = *controls;
     }
+    controls = &frozen_controls;
 
     if (options == NULL) {
         return finish(failure, "AGENT_INVALID_OPTIONS", "run.validate");
@@ -301,6 +306,10 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
 
     bool controls_scope = controls->tool_scope_provided
         || controls->tool_scope != NULL;
+    if (!controls_scope && options->require_tool_scope) {
+        return finish(failure, "AGENT_TOOL_SCOPE_REQUIRED",
+            "run.validate.scope");
+    }
     if (controls->allow_all_registered_tools && controls_scope) {
         return finish(failure, "AGENT_INVALID_OPTIONS", "run.validate");
     }
@@ -348,6 +357,7 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
 
     effective.allowed_tools = scope_copy;
     effective.allowed_tools_count = scope_count;
+    effective.require_tool_scope = false;
 
     if (frozen.interrupt_on != NULL && frozen.interrupt_on_count > 0) {
         const char **interrupts = px_arena_alloc(arena,

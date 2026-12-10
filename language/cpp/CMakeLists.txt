@@ -57,7 +57,8 @@ target_link_libraries(praxo-cpp-conformance PRIVATE praxo_cpp)
 add_executable(praxo-cpp-tests tests/core.cpp)
 target_link_libraries(praxo-cpp-tests PRIVATE praxo_cpp)
 
-add_executable(praxo-cpp-candidate-tests tests/candidate.cpp)
+add_executable(praxo-cpp-candidate-tests tests/candidate.cpp
+    tests/candidate_governance.cpp)
 target_link_libraries(praxo-cpp-candidate-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-execution-contract-tests tests/execution_contract.cpp)

@@ -14,6 +14,10 @@ This page complements [Framework Audit 2026-12](framework-audit-2026-12.md).
 
 ## How to read this page
 
+For current source API forms and migration boundaries, see the
+[Governance API guide](../../guides/governance-api.md). This audit is a historical
+inventory, not a claim that every later source edit passed runtime checks.
+
 `complete` maturity in `spec/languages.md` means the SDK passes its declared-scope
 gate (11 vector groups, API snapshot, parity inventory, CI). It does **not** mean
 every `spec/parity` row is `parity`, and it does not mean full Go feature parity.
@@ -22,6 +26,28 @@ Each section separates:
 - **Delivered**: implemented and tested for the declared scope.
 - **Parity gaps**: rows marked `partial` or `planned` in the parity inventory.
 - **Risks**: divergences an adopter should verify before relying on them.
+
+## Review Corrections
+
+- Context offload is implemented in Python, TypeScript, Java, and Rust. The
+  original Rust-only claim was incorrect; interface existence does not establish
+  identical behavior or fresh runtime verification.
+- Julia `julia/v0.13.0` is correctly bound to `0.3.0` in
+  `spec/implementation-bindings.json`. Earlier prose confused stale inventory
+  notes with the authoritative binding; no binding repair is implied.
+- A historical `planned` parity row is an inventory/coverage status, not proof
+  that no implementation exists. Keep those historical statuses distinct from
+  source capabilities rather than rewriting the inventory as if revalidated.
+- The Java MCP documentation has already been corrected to describe stdio and
+  Streamable HTTP; the earlier README finding is not an open documentation gap.
+- Java's final governance tests, including response-schema isolation,
+  conformance/parity and API checks passed on JDK 25 using the existing launcher
+  workaround after initial timeouts.
+  Swift follow-up evidence is module compilation only, not XCTest execution or
+  runtime conformance. The `Verify` commands below are check instructions, not a
+  record of fresh successful execution for every SDK.
+- Historical `internal/spec` counts can include cached results. They are not a
+  fresh guarantee for current source edits or packaged artifacts.
 
 ## Shared findings across the SDKs
 
@@ -41,8 +67,8 @@ Each section separates:
    None ships a concrete durable store.
 5. **Plugin WASM host is absent everywhere.** Manifest validation accepts `wasm`
    and `container` entrypoints, but only the process host exists.
-6. **Context offload is rare.** Only Rust implements the Go `Offloader` seam in
-   this set; the rest compact/summarize but do not offload large tool results.
+6. **Context offload coverage varies.** Python, TypeScript, Java, and Rust expose
+   offload support; other reviewed SDKs do not expose the same Go-style seam.
 7. **Parallelism varies.** Rust, Ruby, Java, C#, C (Unix), and C++ use real
    threads/tasks; Swift, Dart, and Julia treat `maxParallelTools` as a sequential
    bounded batch; PHP delegates parallelism to a caller-supplied batch invoker;
@@ -63,7 +89,7 @@ Each section separates:
   `AgentOptions.legacy(model)`.
 - Delivered: HITL (approve/edit/reject/respond), cancellation
   (`CancellationToken`), parallel tools via virtual threads, context
-  compaction/summarizer, structured output, middleware, process plugin host,
+   compaction/summarizer/offload, structured output, middleware, process plugin host,
   async delegation (`Future.cancel(true)`), retriever, in-memory memory, event
   sinks/OTel, stdio + Streamable HTTP MCP, OpenAI-compatible/Anthropic/Gemini SSE.
 - Parity gaps (`spec/parity/parity` is `partial` for): model, tool, jsonschema,
@@ -71,7 +97,8 @@ Each section separates:
   `pkg/agent/delegation`, `pkg/retriever`, `pkg/plugin`, `pkg/vfs`, `pkg/scheduler`,
   `pkg/flow`, etc. are marked `planned` even where a seam exists.
 - Risks:
-  - README says MCP is "stdio only", but source ships Streamable HTTP — stale doc.
+   - The earlier MCP README mismatch is corrected; source and documentation now
+     describe stdio and Streamable HTTP.
   - `tool.SpecProvider` is discovered by reflection (`spec()` method), not an
     interface; fragile under JPMS strong encapsulation.
   - Parity maps `agent.New` to `Agent.create`, which is not exposed; only the
@@ -108,7 +135,7 @@ Each section separates:
 - Source ~6.1k LOC (excluding conformance), tests ~3.9k LOC; 11 vector groups.
 - Entry: `new Agent(options)`. Governed by default (`governed ?? true`); escape
   with `legacy: true`.
-- Delivered: HITL, cancellation (`AbortSignal`), parallel tools, compaction,
+- Delivered: HITL, cancellation (`AbortSignal`), parallel tools, compaction/offload,
   structured output, middleware, process plugin host, delegation, retriever,
   memory, event sinks/OTel, stdio + Streamable HTTP MCP, SSE adapters.
 - Parity gaps: same as Python; checkpoint is only `Allowlist`/`Envelope` (weaker
@@ -128,7 +155,7 @@ Each section separates:
 - Entry: `AgentOptions::new(model)`; **governed by default**, legacy via
   `AgentOptions::legacy(model)`.
 - Delivered: HITL, cancellation, thread-based parallel tools, compaction **and
-  offload** (only SDK here with offload), structured output, middleware, process
+   offload**, structured output, middleware, process
   plugin host, delegation, retriever, memory, checkpoint, event sinks/OTel, MCP
   stdio + HTTP client, OpenAI-compatible (`http-ureq` optional), Anthropic, Gemini
   SSE, and `tool.Gateway`.
@@ -314,9 +341,10 @@ Each section separates:
   all three providers with SSE, and the richest middleware lifecycle.
 - Parity gaps (`partial`): `StreamPart`, jsonschema.
 - Risks:
-  - **Release-binding drift**: `VERSION`/API `0.13.0` and contract `0.3.0`, but
-    `languages.md` note and parity binding still reference `julia/v0.12.0` under
-    `0.2.0`. Pending PR number is inconsistent (`#176393` vs `#178224`).
+   - **Inventory prose drift, not binding drift**: the authoritative
+     `spec/implementation-bindings.json` correctly maps `julia/v0.13.0` to
+     `0.3.0`; older `languages.md`/parity prose is not that binding. Pending PR
+     number is inconsistent (`#176393` vs `#178224`).
   - **MCP is a transport-function seam only**; no bundled stdio/HTTP client.
   - Generic `generate_stream` buffers then emits once; the candidate flags the
     generic fallback as unsupported streaming.
@@ -334,7 +362,7 @@ Each section separates:
 | HITL 4 actions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | First-class cancellation | Yes | No | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Cand. | Cand. | Cand. |
 | Real parallel tools | Yes | Yes | Yes | Yes | Yes | Caller | Yes | Unix | Yes | Seq. | Seq. | No |
-| Context offload | No | Yes | No | Yes | No | No | No | No | No | No | No | No |
+| Context offload | Yes | Yes | Yes | Yes | No | No | No | No | No | No | No | No |
 | Process plugin host | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Bridge | Yes | Yes | Yes |
 | WASM plugin host | No | No | No | No | No | No | No | No | No | No | No | No |
 | Async delegation | Yes | Yes | Weak | Sync | Yes | Sync | Yes | Sync | Sync | Sync | Yes | Sync |
@@ -353,7 +381,7 @@ Each section separates:
    risk, matching Go and the other SDKs.
 4. Unify MCP transport coverage across C, C++, and Julia (ship stdio + HTTP or
    document the seam expectation in the language page).
-5. Resolve the Swift and Julia release-binding/version drift and the C/C++
+5. Resolve Swift version drift, Julia inventory prose drift, and the C/C++
    source-tag inconsistencies before the next release audit.
 6. Either register the C++ process-host test in CMake (linking the C core) or
    document that the bridge is consumer-linked.
