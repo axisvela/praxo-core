@@ -306,6 +306,9 @@ would merely reproduce SDK differences in another format.
   reference.
 - No public `pkg/...` API is added by the prototype; the Go implementation is
   internal.
+- Trusted host bindings are resolved through an internal `Binder` interface by
+  stable identifiers; the prototype provides only a reference binder and rejects
+  unknown bindings or real provider adapters.
 - The first comparison is Go and Python against the shared fixture manifest, plus
   source-level reference consumers that assert the same proposal configs for named
   allow, policy denial, late registration, and no-policy opt-in. A Go/Python
