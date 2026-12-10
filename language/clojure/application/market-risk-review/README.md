@@ -6,6 +6,13 @@ A Clojure finance reference application that reads a fixed portfolio, validates 
 
 Clojure data-oriented finance; clojure.spec + Ring/Compojure seam. Identity, ticket/portfolio data, approval, and effects stay with the host.
 
+## Governance
+
+The application inherits the Java Core `Agent`/`AgentOptions` enforcement for
+`requirePolicy`, `requireToolScope`, `allowedTools`/`ToolScope`, policy
+decisions, and step limits. The Clojure `Hook` only narrows account and tool
+access; it does not replace or widen the Java Core governance assembly.
+
 ## Verification
 
 ```bash

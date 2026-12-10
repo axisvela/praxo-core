@@ -3,7 +3,19 @@
 JavaScript consumes the TypeScript Core build. This is a sample, not an
 independent contract implementation.
 
-- [`language/go/examples/`](language/go/examples/): runnable sample and README.
+- [`examples/`](examples/): runnable sample and README.
+
+## Governance
+
+JavaScript has no independent governance assembly. `Agent`, `AgentOptions`, tool
+scope, and policy enforcement are the TypeScript Core types, so GOV-01 through
+GOV-05 are inherited unchanged; a JavaScript consumer cannot drop or widen those
+checks without changing the TypeScript Core. The support-chatbot application
+passes `policy`, `allowedTools`, `requirePolicy`, and `requireToolScope`
+directly to the TypeScript `Agent` without remapping or relaxing them. Its
+`legacy: true` setting is the TypeScript Core's documented migration escape
+(`docs/project/release/migration-governance.md`), not a JavaScript override; the
+minimal `examples/sample.mjs` uses the same Core escape.
 
 ## Reference Applications
 

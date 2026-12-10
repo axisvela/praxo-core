@@ -3,7 +3,18 @@
 Clojure consumes the Java Core classes. This is a sample, not an independent
 contract implementation.
 
-- [`language/go/examples/`](language/go/examples/): runnable sample and README.
+- [`examples/`](examples/README.md): runnable sample and README.
+
+## Governance Inheritance
+
+The sample and reference application do not assemble an independent Clojure
+governance layer. They construct the Java Core `Agent`/`AgentOptions`, provide a
+fixture `Model`, tools, and a `Hook`, and set the Java Core `requirePolicy`,
+`requireToolScope`, `allowedTools`/`ToolScope`, and `maxSteps` fields. The Java
+Core enforces policy decisions, tool-scope narrowing, step limits, and denial
+codes, so the Clojure code cannot drop the require flags or widen the scope. A
+Clojure `Hook` only adds narrower application restrictions on top of that
+inherited enforcement.
 
 ## Reference Applications
 

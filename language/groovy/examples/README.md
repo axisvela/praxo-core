@@ -32,6 +32,16 @@ println result.output
 Tools, middleware, memory, checkpoints, policy, and streaming are the Java Core
 APIs; do not create a separate Groovy core.
 
+## Governance inheritance
+
+This sample does not assemble or relax governance. It passes options to the Java
+Core `Agent`, which enforces `requirePolicy`, `requireToolScope`, `ToolScope`,
+policy authorization, and tool allow/deny checks. Groovy tool factories such as
+`kelivela/KelivelaTools.groovy` implement the Java `Tool` interface only; they
+cannot add tools to a governed scope or bypass the agent check. The minimal
+sample uses `AgentOptions.legacy(model)` because it registers no tools and
+exists only to demonstrate the JVM call path.
+
 ## Representative Chain and Governance
 
 Groovy uses the Java Core directly. Run the host language examples instead of
