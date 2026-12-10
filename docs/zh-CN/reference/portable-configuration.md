@@ -259,4 +259,6 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - Go 原型采用内部结构解码加语义校验，不引入 JSON Schema 依赖；完整 schema 校验仍
   由 Python 参考承担。
 - 原型不新增公开 `pkg/...` API；Go 实现位于内部包。
-- 首批比较为 Go 与 Python 针对共享 fixture 清单；原生运行时比较为下一门槛。
+- 首批比较为 Go 与 Python 针对共享 fixture 清单，并包含源码级参考消费者，对相同提案
+  配置断言 named allow、policy 拒绝、后注册与 no-policy opt-in；原生进程 transcript
+  对比为下一门槛。

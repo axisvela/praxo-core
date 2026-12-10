@@ -306,5 +306,7 @@ would merely reproduce SDK differences in another format.
   reference.
 - No public `pkg/...` API is added by the prototype; the Go implementation is
   internal.
-- The first comparison is Go and Python against the shared fixture manifest.
-  Native runtime comparison remains the next gate.
+- The first comparison is Go and Python against the shared fixture manifest, plus
+  source-level reference consumers that assert the same proposal configs for named
+  allow, policy denial, late registration, and no-policy opt-in. Native process
+  transcript comparison remains the next gate.
