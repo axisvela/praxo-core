@@ -37,7 +37,8 @@ control value, while an explicit scope is any cell array, including `{}`.
 `allowWithoutPolicy` and `allowAllRegisteredTools` are independent explicit
 opt-outs. Neither disables an existing Policy, approval, cancellation or
 resource limit. `options.requirePolicy` still prevents a missing Policy even
-with the Policy opt-out.
+with the Policy opt-out, and `options.requireToolScope` keeps the all-registered
+opt-out from standing in for an explicit scope.
 
 `'allowAllRegisteredTools', true` snapshots registered tool names when
 `praxo.candidate_agent` assembles the run. Later tool registration does not
