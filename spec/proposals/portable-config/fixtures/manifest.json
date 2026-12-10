@@ -1,0 +1,29 @@
+{
+  "schema": "portable-config-fixtures",
+  "version": 1,
+  "status": "proposal",
+  "note": "Language-neutral expectations for the proposed config. Not active contract vectors.",
+  "cases": [
+    { "file": "example.catalog-read.json", "valid": true },
+    { "file": "valid/all-registered.json", "valid": true },
+    { "file": "semantics/no-policy.json", "valid": false, "hostAllowNoPolicy": false,
+      "expect": [{ "stage": "semantics", "code": "CONFIG_POLICY_NOT_PERMITTED" }] },
+    { "file": "semantics/no-policy.json", "valid": true, "hostAllowNoPolicy": true },
+    { "file": "semantics/named-undeclared-tool.json", "valid": false,
+      "expect": [{ "stage": "semantics", "code": "CONFIG_SCOPE_UNKNOWN_TOOL" }] },
+    { "file": "semantics/duplicate-tool.json", "valid": false,
+      "expect": [{ "stage": "semantics", "code": "CONFIG_DUPLICATE_TOOL" }] },
+    { "file": "invalid/unknown-field.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/missing-tool-scope.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/named-without-names.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/names-with-none.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/inline-secret.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/bad-contract-version.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] }
+  ]
+}

@@ -17,7 +17,10 @@ inventory without coordinated compatibility review.
 | --- | --- |
 | `v1.schema.json` | Draft JSON Schema 2020-12 for the proposed `praxo.config/v1` shape. |
 | `example.catalog-read.json` | A single valid example definition. |
-| `invalid/*.json` | Negative examples; each violates exactly one schema rule. |
+| `valid/*.json` | Additional valid examples, including `all-registered` scope. |
+| `invalid/*.json` | Schema-invalid examples; each violates a schema rule. |
+| `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
+| `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |
 
 ## Assumptions (proposed, adjustable)
 
@@ -66,7 +69,9 @@ python -m scripts.validation.portable_config example.catalog-read.json
 
 The reference validator reports schema diagnostics plus the semantic checks the
 schema cannot express (declared named-scope tools, unique tool names, and
-host-permitted no-policy mode). `scripts/validation/test_portable_config.py`
-exercises the example, the `invalid/` fixtures, duplicate JSON keys, and those
-semantic rules. These examples are not conformance vectors and are not selected
-by any active runner.
+host-permitted no-policy mode). `fixtures/manifest.json` is the language-neutral
+list of expected outcomes; `scripts/validation/test_portable_config.py` checks
+that the reference validator matches it, that every fixture appears in the
+manifest, that duplicate JSON keys are rejected, and that diagnostics do not echo
+input values. These examples are not conformance vectors and are not selected by
+any active runner.
