@@ -47,9 +47,13 @@ on:
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
+      - "!scripts/languages/lua/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/v/**"
   pull_request:
     paths:
       - "spec/**"
@@ -95,9 +99,13 @@ on:
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
+      - "!scripts/languages/lua/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/v/**"
   workflow_dispatch:
 
 permissions:
@@ -169,6 +177,15 @@ jobs:
         working-directory: language/swift
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest scripts.languages.test_split_package -v
+        working-directory: ${{ github.workspace }}
+      - run: python -m scripts.languages.swift.build_swift_package --output "$RUNNER_TEMP/swift-package"
+        working-directory: ${{ github.workspace }}
+      - run: python -m scripts.languages.swift.build_swift_package --output "$RUNNER_TEMP/swift-package" --check
+        working-directory: ${{ github.workspace }}
       - run: swift test
       - run: swift run praxo-conformance
       - run: python3 api-snapshot.py --check

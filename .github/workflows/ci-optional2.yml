@@ -54,8 +54,10 @@ on:
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/lua/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
   pull_request:
     paths:
       - "spec/**"
@@ -108,8 +110,10 @@ on:
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/lua/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
   workflow_dispatch:
 
 permissions:
@@ -240,6 +244,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - run: python -m unittest scripts.languages.test_split_package -v
+      - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package"
+      - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package" --check
       - run: python language/nim/api-snapshot.py --check
       - run: nim check --path:language/nim/src language/nim/application/maintenance-triage-review/maintenance.nim
       - run: mkdir -p build
@@ -273,6 +280,9 @@ jobs:
         with:
           repository: axisvela/kelivela-open
           path: kelivela-open
+      - run: python -m unittest scripts.languages.test_split_package -v
+      - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package"
+      - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package" --check
       - run: python language/v/api-snapshot.py --check
       - run: v -check -path "@vlib|@vmodules" language/v/application/release-preflight/preflight.v
       - run: mkdir -p build
@@ -289,6 +299,15 @@ jobs:
         working-directory: language/d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest scripts.languages.test_split_package -v
+        working-directory: ${{ github.workspace }}
+      - run: python -m scripts.languages.d.build_d_package --output "$RUNNER_TEMP/d-package"
+        working-directory: ${{ github.workspace }}
+      - run: python -m scripts.languages.d.build_d_package --output "$RUNNER_TEMP/d-package" --check
+        working-directory: ${{ github.workspace }}
       - name: Install pinned DMD compiler
         env:
           GH_TOKEN: ${{ github.token }}

@@ -222,6 +222,13 @@ class CiChangesTests(unittest.TestCase):
                 for workflow in ("ci-applications.yml", "ci-tutorials.yml", "ci-examples.yml", "ci-php.yml"):
                     self.assertEqual(selected_jobs(files, workflow), set(), workflow)
 
+    def test_remaining_split_builder_inputs_select_their_language(self):
+        for language in ("lua", "swift", "v", "nim", "d"):
+            files = [f"scripts/languages/{language}/build_{language}_package.py"]
+            with self.subTest(language=language):
+                self.assertEqual(classify(files)["languages"], json.dumps([language]).replace(" ", ""))
+                self.assertEqual(classify(files)["full"], "false")
+
     def test_php_consumer_pin_does_not_fan_out_to_apps_tutorials_labs_or_examples(self):
         files = ["language/php/examples/consumer/composer.json"]
         self.assertEqual(classify(files)["languages"], '["php"]')

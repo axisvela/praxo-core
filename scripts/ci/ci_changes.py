@@ -27,6 +27,11 @@ ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/", "tests/governance-consum
 LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/languages/julia/": "julia",
     "scripts/languages/ruby/": "ruby",
+    "scripts/languages/lua/": "lua",
+    "scripts/languages/swift/": "swift",
+    "scripts/languages/v/": "v",
+    "scripts/languages/nim/": "nim",
+    "scripts/languages/d/": "d",
     "scripts/languages/php/": "php",
     "scripts/languages/ocaml/": "ocaml",
     "scripts/consumers/go/": "go",

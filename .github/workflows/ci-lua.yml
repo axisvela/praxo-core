@@ -43,10 +43,14 @@ on:
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
+      - "!scripts/languages/v/**"
   pull_request:
     paths:
       - "spec/**"
@@ -88,10 +92,14 @@ on:
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
+      - "!scripts/languages/v/**"
   workflow_dispatch:
 
 permissions:
@@ -138,6 +146,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest scripts.languages.test_split_package -v
+      - run: python -m scripts.languages.lua.build_lua_package --output "$RUNNER_TEMP/lua-package"
+      - run: python -m scripts.languages.lua.build_lua_package --output "$RUNNER_TEMP/lua-package" --check
       - run: sudo apt-get update && sudo apt-get install -y lua5.4 liblua5.4-dev lua-dkjson luarocks
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
