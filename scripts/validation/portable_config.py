@@ -119,7 +119,7 @@ def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Di
             "CONFIG_BINDING_INVALID",
             ("agent", "governance", "policy", "binding"),
             "binding must be a stable identifier, not a URL or path",
-        )) 
+        ))
 
     tools = _sequence(agent.get("tools"))
     declarations: dict[str, int] = {}
