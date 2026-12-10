@@ -55,6 +55,18 @@ installed artifact, or evidence of runtime capability.
 
 ## Local Check
 
-Any JSON Schema 2020-12 validator can check `example.catalog-read.json` and the
-`invalid/` files. This proposal does not add a runtime or CI dependency and does
-not declare those examples as conformance vectors.
+A development-time reference validator lives in
+`scripts/validation/portable_config.py`. It parses and validates only; it does
+not create an Agent, call a model, invoke a tool, start a process, or perform
+network I/O. It is not an SDK runtime and not an active contract.
+
+```text
+python -m scripts.validation.portable_config example.catalog-read.json
+```
+
+The reference validator reports schema diagnostics plus the semantic checks the
+schema cannot express (declared named-scope tools, unique tool names, and
+host-permitted no-policy mode). `scripts/validation/test_portable_config.py`
+exercises the example, the `invalid/` fixtures, duplicate JSON keys, and those
+semantic rules. These examples are not conformance vectors and are not selected
+by any active runner.
