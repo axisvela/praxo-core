@@ -261,5 +261,6 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - 原型不新增公开 `pkg/...` API；Go 实现位于内部包。
 - 首批比较为 Go 与 Python 针对共享 fixture 清单，并包含源码级参考消费者，对相同提案
   配置断言 named allow、policy 拒绝、后注册与 no-policy opt-in；Go/Python transcript
-  对比在 Python 可用时随核心 Go 测试运行，否则跳过；打包消费者与 proposal-only 触发
-  为下一门槛。
+  对比在 Python 可用时随核心 Go 测试运行，否则跳过。已有仅支持 `validate`/`check`
+  的原型 launcher，不是受支持的 CLI；因可信绑定属于宿主，刻意不提供 `run`。打包
+  消费者与 proposal-only 触发为下一门槛。

@@ -310,5 +310,7 @@ would merely reproduce SDK differences in another format.
   source-level reference consumers that assert the same proposal configs for named
   allow, policy denial, late registration, and no-policy opt-in. A Go/Python
   transcript comparison runs in the core Go test job when Python is available
-  and skips otherwise; packaged consumers and proposal-only CI triggering remain
-  the next gate.
+  and skips otherwise. A prototype launcher exists for `validate`/`check` only
+  and is not a supported CLI; it deliberately has no `run` because trusted
+  bindings are host-owned. Packaged consumers and proposal-only CI triggering
+  remain the next gate.
