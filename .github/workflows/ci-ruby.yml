@@ -42,9 +42,14 @@ on:
       - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/lua/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/swift/**"
+      - "!scripts/languages/v/**"
   pull_request:
     paths:
       - "spec/**"
@@ -85,9 +90,14 @@ on:
       - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/typescript/**"
+      - "!scripts/languages/d/**"
       - "!scripts/languages/julia/**"
+      - "!scripts/languages/lua/**"
+      - "!scripts/languages/nim/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/swift/**"
+      - "!scripts/languages/v/**"
   workflow_dispatch:
 
 permissions:
