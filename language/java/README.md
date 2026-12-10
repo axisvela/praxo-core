@@ -179,7 +179,7 @@ adds no authentication, retries, buffering, acknowledgements, ordering, or
 exactly-once delivery. Filter sensitive event data at the caller, and use HTTPS
 for remote endpoints.
 
-## MCP stdio client
+## MCP clients
 
 `adapters.McpClient` spawns a child process that speaks newline-delimited
 JSON-RPC 2.0 over stdio. It performs the `initialize` /
@@ -205,11 +205,14 @@ the model-facing input schema. Failures use `MCP_PROTOCOL`, `MCP_TRANSPORT`,
 `MCP_HANDSHAKE`, `MCP_PAGINATION`, `MCP_DUPLICATE_TOOL`, `MCP_TOOL_ERROR`,
 `MCP_RPC`, `MCP_TIMEOUT`, `MCP_CLOSED`, and `MCP_CANCELLED` codes.
 
-Limits: stdio transport only; no remote transport, authentication, sandbox
-isolation, or schema promotion. Tool output is untrusted and MCP authentication
-belongs to the child process. `close` terminates the child; in-flight timeouts
-send `notifications/cancelled` but do not prove remote work stopped. The
-included tests use a deterministic fake server, not a live service.
+`adapters.McpStreamableHttpTransport` connects over the MCP Streamable HTTP
+transport and accepts JSON or SSE responses.
+
+Limits: stdio and Streamable HTTP transports; no built-in authentication
+management, sandbox isolation, or schema promotion. Tool output is untrusted and
+MCP authentication belongs to the server. `close` terminates stdio children;
+in-flight timeouts send `notifications/cancelled` but do not prove remote work
+stopped. The included tests use deterministic fakes, not a live service.
 
 ## Contract Surface
 
