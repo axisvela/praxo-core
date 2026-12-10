@@ -1260,6 +1260,27 @@ fn test_candidate_governance() {
 	}
 	assert code == 'AGENT_TOOL_SCOPE_REQUIRED'
 
+	mut forced_policy := praxo.agent_options(praxo.static_model('ok'))
+	forced_policy.require_policy = true
+	forced := candidate.assemble_candidate(forced_policy, candidate.candidate_controls([]string{},
+		true, false)) or { panic(err) }
+	code = ''
+	forced.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut required_scope := praxo.agent_options(praxo.static_model('ok'))
+	required_scope.policy = allow_all_policy
+	required_scope.require_tool_scope = true
+	required_empty := candidate.assemble_candidate(required_scope, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	required_result := required_empty.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert required_result.output == 'ok'
+
 	mut governed := praxo.agent_options(praxo.static_model('ok'))
 	governed.policy = allow_all_policy
 	empty_scope := candidate.assemble_candidate(governed, candidate.candidate_controls([]string{},
@@ -1322,6 +1343,21 @@ fn test_candidate_snapshot() {
 	fresh_result := fresh.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
 	assert fresh_result.output == 'done'
 	assert late.calls == 1
+
+	mut retained_opts := praxo.agent_options(praxo.callback_model(candidate_late_tool_model))
+	retained_opts.tools = [early, late]
+	retained_opts.allowed_tools = ['echo']
+	retained_opts.policy = allow_all_policy
+	mut retained := candidate.assemble_candidate(retained_opts, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	retained.base.allowed_tools = []
+	code = ''
+	retained.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_ALLOWED'
+	assert late.calls == 1
 }
 
 fn test_candidate_entry_copy() {
@@ -1340,6 +1376,15 @@ fn test_candidate_entry_copy() {
 		praxo.RunResult{}
 	}
 	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut source := praxo.agent_options(praxo.static_model('kept'))
+	source.policy = allow_all_policy
+	retained := candidate.assemble_candidate(source, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	source.policy = none
+	source.model = praxo.failing_model()
+	retained_result := retained.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert retained_result.output == 'kept'
 }
 
 fn test_candidate_opt_outs() {
@@ -1352,6 +1397,17 @@ fn test_candidate_opt_outs() {
 		praxo.RunResult{}
 	}
 	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut all_required := praxo.agent_options(praxo.static_model('ok'))
+	all_required.require_tool_scope = true
+	required_all := candidate.assemble_candidate(all_required, candidate.candidate_controls(none,
+		true, true)) or { panic(err) }
+	code = ''
+	required_all.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_SCOPE_REQUIRED'
 
 	tool := praxo.func_tool('echo', 'Echo')
 	mut denied := praxo.agent_options(praxo.callback_model(candidate_tool_model))

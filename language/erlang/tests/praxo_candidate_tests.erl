@@ -8,6 +8,9 @@ run() ->
     validation(),
     empty_scope(),
     assembly_snapshot(),
+    all_tools_snapshot(),
+    retained_scope(),
+    retained_require_flags(),
     revalidation(),
     independent_opt_outs(),
     classification(),
@@ -249,6 +252,94 @@ assembly_snapshot() ->
         effective_scope_resolved
     ),
     check(length(maps:get(tools, Returned)) =:= 1, effective_tools_filtered).
+
+all_tools_snapshot() ->
+    Parent = self(),
+    Tools = [echo_tool(Parent)],
+    Assembled = praxo_candidate:allow_all_tools(
+        (praxo_candidate:new_options(scripted(<<"later">>)))#{
+            tools => Tools,
+            policy => fun allow/1
+        },
+        true
+    ),
+    Expanded = Assembled#{tools => Tools ++ [late_tool(Parent)]},
+    expect_error(<<"AGENT_TOOL_NOT_ALLOWED">>, <<"tool.authorize">>, go(Expanded)),
+    no_tool_message(),
+    EmptyAssembly = praxo_candidate:allow_all_tools(
+        (praxo_candidate:new_options(scripted(<<"echo">>)))#{
+            policy => fun allow/1
+        },
+        true
+    ),
+    EmptyExpanded = EmptyAssembly#{tools => Tools},
+    expect_error(<<"AGENT_TOOL_NOT_ALLOWED">>, <<"tool.authorize">>, go(EmptyExpanded)),
+    no_tool_message(),
+    RawFlag = (praxo_candidate:new_options(scripted(<<"echo">>)))#{
+        tools => Tools,
+        policy => fun allow/1,
+        allow_all_tools => true
+    },
+    expect_error(<<"AGENT_TOOL_NOT_ALLOWED">>, <<"tool.authorize">>, go(RawFlag)),
+    no_tool_message().
+
+retained_scope() ->
+    Parent = self(),
+    Tools = [echo_tool(Parent)],
+    Source = (praxo_candidate:new_options(scripted(<<"later">>)))#{
+        tools => Tools,
+        policy => fun allow/1
+    },
+    Retained = praxo_candidate:set_scope(Source, [<<"echo">>]),
+    _WidenedSource = Source#{tools => Tools ++ [late_tool(Parent)]},
+    expect_error(<<"AGENT_TOOL_NOT_ALLOWED">>, <<"tool.authorize">>, go(Retained)),
+    no_tool_message(),
+    check(maps:get(candidate_scope, Retained) =:= [<<"echo">>], retained_scope_unchanged),
+    Wider = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(scripted(<<"later">>)))#{
+            tools => Tools ++ [late_tool(Parent)],
+            policy => fun allow/1
+        },
+        [<<"echo">>, <<"later">>]
+    ),
+    {ok, _Result, _} = go(Wider),
+    receive
+        {tool_invoked, <<"later">>} -> ok
+    after
+        1000 ->
+            erlang:error(retained_widen_timeout)
+    end.
+
+retained_require_flags() ->
+    Governed = praxo_candidate:set_scope(
+        (praxo_candidate:allow_no_policy(
+            (praxo_candidate:new_options(praxo_agent:static_model(<<"ok">>)))#{
+                policy => fun allow/1,
+                require_policy => true
+            },
+            true
+        )),
+        []
+    ),
+    {ok, _Result, Returned} = go(Governed),
+    check(maps:get(require_policy, Returned) =:= true, retained_require_policy_flag),
+    check(is_function(maps:get(policy, Returned), 1), retained_policy_binding),
+    Stripped = maps:remove(policy, Returned),
+    expect_error(<<"AGENT_POLICY_REQUIRED">>, <<"run.validate">>, go(Stripped)),
+    Scoped = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(praxo_agent:static_model(<<"ok">>)))#{
+            policy => fun allow/1,
+            require_tool_scope => true
+        },
+        []
+    ),
+    {ok, _ScopedResult, ScopedReturned} = go(Scoped),
+    check(
+        maps:get(require_tool_scope, ScopedReturned) =:= true,
+        retained_require_scope_flag
+    ),
+    Unscoped = maps:remove(candidate_scope, ScopedReturned),
+    expect_error(<<"AGENT_TOOL_SCOPE_REQUIRED">>, <<"run.validate">>, go(Unscoped)).
 
 revalidation() ->
     Base = governed(praxo_agent:static_model(<<"done">>), [], []),

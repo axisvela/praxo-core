@@ -326,20 +326,28 @@ fn candidate_validate_controls(controls CandidateControls) ! {
 pub fn assemble_candidate(base praxo.AgentOptions, controls CandidateControls) !Candidate {
 	candidate_validate_controls(controls)!
 	mut names := []string{}
-	mut pinned := []&praxo.Tool{}
 	if controls.allow_all_tools {
 		for tool in base.tools {
 			names << tool.name
-			pinned << tool
 		}
 	} else if scope := controls.tool_scope {
 		for name in scope {
 			names << name
 		}
-		for tool in base.tools {
-			if tool.name in names {
-				pinned << tool
+	}
+	if base.allowed_tools.len > 0 {
+		mut kept := []string{}
+		for name in names {
+			if name in base.allowed_tools {
+				kept << name
 			}
+		}
+		names = kept.clone()
+	}
+	mut pinned := []&praxo.Tool{}
+	for tool in base.tools {
+		if tool.name in names {
+			pinned << tool
 		}
 	}
 	return Candidate{
@@ -428,20 +436,11 @@ fn (value Candidate) effective() !praxo.AgentOptions {
 			'configuration', 'run.validate', 'candidate: policy required', none))
 	}
 	has_scope := controls.tool_scope != none
-	if !has_scope && !controls.allow_all_tools {
+	if !has_scope && (!controls.allow_all_tools || value.base.require_tool_scope) {
 		return candidate_error_to_ierror(candidate_error_from('AGENT_TOOL_SCOPE_REQUIRED',
 			'configuration', 'run.validate', 'candidate: tool scope required', none))
 	}
 	mut names := value.names.clone()
-	if value.base.allowed_tools.len > 0 {
-		mut kept := []string{}
-		for name in names {
-			if name in value.base.allowed_tools {
-				kept << name
-			}
-		}
-		names = kept.clone()
-	}
 	mut effective := value.base
 	effective.require_policy = false
 	effective.require_tool_scope = false

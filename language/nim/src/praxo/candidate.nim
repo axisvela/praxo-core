@@ -35,6 +35,7 @@ type
 
   CandidateAgent* = ref object
     options*: CandidateOptions
+    assembledTools: Option[seq[string]]
 
   Effective = object
     model: Model
@@ -91,7 +92,13 @@ proc allRegisteredTools*(candidate: CandidateOptions) =
   candidate.toolScope = some(names)
 
 proc newCandidateAgent*(options: CandidateOptions): CandidateAgent =
-  return CandidateAgent(options: options)
+  var assembled = none(seq[string])
+  if not options.isNil and options.allowAllTools and options.toolScope.isNone:
+    var names: seq[string] = @[]
+    for tool in options.options.tools:
+      names.add(tool.name)
+    assembled = some(names)
+  return CandidateAgent(options: options, assembledTools: assembled)
 
 proc copyJsonNode(value: JsonNode): JsonNode =
   if value.isNil:
@@ -187,7 +194,10 @@ proc applyInterruptEffective(eff: Effective, active: var ToolCall, runId,
     fail("AGENT_APPROVAL_DENIED", "governance", "approval.decide")
   return (false, "")
 
-proc snapshot(candidate: CandidateOptions): Effective =
+proc snapshot(agent: CandidateAgent): Effective =
+  if agent.isNil:
+    fail("AGENT_INVALID_OPTIONS", "configuration", "run.validate")
+  let candidate = agent.options
   if candidate.isNil:
     fail("AGENT_INVALID_OPTIONS", "configuration", "run.validate")
   let source = candidate.options
@@ -202,8 +212,12 @@ proc snapshot(candidate: CandidateOptions): Effective =
     for name in candidate.toolScope.get():
       scope.add(name)
   elif candidate.allowAllTools and not source.requireToolScope:
-    for tool in source.tools:
-      scope.add(tool.name)
+    if agent.assembledTools.isSome:
+      for name in agent.assembledTools.get():
+        scope.add(name)
+    else:
+      for tool in source.tools:
+        scope.add(tool.name)
   else:
     fail("AGENT_TOOL_SCOPE_REQUIRED", "configuration", "run.validate")
   for name in scope:
@@ -486,7 +500,7 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
 proc runCandidate*(agent: CandidateAgent, session: Session, prompt: string): RunResult =
   let eff = boundary("run.execute"):
     boundary("run.validate"):
-      snapshot(agent.options)
+      snapshot(agent)
   return execute(eff, session, prompt)
 
 proc runCandidate*(candidate: CandidateOptions, session: Session,

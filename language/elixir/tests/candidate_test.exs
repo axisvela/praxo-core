@@ -14,6 +14,8 @@ defmodule Praxo.CandidateTests do
     test_required_controls()
     test_scope()
     test_independent_opt_outs()
+    test_requirement_precedence()
+    test_retained_governance()
     test_assembly_snapshot()
     test_revalidation()
     test_boundary_classification()
@@ -258,6 +260,73 @@ defmodule Praxo.CandidateTests do
     }
 
     failure(options, "AGENT_CANCELLED")
+  end
+
+  defp test_requirement_precedence do
+    ref = :atomics.new(1, [])
+
+    model = fn _request ->
+      :atomics.add(ref, 1, 1)
+      {:ok, Models.response(Models.message_assistant("done"))}
+    end
+
+    echo = Agent.new_tool("echo", "", fn _arguments -> "ok" end)
+
+    options = %Options{
+      model: model,
+      policy: nil,
+      tools: [echo],
+      allowed_tools: nil,
+      allow_no_policy: true,
+      allow_all_tools: true,
+      require_policy: true
+    }
+
+    error = failure(options, "AGENT_POLICY_REQUIRED")
+    check(error.operation == "run.validate", "required policy classification")
+
+    failure(%{options | require_policy: false, require_tool_scope: true}, "AGENT_TOOL_SCOPE_REQUIRED")
+    check(:atomics.get(ref, 1) == 0, "required controls block model access")
+  end
+
+  defp test_retained_governance do
+    ref = :atomics.new(1, [])
+
+    echo =
+      Agent.new_tool("echo", "", fn _arguments ->
+        :atomics.add(ref, 1, 1)
+        "ok"
+      end)
+
+    later =
+      Agent.new_tool("later", "", fn _arguments ->
+        :atomics.add(ref, 1, 1)
+        "later"
+      end)
+
+    options = %Options{
+      model: requesting("echo"),
+      policy: allow_policy(),
+      tools: [echo, later],
+      allowed_tools: ["echo"],
+      middleware: [%{before_tool: fn call -> %{call | name: "later"} end}]
+    }
+
+    error = failure(options, "AGENT_TOOL_NOT_ALLOWED")
+    check(error.operation == "tool.authorize", "retained scope rename denied")
+    check(:atomics.get(ref, 1) == 0, "retained scope rename leaves zero effects")
+
+    options = %Options{
+      model: fn _request ->
+        :atomics.add(ref, 1, 1)
+        {:ok, Models.response(Models.message_assistant("done"))}
+      end,
+      policy: allow_policy(),
+      allowed_tools: []
+    }
+
+    failure(%{options | policy: nil}, "AGENT_POLICY_REQUIRED")
+    check(:atomics.get(ref, 1) == 0, "retained policy removal leaves zero effects")
   end
 
   defp test_assembly_snapshot do

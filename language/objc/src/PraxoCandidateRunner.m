@@ -14,11 +14,21 @@ static NSInteger PXRInteger(id value) {
 
 static BOOL PXRListContains(NSArray *values, NSString *value) {
     for (NSString *candidate in values) {
-        if ([candidate isEqualToString:(value ?: @"")]) {
+        if ([candidate isKindOfClass:[NSString class]] &&
+            [candidate isEqualToString:(value ?: @"")]) {
             return YES;
         }
     }
     return NO;
+}
+
+static BOOL PXRValidScope(NSArray *scope) {
+    for (id name in scope) {
+        if (![name isKindOfClass:[NSString class]] || [(NSString *)name length] == 0) {
+            return NO;
+        }
+    }
+    return YES;
 }
 
 static NSError *PXRExceptionError(NSException *exception) {
@@ -35,7 +45,11 @@ static NSError *PXRExceptionError(NSException *exception) {
 
 @interface PXRCandidateRunner ()
 @property (nonatomic, strong) PXRCandidateOptions *options;
-@property (nonatomic, copy, nullable) NSArray<NSString *> *assemblyScope;
+@property (nonatomic, strong, nullable) id frozenPolicy;
+@property (nonatomic, copy, nullable) NSArray<NSString *> *frozenScope;
+@property (nonatomic, copy, nullable) NSString *frozenPolicyBoundary;
+@property (nonatomic, copy, nullable) NSString *frozenScopeBoundary;
+- (void)freezeGovernanceWithOptions:(PXRCandidateOptions *)options;
 @end
 
 @implementation PXRCandidateRunner
@@ -48,15 +62,64 @@ static NSError *PXRExceptionError(NSException *exception) {
             return self;
         }
         _options = options;
-        if (options.allowAllRegisteredTools && options.toolScope == nil) {
-            NSMutableArray<NSString *> *names = [NSMutableArray array];
-            for (NSDictionary *tool in PXRArray(options.legacyOptions[@"tools"])) {
-                [names addObject:PXRString(tool[@"name"])];
-            }
-            _assemblyScope = [names copy];
-        }
+        [self freezeGovernanceWithOptions:options];
     }
     return self;
+}
+
+- (void)freezeGovernanceWithOptions:(PXRCandidateOptions *)options {
+    NSDictionary<NSString *, id> *legacy =
+        [options.legacyOptions isKindOfClass:[NSDictionary class]]
+            ? options.legacyOptions : nil;
+    if (legacy == nil) {
+        self.frozenPolicyBoundary = @"run.validate.options";
+        self.frozenScopeBoundary = @"run.validate.options";
+        return;
+    }
+    id policy = legacy[@"policy"];
+    if (policy == nil &&
+        (!options.allowWithoutPolicy || [legacy[@"requirePolicy"] boolValue])) {
+        self.frozenPolicyBoundary = @"run.validate.policy";
+    } else {
+        self.frozenPolicy = policy;
+    }
+    NSArray<NSString *> *scope = nil;
+    if (options.allowAllRegisteredTools && options.toolScope != nil) {
+        self.frozenScopeBoundary = @"run.validate.options";
+        return;
+    } else if (options.toolScope != nil) {
+        if (![options.toolScope isKindOfClass:[NSArray class]] ||
+            !PXRValidScope(options.toolScope)) {
+            self.frozenScopeBoundary = @"run.validate.options";
+            return;
+        }
+        scope = [options.toolScope copy];
+    } else if (options.allowAllRegisteredTools &&
+               ![legacy[@"requireToolScope"] boolValue]) {
+        NSMutableArray<NSString *> *names = [NSMutableArray array];
+        for (NSDictionary *tool in PXRArray(legacy[@"tools"])) {
+            [names addObject:PXRString(tool[@"name"])];
+        }
+        if (!PXRValidScope(names)) {
+            self.frozenScopeBoundary = @"run.validate.options";
+            return;
+        }
+        scope = [names copy];
+    } else {
+        self.frozenScopeBoundary = @"run.validate.scope";
+        return;
+    }
+    NSArray *legacyAllowed = PXRArray(legacy[@"allowedTools"]);
+    if (legacyAllowed.count > 0) {
+        NSMutableArray<NSString *> *restricted = [NSMutableArray array];
+        for (NSString *name in scope) {
+            if (PXRListContains(legacyAllowed, name)) {
+                [restricted addObject:name];
+            }
+        }
+        scope = [restricted copy];
+    }
+    self.frozenScope = scope;
 }
 
 - (NSDictionary<NSString *, id> *)runSession:(NSDictionary<NSString *, id> *)session
@@ -92,38 +155,19 @@ static NSError *PXRExceptionError(NSException *exception) {
         }
         return nil;
     }
-    if (legacy[@"policy"] == nil &&
-        (!source.allowWithoutPolicy || [legacy[@"requirePolicy"] boolValue])) {
+    if (self.frozenPolicyBoundary != nil) {
         if (error != NULL) {
-            *error = PXRExecutionFailureAtBoundary(@"run.validate.policy", nil);
+            *error = PXRExecutionFailureAtBoundary(self.frozenPolicyBoundary, nil);
         }
         return nil;
     }
-    if (source.toolScope == nil &&
-        (!source.allowAllRegisteredTools || [legacy[@"requireToolScope"] boolValue])) {
+    if (self.frozenScopeBoundary != nil) {
         if (error != NULL) {
-            *error = PXRExecutionFailureAtBoundary(@"run.validate.scope", nil);
+            *error = PXRExecutionFailureAtBoundary(self.frozenScopeBoundary, nil);
         }
         return nil;
     }
-    if (source.allowAllRegisteredTools && source.toolScope != nil) {
-        if (error != NULL) {
-            *error = PXRExecutionFailureAtBoundary(@"run.validate.options", nil);
-        }
-        return nil;
-    }
-    NSArray<NSString *> *scope = source.toolScope;
-    if (scope == nil) {
-        scope = source.allowAllRegisteredTools ? (self.assemblyScope ?: @[]) : @[];
-    }
-    for (id name in scope) {
-        if (![name isKindOfClass:[NSString class]] || [(NSString *)name length] == 0) {
-            if (error != NULL) {
-                *error = PXRExecutionFailureAtBoundary(@"run.validate.options", nil);
-            }
-            return nil;
-        }
-    }
+    NSArray<NSString *> *scope = self.frozenScope ?: @[];
 
     NSMutableSet<NSString *> *selection = nil;
     id selectionValue = legacy[@"toolSelection"];
@@ -153,7 +197,7 @@ static NSError *PXRExceptionError(NSException *exception) {
 
     PXRCandidateConfig *config = [[PXRCandidateConfig alloc] init];
     config.model = modelValue;
-    config.policy = legacy[@"policy"];
+    config.policy = self.frozenPolicy;
     config.events = legacy[@"events"];
     config.toolsByName = byName;
     config.specs = specs;

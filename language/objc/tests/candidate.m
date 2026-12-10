@@ -212,24 +212,140 @@ void runCandidateTests(void (*check)(BOOL, NSString *)) {
     PXRCandidateRunner *directRunner =
         [[PXRCandidateRunner alloc] initWithOptions:direct];
     [direct.legacyOptions removeObjectForKey:@"policy"];
-    error = nil;
-    result = [directRunner runSession:PXRSessionCreate(@"candidate", @[])
-                              prompt:@"go"
-                               error:&error];
-    candidateCheck(result == nil &&
-                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
-                   @"direct entry revalidates policy");
-    direct.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
-        return PXRDecisionCreate(YES, @"ok");
-    };
     direct.toolScope = nil;
     error = nil;
     result = [directRunner runSession:PXRSessionCreate(@"candidate", @[])
                               prompt:@"go"
                                error:&error];
+    candidateCheck(result != nil && [result[@"output"] isEqualToString:@"done"],
+                   @"retained policy and scope survive source mutation");
+
+    PXRCandidateOptions *latePolicy = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"done")];
+    latePolicy.toolScope = @[];
+    PXRCandidateRunner *latePolicyRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:latePolicy];
+    latePolicy.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    error = nil;
+    result = [latePolicyRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                  prompt:@"go"
+                                   error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_REQUIRED"],
+                   @"assembly without policy rejects later source policy");
+
+    PXRCandidateOptions *lateScope = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"done")];
+    lateScope.allowWithoutPolicy = YES;
+    PXRCandidateRunner *lateScopeRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:lateScope];
+    lateScope.toolScope = @[];
+    error = nil;
+    result = [lateScopeRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                 prompt:@"go"
+                                  error:&error];
     candidateCheck(result == nil &&
                    [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_SCOPE_REQUIRED"],
-                   @"direct entry revalidates scope");
+                   @"assembly without scope rejects later source scope");
+
+    __block NSUInteger retainedPolicyCalls = 0;
+    PXRCandidateOptions *retainedPolicy = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"echo")];
+    retainedPolicy.toolScope = @[@"echo"];
+    retainedPolicy.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        if ([action[@"kind"] isEqualToString:@"tool.invoke"]) {
+            return PXRDecisionCreate(NO, @"retained deny");
+        }
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    retainedPolicy.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            retainedPolicyCalls++;
+            return @"ok";
+        });
+    PXRCandidateRunner *retainedPolicyRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:retainedPolicy];
+    [retainedPolicy.legacyOptions removeObjectForKey:@"policy"];
+    error = nil;
+    result = [retainedPolicyRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                      prompt:@"go"
+                                       error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_DENIED"],
+                   @"retained policy blocks source removal");
+    candidateCheck(retainedPolicyCalls == 0,
+                   @"retained policy leaves zero tool effects");
+
+    __block NSUInteger retainedScopeCalls = 0;
+    __block NSUInteger widenedScopeCalls = 0;
+    PXRToolInvoke retainedEcho = ^id(NSDictionary *arguments, NSError **toolError) {
+        return @"ok";
+    };
+    PXRToolInvoke retainedEvil = ^id(NSDictionary *arguments, NSError **toolError) {
+        retainedScopeCalls++;
+        return @"evil";
+    };
+    PXRCandidateOptions *retainedScope = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"evil")];
+    retainedScope.allowWithoutPolicy = YES;
+    retainedScope.toolScope = @[@"echo"];
+    retainedScope.legacyOptions[@"tools"] =
+        @[PXRToolCreate(@"echo", @"", retainedEcho),
+          PXRToolCreate(@"evil", @"", retainedEvil)];
+    PXRCandidateRunner *retainedScopeRunner =
+        [[PXRCandidateRunner alloc] initWithOptions:retainedScope];
+    retainedScope.toolScope = @[@"echo", @"evil"];
+    error = nil;
+    result = [retainedScopeRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                     prompt:@"go"
+                                      error:&error];
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_NOT_ALLOWED"],
+                   @"retained scope rejects source widening");
+    candidateCheck(retainedScopeCalls == 0,
+                   @"retained scope leaves zero widened effects");
+
+    PXRCandidateOptions *widened = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"evil")];
+    widened.allowWithoutPolicy = YES;
+    widened.toolScope = @[@"echo", @"evil"];
+    widened.legacyOptions[@"tools"] =
+        @[PXRToolCreate(@"echo", @"", retainedEcho),
+          PXRToolCreate(@"evil", @"", ^id(NSDictionary *arguments, NSError **toolError) {
+              widenedScopeCalls++;
+              return @"evil";
+          })];
+    error = nil;
+    result = candidateRun(widened, &error);
+    candidateCheck(result != nil && [result[@"output"] isEqualToString:@"done"],
+                   @"explicit assembly applies widened scope");
+    candidateCheck(widenedScopeCalls == 1,
+                   @"explicit assembly invokes widened tool");
+
+    __block NSUInteger allPolicyCalls = 0;
+    PXRCandidateOptions *allPolicy = [PXRCandidateOptions
+        optionsWithModel:candidateToolModel(@"echo")];
+    allPolicy.allowAllRegisteredTools = YES;
+    allPolicy.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        if ([action[@"kind"] isEqualToString:@"tool.invoke"]) {
+            return PXRDecisionCreate(NO, @"all-tools deny");
+        }
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    allPolicy.legacyOptions[@"tools"] =
+        candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+            allPolicyCalls++;
+            return @"ok";
+        });
+    error = nil;
+    result = candidateRun(allPolicy, &error);
+    candidateCheck(result == nil &&
+                   [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_DENIED"],
+                   @"policy denial blocks all-tools mode");
+    candidateCheck(allPolicyCalls == 0,
+                   @"all-tools policy denial leaves zero effects");
 
     __block NSArray *captured = nil;
     __block NSUInteger originalCalls = 0;
@@ -291,6 +407,15 @@ void runCandidateTests(void (*check)(BOOL, NSString *)) {
     candidateCheck(result == nil &&
                    [PXRCodeFromError(error) isEqualToString:@"AGENT_TOOL_SCOPE_REQUIRED"],
                    @"requireToolScope blocks all-tools opt-out");
+    PXRCandidateOptions *requiredEmpty = [PXRCandidateOptions
+        optionsWithModel:candidateDoneModel(@"ok")];
+    requiredEmpty.allowWithoutPolicy = YES;
+    requiredEmpty.toolScope = @[];
+    requiredEmpty.legacyOptions[@"requireToolScope"] = @YES;
+    error = nil;
+    result = candidateRun(requiredEmpty, &error);
+    candidateCheck(result != nil && [result[@"output"] isEqualToString:@"ok"],
+                   @"requireToolScope still allows explicit empty scope");
 
     NSError *native = [NSError errorWithDomain:@"native.credential"
                                           code:7

@@ -30,7 +30,9 @@ names but does not enforce required controls.
 `[]string{}` is a valid explicit scope and advertises and permits no tools.
 `allow_no_policy` and `allow_all_tools` are independent explicit opt-outs. Neither
 disables an existing Policy, approval, selector, cancellation or resource limit.
-`require_policy` still rejects a missing Policy even with the Policy opt-out.
+`require_policy` still rejects a missing Policy even with the Policy opt-out, and
+`require_tool_scope` still rejects an omitted explicit scope even with the
+all-tools opt-out.
 `allow_all_tools` with an explicit scope is rejected with `AGENT_INVALID_OPTIONS`;
 scope names must be nonempty strings.
 
