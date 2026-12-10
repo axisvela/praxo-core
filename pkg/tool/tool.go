@@ -33,9 +33,10 @@ func NewRegistry() *Registry {
 
 // Register adds or replaces a tool.
 func (r *Registry) Register(t Tool) {
+	name := t.Name()
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.tools[t.Name()] = t
+	r.tools[name] = t
 }
 
 // Get returns a tool by name.
@@ -52,9 +53,13 @@ func (r *Registry) Get(name string) (Tool, error) {
 // Specs returns model-visible tool specifications.
 func (r *Registry) Specs() []model.ToolSpec {
 	r.mu.RLock()
-	defer r.mu.RUnlock()
-	out := make([]model.ToolSpec, 0, len(r.tools))
+	tools := make([]Tool, 0, len(r.tools))
 	for _, t := range r.tools {
+		tools = append(tools, t)
+	}
+	r.mu.RUnlock()
+	out := make([]model.ToolSpec, 0, len(tools))
+	for _, t := range tools {
 		if provider, ok := t.(SpecProvider); ok {
 			out = append(out, provider.Spec())
 			continue
