@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -117,6 +118,15 @@ func (c *Client) Do(ctx context.Context, req Request) (*Response, error) {
 			}
 			continue
 		}
+		if idempotent && resp.Status == http.StatusTooManyRequests {
+			if i == attempts-1 {
+				return resp, nil
+			}
+			if !sleep(ctx, retryAfter(resp, backoff(i))) {
+				return nil, ctx.Err()
+			}
+			continue
+		}
 		if resp.Status >= 500 && idempotent {
 			if i == attempts-1 {
 				return nil, fmt.Errorf("httpclient: request failed with status %d after %d attempts", resp.Status, attempts)
@@ -182,6 +192,33 @@ func (r *Response) DecodeJSON(out any) error {
 
 func backoff(i int) time.Duration {
 	return time.Duration(i+1) * 100 * time.Millisecond
+}
+
+const maxRetryAfter = 30 * time.Second
+
+func retryAfter(resp *Response, fallback time.Duration) time.Duration {
+	value := strings.TrimSpace(resp.Headers.Get("Retry-After"))
+	if value == "" {
+		return fallback
+	}
+	if seconds, err := strconv.Atoi(value); err == nil && seconds >= 0 {
+		return capRetryAfter(time.Duration(seconds) * time.Second)
+	}
+	if at, err := http.ParseTime(value); err == nil {
+		wait := time.Until(at)
+		if wait < 0 {
+			wait = 0
+		}
+		return capRetryAfter(wait)
+	}
+	return fallback
+}
+
+func capRetryAfter(d time.Duration) time.Duration {
+	if d > maxRetryAfter {
+		return maxRetryAfter
+	}
+	return d
 }
 
 // isIdempotentMethod reports whether a request method is safe to re-send.

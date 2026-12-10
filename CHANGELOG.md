@@ -12,6 +12,9 @@ changes except where noted.
 - `toolcall.ParseToolCall` preserves a provider-supplied `call_id` in the JSON
   tool-call shape instead of always replacing it.
 - `ContextEditingMiddleware` also clears content blocks on pruned tool results.
+- The HTTP client retries idempotent requests on `429 Too Many Requests`, honoring
+  `Retry-After` (capped at 30 seconds), and returns the final 429 response for
+  caller inspection.
 
 ### Fixed
 
