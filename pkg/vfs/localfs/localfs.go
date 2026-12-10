@@ -366,7 +366,13 @@ func (b *Backend) Grep(ctx context.Context, pattern, path string) ([]vfs.Match, 
 			if walkErr != nil || entry.IsDir() {
 				return nil
 			}
-			return add(p)
+			if err := add(p); err != nil {
+				if errors.Is(err, vfs.ErrNotFound) {
+					return nil
+				}
+				return err
+			}
+			return nil
 		})
 	} else {
 		err = add(name)

@@ -36,6 +36,8 @@ changes do not update installed or published artifacts.
   larger than uint64, and normalize case-insensitive header overrides.
 - `vfs/localfs` rejects non-regular files on read in every mode.
 - PII redaction preserves `[]byte` and `json.RawMessage` types.
+- Directory grep skips broken symlink entries instead of failing when default
+  limits are enabled.
 - Raw-JSON PII redaction retains exact JSON numbers rather than rounding through
   float64.
 - `tool.Registry` no longer invokes tool callbacks while holding its lock.
