@@ -49,6 +49,7 @@ on:
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/ruby/**"
   pull_request:
     paths:
       - "spec/**"
@@ -96,6 +97,7 @@ on:
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/ruby/**"
   workflow_dispatch:
 
 permissions:

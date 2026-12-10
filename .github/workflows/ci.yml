@@ -58,6 +58,7 @@ on:
       - "!scripts/languages/julia/**"
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
+      - "!scripts/languages/ruby/**"
   workflow_dispatch:
 
 permissions:

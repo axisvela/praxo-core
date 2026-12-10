@@ -26,6 +26,7 @@ ADAPTER_CONSUMER_FILES = {"scripts/consumers/go/test_go_sandbox_candidate.py"}
 ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/", "tests/governance-consumer/")
 LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/languages/julia/": "julia",
+    "scripts/languages/ruby/": "ruby",
     "scripts/languages/php/": "php",
     "scripts/languages/ocaml/": "ocaml",
     "scripts/consumers/go/": "go",

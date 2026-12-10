@@ -21,6 +21,18 @@ this framework.
 - Group public docs by user task and mirror translated paths under `docs/zh-CN/`.
 - Preserve published URLs through `scripts/discovery/docs_hooks.py` redirects when moving pages.
 
+## Repository Boundaries
+
+- Code changes belong only in this `praxo-core` repository.
+- Mirror and split repositories are generated distribution surfaces. Do not edit
+  their source, tests, metadata, documentation, or workflows directly.
+- Change canonical source here first, then synchronize a split only through a
+  repository-owned generator or release workflow with its consistency checks.
+- Do not hand-patch a split to satisfy a registry or hosting review; fix the
+  canonical source and regenerate or explicitly report the remaining sync gap.
+- Remote audit may inspect split repositories, but inspection must not be
+  followed by a direct edit outside the canonical repository.
+
 ## Guardrails
 
 - Keep the public API small and documented.
