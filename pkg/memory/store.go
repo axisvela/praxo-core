@@ -71,7 +71,7 @@ func (s *MemoryStore) Search(_ context.Context, sessionID, query string, limit i
 			out = append(out, cloneRecord(item.record))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	sort.SliceStable(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
