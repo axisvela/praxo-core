@@ -21,6 +21,7 @@ inventory without coordinated compatibility review.
 | `invalid/*.json` | Schema-invalid examples; each violates a schema rule. |
 | `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
 | `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |
+| `fixtures/manifest.schema.json` | Draft schema for the fixture manifest itself. |
 
 ## Assumptions (proposed, adjustable)
 
@@ -55,6 +56,25 @@ must enforce, before any model request or tool execution:
 
 A schema-valid document is a definition, not an authorization decision, an
 installed artifact, or evidence of runtime capability.
+
+## Fixture Protocol
+
+Any future loader comparison should consume `fixtures/manifest.json` rather than
+hand-maintaining expectations per language:
+
+1. Resolve `file` relative to this proposal directory.
+2. Apply `hostAllowNoPolicy` (default `false`) to the trusted host policy.
+3. If `valid` is `true`, the loader reports no diagnostics.
+4. If `valid` is `false`, the loader reports at least every `(stage, code)` in
+   `expect`; additional diagnostics are allowed but must not hide a miss.
+5. Compare stage and code only, never human message text.
+6. Diagnostic output must not include credentials, provider bodies, or raw values.
+7. A loader that cannot perform a required semantic check reports the case as
+   unsupported, not passed.
+
+The stage vocabulary is `parse`, `schema`, and `semantics`. A stage name is a
+proposal convention, not an active wire contract. The manifest file is itself
+validated against `fixtures/manifest.schema.json`.
 
 ## Local Check
 

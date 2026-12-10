@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axisvela.github.io/praxo-core/spec/proposals/portable-config/fixtures/manifest.schema.json",
+  "title": "PRAXO-CORE portable configuration fixture manifest (proposal)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "status", "cases"],
+  "properties": {
+    "schema": { "const": "portable-config-fixtures" },
+    "version": { "const": 1 },
+    "status": { "const": "proposal" },
+    "note": { "type": "string" },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "valid"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "valid": { "type": "boolean" },
+        "hostAllowNoPolicy": { "type": "boolean" },
+        "expect": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/expectation" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "valid": { "const": true } }, "required": ["valid"] },
+          "then": { "properties": { "expect": { "maxItems": 0 } } },
+          "else": { "properties": { "expect": { "minItems": 1 } } }
+        }
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "code"],
+      "properties": {
+        "stage": { "enum": ["parse", "schema", "semantics"] },
+        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+      }
+    }
+  }
+}
