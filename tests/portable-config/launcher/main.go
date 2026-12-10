@@ -1,13 +1,19 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"sort"
 
 	"github.com/axisvela/praxo-core/v2/internal/portableconfig"
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
 const configVersion = "praxo.config/v1"
@@ -46,6 +52,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runValidate(args[1:], stdout, stderr)
 	case "check":
 		return runCheck(args[1:], stdout, stderr)
+	case "run":
+		return runRun(args[1:], stdout, stderr)
 	default:
 		usage(stderr)
 		return 2
@@ -55,6 +63,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "usage: praxo-config-prototype validate --file FILE [--json] [--allow-no-policy]")
 	fmt.Fprintln(w, "       praxo-config-prototype check --file FILE --implementation go|python [--json] [--allow-no-policy]")
+	fmt.Fprintln(w, "       praxo-config-prototype run --file FILE [--json] [--allow-no-policy]")
 }
 
 func runValidate(args []string, stdout, stderr io.Writer) int {
@@ -91,6 +100,149 @@ func runValidate(args []string, stdout, stderr io.Writer) int {
 	if len(diagnostics) > 0 {
 		return 1
 	}
+	return 0
+}
+
+type referenceModel struct {
+	steps  int
+	target string
+}
+
+func (m *referenceModel) Generate(context.Context, model.Request) (model.Response, error) {
+	m.steps++
+	if m.steps == 1 && m.target != "" {
+		return model.Response{Message: model.Message{
+			Role:      model.RoleAssistant,
+			ToolCalls: []model.ToolCall{{ID: "c1", Name: m.target, Arguments: map[string]any{}}},
+		}}, nil
+	}
+	return model.Response{Message: model.Message{Role: model.RoleAssistant, Content: "done"}}, nil
+}
+
+type referenceTool struct {
+	name        string
+	invocations *[]string
+}
+
+func (t *referenceTool) Name() string        { return t.name }
+func (t *referenceTool) Description() string { return t.name }
+func (t *referenceTool) Invoke(context.Context, map[string]any) (any, error) {
+	*t.invocations = append(*t.invocations, t.name)
+	return map[string]any{"ok": true}, nil
+}
+
+type allowPolicy struct{}
+
+func (allowPolicy) Authorize(context.Context, policy.Action) (policy.Decision, error) {
+	return policy.Decision{Allowed: true}, nil
+}
+
+type denyToolPolicy struct{}
+
+func (denyToolPolicy) Authorize(_ context.Context, action policy.Action) (policy.Decision, error) {
+	return policy.Decision{Allowed: action.Kind != "tool.invoke"}, nil
+}
+
+type runReport struct {
+	Outcome     string                      `json:"outcome"`
+	Output      string                      `json:"output"`
+	Invocations []string                    `json:"invocations"`
+	Reason      string                      `json:"reason,omitempty"`
+	Diagnostics []portableconfig.Diagnostic `json:"diagnostics,omitempty"`
+}
+
+func emit(stdout io.Writer, jsonOut bool, report runReport) {
+	if jsonOut {
+		_ = json.NewEncoder(stdout).Encode(report)
+		return
+	}
+	if report.Reason != "" {
+		fmt.Fprintf(stdout, "%s: %s\n", report.Outcome, report.Reason)
+		return
+	}
+	fmt.Fprintf(stdout, "%s: %s %v\n", report.Outcome, report.Output, report.Invocations)
+}
+
+func runRun(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("run", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	file := flags.String("file", "", "configuration file")
+	jsonOut := flags.Bool("json", false, "JSON output")
+	allowNoPolicy := flags.Bool("allow-no-policy", false, "trusted host permits no-policy mode")
+	if err := flags.Parse(args); err != nil {
+		return 2
+	}
+	if *file == "" {
+		usage(stderr)
+		return 2
+	}
+	data, err := os.ReadFile(*file)
+	if err != nil {
+		fmt.Fprintf(stderr, "read config: %v\n", err)
+		return 2
+	}
+	config, diagnostics := portableconfig.Validate(data, *allowNoPolicy)
+	report := runReport{Outcome: "error", Invocations: []string{}, Diagnostics: diagnostics}
+	if len(diagnostics) > 0 {
+		report.Outcome = "invalid"
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	if config.Agent.Model.Adapter != "reference" {
+		report.Reason = "prototype run supports only the reference model adapter"
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	var host policy.Hook
+	switch {
+	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Mode == "none":
+	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Binding == "policy.catalog-read.v1":
+		host = allowPolicy{}
+	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Binding == "policy.deny-tools.v1":
+		host = denyToolPolicy{}
+	default:
+		report.Reason = "unresolved or unsupported policy binding"
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	registry := tool.NewRegistry()
+	target := ""
+	for _, item := range config.Agent.Tools {
+		if item.Binding != "tool.catalog-lookup.v1" {
+			report.Reason = "unresolved or unsupported tool binding"
+			emit(stdout, *jsonOut, report)
+			return 1
+		}
+		registry.Register(&referenceTool{name: item.Name, invocations: &report.Invocations})
+		if target == "" {
+			target = item.Name
+		}
+	}
+	if scope := config.Agent.Governance.ToolScope; scope.Mode == "named" && len(scope.Names) > 0 {
+		target = scope.Names[0]
+	}
+	created, assembleDiagnostics := portableconfig.Assemble(data, portableconfig.Dependencies{
+		Model:         &referenceModel{target: target},
+		Tools:         registry,
+		Policy:        host,
+		AllowNoPolicy: *allowNoPolicy,
+	})
+	if len(assembleDiagnostics) > 0 {
+		report.Outcome = "invalid"
+		report.Diagnostics = assembleDiagnostics
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	result, runErr := created.Run(context.Background(), agent.Session{ID: "prototype"}, "go")
+	sort.Strings(report.Invocations)
+	if runErr != nil {
+		report.Reason = "run failed"
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	report.Outcome = "ok"
+	report.Output = result.Output
+	emit(stdout, *jsonOut, report)
 	return 0
 }
 

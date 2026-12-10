@@ -28,6 +28,28 @@ func example(t *testing.T) string {
 	return writeConfig(t, string(data))
 }
 
+func configMap(t *testing.T, name string) map[string]any {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("../../../spec/proposals/portable-config", filepath.FromSlash(name)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config map[string]any
+	if err := json.Unmarshal(data, &config); err != nil {
+		t.Fatal(err)
+	}
+	return config
+}
+
+func writeMap(t *testing.T, config map[string]any) string {
+	t.Helper()
+	body, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return writeConfig(t, string(body))
+}
+
 func runCLI(args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := run(args, &stdout, &stderr)
@@ -175,6 +197,75 @@ func TestLauncherBinaryIsSelfContained(t *testing.T) {
 	}
 	if code := run("validate", "--file", "bad.json"); code != 1 {
 		t.Fatalf("invalid config = %d, want 1", code)
+	}
+}
+
+func referenceConfig(t *testing.T) map[string]any {
+	t.Helper()
+	config := configMap(t, "example.catalog-read.json")
+	config["agent"].(map[string]any)["model"].(map[string]any)["adapter"] = "reference"
+	return config
+}
+
+func TestRunReferenceProducesNormalizedReport(t *testing.T) {
+	code, out, _ := runCLI("run", "--file", writeMap(t, referenceConfig(t)), "--json")
+	if code != 0 {
+		t.Fatalf("code = %d output = %s", code, out)
+	}
+	var report runReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Outcome != "ok" || report.Output != "done" || len(report.Invocations) != 1 {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestRunPolicyDenialHasZeroEffects(t *testing.T) {
+	config := referenceConfig(t)
+	config["agent"].(map[string]any)["governance"].(map[string]any)["policy"].(map[string]any)["binding"] = "policy.deny-tools.v1"
+	code, out, _ := runCLI("run", "--file", writeMap(t, config), "--json")
+	if code != 1 {
+		t.Fatalf("code = %d output = %s", code, out)
+	}
+	var report runReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Outcome != "error" || len(report.Invocations) != 0 {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestRunRejectsRealAdapter(t *testing.T) {
+	code, _, _ := runCLI("run", "--file", example(t))
+	if code != 1 {
+		t.Fatalf("code = %d, want 1", code)
+	}
+}
+
+func TestRunRejectsUnknownBindings(t *testing.T) {
+	config := referenceConfig(t)
+	config["agent"].(map[string]any)["tools"].([]any)[0].(map[string]any)["binding"] = "tool.unknown.v1"
+	if code, _, _ := runCLI("run", "--file", writeMap(t, config)); code != 1 {
+		t.Fatalf("unknown tool binding code = %d", code)
+	}
+	config = referenceConfig(t)
+	config["agent"].(map[string]any)["governance"].(map[string]any)["policy"].(map[string]any)["binding"] = "policy.unknown.v1"
+	if code, _, _ := runCLI("run", "--file", writeMap(t, config)); code != 1 {
+		t.Fatalf("unknown policy binding code = %d", code)
+	}
+}
+
+func TestRunNoPolicyRequiresOptIn(t *testing.T) {
+	config := configMap(t, "semantics/no-policy.json")
+	config["agent"].(map[string]any)["model"].(map[string]any)["adapter"] = "reference"
+	path := writeMap(t, config)
+	if code, _, _ := runCLI("run", "--file", path); code != 1 {
+		t.Fatalf("no opt-in code = %d", code)
+	}
+	if code, _, _ := runCLI("run", "--file", path, "--allow-no-policy"); code != 0 {
+		t.Fatalf("opt-in code = %d", code)
 	}
 }
 

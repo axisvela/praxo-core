@@ -11,17 +11,26 @@ static implementation/capability preflight. It does not execute an Agent.
 ```text
 go run ./tests/portable-config/launcher validate --file agent.json [--json] [--allow-no-policy]
 go run ./tests/portable-config/launcher check --file agent.json --implementation go|python [--json] [--allow-no-policy]
+go run ./tests/portable-config/launcher run --file agent.json [--json] [--allow-no-policy]
 ```
 
-Exit codes: `0` valid/supported, `1` invalid/unsupported, `2` usage or I/O error.
+Exit codes: `0` valid/supported/ok, `1` invalid/unsupported/run error, `2` usage or
+I/O error.
 
-## Why There Is No `run`
+## Reference-Only `run`
 
-A real run requires trusted model, tool, policy, and secret bindings supplied by
-the host. There is no agreed binding protocol or credential policy yet, so a
-`run` command would either need to load arbitrary code/commands (rejected) or
-fake production execution. Both are out of scope. The executable comparison in
-`../` uses deterministic fakes for evidence only.
+A production run needs trusted model, tool, policy, and secret bindings supplied
+by the host. There is no agreed binding protocol or credential policy yet, so
+this prototype's `run` is deliberately narrow:
+
+- It accepts only model adapter `reference`; real provider adapters reject.
+- It resolves only built-in reference bindings: `policy.catalog-read.v1`,
+  `policy.deny-tools.v1`, and `tool.catalog-lookup.v1`.
+- Any other binding is rejected before execution.
+- It performs no network I/O and loads no arbitrary code, commands, or modules.
+
+The result is a normalized `{outcome, output, invocations}` report. This is
+prototype evidence, not a provider integration or production `run`.
 
 ## Implementation Preflight
 
