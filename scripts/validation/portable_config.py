@@ -104,6 +104,13 @@ def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Di
     agent = _mapping(document.get("agent"))
     governance = _mapping(agent.get("governance"))
 
+    if governance.get("policy") is None:
+        diagnostics.append(_diagnostic(
+            "semantics",
+            "CONFIG_POLICY_REQUIRED",
+            ("agent", "governance", "policy"),
+            "policy must be explicitly configured or explicitly opted out",
+        ))
     policy = _mapping(governance.get("policy"))
     if policy.get("mode") == "none" and not host_allow_no_policy:
         diagnostics.append(_diagnostic(

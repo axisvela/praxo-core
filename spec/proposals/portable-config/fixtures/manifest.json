@@ -15,6 +15,8 @@
       "expect": [{ "stage": "semantics", "code": "CONFIG_DUPLICATE_TOOL" }] },
     { "file": "semantics/binding-looks-like-url.json", "valid": false,
       "expect": [{ "stage": "semantics", "code": "CONFIG_BINDING_INVALID" }] },
+    { "file": "semantics/missing-policy.json", "valid": false,
+      "expect": [{ "stage": "semantics", "code": "CONFIG_POLICY_REQUIRED" }] },
     { "file": "invalid/unknown-field.json", "valid": false,
       "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
     { "file": "invalid/missing-tool-scope.json", "valid": false,

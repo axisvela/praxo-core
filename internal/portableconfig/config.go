@@ -1,0 +1,310 @@
+package portableconfig
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
+)
+
+const apiVersion = "praxo.config/v1"
+
+var (
+	semverRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+	envNameRE     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	requirementRE = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+)
+
+// Config is the proposed portable definition shape. It is internal to this
+// prototype and is not a public package API.
+type Config struct {
+	APIVersion      string      `json:"apiVersion"`
+	ContractVersion string      `json:"contractVersion"`
+	Agent           AgentConfig `json:"agent"`
+}
+
+type AgentConfig struct {
+	Model        ModelConfig   `json:"model"`
+	Governance   Governance    `json:"governance"`
+	Tools        []ToolBinding `json:"tools"`
+	Limits       Limits        `json:"limits"`
+	Requirements []string      `json:"requirements"`
+}
+
+type ModelConfig struct {
+	Adapter     string       `json:"adapter"`
+	Model       string       `json:"model"`
+	BaseURL     string       `json:"baseUrl"`
+	Credentials *Credentials `json:"credentials"`
+	TimeoutMS   int64        `json:"timeoutMs"`
+}
+
+type Credentials struct {
+	APIKeyEnv string `json:"apiKeyEnv"`
+}
+
+type Governance struct {
+	Policy    *Policy   `json:"policy"`
+	ToolScope ToolScope `json:"toolScope"`
+}
+
+type Policy struct {
+	Mode    string `json:"mode"`
+	Binding string `json:"binding"`
+}
+
+type ToolScope struct {
+	Mode  string   `json:"mode"`
+	Names []string `json:"names"`
+}
+
+type ToolBinding struct {
+	Name    string `json:"name"`
+	Binding string `json:"binding"`
+}
+
+type Limits struct {
+	MaxSteps *int `json:"maxSteps"`
+}
+
+// Diagnostic is one deterministic validation result.
+type Diagnostic struct {
+	Stage   string   `json:"stage"`
+	Code    string   `json:"code"`
+	Path    []string `json:"path"`
+	Message string   `json:"message"`
+}
+
+// Dependencies are trusted host bindings. They are never derived from config.
+type Dependencies struct {
+	Model           model.Model
+	Tools           *tool.Registry
+	Policy          policy.Hook
+	AllowNoPolicy   bool
+	MaxStepsCeiling int
+}
+
+func diag(stage, code string, path []string, message string) Diagnostic {
+	if path == nil {
+		path = []string{}
+	}
+	return Diagnostic{Stage: stage, Code: code, Path: path, Message: message}
+}
+
+func bindingSafe(value string) bool {
+	return value != "" && !strings.HasPrefix(value, ".") &&
+		!strings.ContainsAny(value, "/\\ \t\n") && !strings.Contains(value, "://")
+}
+
+func decode(data []byte) (Config, *Diagnostic) {
+	var config Config
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&config); err != nil {
+		d := diag("schema", "CONFIG_SCHEMA_INVALID", nil, "configuration does not match the supported shape")
+		return Config{}, &d
+	}
+	var extra json.RawMessage
+	if err := decoder.Decode(&extra); err != io.EOF {
+		d := diag("schema", "CONFIG_SCHEMA_INVALID", nil, "trailing data after the JSON object")
+		return Config{}, &d
+	}
+	return config, nil
+}
+
+func schemaDiagnostics(config Config) []Diagnostic {
+	var out []Diagnostic
+	add := func(path []string, message string) {
+		out = append(out, diag("schema", "CONFIG_SCHEMA_INVALID", path, message))
+	}
+	if config.APIVersion != apiVersion {
+		add([]string{"apiVersion"}, "unsupported apiVersion")
+	}
+	if !semverRE.MatchString(config.ContractVersion) {
+		add([]string{"contractVersion"}, "contractVersion must be a semantic version")
+	}
+	if config.Agent.Model.Adapter == "" {
+		add([]string{"agent", "model", "adapter"}, "adapter is required")
+	}
+	if config.Agent.Model.Model == "" {
+		add([]string{"agent", "model", "model"}, "model is required")
+	}
+	if base := config.Agent.Model.BaseURL; base != "" &&
+		!strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+		add([]string{"agent", "model", "baseUrl"}, "baseUrl must be an HTTP(S) URL")
+	}
+	if creds := config.Agent.Model.Credentials; creds != nil && !envNameRE.MatchString(creds.APIKeyEnv) {
+		add([]string{"agent", "model", "credentials", "apiKeyEnv"}, "apiKeyEnv must be an environment variable name")
+	}
+	if policy := config.Agent.Governance.Policy; policy != nil {
+		switch policy.Mode {
+		case "required":
+			if policy.Binding == "" {
+				add([]string{"agent", "governance", "policy", "binding"}, "required policy needs a binding")
+			}
+		case "none":
+			if policy.Binding != "" {
+				add([]string{"agent", "governance", "policy", "binding"}, "no-policy mode must not set a binding")
+			}
+		default:
+			add([]string{"agent", "governance", "policy", "mode"}, "unsupported policy mode")
+		}
+	}
+	scope := config.Agent.Governance.ToolScope
+	switch scope.Mode {
+	case "none", "all-registered":
+		if len(scope.Names) != 0 {
+			add([]string{"agent", "governance", "toolScope", "names"}, "names are not valid for this scope mode")
+		}
+	case "named":
+		if len(scope.Names) == 0 {
+			add([]string{"agent", "governance", "toolScope", "names"}, "named scope needs at least one name")
+		}
+	default:
+		add([]string{"agent", "governance", "toolScope", "mode"}, "unsupported tool scope mode")
+	}
+	for index, item := range config.Agent.Tools {
+		if item.Name == "" {
+			add([]string{"agent", "tools", fmt.Sprint(index), "name"}, "tool name is required")
+		}
+		if item.Binding == "" {
+			add([]string{"agent", "tools", fmt.Sprint(index), "binding"}, "tool binding is required")
+		}
+	}
+	if limit := config.Agent.Limits.MaxSteps; limit != nil && *limit < 1 {
+		add([]string{"agent", "limits", "maxSteps"}, "maxSteps must be positive")
+	}
+	seen := map[string]struct{}{}
+	for index, requirement := range config.Agent.Requirements {
+		if !requirementRE.MatchString(requirement) {
+			add([]string{"agent", "requirements", fmt.Sprint(index)}, "invalid capability identifier")
+		}
+		if _, ok := seen[requirement]; ok {
+			add([]string{"agent", "requirements", fmt.Sprint(index)}, "duplicate capability identifier")
+		}
+		seen[requirement] = struct{}{}
+	}
+	return out
+}
+
+func semanticDiagnostics(config Config, hostAllowNoPolicy bool) []Diagnostic {
+	var out []Diagnostic
+	add := func(code string, path []string, message string) {
+		out = append(out, diag("semantics", code, path, message))
+	}
+	if policy := config.Agent.Governance.Policy; policy != nil {
+		if policy.Mode == "none" && !hostAllowNoPolicy {
+			add("CONFIG_POLICY_NOT_PERMITTED", []string{"agent", "governance", "policy", "mode"}, "no-policy mode requires a trusted host opt-in")
+		}
+		if policy.Binding != "" && !bindingSafe(policy.Binding) {
+			add("CONFIG_BINDING_INVALID", []string{"agent", "governance", "policy", "binding"}, "binding must be a stable identifier, not a URL or path")
+		}
+	}
+	declared := map[string]struct{}{}
+	duplicates := map[string]struct{}{}
+	for index, item := range config.Agent.Tools {
+		if _, ok := declared[item.Name]; ok && item.Name != "" {
+			duplicates[item.Name] = struct{}{}
+		}
+		declared[item.Name] = struct{}{}
+		if item.Binding != "" && !bindingSafe(item.Binding) {
+			add("CONFIG_BINDING_INVALID", []string{"agent", "tools", fmt.Sprint(index), "binding"}, "binding must be a stable identifier, not a URL or path")
+		}
+	}
+	var dupes []string
+	for name := range duplicates {
+		dupes = append(dupes, name)
+	}
+	sort.Strings(dupes)
+	for range dupes {
+		add("CONFIG_DUPLICATE_TOOL", []string{"agent", "tools"}, "duplicate tool name")
+	}
+	if config.Agent.Governance.ToolScope.Mode == "named" {
+		for index, name := range config.Agent.Governance.ToolScope.Names {
+			if _, ok := declared[name]; !ok {
+				add("CONFIG_SCOPE_UNKNOWN_TOOL", []string{"agent", "governance", "toolScope", "names", fmt.Sprint(index)}, "named scope references an undeclared tool")
+			}
+		}
+	}
+	if config.Agent.Governance.Policy == nil {
+		add("CONFIG_POLICY_REQUIRED", []string{"agent", "governance", "policy"}, "policy must be explicitly configured or explicitly opted out")
+	}
+	return out
+}
+
+// Validate decodes and validates one definition without performing any request,
+// tool call, process start, or network access.
+func Validate(data []byte, hostAllowNoPolicy bool) (Config, []Diagnostic) {
+	config, decodeErr := decode(data)
+	if decodeErr != nil {
+		return Config{}, []Diagnostic{*decodeErr}
+	}
+	out := append(schemaDiagnostics(config), semanticDiagnostics(config, hostAllowNoPolicy)...)
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Stage != out[j].Stage {
+			return out[i].Stage < out[j].Stage
+		}
+		return strings.Join(out[i].Path, ".") < strings.Join(out[j].Path, ".")
+	})
+	return config, out
+}
+
+// Assemble validates a definition and builds a governed agent from trusted
+// bindings. Declared tools are the complete set for this assembly.
+func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
+	config, diagnostics := Validate(data, deps.AllowNoPolicy)
+	if len(diagnostics) > 0 {
+		return nil, diagnostics
+	}
+	declared := make([]string, 0, len(config.Agent.Tools))
+	for _, item := range config.Agent.Tools {
+		declared = append(declared, item.Name)
+		if deps.Tools == nil {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "tool binding requires a trusted registry")}
+		}
+		if _, err := deps.Tools.Get(item.Name); err != nil {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool is not registered by the host")}
+		}
+	}
+	scope := &agent.ToolScope{Mode: agent.ToolScopeNone}
+	switch config.Agent.Governance.ToolScope.Mode {
+	case "named":
+		scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), config.Agent.Governance.ToolScope.Names...)}
+	case "all-registered":
+		if len(declared) > 0 {
+			scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), declared...)}
+		}
+	}
+	options := agent.Options{
+		Model:  deps.Model,
+		Tools:  deps.Tools,
+		Policy: deps.Policy,
+		Scope:  scope,
+	}
+	if policy := config.Agent.Governance.Policy; policy != nil && policy.Mode == "none" {
+		options.AllowNoPolicy = true
+		options.Policy = nil
+	}
+	if policy := config.Agent.Governance.Policy; policy != nil && policy.Mode == "required" && deps.Policy == nil {
+		return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "required policy binding is not supplied by the host")}
+	}
+	if limit := config.Agent.Limits.MaxSteps; limit != nil {
+		if deps.MaxStepsCeiling > 0 && *limit > deps.MaxStepsCeiling {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
+		}
+		options.MaxSteps = *limit
+	}
+	created, err := agent.NewGoverned(options)
+	if err != nil {
+		return nil, []Diagnostic{diag("semantics", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
+	}
+	return created, nil
+}

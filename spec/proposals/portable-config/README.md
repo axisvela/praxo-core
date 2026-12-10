@@ -41,6 +41,7 @@ These are working defaults for review, not frozen decisions:
 JSON Schema alone cannot express the full contract. A consuming loader still
 must enforce, before any model request or tool execution:
 
+- Policy is explicitly configured as `required` or `none`; omission rejects.
 - A policy binding is present whenever policy mode is `required`.
 - `mode: none` for policy is only valid when the trusted host permits it.
 - `toolScope.mode: named` names are unique, non-empty, and all declared in
