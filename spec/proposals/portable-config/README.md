@@ -48,6 +48,7 @@ must enforce, before any model request or tool execution:
 - `toolScope.mode: all-registered` binds only the declared `agent.tools`, never
   every tool available to the runtime.
 - Tool `name` values are unique across `agent.tools`.
+- Every `binding` is a stable identifier, not a URL, path, class name, or command.
 - Every `binding` resolves to an installed, compatible, trusted implementation.
 - Every `requirements` entry is supported by the selected artifact; unknown or
   unavailable mandatory capabilities reject.

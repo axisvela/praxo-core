@@ -93,6 +93,12 @@ def _sequence(value) -> list:
     return value if isinstance(value, list) else []
 
 
+def _binding_is_safe(value: object) -> bool:
+    if not isinstance(value, str) or not value or value.startswith("."):
+        return False
+    return not any(token in value for token in ("://", "/", "\\", " ", "\t", "\n"))
+
+
 def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Diagnostic]:
     diagnostics: list[Diagnostic] = []
     agent = _mapping(document.get("agent"))
@@ -106,17 +112,34 @@ def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Di
             ("agent", "governance", "policy", "mode"),
             "no-policy mode requires a trusted host opt-in",
         ))
+    policy_binding = policy.get("binding")
+    if isinstance(policy_binding, str) and not _binding_is_safe(policy_binding):
+        diagnostics.append(_diagnostic(
+            "semantics",
+            "CONFIG_BINDING_INVALID",
+            ("agent", "governance", "policy", "binding"),
+            "binding must be a stable identifier, not a URL or path",
+        )) 
 
     tools = _sequence(agent.get("tools"))
     declarations: dict[str, int] = {}
     duplicate_names: set[str] = set()
     for index, tool in enumerate(tools):
-        name = _mapping(tool).get("name")
+        entry = _mapping(tool)
+        name = entry.get("name")
         if isinstance(name, str):
             if name in declarations:
                 duplicate_names.add(name)
             else:
                 declarations[name] = index
+        binding = entry.get("binding")
+        if isinstance(binding, str) and not _binding_is_safe(binding):
+            diagnostics.append(_diagnostic(
+                "semantics",
+                "CONFIG_BINDING_INVALID",
+                ("agent", "tools", index, "binding"),
+                "binding must be a stable identifier, not a URL or path",
+            ))
     for name in sorted(duplicate_names):
         diagnostics.append(_diagnostic(
             "semantics",
