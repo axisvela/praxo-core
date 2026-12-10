@@ -233,11 +233,13 @@ Landed in the Go reference with regression tests (no wire or contract change):
   them to `string`, avoiding double-encoded tool results.
 - `event.MultiSink` delivers best-effort to every sink and returns joined errors
   instead of stopping at the first failure.
+- `vfs/localfs.New` applies conservative read, grep, and result defaults;
+  unbounded access now requires `NewWithOptions` with zero limits.
 
-Still open from the plan above: nil-policy default, localfs default bounds,
-plugin environment/permission enforcement, manifest signature verification,
-auxiliary-call governance, retry idempotency, tool-call parser completeness, and
-the release/documentation drift items.
+Still open from the plan above: nil-policy default, plugin environment/permission
+enforcement, manifest signature verification, auxiliary-call governance, retry
+idempotency, tool-call parser completeness, and the release/documentation drift
+items.
 Behavior-changing and contract-affecting fixes require compatibility review per
 the compatibility policy.
 
