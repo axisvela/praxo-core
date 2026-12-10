@@ -251,3 +251,12 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 
 预期价值是跨部署选择复用受治理定义和可比较的集成测试。没有上述验收门槛，配置
 只会用另一种格式重复 SDK 差异。
+
+## 工作决策（2026-12-10）
+
+- 首个原型消费者为 `catalog-read` 参考消费者，使用确定性 fake model/tool/policy，
+  不构成产品采用声明。
+- Go 原型采用内部结构解码加语义校验，不引入 JSON Schema 依赖；完整 schema 校验仍
+  由 Python 参考承担。
+- 原型不新增公开 `pkg/...` API；Go 实现位于内部包。
+- 首批比较为 Go 与 Python 针对共享 fixture 清单；原生运行时比较为下一门槛。

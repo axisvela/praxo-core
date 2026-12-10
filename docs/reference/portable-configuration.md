@@ -296,3 +296,15 @@ specific; one implementation's success does not certify the others.
 The expected value is reusable governed definitions and comparable integration
 tests across deployment choices. Configuration without these acceptance gates
 would merely reproduce SDK differences in another format.
+
+## Working Decisions (2026-12-10)
+
+- First prototype consumer: a `catalog-read` reference consumer using a
+  deterministic fake model, tool, and policy. It is not a product adoption claim.
+- Go schema handling for the prototype: internal struct decoding plus semantic
+  checks; no JSON Schema dependency. Full schema validation remains the Python
+  reference.
+- No public `pkg/...` API is added by the prototype; the Go implementation is
+  internal.
+- The first comparison is Go and Python against the shared fixture manifest.
+  Native runtime comparison remains the next gate.
