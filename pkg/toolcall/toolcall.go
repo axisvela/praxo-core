@@ -29,7 +29,9 @@ type ToolCall struct {
 func ParseToolCall(content string) *ToolCall {
 	var call ToolCall
 	if err := json.Unmarshal([]byte(content), &call); err == nil && call.Name != "" {
-		call.CallID = newID("tc")
+		if call.CallID == "" {
+			call.CallID = newID("tc")
+		}
 		return &call
 	}
 	if call := parseDeepSeekDSML(content); call != nil {
