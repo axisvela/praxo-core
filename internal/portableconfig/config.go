@@ -258,21 +258,44 @@ func Validate(data []byte, hostAllowNoPolicy bool) (Config, []Diagnostic) {
 }
 
 // Assemble validates a definition and builds a governed agent from trusted
-// bindings. Declared tools are the complete set for this assembly.
+// dependencies. Declared tools are the complete set for this assembly.
 func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
-	config, diagnostics := Validate(data, deps.AllowNoPolicy)
+	return AssembleWithBinder(data, staticBinder{deps: deps}, deps.AllowNoPolicy, deps.MaxStepsCeiling)
+}
+
+// AssembleWithBinder validates a definition and builds a governed agent using a
+// trusted host binder.
+func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	config, diagnostics := Validate(data, hostAllowNoPolicy)
 	if len(diagnostics) > 0 {
 		return nil, diagnostics
 	}
+	return AssembleConfig(config, binder, maxStepsCeiling)
+}
+
+// AssembleConfig builds a governed agent from an already validated definition.
+func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
+	if err != nil {
+		return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
+	}
+	registry := tool.NewRegistry()
 	declared := make([]string, 0, len(config.Agent.Tools))
 	for _, item := range config.Agent.Tools {
+		instance, err := binder.Tool(item.Name, item.Binding)
+		if err != nil {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool binding is not supplied by the host")}
+		}
+		registry.Register(instance)
 		declared = append(declared, item.Name)
-		if deps.Tools == nil {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "tool binding requires a trusted registry")}
+	}
+	var policyInstance policy.Hook
+	if configured := config.Agent.Governance.Policy; configured != nil && configured.Mode == "required" {
+		resolved, err := binder.Policy(configured.Binding)
+		if err != nil {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "policy binding is not supplied by the host")}
 		}
-		if _, err := deps.Tools.Get(item.Name); err != nil {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool is not registered by the host")}
-		}
+		policyInstance = resolved
 	}
 	scope := &agent.ToolScope{Mode: agent.ToolScopeNone}
 	switch config.Agent.Governance.ToolScope.Mode {
@@ -284,20 +307,16 @@ func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
 		}
 	}
 	options := agent.Options{
-		Model:  deps.Model,
-		Tools:  deps.Tools,
-		Policy: deps.Policy,
+		Model:  modelInstance,
+		Tools:  registry,
+		Policy: policyInstance,
 		Scope:  scope,
 	}
-	if policy := config.Agent.Governance.Policy; policy != nil && policy.Mode == "none" {
+	if configured := config.Agent.Governance.Policy; configured != nil && configured.Mode == "none" {
 		options.AllowNoPolicy = true
-		options.Policy = nil
-	}
-	if policy := config.Agent.Governance.Policy; policy != nil && policy.Mode == "required" && deps.Policy == nil {
-		return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "required policy binding is not supplied by the host")}
 	}
 	if limit := config.Agent.Limits.MaxSteps; limit != nil {
-		if deps.MaxStepsCeiling > 0 && *limit > deps.MaxStepsCeiling {
+		if maxStepsCeiling > 0 && *limit > maxStepsCeiling {
 			return nil, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
 		}
 		options.MaxSteps = *limit

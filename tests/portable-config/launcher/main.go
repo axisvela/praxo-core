@@ -143,6 +143,36 @@ func (denyToolPolicy) Authorize(_ context.Context, action policy.Action) (policy
 	return policy.Decision{Allowed: action.Kind != "tool.invoke"}, nil
 }
 
+type referenceBinder struct {
+	invocations *[]string
+	target      string
+}
+
+func (b referenceBinder) Model(adapter, _ string) (model.Model, error) {
+	if adapter != "reference" {
+		return nil, fmt.Errorf("only the reference model adapter is available")
+	}
+	return &referenceModel{target: b.target}, nil
+}
+
+func (b referenceBinder) Tool(name, binding string) (tool.Tool, error) {
+	if binding != "tool.catalog-lookup.v1" {
+		return nil, fmt.Errorf("unsupported tool binding")
+	}
+	return &referenceTool{name: name, invocations: b.invocations}, nil
+}
+
+func (b referenceBinder) Policy(binding string) (policy.Hook, error) {
+	switch binding {
+	case "policy.catalog-read.v1":
+		return allowPolicy{}, nil
+	case "policy.deny-tools.v1":
+		return denyToolPolicy{}, nil
+	default:
+		return nil, fmt.Errorf("unsupported policy binding")
+	}
+}
+
 type runReport struct {
 	Outcome     string                      `json:"outcome"`
 	Output      string                      `json:"output"`
@@ -158,6 +188,10 @@ func emit(stdout io.Writer, jsonOut bool, report runReport) {
 	}
 	if report.Reason != "" {
 		fmt.Fprintf(stdout, "%s: %s\n", report.Outcome, report.Reason)
+		return
+	}
+	if len(report.Diagnostics) > 0 {
+		fmt.Fprintf(stdout, "%s: %d diagnostic(s)\n", report.Outcome, len(report.Diagnostics))
 		return
 	}
 	fmt.Fprintf(stdout, "%s: %s %v\n", report.Outcome, report.Output, report.Invocations)
@@ -188,32 +222,8 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 		emit(stdout, *jsonOut, report)
 		return 1
 	}
-	if config.Agent.Model.Adapter != "reference" {
-		report.Reason = "prototype run supports only the reference model adapter"
-		emit(stdout, *jsonOut, report)
-		return 1
-	}
-	var host policy.Hook
-	switch {
-	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Mode == "none":
-	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Binding == "policy.catalog-read.v1":
-		host = allowPolicy{}
-	case config.Agent.Governance.Policy != nil && config.Agent.Governance.Policy.Binding == "policy.deny-tools.v1":
-		host = denyToolPolicy{}
-	default:
-		report.Reason = "unresolved or unsupported policy binding"
-		emit(stdout, *jsonOut, report)
-		return 1
-	}
-	registry := tool.NewRegistry()
 	target := ""
 	for _, item := range config.Agent.Tools {
-		if item.Binding != "tool.catalog-lookup.v1" {
-			report.Reason = "unresolved or unsupported tool binding"
-			emit(stdout, *jsonOut, report)
-			return 1
-		}
-		registry.Register(&referenceTool{name: item.Name, invocations: &report.Invocations})
 		if target == "" {
 			target = item.Name
 		}
@@ -221,12 +231,8 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 	if scope := config.Agent.Governance.ToolScope; scope.Mode == "named" && len(scope.Names) > 0 {
 		target = scope.Names[0]
 	}
-	created, assembleDiagnostics := portableconfig.Assemble(data, portableconfig.Dependencies{
-		Model:         &referenceModel{target: target},
-		Tools:         registry,
-		Policy:        host,
-		AllowNoPolicy: *allowNoPolicy,
-	})
+	binder := referenceBinder{invocations: &report.Invocations, target: target}
+	created, assembleDiagnostics := portableconfig.AssembleConfig(config, binder, 0)
 	if len(assembleDiagnostics) > 0 {
 		report.Outcome = "invalid"
 		report.Diagnostics = assembleDiagnostics
