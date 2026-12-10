@@ -308,5 +308,6 @@ would merely reproduce SDK differences in another format.
   internal.
 - The first comparison is Go and Python against the shared fixture manifest, plus
   source-level reference consumers that assert the same proposal configs for named
-  allow, policy denial, late registration, and no-policy opt-in. Native process
-  transcript comparison remains the next gate.
+  allow, policy denial, late registration, and no-policy opt-in. An on-demand
+  Go/Python transcript comparison harness exists; CI wiring and packaged
+  consumers remain the next gate.
