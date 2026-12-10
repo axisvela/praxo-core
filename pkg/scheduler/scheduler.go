@@ -126,7 +126,10 @@ func (e *Engine) addCronEntry(s *Schedule) (cron.EntryID, error) {
 				}
 				close(done)
 			}()
-			e.dispatch(&snapshot)
+			func() {
+				defer func() { _ = recover() }()
+				e.dispatch(&snapshot)
+			}()
 		}
 	})
 	if err != nil {

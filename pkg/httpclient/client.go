@@ -84,14 +84,14 @@ func (c *Client) MaxAttempts() int { return c.cfg.MaxAttempts }
 // trace id and configured headers), so an SDK client can reproduce them.
 func (c *Client) RequestHeaders() map[string]string {
 	out := make(map[string]string, len(c.cfg.Headers)+2)
-	for k, v := range c.cfg.Headers {
-		out[k] = v
-	}
 	if c.cfg.APIKey != "" {
 		out["Authorization"] = "Bearer " + c.cfg.APIKey
 	}
 	if c.cfg.TraceID != "" {
 		out["X-Trace-ID"] = c.cfg.TraceID
+	}
+	for k, v := range c.cfg.Headers {
+		out[k] = v
 	}
 	if len(out) == 0 {
 		return nil

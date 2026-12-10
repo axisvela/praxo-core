@@ -40,11 +40,24 @@ func (s *MemoryStore) Put(_ context.Context, sessionID string, record Record) er
 	if record.CreatedAt.IsZero() {
 		record.CreatedAt = time.Now().UTC()
 	}
+	record = cloneRecord(record)
 	s.records[sessionID] = append(s.records[sessionID], storedRecord{
 		record: record,
 		search: strings.ToLower(record.Content),
 	})
 	return nil
+}
+
+func cloneRecord(record Record) Record {
+	if record.Metadata == nil {
+		return record
+	}
+	metadata := make(map[string]any, len(record.Metadata))
+	for key, value := range record.Metadata {
+		metadata[key] = value
+	}
+	record.Metadata = metadata
+	return record
 }
 
 // Search returns matching records, newest first.
@@ -55,7 +68,7 @@ func (s *MemoryStore) Search(_ context.Context, sessionID, query string, limit i
 	out := make([]Record, 0)
 	for _, item := range s.records[sessionID] {
 		if query == "" || strings.Contains(item.search, query) {
-			out = append(out, item.record)
+			out = append(out, cloneRecord(item.record))
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })

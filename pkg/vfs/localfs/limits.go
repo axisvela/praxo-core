@@ -21,31 +21,27 @@ func (b *Backend) readFile(ctx context.Context, root *os.Root, name string, limi
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if b.options.bounded() {
-		info, err := root.Stat(name)
-		if err != nil {
-			return nil, mapErr(err)
-		}
-		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("vfs/localfs: file %q is not regular", name)
-		}
+	info, err := root.Stat(name)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("vfs/localfs: file %q is not regular", name)
+	}
+	if limit > 0 && info.Size() > limit {
+		return nil, fmt.Errorf("vfs/localfs: file %q is %d bytes; limit is %d", name, info.Size(), limit)
 	}
 	file, err := root.Open(name)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	defer file.Close()
-	if b.options.bounded() {
-		info, err := file.Stat()
-		if err != nil {
-			return nil, mapErr(err)
-		}
-		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("vfs/localfs: file %q is not regular", name)
-		}
-		if limit > 0 && info.Size() > limit {
-			return nil, fmt.Errorf("vfs/localfs: file %q is %d bytes; limit is %d", name, info.Size(), limit)
-		}
+	opened, err := file.Stat()
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if !opened.Mode().IsRegular() {
+		return nil, fmt.Errorf("vfs/localfs: file %q is not regular", name)
 	}
 	data, err := readContent(ctx, file, limit)
 	if err != nil {

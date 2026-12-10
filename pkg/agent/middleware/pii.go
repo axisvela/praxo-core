@@ -110,9 +110,9 @@ func redactValue(redactor PIIRedactor, value any) any {
 	case string:
 		return redactor.Redact(v)
 	case []byte:
-		return redactor.Redact(string(v))
+		return []byte(redactor.Redact(string(v)))
 	case json.RawMessage:
-		return redactor.Redact(string(v))
+		return redactRawJSON(redactor, v)
 	case map[string]any:
 		out := make(map[string]any, len(v))
 		for key, item := range v {
@@ -140,4 +140,16 @@ func redactValue(redactor PIIRedactor, value any) any {
 	default:
 		return value
 	}
+}
+
+func redactRawJSON(redactor PIIRedactor, raw json.RawMessage) any {
+	var value any
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return redactor.Redact(string(raw))
+	}
+	redacted, err := json.Marshal(redactValue(redactor, value))
+	if err != nil {
+		return redactor.Redact(string(raw))
+	}
+	return json.RawMessage(redacted)
 }
