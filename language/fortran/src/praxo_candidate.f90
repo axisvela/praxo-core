@@ -76,7 +76,7 @@ contains
     type(candidate_failure), target :: recorded
     type(candidate_model), target :: wrapper
     character(:), allocatable :: names(:)
-    logical :: provided, accepted
+    logical :: accepted
 
     call candidate_failure_init(failure)
     result%run_id = run_id
@@ -99,10 +99,11 @@ contains
       accepted = candidate_boundary('run.validate', failure)
       return
     end if
-    provided = options%scope_provided .or. options%allow_all_tools
-    if (.not. provided) then
-      accepted = candidate_boundary('run.validate.scope', failure)
-      return
+    if (.not. options%scope_provided) then
+      if (.not. options%allow_all_tools .or. options%base%require_tool_scope) then
+        accepted = candidate_boundary('run.validate.scope', failure)
+        return
+      end if
     end if
     if (options%scope_provided) then
       if (allocated(options%scope)) then

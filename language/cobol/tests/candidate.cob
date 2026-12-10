@@ -79,6 +79,10 @@ test-gov01.
         or px-cand-category not = "configuration"
         or px-cand-operation not = "run.validate"
         or cs-model-count not = 0
+        or cs-tool-count not = 0
+        or cs-policy-count not = 0
+        or cs-event-count not = 0
+        or cs-stream-count not = 0
         perform fail-case
     end-if
     perform reset-case
@@ -125,6 +129,19 @@ test-gov02.
     perform run-candidate
     if px-result-error not = spaces
         or px-result-output not = "hello"
+        perform fail-case
+    end-if
+    perform reset-case
+    move "gov02 require accepts explicit scope" to test-name
+    move spaces to px-policy-program
+    move 1 to px-cand-allow-no-policy
+    move 1 to px-cand-scope-provided
+    move 0 to px-cand-scope-count
+    move 1 to px-require-tool-scope
+    perform run-candidate
+    if px-result-error not = spaces
+        or px-result-output not = "hello"
+        or cs-tool-count not = 0
         perform fail-case
     end-if
     perform reset-case
@@ -188,6 +205,35 @@ test-gov04.
         or cs-last-tool not = "echo"
         perform fail-case
     end-if
+    perform reset-case
+    move "gov04 retained policy enforced" to test-name
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move 1 to cs-mode
+    move 2 to cs-mutate-options
+    move 1 to cs-deny
+    perform run-candidate
+    if px-cand-code not = "AGENT_POLICY_DENIED"
+        or px-cand-operation not = "policy.authorize"
+        or cs-tool-count not = 0
+        perform fail-case
+    end-if
+    perform reset-case
+    move "gov04 retained scope frozen" to test-name
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move 3 to cs-mode
+    move 2 to cs-widen
+    perform run-candidate
+    if px-cand-code not = "AGENT_TOOL_NOT_ALLOWED"
+        or px-cand-operation not = "tool.authorize"
+        or cs-tool-count not = 0
+        perform fail-case
+    end-if
     move 0 to px-cand-scope-provided
     perform run-candidate
     if px-cand-code not = "AGENT_TOOL_SCOPE_REQUIRED"
@@ -215,6 +261,19 @@ test-gov05.
     move 1 to px-cand-allow-no-policy
     perform run-candidate
     if px-cand-code not = "AGENT_TOOL_SCOPE_REQUIRED"
+        perform fail-case
+    end-if
+    perform reset-case
+    move "gov05 require not defeated by all tools" to test-name
+    move spaces to px-policy-program
+    move 1 to px-cand-allow-no-policy
+    move 1 to px-cand-allow-all-tools
+    move 1 to px-require-tool-scope
+    move 1 to px-cand-registered-count
+    move "echo" to px-cand-registered-names(1)
+    perform run-candidate
+    if px-cand-code not = "AGENT_TOOL_SCOPE_REQUIRED"
+        or cs-model-count not = 0
         perform fail-case
     end-if
     perform reset-case
@@ -375,9 +434,19 @@ procedure division using px-session px-response px-user-data px-status.
         move "echo" to px-cand-registered-names(1)
         move "evil" to px-cand-registered-names(2)
     end-if
+    if cs-widen = 2
+        set address of px-candidate-controls to cs-controls-pointer
+        move 2 to px-cand-scope-count
+        move "echo" to px-cand-scope-names(1)
+        move "evil" to px-cand-scope-names(2)
+    end-if
     if cs-mutate-options = 1
         set address of px-options to cs-options-pointer
         move "cand-evil-tool" to px-tool-program
+    end-if
+    if cs-mutate-options = 2
+        set address of px-options to cs-options-pointer
+        move spaces to px-policy-program
     end-if
     evaluate cs-mode
         when 0

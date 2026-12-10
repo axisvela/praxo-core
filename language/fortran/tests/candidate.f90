@@ -128,6 +128,12 @@ program candidate_tests
   call candidate_run(options, state, 'go', 'gov05', result, failure)
   call check(failure%code == 'AGENT_POLICY_REQUIRED', 'GOV-05 policy opt-out still independent')
 
+  options%base%require_policy = .true.
+  options%allow_no_policy = .true.
+  call candidate_run(options, state, 'go', 'gov05', result, failure)
+  call check(failure%code == 'AGENT_POLICY_REQUIRED', 'GOV-05 require policy defeats opt-out')
+  options%base%require_policy = .false.
+
   options%allow_no_policy = .true.
   options%scope_provided = .true.
   allocate(character(len=4) :: options%scope(1))
@@ -144,6 +150,20 @@ program candidate_tests
   options%scope(1) = ' '
   call candidate_run(options, state, 'go', 'gov05', result, failure)
   call check(failure%code == 'AGENT_INVALID_OPTIONS', 'GOV-05 invalid scope names rejected')
+
+  call direct_response(provider, 'unused')
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%tools => tools
+  options%base%gate => gate_allow
+  options%base%require_tool_scope = .true.
+  options%allow_all_tools = .true.
+  call candidate_run(options, state, 'go', 'gov05', result, failure)
+  call check(failure%code == 'AGENT_TOOL_SCOPE_REQUIRED', &
+    'GOV-05 require tool scope defeats all-tools opt-out')
+  call check(failure%category == 'configuration' .and. failure%operation == 'run.validate', &
+    'GOV-05 require scope classification')
+  call check(provider%calls == 0, 'GOV-05 require scope blocks model')
 
   call tool_then_done(provider, 'later', 'unexpected')
   options = candidate_options()

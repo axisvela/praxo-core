@@ -63,7 +63,7 @@ contains
     logical, allocatable :: skipped(:)
     character(:), allocatable :: names(:), boundary, code
     integer :: steps, step_limit, call_count, index, active, count, invoked, entered
-    logical :: ok, provided, prep_failed, cleaned
+    logical :: ok, prep_failed, cleaned
 
     call candidate_failure_init(failure)
     call candidate_failure_init(delivery)
@@ -91,10 +91,11 @@ contains
       ok = candidate_boundary('run.validate', failure)
       return
     end if
-    provided = options%scope_provided .or. options%allow_all_tools
-    if (.not. provided) then
-      ok = candidate_boundary('run.validate.scope', failure)
-      return
+    if (.not. options%scope_provided) then
+      if (.not. options%allow_all_tools .or. options%base%require_tool_scope) then
+        ok = candidate_boundary('run.validate.scope', failure)
+        return
+      end if
     end if
     if (options%scope_provided) then
       if (allocated(options%scope)) then
