@@ -1,0 +1,155 @@
+source(file.path(root, "language", "r", "tool", "portable_config.R"))
+
+portable_root <- normalizePath(file.path(root, "spec", "proposals", "portable-config"))
+portable_read <- function(path) {
+  size <- file.info(path)$size
+  rawToChar(readBin(path, "raw", n = size))
+}
+
+portable_manifest <- json_parse(portable_read(file.path(portable_root, "fixtures", "manifest.json")))
+for (case in portable_manifest$cases) {
+  diagnostics <- portable_validate_file(
+    file.path(portable_root, case$file),
+    isTRUE(case$hostAllowNoPolicy)
+  )
+  keys <- vapply(diagnostics, function(item) {
+    paste(item$stage, item$code, sep = "/")
+  }, character(1))
+  details <- vapply(diagnostics, function(item) {
+    paste(item$stage, item$code, paste(item$path, collapse = "."), sep = "/")
+  }, character(1))
+  if (!identical(length(diagnostics) == 0L, isTRUE(case$valid))) {
+    stop(paste("portable config manifest", case$file,
+      "valid mismatch:", paste(details, collapse = ",")))
+  }
+  for (expected in case$expect %||% list()) {
+    key <- paste(expected$stage, expected$code, sep = "/")
+    if (!(key %in% keys)) {
+      stop(paste("portable config manifest", case$file, "missing", key,
+        "got", paste(keys, collapse = ",")))
+    }
+  }
+}
+
+portable_allow <- function(action) list(allowed = TRUE, reason = "ok")
+portable_deny <- function(action) {
+  list(allowed = !identical(action$kind, "tool.invoke"), reason = "denied")
+}
+
+portable_calls <- 0L
+portable_step <- 0L
+portable_model <- function(request) {
+  portable_step <<- portable_step + 1L
+  if (portable_step == 1L) {
+    response(message(roles$assistant, "", tool_calls = list(
+      tool_call("c1", "catalog.lookup", list())
+    )))
+  } else {
+    response(message(roles$assistant, "done"))
+  }
+}
+portable_tool <- list(
+  name = "catalog.lookup",
+  description = "catalog.lookup",
+  invoke = function(arguments) {
+    portable_calls <<- portable_calls + 1L
+    arguments
+  }
+)
+portable_bindings <- list(
+  model = function(adapter, name) portable_model,
+  tool = function(name, binding) portable_tool,
+  policy = function(binding) portable_allow,
+  supports_capability = function(id) identical(id, "final-tool-reauthorization"),
+  supports_extension = function(id) FALSE,
+  extension = function(id, config) NULL
+)
+portable_loaded <- portable_load(
+  portable_read(file.path(portable_root, "example.catalog-read.json")),
+  portable_bindings
+)
+portable_result <- candidate_run(portable_loaded$options, "go", session_id = "s")
+stopifnot(identical(portable_result$output, "done"))
+stopifnot(identical(portable_calls, 1L))
+
+portable_denied_calls <- 0L
+portable_denied_step <- 0L
+portable_denied_model <- function(request) {
+  portable_denied_step <<- portable_denied_step + 1L
+  if (portable_denied_step == 1L) {
+    response(message(roles$assistant, "", tool_calls = list(
+      tool_call("c1", "catalog.lookup", list())
+    )))
+  } else {
+    response(message(roles$assistant, "done"))
+  }
+}
+portable_denied_tool <- list(
+  name = "catalog.lookup",
+  description = "catalog.lookup",
+  invoke = function(arguments) {
+    portable_denied_calls <<- portable_denied_calls + 1L
+    arguments
+  }
+)
+portable_denied_bindings <- list(
+  model = function(adapter, name) portable_denied_model,
+  tool = function(name, binding) portable_denied_tool,
+  policy = function(binding) portable_deny,
+  supports_capability = function(id) identical(id, "final-tool-reauthorization"),
+  supports_extension = function(id) FALSE,
+  extension = function(id, config) NULL
+)
+portable_denied <- portable_load(
+  portable_read(file.path(portable_root, "example.catalog-read.json")),
+  portable_denied_bindings
+)
+portable_error <- tryCatch({
+  candidate_run(portable_denied$options, "go", session_id = "s")
+  NULL
+}, error = function(error) error)
+stopifnot(inherits(portable_error, "praxo_candidate_error"))
+stopifnot(identical(portable_error$code, "AGENT_POLICY_DENIED"))
+stopifnot(identical(portable_denied_calls, 0L))
+
+portable_extension_data <- portable_read(
+  file.path(portable_root, "valid", "with-extensions.json")
+)
+portable_extension_bindings <- function(supports) {
+  list(
+    model = function(adapter, name) function(request) {
+      response(message(roles$assistant, "done"))
+    },
+    tool = function(name, binding) list(
+      name = "catalog.lookup",
+      description = "catalog.lookup",
+      invoke = function(arguments) arguments
+    ),
+    policy = function(binding) portable_allow,
+    supports_capability = function(id) FALSE,
+    supports_extension = supports,
+    extension = function(id, config) NULL
+  )
+}
+portable_missing <- tryCatch({
+  portable_load(portable_extension_data, portable_extension_bindings(function(id) FALSE))
+  NULL
+}, error = function(error) error)
+stopifnot(inherits(portable_missing, "portable_config_error"))
+stopifnot(any(vapply(portable_missing$diagnostics, function(item) {
+  identical(item$code, "CONFIG_EXTENSION_UNSUPPORTED")
+}, logical(1))))
+portable_optional <- portable_load(
+  portable_extension_data,
+  portable_extension_bindings(function(id) identical(id, "middleware.pii-redaction.v1"))
+)
+stopifnot(identical(portable_optional$report$extensions, "middleware.pii-redaction.v1"))
+stopifnot(identical(portable_optional$report$skipped_extensions, "memory.vector.v1"))
+portable_resolved <- portable_load(
+  portable_extension_data,
+  portable_extension_bindings(function(id) {
+    id %in% c("middleware.pii-redaction.v1", "memory.vector.v1")
+  })
+)
+stopifnot(identical(portable_resolved$report$skipped_extensions, character()))
+stopifnot("memory.vector.v1" %in% portable_resolved$report$extensions)
