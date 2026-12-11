@@ -6,6 +6,7 @@ import '../lib/praxo_core.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'kelivela_adapter.dart' as kelivela_adapter;
+import 'portable_config.dart' as portable_config;
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -16,6 +17,7 @@ Future<void> main() async {
   authorization.sinkMutationTests();
   candidate.candidateTests();
   kelivela_adapter.kelivelaAdapterTests();
+  portable_config.portableConfigTests();
   final call = ToolCallParser.parse('{"name":"echo","input":{"text":"hi"}}');
   check(call != null && call.name == 'echo' && call.input['text'] == 'hi',
       'toolcall');

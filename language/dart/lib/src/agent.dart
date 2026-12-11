@@ -105,6 +105,8 @@ class AgentOptions {
   String? toolChoice;
   /// The allowedTools value.
   List<String> allowedTools;
+  /// Whether all tools are hidden for this assembly.
+  bool disableTools;
   /// The interruptOn value.
   List<String> interruptOn;
   /// The onInterruptDecision value.
@@ -130,6 +132,7 @@ class AgentOptions {
     this.maxTokens = 0,
     this.toolChoice,
     this.allowedTools = const [],
+    this.disableTools = false,
     this.interruptOn = const [],
     this.onInterruptDecision,
     this.onInterrupt,
@@ -343,9 +346,11 @@ class Agent {
   }
 
   bool _toolAllowed(String name) =>
-      options.allowedTools.isEmpty || options.allowedTools.contains(name);
+      !options.disableTools &&
+      (options.allowedTools.isEmpty || options.allowedTools.contains(name));
 
   List<ToolSpec> _advertisedTools() {
+    if (options.disableTools) return const <ToolSpec>[];
     final specs = options.tools?.specs() ?? const <ToolSpec>[];
     if (options.allowedTools.isEmpty) {
       return specs;
