@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Praxo\Tests;
+
+require_once __DIR__ . '/../src/Experimental/PortableConfig.php';
+
+use Praxo\Core\FuncTool;
+use Praxo\Core\Message;
+use Praxo\Core\Model;
+use Praxo\Core\PolicyHook;
+use Praxo\Core\PortableConfig;
+use Praxo\Core\PortableConfigBindings;
+use Praxo\Core\PortableConfigException;
+use Praxo\Core\PraxoException;
+use Praxo\Core\Request;
+use Praxo\Core\Response;
+use Praxo\Core\Session;
+use Praxo\Core\Tool;
+use Praxo\Core\ToolCall;
+
+final class PortableScriptModel implements Model
+{
+    /** @var list<Response> */
+    private array $responses;
+
+    public function __construct(array $responses)
+    {
+        $this->responses = $responses;
+    }
+
+    public function generate(Request $request): Response
+    {
+        return array_shift($this->responses);
+    }
+}
+
+final class PortableTestBindings implements PortableConfigBindings
+{
+    public ?Model $modelInstance = null;
+    /** @var array<string, Tool> */
+    public array $tools = [];
+    public ?PolicyHook $policyHook = null;
+    /** @var list<string> */
+    public array $capabilities = [];
+    /** @var array<string, callable> */
+    public array $extensions = [];
+
+    public function model(string $adapter, string $name): Model
+    {
+        return $this->modelInstance;
+    }
+
+    public function tool(string $name, string $binding): Tool
+    {
+        return $this->tools[$name];
+    }
+
+    public function policy(string $binding): ?PolicyHook
+    {
+        return $this->policyHook;
+    }
+
+    public function supportsCapability(string $id): bool
+    {
+        return in_array($id, $this->capabilities, true);
+    }
+
+    public function supportsExtension(string $id): bool
+    {
+        return isset($this->extensions[$id]);
+    }
+
+    public function extension(string $id, \stdClass $config): void
+    {
+        ($this->extensions[$id])($config);
+    }
+}
+
+$root = realpath(__DIR__ . '/../../../spec/proposals/portable-config');
+$manifest = json_decode(
+    (string) file_get_contents($root . '/fixtures/manifest.json'),
+    true,
+    512,
+    JSON_THROW_ON_ERROR,
+);
+foreach ($manifest['cases'] as $case) {
+    $diagnostics = PortableConfig::validateFile(
+        $root . '/' . $case['file'],
+        (bool) ($case['hostAllowNoPolicy'] ?? false),
+    );
+    $keys = array_map(
+        static fn (array $item): string => $item['stage'] . '/' . $item['code'],
+        $diagnostics,
+    );
+    check(($diagnostics === []) === $case['valid'],
+        'portable config manifest ' . $case['file'] . ': ' . implode(',', $keys));
+    foreach ($case['expect'] ?? [] as $expected) {
+        $key = $expected['stage'] . '/' . $expected['code'];
+        check(in_array($key, $keys, true),
+            'portable config manifest ' . $case['file'] . ' missing ' . $key);
+    }
+}
+
+$allow = new class implements PolicyHook {
+    public function authorize(\Praxo\Core\Action $action): \Praxo\Core\Decision
+    {
+        return \Praxo\Core\Decision::allow('ok');
+    }
+};
+$denyTools = new class implements PolicyHook {
+    public function authorize(\Praxo\Core\Action $action): \Praxo\Core\Decision
+    {
+        return $action->kind === 'tool.invoke'
+            ? \Praxo\Core\Decision::deny('denied')
+            : \Praxo\Core\Decision::allow('ok');
+    }
+};
+
+$calls = 0;
+$tool = new FuncTool('catalog.lookup', 'catalog.lookup', function (array $arguments) use (&$calls): array {
+    $calls++;
+    return $arguments;
+});
+$bindings = new PortableTestBindings();
+$bindings->modelInstance = new PortableScriptModel([
+    new Response(Message::assistant('', [new ToolCall('c1', 'catalog.lookup', [])])),
+    new Response(Message::assistant('done')),
+]);
+$bindings->tools['catalog.lookup'] = $tool;
+$bindings->policyHook = $allow;
+$bindings->capabilities = ['final-tool-reauthorization'];
+$loaded = PortableConfig::load((string) file_get_contents($root . '/example.catalog-read.json'), $bindings);
+$run = $loaded->agent->run(new Session('s'), 'go');
+check($run->output === 'done' && $calls === 1, 'portable config tool loop');
+
+$deniedCalls = 0;
+$deniedTool = new FuncTool('catalog.lookup', 'catalog.lookup', function (array $arguments) use (&$deniedCalls): array {
+    $deniedCalls++;
+    return $arguments;
+});
+$deniedBindings = new PortableTestBindings();
+$deniedBindings->modelInstance = new PortableScriptModel([
+    new Response(Message::assistant('', [new ToolCall('c1', 'catalog.lookup', [])])),
+    new Response(Message::assistant('done')),
+]);
+$deniedBindings->tools['catalog.lookup'] = $deniedTool;
+$deniedBindings->policyHook = $denyTools;
+$deniedBindings->capabilities = ['final-tool-reauthorization'];
+$deniedLoaded = PortableConfig::load(
+    (string) file_get_contents($root . '/example.catalog-read.json'),
+    $deniedBindings,
+);
+$deniedError = null;
+try {
+    $deniedLoaded->agent->run(new Session('s'), 'go');
+} catch (PraxoException $error) {
+    $deniedError = $error;
+}
+check($deniedError?->praxoCode === 'AGENT_POLICY_DENIED' && $deniedCalls === 0,
+    'portable config policy denial');
+
+$extensionData = (string) file_get_contents($root . '/valid/with-extensions.json');
+$missing = new PortableTestBindings();
+$missing->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$missing->policyHook = $allow;
+$extensionRejected = false;
+try {
+    PortableConfig::load($extensionData, $missing);
+} catch (PortableConfigException $error) {
+    $extensionRejected = in_array(
+        'CONFIG_EXTENSION_UNSUPPORTED',
+        array_column($error->diagnostics, 'code'),
+        true,
+    );
+}
+check($extensionRejected, 'portable config required extension');
+
+$optional = new PortableTestBindings();
+$optional->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$optional->policyHook = $allow;
+$optional->extensions = ['middleware.pii-redaction.v1' => static fn (\stdClass $config): null => null];
+$optionalLoaded = PortableConfig::load($extensionData, $optional);
+check(
+    $optionalLoaded->extensions === ['middleware.pii-redaction.v1']
+        && $optionalLoaded->skippedExtensions === ['memory.vector.v1'],
+    'portable config optional extension',
+);
+
+$resolved = new PortableTestBindings();
+$resolved->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$resolved->policyHook = $allow;
+$resolved->extensions = [
+    'middleware.pii-redaction.v1' => static fn (\stdClass $config): null => null,
+    'memory.vector.v1' => static fn (\stdClass $config): null => null,
+];
+$resolvedLoaded = PortableConfig::load($extensionData, $resolved);
+check(
+    $resolvedLoaded->skippedExtensions === []
+        && in_array('memory.vector.v1', $resolvedLoaded->extensions, true),
+    'portable config required extension resolved',
+);
