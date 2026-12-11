@@ -33,7 +33,13 @@ int main() {
 
     PortableReport report;
     PortableConfig config;
-    assert(load(valid, {}, config, report) == PortableStatus::ok);
+    PortableStatus loaded = load(valid, {}, config, report);
+    if (loaded != PortableStatus::ok) {
+        std::fprintf(stderr, "valid load: status=%d code=%s path=%s\n",
+                     static_cast<int>(loaded), report.code.c_str(),
+                     report.path.c_str());
+    }
+    assert(loaded == PortableStatus::ok);
     assert(config.local_id == "agent:demo");
     assert(config.model_id == "openai:gpt-5");
     assert(config.log_level == "info");
