@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Praxo.Tests" />
+    <InternalsVisibleTo Include="Praxo.PowerShell" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="\" />
