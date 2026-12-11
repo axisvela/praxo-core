@@ -15,6 +15,8 @@ pub mod model;
 pub mod plugin;
 pub mod plugin_process;
 pub mod policy;
+#[allow(dead_code)]
+pub(crate) mod portableconfig;
 pub mod retriever;
 pub mod stream;
 pub mod tool;
