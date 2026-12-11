@@ -200,6 +200,50 @@ The initial portable subset should exclude context-estimation algorithms,
 automatic recovery, and other features without comparable semantics. An
 unsupported cell remains unsupported, not a passing test or an inferred fallback.
 
+## Declarative Extensions (proposal)
+
+A definition may declare optional, host-registered extensions without adding
+arbitrary keys or executable references to the core shape. Extensions are
+additive: they cannot weaken policy, widen tool scope, raise host limits, or
+replace a core binding.
+
+```json
+"extensions": [
+  { "id": "middleware.pii-redaction.v1", "config": { "mode": "mask" } },
+  { "id": "memory.vector.v1", "required": false, "config": { "storeRef": "primary" } }
+]
+```
+
+- `extensions` is optional; omission means none.
+- Each entry needs a unique `id` of the form `<namespace>.<name>.v<major>`,
+  for example `middleware.pii-redaction.v1`; order is preserved.
+- `required` is optional and defaults to `true`.
+- `config` is optional and must be a JSON object; the host-registered extension
+  contract validates it. The core schema does not understand extension-specific
+  fields.
+- The trusted host resolves `id` to a versioned implementation and validator.
+  Configuration never supplies class names, import paths, URLs, commands,
+  scripts, or code.
+- An unknown `required` extension rejects before model or tool effects. An
+  unknown optional extension is skipped and recorded as
+  `optional_extension_unsupported`; it produces no partial effect.
+- Duplicate IDs, malformed IDs, non-object config, and inline secrets reject.
+- Extensions are resolved and frozen with bindings; later registration or
+  same-name replacement cannot change the assembly.
+- Extensions cannot add tools, change scope, or alter authorization. Tool
+  exposure still comes only from `agent.tools` and named/all-registered scope;
+  authorization still comes from the policy binding.
+- Extension diagnostics are redacted and do not echo config values, secrets, or
+  native causes.
+
+This deliberately differs from DeerFlow-style `use:` import paths, middleware
+class paths, plugin code, and environment interpolation. Those suit a trusted
+Python operator but not a portable definition consumed by many native runtimes.
+The layering is borrowed; executable references are not.
+
+C0 does not require extensions. A loader that supports no extension profile must
+reject a definition containing required extensions rather than ignore them.
+
 ## Validation And Diagnostics
 
 | Stage | Responsibility and failure boundary |
@@ -295,6 +339,10 @@ Proposed acceptance obligations, not active spec symbols:
 | PC-06 | Error stage, public classification, field location, primary precedence, and privacy are comparable. |
 | PC-07 | CLI and embedded assembly use the same normalized semantics; CLI cannot bypass host ceilings. |
 | PC-08 | Isolated packaged consumers reproduce allow/deny and implementation switching without checkout fallbacks. |
+| EXT-01 | Omitted/none/required/optional extension cases; unknown required rejects, unknown optional is recorded with zero effect. |
+| EXT-02 | Duplicate or malformed IDs, non-object config, and inline secrets reject before execution. |
+| EXT-03 | Extensions cannot widen scope, raise limits, replace policy, or add tools; the frozen assembly is stable after late registration. |
+| EXT-04 | Extension config never loads code, paths, URLs, commands, or secrets; diagnostics are redacted. |
 
 Use deterministic models and instrumented fake tools for comparisons. Compare
 normalized governance, final authorized calls, effect counts, and classified
@@ -313,6 +361,8 @@ specific; one implementation's success does not certify the others.
    exit/output behavior.
 5. Select a named consumer and compare at least two native implementations before
    broadening support claims or implementing the full language portfolio.
+6. Approve the extension ID grammar, `required` default, config object shape, and
+   whether `extensions` stays in `praxo.config/v1` or needs a new version.
 
 The expected value is reusable governed definitions and comparable integration
 tests across deployment choices. Configuration without these acceptance gates

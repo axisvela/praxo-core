@@ -169,6 +169,41 @@ launcher 可以把获准的 YAML 转成 JSON，避免要求 C 等原生 SDK 引�
 初期可移植子集应排除上下文估算算法、自动恢复等尚无可比较语义的功能。不支持的
 单元格仍为 unsupported，不能算作通过或推断为 fallback。
 
+## 声明式扩展（提案）
+
+定义可以声明可选的、由宿主注册的扩展，而无需在核心形状中加入任意键或可执行引用。
+扩展是增量的：不能削弱 policy、扩大工具 scope、提高宿主上限或替换核心绑定。
+
+```json
+"extensions": [
+  { "id": "middleware.pii-redaction.v1", "config": { "mode": "mask" } },
+  { "id": "memory.vector.v1", "required": false, "config": { "storeRef": "primary" } }
+]
+```
+
+- `extensions` 可选；省略即无扩展。
+- 每项需要唯一 `id`，形式为 `<namespace>.<name>.v<major>`，例如
+  `middleware.pii-redaction.v1`；顺序保留。
+- `required` 可选，默认 `true`。
+- `config` 可选，且必须是 JSON 对象；由宿主注册的扩展契约校验，核心 schema 不理解
+  扩展私有字段。
+- 可信宿主把 `id` 解析为版本化实现与校验器。配置永不提供类名、导入路径、URL、
+  命令、脚本或代码。
+- 未知的必需扩展在模型/工具效果前拒绝；未知的可选扩展跳过并记录
+  `optional_extension_unsupported`，不产生部分效果。
+- 重复或非法 ID、非对象 config、内联 secret 均拒绝。
+- 扩展与绑定一起解析并冻结；后续注册或同名替换不能改变装配。
+- 扩展不能增加工具、改变 scope 或改变授权。工具暴露仍只来自 `agent.tools` 与
+  named/all-registered；授权仍来自 policy binding。
+- 扩展诊断脱敏，不回显配置值、secret 或原生 cause。
+
+这与 DeerFlow 式 `use:` 导入路径、middleware 类路径、插件代码和环境变量插值明确
+不同：它们适合受信任的 Python 操作者，不适合由多种原生运行时消费的可移植定义。
+我们借鉴分层，不借鉴可执行引用。
+
+C0 不要求扩展。不支持任何扩展 profile 的加载器，遇到含必需扩展的定义必须拒绝，
+不能忽略。
+
 ## 验证与诊断
 
 | 阶段 | 职责与失败边界 |
@@ -249,6 +284,10 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 | PC-06 | 错误阶段、公共分类、字段位置、主错误优先级和隐私可比较。 |
 | PC-07 | CLI 与嵌入式装配使用相同归一化语义，CLI 不能绕过宿主 ceiling。 |
 | PC-08 | 隔离打包消费者在无 checkout 回退下复现 allow/deny 和实现切换。 |
+| EXT-01 | 省略/无/必需/可选扩展用例；未知必需拒绝，未知可选记录且零效果。 |
+| EXT-02 | 重复或非法 ID、非对象 config、内联 secret 在执行前拒绝。 |
+| EXT-03 | 扩展不能扩大 scope、提高上限、替换 policy 或增加工具；后注册不改变冻结装配。 |
+| EXT-04 | 扩展配置不加载代码、路径、URL、命令或 secret；诊断脱敏。 |
 
 比较使用确定性模型与带计数的假工具，观察归一化治理、最终授权调用、效果次数和
 分类结果，不要求 run ID、时间戳、偶然并发顺序或真实模型文本相同。SDK 与平台
@@ -261,6 +300,8 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 3. 确认绑定身份、版本匹配、可信运行时发现与同名替换保护。
 4. 确认错误阶段/code 映射、验证副作用边界、CLI 退出码与输出行为。
 5. 选择命名消费者，在扩大支持声明或实施全语言矩阵前，至少比较两个原生实现。
+6. 确认扩展 ID 语法、`required` 默认值、config 对象形状，以及 `extensions` 留在
+   `praxo.config/v1` 还是需要新版本。
 
 预期价值是跨部署选择复用受治理定义和可比较的集成测试。没有上述验收门槛，配置
 只会用另一种格式重复 SDK 差异。
