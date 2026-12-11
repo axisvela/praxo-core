@@ -19,6 +19,9 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Praxo.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="\" />
     <None Include="../REGISTRY.md" Pack="true" PackagePath="\" />
     <None Include="../llms.txt" Pack="true" PackagePath="\" />

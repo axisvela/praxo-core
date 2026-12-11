@@ -1,0 +1,218 @@
+using System.Text.Json.Nodes;
+using Praxo.Core;
+
+namespace Praxo.Tests;
+
+internal static class PortableConfigTests
+{
+    public static int Run()
+    {
+        var passed = 0;
+        void Check(bool condition, string message)
+        {
+            if (!condition)
+            {
+                throw new InvalidOperationException(message);
+            }
+            passed++;
+        }
+
+        var root = ProposalRoot();
+        var manifest = JsonNode.Parse(
+            File.ReadAllText(Path.Combine(root, "fixtures", "manifest.json")))!.AsObject();
+        foreach (var node in manifest["cases"]!.AsArray())
+        {
+            var item = node!.AsObject();
+            var file = item["file"]!.GetValue<string>();
+            var valid = item["valid"]!.GetValue<bool>();
+            var allowNoPolicy = item["hostAllowNoPolicy"]?.GetValue<bool>() ?? false;
+            var diagnostics = PortableConfig.Validate(
+                File.ReadAllBytes(Path.Combine(root, file)), allowNoPolicy);
+            Check((diagnostics.Count == 0) == valid,
+                $"portable config manifest {file}: {string.Join(",", diagnostics.Select(d => d.Code))}");
+            if (item["expect"] is JsonArray expects)
+            {
+                foreach (var expected in expects)
+                {
+                    var key = $"{expected!["stage"]!.GetValue<string>()}/{expected["code"]!.GetValue<string>()}";
+                    Check(diagnostics.Any(d => $"{d.Stage}/{d.Code}" == key),
+                        $"portable config manifest {file} missing {key}");
+                }
+            }
+        }
+
+        var tool = new RecordingTool("catalog.lookup");
+        var bindings = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ToolCallResponse("catalog.lookup"), ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        bindings.Tools["catalog.lookup"] = tool;
+        bindings.Capabilities.Add("final-tool-reauthorization");
+        var (agent, _) = PortableConfig.Load(
+            File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")), bindings, false, null);
+        var result = agent.Run(new Session("s"), "go");
+        Check(result.Output == "done" && tool.Calls == 1, "portable config tool loop");
+
+        var deniedTool = new RecordingTool("catalog.lookup");
+        var denied = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ToolCallResponse("catalog.lookup"), ContentResponse("done")),
+            PolicyHook = new DenyToolPolicy(),
+        };
+        denied.Tools["catalog.lookup"] = deniedTool;
+        denied.Capabilities.Add("final-tool-reauthorization");
+        var (deniedAgent, _) = PortableConfig.Load(
+            File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")), denied, false, null);
+        var rejected = false;
+        try
+        {
+            deniedAgent.Run(new Session("s"), "go");
+        }
+        catch (PraxoException)
+        {
+            rejected = true;
+        }
+        Check(rejected && deniedTool.Calls == 0, "portable config policy denial");
+
+        var extensionData = File.ReadAllBytes(Path.Combine(root, "valid/with-extensions.json"));
+        var missing = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        var extensionRejected = false;
+        try
+        {
+            PortableConfig.Load(extensionData, missing, false, null);
+        }
+        catch (PortableConfigException error)
+        {
+            extensionRejected = error.Diagnostics.Any(d => d.Code == "CONFIG_EXTENSION_UNSUPPORTED");
+        }
+        Check(extensionRejected, "portable config required extension");
+
+        var optional = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        optional.Extensions.Add("middleware.pii-redaction.v1");
+        var (_, optionalReport) = PortableConfig.Load(extensionData, optional, false, null);
+        Check(optionalReport.Extensions.SequenceEqual(new[] { "middleware.pii-redaction.v1" })
+            && optionalReport.SkippedExtensions.SequenceEqual(new[] { "memory.vector.v1" }),
+            "portable config optional extension");
+
+        var resolved = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        resolved.Extensions.Add("middleware.pii-redaction.v1");
+        resolved.Extensions.Add("memory.vector.v1");
+        var (_, resolvedReport) = PortableConfig.Load(extensionData, resolved, false, null);
+        Check(resolvedReport.SkippedExtensions.Count == 0
+            && resolvedReport.Extensions.Contains("memory.vector.v1"),
+            "portable config required extension resolved");
+
+        return passed;
+    }
+
+    private static string ProposalRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null
+            && !Directory.Exists(Path.Combine(directory.FullName, "spec", "proposals", "portable-config")))
+        {
+            directory = directory.Parent;
+        }
+        if (directory == null)
+        {
+            throw new InvalidOperationException("portable config fixtures not found");
+        }
+        return Path.Combine(directory.FullName, "spec", "proposals", "portable-config");
+    }
+
+    private static Response ContentResponse(string text)
+        => new() { Message = Message.Assistant(text) };
+
+    private static Response ToolCallResponse(string name)
+        => new()
+        {
+            Message = Message.Assistant("", new[]
+            {
+                new ToolCall { Id = "c1", Name = name, Arguments = new JsonObject() },
+            }),
+        };
+
+    private sealed class ScriptModel : IModel
+    {
+        private readonly Queue<Response> _responses;
+
+        public ScriptModel(params Response[] responses)
+        {
+            _responses = new Queue<Response>(responses);
+        }
+
+        public Response Generate(Request request) => _responses.Dequeue();
+    }
+
+    private sealed class RecordingTool : ITool
+    {
+        public RecordingTool(string name)
+        {
+            Name = name;
+            Description = name;
+        }
+
+        public string Name { get; }
+
+        public string Description { get; }
+
+        public int Calls { get; private set; }
+
+        public JsonNode? Invoke(JsonObject arguments)
+        {
+            Calls++;
+            return new JsonObject();
+        }
+    }
+
+    private sealed class AllowPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
+    }
+
+    private sealed class DenyToolPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action)
+            => action.Kind == "tool.invoke" ? Decision.Deny("denied") : Decision.Allow("ok");
+    }
+
+    private sealed class TestBindings : IPortableBindings
+    {
+        public IModel ModelInstance { get; set; } = new ScriptModel();
+
+        public Dictionary<string, ITool> Tools { get; } = new(StringComparer.Ordinal);
+
+        public IPolicyHook? PolicyHook { get; set; }
+
+        public HashSet<string> Capabilities { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> Extensions { get; } = new(StringComparer.Ordinal);
+
+        public IModel Model(string adapter, string name) => ModelInstance;
+
+        public ITool Tool(string name, string binding) => Tools[name];
+
+        public IPolicyHook? Policy(string binding) => PolicyHook;
+
+        public bool SupportsCapability(string id) => Capabilities.Contains(id);
+
+        public bool SupportsExtension(string id) => Extensions.Contains(id);
+
+        public void Extension(string id, JsonObject? config)
+        {
+        }
+    }
+}
