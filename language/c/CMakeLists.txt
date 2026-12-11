@@ -35,6 +35,7 @@ add_library(praxo_core STATIC
     src/vectors_core.c
     src/vectors_agent.c
     src/conformance.c
+    src/portable_config.c
 )
 target_include_directories(praxo_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -105,6 +106,9 @@ add_executable(praxo-c-candidate-classification-tests
     tests/test_candidate_classification.c)
 target_link_libraries(praxo-c-candidate-classification-tests PRIVATE praxo_core)
 
+add_executable(praxo-c-portable-config-tests tests/test_portable_config.c)
+target_link_libraries(praxo-c-portable-config-tests PRIVATE praxo_core)
+
 add_executable(praxo-c-execution-contract-tests
     tests/test_execution_contract.c)
 target_link_libraries(praxo-c-execution-contract-tests PRIVATE praxo_core)
@@ -170,6 +174,7 @@ if(MSVC)
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-kelivela-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-portable-config-tests PRIVATE /UNDEBUG)
 else()
     target_compile_options(praxo-c-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-json-bounds-tests PRIVATE -UNDEBUG)
@@ -190,6 +195,7 @@ else()
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-kelivela-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-portable-config-tests PRIVATE -UNDEBUG)
 endif()
 
 add_test(NAME praxo-conformance COMMAND praxo-conformance)
@@ -199,6 +205,8 @@ add_test(NAME praxo-c-core-tests COMMAND praxo-c-core-tests)
 add_test(NAME praxo-c-candidate-tests COMMAND praxo-c-candidate-tests)
 add_test(NAME praxo-c-candidate-classification-tests
     COMMAND praxo-c-candidate-classification-tests)
+add_test(NAME praxo-c-portable-config-tests
+    COMMAND praxo-c-portable-config-tests)
 add_test(NAME praxo-c-exec-01-effective-call-history
     COMMAND praxo-c-execution-contract-tests exec-01)
 add_test(NAME praxo-c-exec-02-model-middleware
