@@ -7,6 +7,7 @@ require_relative 'runtime'
 
 module Praxo
   module Agent
+    ToolScope = Struct.new(:mode, :names)
     class FuncTool
       attr_reader :name, :description
 
@@ -79,7 +80,7 @@ module Praxo
                     :allowed_tools, :cancellation, :on_delta, :on_stream,
                     :max_parallel_tools, :interrupt_on, :on_interrupt_decision,
                     :on_interrupt, :require_policy, :require_tool_scope,
-                    :model_middleware, :on_tool_result
+                    :model_middleware, :on_tool_result, :scope
 
       def initialize(model)
         @model = model
@@ -104,6 +105,7 @@ module Praxo
         @require_tool_scope = false
         @model_middleware = []
         @on_tool_result = nil
+        @scope = nil
       end
     end
 
@@ -389,7 +391,19 @@ module Praxo
       end
 
       def allowed?(options, name)
-        options.allowed_tools.empty? || options.allowed_tools.include?(name)
+        scope = options.scope
+        return options.allowed_tools.empty? || options.allowed_tools.include?(name) if scope.nil?
+
+        case scope.mode&.to_sym
+        when :none
+          false
+        when :named
+          Array(scope.names).include?(name)
+        when :all_registered
+          options.tools ? options.tools.specs.any? { |spec| spec.name == name } : false
+        else
+          false
+        end
       end
 
       def deep_copy(value)
