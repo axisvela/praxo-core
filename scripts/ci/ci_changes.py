@@ -142,6 +142,10 @@ def main() -> int:
         parts = name.split("/")
         if name.startswith("scripts/release/powershell/"):
             release_powershell = True
+        if name.startswith("spec/proposals/portable-config/"):
+            docs = True
+            languages.update({"go", "python"})
+            continue
         if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
                 name.endswith(".md") and (parts[-1].startswith(("README", "CHANGELOG")) or "docs" in parts[2:-1])))

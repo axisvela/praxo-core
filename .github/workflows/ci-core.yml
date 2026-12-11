@@ -34,6 +34,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -97,6 +98,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -190,7 +192,7 @@ jobs:
 
   test:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.release_powershell == 'true'
+    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.release_powershell == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go')
     strategy:
       fail-fast: false
       matrix:
