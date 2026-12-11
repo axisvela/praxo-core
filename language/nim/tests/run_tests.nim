@@ -10,6 +10,7 @@ import praxo/adapters/otel_sink
 import praxo/candidate
 import praxo/retriever
 import praxo/delegation
+import praxo/experimental/portable_config
 
 proc testJson() =
   let value = parseJsonText("""{"name":"echo","input":{"text":"hi"}}""")
@@ -1792,6 +1793,42 @@ proc testObs01BoundedMetricLabels() =
   let overridden = metricLabels(error, @[("operation", "run.execute")])
   assert overridden[2][1] == "run.execute"
 
+proc expectPortable(text: string; status: PortableStatus; code: string;
+                    known: ExtensionKnown = nil) =
+  let checked = validate(text, known)
+  assert checked.status == status
+  assert checked.report.code == code
+
+proc testPortableConfig() =
+  let known: ExtensionKnown = proc(identifier: string): bool =
+    identifier == "acme.demo.v1"
+  let valid = """{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo","description":"demo"},"model":{"id":"openai:gpt-5"},"observability":{"log_level":"info"},"profile":{"mode":"react","effort":"medium"},"tools":[{"name":"catalog.lookup","description":"lookup"}]}"""
+  let loaded = load(valid)
+  assert loaded.status == psOk
+  assert loaded.config.modelId == "openai:gpt-5"
+  assert loaded.config.logLevel == "info"
+  assert loaded.config.profileMode == "react"
+  assert allowsTool(loaded.config, "catalog.lookup")
+  assert not allowsTool(loaded.config, "catalog.delete")
+
+  let extensionConfig = """{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo"},"model":{"id":"openai:gpt-5"},"extensions":[{"id":"acme.demo.v1","config":{"x":1}}]}"""
+  assert validate(extensionConfig, known).status == psOk
+  expectPortable(extensionConfig, psInvalidSemantics, "INVALID_SEMANTICS")
+
+  expectPortable("""{"localId":"a"}x""", psInvalidJson, "INVALID_JSON")
+  expectPortable("""{"localId":"a","localId":"b","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}""",
+    psInvalidJson, "INVALID_JSON")
+  expectPortable("""{"core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"bad/name"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"t"},{"name":"t"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"a"},"model":{"id":"m"}}""",
+    psInvalidSemantics, "INVALID_SEMANTICS")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"extensions":[{"id":"acme"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA", known)
+
 testCandidateGovernance()
 testCandidateRetainedGovernance()
 testCandidateErrors()
@@ -1803,4 +1840,5 @@ testExec05PrimaryErrorPrecedence()
 testExec06CompletionDeliveryNoOpposite()
 testErr03EffectCertainty()
 testObs01BoundedMetricLabels()
+testPortableConfig()
 echo "nim tests passed"
