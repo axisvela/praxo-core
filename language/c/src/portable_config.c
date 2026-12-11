@@ -552,7 +552,10 @@ PxPortableStatus px_portable_config_validate(PxArena *arena, const char *text,
     if (!schema_root(root, report)) {
         return PX_PC_INVALID_SCHEMA;
     }
-    if (!semantics_tools(root, report) || !semantics_identity(root, report)
+    if (!semantics_tools(root, report)) {
+        return PX_PC_INVALID_SCHEMA;
+    }
+    if (!semantics_identity(root, report)
         || !semantics_extensions(root, known, known_ctx, report)) {
         return PX_PC_INVALID_SEMANTICS;
     }
