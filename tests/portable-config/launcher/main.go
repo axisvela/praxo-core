@@ -16,7 +16,6 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 	"github.com/axisvela/praxo-core/v2/pkg/policy"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
 var implementationContracts = map[string]string{
@@ -144,62 +143,74 @@ func (denyToolPolicy) Authorize(_ context.Context, action policy.Action) (policy
 	return policy.Decision{Allowed: action.Kind != "tool.invoke"}, nil
 }
 
-type referenceBinder struct {
-	invocations *[]string
-	target      string
-	modelConfig portableconfig.ModelConfig
-}
-
-func (b referenceBinder) Model(adapter, _ string) (model.Model, error) {
-	switch adapter {
-	case "reference":
-		return &referenceModel{target: b.target}, nil
-	case "openai-compatible":
-		if b.modelConfig.BaseURL == "" {
-			return nil, fmt.Errorf("baseUrl is required for openai-compatible")
-		}
-		apiKey := ""
-		if b.modelConfig.Credentials != nil && b.modelConfig.Credentials.APIKeyEnv != "" {
-			apiKey = os.Getenv(b.modelConfig.Credentials.APIKeyEnv)
-			if apiKey == "" {
-				return nil, fmt.Errorf("api key environment variable is empty")
+func buildModelFactory(cfg portableconfig.ModelConfig, target string) portableconfig.ModelFactory {
+	return func(adapter, _ string) (model.Model, error) {
+		switch adapter {
+		case "reference":
+			return &referenceModel{target: target}, nil
+		case "openai-compatible":
+			if cfg.BaseURL == "" {
+				return nil, fmt.Errorf("baseUrl is required for openai-compatible")
 			}
+			apiKey := ""
+			if cfg.Credentials != nil && cfg.Credentials.APIKeyEnv != "" {
+				apiKey = os.Getenv(cfg.Credentials.APIKeyEnv)
+				if apiKey == "" {
+					return nil, fmt.Errorf("api key environment variable is empty")
+				}
+			}
+			resolved := openaicompat.Adapter{
+				BaseURL: cfg.BaseURL,
+				APIKey:  apiKey,
+				Model:   cfg.Model,
+			}
+			if cfg.TimeoutMS > 0 {
+				resolved.HTTP = &http.Client{Timeout: time.Duration(cfg.TimeoutMS) * time.Millisecond}
+			}
+			return resolved, nil
+		default:
+			return nil, fmt.Errorf("unsupported model adapter")
 		}
-		resolved := openaicompat.Adapter{
-			BaseURL: b.modelConfig.BaseURL,
-			APIKey:  apiKey,
-			Model:   b.modelConfig.Model,
-		}
-		if b.modelConfig.TimeoutMS > 0 {
-			resolved.HTTP = &http.Client{Timeout: time.Duration(b.modelConfig.TimeoutMS) * time.Millisecond}
-		}
-		return resolved, nil
-	default:
-		return nil, fmt.Errorf("unsupported model adapter")
 	}
 }
 
-func (b referenceBinder) Tool(name, binding string) (tool.Tool, error) {
-	if binding != "tool.catalog-lookup.v1" {
-		return nil, fmt.Errorf("unsupported tool binding")
+func buildRegistry(config portableconfig.Config, invocations *[]string, target string) (*portableconfig.BindingRegistry, error) {
+	registry := portableconfig.NewBindingRegistry()
+	if err := registry.SetModelFactory(buildModelFactory(config.Agent.Model, target)); err != nil {
+		return nil, err
 	}
-	return &referenceTool{name: name, invocations: b.invocations}, nil
-}
-
-func (b referenceBinder) Policy(binding string) (policy.Hook, error) {
-	switch binding {
-	case "policy.catalog-read.v1":
-		return allowPolicy{}, nil
-	case "policy.deny-tools.v1":
-		return denyToolPolicy{}, nil
-	default:
-		return nil, fmt.Errorf("unsupported policy binding")
+	for capability := range supportedCapabilities {
+		if err := registry.AddCapability(capability); err != nil {
+			return nil, err
+		}
 	}
-}
-
-func (b referenceBinder) SupportsCapability(id string) bool {
-	_, ok := supportedCapabilities[id]
-	return ok
+	for _, item := range config.Agent.Tools {
+		if item.Binding != "tool.catalog-lookup.v1" {
+			return nil, fmt.Errorf("unsupported tool binding")
+		}
+		if err := registry.RegisterTool(portableconfig.RegisteredTool{
+			ID:   item.Binding,
+			Name: item.Name,
+			Tool: &referenceTool{name: item.Name, invocations: invocations},
+		}); err != nil {
+			return nil, err
+		}
+	}
+	if p := config.Agent.Governance.Policy; p != nil && p.Mode == "required" {
+		var hook policy.Hook
+		switch p.Binding {
+		case "policy.catalog-read.v1":
+			hook = allowPolicy{}
+		case "policy.deny-tools.v1":
+			hook = denyToolPolicy{}
+		default:
+			return nil, fmt.Errorf("unsupported policy binding")
+		}
+		if err := registry.RegisterPolicy(portableconfig.RegisteredPolicy{ID: p.Binding, Hook: hook}); err != nil {
+			return nil, err
+		}
+	}
+	return registry, nil
 }
 
 type runReport struct {
@@ -260,8 +271,13 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 	if scope := config.Agent.Governance.ToolScope; scope.Mode == "named" && len(scope.Names) > 0 {
 		target = scope.Names[0]
 	}
-	binder := referenceBinder{invocations: &report.Invocations, target: target, modelConfig: config.Agent.Model}
-	created, assembleDiagnostics := portableconfig.AssembleConfig(config, binder, 0)
+	registry, registryErr := buildRegistry(config, &report.Invocations, target)
+	if registryErr != nil {
+		report.Reason = "unresolved or unsupported binding"
+		emit(stdout, *jsonOut, report)
+		return 1
+	}
+	created, assembleDiagnostics := portableconfig.AssembleConfig(config, registry.Binder(), 0)
 	if len(assembleDiagnostics) > 0 {
 		report.Outcome = "invalid"
 		report.Diagnostics = assembleDiagnostics

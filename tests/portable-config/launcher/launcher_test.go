@@ -151,7 +151,8 @@ func TestCheckUnknownCapabilityRejected(t *testing.T) {
 	}
 }
 
-func TestLauncherBinaryIsSelfContained(t *testing.T) {
+func buildLauncherBinary(t *testing.T) string {
+	t.Helper()
 	goTool, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go toolchain not on PATH")
@@ -165,6 +166,23 @@ func TestLauncherBinaryIsSelfContained(t *testing.T) {
 	if err := build.Run(); err != nil {
 		t.Fatalf("build launcher: %v", err)
 	}
+	return binary
+}
+
+func openAIServer(calls *atomic.Int32, authorization *atomic.Value) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authorization.Store(r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		if calls.Add(1) == 1 {
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"c1","type":"function","function":{"name":"catalog.lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+	}))
+}
+
+func TestLauncherBinaryIsSelfContained(t *testing.T) {
+	binary := buildLauncherBinary(t)
 	dir := t.TempDir()
 	data, err := os.ReadFile("../../../spec/proposals/portable-config/example.catalog-read.json")
 	if err != nil {
@@ -275,16 +293,8 @@ func TestRunNoPolicyRequiresOptIn(t *testing.T) {
 
 func TestRunOpenAICompatible(t *testing.T) {
 	var calls atomic.Int32
-	var authorization string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		authorization = r.Header.Get("Authorization")
-		w.Header().Set("Content-Type", "application/json")
-		if calls.Add(1) == 1 {
-			_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"c1","type":"function","function":{"name":"catalog.lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
-	}))
+	var authorization atomic.Value
+	server := openAIServer(&calls, &authorization)
 	defer server.Close()
 
 	t.Setenv("PRAXO_TEST_KEY", "test-key")
@@ -305,8 +315,47 @@ func TestRunOpenAICompatible(t *testing.T) {
 	if report.Outcome != "ok" || report.Output != "done" || len(report.Invocations) != 1 {
 		t.Fatalf("report = %+v", report)
 	}
-	if authorization != "Bearer test-key" {
-		t.Fatalf("authorization = %q", authorization)
+	if authorization.Load() != "Bearer test-key" {
+		t.Fatalf("authorization = %v", authorization.Load())
+	}
+}
+
+func TestLauncherBinaryProviderConsumer(t *testing.T) {
+	binary := buildLauncherBinary(t)
+	var calls atomic.Int32
+	var authorization atomic.Value
+	server := openAIServer(&calls, &authorization)
+	defer server.Close()
+
+	config := configMap(t, "example.catalog-read.json")
+	model := config["agent"].(map[string]any)["model"].(map[string]any)
+	model["adapter"] = "openai-compatible"
+	model["baseUrl"] = server.URL
+	model["credentials"] = map[string]any{"apiKeyEnv": "PRAXO_TEST_KEY"}
+	body, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(binary, "run", "--file", "config.json", "--json")
+	command.Dir = dir
+	command.Env = append(os.Environ(), "PRAXO_TEST_KEY=test-key")
+	output, err := command.Output()
+	if err != nil {
+		t.Fatalf("run packaged consumer: %v", err)
+	}
+	var report runReport
+	if err := json.Unmarshal(output, &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Outcome != "ok" || report.Output != "done" || len(report.Invocations) != 1 {
+		t.Fatalf("report = %+v", report)
+	}
+	if authorization.Load() != "Bearer test-key" {
+		t.Fatalf("authorization = %v", authorization.Load())
 	}
 }
 
