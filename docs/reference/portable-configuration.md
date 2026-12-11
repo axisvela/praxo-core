@@ -151,6 +151,27 @@ Later registration or same-name replacement cannot change that assembly's
 execution targets. Rebinding requires a new assembly. Existing native behavior
 must be evaluated against this obligation before claiming loader acceptance.
 
+### Binding Protocol (prototype)
+
+The prototype formalizes host bindings as follows:
+
+- IDs are versioned: `<kind>.<name>.v<major>`, for example
+  `tool.catalog-lookup.v1`.
+- The host registers tool and policy implementations by ID and supplies a model
+  factory for the configured adapter. Configuration references IDs only.
+- A tool registration also declares the expected tool name; resolving it for a
+  different declared name rejects.
+- Duplicate IDs reject. Replacing a binding requires a new registry and a new
+  assembly.
+- The registry declares supported capabilities; a required capability absent
+  from that set rejects before model or tool resolution.
+- Registration never loads code, commands, paths, URLs, or modules from
+  configuration.
+
+This is an in-process prototype protocol. A cross-process or service binding
+protocol, dynamic version negotiation, and packaged artifact verification are
+not implemented.
+
 Callbacks, closures, cancellation objects, event sinks, and persistent stores
 remain host-owned dependencies. Shared service or process protocols can make
 their bindings portable, but do not transform arbitrary native code into another
