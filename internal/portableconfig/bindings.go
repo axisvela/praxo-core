@@ -1,6 +1,7 @@
 package portableconfig
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -15,6 +16,8 @@ type Binder interface {
 	Tool(name, binding string) (tool.Tool, error)
 	Policy(binding string) (policy.Hook, error)
 	SupportsCapability(id string) bool
+	SupportsExtension(id string) bool
+	Extension(id string, config json.RawMessage) (any, error)
 }
 
 type staticBinder struct {
@@ -49,4 +52,12 @@ func (b staticBinder) SupportsCapability(id string) bool {
 		}
 	}
 	return false
+}
+
+func (b staticBinder) SupportsExtension(string) bool {
+	return false
+}
+
+func (b staticBinder) Extension(string, json.RawMessage) (any, error) {
+	return nil, fmt.Errorf("extension is not supplied by the host")
 }

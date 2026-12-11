@@ -18,6 +18,7 @@
       "expect": [{ "stage": "parse", "code": "CONFIG_JSON_INVALID" }] },
     { "file": "example.catalog-read.json", "valid": true },
     { "file": "valid/all-registered.json", "valid": true },
+    { "file": "valid/with-extensions.json", "valid": true },
     { "file": "semantics/no-policy.json", "valid": false, "hostAllowNoPolicy": false,
       "expect": [{ "stage": "semantics", "code": "CONFIG_POLICY_NOT_PERMITTED" }] },
     { "file": "semantics/no-policy.json", "valid": true, "hostAllowNoPolicy": true },
@@ -52,6 +53,16 @@
     { "file": "invalid/negative-timeout.json", "valid": false,
       "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
     { "file": "invalid/null-field.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/duplicate-extension-id.json", "valid": false,
+      "expect": [{ "stage": "semantics", "code": "CONFIG_DUPLICATE_EXTENSION" }] },
+    { "file": "invalid/malformed-extension-id.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/extension-config-not-object.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/extension-null-config.json", "valid": false,
+      "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] },
+    { "file": "invalid/extension-required-not-bool.json", "valid": false,
       "expect": [{ "stage": "schema", "code": "CONFIG_SCHEMA_INVALID" }] }
   ]
 }

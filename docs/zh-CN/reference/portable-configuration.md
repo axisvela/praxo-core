@@ -320,3 +320,12 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   对比在 Python 可用时随核心 Go 测试运行，否则跳过。已有 `validate`/`check` 及
   仅限内置绑定与 `reference` 适配器的 `run` 原型；真实 provider 适配器与宿主绑定
   会被拒绝，且它不是受支持的 CLI。打包消费者与 proposal-only 触发为下一门槛。
+
+## 工作决策（2026-12-11）
+
+- `cmd/praxo` 新增原型 `config validate` 与 `config check`；`run` 仍未实现。
+  `check` 对未声明的必需扩展报告 unsupported；未知可选扩展跳过且不产生效果。
+- `language/python/praxo/portable_config.py` 新增实验性 loader，采用相同
+  parse/schema/semantics 规则和宿主 `Bindings` 协议；尚未进入稳定 Python API
+  snapshot，也不是打包消费者。
+- 扩展仍是提案：没有 SDK 发布它，也没有制品验收。

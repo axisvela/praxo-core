@@ -178,6 +178,23 @@ def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Di
                     ("agent", "governance", "toolScope", "names", index),
                     f"named scope references undeclared tool {name!r}",
                 ))
+
+    declared_extensions: set[str] = set()
+    duplicate_extensions: set[str] = set()
+    for entry in _sequence(document.get("extensions")):
+        extension_id = _mapping(entry).get("id")
+        if isinstance(extension_id, str):
+            if extension_id in declared_extensions:
+                duplicate_extensions.add(extension_id)
+            else:
+                declared_extensions.add(extension_id)
+    if duplicate_extensions:
+        diagnostics.append(_diagnostic(
+            "semantics",
+            "CONFIG_DUPLICATE_EXTENSION",
+            ("extensions",),
+            "duplicate extension id",
+        ))
     return diagnostics
 
 

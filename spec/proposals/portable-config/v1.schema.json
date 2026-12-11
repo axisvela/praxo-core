@@ -8,9 +8,23 @@
   "properties": {
     "apiVersion": { "const": "praxo.config/v1" },
     "contractVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
-    "agent": { "$ref": "#/$defs/agent" }
+    "agent": { "$ref": "#/$defs/agent" },
+    "extensions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/extension" }
+    }
   },
   "$defs": {
+    "extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.v[0-9]+$" },
+        "required": { "type": "boolean" },
+        "config": { "type": "object" }
+      }
+    },
     "agent": {
       "type": "object",
       "additionalProperties": false,

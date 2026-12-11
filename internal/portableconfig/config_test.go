@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -217,6 +218,92 @@ func TestAssembleRejectsMaxStepsAboveCeiling(t *testing.T) {
 		Capabilities:    []string{"final-tool-reauthorization"},
 	})
 	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func extensionRegistry(t *testing.T, ids ...string) *BindingRegistry {
+	t.Helper()
+	items := NewBindingRegistry()
+	if err := items.SetModelFactory(func(_, _ string) (model.Model, error) {
+		return toolCallModel("catalog.lookup"), nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := items.RegisterTool(RegisteredTool{
+		ID: "tool.catalog-lookup.v1", Name: "catalog.lookup",
+		Tool: &countTool{name: "catalog.lookup"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := items.RegisterPolicy(RegisteredPolicy{
+		ID: "policy.catalog-read.v1", Hook: allowPolicy{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if err := items.RegisterExtension(id, func(json.RawMessage) (any, error) {
+			return struct{}{}, nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return items
+}
+
+func has(items []string, want string) bool {
+	for _, item := range items {
+		if item == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestAssembleRejectsUnknownRequiredExtension(t *testing.T) {
+	_, _, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"),
+		extensionRegistry(t).Binder(), false, 0)
+	if !codes(diagnostics)["semantics/CONFIG_EXTENSION_UNSUPPORTED"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleSkipsUnknownOptionalExtension(t *testing.T) {
+	_, report, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"),
+		extensionRegistry(t, "middleware.pii-redaction.v1").Binder(), false, 0)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if !has(report.Extensions, "middleware.pii-redaction.v1") ||
+		!has(report.SkippedExtensions, "memory.vector.v1") {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestAssembleResolvesRegisteredExtensions(t *testing.T) {
+	_, report, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"),
+		extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder(), false, 0)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if len(report.SkippedExtensions) != 0 || !has(report.Extensions, "memory.vector.v1") {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestAssembleRejectsExtensionResolverError(t *testing.T) {
+	items := extensionRegistry(t, "memory.vector.v1")
+	if err := items.RegisterExtension("middleware.pii-redaction.v1", func(json.RawMessage) (any, error) {
+		return nil, fmt.Errorf("boom")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, _, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"), items.Binder(), false, 0)
+	if !codes(diagnostics)["semantics/CONFIG_EXTENSION_UNRESOLVED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }

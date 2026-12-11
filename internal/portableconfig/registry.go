@@ -1,6 +1,7 @@
 package portableconfig
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"sync"
@@ -32,10 +33,14 @@ type ModelFactory func(adapter, name string) (model.Model, error)
 
 // BindingRegistry is a trusted host registry. Configuration references binding
 // IDs; it never supplies implementations.
+// ExtensionResolver validates and resolves one host-registered extension.
+type ExtensionResolver func(config json.RawMessage) (any, error)
+
 type BindingRegistry struct {
 	mu           sync.RWMutex
 	tools        map[string]RegisteredTool
 	policies     map[string]RegisteredPolicy
+	extensions   map[string]ExtensionResolver
 	modelFactory ModelFactory
 	capabilities map[string]struct{}
 }
@@ -45,6 +50,7 @@ func NewBindingRegistry() *BindingRegistry {
 	return &BindingRegistry{
 		tools:        map[string]RegisteredTool{},
 		policies:     map[string]RegisteredPolicy{},
+		extensions:   map[string]ExtensionResolver{},
 		capabilities: map[string]struct{}{},
 	}
 }
@@ -109,6 +115,23 @@ func (r *BindingRegistry) RegisterPolicy(binding RegisteredPolicy) error {
 	return nil
 }
 
+// RegisterExtension registers one versioned extension resolver. Duplicate IDs reject.
+func (r *BindingRegistry) RegisterExtension(id string, resolver ExtensionResolver) error {
+	if !extensionIDRE.MatchString(id) {
+		return fmt.Errorf("invalid extension id")
+	}
+	if resolver == nil {
+		return fmt.Errorf("extension resolver is required")
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, exists := r.extensions[id]; exists {
+		return fmt.Errorf("extension is already registered")
+	}
+	r.extensions[id] = resolver
+	return nil
+}
+
 // Binder returns the assembly binder for this registry.
 func (r *BindingRegistry) Binder() Binder {
 	return registryBinder{registry: r}
@@ -156,4 +179,21 @@ func (b registryBinder) SupportsCapability(id string) bool {
 	defer b.registry.mu.RUnlock()
 	_, ok := b.registry.capabilities[id]
 	return ok
+}
+
+func (b registryBinder) SupportsExtension(id string) bool {
+	b.registry.mu.RLock()
+	defer b.registry.mu.RUnlock()
+	_, ok := b.registry.extensions[id]
+	return ok
+}
+
+func (b registryBinder) Extension(id string, config json.RawMessage) (any, error) {
+	b.registry.mu.RLock()
+	resolver, ok := b.registry.extensions[id]
+	b.registry.mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("unknown extension")
+	}
+	return resolver(config)
 }

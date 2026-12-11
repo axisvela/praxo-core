@@ -388,3 +388,15 @@ would merely reproduce SDK differences in another format.
   reference-only `run` limited to built-in bindings and adapter `reference`; real
   provider adapters and host bindings are rejected, and it is not a supported
   CLI. Packaged consumers and proposal-only CI triggering remain the next gate.
+
+## Working Decisions (2026-12-11)
+
+- `cmd/praxo` adds prototype `config validate` and `config check`. `run` remains
+  unimplemented. `check` reports required extensions as unsupported unless the
+  selected implementation declares them; unknown optional extensions are skipped
+  without effect.
+- `language/python/praxo/portable_config.py` adds an experimental loader with the
+  same parse/schema/semantics rules and a host `Bindings` protocol. It is not yet
+  in the stable Python API snapshot and is not a packaged consumer.
+- Extensions remain a proposal: no SDK publishes them and no artifact acceptance
+  exists.

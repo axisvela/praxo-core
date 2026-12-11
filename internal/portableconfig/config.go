@@ -25,6 +25,7 @@ var (
 	semverRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 	envNameRE     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	requirementRE = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+	extensionIDRE = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$`)
 )
 
 // Config is the proposed portable definition shape. It is internal to this
@@ -33,6 +34,17 @@ type Config struct {
 	APIVersion      string      `json:"apiVersion"`
 	ContractVersion string      `json:"contractVersion"`
 	Agent           AgentConfig `json:"agent"`
+	Extensions      []Extension `json:"extensions"`
+}
+
+type Extension struct {
+	ID       string          `json:"id"`
+	Required *bool           `json:"required"`
+	Config   json.RawMessage `json:"config"`
+}
+
+func (e Extension) IsRequired() bool {
+	return e.Required == nil || *e.Required
 }
 
 type AgentConfig struct {
@@ -283,6 +295,19 @@ func schemaDiagnostics(config Config) []Diagnostic {
 		}
 		seen[requirement] = struct{}{}
 	}
+	for index, extension := range config.Extensions {
+		path := []string{"extensions", fmt.Sprint(index), "id"}
+		if !extensionIDRE.MatchString(extension.ID) {
+			add(path, "extension id must be a versioned stable identifier")
+		}
+		if len(extension.Config) > 0 {
+			var object map[string]json.RawMessage
+			if err := json.Unmarshal(extension.Config, &object); err != nil {
+				add([]string{"extensions", fmt.Sprint(index), "config"},
+					"extension config must be a JSON object")
+			}
+		}
+	}
 	return out
 }
 
@@ -328,6 +353,13 @@ func semanticDiagnostics(config Config, hostAllowNoPolicy bool) []Diagnostic {
 	if config.Agent.Governance.Policy == nil {
 		add("CONFIG_POLICY_REQUIRED", []string{"agent", "governance", "policy"}, "policy must be explicitly configured or explicitly opted out")
 	}
+	declaredExtensions := map[string]struct{}{}
+	for _, extension := range config.Extensions {
+		if _, ok := declaredExtensions[extension.ID]; ok {
+			add("CONFIG_DUPLICATE_EXTENSION", []string{"extensions"}, "duplicate extension id")
+		}
+		declaredExtensions[extension.ID] = struct{}{}
+	}
 	return out
 }
 
@@ -348,39 +380,72 @@ func Validate(data []byte, hostAllowNoPolicy bool) (Config, []Diagnostic) {
 	return config, out
 }
 
+// AssemblyReport records resolved and skipped declarative extensions.
+type AssemblyReport struct {
+	Extensions        []string `json:"extensions,omitempty"`
+	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
+}
+
 // Assemble validates a definition and builds a governed agent from trusted
 // dependencies. Declared tools are the complete set for this assembly.
 func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
-	return AssembleWithBinder(data, staticBinder{deps: deps}, deps.AllowNoPolicy, deps.MaxStepsCeiling)
+	created, _, diagnostics := AssembleWithReport(data, staticBinder{deps: deps}, deps.AllowNoPolicy, deps.MaxStepsCeiling)
+	return created, diagnostics
+}
+
+// AssembleWithReport validates a definition and returns the resolved ext report.
+func AssembleWithReport(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
+	config, diagnostics := Validate(data, hostAllowNoPolicy)
+	if len(diagnostics) > 0 {
+		return nil, AssemblyReport{}, diagnostics
+	}
+	return AssembleConfigWithReport(config, binder, maxStepsCeiling)
 }
 
 // AssembleWithBinder validates a definition and builds a governed agent using a
 // trusted host binder.
 func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
-	config, diagnostics := Validate(data, hostAllowNoPolicy)
-	if len(diagnostics) > 0 {
-		return nil, diagnostics
-	}
-	return AssembleConfig(config, binder, maxStepsCeiling)
+	created, _, diagnostics := AssembleWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
+	return created, diagnostics
 }
 
 // AssembleConfig builds a governed agent from an already validated definition.
 func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	created, _, diagnostics := AssembleConfigWithReport(config, binder, maxStepsCeiling)
+	return created, diagnostics
+}
+
+// AssembleConfigWithReport builds a governed agent and reports extension status.
+func AssembleConfigWithReport(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
+	report := AssemblyReport{}
 	for _, requirement := range config.Agent.Requirements {
 		if !binder.SupportsCapability(requirement) {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
 		}
+	}
+	for _, extension := range config.Extensions {
+		if !binder.SupportsExtension(extension.ID) {
+			if extension.IsRequired() {
+				return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNSUPPORTED", []string{"extensions"}, "required extension is not supported by the selected implementation")}
+			}
+			report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
+			continue
+		}
+		if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
+		}
+		report.Extensions = append(report.Extensions, extension.ID)
 	}
 	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
 	if err != nil {
-		return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
+		return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
 	}
 	registry := tool.NewRegistry()
 	declared := make([]string, 0, len(config.Agent.Tools))
 	for _, item := range config.Agent.Tools {
 		instance, err := binder.Tool(item.Name, item.Binding)
 		if err != nil {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool binding is not supplied by the host")}
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool binding is not supplied by the host")}
 		}
 		registry.Register(instance)
 		declared = append(declared, item.Name)
@@ -389,7 +454,7 @@ func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.A
 	if configured := config.Agent.Governance.Policy; configured != nil && configured.Mode == "required" {
 		resolved, err := binder.Policy(configured.Binding)
 		if err != nil {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "policy binding is not supplied by the host")}
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "policy binding is not supplied by the host")}
 		}
 		policyInstance = resolved
 	}
@@ -413,13 +478,13 @@ func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.A
 	}
 	if limit := config.Agent.Limits.MaxSteps; limit != nil {
 		if maxStepsCeiling > 0 && *limit > maxStepsCeiling {
-			return nil, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
 		}
 		options.MaxSteps = *limit
 	}
 	created, err := agent.NewGoverned(options)
 	if err != nil {
-		return nil, []Diagnostic{diag("semantics", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
+		return nil, report, []Diagnostic{diag("semantics", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
 	}
-	return created, nil
+	return created, report, nil
 }
