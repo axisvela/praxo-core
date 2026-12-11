@@ -27,6 +27,7 @@ struct Scanner {
         if (pos >= text.size() || text[pos] != '"') {
             return false;
         }
+        out.clear();
         ++pos;
         while (pos < text.size()) {
             char ch = text[pos++];
@@ -34,6 +35,7 @@ struct Scanner {
                 return true;
             }
             if (ch != '\\') {
+                out.push_back(ch);
                 continue;
             }
             if (pos >= text.size()) {
@@ -50,14 +52,16 @@ struct Scanner {
                         return false;
                     }
                 }
+                out.append(text, pos, 4);
                 pos += 4;
-            } else if (escape != '"' && escape != '\\' && escape != '/'
-                       && escape != 'b' && escape != 'f' && escape != 'n'
-                       && escape != 'r' && escape != 't') {
+            } else if (escape == '"' || escape == '\\' || escape == '/'
+                       || escape == 'b' || escape == 'f' || escape == 'n'
+                       || escape == 'r' || escape == 't') {
+                out.push_back(escape);
+            } else {
                 return false;
             }
         }
-        (void)out;
         return false;
     }
 
