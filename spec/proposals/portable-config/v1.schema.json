@@ -39,12 +39,13 @@
         "model": { "type": "string", "minLength": 1 },
         "baseUrl": { "type": "string", "format": "uri", "pattern": "^https?://" },
         "credentials": { "$ref": "#/$defs/credentials" },
-        "timeoutMs": { "type": "integer", "minimum": 1 }
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
       }
     },
     "credentials": {
       "type": "object",
       "additionalProperties": false,
+      "required": ["apiKeyEnv"],
       "properties": {
         "apiKeyEnv": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
       }
@@ -108,7 +109,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "maxSteps": { "type": "integer", "minimum": 1 }
+        "maxSteps": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
       }
     }
   }

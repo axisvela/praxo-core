@@ -18,6 +18,7 @@ inventory without coordinated compatibility review.
 | `v1.schema.json` | Draft JSON Schema 2020-12 for the proposed `praxo.config/v1` shape. |
 | `example.catalog-read.json` | A single valid example definition. |
 | `valid/*.json` | Additional valid examples, including `all-registered` scope. |
+| `parse/*.json` | Parse-stage examples: bad JSON, duplicate keys, trailing data, non-object, invalid UTF-8, and non-finite numbers. |
 | `invalid/*.json` | Schema-invalid examples; each violates a schema rule. |
 | `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
 | `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |

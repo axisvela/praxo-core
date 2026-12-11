@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -15,7 +16,10 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
-const apiVersion = "praxo.config/v1"
+const (
+	apiVersion     = "praxo.config/v1"
+	maxPortableInt = 2147483647
+)
 
 var (
 	semverRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -44,7 +48,7 @@ type ModelConfig struct {
 	Model       string       `json:"model"`
 	BaseURL     string       `json:"baseUrl"`
 	Credentials *Credentials `json:"credentials"`
-	TimeoutMS   int64        `json:"timeoutMs"`
+	TimeoutMS   *int64       `json:"timeoutMs"`
 }
 
 type Credentials struct {
@@ -106,6 +110,9 @@ func bindingSafe(value string) bool {
 }
 
 func decode(data []byte) (Config, *Diagnostic) {
+	if d := inspect(data); d != nil {
+		return Config{}, d
+	}
 	var config Config
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -113,12 +120,90 @@ func decode(data []byte) (Config, *Diagnostic) {
 		d := diag("schema", "CONFIG_SCHEMA_INVALID", nil, "configuration does not match the supported shape")
 		return Config{}, &d
 	}
-	var extra json.RawMessage
-	if err := decoder.Decode(&extra); err != io.EOF {
-		d := diag("schema", "CONFIG_SCHEMA_INVALID", nil, "trailing data after the JSON object")
-		return Config{}, &d
-	}
 	return config, nil
+}
+
+func inspectError(stage, code, message string) *Diagnostic {
+	d := diag(stage, code, nil, message)
+	return &d
+}
+
+func inspect(data []byte) *Diagnostic {
+	if !utf8.Valid(data) {
+		return inspectError("parse", "CONFIG_JSON_INVALID_UTF8", "input is not valid UTF-8")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	token, err := decoder.Token()
+	if err != nil {
+		return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+	}
+	if delim, ok := token.(json.Delim); !ok || delim != '{' {
+		return inspectError("parse", "CONFIG_JSON_NOT_OBJECT", "configuration must be a JSON object")
+	}
+	if d := inspectObject(decoder); d != nil {
+		return d
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return inspectError("parse", "CONFIG_JSON_TRAILING", "trailing data after the JSON object")
+	}
+	return nil
+}
+
+func inspectObject(decoder *json.Decoder) *Diagnostic {
+	seen := map[string]struct{}{}
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+		}
+		key, ok := token.(string)
+		if !ok {
+			return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+		}
+		if _, duplicate := seen[key]; duplicate {
+			return inspectError("parse", "CONFIG_JSON_DUPLICATE_KEY", "duplicate JSON object key")
+		}
+		seen[key] = struct{}{}
+		if d := inspectValue(decoder); d != nil {
+			return d
+		}
+	}
+	if _, err := decoder.Token(); err != nil {
+		return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+	}
+	return nil
+}
+
+func inspectArray(decoder *json.Decoder) *Diagnostic {
+	for decoder.More() {
+		if d := inspectValue(decoder); d != nil {
+			return d
+		}
+	}
+	if _, err := decoder.Token(); err != nil {
+		return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+	}
+	return nil
+}
+
+func inspectValue(decoder *json.Decoder) *Diagnostic {
+	token, err := decoder.Token()
+	if err != nil {
+		return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
+	}
+	switch value := token.(type) {
+	case json.Delim:
+		switch value {
+		case '{':
+			return inspectObject(decoder)
+		case '[':
+			return inspectArray(decoder)
+		}
+	case nil:
+		return inspectError("schema", "CONFIG_SCHEMA_INVALID", "null is not a supported value")
+	}
+	return nil
 }
 
 func schemaDiagnostics(config Config) []Diagnostic {
@@ -144,6 +229,10 @@ func schemaDiagnostics(config Config) []Diagnostic {
 	}
 	if creds := config.Agent.Model.Credentials; creds != nil && !envNameRE.MatchString(creds.APIKeyEnv) {
 		add([]string{"agent", "model", "credentials", "apiKeyEnv"}, "apiKeyEnv must be an environment variable name")
+	}
+	if timeout := config.Agent.Model.TimeoutMS; timeout != nil &&
+		(*timeout < 1 || *timeout > maxPortableInt) {
+		add([]string{"agent", "model", "timeoutMs"}, "timeoutMs is outside the portable range")
 	}
 	if policy := config.Agent.Governance.Policy; policy != nil {
 		switch policy.Mode {
@@ -180,8 +269,9 @@ func schemaDiagnostics(config Config) []Diagnostic {
 			add([]string{"agent", "tools", fmt.Sprint(index), "binding"}, "tool binding is required")
 		}
 	}
-	if limit := config.Agent.Limits.MaxSteps; limit != nil && *limit < 1 {
-		add([]string{"agent", "limits", "maxSteps"}, "maxSteps must be positive")
+	if limit := config.Agent.Limits.MaxSteps; limit != nil &&
+		(*limit < 1 || *limit > maxPortableInt) {
+		add([]string{"agent", "limits", "maxSteps"}, "maxSteps is outside the portable range")
 	}
 	seen := map[string]struct{}{}
 	for index, requirement := range config.Agent.Requirements {

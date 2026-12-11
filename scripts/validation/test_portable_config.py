@@ -59,7 +59,7 @@ class PortableConfigValidationTests(unittest.TestCase):
     def test_manifest_covers_every_fixture_file(self):
         referenced = {case["file"] for case in _manifest()["cases"]}
         files = {p.relative_to(PROPOSAL).as_posix()
-                 for folder in ("valid", "invalid", "semantics")
+                 for folder in ("parse", "valid", "invalid", "semantics")
                  for p in (PROPOSAL / folder).glob("*.json")}
         files.add(EXAMPLE.relative_to(PROPOSAL).as_posix())
         self.assertEqual(files, referenced)

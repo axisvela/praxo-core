@@ -164,8 +164,8 @@ func buildModelFactory(cfg portableconfig.ModelConfig, target string) portableco
 				APIKey:  apiKey,
 				Model:   cfg.Model,
 			}
-			if cfg.TimeoutMS > 0 {
-				resolved.HTTP = &http.Client{Timeout: time.Duration(cfg.TimeoutMS) * time.Millisecond}
+			if cfg.TimeoutMS != nil && *cfg.TimeoutMS > 0 {
+				resolved.HTTP = &http.Client{Timeout: time.Duration(*cfg.TimeoutMS) * time.Millisecond}
 			}
 			return resolved, nil
 		default:

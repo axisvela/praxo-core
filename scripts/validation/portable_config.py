@@ -66,15 +66,28 @@ def _reject_duplicate_keys(pairs):
     return dict(pairs)
 
 
+def _reject_nonfinite(value: str):
+    raise ConfigParseError("CONFIG_JSON_INVALID", "non-finite numbers are not allowed")
+
+
 def load_document(path: str | Path) -> dict:
     """Load one JSON object without side effects or duplicate keys."""
-    text = Path(path).read_text(encoding="utf-8")
+    data = Path(path).read_bytes()
     try:
-        document = json.loads(text, object_pairs_hook=_reject_duplicate_keys)
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ConfigParseError("CONFIG_JSON_INVALID_UTF8", "configuration is not valid UTF-8") from error
+    try:
+        document = json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonfinite,
+        )
     except ConfigParseError:
         raise
     except json.JSONDecodeError as error:
-        raise ConfigParseError("CONFIG_JSON_INVALID", f"invalid JSON at line {error.lineno}") from error
+        code = "CONFIG_JSON_TRAILING" if error.msg == "Extra data" else "CONFIG_JSON_INVALID"
+        raise ConfigParseError(code, f"invalid JSON at line {error.lineno}") from error
     if not isinstance(document, dict):
         raise ConfigParseError("CONFIG_JSON_NOT_OBJECT", "configuration must be a JSON object")
     return document
