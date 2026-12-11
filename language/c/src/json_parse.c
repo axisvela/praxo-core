@@ -17,6 +17,7 @@ typedef struct {
     size_t depth;
     size_t nodes;
     size_t work;
+    bool strict;
 } Parser;
 
 static bool parser_charge(Parser *parser, size_t units) {
@@ -102,6 +103,9 @@ static bool object_set(Parser *parser, PxValue *object, const char *key,
             return false;
         }
         if (strcmp(object->as.object.pairs[index].key, key) == 0) {
+            if (parser->strict) {
+                return false;
+            }
             object->as.object.pairs[index].value = value;
             return true;
         }
@@ -452,11 +456,11 @@ static PxValue *parser_value(Parser *parser) {
     return parser_number(parser);
 }
 
-PxValue *px_parse(PxArena *arena, const char *text) {
+static PxValue *parse_with(PxArena *arena, const char *text, bool strict) {
     if (text == NULL) {
         return NULL;
     }
-    Parser parser = {arena, text, 0, 0, 0, 0};
+    Parser parser = {arena, text, 0, 0, 0, 0, strict};
     PxValue *value = parser_value(&parser);
     if (value == NULL) {
         return NULL;
@@ -466,4 +470,12 @@ PxValue *px_parse(PxArena *arena, const char *text) {
         return NULL;
     }
     return value;
+}
+
+PxValue *px_parse(PxArena *arena, const char *text) {
+    return parse_with(arena, text, false);
+}
+
+PxValue *px_parse_strict(PxArena *arena, const char *text) {
+    return parse_with(arena, text, true);
 }

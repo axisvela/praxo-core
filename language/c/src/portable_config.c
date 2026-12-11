@@ -1,5 +1,7 @@
 #include "portable_config.h"
 
+#include "json_strict.h"
+
 #include <ctype.h>
 #include <stdint.h>
 #include <string.h>
@@ -540,7 +542,7 @@ PxPortableStatus px_portable_config_validate(PxArena *arena, const char *text,
         report_set(report, "INVALID_JSON", "config");
         return PX_PC_INVALID_JSON;
     }
-    PxValue *root = px_parse(arena, text);
+    PxValue *root = px_parse_strict(arena, text);
     if (root == NULL) {
         report_set(report, "INVALID_JSON", "config");
         return PX_PC_INVALID_JSON;
@@ -574,7 +576,7 @@ PxPortableStatus px_portable_config_load(PxArena *arena, const char *text,
     if (status != PX_PC_OK) {
         return status;
     }
-    PxValue *root = px_parse(arena, text);
+    PxValue *root = px_parse_strict(arena, text);
     if (root == NULL) {
         report_set(report, "INVALID_JSON", "config");
         return PX_PC_INVALID_JSON;
