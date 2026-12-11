@@ -30,8 +30,16 @@ does not implement the PRAXO-CORE contract.
 
 ## Representative Chain and Governance
 
-OpenCL uses the C Core and has no separate agent loop. Run the host language
-chain and delegation tests instead of creating a separate OpenCL chain:
+OpenCL uses the C Core and has no separate agent loop. The sample calls only
+C Core JSON functions (`px_parse`, `px_get_str`) and never builds
+`PxAgentOptions`, so it has no independent governance assembly.
+`require_policy`, `require_tool_scope`, and `allowed_tools` enforcement remain
+entirely in the C Core agent loop, and this sample cannot drop, relax, or widen
+them. Any tool execution added here must run through that loop instead of
+reimplementing authorization or tool scope.
+
+Run the host language chain and delegation tests instead of creating a separate
+OpenCL chain:
 
 - [`test_representative_chain.c`](../../c/tests/test_representative_chain.c)
 - [`test_delegation_governance.c`](../../c/tests/test_delegation_governance.c)

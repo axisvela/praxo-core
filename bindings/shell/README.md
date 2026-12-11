@@ -1,6 +1,7 @@
 # Shell Bridge
 
-Thin wrapper over `praxo-bridge` following `spec/bridge.md`.
+Thin wrapper over `praxo-bridge` following `spec/bridge.md`. Supported
+`SPEC_VERSION`: `0.3.0`.
 
 ```bash
 echo '{"content":"echo.run {\"text\":\"hi\"}"}' | ./bindings/shell/praxo-bridge.sh toolcall parse
@@ -11,7 +12,9 @@ Set `PRAXO_BRIDGE_BIN` to use a prebuilt binary. Otherwise the wrapper runs
 `go run ./cmd/praxo-bridge`.
 
 The wrapper preserves stdout JSON, stderr diagnostics, and the bridge exit
-codes. Do not interpolate untrusted JSON into shell commands.
+codes. Do not interpolate untrusted JSON into shell commands. Policy, scope,
+tool-call markup, and governance decisions are owned by the host and bridge; the
+shell wrapper does not reimplement or rewrite them.
 
 ## Representative Chain and Governance
 
