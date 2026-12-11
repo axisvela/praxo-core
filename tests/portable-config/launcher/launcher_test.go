@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"testing"
 )
 
@@ -237,9 +240,10 @@ func TestRunPolicyDenialHasZeroEffects(t *testing.T) {
 	}
 }
 
-func TestRunRejectsRealAdapter(t *testing.T) {
-	code, _, _ := runCLI("run", "--file", example(t))
-	if code != 1 {
+func TestRunRejectsUnsupportedAdapter(t *testing.T) {
+	config := referenceConfig(t)
+	config["agent"].(map[string]any)["model"].(map[string]any)["adapter"] = "unsupported"
+	if code, _, _ := runCLI("run", "--file", writeMap(t, config)); code != 1 {
 		t.Fatalf("code = %d, want 1", code)
 	}
 }
@@ -266,6 +270,43 @@ func TestRunNoPolicyRequiresOptIn(t *testing.T) {
 	}
 	if code, _, _ := runCLI("run", "--file", path, "--allow-no-policy"); code != 0 {
 		t.Fatalf("opt-in code = %d", code)
+	}
+}
+
+func TestRunOpenAICompatible(t *testing.T) {
+	var calls atomic.Int32
+	var authorization string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authorization = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		if calls.Add(1) == 1 {
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"c1","type":"function","function":{"name":"catalog.lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+	}))
+	defer server.Close()
+
+	t.Setenv("PRAXO_TEST_KEY", "test-key")
+	config := configMap(t, "example.catalog-read.json")
+	model := config["agent"].(map[string]any)["model"].(map[string]any)
+	model["adapter"] = "openai-compatible"
+	model["baseUrl"] = server.URL
+	model["credentials"] = map[string]any{"apiKeyEnv": "PRAXO_TEST_KEY"}
+
+	code, out, _ := runCLI("run", "--file", writeMap(t, config), "--json")
+	if code != 0 {
+		t.Fatalf("code = %d output = %s", code, out)
+	}
+	var report runReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Outcome != "ok" || report.Output != "done" || len(report.Invocations) != 1 {
+		t.Fatalf("report = %+v", report)
+	}
+	if authorization != "Bearer test-key" {
+		t.Fatalf("authorization = %q", authorization)
 	}
 }
 

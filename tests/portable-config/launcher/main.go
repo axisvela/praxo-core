@@ -6,9 +6,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"sort"
+	"time"
 
+	"github.com/axisvela/praxo-core/v2/adapters/openaicompat"
 	"github.com/axisvela/praxo-core/v2/internal/portableconfig"
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -144,13 +147,36 @@ func (denyToolPolicy) Authorize(_ context.Context, action policy.Action) (policy
 type referenceBinder struct {
 	invocations *[]string
 	target      string
+	modelConfig portableconfig.ModelConfig
 }
 
 func (b referenceBinder) Model(adapter, _ string) (model.Model, error) {
-	if adapter != "reference" {
-		return nil, fmt.Errorf("only the reference model adapter is available")
+	switch adapter {
+	case "reference":
+		return &referenceModel{target: b.target}, nil
+	case "openai-compatible":
+		if b.modelConfig.BaseURL == "" {
+			return nil, fmt.Errorf("baseUrl is required for openai-compatible")
+		}
+		apiKey := ""
+		if b.modelConfig.Credentials != nil && b.modelConfig.Credentials.APIKeyEnv != "" {
+			apiKey = os.Getenv(b.modelConfig.Credentials.APIKeyEnv)
+			if apiKey == "" {
+				return nil, fmt.Errorf("api key environment variable is empty")
+			}
+		}
+		resolved := openaicompat.Adapter{
+			BaseURL: b.modelConfig.BaseURL,
+			APIKey:  apiKey,
+			Model:   b.modelConfig.Model,
+		}
+		if b.modelConfig.TimeoutMS > 0 {
+			resolved.HTTP = &http.Client{Timeout: time.Duration(b.modelConfig.TimeoutMS) * time.Millisecond}
+		}
+		return resolved, nil
+	default:
+		return nil, fmt.Errorf("unsupported model adapter")
 	}
-	return &referenceModel{target: b.target}, nil
 }
 
 func (b referenceBinder) Tool(name, binding string) (tool.Tool, error) {
@@ -229,7 +255,7 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 	if scope := config.Agent.Governance.ToolScope; scope.Mode == "named" && len(scope.Names) > 0 {
 		target = scope.Names[0]
 	}
-	binder := referenceBinder{invocations: &report.Invocations, target: target}
+	binder := referenceBinder{invocations: &report.Invocations, target: target, modelConfig: config.Agent.Model}
 	created, assembleDiagnostics := portableconfig.AssembleConfig(config, binder, 0)
 	if len(assembleDiagnostics) > 0 {
 		report.Outcome = "invalid"

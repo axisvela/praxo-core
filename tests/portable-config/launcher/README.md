@@ -23,11 +23,14 @@ A production run needs trusted model, tool, policy, and secret bindings supplied
 by the host. There is no agreed binding protocol or credential policy yet, so
 this prototype's `run` is deliberately narrow:
 
-- It accepts only model adapter `reference`; real provider adapters reject.
-- It resolves only built-in reference bindings: `policy.catalog-read.v1`,
-  `policy.deny-tools.v1`, and `tool.catalog-lookup.v1`.
-- Any other binding is rejected before execution.
-- It performs no network I/O and loads no arbitrary code, commands, or modules.
+- It accepts model adapter `reference` (deterministic) or `openai-compatible`.
+- `openai-compatible` requires `model.baseUrl`; the API key is read only from the
+  environment variable named by `model.credentials.apiKeyEnv` and is never logged.
+  An empty configured environment variable rejects before a request.
+- Tool/policy bindings remain reference-only: `policy.catalog-read.v1`,
+  `policy.deny-tools.v1`, `tool.catalog-lookup.v1`. Any other binding rejects
+  before execution.
+- It loads no arbitrary code, commands, or modules.
 
 The result is a normalized `{outcome, output, invocations}` report. This is
 prototype evidence, not a provider integration or production `run`.
