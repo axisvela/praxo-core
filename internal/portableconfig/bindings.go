@@ -14,6 +14,7 @@ type Binder interface {
 	Model(adapter, name string) (model.Model, error)
 	Tool(name, binding string) (tool.Tool, error)
 	Policy(binding string) (policy.Hook, error)
+	SupportsCapability(id string) bool
 }
 
 type staticBinder struct {
@@ -39,4 +40,13 @@ func (b staticBinder) Policy(_ string) (policy.Hook, error) {
 		return nil, fmt.Errorf("policy is not supplied by the host")
 	}
 	return b.deps.Policy, nil
+}
+
+func (b staticBinder) SupportsCapability(id string) bool {
+	for _, capability := range b.deps.Capabilities {
+		if capability == id {
+			return true
+		}
+	}
+	return false
 }

@@ -111,9 +111,10 @@ func Run(name, root string) (Transcript, error) {
 		return result, err
 	}
 	created, diagnostics := portableconfig.Assemble(data, portableconfig.Dependencies{
-		Model:  &scriptModel{target: target},
-		Tools:  registry,
-		Policy: host,
+		Model:        &scriptModel{target: target},
+		Tools:        registry,
+		Policy:       host,
+		Capabilities: []string{"final-tool-reauthorization"},
 	})
 	if len(diagnostics) > 0 {
 		return result, fmt.Errorf("diagnostics: %+v", diagnostics)

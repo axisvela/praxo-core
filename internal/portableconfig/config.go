@@ -90,6 +90,7 @@ type Dependencies struct {
 	Policy          policy.Hook
 	AllowNoPolicy   bool
 	MaxStepsCeiling int
+	Capabilities    []string
 }
 
 func diag(stage, code string, path []string, message string) Diagnostic {
@@ -275,6 +276,11 @@ func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxS
 
 // AssembleConfig builds a governed agent from an already validated definition.
 func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	for _, requirement := range config.Agent.Requirements {
+		if !binder.SupportsCapability(requirement) {
+			return nil, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
+		}
+	}
 	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
 	if err != nil {
 		return nil, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}

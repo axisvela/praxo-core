@@ -1,6 +1,7 @@
 package portableconfig
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -123,9 +124,10 @@ func registry(entry *countTool) *tool.Registry {
 func TestAssembleRunsDeclaredTool(t *testing.T) {
 	entry := &countTool{name: "catalog.lookup"}
 	created, diagnostics := Assemble(readProposal(t, "example.catalog-read.json"), Dependencies{
-		Model:  toolCallModel("catalog.lookup"),
-		Tools:  registry(entry),
-		Policy: allowPolicy{},
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(entry),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
 	})
 	if len(diagnostics) != 0 {
 		t.Fatalf("diagnostics = %+v", diagnostics)
@@ -142,9 +144,10 @@ func TestAssembleRunsDeclaredTool(t *testing.T) {
 func TestAssemblePolicyDenialHasZeroToolEffects(t *testing.T) {
 	entry := &countTool{name: "catalog.lookup"}
 	created, diagnostics := Assemble(readProposal(t, "example.catalog-read.json"), Dependencies{
-		Model:  toolCallModel("catalog.lookup"),
-		Tools:  registry(entry),
-		Policy: denyToolPolicy{},
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(entry),
+		Policy:       denyToolPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
 	})
 	if len(diagnostics) != 0 {
 		t.Fatalf("diagnostics = %+v", diagnostics)
@@ -161,9 +164,10 @@ func TestAssembleAllRegisteredExcludesLateTool(t *testing.T) {
 	entry := &countTool{name: "catalog.lookup"}
 	items := registry(entry)
 	created, diagnostics := Assemble(readProposal(t, "valid/all-registered.json"), Dependencies{
-		Model:  toolCallModel("late"),
-		Tools:  items,
-		Policy: allowPolicy{},
+		Model:        toolCallModel("late"),
+		Tools:        items,
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
 	})
 	if len(diagnostics) != 0 {
 		t.Fatalf("diagnostics = %+v", diagnostics)
@@ -180,11 +184,26 @@ func TestAssembleAllRegisteredExcludesLateTool(t *testing.T) {
 
 func TestAssembleRejectsUnregisteredToolBinding(t *testing.T) {
 	_, diagnostics := Assemble(readProposal(t, "example.catalog-read.json"), Dependencies{
-		Model:  toolCallModel("catalog.lookup"),
-		Tools:  tool.NewRegistry(),
-		Policy: allowPolicy{},
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        tool.NewRegistry(),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
 	})
 	if !codes(diagnostics)["semantics/CONFIG_BINDING_UNRESOLVED"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleRejectsUnsupportedCapability(t *testing.T) {
+	data := bytes.ReplaceAll(readProposal(t, "example.catalog-read.json"),
+		[]byte("final-tool-reauthorization"), []byte("unknown-capability"))
+	_, diagnostics := Assemble(data, Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	})
+	if !codes(diagnostics)["semantics/CONFIG_CAPABILITY_UNSUPPORTED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }
@@ -195,6 +214,7 @@ func TestAssembleRejectsMaxStepsAboveCeiling(t *testing.T) {
 		Tools:           registry(&countTool{name: "catalog.lookup"}),
 		Policy:          allowPolicy{},
 		MaxStepsCeiling: 4,
+		Capabilities:    []string{"final-tool-reauthorization"},
 	})
 	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)

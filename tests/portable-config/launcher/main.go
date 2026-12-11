@@ -197,6 +197,11 @@ func (b referenceBinder) Policy(binding string) (policy.Hook, error) {
 	}
 }
 
+func (b referenceBinder) SupportsCapability(id string) bool {
+	_, ok := supportedCapabilities[id]
+	return ok
+}
+
 type runReport struct {
 	Outcome     string                      `json:"outcome"`
 	Output      string                      `json:"output"`
