@@ -16,6 +16,7 @@ add_library(praxo_cpp STATIC
     src/toolcall.cpp
     src/harmovela.cpp
     src/kelivela.cpp
+    src/portable_config.cpp
 )
 target_compile_features(praxo_cpp PUBLIC cxx_std_20)
 target_include_directories(praxo_cpp PUBLIC
@@ -60,6 +61,10 @@ target_link_libraries(praxo-cpp-tests PRIVATE praxo_cpp)
 add_executable(praxo-cpp-candidate-tests tests/candidate.cpp
     tests/candidate_governance.cpp)
 target_link_libraries(praxo-cpp-candidate-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-portable-config-tests tests/portable_config.cpp)
+target_include_directories(praxo-cpp-portable-config-tests PRIVATE src)
+target_link_libraries(praxo-cpp-portable-config-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-execution-contract-tests tests/execution_contract.cpp)
 target_link_libraries(praxo-cpp-execution-contract-tests PRIVATE praxo_cpp)
@@ -195,6 +200,8 @@ target_link_libraries(praxo-cpp-mining-slope-tutorial PRIVATE praxo_cpp)
 add_test(NAME praxo-cpp-conformance COMMAND praxo-cpp-conformance)
 add_test(NAME praxo-cpp-tests COMMAND praxo-cpp-tests)
 add_test(NAME praxo-cpp-candidate-tests COMMAND praxo-cpp-candidate-tests)
+add_test(NAME praxo-cpp-portable-config-tests
+    COMMAND praxo-cpp-portable-config-tests)
 add_test(NAME praxo-cpp-exec-01-effective-call-history
     COMMAND praxo-cpp-execution-contract-tests exec-01)
 add_test(NAME praxo-cpp-exec-02-stream-model-middleware
