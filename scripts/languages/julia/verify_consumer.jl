@@ -12,9 +12,10 @@ mktempdir() do consumer
         expected = realpath(joinpath(package, "src", "PraxoCore.jl"))
         readme = read(joinpath(package, "README.md"), String)
         blocks = [String(m.captures[1]) for m in eachmatch(r"```julia\n(.*?)```"s, readme)]
-        length(blocks) == 2 || error("review standalone README quickstart blocks")
+        quickstart_block = findfirst(block -> occursin("AgentOptions(StaticModel(", block), blocks)
+        quickstart_block === nothing && error("standalone README quickstart block not found")
         quickstart = joinpath(consumer, "standalone-quickstart.jl")
-        write(quickstart, blocks[2] * "\n@assert realpath(pathof(PraxoCore)) == " * repr(expected) * "\n")
+        write(quickstart, blocks[quickstart_block] * "\n@assert realpath(pathof(PraxoCore)) == " * repr(expected) * "\n")
         run(`$(Base.julia_cmd()) --startup-file=no --compiled-modules=no --pkgimages=no --project=$consumer $quickstart`)
     end
 end
