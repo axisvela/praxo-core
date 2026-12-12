@@ -1,5 +1,5 @@
 ---
-title: Zig Core
+title: Zig 框架实现
 sdk_readme: language/zig/README.md
 ---
 

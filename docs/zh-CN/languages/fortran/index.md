@@ -1,5 +1,5 @@
 ---
-title: Fortran Core
+title: Fortran 框架实现
 sdk_readme: language/fortran/README.md
 ---
 

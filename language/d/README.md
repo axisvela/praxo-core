@@ -1,4 +1,4 @@
-# PRAXO-CORE D Core
+# PRAXO-CORE D Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native D Core: an agent loop with tool registration and dispatch, policy hooks,

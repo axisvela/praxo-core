@@ -1,4 +1,4 @@
-# PRAXO-CORE: Python Agent Framework
+# PRAXO-CORE Python Framework Implementation
 
 PRAXO-CORE is a dependency-free Python framework for building tool-using AI
 agents. It provides the agent runtime, not a model or hosted service, so you

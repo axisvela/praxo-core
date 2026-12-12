@@ -1,6 +1,6 @@
 # Event Sink
 
-This example uses the Ruby Core SDK to observe agent lifecycle and tool events
+This example uses the Ruby Framework Implementation to observe agent lifecycle and tool events
 without coupling the agent to a logging or telemetry backend.
 
 `AgentOptions.events` accepts any object with `emit(event)`. `MultiSink` fans out

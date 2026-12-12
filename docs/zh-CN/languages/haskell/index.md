@@ -1,5 +1,5 @@
 ---
-title: Haskell Core
+title: Haskell 框架实现
 sdk_readme: language/haskell/README.md
 ---
 

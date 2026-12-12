@@ -1,4 +1,4 @@
-# PRAXO-CORE for GNU Octave
+# PRAXO-CORE GNU Octave Framework Implementation
 
 Native Octave Core for the PRAXO-CORE agent framework. This is the independent
 Octave package root at source version `0.11.0`; the source release is

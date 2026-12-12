@@ -1,6 +1,6 @@
 # Event Sink
 
-This example uses the PHP Core SDK to observe agent lifecycle and tool events
+This example uses the PHP Framework Implementation to observe agent lifecycle and tool events
 without coupling the agent to a logging or telemetry backend.
 
 `AgentOptions.events` accepts any `EventSink`. `MultiSink` fans out to several

@@ -1,4 +1,4 @@
-# PRAXO-CORE for MATLAB
+# PRAXO-CORE MATLAB Framework Implementation
 
 > **MATLAB runtime compatibility is unverified.** Current execution evidence is
 > GNU Octave 11.3.0 only. No MATLAB release or Windows/macOS/Linux MATLAB support

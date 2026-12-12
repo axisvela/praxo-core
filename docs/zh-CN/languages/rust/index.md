@@ -1,5 +1,5 @@
 ---
-title: Rust Core
+title: Rust 框架实现
 sdk_readme: language/rust/README.md
 ---
 

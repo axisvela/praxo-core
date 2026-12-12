@@ -1,4 +1,4 @@
-# PRAXO-CORE PHP Framework
+# PRAXO-CORE PHP Framework Implementation
 
 **Native PHP Framework for PRAXO-CORE.** Build governed agents in PHP with tool
 calling, policy hooks, human-in-the-loop approval, checkpoints, and execution

@@ -1,6 +1,6 @@
 # Retry
 
-This example uses the Ruby Core SDK to retry transient model failures without
+This example uses the Ruby Framework Implementation to retry transient model failures without
 changing the agent loop.
 
 `RetryModel` wraps another model and retries only `MODEL_UNAVAILABLE` errors, up

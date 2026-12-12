@@ -1,6 +1,6 @@
 # Retry
 
-This example uses the PHP Core SDK to retry transient model failures without
+This example uses the PHP Framework Implementation to retry transient model failures without
 changing the agent loop.
 
 The model middleware retries only `MODEL_UNAVAILABLE` errors, up to a configured

@@ -1,5 +1,5 @@
 ---
-title: Java Core
+title: Java 框架实现
 sdk_readme: language/java/README.md
 ---
 

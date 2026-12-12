@@ -1,4 +1,4 @@
-# PRAXO-CORE COBOL Core
+# PRAXO-CORE COBOL Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native GnuCOBOL Core: an in-process agent loop with tools, policy, middleware,

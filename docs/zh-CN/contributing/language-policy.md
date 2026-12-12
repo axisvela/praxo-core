@@ -47,6 +47,10 @@ JavaScript 复用 TypeScript，Kotlin、Scala、Groovy 和 Clojure 复用 Java�
 
 ## 文档与许可
 
+各语言实现统一称 **Framework Implementation（框架实现）**，不称 Language SDK，
+也不暗示它们是某个必需 Go 服务的客户端。PRAXO-CORE、praxo-core、praxocore、包名、
+导入路径及技术上的 `Core` 范围标识保持不变。共享运行时示例与桥接继续明确其交付形式。
+
 每个交付的实现需要独立语言入口页、源码 README、安装或构建方法、契约版本、
 限制与测试命令。源码标签和包管理器发布必须分开说明，范围变更同步更新矩阵和
 parity 清单。维护者确认后才记录支持等级；不要从成熟度、源码标签或注册表可用性推断官方支持。

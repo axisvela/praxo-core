@@ -1,4 +1,4 @@
-# PRAXO-CORE Julia Framework
+# PRAXO-CORE Julia Framework Implementation
 
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
