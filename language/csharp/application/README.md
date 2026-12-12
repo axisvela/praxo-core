@@ -8,7 +8,7 @@ identity, storage, review or business effects.
 | [`industrial-maintenance/`](industrial-maintenance/README.md) | ASP.NET Core + Blazor Server/SignalR | Tenant-scoped equipment telemetry, review-only maintenance drafts and approval; maintenance commands stay denied | Source implementation; local self-tests and build pass; CI job added |
 
 The application uses the repository `Praxo.Core` source project because `0.15.1`
-is not published on NuGet; the published `0.14.0` package retains its `0.2.0`
+is not published on NuGet; the published `0.15.1` package carries the `0.3.0`
 contract. The simulated gateway is not a fieldbus, OPC UA, MQTT or device
 integration.
 

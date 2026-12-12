@@ -1,4 +1,4 @@
-﻿# Independent Go Consumer
+# Independent Go Consumer
 
 Build a new application using published Core `2.13.0`, without checking out
 PRAXO-CORE. This starter uses a deterministic model and an in-memory tool so
@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core/v2@v2.15.0
 ```
 
 ## Application Source

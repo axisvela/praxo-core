@@ -74,17 +74,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/csharp/",
-    "install": "dotnet add package Praxo.Core --version 0.14.0",
+    "install": "dotnet add package Praxo.Core --version 0.15.1",
     "package": "Praxo.Core",
-    "published_version": "0.14.0",
+    "published_version": "0.15.1",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
     "source_version": "0.15.1",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on NuGet; source tag csharp/v0.15.1; Praxo.Core.Kelivela 0.1.0 published",
+    "status": "published 0.15.1 on NuGet; source tag csharp/v0.15.1; Praxo.Core.Kelivela 0.1.0 published",
     "tag": "csharp/v0.15.1",
     "tier": "Core",
-    "url": "https://www.nuget.org/packages/Praxo.Core/0.14.0"
+    "url": "https://www.nuget.org/packages/Praxo.Core/0.15.1"
   },
   "C++": {
     "dir": "language/cpp",
@@ -502,14 +502,14 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/",
-    "install": "go get github.com/axisvela/praxo-core/v2@v2.14.0",
+    "install": "go get github.com/axisvela/praxo-core/v2@v2.15.0",
     "package": "github.com/axisvela/praxo-core/v2",
-    "published_version": "v2.14.0",
+    "published_version": "v2.15.0",
     "registry": "Go module proxy / pkg.go.dev",
     "source_install": "Source checkout: . (see README)",
     "source_version": "v2.15.0",
     "spec_version": "0.3.0",
-    "status": "published v2.14.0; source tag v2.15.0",
+    "status": "published v2.15.0; source tag v2.15.0",
     "tag": "v2.15.0",
     "tier": "Core (reference)",
     "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2"
@@ -589,17 +589,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/java/",
-    "install": "Maven: com.axisvela:praxo-core:0.16.0",
+    "install": "Maven: com.axisvela:praxo-core:0.16.1",
     "package": "com.axisvela:praxo-core",
-    "published_version": "0.16.0",
+    "published_version": "0.16.1",
     "registry": "Maven Central",
     "source_install": "Maven source build (see README)",
     "source_version": "0.16.1",
     "spec_version": "0.3.0",
-    "status": "published 0.16.0; source tag java/v0.16.1",
+    "status": "published 0.16.1; source tag java/v0.16.1",
     "tag": "java/v0.16.1",
     "tier": "Core",
-    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/"
+    "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/"
   },
   "Julia": {
     "dir": "language/julia",

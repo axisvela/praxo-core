@@ -46,12 +46,12 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.14.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0 | published v2.14.0; source tag v2.15.0 |
+| Go | Go module proxy / pkg.go.dev | `v2.15.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.15.0 | published v2.15.0; source tag v2.15.0 |
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | published 2026-12-12; source tag `python/v0.17.0` |
 | TypeScript | npm | `0.16.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0 | published 0.16.0; source tag `typescript/v0.16.0` |
-| Java | Maven Central | `0.16.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/ | published 2026-12-08; source tag `java/v0.16.1` pending |
+| Java | Maven Central | `0.16.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/ | published 2026-12-09; source tag `java/v0.16.1` |
 | Rust | crates.io | `0.16.0` | https://crates.io/crates/praxo-core/0.16.0 | published 0.16.0; source tag `rust/v0.16.0` |
-| C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | published 0.14.0; source tag `csharp/v0.15.1` pending; adapter `Praxo.Core.Kelivela` 0.1.0 |
+| C# | NuGet | `0.15.1` | https://www.nuget.org/packages/Praxo.Core/0.15.1 | published 0.15.1; source tag `csharp/v0.15.1`; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.19.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.15.0`; vcpkg and Conan pending |
 | Elixir | Hex / HexDocs | `0.16.3` | https://hex.pm/packages/praxo_core/0.16.3; https://praxo-core.hexdocs.pm/0.16.3/ | published 0.16.3; source tag `elixir/v0.16.3` |

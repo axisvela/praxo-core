@@ -9,15 +9,15 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Source tag `java/v0.16.0` is published on Maven Central as
-`com.axisvela:praxo-core:0.16.0`; see [CHANGELOG.md](CHANGELOG.md) for upgrade
+Source tag `java/v0.16.1` is published on Maven Central as
+`com.axisvela:praxo-core:0.16.1`; see [CHANGELOG.md](CHANGELOG.md) for upgrade
 notes. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
-Published `0.16.0` contract:
-`SPEC_VERSION` `0.2.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).
+Published `0.16.1` contract:
+`SPEC_VERSION` `0.3.0` (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
-The current source version is `0.16.1`, bound to `SPEC_VERSION` `0.3.0` with
-governed defaults. Source conformance and local candidate-JAR checks do not
-establish Maven Central availability or SDK `1.0` acceptance. See
+The published version is `0.16.1`, bound to `SPEC_VERSION` `0.3.0` with
+governed defaults. Maven Central availability is recorded in registry status;
+SDK `1.0` acceptance is separate. See
 [governance migration](../../docs/project/release/migration-governance.md) and
 [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md#java-candidate-review-2026-12-08).
 
@@ -31,7 +31,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-Maven: com.axisvela:praxo-core:0.16.0
+Maven: com.axisvela:praxo-core:0.16.1
 ```
 
 Then run the smallest deterministic example:
@@ -69,7 +69,7 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.16.0</version>
+  <version>0.16.1</version>
 </dependency>
 ```
 
@@ -253,7 +253,7 @@ and keep `spec/parity.md` current.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/java/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/)
+- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-java) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
