@@ -40,7 +40,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.11.2`
+- Core version: `0.12.0`
 - Tier: core
 - License: MIT
 - Dependencies: Perl core modules only (`JSON::PP`, `File::Spec`, `Cwd`)
@@ -50,7 +50,7 @@ reference implementation.
 Install the published package:
 
 ```bash
-cpanm Praxo::Core@0.11.2
+cpanm Praxo::Core@0.10.0
 cpanm Praxo::Core@0.10.0
 ```
 
@@ -232,7 +232,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.11.2`. The tag targets `SPEC_VERSION` `0.3.0`. CPAN
+Tag shape: `perl/v0.12.0`. The tag targets `SPEC_VERSION` `0.3.0`. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 

@@ -1,5 +1,13 @@
 # Perl Core Release Notes
 
+## 0.12.0 - 2026-12-12
+
+Source tag `perl/v0.12.0`; CPAN publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.11.2 - 2026-12-06
 
 Source tag `perl/v0.11.2`; CPAN publication follows. Patch release: aligns

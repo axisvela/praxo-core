@@ -959,10 +959,10 @@
     "published_version": "0.10.0",
     "registry": "CPAN (MetaCPAN index)",
     "source_install": "cpanm ./language/perl",
-    "source_version": "0.11.2",
+    "source_version": "0.12.0",
     "spec_version": "0.3.0",
-    "status": "published baseline 0.10.0 on CPAN; source tag perl/v0.11.2; PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; 0.11.2 index/install verification pending",
-    "tag": "perl/v0.11.2",
+    "status": "published baseline 0.10.0 on CPAN; source tag perl/v0.12.0; portable configuration; 0.12.0 publication pending",
+    "tag": "perl/v0.12.0",
     "tier": "Core",
     "url": "https://metacpan.org/dist/Praxo-Core"
   },
