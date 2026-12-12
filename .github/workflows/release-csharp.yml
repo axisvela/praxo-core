@@ -85,7 +85,7 @@ jobs:
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
         run: |
           version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
-          dotnet nuget push "dist/Praxo.Core.${version}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+          dotnet nuget push "dist/Praxo.Core.${version}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   kelivela-open:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'kelivela-open'
@@ -107,4 +107,4 @@ jobs:
         with:
           user: hanhhuiwen
       - name: Push Kelivela.Open
-        run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push dist/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
