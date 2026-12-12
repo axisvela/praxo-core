@@ -429,9 +429,9 @@ function test_legacy_default()
 result = praxo.agent_run('go', model, {}, struct());
 assert(strcmp(result.output, 'legacy'));
 assert(strcmp(praxo.spec_version(), '0.3.0'));
-assert(strcmp(praxo.sdk_version(), '0.12.0'));
+assert(strcmp(praxo.sdk_version(), '0.13.0'));
 info = praxo.candidate_version();
-assert(strcmp(info.version, '0.12.0'));
+assert(strcmp(info.version, '0.13.0'));
 assert(strcmp(info.targetSpec, '0.3.0'));
 assert(strcmp(info.releasedSpec, '0.3.0'));
 end

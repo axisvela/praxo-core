@@ -62,8 +62,8 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Dart | pub.dev | `0.11.0` | https://pub.dev/packages/praxo_core/versions/0.11.0 | published; source tag `dart/v0.11.0`; public API has dartdoc coverage |
 | D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | published; source tag `d/v0.12.0`; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
-| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.12.0`; citation `0.10.0`; MATLAB compatibility unverified |
-| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.12.0`; consumer install smoke not recorded |
+| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.13.0`; citation `0.10.0`; MATLAB compatibility unverified |
+| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.13.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | published 0.12.0; source tag `powershell/v0.12.0`; published payload verified against the validated artifact |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | published baseline 0.10.0; source tag `perl/v0.11.2`; PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; 0.11.2 index/install verification pending |

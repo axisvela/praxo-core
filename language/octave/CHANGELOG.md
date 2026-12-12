@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 - 2026-12-12
+
+Source tag `octave/v0.13.0`. Releases `SPEC_VERSION` `0.3.0` execution contract.
+
+- Add a shared internal portable-configuration validation test under
+  `matlab-octave-core/tests/` and keep the full portable-config test
+  (validation plus assembly) in the Octave suite.
+- No stable public API or wire contract change.
+
 ## 0.12.0 - 2026-12-06
 
 Source tag `octave/v0.12.0`. Releases `SPEC_VERSION` `0.3.0` execution contract

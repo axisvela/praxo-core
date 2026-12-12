@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`octave/v0.12.0` releases the shared MATLAB/Octave Core with the execution
+`octave/v0.13.0` releases the shared MATLAB/Octave Core with the execution
 contract 0.3.0 governance and candidate symbols. The Octave layer passes all
 eleven active 0.3.0 vector groups, its core, candidate, and execution tests, the
 released public API snapshot, and an isolated packaged consumer under GNU
