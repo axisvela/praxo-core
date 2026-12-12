@@ -156,3 +156,33 @@ end))
 check(#resolved.report.skipped_extensions == 0, "portable config resolved extension skips none")
 check(resolved.report.extensions[2] == "memory.vector.v1",
   "portable config resolved extension present")
+
+local too_large = portable.validate(string.rep(" ", (1 << 20) + 1), {})
+local has_large = false
+for _, item in ipairs(too_large) do
+  if item.code == "CONFIG_JSON_TOO_LARGE" then has_large = true end
+end
+check(has_large, "portable config input limit")
+
+local deep = '{"agent":' .. string.rep("[", 65) .. string.rep("]", 65) .. '}'
+local too_deep = portable.validate(deep, {})
+local has_deep = false
+for _, item in ipairs(too_deep) do
+  if item.code == "CONFIG_JSON_TOO_DEEP" then has_deep = true end
+end
+check(has_deep, "portable config depth limit")
+
+local no_limits = '{"apiVersion":"praxo.config/v1","contractVersion":"0.3.0",'
+  .. '"agent":{"model":{"adapter":"reference","model":"fixture"},'
+  .. '"governance":{"policy":{"mode":"none"},"toolScope":{"mode":"none"}}}}'
+local ceiling_ok, ceiling_error = pcall(portable.load, no_limits, bindings, {
+  allow_no_policy = true,
+  max_steps_ceiling = 4,
+})
+local ceiling_rejected = false
+if not ceiling_ok and type(ceiling_error) == "table" then
+  for _, item in ipairs(ceiling_error.diagnostics or {}) do
+    if item.code == "CONFIG_LIMIT_EXCEEDS_CEILING" then ceiling_rejected = true end
+  end
+end
+check(ceiling_rejected, "portable config default maxSteps ceiling")

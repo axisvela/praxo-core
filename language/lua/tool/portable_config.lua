@@ -7,6 +7,8 @@ local M = {}
 
 local API_VERSION = "praxo.config/v1"
 local MAX_PORTABLE_INT = 2147483647
+local MAX_INPUT_BYTES = 1 << 20
+local MAX_DEPTH = 64
 
 local function diagnostic(stage, code, path, message)
   return { stage = stage, code = code, path = path, message = message }
@@ -149,11 +151,15 @@ local function scan(text)
       end
       index = index + 1
     end
+    if #stack > MAX_DEPTH then return "too_deep" end
   end
   return "ok"
 end
 
 local function parse_document(data)
+  if #data > MAX_INPUT_BYTES then
+    error(config_error({ diagnostic("parse", "CONFIG_JSON_TOO_LARGE", {}, "configuration exceeds the input limit") }))
+  end
   if utf8.len(data) == nil then
     error(config_error({ diagnostic("parse", "CONFIG_JSON_INVALID_UTF8", {}, "input is not valid UTF-8") }))
   end
@@ -162,6 +168,8 @@ local function parse_document(data)
     error(config_error({ diagnostic("parse", "CONFIG_JSON_DUPLICATE_KEY", {}, "duplicate JSON object key") }))
   elseif status == "trailing" then
     error(config_error({ diagnostic("parse", "CONFIG_JSON_TRAILING", {}, "trailing data after the JSON object") }))
+  elseif status == "too_deep" then
+    error(config_error({ diagnostic("parse", "CONFIG_JSON_TOO_DEEP", {}, "configuration exceeds the nesting limit") }))
   end
   local ok, document = pcall(json.parse, data)
   if not ok then
@@ -570,13 +578,12 @@ function M.load(data, bindings, options)
   end
   result.allow_no_policy = type(policy_spec) == "table" and policy_spec.mode == "none"
   local limit = agent_spec.limits and agent_spec.limits.maxSteps
-  if limit ~= nil then
-    if options.max_steps_ceiling and limit > options.max_steps_ceiling then
-      error(failure("CONFIG_LIMIT_EXCEEDS_CEILING", { "agent", "limits", "maxSteps" },
-        "maxSteps exceeds the host ceiling"))
-    end
-    result.max_steps = limit
+  if limit == nil then limit = 8 end
+  if options.max_steps_ceiling and limit > options.max_steps_ceiling then
+    error(failure("CONFIG_LIMIT_EXCEEDS_CEILING", { "agent", "limits", "maxSteps" },
+      "maxSteps exceeds the host ceiling"))
   end
+  result.max_steps = limit
   return { options = result, report = report }
 end
 
