@@ -112,7 +112,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.13.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
-| Julia | `julia/v0.13.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
+| Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.12.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.12.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.16.0` | r-universe `praxocore==0.14.0` published; CRAN not published | No new post-publication consumer installation recorded here; historical build checks do not establish current artifact acceptance |
@@ -146,7 +146,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
 | Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions equal |
 | Java | `0.16.1` | [Maven Central `0.16.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/) | recorded versions differ |
-| Julia | `0.13.0` | no recorded publication | availability not inferred |
+| Julia | `0.14.0` | no recorded publication | availability not inferred |
 | Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | recorded versions equal |
 | MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.13.0` | no recorded publication | availability not inferred |

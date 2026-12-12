@@ -3,7 +3,7 @@
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
 - Released contract target: `0.3.0`; the opt-in execution API is separate from legacy `AgentOptions` defaults.
-- Framework version: `0.13.0`
+- Framework version: `0.14.0`
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
@@ -15,7 +15,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 General registration is pending; no registry package is published. The standalone
 repository currently has a separate pending `0.11.0` registration; it is not this
-monorepo's `0.13.0` source. For development from the monorepo root:
+monorepo's `0.14.0` source. For development from the monorepo root:
 
 ```julia
 using Pkg
@@ -233,7 +233,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ### Release
 
-Monorepo source tag: `julia/v0.13.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
+Monorepo source tag: `julia/v0.14.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
 JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
 
 </details>
