@@ -148,7 +148,7 @@ def render(path):
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
         patterns.append("!spec/proposals/**")
-        if path.name in {"ci-core.yml", "ci-python.yml"}:
+        if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml"}:
             patterns.append("spec/proposals/portable-config/**")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]
         patterns.append("!language/*/application/**")

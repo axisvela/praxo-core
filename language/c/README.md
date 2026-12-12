@@ -1,4 +1,4 @@
-# PRAXO-CORE C Core
+# PRAXO-CORE C Framework Implementation
 
 C11 implementation of the PRAXO-CORE Core contract with source version `0.17.0`.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the

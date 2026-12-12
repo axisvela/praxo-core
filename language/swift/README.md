@@ -1,4 +1,4 @@
-# PRAXO-CORE Swift Core
+# PRAXO-CORE Swift Framework Implementation
 
 Swift implementation of the PRAXO-CORE contract.
 

@@ -1,5 +1,5 @@
 ---
-title: OCaml Core
+title: OCaml 框架实现
 sdk_readme: language/ocaml/README.md
 ---
 

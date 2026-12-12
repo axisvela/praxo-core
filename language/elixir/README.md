@@ -1,4 +1,4 @@
-# PRAXO-CORE for Elixir
+# PRAXO-CORE Elixir Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native Elixir Core with source tag `elixir/v0.16.3`. It passes all eleven shared

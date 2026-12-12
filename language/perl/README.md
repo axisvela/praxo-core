@@ -1,4 +1,4 @@
-# PRAXO-CORE Perl Core
+# PRAXO-CORE Perl Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed AI agent framework. This distribution
 is its native Perl Core: an agent loop with tool registration and dispatch,

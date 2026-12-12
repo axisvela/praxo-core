@@ -51,7 +51,7 @@ before your first run.
 | Elixir | `praxo_core` | [Elixir consumer](docs/getting-started/consumer-elixir.md) |
 | Lua | `praxo-core` | [Lua consumer](docs/getting-started/consumer-lua.md) |
 
-Independent implementations; see the full [implementation directory](docs/languages/index.md) and the
+Framework Implementations with native APIs; see the full [implementation directory](docs/languages/index.md) and the
 [dedicated repository index](docs/languages/repositories.md).
 
 ## Why PRAXO-CORE
@@ -205,7 +205,8 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | V | [V release preflight](language/v/application/release-preflight) | Source check; review-only |
 | Zig | [Zig gateway health review](language/zig/application/gateway-health-review) | Source/object compile; no executable; review-only |
 
-See the [reference application portfolio](docs/project/status/delivery-history.md#reference-application-portfolio)
+Browse the [reference application catalog](docs/getting-started/reference-applications.md)
+by host and language. See the [reference application portfolio](docs/project/status/delivery-history.md#reference-application-portfolio)
 for acceptance criteria and current limits.
 
 ## Repository Map
@@ -240,9 +241,8 @@ another implementation's tag. Use the [Language Release Index](docs/languages/re
 and [support policy](docs/languages/support.md) for the implementation you chose.
 The Go implementation's module and quickstart are maintained with its
 [Go split repository](https://github.com/axisvela/praxo-core-go). Its published
-module pin is `go get github.com/axisvela/praxo-core/v2@v2.16.0` with
-[2.14.0 release notes](docs/releases/2.14.0.md); the source release notes are
-[docs/releases/2.16.0.md](docs/releases/2.16.0.md).
+module pin is `go get github.com/axisvela/praxo-core/v2@v2.16.0`; see the
+[2.16.0 release notes](docs/releases/2.16.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

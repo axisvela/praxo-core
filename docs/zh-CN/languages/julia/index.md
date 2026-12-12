@@ -1,5 +1,5 @@
 ---
-title: Julia Core
+title: Julia 框架实现
 sdk_readme: language/julia/README.md
 ---
 

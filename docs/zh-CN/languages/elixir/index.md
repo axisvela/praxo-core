@@ -1,5 +1,5 @@
 ---
-title: Elixir Core
+title: Elixir 框架实现
 sdk_readme: language/elixir/README.md
 ---
 

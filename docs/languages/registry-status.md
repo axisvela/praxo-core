@@ -3,8 +3,8 @@
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
 Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
-Go `v2.15.0` is the current source release; the published reference remains
-`v2.14.0`. Unchanged pending rows retain their earlier evidence.
+Go `v2.16.0` is the current source release and the recorded published reference.
+Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
 tags, package-registry versions, conformance, and production verification are
@@ -21,13 +21,13 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.15.0`, Python `0.17.0`, TypeScript `0.16.0`, Java `0.16.1`, and Rust
-`0.16.0` are current source tags; published registry artifacts remain at their
+Go `2.16.0`, Python `0.17.0`, TypeScript `0.17.0`, Java `0.17.1`, and Rust
+`0.17.0` are current source tags; published registry artifacts remain at their
 last released versions. Haskell's path-policy `IO` migration is part of this release; see each
 implementation's changelog.
 
-MATLAB and Octave source tags `matlab/v0.10.0` and `octave/v0.10.0` are
-published. File Exchange records `0.10.0` (2026-12-01); Octave Packages remains `0.9.0`.
+MATLAB and Octave source tags `matlab/v0.13.0` and `octave/v0.13.0` are
+tagged. File Exchange records `0.10.0` (2026-12-01); Octave Packages remains `0.9.0`.
 Runtime verification uses GNU Octave only, not native MATLAB.
 
 ## Tutorials, candidate scenarios, and reference applications

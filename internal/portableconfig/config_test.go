@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
@@ -190,7 +191,7 @@ func TestAssembleRejectsUnregisteredToolBinding(t *testing.T) {
 		Policy:       allowPolicy{},
 		Capabilities: []string{"final-tool-reauthorization"},
 	})
-	if !codes(diagnostics)["semantics/CONFIG_BINDING_UNRESOLVED"] {
+	if !codes(diagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }
@@ -303,7 +304,109 @@ func TestAssembleRejectsExtensionResolverError(t *testing.T) {
 	}
 	_, _, diagnostics := AssembleWithReport(
 		readProposal(t, "valid/with-extensions.json"), items.Binder(), false, 0)
-	if !codes(diagnostics)["semantics/CONFIG_EXTENSION_UNRESOLVED"] {
+	if !codes(diagnostics)["binding/CONFIG_EXTENSION_UNRESOLVED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func withoutLimits(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	agentSection, ok := document["agent"].(map[string]any)
+	if !ok {
+		t.Fatal("agent section missing")
+	}
+	delete(agentSection, "limits")
+	out, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+type countingBinder struct {
+	Binder
+	modelCalls int
+}
+
+func (b *countingBinder) Model(adapter, name string) (model.Model, error) {
+	b.modelCalls++
+	return b.Binder.Model(adapter, name)
+}
+
+func TestAssembleRejectsDefaultMaxStepsAboveCeiling(t *testing.T) {
+	data := withoutLimits(t, readProposal(t, "example.catalog-read.json"))
+	_, diagnostics := Assemble(data, Dependencies{
+		Model:           toolCallModel("catalog.lookup"),
+		Tools:           registry(&countTool{name: "catalog.lookup"}),
+		Policy:          allowPolicy{},
+		MaxStepsCeiling: 4,
+		Capabilities:    []string{"final-tool-reauthorization"},
+	})
+	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleRejectsUnsupportedContractVersion(t *testing.T) {
+	data := bytes.ReplaceAll(readProposal(t, "example.catalog-read.json"),
+		[]byte(`"0.3.0"`), []byte(`"9.9.9"`))
+	_, diagnostics := Assemble(data, Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	})
+	if !codes(diagnostics)["semantics/CONFIG_CONTRACT_UNSUPPORTED"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestValidateRejectsOversizedOrDeepInput(t *testing.T) {
+	_, diagnostics := Validate([]byte(strings.Repeat(" ", maxInputBytes+1)), false)
+	if !codes(diagnostics)["parse/CONFIG_JSON_TOO_LARGE"] {
+		t.Fatalf("oversized diagnostics = %+v", diagnostics)
+	}
+	deep := []byte(`{"agent":` + strings.Repeat("[", maxDepth) + strings.Repeat("]", maxDepth) + `}`)
+	_, diagnostics = Validate(deep, false)
+	if !codes(diagnostics)["parse/CONFIG_JSON_TOO_DEEP"] {
+		t.Fatalf("deep diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleRejectsBeforeResolvingBindings(t *testing.T) {
+	binder := &countingBinder{Binder: extensionRegistry(t).Binder()}
+	_, _, diagnostics := AssembleWithReport(
+		readProposal(t, "example.catalog-read.json"), binder, false, 4)
+	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if binder.modelCalls != 0 {
+		t.Fatalf("model factory called %d times before static rejection", binder.modelCalls)
+	}
+}
+
+func TestAssembleConfigRevalidatesAndHonorsHostNoPolicy(t *testing.T) {
+	config, diagnostics := Validate(readProposal(t, "example.catalog-read.json"), false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	config.Agent.Governance.Policy = nil
+	if _, diagnostics = AssembleConfig(config, extensionRegistry(t).Binder(), false, 0); !codes(diagnostics)["semantics/CONFIG_POLICY_REQUIRED"] {
+		t.Fatalf("policy revalidation diagnostics = %+v", diagnostics)
+	}
+
+	noPolicy := bytes.ReplaceAll(readProposal(t, "example.catalog-read.json"),
+		[]byte(`"policy": { "mode": "required", "binding": "policy.catalog-read.v1" }`),
+		[]byte(`"policy": { "mode": "none" }`))
+	config, diagnostics = Validate(noPolicy, true)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if _, diagnostics = AssembleConfig(config, extensionRegistry(t).Binder(), false, 0); !codes(diagnostics)["semantics/CONFIG_POLICY_NOT_PERMITTED"] {
+		t.Fatalf("host opt-in diagnostics = %+v", diagnostics)
 	}
 }

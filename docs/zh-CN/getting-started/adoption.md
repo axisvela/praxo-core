@@ -7,19 +7,20 @@
 
 在需要以下能力时，PRAXO-CORE 是合适的选择：
 
-- 具有明确策略、沙箱、检查点、记忆和事件边界的受治理 Agent 内核
+- 具有明确策略、沙箱、检查点、记忆和事件边界的 Agent 框架
 - 提供商中立的契约，以及可选的内置适配器；凭证、路由和外部服务仍由产品负责
 - 可嵌入且不产生 AGPL 义务的 MIT 许可框架
-- AxisVela 生态的一等接缝
+- 面向自有业务服务或可选 AxisVela 集成的可复用边界
 
-当前范围已超出最初的 Go 单内核：超过三十个 Core 条目共享契约，多个 Core 提供原生 OpenAI 兼容、Anthropic 和 Gemini 适配器，并可选接入 MCP、A2A、OpenTelemetry 和 Harmovela。它仍不是托管式 Agent 服务、模型提供商、向量数据库或开箱即用的聊天 UI。如果这些正是你的需求，或需要持久图运行时，请先阅读[何时不应选择 PRAXO-CORE](when-not-to-use.md)。
+按语言选择 Framework Implementation（框架实现）。已有适配器与示例减少模型、工具、MCP
+和遥测的装配工作，也可以与数据库、工作流运行时或沙箱服务组合，不需要替换它们。
+见[何时使用](when-to-use.md)、[范围边界](when-not-to-use.md)与[参考应用](reference-applications.md)。
 
 ## 2. 构建 30 分钟原型
 
-显式选择[集成层次](../reference/execution-profiles.md)：Standard Embedding 是当前能力；
-Governed Execution Profile 是验收设计，已有部分集成证据，包括模型/工具访问前的产品强制入口；
-Embodied Integration Profile 是面向 AKROVELA 试点的设计提案，本地 P1/F5 与 E1-E8 门禁已通过，
-但尚无已接受的 P2/P3 运行。以下原型不实现或认证任一 Profile，仅添加 Policy 并不足以满足治理要求。
+从 Standard Embedding 开始：一个模型、一个低风险工具、显式策略与工具范围，以及 allow/deny
+测试。原型不要求完整平台或高级 Profile。任务需要更严格治理或具身集成时，再阅读
+[集成层次](../reference/execution-profiles.md)及其独立验收标准。
 
 先运行[Go 独立消费者](consumer-go.md)，无需模型服务即可验证发布包与允许/拒绝行为。
 以下端点原型是后续步骤，不是完整独立应用。

@@ -1,4 +1,4 @@
-# PRAXO-CORE Lua Core
+# PRAXO-CORE Lua Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This rock is its
 native Lua Core: an agent loop with tool registration and dispatch, policy

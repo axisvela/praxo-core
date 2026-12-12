@@ -88,6 +88,8 @@ plugins:
             Coding Agents: 面向编程 Agent
             Adoption: 采用指南
             When Not to Use: 何时不应选择
+            When to Use: 何时使用
+            Reference Applications: 参考应用总目录
             Guides: 使用指南
             Integration: 集成
             Workspace Agent Tutorial: Workspace Agent 教程
@@ -209,6 +211,7 @@ nav:
   - Getting Started:
       - Start Here: getting-started/index.md
       - Overview: getting-started/overview.md
+      - When to Use: getting-started/when-to-use.md
       - When Not to Use: getting-started/when-not-to-use.md
       - Quickstart: getting-started/quickstart.md
       - Go Consumer: getting-started/consumer-go.md
@@ -223,6 +226,7 @@ nav:
       - Adoption: getting-started/adoption.md
       - Coding Agents: getting-started/coding-agents.md
       - Examples: getting-started/examples.md
+      - Reference Applications: getting-started/reference-applications.md
       - Tutorial Catalog: getting-started/tutorial-catalog.md
       - Language Coverage: getting-started/language-coverage.md
       - Tutorial Plan: getting-started/tutorial-plan.md

@@ -6,8 +6,8 @@ PRAXO-CORE 是 PRAXOVELA 及 AKROVELA 等其他嵌入它的 AxisVela 产品背�
 
 ## 它是什么
 
-- 一个 Go 参考框架，并提供 Python、TypeScript、Java、Rust、C#、R 等独立版本化的
-  Core 实现
+- 一个多语言框架，提供独立版本化的 Framework Implementation（框架实现）；Go 是参考实现，
+  同时可选择 Python、TypeScript、Java、Rust、C#、R 等语言
 - 提供商中立
 - 工具驱动
 - 感知记忆
@@ -60,9 +60,9 @@ PRAXOVELA 与 AKROVELA 仍是定位不同的独立 AGPL 产品。两者都将 MI
 自身产品组件嵌入；框架是独立作品，因此可以在不产生 AGPL 义务的情况下嵌入。
 Core 不获取它们的产品状态或领域权威。
 
-## 多语言 Core
+## 多语言框架实现
 
-Go 模块是参考实现。独立 Core 实现遵循 `spec/` 中版本化的语言无关契约。每个发行版
+Go 模块是参考实现。独立框架实现遵循 `spec/` 中版本化的语言无关契约。每个发行版
 声明准确的契约绑定和支持能力，由适用向量与原生测试验证。共享 wire 形状遵循所声明的
 契约；源码 API 使用符合语言习惯的名称，并分别声明支持范围。设计见
 [多语言 Core 设计](../contributing/core-design.md)；实现类型、分发与限制见

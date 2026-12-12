@@ -7,30 +7,26 @@ evaluation path, a minimal prototype, production checks, and common pitfalls.
 
 PRAXO-CORE is a good fit when you need:
 
-- a governed agent kernel with explicit policy, sandbox, checkpoint, memory, and
+- an agent framework with explicit policy, sandbox, checkpoint, memory, and
   event boundaries
 - provider-neutral contracts with optional in-tree adapters; your product still
   owns credentials, routing, and external services
 - an MIT-licensed framework you can embed without AGPL obligations
-- first-class seams for the AxisVela ecosystem
+- reusable integration boundaries for your own services or optional AxisVela integrations
 
-The current scope is broader than the initial Go-only kernel: more than thirty
-Core entries share the contract, several Cores provide native OpenAI-compatible,
-Anthropic, and Gemini adapters, and optional MCP, A2A, OpenTelemetry, and
-Harmovela integrations exist. It is still not a hosted agent service, a model
-provider, a vector database, or a turnkey chat UI. If you need one of those, or a
-durable graph runtime, see
-[When Not to Use PRAXO-CORE](when-not-to-use.md) before investing in a prototype.
+Choose a Framework Implementation for your language. Available adapters and
+examples reduce the wiring for models, tools, MCP, and telemetry. You can also
+combine the framework with a database, workflow runtime, or sandbox service;
+it does not need to replace them. See [when to use it](when-to-use.md),
+[scope boundaries](when-not-to-use.md), and [reference applications](reference-applications.md).
 
 ## 2. Build a 30-Minute Prototype
 
-Choose the [integration level](../reference/execution-profiles.md) explicitly:
-Standard Embedding is available today; Governed Execution Profile defines an
-acceptance design with partial integration evidence, including a mandatory
-product entry before model/tool access; Embodied Integration Profile is a
-proposed design for the AKROVELA pilot, with local P1/F5 and E1-E8 gates passing
-but no accepted P2/P3 run. The prototype below does not implement or certify any
-profile. Adding Policy alone is insufficient.
+Start with Standard Embedding: one model, one low-risk tool, explicit policy and
+tool scope, and an allow/deny test. The prototype does not require a full platform
+or an advanced profile. When the task needs stricter governance or embodied
+integration, review the [integration levels](../reference/execution-profiles.md)
+and their separate acceptance criteria.
 
 First run the [independent Go consumer](consumer-go.md) to verify the published
 package and allow/deny behavior without a model service. The endpoint prototype

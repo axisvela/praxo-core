@@ -1,128 +1,96 @@
 # When Not to Use PRAXO-CORE
 
-This page exists so teams can rule PRAXO-CORE out early. It is not a claim that
-other frameworks are worse, and it does not replace the
-[comparison](../project/evaluation/comparison.md) or the
-[verification evidence](../project/evaluation/verification-evidence.md).
+PRAXO-CORE is an embeddable, MIT-licensed agent framework. It is a good starting
+point for model/tool execution inside an application. This page helps identify
+tasks where another starting point is simpler; it is not a requirement to build
+an entire platform before using the framework.
 
-PRAXO-CORE is an embeddable, MIT-licensed execution kernel with explicit policy,
-tool, checkpoint, event, memory, and sandbox seams. It is still deliberately not
-a complete agent platform.
+See [when to use PRAXO-CORE](when-to-use.md) for direct use cases and combinations,
+or the [framework comparison](../project/evaluation/comparison.md) for alternatives
+in your language ecosystem.
 
 ## Current Scope
 
-The framework is broader than the first Go-only kernel:
-
-- more than thirty Core entries, plus bridges and samples, share the contract;
-- native OpenAI-compatible, Anthropic, and Gemini adapters exist across multiple
-  Cores, with optional MCP, A2A, OpenTelemetry, and Harmovela integrations;
-- the Go reference includes checkpoints, HITL, subagent delegation, workspace
-  sessions, and process/WASM plugin hosts;
-- governed and embodied profiles have acceptance designs and scoped evidence,
-  but are not certified production profiles.
-
-These capabilities reduce integration work. They do not make Core a hosted
-runtime, a connector catalog, or a service owner. The exclusions below describe
-platform ownership, not missing interfaces.
+Framework Implementations provide native agent execution with explicit policy,
+tool scope, HITL, checkpoints, and events according to their declared scope.
+OpenAI-compatible, Anthropic, Gemini, MCP, and telemetry integrations are available
+across multiple implementations. Go is the reference, not the only framework
+implementation. Check [your implementation](../languages/index.md) for adapters
+and platform support.
 
 ## It Is Not a Fit If You Need
 
-- a hosted agent service or managed runtime;
-- a visual builder or low-code agent UI;
-- a graph/workflow engine with durable subgraphs, handoff, or shared graph state;
-- a model provider, routing service, or inference host;
-- a vector database, document platform, or complete memory product;
-- a sandbox control plane with warm pools, image catalogs, networking, quotas,
-  and billing;
-- a managed identity provider, policy decision service, approval service, or
-  effect ledger;
-- a guarantee of exactly-once business effects or cross-service transactions;
-- a framework built around a large catalog of providers, document loaders, and
-  RAG connectors.
+Choose another starting point if the main deliverable is:
 
-The framework supplies seams and optional adapters for several of these
-concerns. It does not own the services or authority behind them.
+- a fixed calculation or deterministic script that does not need model reasoning;
+- a hosted agent service or visual builder with no application development;
+- durable graph orchestration, scheduling, or cross-service transaction management;
+- model hosting, a vector database, or an isolation infrastructure product;
+- a particular ready-made connector catalog that already solves the task.
+
+This means PRAXO-CORE is not a replacement for those systems. It can still be
+used inside them for bounded agent work. A need for a database, workflow, sandbox,
+or user interface is not by itself a reason to reject an embeddable framework.
 
 ## Choose Another Direction First
 
-| If your primary need is | Start with | Why |
+| If your primary need is | Start with | Where PRAXO-CORE can still help |
 | --- | --- | --- |
-| Graph or subgraph orchestration with durable state | Eino, LangGraph-style runtimes, or RHEOVELA | Core keeps a single-agent execution kernel with async subagents; graph, handoff, shared state, and durable graph recovery remain external |
-| A large built-in catalog of providers, loaders, and vector stores | LangChainGo or another integration-heavy framework | Core ships native OpenAI-compatible, Anthropic, and Gemini adapters plus optional MCP/A2A/OTel/Harmovela seams, not a broad connector and RAG catalog |
-| A managed runtime with sessions, tracing, and hosted deployment | Google ADK, Microsoft Agent Framework, or OpenAI Agents SDK | Those products cover more of the application runtime |
-| Isolated code execution as the main requirement | A dedicated sandbox or workspace provider | `sandbox.Sandbox` is a seam, not an isolation product |
-| Long-term memory, conflict resolution, and forget/audit policy | A dedicated memory system | `pkg/memory` is an interface, not a complete memory product |
-| A non-Go stack where you will not maintain provider or tool adapters | A supported language Core or the bridge | Many Cores are available, but declared scope, parity, and adapter coverage differ; check the matrix first |
-| Independent security certification or audited production deployment | A system with third-party review and deployment evidence | Core has containment, identity, and governance evidence, not a security certification |
-| Per-record remote model calls in a batch with a hard deadline | Deterministic batch processing and a separate exception review that the batch does not wait on | Synchronous callbacks expose the batch window to provider latency and outages |
+| Fixed business rules or numerical computation | Ordinary functions, rules, or batch programs | Interpret results or review exceptions when model reasoning adds value |
+| Durable graph/workflow state | A workflow runtime, such as LangGraph in a supported language | Embed a controlled agent in a workflow step |
+| A large connector/RAG catalog | An integration-focused framework in your language | Keep an explicit policy/tool execution boundary around selected operations |
+| Hosted deployment and administration | A managed agent service; distinguish it from its framework/client libraries | Embed in a host you operate if you later need that control |
+| Isolated code execution | A dedicated sandbox/workspace provider | Connect the provider through a supported adapter or binding |
+| Long-term memory and retention policy | A memory/data service | Query it through tools or retrieval interfaces |
+| A non-Go application | The matching Framework Implementation, not automatically a Go bridge | Run agents natively without migrating the application's business logic |
+| A hard-deadline batch | Deterministic processing, with separate exception review | Review exceptions without putting model latency on the primary batch path |
+
+Frameworks such as Google ADK or Microsoft Agent Framework are not automatically
+hosted services. Evaluate their deployment options separately. For named
+language-specific alternatives, use the [comparison](../project/evaluation/comparison.md#compare-within-your-language).
 
 ## What You Must Build
 
-The in-tree adapters and examples reduce plumbing. The following remain product
-responsibilities because they require credentials, durable services, or
-operational authority:
+Usually, only the pieces your application needs. The framework supplies the agent
+loop and controls; existing adapters, application services, and examples supply
+much of the integration wiring.
 
-| Capability | Your responsibility |
+| Stage | Typical application work |
 | --- | --- |
-| Model access | Adapter selection, credentials, routing, retries, cost policy |
-| Tools | Tool implementations, schemas, authorization, error mapping |
-| Memory | Store, write policy, retrieval, conflict handling, retention, deletion |
-| Retrieval | Index, embedding pipeline, grounding, freshness |
-| Events and telemetry | Sink selection, persistence, sampling, retention, alerting |
-| Policy and identity | Trusted identity, policy decision point, obligations, audit |
-| Approvals | Durable approval store, binding to final arguments, expiry, revocation |
-| Recovery | Checkpoint store, leases/fencing, effect ledger, reconciliation |
-| Sandboxing | Provider selection, isolation verification, network and resource limits |
-| Operations | Tenancy, quotas, billing, deployment, SLOs, incident response |
+| Local prototype | Select a model or fixture, define a tool, set policy/scope, run allow/deny |
+| Read-only application | Bind authenticated users and data access to existing services; choose logging and timeouts |
+| Sensitive writes or approvals | Bind approval to the final operation and add the required audit/idempotency checks |
+| Durable or multi-tenant deployment | Add storage, recovery, tenant isolation, quotas, and operational controls needed by that deployment |
+| Code execution | Select a real isolated runtime and verify its filesystem, network, and resource boundaries |
 
-If that list is too large for the problem you are solving, a higher-level
-framework or managed product may be the better choice.
+Do not implement every row for a small helper. The
+[integration checklist](../guides/application-integration-checklist.md) and
+[security model](../security/index.md) explain when the additional controls matter.
+Like other application frameworks, PRAXO-CORE does not by itself guarantee
+exactly-once external effects or certify the resulting deployment.
 
 ## Migration and Exit Costs
 
-Adopting PRAXO-CORE does not lock every layer equally:
+Framework Implementations have their own native APIs and compatibility promises;
+shared contracts do not mean source-code or checkpoint interchangeability.
+Review the selected implementation's package version, tool bindings, persisted
+data, and policy integration when upgrading or switching runtimes. See
+[compatibility](../project/status/compatibility-policy.md).
 
-- **Public Go API:** exported `pkg/...` declarations follow the
-  [compatibility policy](../project/status/compatibility-policy.md) and API snapshots.
-  These are the most stable part.
-- **Adapters, examples, and product wiring:** concrete adapters and examples are
-  not covered by the same freeze. Replacing a provider or sandbox may require
-  adapter work, even when an in-tree adapter is available.
-- **Language implementations:** Python, TypeScript, Java, Rust, C#, and other
-  Cores share a contract, not every Go feature. Native adapters and bridges
-  reduce work, but check the
-  [language matrix](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md)
-  and parity inventory before assuming a drop-in migration.
-- **Checkpoint data:** `pkg/checkpoint` defines a Go struct with JSON fields.
-  Treat persisted checkpoint data as an integration format to review and migrate,
-  not as a permanently frozen cross-vendor schema.
-- **Events:** `pkg/event` defines an envelope and sinks. Your event schema,
-  retention, and consumers remain product-owned.
-- **Security controls:** policy, approval, sandbox, and identity integrations are
-  yours to operate and verify. Moving away means replacing those controls, not
-  just the agent loop.
-
-A practical exit estimate should include: adapter count, persisted checkpoint and
-event compatibility, policy/approval replacement, credential and tenant
-migration, and the tests needed to prove equivalent behavior.
+For an existing working agent stack, keep it unless PRAXO-CORE solves a concrete
+embedding or execution-control need. You can evaluate one bounded task without
+committing to a whole-system migration.
 
 ## Decision Checklist
 
-Answer these before adopting:
-
-- Do we need a graph runtime or durable workflow? If yes, PRAXO-CORE alone is not
-  enough.
-- Do we need a managed runtime or a broad connector catalog more than a small
-  governed core?
-- Who owns identity, policy decisions, approvals, and the effect ledger?
-- Which language Core will we use, and which features are partial or planned?
-- Where will checkpoints, events, and audit data live, and who can delete them?
-- Do we have a sandbox provider, and what isolation does it actually provide?
-- Can we run the denial, cancellation, recovery, and containment tests we claim?
-- What is the cost to remove PRAXO-CORE if the decision changes?
+- Does this task benefit from model reasoning or tool selection?
+- Do we want agent execution inside our application's language/runtime?
+- Does the chosen Framework Implementation provide the adapters and behavior we need?
+- Can existing application services provide the required data and permissions?
+- Which extra controls are needed for the actual effects, rather than hypothetical platform features?
 
 ## If It Is Still a Fit
 
-Use the [adoption guide](adoption.md), run the [quickstart](quickstart.md), and
-review the [security model](../security/index.md). For cross-language contract
-evidence, see the [compatibility lab](../languages/compatibility-lab.md).
+Run the [quickstart](quickstart.md), then use the [reference application catalog](reference-applications.md)
+or [adoption guide](adoption.md). Start small and add the controls appropriate to
+the application rather than treating every advanced capability as a prerequisite.

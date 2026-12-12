@@ -1,4 +1,4 @@
-# PRAXO-CORE Zig Core
+# PRAXO-CORE Zig Framework Implementation
 
 Zig 0.17 implementation of the PRAXO-CORE AI agent framework contract. The normative
 contract is [`spec/`](../../spec/README.md); Go remains the reference

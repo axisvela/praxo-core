@@ -160,17 +160,18 @@ class CiChangesTests(unittest.TestCase):
                             if path.name != "ci.yml" or event != "push":
                                 self.assertFalse(workflow_triggered([file], path.name, event))
 
-    def test_portable_config_fixtures_run_go_and_python_gates(self):
+    def test_portable_config_fixtures_run_declared_loader_gates(self):
         files = ["spec/proposals/portable-config/v1.schema.json"]
         values = classify(files, "ci-core.yml")
         self.assertEqual(values["docs"], "true")
         self.assertEqual(values["full"], "false")
         self.assertEqual(values["core"], "false")
-        self.assertEqual(json.loads(values["languages"]), ["go", "python"])
+        self.assertEqual(json.loads(values["languages"]), ["go", "javascript", "python", "typescript"])
         for event in ("push", "pull_request"):
             with self.subTest(event=event):
                 self.assertIn("test", selected_jobs(files, "ci-core.yml", event))
                 self.assertTrue(selected_jobs(files, "ci-python.yml", event))
+                self.assertTrue(selected_jobs(files, "ci-typescript.yml", event))
                 self.assertEqual(selected_jobs(files, "ci-java.yml", event), set())
 
     def test_spec_execution_contract_runs_full_matrix(self):

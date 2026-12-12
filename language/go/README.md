@@ -1,4 +1,4 @@
-# PRAXO-CORE Go Core
+# PRAXO-CORE Go Framework Implementation
 
 Go is the reference implementation of PRAXO-CORE: an embeddable, MIT-licensed
 agent execution kernel with explicit policy controls, checkpoints, events, and

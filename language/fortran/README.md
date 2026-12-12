@@ -1,4 +1,4 @@
-# PRAXO-CORE Fortran Core
+# PRAXO-CORE Fortran Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native Fortran 2008 Core: an in-process agent loop with tools, policy,

@@ -1,11 +1,13 @@
 # Portable Configuration Proposal
 
-**Status: proposal only; not active; not implemented; 2026-12-10.**
+**Status: experimental prototype; not active contract; 2026-12-12.**
 
-This directory is an isolated design artifact for the
+This directory is an isolated fixture and schema artifact for the
 [Portable Configuration Design](../../../docs/reference/portable-configuration.md).
-It does not activate a contract, change `SPEC_VERSION`, add an active vector
-group, publish a package, or prove that any SDK can consume it.
+Go, Python, and TypeScript have experimental loaders over this proposal subset.
+The directory still does not activate a contract, change `SPEC_VERSION`, add an
+active vector group, publish a package, or prove artifact or cross-language
+acceptance.
 
 It is intentionally under `spec/proposals/` so existing contract checks and
 runners do not select it. Do not add it to `contract-versions.json` or a runner

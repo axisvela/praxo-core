@@ -1,4 +1,4 @@
-# PRAXO-CORE Java Framework
+# PRAXO-CORE Java Framework Implementation
 
 Native Java framework for the PRAXO-CORE agent contract. The normative contract is
 [`spec/`](../../spec/README.md); Go remains the reference implementation.

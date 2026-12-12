@@ -1,5 +1,5 @@
 ---
-title: Erlang Core
+title: Erlang 框架实现
 sdk_readme: language/erlang/README.md
 ---
 

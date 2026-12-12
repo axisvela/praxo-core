@@ -16,13 +16,14 @@ and integrations; AxisVela products are not required.
 - Control tool execution through explicit policy hooks and approval boundaries.
 - Resume work with checkpoints and inspect execution through structured events.
 - Embed provider-neutral model, tool, memory, and sandbox contracts.
-- Start with Go or choose a language implementation with a documented scope and conformance gate.
+- Choose a Framework Implementation in your language, with native APIs and a documented scope.
 - Keep the framework MIT-licensed and optional integrations separate.
 
 ## Choose Your Language
 
-PRAXO-CORE is multi-language. Go is the reference implementation; other
-implementations have independent packages and declared scope.
+PRAXO-CORE is multi-language. Native Framework Implementations have their own
+packages and declared scope; shared-runtime samples and bridges are identified
+separately. Go is the reference implementation.
 
 | Language | You can build today | Start |
 | --- | --- | --- |
@@ -60,6 +61,8 @@ above; source tags do not imply package-registry availability.
 | --- | --- |
 | Choose a task and the path layer that proves it | [Start Here task-to-path table](getting-started/index.md#task-to-path-table) |
 | Evaluate whether it fits your product | [Adoption guide](getting-started/adoption.md) and [comparison](project/evaluation/comparison.md) |
+| Find direct and combined use cases | [When to use PRAXO-CORE](getting-started/when-to-use.md) |
+| Start from an application in your host | [Reference application catalog](getting-started/reference-applications.md) |
 | Connect a model or external tool | [Adapter directory](integrations/index.md) and [recipes](guides/recipes.md) |
 | Understand runtime boundaries | [Architecture](reference/architecture.md) and [security](security/index.md) |
 | Build plugins or delegate work | [Plugin guide](guides/plugins.md) and [multi-agent patterns](guides/multi-agent.md) |

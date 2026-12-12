@@ -1,9 +1,12 @@
-﻿# Go Core
+﻿# Go 框架实现
 
-Go 是参考实现。安装当前 Core 版本：
+[Go 框架对比](../../project/evaluation/comparison.md#go) |
+[参考应用总目录](../../getting-started/reference-applications.md)
+
+Go 是参考 Framework Implementation（框架实现）。安装当前发布版本：
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core/v2@v2.16.0
 ```
 
 模块声明 Go 1.25；CI 和发布使用 Go 1.26.11。连接 Ollama 或 OpenAI-compatible

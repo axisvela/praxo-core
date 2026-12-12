@@ -188,7 +188,11 @@ def on_page_markdown(markdown, page, config, files):
         path = (ROOT / source).resolve()
         if not path.is_relative_to(ROOT) or path.name != "README.md":
             raise ValueError("Core documentation must reference a repository README.md")
-        return markdown + "\n\n" + sdk_readme(path.read_text(encoding="utf-8"), source)
+        if page.file.src_uri.startswith("zh-CN/"):
+            selection = "[按语言生态比较框架](../../project/evaluation/comparison.md#compare-within-your-language) | [参考应用总目录](../../getting-started/reference-applications.md)"
+        else:
+            selection = "[Compare frameworks in your language](../../project/evaluation/comparison.md#compare-within-your-language) | [Reference applications](../../getting-started/reference-applications.md)"
+        return markdown + "\n\n" + selection + "\n\n" + sdk_readme(path.read_text(encoding="utf-8"), source)
     return markdown
 
 

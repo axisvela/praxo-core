@@ -1,8 +1,10 @@
 # 可移植配置设计
 
-**状态：提案，仅设计；2026-12-10。** PRAXO-CORE（praxo-core、praxocore）目前
-没有提供本文示例中的配置格式、加载器、能力清单或运行时选择命令。本提案不激活
-契约、不改变 `SPEC_VERSION`、不发布软件包，也不证明跨语言实现已可互换。
+**状态：实验原型，非活动契约；2026-12-12。** Go（`internal/portableconfig`）、
+Python（`praxo.portable_config`）和 TypeScript（`src/portableconfig.ts`）提供下述
+子集的实验加载器。`cmd/praxo` 原型提供 `config validate` 与 `config check`；
+`run` 不是受支持 CLI。原型不激活契约、不改变 `SPEC_VERSION`、不新增活动向量组、
+不发布软件包，也不证明跨语言实现已可互换。
 
 已实现的源码入口见[治理 API 指南](../guides/governance-api.md)，已有要求见
 [执行契约演进](contract-evolution.md)。
@@ -329,3 +331,14 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   parse/schema/semantics 规则和宿主 `Bindings` 协议；尚未进入稳定 Python API
   snapshot，也不是打包消费者。
 - 扩展仍是提案：没有 SDK 发布它，也没有制品验收。
+
+## 已定决策（2026-12-12）
+
+- Go、Python、TypeScript 加载器在解析绑定前拒绝不支持的 `contractVersion`，
+  使用原型默认 `maxSteps=8`，并以该有效值与宿主上限比较。
+- 配置解析拒绝超过 1 MiB 的输入和超过 64 层容器的嵌套。这些限制仅适用于上述
+  原型加载器，不代表全部实现。
+- Go 对已解码定义再次校验，并要求宿主显式允许无策略模式。绑定失败使用 `binding`
+  阶段，且不回显原生 cause。
+- 解析/校验与装配拆分为不同文件便于评审；不改变公开 `pkg/...` API 或活动 wire 契约。
+- 这些仍是原型行为，不完成 31 实现加载器矩阵、模型设置映射、扩展安装或制品验收。

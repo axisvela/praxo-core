@@ -1,0 +1,131 @@
+package portableconfig
+
+import (
+	"reflect"
+
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
+)
+
+const supportedContract = "0.3.0"
+
+type AssemblyReport struct {
+	Extensions        []string `json:"extensions,omitempty"`
+	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
+}
+
+func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
+	created, _, diagnostics := AssembleWithReport(data, staticBinder{deps: deps}, deps.AllowNoPolicy, deps.MaxStepsCeiling)
+	return created, diagnostics
+}
+
+func AssembleWithReport(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
+	config, diagnostics := Validate(data, hostAllowNoPolicy)
+	if len(diagnostics) > 0 {
+		return nil, AssemblyReport{}, diagnostics
+	}
+	return AssembleConfigWithReport(config, binder, hostAllowNoPolicy, maxStepsCeiling)
+}
+
+func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	created, _, diagnostics := AssembleWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
+	return created, diagnostics
+}
+
+func AssembleConfig(config Config, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
+	created, _, diagnostics := AssembleConfigWithReport(config, binder, hostAllowNoPolicy, maxStepsCeiling)
+	return created, diagnostics
+}
+
+func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
+	report := AssemblyReport{}
+	if diagnostics := append(schemaDiagnostics(config), semanticDiagnostics(config, hostAllowNoPolicy)...); len(diagnostics) > 0 {
+		return nil, report, diagnostics
+	}
+	if config.ContractVersion != supportedContract {
+		return nil, report, []Diagnostic{diag("semantics", "CONFIG_CONTRACT_UNSUPPORTED", []string{"contractVersion"}, "execution contract is not supported by this implementation")}
+	}
+	limit := 8
+	if config.Agent.Limits.MaxSteps != nil {
+		limit = *config.Agent.Limits.MaxSteps
+	}
+	if maxStepsCeiling < 0 || maxStepsCeiling > maxPortableInt {
+		return nil, report, []Diagnostic{diag("semantics", "CONFIG_HOST_LIMIT_INVALID", []string{"agent", "limits", "maxSteps"}, "host ceiling is outside the supported range")}
+	}
+	if maxStepsCeiling > 0 && limit > maxStepsCeiling {
+		return nil, report, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
+	}
+	if nilBinding(binder) {
+		return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", nil, "host bindings are required")}
+	}
+	for _, requirement := range config.Agent.Requirements {
+		if !binder.SupportsCapability(requirement) {
+			return nil, report, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
+		}
+	}
+	for _, extension := range config.Extensions {
+		if !binder.SupportsExtension(extension.ID) {
+			if extension.IsRequired() {
+				return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNSUPPORTED", []string{"extensions"}, "required extension is not supported by the selected implementation")}
+			}
+			report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
+			continue
+		}
+		if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
+			return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
+		}
+		report.Extensions = append(report.Extensions, extension.ID)
+	}
+	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
+	if err != nil || nilBinding(modelInstance) {
+		return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
+	}
+	registry := tool.NewRegistry()
+	declared := make([]string, 0, len(config.Agent.Tools))
+	for _, item := range config.Agent.Tools {
+		instance, err := binder.Tool(item.Name, item.Binding)
+		if err != nil || nilBinding(instance) || instance.Name() != item.Name {
+			return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool binding is not supplied by the host")}
+		}
+		registry.Register(instance)
+		declared = append(declared, item.Name)
+	}
+	var policyInstance policy.Hook
+	if configured := config.Agent.Governance.Policy; configured.Mode == "required" {
+		resolved, err := binder.Policy(configured.Binding)
+		if err != nil || nilBinding(resolved) {
+			return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "policy binding is not supplied by the host")}
+		}
+		policyInstance = resolved
+	}
+	scope := &agent.ToolScope{Mode: agent.ToolScopeNone}
+	switch config.Agent.Governance.ToolScope.Mode {
+	case "named":
+		scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), config.Agent.Governance.ToolScope.Names...)}
+	case "all-registered":
+		if len(declared) > 0 {
+			scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), declared...)}
+		}
+	}
+	created, err := agent.NewGoverned(agent.Options{
+		Model: modelInstance, Tools: registry, Policy: policyInstance, Scope: scope,
+		MaxSteps: limit, AllowNoPolicy: config.Agent.Governance.Policy.Mode == "none",
+	})
+	if err != nil {
+		return nil, report, []Diagnostic{diag("binding", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
+	}
+	return created, report, nil
+}
+
+func nilBinding(value any) bool {
+	if value == nil {
+		return true
+	}
+	v := reflect.ValueOf(value)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
+	}
+	return false
+}

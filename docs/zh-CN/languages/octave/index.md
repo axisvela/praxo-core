@@ -1,5 +1,5 @@
 ---
-title: Octave Core
+title: Octave 框架实现
 sdk_readme: language/octave/README.md
 ---
 

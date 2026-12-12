@@ -70,7 +70,7 @@ func TestFilterSinkForwardsSelectedEvents(t *testing.T) {
 	}
 }
 
-func TestMultiSinkStopsOnFailure(t *testing.T) {
+func TestMultiSinkDeliversToLaterSinks(t *testing.T) {
 	laterCalled := false
 	sink := event.MultiSink{
 		event.FuncSink(func(context.Context, event.Event) error {
@@ -84,8 +84,8 @@ func TestMultiSinkStopsOnFailure(t *testing.T) {
 	if err := sink.Emit(context.Background(), event.Event{Type: "run.started"}); err == nil {
 		t.Fatal("expected the first sink error")
 	}
-	if laterCalled {
-		t.Fatal("a later sink ran after the first failure")
+	if !laterCalled {
+		t.Fatal("a failing sink prevented delivery to later sinks")
 	}
 }
 
@@ -118,6 +118,7 @@ func TestAgentSinkFailureBeforeToolPreventsInvocation(t *testing.T) {
 		Tools:    registry,
 		MaxSteps: 3,
 		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: []string{"record"}},
 		Events: event.FuncSink(func(_ context.Context, e event.Event) error {
 			if e.Type == "tool.call" {
 				return errors.New("sink unavailable")
@@ -144,6 +145,7 @@ func TestAgentTerminalSinkFailureDoesNotMaskOriginalError(t *testing.T) {
 		Tools:    tool.NewRegistry(),
 		MaxSteps: 3,
 		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
 		Events: event.FuncSink(func(_ context.Context, e event.Event) error {
 			if e.Type == "run.failed" {
 				return errors.New("failed-event sink unavailable")

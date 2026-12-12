@@ -7,6 +7,11 @@ This page is the canonical list of language implementations and their declared
 scope. The table records current implementation stages and delivery forms, not
 permanent language categories.
 
+Language implementations are called **Framework Implementations**, not language
+SDKs. `Core` remains the technical scope identifier in this matrix; package
+names, imports, and release tags are unchanged. Shared-runtime samples and
+bridges retain their own delivery forms.
+
 Framework is the default target for independently implemented languages that
 can support the shared core contract. Wire is an intermediate stage toward that
 target. A final wire-only scope requires documented language/runtime technical
