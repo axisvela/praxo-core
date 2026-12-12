@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.2 - 2026-12-12
+
+Source tag `dart/v0.12.2`; pub.dev publication follows.
+
+- Whitelist the reference application `bin/` path in the repository ignore rules
+  so pub validation no longer reports a checked-in ignored file; the package
+  still excludes `application/` via `.pubignore`.
+- The portable-config loader pilot is unchanged.
+
 ## 0.12.1 - 2026-12-12
 
 Source tag `dart/v0.12.1`; pub.dev publication follows.
