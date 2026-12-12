@@ -104,7 +104,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Java | `java/v0.16.1` | Maven Central `com.axisvela:praxo-core:0.16.0` published | Source 0.16.1 prepared; 0.16.0 published |
 | Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
-| Elixir | `elixir/v0.15.0` | Hex `praxo_core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0 |
+| Elixir | `elixir/v0.16.0` | Hex `praxo_core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0 |
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
@@ -139,7 +139,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | D | `0.12.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
 | Dart | `0.12.2` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | recorded versions equal |
 | Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | recorded versions equal |
-| Elixir | `0.15.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | recorded versions differ |
+| Elixir | `0.16.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | recorded versions differ |
 | Erlang | `0.14.0` | [Hex `0.13.0`](https://hex.pm/packages/praxo_core_erlang/0.13.0) | recorded versions differ |
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
 | Octave | `0.13.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |

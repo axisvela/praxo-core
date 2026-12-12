@@ -1,5 +1,14 @@
 # Elixir Core Release Notes
 
+## 0.16.0 - 2026-12-12
+
+Source tag `elixir/v0.16.0`; Hex publication follows.
+
+- Add an internal experimental portable-configuration loader under
+  `lib/praxo/experimental/` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.15.0 - 2026-12-08
 
 Source tag `elixir/v0.15.0`; Hex publication follows.
