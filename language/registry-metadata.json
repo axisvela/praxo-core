@@ -376,17 +376,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/erlang/",
-    "install": "{praxo_core, \"0.13.0\", {pkg, praxo_core_erlang}}",
+    "install": "{praxo_core, \"0.15.1\", {pkg, praxo_core_erlang}}",
     "package": "praxo_core_erlang",
-    "published_version": "0.13.0",
+    "published_version": "0.15.1",
     "registry": "Hex",
     "source_install": "{praxo_core, {path, \"language/erlang\"}}",
     "source_version": "0.15.1",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Hex; source tag erlang/v0.15.1; 0.15.1 publication pending",
+    "status": "published 0.15.1 on Hex; source tag erlang/v0.15.1",
     "tag": "erlang/v0.15.1",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core_erlang/0.13.0"
+    "url": "https://hex.pm/packages/praxo_core_erlang/0.15.1"
   },
   "Fortran": {
     "dir": "language/fortran",
