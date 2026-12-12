@@ -97,18 +97,18 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.3.0
 
-Octave package `0.12.0` releases contract `SPEC_VERSION` `0.3.0`.
+Octave package `0.13.0` releases contract `SPEC_VERSION` `0.3.0`.
 `candidate_run` and the controlled `candidate_agent` entry are the governed
 surface; `agent_run` remains the shipped permissive compatibility path. The
 default `python language/octave/api-snapshot.py --check` verifies the released
-`language/octave/api/0.12.0.txt` snapshot, which now includes the formerly
+`language/octave/api/0.13.0.txt` snapshot, which now includes the formerly
 candidate-only symbols. `--check-candidate` remains coherent at the same version
-and verifies `language/octave/api/candidate-0.12.0.txt`. Migration and remaining
+and verifies `language/octave/api/candidate-0.13.0.txt`. Migration and remaining
 boundaries: `language/octave/CANDIDATE.md` and `language/octave/CHANGELOG.md`.
 
 Released public symbol inventory beyond the rows above:
 
-- `candidate_version` reports the `0.12.0` API, the `0.3.0` target contract,
+- `candidate_version` reports the `0.13.0` API, the `0.3.0` target contract,
   and the released `0.3.0` contract binding.
 - `execution_controls` and `candidate_agent` carry independent Policy and
   tool-scope opt-outs, assembly-time all-registered name snapshots, and a frozen

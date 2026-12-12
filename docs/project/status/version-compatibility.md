@@ -69,6 +69,43 @@
 - For an independent `0.x` SDK, breaking changes require a minor bump and migration
   note before `1.0.0`; this is not the Go v2 compatibility rule.
 
+### Version Streams and Tag Namespaces
+
+PRAXO-CORE versions independent artifacts separately. A higher number in one
+stream does not imply a higher number in another.
+
+| Stream | Version source | Tag form | Example |
+| --- | --- | --- | --- |
+| Go reference core | `VERSION` | `vX.Y.Z` (no prefix) | `v2.16.0` |
+| Contract specification | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
+| Independent SDK | each implementation | `<language>/vX.Y.Z` | `python/v0.17.0` |
+| Optional adapter | each module `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |
+
+- The Go core tag is unprefixed because a root Go module resolves `vX.Y.Z`
+  through the module proxy; a `go/` prefix would require moving the module into
+  a subdirectory and changing every import path.
+- The contract is versioned independently and can advance without a Go release.
+  Every active `SPEC_VERSION` has a matching `spec/vX.Y.Z` tag.
+- Registry versions can lag source tags; the language matrix records the current
+  source tag and registry status for each implementation.
+
+No single product version is implied. Use `spec/implementation-bindings.json`
+to map an SDK source release to the contract version it implements.
+
+### Documentation Versioning
+
+Public documentation is not independently semantically versioned. The site
+builds from `main` and describes the current source. Per-version behavior is
+recorded by:
+
+- `docs/releases/X.Y.Z.md` release notes for the Go core;
+- the language matrix and release index for SDK versions and registry status;
+- `spec/SPEC_VERSION` and this compatibility matrix for contract versions.
+
+When older installed versions must remain supported, add dated documentation
+snapshots or a version selector instead of a `docs/vX.Y.Z` stream; a
+documentation version carries no compatibility contract of its own.
+
 ## Memory Recall Change in 2.9.0
 
 Go `2.9.0` moves `Recall` results from the system role to a user data block,

@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `elixir/v0.15.0` ships the core loop with middleware/lifecycle
+Released source tag `elixir/v0.16.3` ships the core loop with middleware/lifecycle
 authorization, cancellation, stream callbacks, a native SSE parser, bounded
 parallel tools, run-scoped call limits, and the released execution contract
 0.3.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`
@@ -75,7 +75,7 @@ process safety.
 
 ## Execution Contract 0.3.0
 
-Elixir releases the governed execution symbols as part of the 0.15.0 API, bound
+Elixir releases the governed execution symbols as part of the 0.16.3 API, bound
 to `SPEC_VERSION` 0.3.0. `Praxo.Candidate.Options` and
 `Praxo.Candidate.Runner` provide the released governed entry point; the
 `Praxo.Agent` entry point remains the legacy permissive compatibility path.
@@ -139,11 +139,11 @@ exercise the outcome/effect structure and bounded metric labels.
 
 `language/elixir/conformance/run.exs` runs the eleven `SPEC_VERSION` 0.3.0
 vector groups. The API generator includes the released candidate and execution
-symbols in the default `api/0.15.0.txt` snapshot; `--candidate` remains coherent
+symbols in the default `api/0.16.3.txt` snapshot; `--candidate` remains coherent
 at the same version.
 
 Packaged consumer: `language/elixir/examples/consumer` pins `praxo_core`
-0.15.0. Release preparation built the Hex package with `mix hex.build --unpack`,
+0.16.3. Release preparation built the Hex package with `mix hex.build --unpack`,
 compiled the unpacked `lib` in an isolated temporary directory, and ran allow,
 Policy-deny, and missing-Policy governance against that artifact with no checkout
 load path.

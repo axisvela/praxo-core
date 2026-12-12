@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `nim/v0.12.0` ships the core loop with the released governed
+Released source tag `nim/v0.13.0` ships the core loop with the released governed
 execution contract 0.3.0. The Core passes all eleven vector groups at
 `SPEC_VERSION` 0.3.0, its tests, the execution-contract tests, and its public API
 snapshot, which now includes the previously candidate-only governance and
@@ -58,7 +58,7 @@ Local tests, conformance, and the API snapshot passed with Nim 2.2.12 and MinGW
 
 ## Execution Contract 0.3.0
 
-Nim releases the governed execution symbols as part of the 0.12.0 API, bound to
+Nim releases the governed execution symbols as part of the 0.13.0 API, bound to
 `SPEC_VERSION` 0.3.0. `CandidateOptions` and `runCandidate` provide the released
 governed entry point; the `runAgent` entry point remains the legacy permissive
 compatibility path.
@@ -126,7 +126,7 @@ exercise the outcome/effect structure and bounded metric labels.
 
 `language/nim/conformance/run.nim` runs the eleven `SPEC_VERSION` 0.3.0 vector
 groups. The API generator includes the released candidate and execution symbols
-in the default `api/0.12.0.txt` snapshot; `--candidate` remains coherent at the
+in the default `api/0.13.0.txt` snapshot; `--candidate` remains coherent at the
 same version.
 
 Packaged consumer: release preparation staged the `src` tree in an isolated

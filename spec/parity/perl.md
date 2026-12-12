@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`perl/v0.11.0` ships the core loop and the released execution contract 0.3.0
+`perl/v0.12.3` ships the core loop and the released execution contract 0.3.0
 governance and candidate path. The Core passes all eleven vector groups at
 `SPEC_VERSION` 0.3.0, its native test suite, and its public API snapshot, which
 now includes the previously candidate-only symbols. `partial` marks a surface
@@ -60,7 +60,7 @@ or provider adapter.
 `Praxo::Candidate::Options` and `Praxo::Candidate::Runner` are the released
 governed entry point; the `Praxo::Agent` entry point remains the legacy
 permissive compatibility path. The release binds `SPEC_VERSION` 0.3.0 and
-`Praxo::Core::VERSION` 0.11.0.
+`Praxo::Core::VERSION` 0.12.3.
 
 Candidate public symbol inventory beyond the rows above:
 
@@ -91,7 +91,7 @@ Candidate public symbol inventory beyond the rows above:
   `operation`. Run/session identifiers, messages, tool names, URLs, arguments
   and causes are rejected.
 - `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION` track
-  the 0.11.0 API and the 0.3.0 contract binding.
+  the 0.12.3 API and the 0.3.0 contract binding.
 
 Requirement acceptance:
 
@@ -141,7 +141,7 @@ Deterministic native protocol: `language/perl/tests/execution.pl`, included by
 `_err03_effect_certainty` and `_obs01_metric_labels`. GOV-01 through GOV-05 and
 ERR-01/ERR-02 remain covered by `language/perl/tests/candidate.pl`.
 
-The released API snapshot is `language/perl/api/0.11.0.txt`; the default
+The released API snapshot is `language/perl/api/0.12.3.txt`; the default
 `api-snapshot.pl --check` verifies it, including the promoted candidate and
 execution symbols. The conformance runner selects the active 0.3.0 vector
 directory through the bound `SPEC_VERSION`.

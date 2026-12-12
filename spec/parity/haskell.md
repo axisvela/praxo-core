@@ -3,8 +3,8 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `haskell/v0.13.0` ships the native Core implementation for
-execution contract `0.3.0` and the shipped `api/0.13.0.txt` snapshot. It passes
+Released source tag `haskell/v0.14.0` ships the native Core implementation for
+execution contract `0.3.0` and the shipped `api/0.14.0.txt` snapshot. It passes
 the eleven vector groups, native regression tests, native execution-contract
 tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01, and the source API snapshot.
 `partial` marks a surface that covers the vector behavior and common path but not
@@ -53,7 +53,7 @@ every optional Go hook or provider adapter.
 
 ## Execution 0.3.0 Acceptance
 
-Released in `haskell/v0.13.0` for `SPEC_VERSION` 0.3.0. Requirement rows are
+Released in `haskell/v0.14.0` for `SPEC_VERSION` 0.3.0. Requirement rows are
 bullet lists so the parity linter above continues to validate only the
 Go-symbol table.
 

@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`ruby/v0.15.0` ships the core loop with middleware/lifecycle authorization,
+`ruby/v0.16.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, and the released execution contract 0.3.0 governance and
 candidate path. The Core passes all eleven vector groups at `SPEC_VERSION`
@@ -67,7 +67,7 @@ own thread safety.
 
 ## Execution Contract 0.3.0
 
-Ruby releases the governance and candidate symbols as part of the 0.14.0 API,
+Ruby releases the governance and candidate symbols as part of the 0.16.0 API,
 bound to `SPEC_VERSION` 0.3.0. `Praxo::Candidate::Options` and
 `Praxo::Candidate::Runner` provide the released governed entry point; the
 `Praxo::Agent` entry point remains the legacy permissive compatibility path.
@@ -99,7 +99,7 @@ Candidate public symbol inventory beyond the rows above:
   allow only `code`, `category`, and `operation`. Run/session identifiers,
   messages, tool names, URLs, arguments, and causes are rejected.
 - `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION` track
-  the 0.14.0 API and the 0.3.0 contract binding.
+  the 0.16.0 API and the 0.3.0 contract binding.
 
 Deterministic native protocol: `language/ruby/tests/candidate_test.rb` covers
 GOV-01 through GOV-05, ERR-01/02, and the named EXEC/ERR/OBS execution tests.
@@ -116,10 +116,10 @@ OBS-01 exercise the outcome/effect structure and bounded metric labels.
 `language/ruby/tests/candidate_metadata_test.rb` checks candidate version, parity
 symbol inventory, and mappings against the active error catalog using Ruby. The
 API generator includes the released candidate and execution symbols in the
-default `api/0.14.0.txt` snapshot; `--candidate` remains coherent at the same
+default `api/0.16.0.txt` snapshot; `--candidate` remains coherent at the same
 version.
 
-Packaged consumer: `language/ruby/examples/consumer` pins `praxo-core` 0.14.0.
+Packaged consumer: `language/ruby/examples/consumer` pins `praxo-core` 0.16.0.
 `packaged_test.rb` builds the gem, installs it into an isolated gem home, and
 runs allow and Policy-deny governance against the installed artifact with no
 checkout load path.

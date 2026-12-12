@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`lua/v0.1.0` ships the core loop; `lua/v0.12.0` releases the `0.3.0` execution
+`lua/v0.1.0` ships the core loop; `lua/v0.13.0` releases the `0.3.0` execution
 contract. The Core passes all eleven vector groups, its core and execution
 tests, its public API snapshot, and an isolated packaged consumer. `partial`
 marks a surface that covers the vector behavior and common path but not every
@@ -64,11 +64,11 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution 0.3.0 Release
 
-Lua package `0.12.0-1` releases contract `SPEC_VERSION` `0.3.0`. The stable
+Lua package `0.13.0-1` releases contract `SPEC_VERSION` `0.3.0`. The stable
 governed entry is `require('praxo.candidate')`, with coherent metadata in
 `language/lua/CANDIDATE_VERSION`, `candidate.VERSION`,
 `candidate.TARGET_SPEC_VERSION`, `candidate.RELEASED_SPEC_VERSION`, and the
-released `language/lua/api/0.12.0.txt` snapshot. Migration and remaining
+released `language/lua/api/0.13.0.txt` snapshot. Migration and remaining
 boundaries: `language/lua/CHANGELOG.md` and `language/lua/CANDIDATE.md`.
 
 Released public symbol inventory beyond the rows above:
@@ -107,7 +107,7 @@ EXEC-06, ERR-03, and OBS-01. `language/lua/tests/run.lua` and
 consumer in `language/lua/examples/consumer` loads the built rock and checks
 allow and deny governance.
 
-The API generator's default `--check` verifies released `api/0.12.0.txt`.
+The API generator's default `--check` verifies released `api/0.13.0.txt`.
 `--candidate` remains a compatibility alias because `CANDIDATE_VERSION` equals
 the released `VERSION`.
 

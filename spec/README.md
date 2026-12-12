@@ -12,14 +12,20 @@ specification is normative; Go is used to discover and verify it.
 
 ```text
 spec/
-  SPEC_VERSION        contract version, independent of Core versions
-  README.md           this file
-  languages.md        language tiers, status, and tags
-  bridge.md           process contract for shell and PowerShell bridges
-  parity.md           Go symbol -> Core symbol inventory
-  parity/             per-language inventories for newer Core implementations
-  wire/               JSON envelopes, events, errors, schema, plugin contract
-  vectors/            language-neutral behavior fixtures
+  SPEC_VERSION                  contract version, independent of Core versions
+  README.md                     this file
+  languages.md                  language tiers, status, and tags
+  bridge.md                     process contract for shell and PowerShell bridges
+  parity.md                     Go symbol -> Core symbol inventory
+  parity/                       per-language inventories for newer Core implementations
+  wire/                         active JSON envelopes, events, errors, schema, plugin contract
+  vectors/                      active language-neutral behavior fixtures
+  execution/                    active execution-correctness requirements, error catalog, and vectors
+  wire-0.2.0/                   frozen wire artifacts for the supported 0.2.0 contract
+  vectors-0.2.0/                frozen behavior fixtures for the supported 0.2.0 contract
+  proposals/                    non-active design proposals
+  contract-versions.json        active/supported/proposed contract catalog
+  implementation-bindings.json  language-to-release-tag bindings per contract version
 ```
 
 Implemented:

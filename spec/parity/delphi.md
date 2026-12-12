@@ -3,10 +3,10 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Source version `0.12.0` (`delphi/v0.12.0`) binds `SPEC_VERSION` 0.3.0 and ships
+Source version `0.13.0` (`delphi/v0.13.0`) binds `SPEC_VERSION` 0.3.0 and ships
 the governed execution surface described below. It is verified with Free Pascal
 3.2.2 on Windows i386: it passes all eleven vector groups, native candidate and
-execution-contract tests, and the default `api/0.12.0.txt` public API snapshot.
+execution-contract tests, and the default `api/0.13.0.txt` public API snapshot.
 The commercial Delphi compiler and other targets are not independently verified;
 the release operator applies the source tag and updates the shared matrix.
 `partial` marks a surface that covers the vector behavior and common path but not
@@ -54,7 +54,7 @@ apply every opt-in helper.
 
 ## Execution Contract 0.3.0
 
-Source version `0.12.0` releases the governed execution entry point and
+Source version `0.13.0` releases the governed execution entry point and
 execution-contract helpers in `praxo_candidate*.pas` and `praxo_execution.pas`,
 bound to `SPEC_VERSION` 0.3.0. The legacy permissive `PraxoRunAgent` and
 `PraxoRunAgentSession` compatibility path remains unchanged for callers that have
@@ -98,7 +98,7 @@ GOV-01 through GOV-05 and ERR-01/ERR-02,
 through EXEC-06 behaviors, and
 `language/delphi/tests/execution_outcome_tests.lpr` covers ERR-03 and OBS-01. All
 are compiled and run by `python language/delphi/run-tests.py`. The default
-`api/0.12.0.txt` snapshot includes the released execution surface.
+`api/0.13.0.txt` snapshot includes the released execution surface.
 
 Remaining gaps stay explicit: scope names are a caller-supplied snapshot rather
 than a framework tool registry, service hooks remain caller-owned dependencies

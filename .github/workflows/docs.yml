@@ -103,7 +103,8 @@ jobs:
       - run: python -m scripts.checks.check_language_releases --no-tags
       - run: python -m scripts.checks.check_contract_versions
       - run: python -m scripts.checks.check_implementation_bindings
-      - run: python -m unittest scripts.checks.test_contract_versions scripts.checks.test_implementation_bindings -v
+      - run: python -m scripts.checks.check_version_tags --no-tags
+      - run: python -m unittest scripts.checks.test_contract_versions scripts.checks.test_implementation_bindings scripts.checks.test_version_tags -v
       - run: python -m scripts.discovery.test_discovery -v
       - run: python -m scripts.discovery.sync_language_registry_docs --check
       - run: python -m scripts.discovery.repository_discovery --check

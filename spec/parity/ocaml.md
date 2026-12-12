@@ -57,11 +57,11 @@ gate.
 
 ## Released Execution Contract 0.3.0
 
-Package `0.14.0` releases contract `SPEC_VERSION` `0.3.0`. The governed entry
+Package `0.15.0` releases contract `SPEC_VERSION` `0.3.0`. The governed entry
 points are `Praxo_candidate.run` and `Praxo_candidate.run_stream`;
 `Praxo_core.run_agent` remains the shipped permissive compatibility path. The
 default `python language/ocaml/api-snapshot.py --check` verifies the released
-`language/ocaml/api/0.14.0.txt` snapshot, which now includes the formerly
+`language/ocaml/api/0.15.0.txt` snapshot, which now includes the formerly
 candidate-only declarations. Migration and remaining boundaries:
 `language/ocaml/CANDIDATE.md` and `language/ocaml/CHANGELOG.md`.
 
@@ -78,7 +78,7 @@ Released public symbol inventory beyond the rows above:
   scoped tool bindings, middleware wrappers, outcome observers, and advertised
   specs. Referenced service internals remain caller-owned.
 - `Praxo_candidate.candidate_version`, `Praxo_candidate.target_spec_version`, and
-  `Praxo_candidate.released_spec_version` report the `0.14.0` API and the
+  `Praxo_candidate.released_spec_version` report the `0.15.0` API and the
   `0.3.0` contract binding.
 - `Praxo_candidate.Boundary.classify`, `project`, `at`, and `call` expose the
   finite boundary catalog and an allowlisted `code`/`category`/`operation`

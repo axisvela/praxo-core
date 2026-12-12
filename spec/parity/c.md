@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `c/v0.10.0`. The C11 Core exercises all eleven vector groups through a
+Released source tag `c/v0.19.0`. The C11 Core exercises all eleven vector groups through a
 public Core API for memory, events, checkpoints, policy, context, middleware, and
 the agent loop. JSON remains the wire-level primitive; `partial` marks a surface
 that is narrower than the corresponding Go type or provider integration.
@@ -102,7 +102,7 @@ Deterministic native protocol: `language/c/tests/test_candidate.c`,
 `tests/test_candidate_classification.c` and
 `tests/test_execution_contract.c` (`praxo-c-execution-contract-tests`) run under
 CTest. The execution-contract test covers the named EXEC-01 through EXEC-06,
-ERR-03 and OBS-01 behaviors above. The default `api/0.18.0.txt` snapshot includes
+ERR-03 and OBS-01 behaviors above. The default `api/0.19.0.txt` snapshot includes
 the released execution surface.
 
 Remaining gaps stay explicit: C still has no framework tool registry or

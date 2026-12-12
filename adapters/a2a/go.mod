@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/a2aproject/a2a-go/v2 v2.7.0
-	github.com/axisvela/praxo-core/v2 v2.1.0
+	github.com/axisvela/praxo-core/v2 v2.16.0
 	google.golang.org/grpc v1.83.2
 )
 

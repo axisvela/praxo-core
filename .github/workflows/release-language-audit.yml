@@ -25,4 +25,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m scripts.checks.check_language_releases
+      - run: python -m scripts.checks.check_version_tags
       - run: python -m unittest discover -s scripts -t . -p "test_language_releases.py" -v

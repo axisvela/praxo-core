@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`swift/v0.13.0` ships the core loop and releases execution contract 0.3.0. The
+`swift/v0.14.0` ships the core loop and releases execution contract 0.3.0. The
 Core passes all eleven vector groups at `SPEC_VERSION` 0.3.0, its core and
 execution-contract tests, and its released public API snapshot, which now
 includes the formerly candidate-only symbols. `partial` marks a surface that
@@ -61,7 +61,7 @@ provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 ## Execution Contract 0.3.0
 
 The governed `CandidateOptions` plus `CandidateRunner` path is released against
-`SPEC_VERSION` 0.3.0. `language/swift/api/0.13.0.txt` is the released API
+`SPEC_VERSION` 0.3.0. `language/swift/api/0.14.0.txt` is the released API
 snapshot; the default `python api-snapshot.py --check` includes the formerly
 candidate-only symbols, and `--candidate` remains a compatibility alias. The
 legacy `Agent(AgentOptions)` constructor remains the permissive compatibility

@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `objc/v0.11.0` releases the `0.3.0` execution contract.
+Released source tag `objc/v0.12.0` releases the `0.3.0` execution contract.
 Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 on Windows and the
 macOS CI job runs the same suite. Both cover all eleven vector groups, native
 and execution tests, the public declaration snapshot, and an isolated packaged
@@ -90,11 +90,11 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution 0.3.0 Release
 
-Objective-C Core `0.11.0` releases contract `SPEC_VERSION` `0.3.0`. The stable
+Objective-C Core `0.12.0` releases contract `SPEC_VERSION` `0.3.0`. The stable
 governed entry is `PraxoCandidate.h`, with coherent metadata in
 `language/objc/CANDIDATE_VERSION`, `PXRCandidateVersion`,
 `PXRCandidateTargetSpecVersion` and the released
-`language/objc/api/0.11.0.txt` snapshot. Migration and remaining boundaries:
+`language/objc/api/0.12.0.txt` snapshot. Migration and remaining boundaries:
 `language/objc/CHANGELOG.md` and `language/objc/CANDIDATE.md`.
 
 Released public symbol inventory beyond the rows above:
@@ -131,7 +131,7 @@ GOV-05 and ERR-01/ERR-02. `language/objc/tests/execution.m` adds named native
 tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01, included by
 `language/objc/run-tests.py`. The conformance runner and API generator target
 `0.3.0`; default `python language/objc/api-snapshot.py --check` verifies the
-released `api/0.11.0.txt`. The isolated packaged consumer in
+released `api/0.12.0.txt`. The isolated packaged consumer in
 `language/objc/examples/consumer` stages the pod source set outside the checkout
 and checks allow and deny governance.
 
@@ -140,5 +140,5 @@ tools as a bounded batch observer. It does not implement an exporter-specific
 metrics pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain documented gaps rather than
-accepted. `objc/v0.11.0` is source-prepared; CocoaPods publication is a separate
+accepted. `objc/v0.12.0` is source-prepared; CocoaPods publication is a separate
 step.
