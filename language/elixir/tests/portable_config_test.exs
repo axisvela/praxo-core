@@ -17,6 +17,8 @@ defmodule Praxo.PortableConfigTests do
     test_required_extension()
     test_optional_extension()
     test_resolved_extension()
+    test_input_limits()
+    test_default_ceiling()
     IO.puts("elixir portable config tests passed")
   end
 
@@ -154,6 +156,26 @@ defmodule Praxo.PortableConfigTests do
     {:ok, _options, report} = PortableConfig.load(extension_data(), bindings)
     check(report.skipped_extensions == [], "resolved extension skips none")
     check("memory.vector.v1" in report.extensions, "resolved extension present")
+  end
+
+  defp test_input_limits do
+    too_large = PortableConfig.validate(String.duplicate(" ", 1_048_577))
+    check(Enum.any?(too_large, &(&1.code == "CONFIG_JSON_TOO_LARGE")), "input limit")
+    deep = "{\"agent\":" <> String.duplicate("[", 65) <> String.duplicate("]", 65) <> "}"
+    check(Enum.any?(PortableConfig.validate(deep), &(&1.code == "CONFIG_JSON_TOO_DEEP")), "depth limit")
+  end
+
+  defp test_default_ceiling do
+    no_limits =
+      ~s({"apiVersion":"praxo.config/v1","contractVersion":"0.3.0",) <>
+        ~s("agent":{"model":{"adapter":"reference","model":"fixture"},) <>
+        ~s("governance":{"policy":{"mode":"none"},"toolScope":{"mode":"none"}}}})
+
+    {:error, diagnostics} =
+      PortableConfig.load(no_limits, extension_bindings(fn _id -> false end), true, 4)
+
+    check(Enum.any?(diagnostics, &(&1.code == "CONFIG_LIMIT_EXCEEDS_CEILING")),
+      "default maxSteps ceiling")
   end
 
   defp extension_bindings(supports_extension) do

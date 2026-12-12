@@ -9,6 +9,8 @@ defmodule Praxo.Experimental.PortableConfig do
 
   @api_version "praxo.config/v1"
   @max_portable_int 2_147_483_647
+  @max_input_bytes 1_048_576
+  @max_depth 64
   @semver ~r/^[0-9]+\.[0-9]+\.[0-9]+$/
   @env_name ~r/^[A-Za-z_][A-Za-z0-9_]*$/
   @requirement ~r/^[a-z0-9][a-z0-9.-]*$/
@@ -171,6 +173,9 @@ defmodule Praxo.Experimental.PortableConfig do
 
   defp parse_document(data) do
     cond do
+      byte_size(data) > @max_input_bytes ->
+        {:error, parse_error("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit")}
+
       not String.valid?(data) ->
         {:error, parse_error("CONFIG_JSON_INVALID_UTF8", "input is not valid UTF-8")}
 
@@ -181,6 +186,9 @@ defmodule Praxo.Experimental.PortableConfig do
 
           :trailing ->
             {:error, parse_error("CONFIG_JSON_TRAILING", "trailing data after the JSON object")}
+
+          :too_deep ->
+            {:error, parse_error("CONFIG_JSON_TOO_DEEP", "configuration exceeds the nesting limit")}
 
           :ok ->
             case Json.parse(data) do
@@ -201,6 +209,8 @@ defmodule Praxo.Experimental.PortableConfig do
     bytes = data |> :binary.bin_to_list() |> List.to_tuple()
     scan(data, bytes, 0, [], false)
   end
+
+  defp scan(_data, _bytes, _index, stack, _finished) when length(stack) > @max_depth, do: :too_deep
 
   defp scan(_data, bytes, index, _stack, _finished) when index >= tuple_size(bytes), do: :ok
 
