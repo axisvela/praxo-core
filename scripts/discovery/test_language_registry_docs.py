@@ -32,7 +32,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.16.0", "Python": "0.17.0", "TypeScript": "0.16.0",
-            "Java": "0.16.1", "Rust": "0.16.0", "C#": "0.15.1",
+            "Java": "0.17.1", "Rust": "0.16.0", "C#": "0.15.1",
             "R": "0.16.0", "Ruby": "0.16.0", "PHP": "0.16.0",
             "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.15.1",
             "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
@@ -53,7 +53,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": ("v2.16.0", "v2.16.0"),
             "Python": ("0.17.0", "0.17.0"),
             "TypeScript": ("0.17.0", "0.16.0"),
-            "Java": ("0.17.1", "0.16.1"),
+            "Java": ("0.17.1", "0.17.1"),
             "Rust": ("0.16.0", "0.16.0"),
             "Haskell": ("0.13.0", "0.13.0"),
         }
@@ -244,10 +244,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[field], published[canonical])
                     for key in before.keys() - {"version", "install", "registryPage", "package"}:
                         self.assertEqual(after[key], before[key])
-                self.assertEqual(metadata["Go"]["source_version"], "v2.15.0")
+                self.assertEqual(metadata["Go"]["source_version"], "v2.16.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
-                self.assertEqual(go["version"], "2.14.0")
-                self.assertIn("@v2.14.0", go["install"])
+                self.assertEqual(go["version"], "2.16.0")
+                self.assertIn("@v2.16.0", go["install"])
                 for field in ("version", "install", "registryPage", "package"):
                     with self.subTest(field=field):
                         value = go[field]
@@ -266,7 +266,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     source = (ROOT / page.relative_to(root)).read_text(encoding="utf-8")
                     strip_versions = lambda text: re.sub(r"(\| `[^`]+` \| )`[^`]+`( \|)", r"\1VERSION\2", text)
                     self.assertEqual(strip_versions(page.read_text(encoding="utf-8")), strip_versions(source))
-                    page.write_text(page.read_text(encoding="utf-8").replace("`2.14.0`", "`9.9.9`"), encoding="utf-8")
+                    page.write_text(page.read_text(encoding="utf-8").replace("`2.16.0`", "`9.9.9`"), encoding="utf-8")
                     with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
                         self.assertEqual(SYNC.main(), 1)
                     with patch("sys.argv", ["sync_language_registry_docs.py"]):
