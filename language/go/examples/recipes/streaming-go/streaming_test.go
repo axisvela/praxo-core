@@ -7,7 +7,14 @@ import (
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
 )
+
+func allowPolicy() policy.FuncHook {
+	return func(context.Context, policy.Action) (policy.Decision, error) {
+		return policy.Decision{Allowed: true}, nil
+	}
+}
 
 type streamingModel struct {
 	content string
@@ -61,6 +68,8 @@ func TestStreamingDeltasAndFinalOutput(t *testing.T) {
 	ag, err := agent.New(agent.Options{
 		Model:    &streamingModel{content: "hello"},
 		MaxSteps: 1,
+		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
 		OnDelta:  func(delta string) { deltas = append(deltas, delta) },
 	})
 	if err != nil {
@@ -80,6 +89,8 @@ func TestStreamingErrorIsSurfaced(t *testing.T) {
 	ag, err := agent.New(agent.Options{
 		Model:    &streamingModel{err: sentinel},
 		MaxSteps: 1,
+		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
 		OnDelta:  func(string) {},
 	})
 	if err != nil {
@@ -96,6 +107,8 @@ func TestStreamingCancellationStopsDeltas(t *testing.T) {
 	ag, err := agent.New(agent.Options{
 		Model:    streamer,
 		MaxSteps: 1,
+		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
 		OnDelta:  func(string) {},
 	})
 	if err != nil {
@@ -114,6 +127,8 @@ func TestTypedStreamParts(t *testing.T) {
 	ag, err := agent.New(agent.Options{
 		Model:    &streamingModel{content: "hello"},
 		MaxSteps: 1,
+		Policy:   allowPolicy(),
+		Scope:    &agent.ToolScope{Mode: agent.ToolScopeNone},
 		OnDelta:  func(string) {},
 		OnStream: func(part agent.StreamPart) error {
 			kinds = append(kinds, part.Kind)
