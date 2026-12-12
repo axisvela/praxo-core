@@ -1,11 +1,11 @@
 # 版本总览
 
-当前框架核心版本为 `2.14.0`。源码 `2.15.0` 已打标签；2026-12-07 未观察到对应 GitHub Release，
+当前框架核心版本为 `2.16.0`。源码 `2.16.0` 已打标签；2026-12-07 未观察到对应 GitHub Release，
 本次未重新审计注册表解析。升级前请查看对应发布说明与
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
-Go 源码 `2.14.0` 已发布。可选 KELIVELA 模块的独立发布缺口和已移除 provider 的迁移
+Go 源码 `2.16.0` 已发布。可选 KELIVELA 模块的独立发布缺口和已移除 provider 的迁移
 与根发布分开处理。
 
 GitHub **Latest Release** 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适配器发布不得替换该入口。

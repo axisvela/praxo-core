@@ -1,12 +1,12 @@
 # Release Overview
 
-Core `2.14.0` is the current framework release. Source `2.15.0` is tagged; no matching
+Core `2.16.0` is the current framework release. Source `2.16.0` is tagged; no matching
 GitHub Release was observed on 2026-12-07. Registry resolution was not re-audited. Review the notes for the version
 you are adopting and follow the [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-Go source `2.14.0` is released. The optional KELIVELA module's standalone
+Go source `2.16.0` is released. The optional KELIVELA module's standalone
 publication gap and removed-provider migration remain separate from the root
 release.
 
