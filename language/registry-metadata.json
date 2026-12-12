@@ -831,10 +831,10 @@
     "published_version": "",
     "registry": "opam (pending)",
     "source_install": "Source checkout: language/ocaml (see README build instructions)",
-    "source_version": "0.14.0",
+    "source_version": "0.15.0",
     "spec_version": "0.3.0",
-    "status": "not published; split repository tagged v0.13.0; opam replacement submission pending; source tag ocaml/v0.14.0",
-    "tag": "ocaml/v0.14.0",
+    "status": "not published; split repository tagged v0.13.0; opam replacement submission pending; source tag ocaml/v0.15.0",
+    "tag": "ocaml/v0.15.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/praxo-core-ocaml"
   },

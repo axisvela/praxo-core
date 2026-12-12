@@ -1215,7 +1215,7 @@ let test_candidate () =
   check (spec_version = "0.3.0") "released contract version";
   check (target_spec_version = "0.3.0") "candidate target contract";
   check (released_spec_version = "0.3.0") "released contract binding";
-  check (candidate_version = "0.14.0") "candidate metadata version";
+  check (candidate_version = "0.15.0") "candidate metadata version";
   print_endline "test_candidate passed"
 
 let test_gov_04_retained_configuration () =

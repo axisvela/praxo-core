@@ -1,5 +1,15 @@
 # OCaml Core Release Notes
 
+## 0.15.0 - 2026-12-12
+
+Source tag `ocaml/v0.15.0`; the release binds execution contract
+`SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration loader under
+  `src/experimental/` with duplicate-key detection, schema and semantics
+  validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.14.0 - 2026-12-06
 
 Source tag `ocaml/v0.14.0`; the release binds execution contract

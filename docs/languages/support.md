@@ -119,7 +119,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` published baseline | 0.11.2 PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; index/install verification pending |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.12.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
-| OCaml | `ocaml/v0.14.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
+| OCaml | `ocaml/v0.15.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
 | Delphi / Free Pascal | `delphi/v0.12.2` | GitHub OPM assets `0.12.2.0` published; `0.12.0`/`0.12.1` superseded; OPM listing unverified | Local FPC 3.2.2 Windows i386 raw/declared-unit allow/deny; Lazarus IDE/widgetsets and commercial Delphi unverified |
 
@@ -150,7 +150,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | recorded versions equal |
 | MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.12.0` | no recorded publication | availability not inferred |
-| OCaml | `0.14.0` | no recorded publication | availability not inferred |
+| OCaml | `0.15.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.11.0` | no recorded publication | availability not inferred |
 | PHP | `0.16.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | recorded versions differ |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |

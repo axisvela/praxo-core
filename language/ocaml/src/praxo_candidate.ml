@@ -2,7 +2,7 @@ open Praxo_core
 
 include Praxo_candidate_contract
 
-let candidate_version = "0.14.0"
+let candidate_version = "0.15.0"
 let target_spec_version = "0.3.0"
 let released_spec_version = "0.3.0"
 
