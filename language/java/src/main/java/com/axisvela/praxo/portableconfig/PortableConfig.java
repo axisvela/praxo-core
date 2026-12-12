@@ -124,14 +124,16 @@ final class PortableConfig {
         options.allowNoPolicy = policySpec != null
                 && "none".equals(PortableValidator.string(policySpec.get("mode")));
         Map<String, Object> limits = PortableValidator.map(agentSpec.get("limits"));
+        long effectiveMaxSteps = 8;
         if (limits != null && limits.get("maxSteps") instanceof Long maxSteps) {
-            if (maxStepsCeiling != null && maxSteps > maxStepsCeiling) {
-                throw failure("CONFIG_LIMIT_EXCEEDS_CEILING",
-                        List.of("agent", "limits", "maxSteps"),
-                        "maxSteps exceeds the host ceiling");
-            }
-            options.maxSteps = maxSteps.intValue();
+            effectiveMaxSteps = maxSteps;
         }
+        if (maxStepsCeiling != null && effectiveMaxSteps > maxStepsCeiling) {
+            throw failure("CONFIG_LIMIT_EXCEEDS_CEILING",
+                    List.of("agent", "limits", "maxSteps"),
+                    "maxSteps exceeds the host ceiling");
+        }
+        options.maxSteps = (int) effectiveMaxSteps;
         try {
             return new LoadResult(new Agent(options), report);
         } catch (RuntimeException error) {

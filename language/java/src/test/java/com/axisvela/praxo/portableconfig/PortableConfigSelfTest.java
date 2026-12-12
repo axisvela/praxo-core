@@ -13,6 +13,7 @@ import com.axisvela.praxo.tool.FuncTool;
 import com.axisvela.praxo.tool.Tool;
 import com.axisvela.praxo.util.Json;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -34,6 +35,8 @@ public final class PortableConfigSelfTest {
     public static void main(String[] args) throws Exception {
         Path root = proposalRoot();
         manifest(root);
+        inputLimits();
+        defaultMaxStepsCeiling();
         loadAndRun(root);
         policyDenial(root);
         requiredExtension(root);
@@ -174,6 +177,34 @@ public final class PortableConfigSelfTest {
             throw new IllegalStateException(message);
         }
         passed++;
+    }
+
+    private static void inputLimits() {
+        List<PortableDiagnostic> tooLarge = PortableConfig.validate(new byte[(1 << 20) + 1], false);
+        check(tooLarge.stream().anyMatch(item -> item.code().equals("CONFIG_JSON_TOO_LARGE")),
+                "portable config input limit");
+        StringBuilder deep = new StringBuilder("{\"agent\":");
+        deep.append("[".repeat(65)).append("]".repeat(65)).append('}');
+        List<PortableDiagnostic> tooDeep = PortableConfig.validate(
+                deep.toString().getBytes(StandardCharsets.UTF_8), false);
+        check(tooDeep.stream().anyMatch(item -> item.code().equals("CONFIG_JSON_TOO_DEEP")),
+                "portable config depth limit");
+    }
+
+    private static void defaultMaxStepsCeiling() {
+        String json = "{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\","
+                + "\"agent\":{\"model\":{\"adapter\":\"reference\",\"model\":\"fixture\"},"
+                + "\"governance\":{\"policy\":{\"mode\":\"none\"},\"toolScope\":{\"mode\":\"none\"}}}}";
+        TestBindings bindings = new TestBindings();
+        bindings.model = new ScriptModel(content("done"));
+        boolean rejected = false;
+        try {
+            PortableConfig.load(json.getBytes(StandardCharsets.UTF_8), bindings, true, 4);
+        } catch (PortableConfigException error) {
+            rejected = error.diagnostics().stream()
+                    .anyMatch(item -> item.code().equals("CONFIG_LIMIT_EXCEEDS_CEILING"));
+        }
+        check(rejected, "portable config default maxSteps ceiling");
     }
 
     private static final class ScriptModel implements Model {
