@@ -22,6 +22,20 @@ PRAXO-CORE uses clean semantic versioning:
 Optional adapters have independent tags such as `adapters/mcp/v0.3.0`. Their
 versions do not imply a core version and vice versa.
 
+Tag namespaces are fixed:
+
+- Go core: `vX.Y.Z` (unprefixed, required by the module proxy).
+- Contract: `spec/vX.Y.Z`; the tag for the active contract must match
+  `spec/SPEC_VERSION`.
+- SDKs: `<language>/vX.Y.Z`.
+- Optional adapters: `adapters/<name>/vX.Y.Z`.
+- Documentation is not independently tagged; it builds from `main` and records
+  behavior in release notes and the compatibility matrix.
+
+`python -m scripts.checks.check_version_tags` enforces the contract tag/version
+mapping; `--no-tags` validates the catalog and bindings without requiring local
+tags.
+
 ## Covered Surface
 
 The compatibility promise covers exported `pkg/...` declarations:

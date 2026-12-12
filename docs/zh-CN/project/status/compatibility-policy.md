@@ -21,6 +21,17 @@ PRAXO-CORE 使用干净的语义化版本：
 可选适配器使用独立标签，例如 `adapters/mcp/v0.3.0`。适配器版本不代表核心版本，
 反之亦然。
 
+tag 命名空间固定为：
+
+- Go 核心：`vX.Y.Z`（无前缀，模块代理要求）。
+- 契约：`spec/vX.Y.Z`；active 契约的 tag 必须与 `spec/SPEC_VERSION` 一致。
+- SDK：`<language>/vX.Y.Z`。
+- 可选适配器：`adapters/<name>/vX.Y.Z`。
+- 文档不单独打 tag；站点从 `main` 构建，并在发布说明与兼容矩阵中记录行为。
+
+`python -m scripts.checks.check_version_tags` 校验契约 tag 与版本的对应关系；
+`--no-tags` 在本地无 tag 时仅校验版本目录与绑定。
+
 ## 覆盖范围
 
 兼容承诺覆盖导出的 `pkg/...` 声明：
