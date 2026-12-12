@@ -198,7 +198,7 @@ def block(entry: dict, directory: Path) -> str:
         f"- Machine-readable entry: [llms.txt]({prefix}/llms.txt) and [llms.md]({prefix}/llms.md)\n"
         f"- Coding-agent contract: [docs/getting-started/coding-agents.md]({coding})\n"
         f"- Registry: {registry}\n"
-        f"{community_entry()}"
+        f"{community_entry(entry)}"
     )
 
 
@@ -291,7 +291,7 @@ published installation from source builds; a pending registry is not available.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 
-{community_section()}
+{community_section(entry)}
 """.rstrip() + "\n"
 
 
@@ -340,7 +340,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
   canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
-{community_section()}
+{community_section(entry)}
 """
     return (body if markdown else body.replace("## ", "# ")).rstrip() + "\n"
 
@@ -363,7 +363,7 @@ def root_language_rows() -> list[tuple[str, str, str, str, str]]:
     return rows
 
 
-def render_root_registry() -> str:
+def render_root_registry(entry: dict | None = None) -> str:
     rows = "\n".join("| " + " | ".join(row) + " |" for row in root_language_rows())
     return f"""# PRAXO-CORE Registry Introduction
 
@@ -419,12 +419,12 @@ documentation before relying on a version or feature.
 - Registry pages are release snapshots; the canonical documentation may be newer.
 - Reference application source does not establish end-to-end portfolio acceptance.
 
-{community_section()}
+{community_section(entry)}
 """.rstrip() + "\n"
 
 
-def render_root_llms() -> str:
-    return root_llms(root_language_rows(), scenario_links())
+def render_root_llms(entry: dict | None = None) -> str:
+    return root_llms(root_language_rows(), scenario_links(), entry)
 
 
 def write_entry(entry: dict) -> None:
@@ -433,8 +433,8 @@ def write_entry(entry: dict) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     insert_block(readme, entry)
     if entry["dir"] == ".":
-        registry.write_text(render_root_registry(), encoding="utf-8")
-        llms_md.write_text(render_root_llms(), encoding="utf-8")
+        registry.write_text(render_root_registry(entry), encoding="utf-8")
+        llms_md.write_text(render_root_llms(entry), encoding="utf-8")
         return
     registry.write_text(render_registry(entry, directory), encoding="utf-8")
     llms_txt.write_text(render_llms(entry, directory, markdown=False), encoding="utf-8")
@@ -484,8 +484,8 @@ def main() -> int:
                     missing.append(f"{readme.relative_to(ROOT)}: stale registry block")
                 if "praxocore" not in text.split("\n## ", 1)[0].lower():
                     missing.append(f"{readme.relative_to(ROOT)}: missing product alias in introduction")
-            expected[registry] = render_root_registry() if entry["dir"] == "." else render_registry(entry, registry.parent)
-            expected[llms_md] = render_root_llms() if entry["dir"] == "." else render_llms(entry, registry.parent, True)
+            expected[registry] = render_root_registry(entry) if entry["dir"] == "." else render_registry(entry, registry.parent)
+            expected[llms_md] = render_root_llms(entry) if entry["dir"] == "." else render_llms(entry, registry.parent, True)
             if entry["dir"] != ".":
                 expected[llms_txt] = render_llms(entry, registry.parent, False)
             elif not llms_txt.is_file():

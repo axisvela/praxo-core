@@ -19,15 +19,30 @@ COMMUNITY_LINKS = (
 )
 
 
-def community_section() -> str:
+def community_links(entry: dict | None = None) -> list[tuple[str, str]]:
+    links = list(COMMUNITY_LINKS)
+    if entry is not None:
+        repository = discovery(entry).get("repository", "")
+        if repository:
+            links.insert(
+                0,
+                (
+                    "Language repository (examples and targeted content)",
+                    f"https://github.com/{repository}",
+                ),
+            )
+    return links
+
+
+def community_section(entry: dict | None = None) -> str:
     return "## Community\n\n" + "\n".join(
-        f"- {name}: <{link}>" for name, link in COMMUNITY_LINKS
+        f"- {name}: <{link}>" for name, link in community_links(entry)
     ) + "\n\n"
 
 
-def community_entry() -> str:
+def community_entry(entry: dict | None = None) -> str:
     return "- Community: " + " · ".join(
-        f"[{name}]({link})" for name, link in COMMUNITY_LINKS
+        f"[{name}]({link})" for name, link in community_links(entry)
     ) + "\n"
 
 
@@ -62,7 +77,7 @@ def discovery(entry: dict) -> dict:
     }
 
 
-def render_root_llms(rows: list, scenarios: str) -> str:
+def render_root_llms(rows: list, scenarios: str, entry: dict | None = None) -> str:
     languages = "\n".join(
         f"- {name}: {package} — {registry} — {published} — {docs}"
         for name, package, registry, published, docs in rows
@@ -103,4 +118,4 @@ def render_root_llms(rows: list, scenarios: str) -> str:
 - Evidence: https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/
 - When Not To Use: https://axisvela.github.io/praxo-core/getting-started/when-not-to-use/
 
-{community_section()}""".rstrip() + "\n"
+{community_section(entry)}""".rstrip() + "\n"

@@ -369,6 +369,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 for name in ("REGISTRY.md", "llms.md", "README.md"):
                     text = (directory / name).read_text(encoding="utf-8")
                     self.assertIn("https://x.com/axisvela", text)
+                    repository = SYNC.discovery(entry)["repository"]
+                    if repository:
+                        self.assertIn(f"https://github.com/{repository}", text)
             self.assertIn("https://weibo.com/u/1936025761", text)
             self.assertIn("https://www.linkedin.com/company/axisvela/", text)
             self.assertIn("https://www.facebook.com/profile.php?id=61596905732406", text)
