@@ -1217,10 +1217,10 @@
     "published_version": "0.11.0",
     "registry": "Swift Package Index",
     "source_install": ".package(path: \"language/swift\")",
-    "source_version": "0.13.0",
+    "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.11.0; SPM split tag 0.12.0 pushed; SPI re-indexing pending; source tag swift/v0.13.0",
-    "tag": "swift/v0.13.0",
+    "status": "published 0.11.0; SPM split tag 0.12.0 pushed; SPI re-indexing pending; source tag swift/v0.14.0",
+    "tag": "swift/v0.14.0",
     "tier": "Core",
     "url": "https://swiftpackageindex.com/axisvela/praxo-core-swift"
   },

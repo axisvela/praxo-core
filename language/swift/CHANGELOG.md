@@ -1,5 +1,14 @@
 # Swift Core Release Notes
 
+## 0.14.0 - 2026-12-12
+
+Source tag `swift/v0.14.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration loader under
+  `Sources/PraxoCore/Experimental/` with strict duplicate-key scanning, schema
+  and semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.13.0 - 2026-12-06
 
 Source tag `swift/v0.13.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
