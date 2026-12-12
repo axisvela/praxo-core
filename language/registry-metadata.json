@@ -331,17 +331,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/elixir/",
-    "install": "{:praxo_core, \"~> 0.14.0\"}",
+    "install": "{:praxo_core, \"~> 0.16.3\"}",
     "package": "praxo_core",
-    "published_version": "0.14.0",
+    "published_version": "0.16.3",
     "registry": "Hex",
     "source_install": "{:praxo_core, path: \"language/elixir\"}",
     "source_version": "0.16.3",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on Hex; source tag elixir/v0.16.3; 0.16.3 publication pending",
+    "status": "published 0.16.3 on Hex; source tag elixir/v0.16.3",
     "tag": "elixir/v0.16.3",
     "tier": "Core",
-    "url": "https://hex.pm/packages/praxo_core/0.14.0"
+    "url": "https://hex.pm/packages/praxo_core/0.16.3"
   },
   "Erlang": {
     "dir": "language/erlang",

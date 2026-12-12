@@ -7,10 +7,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo_core`
-- registry: [Hex](https://hex.pm/packages/praxo_core/0.14.0)
+- registry: [Hex](https://hex.pm/packages/praxo_core/0.16.3)
 - source_version: `0.16.3`
-- published_version: `0.14.0`
-- install_published: `{:praxo_core, "~> 0.14.0"}`
+- published_version: `0.16.3`
+- install_published: `{:praxo_core, "~> 0.16.3"}`
 - install_source: `{:praxo_core, path: "language/elixir"}`
 - source_tag: `elixir/v0.16.3`
 - tier: Core
