@@ -53,6 +53,11 @@ example is not applicable. Use the
 and [Go multi-agent example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/multiagent).
 The Tcl forwarding path is verified by `python bindings/tcl/test_bridge.py`.
 
+Policy, tool-scope, HITL, and tool-call parse/strip decisions are owned by the
+`praxo-bridge` CLI. The Tcl wrapper does not parse or rewrite tool-call markup,
+policy results, JSON Lines, error envelopes, or exit codes; it only forwards
+arguments, stdin, stdout, and stderr across the process boundary.
+
 ## Limits
 
 - Requires Tcl 8.6 and either a prebuilt bridge or Go.

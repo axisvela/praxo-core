@@ -40,7 +40,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.11.2`
+- Core version: `0.12.3`
 - Tier: core
 - License: MIT
 - Dependencies: Perl core modules only (`JSON::PP`, `File::Spec`, `Cwd`)
@@ -50,7 +50,7 @@ reference implementation.
 Install the published package:
 
 ```bash
-cpanm Praxo::Core@0.11.2
+cpanm Praxo::Core@0.10.0
 cpanm Praxo::Core@0.10.0
 ```
 
@@ -232,7 +232,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.11.2`. The tag targets `SPEC_VERSION` `0.3.0`. CPAN
+Tag shape: `perl/v0.12.3`. The tag targets `SPEC_VERSION` `0.3.0`. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 
@@ -247,7 +247,7 @@ publication uses `.github/workflows/release-perl.yml`; see
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/perl/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/perl/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
 - Registry: [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-perl) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

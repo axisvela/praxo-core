@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from praxo.agent import Session
+from praxo.errors import PolicyDeniedError
+from praxo.model import Message, Response, ToolCall
+from praxo.policy import Decision
+from praxo.portable_config import (
+    Bindings,
+    PortableConfigError,
+    load,
+    load_with_report,
+    validate_file,
+)
+
+ROOT = Path(__file__).resolve().parents[3]
+PROPOSAL = ROOT / "spec/proposals/portable-config"
+MANIFEST = PROPOSAL / "fixtures/manifest.json"
+
+
+def codes(diagnostics) -> set[tuple[str, str]]:
+    return {(item.stage, item.code) for item in diagnostics}
+
+
+class ScriptModel:
+    def __init__(self, responses):
+        self.responses = list(responses)
+
+    async def generate(self, request):
+        return self.responses.pop(0)
+
+
+class RecordingTool:
+    def __init__(self, name):
+        self.name = name
+        self.description = name
+        self.calls = []
+
+    async def invoke(self, arguments):
+        self.calls.append(arguments)
+        return {"ok": True}
+
+
+class AllowPolicy:
+    async def authorize(self, action):
+        return Decision(True)
+
+
+class DenyToolPolicy:
+    async def authorize(self, action):
+        return Decision(action.kind != "tool.invoke", "tool denied")
+
+
+def content(text: str) -> Response:
+    return Response(message=Message(role="assistant", content=text))
+
+
+def tool_call(name: str) -> Response:
+    return Response(
+        message=Message(
+            role="assistant",
+            tool_calls=[ToolCall(id="c1", name=name, arguments={"value": "x"})],
+        )
+    )
+
+
+def make_bindings(*, model, tools=None, policy=None, capabilities=(), extensions=None):
+    tools = tools or {}
+
+    def model_factory(adapter, name):
+        return model
+
+    def tool_factory(name, binding):
+        if name not in tools:
+            raise ValueError("unknown tool")
+        return tools[name]
+
+    return Bindings(
+        model=model_factory,
+        tool=tool_factory,
+        policy=(lambda binding: policy) if policy is not None else None,
+        capabilities=frozenset(capabilities),
+        extensions=extensions or {},
+    )
+
+
+class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
+    def test_manifest_matches_package_validator(self):
+        cases = json.loads(MANIFEST.read_text(encoding="utf-8"))["cases"]
+        for case in cases:
+            with self.subTest(file=case["file"]):
+                diagnostics = validate_file(
+                    PROPOSAL / case["file"],
+                    allow_no_policy=case.get("hostAllowNoPolicy", False),
+                )
+                self.assertEqual(not diagnostics, case["valid"], diagnostics)
+                for expected in case.get("expect", []):
+                    self.assertIn((expected["stage"], expected["code"]), codes(diagnostics))
+
+    async def test_load_executes_declared_tool_once(self):
+        tool = RecordingTool("catalog.lookup")
+        agent = load(
+            (PROPOSAL / "example.catalog-read.json").read_bytes(),
+            bindings=make_bindings(
+                model=ScriptModel([tool_call("catalog.lookup"), content("done")]),
+                tools={"catalog.lookup": tool},
+                policy=AllowPolicy(),
+                capabilities={"final-tool-reauthorization"},
+            ),
+        )
+        result = await agent.run(Session(id="s"), "go")
+        self.assertEqual(result.output, "done")
+        self.assertEqual(len(tool.calls), 1)
+
+    async def test_policy_denial_has_zero_effects(self):
+        tool = RecordingTool("catalog.lookup")
+        agent = load(
+            (PROPOSAL / "example.catalog-read.json").read_bytes(),
+            bindings=make_bindings(
+                model=ScriptModel([tool_call("catalog.lookup"), content("done")]),
+                tools={"catalog.lookup": tool},
+                policy=DenyToolPolicy(),
+                capabilities={"final-tool-reauthorization"},
+            ),
+        )
+        with self.assertRaises(PolicyDeniedError):
+            await agent.run(Session(id="s"), "go")
+        self.assertEqual(tool.calls, [])
+
+    def test_required_extension_rejected_without_binding(self):
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                (PROPOSAL / "valid/with-extensions.json").read_bytes(),
+                bindings=make_bindings(
+                    model=ScriptModel([content("done")]),
+                    policy=AllowPolicy(),
+                ),
+            )
+        self.assertIn("CONFIG_EXTENSION_UNSUPPORTED", {item.code for item in raised.exception.diagnostics})
+
+    def test_optional_extension_is_skipped(self):
+        _, report = load_with_report(
+            (PROPOSAL / "valid/with-extensions.json").read_bytes(),
+            bindings=make_bindings(
+                model=ScriptModel([content("done")]),
+                policy=AllowPolicy(),
+                extensions={"middleware.pii-redaction.v1": lambda config: config},
+            ),
+        )
+        self.assertEqual(report.extensions, ["middleware.pii-redaction.v1"])
+        self.assertEqual(report.skipped_extensions, ["memory.vector.v1"])
+
+    def test_required_extension_is_resolved(self):
+        _, report = load_with_report(
+            (PROPOSAL / "valid/with-extensions.json").read_bytes(),
+            bindings=make_bindings(
+                model=ScriptModel([content("done")]),
+                policy=AllowPolicy(),
+                extensions={
+                    "middleware.pii-redaction.v1": lambda config: config,
+                    "memory.vector.v1": lambda config: config,
+                },
+            ),
+        )
+        self.assertEqual(report.skipped_extensions, [])
+        self.assertIn("memory.vector.v1", report.extensions)
+
+
+if __name__ == "__main__":
+    unittest.main()

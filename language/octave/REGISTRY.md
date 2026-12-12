@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for GNU Octave, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.9.0 on Octave Packages; source tag octave/v0.12.0; Octave 11.3.0 verification. Source version `0.12.0`, source
-tag `octave/v0.12.0`. Published registry version: `0.9.0`. Registry
+**Status:** published 0.9.0 on Octave Packages; source tag octave/v0.13.0; Octave 11.3.0 verification. Source version `0.13.0`, source
+tag `octave/v0.13.0`. Published registry version: `0.9.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) |
-| Source version | `0.12.0` |
+| Source version | `0.13.0` |
 | Published registry version | `0.9.0` |
 | Install (published) | `pkg install -forge praxo-core` |
 | Install (source/release prepared) | `Source checkout: language/octave and language/matlab-octave-core (see README)` |
-| Source tag | `octave/v0.12.0` |
+| Source tag | `octave/v0.13.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/octave/ |
@@ -81,6 +81,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-octave>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

@@ -5,6 +5,8 @@
 bin/
 !language/rust/src/bin/
 !language/rust/src/bin/**
+!language/dart/application/field-service-review/bin/
+!language/dart/application/field-service-review/bin/**
 obj/
 build/
 dist/

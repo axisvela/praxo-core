@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-fortran`
 - registry: Source / CMake
-- source_version: `0.15.0`
+- source_version: `0.16.0`
 - published_version: not published
 - install_published: not published
 - install_source: `Source build (see README)`
-- source_tag: `fortran/v0.15.0`
+- source_tag: `fortran/v0.16.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/fortran/
@@ -73,6 +73,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-fortran>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

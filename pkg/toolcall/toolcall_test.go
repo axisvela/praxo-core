@@ -64,3 +64,15 @@ func TestNoToolCall(t *testing.T) {
 		t.Fatalf("unexpected call = %+v", call)
 	}
 }
+
+func TestParseJSONPreservesProviderCallID(t *testing.T) {
+	call := ParseToolCall(`{"call_id":"provider-1","name":"echo","input":{"text":"hi"}}`)
+	if call == nil || call.CallID != "provider-1" {
+		t.Fatalf("call = %+v", call)
+	}
+
+	generated := ParseToolCall(`{"name":"echo","input":{"text":"hi"}}`)
+	if generated == nil || generated.CallID == "" {
+		t.Fatalf("generated call = %+v", generated)
+	}
+}

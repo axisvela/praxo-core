@@ -44,7 +44,7 @@ com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoExcep
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.typeNotAllowed(java.lang.String)
 com.axisvela.praxo.Version :: extends java.lang.Object
 com.axisvela.praxo.Version :: public final class com.axisvela.praxo.Version
-com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.16.1"
+com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.17.1"
 com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SPEC_VERSION = "0.3.0"
 com.axisvela.praxo.adapters.AnthropicConfig :: extends java.lang.Record
 com.axisvela.praxo.adapters.AnthropicConfig :: public com.axisvela.praxo.adapters.AnthropicConfig(java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,long,java.util.Map<java.lang.String, java.lang.String>)

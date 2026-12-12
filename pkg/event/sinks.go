@@ -1,21 +1,26 @@
 package event
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
-// MultiSink fans out each event to every sink.
+// MultiSink fans out each event to every sink. It delivers to every sink even
+// if one fails and returns the joined errors.
 type MultiSink []Sink
 
 // Emit implements Sink.
 func (m MultiSink) Emit(ctx context.Context, event Event) error {
+	var errs []error
 	for _, sink := range m {
 		if sink == nil {
 			continue
 		}
 		if err := sink.Emit(ctx, event); err != nil {
-			return err
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // Predicate decides whether an event should reach the wrapped sink.

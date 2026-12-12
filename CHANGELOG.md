@@ -1,5 +1,69 @@
 # Changelog
 
+## [2.16.0] - 2026-12-12
+
+Source tag `v2.16.0`. Adds the internal portable-configuration loader under
+`internal/portableconfig`; no public API or wire contract change.
+
+## [Unreleased]
+
+Targets: the next Go minor release and independently versioned SDK releases.
+Behavioral changes and migration requirements are listed below; these source
+changes do not update installed or published artifacts.
+
+### Changed
+
+- Align cross-SDK source governance around policy, explicit none/named/all-registered
+  tool scope, and an independent no-policy opt-out. Preserve native candidate and
+  controls entry points, assembly-time name bounds, and per-SDK validation timing.
+  Configuration snapshots do not deep-clone service implementations. These
+  follow-up source changes are unreleased, not a uniform published API claim.
+- `event.MultiSink` now delivers to every sink even when an earlier sink fails and
+  returns the joined errors instead of stopping at the first failure.
+- `toolcall.ParseToolCall` preserves a provider-supplied `call_id` in the JSON
+  tool-call shape instead of always replacing it.
+- `ContextEditingMiddleware` also clears content blocks on pruned tool results.
+- The HTTP client retries idempotent requests on `429 Too Many Requests`, honoring
+  `Retry-After` (capped at 30 seconds), and returns the final 429 response for
+  caller inspection.
+- `vfs/localfs.New` now applies conservative defaults (8 MiB read, 1 MiB grep-file,
+  1000 results). `NewWithOptions` with zero limits remains the explicit unbounded
+  path.
+
+### Fixed
+
+- The scheduler recovers a panicking dispatch callback instead of crashing the
+  process.
+- The memory store copies record metadata and keeps insertion order for equal
+  timestamps.
+- The HTTP client header helper matches the headers actually sent.
+- Bound numeric `Retry-After` values before duration conversion, including values
+  larger than uint64, and normalize case-insensitive header overrides.
+- `vfs/localfs` rejects non-regular files on read in every mode.
+- PII redaction preserves `[]byte` and `json.RawMessage` types.
+- Directory grep skips broken symlink entries instead of failing when default
+  limits are enabled.
+- Raw-JSON PII redaction retains exact JSON numbers rather than rounding through
+  float64.
+- `tool.Registry` no longer invokes tool callbacks while holding its lock.
+
+### Migration
+
+- Use the bilingual [Governance API guide](docs/guides/governance-api.md) to map
+  actual SDK forms. Missing scope is not explicit empty; all-registered scope
+  cannot expand through later registration. Remove conflicting legacy controls.
+  Java's final governance, conformance and API checks passed on JDK 25; Swift
+  follow-up evidence is module compilation, not XCTest.
+- Python, TypeScript, Java and C# capture owned configuration at construction;
+  create another agent rather than changing the source or exposed options to
+  reconfigure execution. Go captures effective configuration at run entry and
+  rejects removal of a required policy before that entry. Mutable service
+  implementations remain application-owned in every language.
+- Consumers that relied on `MultiSink` stopping at the first error must keep their
+  own gating. The new contract is best-effort delivery with an aggregated error.
+- Callers that relied on `localfs.New` being unbounded must switch to
+  `NewWithOptions(root, localfs.Options{})`.
+
 ## [2.15.0] - 2026-12-05
 
 Source tag `v2.15.0`.

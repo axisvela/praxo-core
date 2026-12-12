@@ -1,5 +1,8 @@
 # PRAXO-CORE 架构
 
+[可移植配置设计](portable-configuration.md)提议在原生实现之上增加语言无关装配层。
+目前仅为设计，不是已支持的配置文件格式或运行时选择 CLI。
+
 ## 分层
 
 ```text

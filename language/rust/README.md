@@ -18,7 +18,7 @@ cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
 and the synchronous agent loop are included. An HTTP OpenAI-compatible client
 is available behind the optional `http-ureq` feature.
 
-Source and crates.io are `0.16.0`; the crate is bound to `SPEC_VERSION` `0.3.0`
+Source and crates.io are `0.17.0`. The crate is bound to `SPEC_VERSION` `0.3.0`
 with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.
@@ -28,7 +28,7 @@ upgrade notes.
 Install the published package:
 
 ```bash
-cargo add praxo-core@0.16.0
+cargo add praxo-core@0.17.0
 ```
 
 Then run the smallest deterministic example:
@@ -156,7 +156,7 @@ Enable the optional feature and use `OpenAICompatible::with_ureq` in the
 published crate:
 
 ```toml
-praxo-core = { version = "0.16.0", features = ["http-ureq"] }
+praxo-core = { version = "0.17.0", features = ["http-ureq"] }
 ```
 
 ```rust
@@ -293,8 +293,8 @@ notes.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/rust/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [crates.io](https://crates.io/crates/praxo-core/0.16.0)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Registry: [crates.io](https://crates.io/crates/praxo-core/0.17.0)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-rust) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## License
 

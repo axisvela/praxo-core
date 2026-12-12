@@ -1,5 +1,14 @@
 # C++ Core Release Notes
 
+## 0.15.0 - 2026-12-12
+
+Source tag `cpp/v0.15.0`. Contract `SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration loader under
+  `src/portable_config.cpp` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.14.0 - 2026-12-06
 
 Source tag `cpp/v0.14.0`. Contract `SPEC_VERSION` 0.3.0.

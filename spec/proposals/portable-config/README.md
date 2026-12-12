@@ -1,0 +1,100 @@
+# Portable Configuration Proposal
+
+**Status: proposal only; not active; not implemented; 2026-12-10.**
+
+This directory is an isolated design artifact for the
+[Portable Configuration Design](../../../docs/reference/portable-configuration.md).
+It does not activate a contract, change `SPEC_VERSION`, add an active vector
+group, publish a package, or prove that any SDK can consume it.
+
+It is intentionally under `spec/proposals/` so existing contract checks and
+runners do not select it. Do not add it to `contract-versions.json` or a runner
+inventory without coordinated compatibility review.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `v1.schema.json` | Draft JSON Schema 2020-12 for the proposed `praxo.config/v1` shape. |
+| `example.catalog-read.json` | A single valid example definition. |
+| `valid/*.json` | Additional valid examples, including `all-registered` scope. |
+| `parse/*.json` | Parse-stage examples: bad JSON, duplicate keys, trailing data, non-object, invalid UTF-8, and non-finite numbers. |
+| `invalid/*.json` | Schema-invalid examples; each violates a schema rule. |
+| `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
+| `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |
+| `fixtures/manifest.schema.json` | Draft schema for the fixture manifest itself. |
+
+## Assumptions (proposed, adjustable)
+
+These are working defaults for review, not frozen decisions:
+
+1. JSON is the canonical data model; YAML authoring is not part of this proposal.
+2. The initial field subset is model binding, policy, explicit tool scope,
+   declared tools, `maxSteps`, and required capability IDs.
+3. Duration fields are integer milliseconds.
+4. Bindings are stable IDs resolved by a trusted host registry, not class names,
+   import paths, URLs, or commands.
+5. Credentials are references (for example an environment variable name), never
+   inline secrets.
+
+## What The Schema Does Not Enforce
+
+JSON Schema alone cannot express the full contract. A consuming loader still
+must enforce, before any model request or tool execution:
+
+- Policy is explicitly configured as `required` or `none`; omission rejects.
+- A policy binding is present whenever policy mode is `required`.
+- `mode: none` for policy is only valid when the trusted host permits it.
+- `toolScope.mode: named` names are unique, non-empty, and all declared in
+  `agent.tools`.
+- `toolScope.mode: all-registered` binds only the declared `agent.tools`, never
+  every tool available to the runtime.
+- Tool `name` values are unique across `agent.tools`.
+- Every `binding` is a stable identifier, not a URL, path, class name, or command.
+- Every `binding` resolves to an installed, compatible, trusted implementation.
+- Every `requirements` entry is supported by the selected artifact; unknown or
+  unavailable mandatory capabilities reject.
+- `contractVersion` matches the selected artifact's declared release binding.
+- Assigned permissions are intersected with host ceilings.
+
+A schema-valid document is a definition, not an authorization decision, an
+installed artifact, or evidence of runtime capability.
+
+## Fixture Protocol
+
+Any future loader comparison should consume `fixtures/manifest.json` rather than
+hand-maintaining expectations per language:
+
+1. Resolve `file` relative to this proposal directory.
+2. Apply `hostAllowNoPolicy` (default `false`) to the trusted host policy.
+3. If `valid` is `true`, the loader reports no diagnostics.
+4. If `valid` is `false`, the loader reports at least every `(stage, code)` in
+   `expect`; additional diagnostics are allowed but must not hide a miss.
+5. Compare stage and code only, never human message text.
+6. Diagnostic output must not include credentials, provider bodies, or raw values.
+7. A loader that cannot perform a required semantic check reports the case as
+   unsupported, not passed.
+
+The stage vocabulary is `parse`, `schema`, and `semantics`. A stage name is a
+proposal convention, not an active wire contract. The manifest file is itself
+validated against `fixtures/manifest.schema.json`.
+
+## Local Check
+
+A development-time reference validator lives in
+`scripts/validation/portable_config.py`. It parses and validates only; it does
+not create an Agent, call a model, invoke a tool, start a process, or perform
+network I/O. It is not an SDK runtime and not an active contract.
+
+```text
+python -m scripts.validation.portable_config example.catalog-read.json
+```
+
+The reference validator reports schema diagnostics plus the semantic checks the
+schema cannot express (declared named-scope tools, unique tool names, and
+host-permitted no-policy mode). `fixtures/manifest.json` is the language-neutral
+list of expected outcomes; `scripts/validation/test_portable_config.py` checks
+that the reference validator matches it, that every fixture appears in the
+manifest, that duplicate JSON keys are rejected, and that diagnostics do not echo
+input values. These examples are not conformance vectors and are not selected by
+any active runner.

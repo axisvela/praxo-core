@@ -1,11 +1,11 @@
 # Contract and Evidence Status
 
 **Status:** public planning reference, source/default and GitHub release status reconciled 2026-12-07. Current core release:
-`2.15.0`. Historical evidence retains its original revisions and limits. This page defines the
+`2.16.0`. Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
-`2.15.0` identifies the source version, not completed distribution. Its remote
+`2.16.0` identifies the source version, not completed distribution. Its remote
 source tag exists; no matching GitHub Release was found on 2026-12-07 and Latest
 remains `v2.14.0`. Registry versions and older run records retain their own scope.
 The active source contract is `0.3.0`; see [migration](../release/migration-governance.md)

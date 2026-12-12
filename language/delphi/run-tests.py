@@ -128,6 +128,12 @@ def main():
                    cwd=ROOT, check=True)
     executable = build / ("execution_outcome_tests.exe" if os.name == "nt" else "execution_outcome_tests")
     subprocess.run([str(executable)], cwd=ROOT, check=True, timeout=120)
+    subprocess.run([compiler, *flags, f"-FE{build}", "src/portable_config.pas"],
+                   cwd=ROOT, check=True)
+    subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/portable_config_tests.lpr"],
+                   cwd=ROOT, check=True)
+    executable = build / ("portable_config_tests.exe" if os.name == "nt" else "portable_config_tests")
+    subprocess.run([str(executable)], cwd=ROOT, check=True, timeout=120)
 
 
 if __name__ == "__main__":

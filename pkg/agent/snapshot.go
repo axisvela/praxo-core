@@ -1,10 +1,50 @@
 package agent
 
 import (
+	"errors"
+	"maps"
 	"reflect"
+	"slices"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 )
+
+func (a *Agent) snapshot() (*Agent, error) {
+	run := *a
+	if run.Model == nil {
+		return nil, errors.New("agent: model is required")
+	}
+	if !run.validated {
+		return nil, errors.New("agent: build with agent.New or agent.NewLegacy")
+	}
+	if run.governed && run.Policy == nil && !run.allowNoPolicy {
+		return nil, errors.New("agent: policy required unless explicitly allowed absent")
+	}
+	run.Middleware = slices.Clone(run.Middleware)
+	run.ModelMiddleware = slices.Clone(run.ModelMiddleware)
+	run.AllowedTools = slices.Clone(run.AllowedTools)
+	run.InterruptOn = maps.Clone(run.InterruptOn)
+	run.governedTools = maps.Clone(run.governedTools)
+	if run.Context != nil {
+		budget := *run.Context
+		run.Context = &budget
+	}
+	if run.ToolRetry != nil {
+		retry := *run.ToolRetry
+		run.ToolRetry = &retry
+	}
+	if run.ResponseFormat != nil {
+		format := *run.ResponseFormat
+		format.Schema = cloneArguments(format.Schema)
+		run.ResponseFormat = &format
+	}
+	if run.StructuredOutput != nil {
+		output := *run.StructuredOutput
+		output.Schema = cloneArguments(output.Schema)
+		run.StructuredOutput = &output
+	}
+	return &run, nil
+}
 
 func cloneToolCall(call model.ToolCall) model.ToolCall {
 	call.Arguments = cloneArguments(call.Arguments)

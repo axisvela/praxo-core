@@ -1,5 +1,15 @@
 # Julia Core Release Notes
 
+## 0.14.0 - 2026-12-12
+
+Releases execution contract `SPEC_VERSION` 0.3.0. Source tag `julia/v0.14.0`;
+the General Registry submission remains separate.
+
+- Add an internal experimental portable-configuration loader under
+  `language/julia/tool/` with strict duplicate-key detection, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.13.0 - 2026-12-06
 
 Releases execution contract `SPEC_VERSION` 0.3.0. Source tag `julia/v0.13.0`;

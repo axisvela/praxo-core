@@ -7,12 +7,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo_core`
-- registry: [Hex](https://hex.pm/packages/praxo_core/0.14.0)
-- source_version: `0.15.0`
-- published_version: `0.14.0`
-- install_published: `{:praxo_core, "~> 0.14.0"}`
+- registry: [Hex](https://hex.pm/packages/praxo_core/0.16.3)
+- source_version: `0.16.3`
+- published_version: `0.16.3`
+- install_published: `{:praxo_core, "~> 0.16.3"}`
 - install_source: `{:praxo_core, path: "language/elixir"}`
-- source_tag: `elixir/v0.15.0`
+- source_tag: `elixir/v0.16.3`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/elixir/
@@ -66,6 +66,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-elixir>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

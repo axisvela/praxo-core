@@ -16,7 +16,15 @@ internal static class AgentGovernanceContractTests
         NamedScopeRejectsUnregistered();
         ConflictRejectsAllowedTools();
         LegacyPreservesPermissive();
-        return 9;
+        EmptyScopes();
+        PolicyConflicts();
+        LegacyAllowedToolsNormalize();
+        PolicyMutationBeforeRun();
+        PolicyMutationDuringRun();
+        LegacyAllowedToolsOwned();
+        LateToolCannotExecute();
+        ResponseFormatOwned();
+        return 17;
     }
 
     private static void GovernedRequiresPolicy()
@@ -130,6 +138,239 @@ internal static class AgentGovernanceContractTests
         var result = new Agent(new AgentOptions.Legacy(new StaticModel("done")))
             .Run(new Session("s1"), "go");
         Check(result.Output == "done", "legacy permissive run");
+    }
+
+    private static void EmptyScopes()
+    {
+        Check(Capture(() => ToolScope.Named()) is ArgumentException,
+            "empty named scope rejected");
+        Check(Capture(() => new Agent(new AgentOptions(new StaticModel("done"))
+        {
+            AllowNoPolicy = true,
+            Scope = ToolScope.Named("echo"),
+        })) is InvalidOperationException, "named scope needs registry");
+        foreach (var tools in new ToolRegistry?[] { null, new ToolRegistry() })
+        {
+            var model = new CaptureToolsModel();
+            var agent = new Agent(new AgentOptions(model)
+            {
+                AllowNoPolicy = true,
+                Scope = ToolScope.AllRegistered(),
+                Tools = tools,
+            });
+            agent.Run(new Session("empty"), "go");
+            Check(model.Tools.Count == 0, "all registered empty snapshot");
+        }
+    }
+
+    private static void PolicyConflicts()
+    {
+        foreach (var policy in new IPolicyHook?[] { null, new TestPolicy(_ => Decision.Allow("")) })
+        {
+            var error = Capture(() => new Agent(new AgentOptions(new StaticModel("done"))
+            {
+                RequirePolicy = true,
+                AllowNoPolicy = true,
+                Policy = policy,
+                Scope = ToolScope.None(),
+            }));
+            Check(error is InvalidOperationException && error.Message.Contains("conflicts"),
+                "policy flags conflict regardless of policy presence");
+        }
+    }
+
+    private static void LegacyAllowedToolsNormalize()
+    {
+        var model = new CaptureToolsModel();
+        var tools = new ToolRegistry();
+        tools.Register(new FuncTool("echo", "echo", _ => new JsonObject()));
+        var options = new AgentOptions(model)
+        {
+            AllowNoPolicy = true,
+            Tools = tools,
+            AllowedTools = new List<string> { "missing" },
+        };
+        Check(Capture(() => new Agent(options)) is InvalidOperationException,
+            "legacy names validated as named scope");
+        options.AllowedTools.Clear();
+        options.AllowedTools.Add("echo");
+        var agent = new Agent(options);
+        tools.Register(new FuncTool("late", "late", _ => new JsonObject()));
+        options.AllowedTools.Add("late");
+        options.Scope = ToolScope.AllRegistered();
+        agent.Run(new Session("normalized"), "go");
+        Check(string.Join(",", model.Tools) == "echo", "legacy names normalize and stay fixed");
+    }
+
+    private static void PolicyMutationBeforeRun()
+    {
+        foreach (var legacy in new[] { false, true })
+        {
+            var modelCalls = 0;
+            var model = new TestModel(_ =>
+            {
+                modelCalls++;
+                return new Response { Message = Message.Assistant("bypassed") };
+            });
+            AgentOptions options = legacy ? new AgentOptions.Legacy(model) : new AgentOptions(model);
+            options.Scope = ToolScope.None();
+            options.Policy = new TestPolicy(_ => Decision.Deny("blocked"));
+            var agent = new Agent(options);
+            options.Policy = null;
+            options.AllowNoPolicy = true;
+            Check(Capture(() => agent.Run(new Session("removed"), "go"))
+                is PraxoException { Code: "AGENT_POLICY_DENIED" }, "policy removal before run denied");
+            options.Policy = new TestPolicy(_ => Decision.Allow(""));
+            Check(Capture(() => agent.Run(new Session("replaced"), "go"))
+                is PraxoException { Code: "AGENT_POLICY_DENIED" }, "policy replacement before run denied");
+            Check(modelCalls == 0, "owned policy blocks model calls");
+        }
+    }
+
+    private static void PolicyMutationDuringRun()
+    {
+        foreach (var legacy in new[] { false, true })
+        {
+            AgentOptions options = legacy
+                ? new AgentOptions.Legacy(new StaticModel("unused"))
+                : new AgentOptions(new StaticModel("unused"));
+            var model = new TestModel(_ =>
+            {
+                options.Policy = null;
+                options.Tools = new ToolRegistry();
+                return ToolResponse("echo");
+            });
+            options = legacy ? new AgentOptions.Legacy(model) : new AgentOptions(model);
+            options.Scope = ToolScope.Named("echo");
+            var calls = 0;
+            options.Tools = new ToolRegistry();
+            options.Tools.Register(new FuncTool("echo", "echo", _ =>
+            {
+                calls++;
+                return new JsonObject();
+            }));
+            var authorizations = 0;
+            options.Policy = new TestPolicy(action =>
+            {
+                authorizations++;
+                return action.Kind == "tool.invoke" ? Decision.Deny("blocked") : Decision.Allow("");
+            });
+            var agent = new Agent(options);
+            Check(Capture(() => agent.Run(new Session("during"), "go"))
+                is PraxoException { Code: "AGENT_POLICY_DENIED" }, "policy removal during run denied");
+            Check(authorizations == 2 && calls == 0, "original policy authorizes model and tool");
+        }
+    }
+
+    private static void LegacyAllowedToolsOwned()
+    {
+        var calls = 0;
+        var options = new AgentOptions.Legacy(new TestModel(_ => ToolResponse("other")))
+        {
+            AllowedTools = new List<string> { "echo" },
+            Tools = new ToolRegistry(),
+        };
+        options.Tools.Register(new FuncTool("other", "other", _ =>
+        {
+            calls++;
+            return new JsonObject();
+        }));
+        var agent = new Agent(options);
+        options.AllowedTools.Clear();
+        Check(Capture(() => agent.Run(new Session("legacy"), "go"))
+            is PraxoException { Code: "AGENT_TOOL_NOT_ALLOWED" }, "legacy allowlist copied");
+        Check(calls == 0, "clearing legacy allowlist cannot widen authority");
+    }
+
+    private static void LateToolCannotExecute()
+    {
+        var calls = 0;
+        var tools = new ToolRegistry();
+        var agent = new Agent(new AgentOptions(new TestModel(_ => ToolResponse("late")))
+        {
+            AllowNoPolicy = true,
+            Scope = ToolScope.AllRegistered(),
+            Tools = tools,
+        });
+        tools.Register(new FuncTool("late", "late", _ =>
+        {
+            calls++;
+            return new JsonObject();
+        }));
+        Check(Capture(() => agent.Run(new Session("late"), "go"))
+            is PraxoException { Code: "AGENT_TOOL_NOT_ALLOWED" }, "late tool execution rejected");
+        Check(calls == 0, "late tool has no effect");
+    }
+
+    private static Response ToolResponse(string name) => new()
+    {
+        Message = new Message
+        {
+            Role = Roles.Assistant,
+            ToolCalls = new List<ToolCall> { new() { Id = "c1", Name = name, Arguments = new JsonObject() } },
+        },
+    };
+
+    private static void ResponseFormatOwned()
+    {
+        foreach (var legacy in new[] { false, true })
+        {
+            var schema = JsonNode.Parse("""
+                {"title":"original","anyOf":[{"properties":{"value":{
+                "enum":["original",{"enabled":true}]}}}],"required":["value"]}
+                """)!.AsObject();
+            var expected = schema.DeepClone();
+            var modelCalls = 0;
+            var model = new TestModel(request =>
+            {
+                modelCalls++;
+                Check(request.ResponseFormat?.Name == "original", "owned format name");
+                Check(JsonNode.DeepEquals(request.ResponseFormat?.Schema, expected),
+                    "owned nested schema objects and arrays");
+                return new Response { Message = Message.Assistant("ok") };
+            });
+            AgentOptions options = legacy ? new AgentOptions.Legacy(model) : new AgentOptions(model);
+            var format = new ResponseFormat { Name = "original", Schema = schema };
+            options.AllowNoPolicy = true;
+            options.Scope = ToolScope.None();
+            options.Context = new ContextBudget(1000, 2);
+            options.ResponseFormat = format;
+            var agent = new Agent(options);
+            format.Name = "changed";
+            schema["title"] = "changed";
+            var values = schema["anyOf"]![0]!["properties"]!["value"]!["enum"]!.AsArray();
+            values[0] = "changed";
+            values[1]!["enabled"] = false;
+            schema["required"]!.AsArray().Add("changed");
+            format.Schema = new JsonObject();
+            options.ResponseFormat = new ResponseFormat { Name = "replacement" };
+            options.Context = new ContextBudget(1, 1);
+            Check(agent.Run(new Session("config"), "go").Output == "ok",
+                "original context budget retained");
+            Check(modelCalls == 1, "original model service retained");
+        }
+        var nameOnly = new AgentOptions(new TestModel(request =>
+        {
+            Check(request.ResponseFormat?.Name == "name-only", "format without schema name");
+            Check(request.ResponseFormat?.Schema == null, "null schema preserved");
+            return new Response { Message = Message.Assistant("ok") };
+        }))
+        {
+            AllowNoPolicy = true,
+            Scope = ToolScope.None(),
+            ResponseFormat = new ResponseFormat { Name = "name-only" },
+        };
+        new Agent(nameOnly).Run(new Session("null-schema"), "go");
+    }
+
+    private sealed class TestModel(Func<Request, Response> handler) : IModel
+    {
+        public Response Generate(Request request) => handler(request);
+    }
+
+    private sealed class TestPolicy(Func<Praxo.Core.Action, Decision> handler) : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => handler(action);
     }
 
     private static Exception? Capture(System.Action action)

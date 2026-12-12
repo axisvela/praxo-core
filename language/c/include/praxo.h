@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define PRAXO_SDK_VERSION "0.18.0"
+#define PRAXO_SDK_VERSION "0.19.0"
 #define PRAXO_SPEC_VERSION "0.3.0"
 
 typedef struct PxArenaBlock PxArenaBlock;

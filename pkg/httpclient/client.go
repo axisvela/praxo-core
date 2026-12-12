@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -57,6 +59,7 @@ type Client struct {
 
 // New creates a Client with sane defaults.
 func New(cfg Config) *Client {
+	cfg.Headers = maps.Clone(cfg.Headers)
 	if cfg.Timeout == 0 {
 		cfg.Timeout = 30 * time.Second
 	}
@@ -83,18 +86,22 @@ func (c *Client) MaxAttempts() int { return c.cfg.MaxAttempts }
 // RequestHeaders returns the static headers every request carries (bearer auth,
 // trace id and configured headers), so an SDK client can reproduce them.
 func (c *Client) RequestHeaders() map[string]string {
-	out := make(map[string]string, len(c.cfg.Headers)+2)
-	for k, v := range c.cfg.Headers {
-		out[k] = v
-	}
+	headers := make(http.Header, len(c.cfg.Headers)+2)
 	if c.cfg.APIKey != "" {
-		out["Authorization"] = "Bearer " + c.cfg.APIKey
+		headers.Set("Authorization", "Bearer "+c.cfg.APIKey)
 	}
 	if c.cfg.TraceID != "" {
-		out["X-Trace-ID"] = c.cfg.TraceID
+		headers.Set("X-Trace-ID", c.cfg.TraceID)
 	}
-	if len(out) == 0 {
+	for k, v := range c.cfg.Headers {
+		headers.Set(k, v)
+	}
+	if len(headers) == 0 {
 		return nil
+	}
+	out := make(map[string]string, len(headers))
+	for name := range headers {
+		out[name] = headers.Get(name)
 	}
 	return out
 }
@@ -113,6 +120,15 @@ func (c *Client) Do(ctx context.Context, req Request) (*Response, error) {
 				return nil, err
 			}
 			if !sleep(ctx, backoff(i)) {
+				return nil, ctx.Err()
+			}
+			continue
+		}
+		if idempotent && resp.Status == http.StatusTooManyRequests {
+			if i == attempts-1 {
+				return resp, nil
+			}
+			if !sleep(ctx, retryAfter(resp, backoff(i))) {
 				return nil, ctx.Err()
 			}
 			continue
@@ -144,13 +160,7 @@ func (c *Client) doOnce(ctx context.Context, req Request) (*Response, error) {
 	if req.Body != nil {
 		httpReq.Header.Set("Content-Type", "application/json")
 	}
-	if c.cfg.APIKey != "" {
-		httpReq.Header.Set("Authorization", "Bearer "+c.cfg.APIKey)
-	}
-	if c.cfg.TraceID != "" {
-		httpReq.Header.Set("X-Trace-ID", c.cfg.TraceID)
-	}
-	for k, v := range c.cfg.Headers {
+	for k, v := range c.RequestHeaders() {
 		httpReq.Header.Set(k, v)
 	}
 	for k, v := range req.Headers {
@@ -182,6 +192,37 @@ func (r *Response) DecodeJSON(out any) error {
 
 func backoff(i int) time.Duration {
 	return time.Duration(i+1) * 100 * time.Millisecond
+}
+
+const maxRetryAfter = 30 * time.Second
+
+func retryAfter(resp *Response, fallback time.Duration) time.Duration {
+	value := strings.TrimSpace(resp.Headers.Get("Retry-After"))
+	if value == "" {
+		return fallback
+	}
+	if seconds, err := strconv.ParseUint(value, 10, 64); err == nil ||
+		(errors.Is(err, strconv.ErrRange) && strings.Trim(value, "0123456789") == "") {
+		if seconds >= uint64(maxRetryAfter/time.Second) {
+			return maxRetryAfter
+		}
+		return time.Duration(seconds) * time.Second
+	}
+	if at, err := http.ParseTime(value); err == nil {
+		wait := time.Until(at)
+		if wait < 0 {
+			wait = 0
+		}
+		return capRetryAfter(wait)
+	}
+	return fallback
+}
+
+func capRetryAfter(d time.Duration) time.Duration {
+	if d > maxRetryAfter {
+		return maxRetryAfter
+	}
+	return d
 }
 
 // isIdempotentMethod reports whether a request method is safe to re-send.

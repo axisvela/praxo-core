@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.12.2 GitHub OPM assets in src layout; 0.12.0/0.12.1 superseded; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified. Source version `0.12.2`, source
-tag `delphi/v0.12.2`. Published registry version: `0.12.2`. Registry
+**Status:** published 0.12.2 GitHub OPM assets in src layout; source tag delphi/v0.13.0; portable configuration; 0.13.0 publication pending; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified. Source version `0.13.0`, source
+tag `delphi/v0.13.0`. Published registry version: `0.12.2`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `PRAXO-CORE` |
 | Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) |
-| Source version | `0.12.2` |
+| Source version | `0.13.0` |
 | Published registry version | `0.12.2` |
 | Install (published) | `Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
-| Source tag | `delphi/v0.12.2` |
+| Source tag | `delphi/v0.13.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/delphi/ |
@@ -82,6 +82,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-delphi>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

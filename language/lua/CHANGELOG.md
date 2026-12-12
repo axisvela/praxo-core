@@ -1,5 +1,14 @@
 # Lua Core Release Notes
 
+## 0.13.0 - 2026-12-12
+
+Source tag `lua/v0.13.0`; rockspec `0.13.0-1`; LuaRocks publication follows.
+
+- Add the internal experimental portable-configuration loader under `tool/` with
+  strict duplicate-key detection, schema and semantics validation, declarative
+  extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.11.0 - 2026-12-04
 
 Source tag `lua/v0.11.0`; LuaRocks publication follows.

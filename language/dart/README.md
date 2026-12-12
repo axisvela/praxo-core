@@ -10,11 +10,11 @@ The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.11.0`
+- Core version: `0.12.2`
 - Tier: core
 - License: MIT
 - Dependencies: Dart standard library only
-- Published on pub.dev as `praxo_core@0.11.0`; source tag `dart/v0.11.0`
+- Published on pub.dev as `praxo_core@0.12.2`; source tag `dart/v0.12.2`
 - Publishing setup: [PUBLISHING.md](PUBLISHING.md)
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -22,7 +22,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install
 
 ```bash
-dart pub add praxo_core:0.11.0
+dart pub add praxo_core:0.12.2
 ```
 
 ## Quickstart
@@ -242,7 +242,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.11.0`. The tag targets `SPEC_VERSION` `0.3.0`.
+Tag shape: `dart/v0.12.2`. The tag targets `SPEC_VERSION` `0.3.0`.
 
 ## Registry and Coding-Agent Entry
 
@@ -253,8 +253,8 @@ Tag shape: `dart/v0.11.0`. The tag targets `SPEC_VERSION` `0.3.0`.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/dart/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-dart) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

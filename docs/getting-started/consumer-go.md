@@ -1,6 +1,6 @@
-﻿# Independent Go Consumer
+# Independent Go Consumer
 
-Build a new application using published Core `2.13.0`, without checking out
+Build a new application using published Core `2.16.0`, without checking out
 PRAXO-CORE. This starter uses a deterministic model and an in-memory tool so
 installation and authorization behavior can be checked without credentials,
 a model service, or AxisVela products.
@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core/v2@v2.16.0
 ```
 
 ## Application Source

@@ -38,9 +38,9 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(len(validate_package(self.root)), 21)
 
     def test_patch_api_matches_previous_release(self):
-        previous = (ROOT / "api" / "0.12.0.txt").read_text(encoding="utf-8").splitlines()
-        current = (ROOT / "api" / "0.12.2.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.12.2")
+        previous = (ROOT / "api" / "0.12.2.txt").read_text(encoding="utf-8").splitlines()
+        current = (ROOT / "api" / "0.13.0.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.13.0")
         self.assertEqual(current[1:], previous[1:])
 
     def test_removed_declaration(self):
@@ -100,7 +100,7 @@ class PackageTests(unittest.TestCase):
     def test_source_version(self):
         source = self.src / "praxo.pas"
         source.write_text(source.read_text(encoding="utf-8").replace(
-            "PraxoSdkVersion = '0.12.2'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
+            "PraxoSdkVersion = '0.13.0'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "source/VERSION"):
             validate_package(self.root)
 
@@ -116,7 +116,7 @@ class PackageTests(unittest.TestCase):
                 {"Name": "praxo_core.lpk", "VersionAsString": "0.12.0.0"}]})
 
     def test_descriptor_patch_version(self):
-        self.tree.getroot().find("Package/Version").set("Release", "0")
+        self.tree.getroot().find("Package/Version").set("Release", "1")
         self.save()
         with self.assertRaisesRegex(ValueError, "source/lpk"):
             validate_package(self.root)
@@ -137,14 +137,14 @@ class PackageTests(unittest.TestCase):
             "PackageData0": {"RepositoryFileName": artifact.name,
                              "RepositoryFileSize": len(content),
                              "RepositoryFileHash": hashlib.md5(content).hexdigest()},
-            "PackageFiles0": [{"Name": "praxo_core.lpk", "VersionAsString": "0.12.2.0"}],
+            "PackageFiles0": [{"Name": "praxo_core.lpk", "VersionAsString": "0.13.0.0"}],
         }
         for failure in (None, "JSON version", "ZIP name/size/hash"):
             with self.subTest(failure=failure):
                 if failure == "JSON version":
                     metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.0.0"
                 elif failure == "ZIP name/size/hash":
-                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.2.0"
+                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.13.0.0"
                     metadata["PackageData0"]["RepositoryFileSize"] += 1
                 artifact.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
                 result = subprocess.run(

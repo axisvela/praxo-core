@@ -86,23 +86,18 @@ type Agent struct {
 
 	governed      bool
 	governedTools map[string]struct{}
+	allowNoPolicy bool
 	validated     bool
-}
-
-// Run executes the loop until the model returns a final answer.
-func (a *Agent) Run(ctx context.Context, session Session, prompt string) (*Result, error) {
-	return a.RunWithContext(ctx, session, prompt, nil)
 }
 
 // RunWithContext is Run with per-run context values.
 func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt string, rc RunContext) (result *Result, err error) {
+	run, err := a.snapshot()
+	if err != nil {
+		return nil, err
+	}
+	a = run
 	ctx = WithRunContext(ctx, rc)
-	if a.Model == nil {
-		return nil, errors.New("agent: model is required")
-	}
-	if !a.validated {
-		return nil, errors.New("agent: build with agent.New or agent.NewLegacy")
-	}
 	maxSteps := a.MaxSteps
 	if maxSteps <= 0 {
 		maxSteps = 8

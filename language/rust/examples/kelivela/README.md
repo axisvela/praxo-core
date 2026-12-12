@@ -1,6 +1,6 @@
 # KELIVELA Sandbox
 
-This example uses `praxo-kelivela` with `praxo-core@0.16.0` to open a sandbox
+This example uses `praxo-kelivela` with `praxo-core@0.17.0` to open a sandbox
 session, write and read a UTF-8 file, list entries, execute a command, and
 close the sandbox.
 

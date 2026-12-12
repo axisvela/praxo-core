@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for TypeScript, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.16.0; source tag typescript/v0.16.0. Source version `0.16.0`, source
-tag `typescript/v0.16.0`. Published registry version: `0.16.0`. Registry
+**Status:** published 0.17.0; source tag typescript/v0.17.0; portable configuration. Source version `0.17.0`, source
+tag `typescript/v0.17.0`. Published registry version: `0.17.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,12 +13,12 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `@axisvela/praxo-core` |
-| Registry | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) |
-| Source version | `0.16.0` |
-| Published registry version | `0.16.0` |
-| Install (published) | `npm install @axisvela/praxo-core@0.16.0` |
+| Registry | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0) |
+| Source version | `0.17.0` |
+| Published registry version | `0.17.0` |
+| Install (published) | `npm install @axisvela/praxo-core@0.17.0` |
 | Install (source/release prepared) | `npm install ./language/typescript` |
-| Source tag | `typescript/v0.16.0` |
+| Source tag | `typescript/v0.17.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/typescript/ |
@@ -93,6 +93,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-typescript>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

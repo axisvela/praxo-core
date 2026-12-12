@@ -137,6 +137,11 @@ func (a *Agent) baseGenerate(ctx context.Context, req model.Request) (model.Resp
 	return a.Model.Generate(ctx, req)
 }
 
+// Run executes the loop until the model returns a final answer.
+func (a *Agent) Run(ctx context.Context, session Session, prompt string) (*Result, error) {
+	return a.RunWithContext(ctx, session, prompt, nil)
+}
+
 func (a *Agent) authorize(ctx context.Context, action policy.Action) error {
 	if a.Policy == nil {
 		return nil

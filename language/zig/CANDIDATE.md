@@ -35,11 +35,16 @@ validation. `.tool_scope` distinguishes `.omitted` from `.explicit`; explicit
 empty scope is valid and permits zero tools. `allow_no_policy` and
 `allow_all_registered_tools` are independent explicit opt-outs.
 
-`Candidate.init` snapshots all registered names at assembly; later registration
-adds no authority. Every run copies scope, system prompt, interrupt entries, and
-in-scope bindings and captures dependency references before callbacks. Referenced
-service objects, tools, closures, and sinks remain caller-owned and are not deep
-frozen; concurrent mutation during entry requires caller synchronization.
+`Candidate.init` snapshots all registered names at assembly and fixes the
+construction-time authority ceiling and opt-out decisions. Later registration,
+retained-option mutation, or post-construction rewrites cannot remove the Policy
+or widen the scope: a missing Policy still rejects with `AGENT_POLICY_REQUIRED`
+unless the opt-out was set at construction, required-control flags stay in force,
+and an explicit scope can only narrow within the construction-time ceiling. Every
+run copies scope, system prompt, interrupt entries, and in-scope bindings and
+captures dependency references before callbacks. Referenced service objects,
+tools, closures, and sinks remain caller-owned and are not deep frozen;
+concurrent mutation during entry requires caller synchronization.
 
 ## Execution Seams
 

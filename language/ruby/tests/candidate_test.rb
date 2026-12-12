@@ -45,6 +45,8 @@ module CandidateTests
   end
 
   def self.tests
+    require_relative 'candidate_metadata_test'
+    metadata_tests
     accessed = 0
     guarded = model { |_request| accessed += 1; M.response(message: M.message_assistant('done')) }
     raw = C::Options.new(guarded)
@@ -108,6 +110,31 @@ module CandidateTests
     failure('AGENT_TOOL_NOT_ALLOWED') { run(assembled) }
     check(assembled.allowed_tools == ['echo'], 'assembly snapshots registered names')
     check(count.zero?, 'late registration not permitted')
+
+    [true, false].each do |all_at_assembly|
+      scoped = options(guarded)
+      scoped.tools = A::ToolRegistry.new
+      scoped.tools.register(A::FuncTool.new('echo', '', ->(_args) { raise 'scope widened' }))
+      scoped.policy = nil
+      scoped.allow_no_policy = true
+      scoped.allowed_tools = nil if all_at_assembly
+      scoped.allow_all_tools = all_at_assembly
+      scope_runner = C::Runner.new(scoped)
+      scoped.allowed_tools = nil
+      scoped.allow_all_tools = true
+      scoped.tools.register(A::FuncTool.new('before', '', ->(_args) { raise 'late tool invoked' }))
+      scoped.model = requesting(all_at_assembly ? 'before' : 'echo')
+      failure('AGENT_TOOL_NOT_ALLOWED') { scope_runner.run(M.session(id: 'scope'), 'go') }
+      scoped.model = guarded
+      check(scope_runner.run(M.session(id: 'scope'), 'go').output == 'done', 'runner reusable')
+      scoped.tools.register(A::FuncTool.new('between', '', ->(_args) { raise 'late tool invoked' }))
+      scoped.model = requesting('between')
+      failure('AGENT_TOOL_NOT_ALLOWED') { scope_runner.run(M.session(id: 'scope'), 'go') }
+      scoped.allow_all_tools = false
+      scoped.allowed_tools = []
+      scoped.model = requesting('echo')
+      failure('AGENT_TOOL_NOT_ALLOWED') { scope_runner.run(M.session(id: 'scope'), 'go') }
+    end
 
     direct = options(guarded)
     runner = C::Runner.new(direct)

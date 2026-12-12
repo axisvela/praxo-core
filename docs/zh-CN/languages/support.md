@@ -102,37 +102,37 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 代码/manifest 版本 | 已记录分发版本 | 版本对比 |
 | --- | --- | --- | --- |
-| C | `0.18.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
-| C# | `0.15.1` | [NuGet `0.14.0`](https://www.nuget.org/packages/Praxo.Core/0.14.0) | 记录版本不同 |
-| C++ | `0.14.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
-| COBOL | `0.11.0` | 未记录发布 | 不推断可获取性 |
-| D | `0.11.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
-| Dart | `0.11.0` | [pub.dev `0.11.0`](https://pub.dev/packages/praxo_core/versions/0.11.0) | 记录版本一致 |
-| Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | 记录版本一致 |
-| Elixir | `0.15.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | 记录版本不同 |
-| Erlang | `0.14.0` | [Hex `0.13.0`](https://hex.pm/packages/praxo_core_erlang/0.13.0) | 记录版本不同 |
-| Fortran | `0.15.0` | 未记录发布 | 不推断可获取性 |
-| Octave | `0.12.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
-| Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.14.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
-| Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | 记录版本一致 |
-| Java | `0.16.1` | [Maven Central `0.16.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/) | 记录版本不同 |
-| Julia | `0.13.0` | 未记录发布 | 不推断可获取性 |
-| Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | 记录版本一致 |
-| MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
-| Nim | `0.12.0` | 未记录发布 | 不推断可获取性 |
-| OCaml | `0.14.0` | 未记录发布 | 不推断可获取性 |
-| Objective-C | `0.11.0` | 未记录发布 | 不推断可获取性 |
-| PHP | `0.16.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | 记录版本不同 |
-| Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
+| C | `0.19.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
+| C# | `0.16.0` | [NuGet `0.16.0`](https://www.nuget.org/packages/Praxo.Core/0.16.0) | 记录版本一致 |
+| C++ | `0.15.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
+| COBOL | `0.12.0` | 未记录发布 | 不推断可获取性 |
+| D | `0.12.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
+| Dart | `0.12.2` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | 记录版本一致 |
+| Delphi / Free Pascal | `0.13.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | 记录版本不同 |
+| Elixir | `0.16.3` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | 记录版本一致 |
+| Erlang | `0.15.1` | [Hex `0.15.1`](https://hex.pm/packages/praxo_core_erlang/0.15.1) | 记录版本一致 |
+| Fortran | `0.16.0` | 未记录发布 | 不推断可获取性 |
+| Octave | `0.13.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
+| Go | `2.16.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本一致 |
+| Haskell | `0.14.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | 记录版本不同 |
+| Java | `0.17.1` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | 记录版本一致 |
+| Julia | `0.14.0` | 未记录发布 | 不推断可获取性 |
+| Lua | `0.13.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | 记录版本一致 |
+| MATLAB | `0.13.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
+| Nim | `0.13.0` | 未记录发布 | 不推断可获取性 |
+| OCaml | `0.15.0` | 未记录发布 | 不推断可获取性 |
+| Objective-C | `0.12.0` | 未记录发布 | 不推断可获取性 |
+| PHP | `0.17.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | 记录版本不同 |
+| Perl | `0.12.3` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本一致 |
-| Python | `0.16.0` | [PyPI `0.14.0`](https://pypi.org/project/praxo-core/0.14.0/) | 记录版本不同 |
-| R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
-| Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | 记录版本不同 |
-| Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | 记录版本一致 |
-| Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
-| TypeScript | `0.16.0` | [npm `0.16.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | 记录版本一致 |
-| V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | 记录版本不同 |
-| Zig | `0.12.0` | 未记录发布 | 不推断可获取性 |
+| Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | 记录版本一致 |
+| R | `0.17.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
+| Ruby | `0.16.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | 记录版本一致 |
+| Rust | `0.17.0` | [crates.io `0.17.0`](https://crates.io/crates/praxo-core/0.17.0) | 记录版本一致 |
+| Swift | `0.14.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
+| TypeScript | `0.17.0` | [npm `0.17.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0) | 记录版本一致 |
+| V | `0.12.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | 记录版本不同 |
+| Zig | `0.13.0` | 未记录发布 | 不推断可获取性 |
 
 不要从注册表安装只有源码标签的语言，也不要假设注册表包包含源码标签的最新行为。
 语言页面是安装信息的唯一来源。

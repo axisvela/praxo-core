@@ -234,10 +234,10 @@ candidate_prepare <- function(source) {
   }
   resolved <- if (!is.null(scope)) {
     scope
-  } else if (allow_all_tools && !is.null(source$registered_snapshot)) {
+  } else if (!is.null(source$registered_snapshot)) {
     source$registered_snapshot
   } else {
-    candidate_tool_names(source$tools)
+    character()
   }
   legacy <- source$allowed_tools
   if (is.null(legacy)) {
@@ -312,7 +312,29 @@ candidate_run <- function(options, prompt, session = NULL, session_id = NULL) {
 
 candidate_runner <- function(options) {
   force(options)
+  frozen <- NULL
+  if (inherits(options, "praxo_candidate_options")) {
+    frozen <- list(
+      policy = options$policy,
+      scope = options$scope,
+      allowed_tools = options$allowed_tools,
+      allow_no_policy = options$allow_no_policy,
+      allow_all_tools = options$allow_all_tools,
+      require_policy = options$require_policy,
+      require_tool_scope = options$require_tool_scope,
+      registered_snapshot = options$registered_snapshot
+    )
+  }
   function(prompt, session = NULL, session_id = NULL) {
-    candidate_run(options, prompt, session, session_id)
+    source <- options
+    if (!is.null(frozen)) {
+      source <- new.env(parent = emptyenv())
+      for (name in ls(options, all.names = TRUE)) {
+        source[[name]] <- options[[name]]
+      }
+      class(source) <- class(options)
+      for (name in names(frozen)) source[[name]] <- frozen[[name]]
+    }
+    candidate_run(source, prompt, session, session_id)
   }
 }

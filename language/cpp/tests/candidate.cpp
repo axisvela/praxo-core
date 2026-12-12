@@ -150,8 +150,11 @@ std::shared_ptr<Model> tool_model(const std::string& name) {
 
 }
 
+void test_candidate_governance();
+
 int main() {
     try {
+        test_candidate_governance();
         AgentOptions shipped(std::make_shared<StaticModel>("done"));
         check(run_agent(std::move(shipped), Session{"s1", {}}, "go").output ==
                   "done",

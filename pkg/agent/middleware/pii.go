@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"regexp"
@@ -110,9 +111,9 @@ func redactValue(redactor PIIRedactor, value any) any {
 	case string:
 		return redactor.Redact(v)
 	case []byte:
-		return redactor.Redact(string(v))
+		return []byte(redactor.Redact(string(v)))
 	case json.RawMessage:
-		return redactor.Redact(string(v))
+		return redactRawJSON(redactor, v)
 	case map[string]any:
 		out := make(map[string]any, len(v))
 		for key, item := range v {
@@ -140,4 +141,21 @@ func redactValue(redactor PIIRedactor, value any) any {
 	default:
 		return value
 	}
+}
+
+func redactRawJSON(redactor PIIRedactor, raw json.RawMessage) any {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if !json.Valid(raw) {
+		return redactor.Redact(string(raw))
+	}
+	if err := decoder.Decode(&value); err != nil {
+		return redactor.Redact(string(raw))
+	}
+	redacted, err := json.Marshal(redactValue(redactor, value))
+	if err != nil {
+		return redactor.Redact(string(raw))
+	}
+	return json.RawMessage(redacted)
 }

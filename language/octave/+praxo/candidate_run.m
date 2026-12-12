@@ -7,14 +7,19 @@ if ~isstruct(agent) || ~isscalar(agent) || ~isfield(agent, 'options') || ...
         ~isfield(agent, 'governedTools')
     invalid();
 end
-options = validate_entry(agent);
-result = praxo.candidate_execute(prompt, options, agent.scopePresent, agent.governedTools, onDelta);
+[options, scope_present, governed] = validate_entry(agent);
+result = praxo.candidate_execute(prompt, options, scope_present, governed, onDelta);
 end
 
-function options = validate_entry(agent)
+function [options, scope_present, governed] = validate_entry(agent)
 source = agent.options;
 controls = agent.controls;
 if ~isstruct(source) || ~isscalar(source)
+    invalid();
+end
+if ~isstruct(controls) || ~isscalar(controls) || ~isfield(controls, 'toolScope') || ...
+        ~isfield(controls, 'scopeProvided') || ~isfield(controls, 'allowWithoutPolicy') || ...
+        ~isfield(controls, 'allowAllRegisteredTools')
     invalid();
 end
 options = source;
@@ -43,12 +48,40 @@ require_policy = option(source, 'requirePolicy', false);
 if ~islogical(require_policy) && ~(isnumeric(require_policy) && isscalar(require_policy))
     invalid();
 end
+require_scope = option(source, 'requireToolScope', false);
+if ~islogical(require_scope) && ~(isnumeric(require_scope) && isscalar(require_scope))
+    invalid();
+end
 has_policy = isfield(source, 'policy') && ~isempty(source.policy);
 if ~has_policy && (~controls.allowWithoutPolicy || logical(require_policy))
     praxo.candidate_failure('throw', 'AGENT_POLICY_REQUIRED', 'configuration', 'run.validate', []);
 end
-if ~agent.scopePresent
+scope_present = controls.scopeProvided || controls.allowAllRegisteredTools;
+if ~scope_present || (logical(require_scope) && ~controls.scopeProvided)
     praxo.candidate_failure('throw', 'AGENT_TOOL_SCOPE_REQUIRED', 'configuration', 'run.validate', []);
+end
+snapshot = agent.governedTools;
+if ~iscell(snapshot)
+    invalid();
+end
+for i = 1:numel(snapshot)
+    if ~ischar(snapshot{i}) || isempty(snapshot{i})
+        invalid();
+    end
+end
+if controls.scopeProvided
+    governed = intersect_names(snapshot, controls.toolScope);
+else
+    governed = snapshot;
+end
+end
+
+function names = intersect_names(left, right)
+names = {};
+for i = 1:numel(left)
+    if any(strcmp(right, left{i})) && ~any(strcmp(names, left{i}))
+        names{end + 1} = left{i};
+    end
 end
 end
 

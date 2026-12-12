@@ -45,6 +45,7 @@ func ContextEditingMiddleware(edit ContextEdit) types.Middleware {
 			copy(out, messages)
 			for _, index := range toolIndexes[:clearUntil] {
 				out[index].Content = placeholder
+				out[index].ContentBlocks = nil
 			}
 			call.Request.Messages = out
 			return nil

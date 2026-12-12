@@ -38,29 +38,29 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.14.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0 | 已发布 v2.14.0；源码标签 `v2.15.0` |
-| Python | PyPI | `0.14.0` | https://pypi.org/project/praxo-core/0.14.0/ | 2026-11-30 已发布；0.14.0 待发布 |
-| TypeScript | npm | `0.16.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0 | 0.16.0 已发布；源码标签 `typescript/v0.16.0` |
-| Java | Maven Central | `0.16.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/ | published 2026-12-08; source tag `java/v0.16.1` pending |
-| Rust | crates.io | `0.16.0` | https://crates.io/crates/praxo-core/0.16.0 | 0.16.0 已发布；源码标签 `rust/v0.16.0` |
-| C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | 0.14.0 已发布；源码标签 `csharp/v0.15.1` 待发布；适配器 `Praxo.Core.Kelivela` 0.1.0 |
+| Go | Go module proxy / pkg.go.dev | `v2.16.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.16.0 | 已发布 v2.14.0；源码标签 `v2.15.0` |
+| Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | 2026-11-30 已发布；0.14.0 待发布 |
+| TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | 0.16.0 已发布；源码标签 `typescript/v0.16.0` |
+| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 2026-12-08; source tag `java/v0.16.1` pending |
+| Rust | crates.io | `0.17.0` | https://crates.io/crates/praxo-core/0.17.0 | 0.16.0 已发布；源码标签 `rust/v0.16.0` |
+| C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | 0.14.0 已发布；源码标签 `csharp/v0.15.1` 待发布；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码 `c/v0.18.0`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码 `cpp/v0.14.0`；vcpkg 与 Conan 待完成 |
-| Elixir | Hex / HexDocs | `0.14.0` | https://hex.pm/packages/praxo_core/0.14.0; https://praxo-core.hexdocs.pm/0.14.0/ | 0.14.0 已发布；源码标签 `elixir/v0.14.0` |
-| Erlang | Hex | `0.13.0` | https://hex.pm/packages/praxo_core_erlang/0.13.0 | 0.13.0 已发布；源码标签 `erlang/v0.13.0` |
-| Ruby | RubyGems | `0.14.0` | https://rubygems.org/gems/praxo-core/versions/0.14.0 | 0.14.0 已发布；源码标签 `ruby/v0.15.0` 已准备 |
-| Lua | LuaRocks | `0.12.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1 | 0.12.0-1 已发布；源码标签 `lua/v0.12.0` |
-| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split 标签 `v0.15.0` 位于 `1ea0bf7` 并已索引；源码标签 `php/v0.16.0` 已准备 |
-| Dart | pub.dev | `0.11.0` | https://pub.dev/packages/praxo_core/versions/0.11.0 | 已发布；源码标签 `dart/v0.11.0`；公共 API 已有 dartdoc 注释覆盖 |
-| D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | 已发布；源码标签 `d/v0.11.0`；DMD plugin-process 测试通过 |
-| Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
+| Elixir | Hex / HexDocs | `0.16.3` | https://hex.pm/packages/praxo_core/0.16.3; https://praxo-core.hexdocs.pm/0.16.3/ | 0.14.0 已发布；源码标签 `elixir/v0.14.0` |
+| Erlang | Hex | `0.15.1` | https://hex.pm/packages/praxo_core_erlang/0.15.1 | 0.13.0 已发布；源码标签 `erlang/v0.13.0` |
+| Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | 0.14.0 已发布；源码标签 `ruby/v0.15.0` 已准备 |
+| Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | 0.12.0-1 已发布；源码标签 `lua/v0.12.0` |
+| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | split 标签 `v0.15.0` 位于 `1ea0bf7` 并已索引；源码标签 `php/v0.16.0` 已准备 |
+| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | 已发布；源码标签 `dart/v0.11.0`；公共 API 已有 dartdoc 注释覆盖 |
+| D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布；源码标签 `d/v0.11.0`；DMD plugin-process 测试通过 |
+| Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split 标签 `0.11.0` 已发布；最后记录的 SPI 索引为 `0.9.0`；等待重新索引；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 已发布；源码标签 `matlab/v0.12.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 已于 2026-11-26 索引；源码标签 `octave/v0.12.0`；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | 已发布 0.12.0；源码标签 `powershell/v0.12.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.11.2`；PAUSE 上传已接受；2026-12-07 观察到 MetaCPAN release 记录；0.11.2 索引与安装验证待完成 |
 | Haskell | Hackage | `0.13.0` | https://hackage.haskell.org/package/praxo-core-0.13.0 | 0.13.0 已发布；源码标签 `haskell/v0.13.0` |
-| R | r-universe | `0.14.0` | https://axisvela.r-universe.dev/praxocore | 实际构建 HEAD `9b417e3`；检查有 warnings，非全部通过且无警告；未发布 CRAN |
+| R | r-universe | `0.16.0` | https://axisvela.r-universe.dev/praxocore | 实际构建 HEAD `9b417e3`；检查有 warnings，非全部通过且无警告；未发布 CRAN |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | git 索引条目已合并；split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取与消费者安装 smoke 未验证 |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）
@@ -79,8 +79,8 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | 未注册 | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
-| V | VPM | 未验证 | https://github.com/axisvela/praxo-core-v | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
+| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
+| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
 | Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | 已验证的 GitHub 资产基线为 0.12.2.0（含示例项目）；已发布的 0.12.0 描述符有缺陷；源码 `delphi/v0.12.2` 打包补丁准备中，未创建标签或发布；OPM 收录、Lazarus IDE 和 widgetsets 未验证 |
 
 ## 仅源码或未发布到注册表

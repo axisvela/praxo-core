@@ -58,6 +58,7 @@ internal static class Program
         _passed += McpHttpTests.Run();
         _passed += GovernanceCandidateTests.Run();
         _passed += AgentGovernanceContractTests.Run();
+        _passed += PortableConfigTests.Run();
         _passed += ErrorClassifierTests.Run();
         _passed += LifecycleContractTests.Run();
         Console.WriteLine($"C# core tests passed ({_passed})");

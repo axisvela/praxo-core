@@ -7,7 +7,7 @@
     <RootNamespace>Praxo.Core</RootNamespace>
     <AssemblyName>Praxo.Core</AssemblyName>
     <PackageId>Praxo.Core</PackageId>
-    <Version>0.15.1</Version>
+    <Version>0.16.0</Version>
     <Authors>AxisVela</Authors>
     <Description>PRAXO-CORE (praxocore): embeddable MIT-licensed AI agent framework for C# and .NET with tool calling, policy hooks, human-in-the-loop approvals, checkpoints, streaming, and events</Description>
     <PackageTags>praxo-core;praxocore;csharp;dotnet;ai-agents;llm;agent-framework;tool-calling;tool-authorization;agent-governance;ai-governance;policy-engine;human-in-the-loop;checkpoints;streaming;mcp;opentelemetry;embeddable</PackageTags>
@@ -18,6 +18,10 @@
     <RepositoryType>git</RepositoryType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Praxo.Tests" />
+    <InternalsVisibleTo Include="Praxo.PowerShell" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="\" />
     <None Include="../REGISTRY.md" Pack="true" PackagePath="\" />

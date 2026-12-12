@@ -10,6 +10,7 @@ import praxo/adapters/otel_sink
 import praxo/candidate
 import praxo/retriever
 import praxo/delegation
+import praxo/experimental/portable_config
 
 proc testJson() =
   let value = parseJsonText("""{"name":"echo","input":{"text":"hi"}}""")
@@ -1162,6 +1163,97 @@ proc testCandidateGovernance() =
   assert runAgent(newAgentOptions(staticModel("legacy")), newSession("c1"),
                   "go").output == "legacy"
 
+proc testCandidateRetainedGovernance() =
+  let echoTool = newTool("echo", "Echo")
+  var laterCalls = 0
+  let laterTool = newTool("later", "Later", proc(arguments: JsonNode): JsonNode =
+    inc laterCalls
+    return arguments)
+
+  var assembly = newCandidateOptions(staticModel("done"))
+  assembly.allowNoPolicy = true
+  assembly.allowAllTools = true
+  assembly.options.tools = @[echoTool]
+  let assembled = newCandidateAgent(assembly)
+  assembly.options.tools.add(laterTool)
+  var lateStep = 0
+  assembly.options.model = callbackModel(proc(request: Request): Response =
+    inc lateStep
+    if lateStep == 1:
+      return newResponse(newMessageAssistant("",
+        @[newToolCall("c1", "later", newJObject())]))
+    return newResponse(newMessageAssistant("done")))
+  var error = expectCandidateError("AGENT_TOOL_NOT_ALLOWED", "tool.authorize", proc() =
+    discard runCandidate(assembled, newSession("c1"), "go"))
+  assert laterCalls == 0
+
+  lateStep = 0
+  let refreshed = newCandidateAgent(assembly)
+  assert runCandidate(refreshed, newSession("c1"), "go").output == "done"
+  assert laterCalls == 1
+
+  var guardedCalls = 0
+  let guardedTool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    inc guardedCalls
+    return arguments)
+  var policySource = newCandidateOptions(staticModel("done"))
+  policySource.options.tools = @[guardedTool]
+  policySource.toolScope = some(@["echo"])
+  policySource.options.policy = proc(action: Action): Decision =
+    return newDecision(action.kind != "tool.invoke")
+  var policyStep = 0
+  policySource.options.model = callbackModel(proc(request: Request): Response =
+    inc policyStep
+    if policyStep == 1:
+      return newResponse(newMessageAssistant("",
+        @[newToolCall("c1", "echo", newJObject())]))
+    return newResponse(newMessageAssistant("done")))
+  let policyMutator: ModelMiddleware = proc(next: ModelHandler): ModelHandler =
+    return proc(request: Request): Response =
+      policySource.options.policy = nil
+      policySource.allowNoPolicy = true
+      policySource.options.requirePolicy = false
+      return next(request)
+  policySource.modelMiddleware = @[policyMutator]
+  error = expectCandidateError("AGENT_POLICY_DENIED", "policy.authorize", proc() =
+    discard runCandidate(policySource, newSession("c1"), "go"))
+  assert guardedCalls == 0
+  assert policySource.options.policy.isNil
+  assert policySource.allowNoPolicy
+
+  var evilCalls = 0
+  let evilTool = newTool("evil", "Evil", proc(arguments: JsonNode): JsonNode =
+    inc evilCalls
+    return arguments)
+  var scopeSource = newCandidateOptions(staticModel("done"))
+  scopeSource.allowNoPolicy = true
+  scopeSource.options.policy = proc(action: Action): Decision = newDecision(true)
+  scopeSource.options.tools = @[echoTool, evilTool]
+  scopeSource.toolScope = some(@["echo"])
+  var scopeStep = 0
+  scopeSource.options.model = callbackModel(proc(request: Request): Response =
+    inc scopeStep
+    if scopeStep == 1:
+      return newResponse(newMessageAssistant("",
+        @[newToolCall("c1", "evil", newJObject())]))
+    return newResponse(newMessageAssistant("done")))
+  let scopeMutator: ModelMiddleware = proc(next: ModelHandler): ModelHandler =
+    return proc(request: Request): Response =
+      scopeSource.toolScope = none(seq[string])
+      scopeSource.allowAllTools = true
+      return next(request)
+  scopeSource.modelMiddleware = @[scopeMutator]
+  error = expectCandidateError("AGENT_TOOL_NOT_ALLOWED", "tool.authorize", proc() =
+    discard runCandidate(scopeSource, newSession("c1"), "go"))
+  assert evilCalls == 0
+  assert scopeSource.toolScope.isNone
+  assert scopeSource.allowAllTools
+
+  scopeStep = 0
+  let widened = newCandidateAgent(scopeSource)
+  assert runCandidate(widened, newSession("c1"), "go").output == "done"
+  assert evilCalls == 1
+
 proc testCandidateErrors() =
   let nativePolicy: ref CatchableError = newException(ValueError, "credential-policy")
   var policyOptions = candidateBase()
@@ -1701,7 +1793,44 @@ proc testObs01BoundedMetricLabels() =
   let overridden = metricLabels(error, @[("operation", "run.execute")])
   assert overridden[2][1] == "run.execute"
 
+proc expectPortable(text: string; status: PortableStatus; code: string;
+                    known: ExtensionKnown = nil) =
+  let checked = validate(text, known)
+  assert checked.status == status
+  assert checked.report.code == code
+
+proc testPortableConfig() =
+  let known: ExtensionKnown = proc(identifier: string): bool =
+    identifier == "acme.demo.v1"
+  let valid = """{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo","description":"demo"},"model":{"id":"openai:gpt-5"},"observability":{"log_level":"info"},"profile":{"mode":"react","effort":"medium"},"tools":[{"name":"catalog.lookup","description":"lookup"}]}"""
+  let loaded = load(valid)
+  assert loaded.status == psOk
+  assert loaded.config.modelId == "openai:gpt-5"
+  assert loaded.config.logLevel == "info"
+  assert loaded.config.profileMode == "react"
+  assert allowsTool(loaded.config, "catalog.lookup")
+  assert not allowsTool(loaded.config, "catalog.delete")
+
+  let extensionConfig = """{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo"},"model":{"id":"openai:gpt-5"},"extensions":[{"id":"acme.demo.v1","config":{"x":1}}]}"""
+  assert validate(extensionConfig, known).status == psOk
+  expectPortable(extensionConfig, psInvalidSemantics, "INVALID_SEMANTICS")
+
+  expectPortable("""{"localId":"a"}x""", psInvalidJson, "INVALID_JSON")
+  expectPortable("""{"localId":"a","localId":"b","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}""",
+    psInvalidJson, "INVALID_JSON")
+  expectPortable("""{"core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"bad/name"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"t"},{"name":"t"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"a"},"model":{"id":"m"}}""",
+    psInvalidSemantics, "INVALID_SEMANTICS")
+  expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"extensions":[{"id":"acme"}]}""",
+    psInvalidSchema, "INVALID_SCHEMA", known)
+
 testCandidateGovernance()
+testCandidateRetainedGovernance()
 testCandidateErrors()
 testExec01EffectiveCallHistory()
 testExec02ModelMiddlewareOrdering()
@@ -1711,4 +1840,5 @@ testExec05PrimaryErrorPrecedence()
 testExec06CompletionDeliveryNoOpposite()
 testErr03EffectCertainty()
 testObs01BoundedMetricLabels()
+testPortableConfig()
 echo "nim tests passed"

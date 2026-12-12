@@ -76,6 +76,7 @@ public final class Agent {
     private final Set<String> governedTools;
 
     public Agent(AgentOptions options) {
+        options = new AgentOptions(options);
         if (options.legacy) {
             if (options.requirePolicy && options.policy == null) {
                 throw new PraxoException(

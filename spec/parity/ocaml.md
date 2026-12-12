@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `ocaml/v0.14.0` ships a native Core implementation bound to
+Released source tag `ocaml/v0.15.0` ships a native Core implementation bound to
 the execution contract `0.3.0`. It passes all eleven active vector groups, the
 core, candidate, and execution native tests, the released public API snapshot,
 and an isolated staged consumer. `partial` marks a surface that covers the

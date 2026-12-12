@@ -1,5 +1,15 @@
 # MATLAB Core Release Notes
 
+## 0.13.0 - 2026-12-12
+
+Source tag `matlab/v0.13.0`; File Exchange remains `0.10.0`.
+
+- Add a shared internal portable-configuration validation test under
+  `matlab-octave-core/tests/`; the MATLAB runner exercises it through the Octave
+  compatibility runtime. The Octave-only `load` assembly path and native MATLAB
+  runtime remain unverified.
+- No stable public API or wire contract change.
+
 ## 0.12.0 - 2026-12-06
 
 Source tag `matlab/v0.12.0`; File Exchange remains `0.10.0`. Binds the released

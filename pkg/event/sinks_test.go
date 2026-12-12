@@ -2,6 +2,7 @@ package event
 
 import (
 	"context"
+	"errors"
 	"testing"
 )
 
@@ -16,6 +17,22 @@ func TestMultiSink(t *testing.T) {
 	}
 	if len(got) != 2 {
 		t.Fatalf("got = %+v", got)
+	}
+}
+
+func TestMultiSinkBestEffort(t *testing.T) {
+	boom := errors.New("boom")
+	var reached bool
+	sink := MultiSink{
+		FuncSink(func(context.Context, Event) error { return boom }),
+		FuncSink(func(context.Context, Event) error { reached = true; return nil }),
+	}
+	err := sink.Emit(context.Background(), Event{Type: "work.created"})
+	if !errors.Is(err, boom) {
+		t.Fatalf("err = %v, want boom", err)
+	}
+	if !reached {
+		t.Fatal("a failing sink prevented delivery to later sinks")
 	}
 }
 

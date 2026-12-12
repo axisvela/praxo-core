@@ -226,6 +226,35 @@ final class CandidateTests: XCTestCase {
         XCTAssertEqual(scripted.requests.first?.tools.map { $0.name }, ["echo"])
     }
 
+    func testAllToolsCannotWidenAfterAssembly() throws {
+        for allAtAssembly in [true, false] {
+            let registry = ToolRegistry()
+            var invoked = 0
+            registry.register(FuncTool("echo", "") { _ in invoked += 1; return "bad" })
+            let opts = CandidateOptions(StaticModel("done"))
+            opts.tools = registry
+            opts.allowNoPolicy = true
+            opts.allowedTools = allAtAssembly ? nil : []
+            opts.allowAllTools = allAtAssembly
+            let runner = CandidateRunner(opts)
+            opts.allowedTools = nil
+            opts.allowAllTools = true
+            registry.register(FuncTool("before", "") { _ in invoked += 1; return "bad" })
+            opts.model = CandidateRequestingModel(allAtAssembly ? "before" : "echo")
+            XCTAssertEqual(failure(runner)?.code, "AGENT_TOOL_NOT_ALLOWED")
+            opts.model = StaticModel("done")
+            XCTAssertEqual(try runner.run(Session(id: "scope"), "go").output, "done")
+            registry.register(FuncTool("between", "") { _ in invoked += 1; return "bad" })
+            opts.model = CandidateRequestingModel("between")
+            XCTAssertEqual(failure(runner)?.code, "AGENT_TOOL_NOT_ALLOWED")
+            opts.allowAllTools = false
+            opts.allowedTools = []
+            opts.model = CandidateRequestingModel("echo")
+            XCTAssertEqual(failure(runner)?.code, "AGENT_TOOL_NOT_ALLOWED")
+            XCTAssertEqual(invoked, 0)
+        }
+    }
+
     func testPolicyDenialSurvivesAllToolsOptOut() {
         let model = CandidateCountingModel("done")
         let opts = CandidateOptions(model)

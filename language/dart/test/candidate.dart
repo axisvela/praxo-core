@@ -1,8 +1,10 @@
 import '../lib/candidate.dart';
 import '../lib/praxo_core.dart';
+import 'candidate_metadata.dart';
 
 void candidateTests() {
   _governanceTests();
+  candidateMetadataTests();
   _scopeTests();
   _snapshotTests();
   _freezeTests();
@@ -188,6 +190,37 @@ void _snapshotTests() {
   );
   _failure(
       'AGENT_TOOL_NOT_ALLOWED', 'tool.authorize', () => _run(emptySnapshot));
+
+  for (final allAtAssembly in [true, false]) {
+    final scoped = CandidateOptions(_ScriptedModel([
+      _toolCall(allAtAssembly ? 'before' : 'echo'),
+      Response(message: Message.assistant('done')),
+      _toolCall('between'),
+      _toolCall('echo'),
+    ]));
+    scoped.tools = Registry()
+      ..register(FuncTool('echo', '', (_) => throw StateError('scope widened')));
+    scoped.allowWithoutPolicy = true;
+    scoped.scope = allAtAssembly ? null : <String>[];
+    scoped.allowAllRegisteredTools = allAtAssembly;
+    final runner = CandidateRunner(scoped);
+    scoped.scope = null;
+    scoped.allowAllRegisteredTools = true;
+    scoped.tools!.register(
+        FuncTool('before', '', (_) => throw StateError('late tool invoked')));
+    _failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize',
+        () => runner.run(const Session(id: 'scope'), 'go'));
+    _check(runner.run(const Session(id: 'scope'), 'go').output == 'done',
+        'runner reusable');
+    scoped.tools!.register(
+        FuncTool('between', '', (_) => throw StateError('late tool invoked')));
+    _failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize',
+        () => runner.run(const Session(id: 'scope'), 'go'));
+    scoped.allowAllRegisteredTools = false;
+    scoped.scope = <String>[];
+    _failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize',
+        () => runner.run(const Session(id: 'scope'), 'go'));
+  }
 }
 
 void _freezeTests() {

@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Java, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.16.0; source tag java/v0.16.1. Source version `0.16.1`, source
-tag `java/v0.16.1`. Published registry version: `0.16.0`. Registry
+**Status:** published 0.17.1; source tag java/v0.17.1; portable configuration. Source version `0.17.1`, source
+tag `java/v0.17.1`. Published registry version: `0.17.1`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,12 +13,12 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `com.axisvela:praxo-core` |
-| Registry | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/) |
-| Source version | `0.16.1` |
-| Published registry version | `0.16.0` |
-| Install (published) | `Maven: com.axisvela:praxo-core:0.16.0` |
+| Registry | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) |
+| Source version | `0.17.1` |
+| Published registry version | `0.17.1` |
+| Install (published) | `Maven: com.axisvela:praxo-core:0.17.1` |
 | Install (source/release prepared) | `Maven source build (see README)` |
-| Source tag | `java/v0.16.1` |
+| Source tag | `java/v0.17.1` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/java/ |
@@ -102,6 +102,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-java>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

@@ -112,6 +112,8 @@ function candidate_failure(code::String, operation::Union{Nothing,String}, f)
     error("expected candidate failure $(code)")
 end
 
+include("candidate_metadata.jl")
+
 @testset "Julia candidate governance" begin
     accessed = Ref(0)
     guarded = CandModel((request, call) -> begin
@@ -282,6 +284,35 @@ end
         FuncTool("later", "", arguments -> (later_calls[] += 1; "later")))
     candidate_failure("AGENT_TOOL_NOT_ALLOWED", "tool.authorize",
         () -> cand_run(empty))
+
+    for all_at_assembly in (true, false)
+        registry = ToolRegistry()
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("echo", "", arguments -> error("scope widened")))
+        scoped = cand_options(cand_static("done"); allow_no_policy=true,
+            scope=all_at_assembly ? nothing : String[],
+            allow_all_tools=all_at_assembly, tools=registry)
+        runner = Candidate.Runner(scoped)
+        scoped.scope = nothing
+        scoped.allow_all_tools = true
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("before", "", arguments -> error("late tool invoked")))
+        scoped.base.model = cand_tool_model(all_at_assembly ? "before" : "echo")
+        candidate_failure("AGENT_TOOL_NOT_ALLOWED", "tool.authorize",
+            () -> Candidate.run(runner, Session("scope"), "go"))
+        scoped.base.model = cand_static("done")
+        @test Candidate.run(runner, Session("scope"), "go").output == "done"
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("between", "", arguments -> error("late tool invoked")))
+        scoped.base.model = cand_tool_model("between")
+        candidate_failure("AGENT_TOOL_NOT_ALLOWED", "tool.authorize",
+            () -> Candidate.run(runner, Session("scope"), "go"))
+        scoped.allow_all_tools = false
+        scoped.scope = String[]
+        scoped.base.model = cand_tool_model("echo")
+        candidate_failure("AGENT_TOOL_NOT_ALLOWED", "tool.authorize",
+            () -> Candidate.run(runner, Session("scope"), "go"))
+    end
 end
 
 @testset "Julia candidate entry" begin

@@ -21,7 +21,7 @@ def main():
         output = ROOT / "build" / suite
         output.mkdir(parents=True, exist_ok=True)
         binary = output / ("run.exe" if os.name == "nt" else "run")
-        subprocess.run([compiler, "--make", "-Wall", "-isrc", "-outputdir", str(output),
+        subprocess.run([compiler, "--make", "-Wall", "-isrc", "-itests", "-outputdir", str(output),
                         "-o", str(binary), suite + "/Main.hs"], cwd=ROOT, check=True)
         command = [str(binary)]
         if suite == "conformance":

@@ -7,12 +7,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 # Package
 
 - package: `praxo_core`
-- registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
-- source_version: `0.11.0`
-- published_version: `0.11.0`
-- install_published: `dart pub add praxo_core:0.11.0`
+- registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2)
+- source_version: `0.12.2`
+- published_version: `0.12.2`
+- install_published: `dart pub add praxo_core:0.12.2`
 - install_source: `dart pub add praxo_core --path language/dart`
-- source_tag: `dart/v0.11.0`
+- source_tag: `dart/v0.12.2`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/dart/
@@ -72,6 +72,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 # Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-dart>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

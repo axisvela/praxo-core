@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 SOURCES = [
     "src/PraxoJSON.m",
+    "src/PraxoPortableConfig.m",
     "src/PraxoJsonSchema.m",
     "src/PraxoPlugin.m",
     "src/PraxoWire.m",
@@ -35,6 +36,7 @@ SOURCES = [
     "src/PraxoPluginProcess.m",
     "tests/main.m",
     "tests/json_results.m",
+    "tests/portable_config.m",
     "tests/candidate.m",
     "tests/execution.m",
     "tests/correlation.m",

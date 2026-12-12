@@ -3,6 +3,7 @@ module main
 
 import candidate
 import praxo
+import praxo.experimental
 import x.json2
 
 __global (
@@ -1260,6 +1261,27 @@ fn test_candidate_governance() {
 	}
 	assert code == 'AGENT_TOOL_SCOPE_REQUIRED'
 
+	mut forced_policy := praxo.agent_options(praxo.static_model('ok'))
+	forced_policy.require_policy = true
+	forced := candidate.assemble_candidate(forced_policy, candidate.candidate_controls([]string{},
+		true, false)) or { panic(err) }
+	code = ''
+	forced.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut required_scope := praxo.agent_options(praxo.static_model('ok'))
+	required_scope.policy = allow_all_policy
+	required_scope.require_tool_scope = true
+	required_empty := candidate.assemble_candidate(required_scope, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	required_result := required_empty.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert required_result.output == 'ok'
+
 	mut governed := praxo.agent_options(praxo.static_model('ok'))
 	governed.policy = allow_all_policy
 	empty_scope := candidate.assemble_candidate(governed, candidate.candidate_controls([]string{},
@@ -1322,6 +1344,21 @@ fn test_candidate_snapshot() {
 	fresh_result := fresh.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
 	assert fresh_result.output == 'done'
 	assert late.calls == 1
+
+	mut retained_opts := praxo.agent_options(praxo.callback_model(candidate_late_tool_model))
+	retained_opts.tools = [early, late]
+	retained_opts.allowed_tools = ['echo']
+	retained_opts.policy = allow_all_policy
+	mut retained := candidate.assemble_candidate(retained_opts, candidate.candidate_controls(none,
+		false, true)) or { panic(err) }
+	retained.base.allowed_tools = []
+	code = ''
+	retained.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_NOT_ALLOWED'
+	assert late.calls == 1
 }
 
 fn test_candidate_entry_copy() {
@@ -1340,6 +1377,15 @@ fn test_candidate_entry_copy() {
 		praxo.RunResult{}
 	}
 	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut source := praxo.agent_options(praxo.static_model('kept'))
+	source.policy = allow_all_policy
+	retained := candidate.assemble_candidate(source, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	source.policy = none
+	source.model = praxo.failing_model()
+	retained_result := retained.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert retained_result.output == 'kept'
 }
 
 fn test_candidate_opt_outs() {
@@ -1352,6 +1398,17 @@ fn test_candidate_opt_outs() {
 		praxo.RunResult{}
 	}
 	assert code == 'AGENT_POLICY_REQUIRED'
+
+	mut all_required := praxo.agent_options(praxo.static_model('ok'))
+	all_required.require_tool_scope = true
+	required_all := candidate.assemble_candidate(all_required, candidate.candidate_controls(none,
+		true, true)) or { panic(err) }
+	code = ''
+	required_all.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_TOOL_SCOPE_REQUIRED'
 
 	tool := praxo.func_tool('echo', 'Echo')
 	mut denied := praxo.agent_options(praxo.callback_model(candidate_tool_model))
@@ -2116,6 +2173,45 @@ fn obs01_metric_labels() {
 	assert (projection_a['operation'] or { json2.Any('') }).str() == (projection_b['operation'] or { json2.Any('') }).str()
 }
 
+fn portable_accepts_demo(identifier string) bool {
+	return identifier == 'acme.demo.v1'
+}
+
+fn expect_portable(text string, known ?experimental.ExtensionKnown, status experimental.PortableStatus, code string) {
+	checked := experimental.validate(text, known)
+	assert checked.status == status
+	assert checked.report.code == code
+}
+
+fn test_portable_config() {
+	valid := '{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo","description":"demo"},"model":{"id":"openai:gpt-5"},"observability":{"log_level":"info"},"profile":{"mode":"react","effort":"medium"},"tools":[{"name":"catalog.lookup","description":"lookup"}]}'
+	loaded := experimental.load(valid, none)
+	assert loaded.status == experimental.PortableStatus.ok
+	assert loaded.config.model_id == 'openai:gpt-5'
+	assert loaded.config.log_level == 'info'
+	assert loaded.config.profile_mode == 'react'
+	assert experimental.allows_tool(loaded.config, 'catalog.lookup')
+	assert !experimental.allows_tool(loaded.config, 'catalog.delete')
+
+	extension_config := '{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo"},"model":{"id":"openai:gpt-5"},"extensions":[{"id":"acme.demo.v1","config":{"x":1}}]}'
+	assert experimental.validate(extension_config, portable_accepts_demo).status == experimental.PortableStatus.ok
+	expect_portable(extension_config, none, experimental.PortableStatus.invalid_semantics, 'INVALID_SEMANTICS')
+
+	expect_portable('{"localId":"a"}x', none, experimental.PortableStatus.invalid_json, 'INVALID_JSON')
+	expect_portable('{"localId":"a","localId":"b","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}',
+		none, experimental.PortableStatus.invalid_json, 'INVALID_JSON')
+	expect_portable('{"core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}',
+		none, experimental.PortableStatus.invalid_schema, 'INVALID_SCHEMA')
+	expect_portable('{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"bad/name"}]}',
+		none, experimental.PortableStatus.invalid_schema, 'INVALID_SCHEMA')
+	expect_portable('{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"t"},{"name":"t"}]}',
+		none, experimental.PortableStatus.invalid_schema, 'INVALID_SCHEMA')
+	expect_portable('{"localId":"a","core_config_version":"1.0","app":{"name":"a"},"model":{"id":"m"}}',
+		none, experimental.PortableStatus.invalid_semantics, 'INVALID_SEMANTICS')
+	expect_portable('{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"extensions":[{"id":"acme"}]}',
+		portable_accepts_demo, experimental.PortableStatus.invalid_schema, 'INVALID_SCHEMA')
+}
+
 fn main() {
 	test_json()
 	test_toolcall()
@@ -2159,6 +2255,7 @@ fn main() {
 	exec06_completion_delivery_failure()
 	err03_effect_certainty()
 	obs01_metric_labels()
+	test_portable_config()
 	test_openai_compatible()
 	test_anthropic_compatible()
 	test_gemini_compatible()

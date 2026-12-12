@@ -7,12 +7,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core`
-- registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1)
-- source_version: `0.12.0-1`
-- published_version: `0.12.0-1`
-- install_published: `luarocks install praxo-core 0.12.0-1`
-- install_source: `luarocks make language/lua/praxo-core-0.12.0-1.rockspec`
-- source_tag: `lua/v0.12.0`
+- registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1)
+- source_version: `0.13.0-1`
+- published_version: `0.13.0-1`
+- install_published: `luarocks install praxo-core 0.13.0-1`
+- install_source: `luarocks make language/lua/praxo-core-0.13.0-1.rockspec`
+- source_tag: `lua/v0.13.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/lua/
@@ -69,6 +69,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-lua>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

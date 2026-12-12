@@ -133,6 +133,16 @@ check($model->calls === 0 && $sink->events === [] && $startup->calls === 0, 'mis
 $options->policy = new Policy();
 failure(static fn () => (new Agent($options, new ExecutionControls()))->run($session, 'go'), 'AGENT_TOOL_SCOPE_REQUIRED');
 check($options->policy->calls === 0, 'missing scope rejects before policy');
+$options->requireToolScope = true;
+foreach ([false, true] as $stream) {
+    foreach ([false, true] as $allTools) {
+        $agent = new Agent($options, new ExecutionControls(allowAllRegisteredTools: $allTools));
+        failure(static fn () => $stream ? $agent->runStream($session, 'go', static fn () => null)
+            : $agent->run($session, 'go'), 'AGENT_TOOL_SCOPE_REQUIRED');
+    }
+}
+check($model->calls === 0 && $sink->events === [] && $startup->calls === 0
+    && $options->policy->calls === 0, 'required scope rejects omitted scope even with all-tools before side effects');
 
 $calls = 0;
 $registry = new ToolRegistry();
@@ -147,6 +157,10 @@ check($calls === 0 && $options->model->requests[0]->tools === [], 'explicit empt
 $options->model = new StaticModel('no tools needed');
 check($empty->run($session, 'go')->output === 'no tools needed', 'empty scope valid with legacy require flag');
 $options->policy = null;
+$options->model = toolModel();
+$before = $calls;
+failure(static fn () => (new Agent($options, new ExecutionControls([], allowWithoutPolicy: true)))->run($session, 'go'), 'AGENT_TOOL_NOT_ALLOWED');
+check($calls === $before, 'policy opt-out does not grant tools with empty scope');
 $options->model = toolModel();
 check((new Agent($options, new ExecutionControls(['echo'], allowWithoutPolicy: true)))->run($session, 'go')->output === 'done', 'policy opt-out does not remove explicit scope');
 $options->requirePolicy = true;

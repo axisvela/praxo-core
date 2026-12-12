@@ -42,6 +42,7 @@ def main():
     sources = sorted((ROOT / "src").rglob("*.erl"))
     sources += sorted((ROOT / "conformance").glob("*.erl"))
     sources += sorted((ROOT / "tests").glob("*.erl"))
+    sources += sorted((ROOT / "tool").glob("*.erl"))
     subprocess.run(
         [erlc, "-I", str(ROOT / "src"), "-o", str(build)] + [str(source) for source in sources],
         cwd=ROOT,
@@ -83,6 +84,22 @@ def main():
             str(build),
             "-eval",
             "praxo_candidate_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_portable_config_tests:run().",
             "-s",
             "init",
             "stop",

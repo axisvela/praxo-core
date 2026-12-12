@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`matlab/v0.12.0` ships the core loop plus the governed execution path bound to
+`matlab/v0.13.0` ships the core loop plus the governed execution path bound to
 released `SPEC_VERSION` 0.3.0. It adds model middleware shared by streaming and
 non-streaming calls, tool middleware with final authorized call-history
 reconciliation, complete batch outcome observation, atomic cancellation and
@@ -17,7 +17,7 @@ adapter. The agent integrates opt-in PII redaction, structured output, call
 limits, and tool selection; fallback models are supported. Runtime verification
 uses GNU Octave 11.3.0; MATLAB itself is not independently verified. The
 published source release remains `matlab/v0.11.0` and File Exchange remains
-`0.10.0` until the `matlab/v0.12.0` tag is created.
+`0.10.0` until the `matlab/v0.13.0` tag is created.
 
 | Go symbol | MATLAB/Octave symbol | Status | Phase |
 | --- | --- | --- | --- |

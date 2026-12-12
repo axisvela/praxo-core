@@ -43,6 +43,9 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o", build_path("praxo_core.cmo"),
                     "src/praxo_core.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_portable_config.cmo"),
+                    "src/experimental/praxo_portable_config.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_candidate_contract.cmo"),
                     "src/praxo_candidate_contract.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
@@ -68,6 +71,9 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_tests.cmo"),
                     "tests/praxo_tests.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_portable_config_tests.cmo"),
+                    "tests/praxo_portable_config_tests.ml"], cwd=ROOT, check=True)
     executable = build / ("praxo_tests.exe" if os.name == "nt" else "praxo_tests")
     plugin = build / ("process_plugin.exe" if os.name == "nt" else "process_plugin")
     subprocess.run([compiler, "-g", "-o", str(plugin), "-I", str(build),
@@ -80,6 +86,14 @@ def main():
                    cwd=ROOT, check=True)
     subprocess.run([runtime, str(executable), str(ROOT.parents[1] / "spec"), str(plugin)],
                    cwd=ROOT, check=True, timeout=120)
+    portable = build / ("praxo_portable_config_tests.exe"
+                        if os.name == "nt" else "praxo_portable_config_tests")
+    subprocess.run([compiler, "-g", "-o", str(portable), "-I", str(build),
+                    "unix.cma"] + archive_modules +
+                   [build_path("praxo_portable_config.cmo"),
+                    build_path("praxo_portable_config_tests.cmo")],
+                   cwd=ROOT, check=True)
+    subprocess.run([runtime, str(portable)], cwd=ROOT, check=True, timeout=120)
 
 
 if __name__ == "__main__":

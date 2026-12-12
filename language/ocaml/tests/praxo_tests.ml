@@ -970,10 +970,14 @@ let test_candidate () =
   check ((run permissive session "go").result_output = "done") "independent opt-outs";
   let forced_policy = { permissive with
     base = { permissive.base with agent_require_policy = true } } in
+  let policy_calls = !model_calls in
   ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run forced_policy session "go"));
+  check (!model_calls = policy_calls) "require policy blocks model";
   let forced_scope = { permissive with
     base = { permissive.base with agent_require_tool_scope = true } } in
+  let scope_calls = !model_calls in
   ignore (expect "AGENT_TOOL_SCOPE_REQUIRED" (fun () -> run forced_scope session "go"));
+  check (!model_calls = scope_calls) "require tool scope blocks model";
   let conflict = { permissive with scope = Some [] } in
   ignore (expect "AGENT_INVALID_OPTIONS" (fun () -> run conflict session "go"));
   let empty_name = { permissive with scope = Some [""] } in
@@ -1211,8 +1215,69 @@ let test_candidate () =
   check (spec_version = "0.3.0") "released contract version";
   check (target_spec_version = "0.3.0") "candidate target contract";
   check (released_spec_version = "0.3.0") "released contract binding";
-  check (candidate_version = "0.14.0") "candidate metadata version";
+  check (candidate_version = "0.15.0") "candidate metadata version";
   print_endline "test_candidate passed"
+
+let test_gov_04_retained_configuration () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "gov04-retained" [] in
+  let expect code thunk =
+    try
+      ignore (thunk ());
+      fail ("expected " ^ code)
+    with Execution_failure failure ->
+      check (failure.failure_code = code)
+        ("expected " ^ code ^ ", got " ^ failure.failure_code)
+  in
+  let called = ref [] in
+  let echo = tool_make "echo" "" (fun _ -> called := !called @ ["echo"]; String "echo") in
+  let later = tool_make "later" "" (fun _ -> called := !called @ ["later"]; String "later") in
+  let ask_once name =
+    let step = ref 0 in
+    {
+      generate = (fun _ ->
+        incr step;
+        if !step = 1 then
+          response_make
+            (assistant_message "" [tool_invocation_make "call-1" name Null])
+            (usage_make 0 0)
+        else
+          response_make (assistant_message "done" []) (usage_make 0 0));
+      generate_stream = None;
+    }
+  in
+  let deny_tool kind = kind <> "tool.invoke" in
+  let policy_source = ref { (agent_options (ask_once "echo")) with
+    agent_tools = [echo];
+    agent_policy = Some deny_tool } in
+  let policy_candidate = { (options (!policy_source).agent_model) with
+    base = !policy_source;
+    scope = Some ["echo"] } in
+  policy_source := { !policy_source with agent_policy = None };
+  ignore (expect "AGENT_POLICY_DENIED" (fun () -> run policy_candidate session "go"));
+  check (!called = []) "retained policy blocks tool effects";
+  let rebuilt_without_policy = { policy_candidate with base = !policy_source } in
+  ignore (expect "AGENT_POLICY_REQUIRED" (fun () -> run rebuilt_without_policy session "go"));
+
+  called := [];
+  let scope_source = ref { (agent_options (ask_once "later")) with
+    agent_tools = [echo];
+    agent_policy = Some (fun _ -> true) } in
+  let scope_candidate = { (options (!scope_source).agent_model) with
+    base = !scope_source;
+    scope = Some ["echo"] } in
+  scope_source := { !scope_source with agent_tools = [echo; later] };
+  ignore (expect "AGENT_TOOL_NOT_ALLOWED" (fun () -> run scope_candidate session "go"));
+  check (!called = []) "retained scope blocks late tool";
+
+  let rebuilt_widened = { scope_candidate with
+    base = { !scope_source with agent_model = ask_once "later" };
+    scope = Some ["echo"; "later"] } in
+  let result = run rebuilt_widened session "go" in
+  check (result.result_output = "done") "explicit rebuild runs widened scope";
+  check (!called = ["later"]) "explicit rebuild invokes widened tool";
+  print_endline "test_gov_04_retained_configuration passed"
 
 let test_exec_01_effective_call_history () =
   let open Praxo_core in
@@ -1701,6 +1766,7 @@ let () =
   test_mcp ();
   test_seams ();
   test_candidate ();
+  test_gov_04_retained_configuration ();
   test_exec_01_effective_call_history ();
   test_exec_02_model_middleware_order ();
   test_exec_03_batch_outcome_observation ();

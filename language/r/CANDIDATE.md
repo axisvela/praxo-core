@@ -22,16 +22,19 @@ result <- candidate_run(options, "Hello")
 cat(result$output)
 ```
 
-`candidate_options` returns a reference object (an environment) so a runner
-observes later explicit mutations. `candidate_run(options, prompt, session,
-session_id)` is the direct entry; `candidate_runner(options)` returns a closure
-that revalidates the same options on every call.
+`candidate_options` returns a reference object (an environment) so the direct
+`candidate_run` entry observes later explicit mutations.
+`candidate_run(options, prompt, session, session_id)` validates the supplied
+options on every call. `candidate_runner(options)` snapshots the effective
+options when the runner is assembled and revalidates that retained copy on every
+call, so later mutations to the source cannot remove Policy, widen scope, or
+replace the snapshot. Build another runner to adopt a changed source.
 
 For normal governed execution, provide `policy` and an explicit
 `scope = c("read_document")`. A missing Policy rejects with
 `AGENT_POLICY_REQUIRED`; omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`.
-Both checks happen on every `candidate_run` entry, before middleware, Policy,
-events, model calls or tools. Construction alone is not validation.
+Both checks happen before middleware, Policy, events, model calls or tools.
+Options construction alone is not validation.
 
 `scope = character()` is valid and advertises and permits no tools, including
 when `require_tool_scope = TRUE`. `allow_no_policy` and `allow_all_tools` are
@@ -44,9 +47,11 @@ prevents an omitted scope even with the all-tools opt-out.
 `options$scope` at assembly time. Supplying `allow_all_tools = TRUE` to
 `candidate_options` snapshots the same names when the options object is
 assembled. Later registrations do not expand this candidate's authority, even if
-the snapshot was empty. Build another options object to refresh the snapshot. A
-scope and the all-tools opt-out cannot be combined. Scope names must be nonempty
-strings; an unregistered but explicitly scoped name still fails lookup with
+the snapshot was empty. Enabling `allow_all_tools` after construction does not
+create a snapshot; the candidate resolves to zero tools instead of reading later
+registrations. Build another options object to refresh the snapshot. A scope and
+the all-tools opt-out cannot be combined. Scope names must be nonempty strings;
+an unregistered but explicitly scoped name still fails lookup with
 `TOOL_NOT_FOUND` when used. A nonempty legacy `allowed_tools` value only further
 restricts candidate scope.
 
@@ -74,12 +79,15 @@ legacy `allowed_tools`.
 
 ## Compatibility And Freeze
 
-At candidate run entry, the effective option record, scoped tool bindings,
-advertised specs, limits, callback references, model, Policy, sink, model
-middleware wrappers and tool-result observer are selected before middleware
-callbacks. Mutating the options environment during a run cannot swap those
-references, widen scope, replace boundary tools, or change the copied limits.
-Later runs take a new configuration copy and repeat validation.
+Policy presence and tool scope are resolved when `candidate_runner` is
+assembled; the direct `candidate_run` entry resolves them from the supplied
+options on every call. At candidate run entry, the effective option record,
+scoped tool bindings, advertised specs, limits, callback references, model,
+Policy, sink, model middleware wrappers and tool-result observer are selected
+before middleware callbacks. Mutating the options environment during a run
+cannot swap those references, widen scope, replace boundary tools, or change the
+copied limits. A retained runner reuses its assembly snapshot; a direct
+`candidate_run` takes a new configuration copy and repeats validation.
 
 Configuration containers are copied; caller-owned service objects (models,
 tools, policies, middleware, selectors, redactors, closures and sinks) are not

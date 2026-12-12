@@ -1,5 +1,13 @@
 # C# Core Release Notes
 
+## 0.16.0 - 2026-12-12
+
+Source tag `csharp/v0.16.0`; NuGet publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.15.1 - 2026-12-05
 
 Source tag `csharp/v0.15.1`; NuGet publication follows.

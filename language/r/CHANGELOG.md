@@ -1,5 +1,21 @@
 # R Framework Release Notes
 
+## Unreleased
+
+- Tighten the governed candidate path: a retained `candidate_runner` snapshots
+  Policy presence and tool scope at assembly so later source mutations cannot
+  remove Policy or widen scope. `require_policy` and `require_tool_scope`
+  continue to override the corresponding opt-outs, and an assembly-time
+  all-tools registration snapshot stays fixed. No API or snapshot change.
+
+## 0.17.0 - 2026-12-12
+
+Source tag `r/v0.17.0`; r-universe publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.16.0 - 2026-12-08
 
 Source tag `r/v0.16.0`; r-universe publication pending in the release run.

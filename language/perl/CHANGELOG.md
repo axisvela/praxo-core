@@ -1,5 +1,38 @@
 # Perl Core Release Notes
 
+## 0.12.3 - 2026-12-12
+
+Source tag `perl/v0.12.3`; CPAN publication follows.
+
+- Skip the repository-only portable-config fixture test when the packaged
+  consumer has no `spec/proposals` directory; the 0.12.2 tag failed that
+  packaged-consumer gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
+## 0.12.2 - 2026-12-12
+
+Source tag `perl/v0.12.2`; CPAN publication follows.
+
+- Update the candidate version assertion for the 0.12 line; the 0.12.1 tag
+  failed the test gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
+## 0.12.1 - 2026-12-12
+
+Source tag `perl/v0.12.1`; CPAN publication follows.
+
+- Correct `Praxo::Core` `$VERSION` so the release manifest matches the
+  distribution version; the 0.12.0 tag failed that gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
+## 0.12.0 - 2026-12-12
+
+Source tag `perl/v0.12.0`; CPAN publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.11.2 - 2026-12-06
 
 Source tag `perl/v0.11.2`; CPAN publication follows. Patch release: aligns

@@ -24,22 +24,27 @@ NSDictionary *result = [runner runSession:PXRSessionCreate(@"example", @[])
 For normal governed execution, set `legacyOptions[@"policy"]` and an explicit
 `toolScope`, for example `@[@"read_document"]`. A missing Policy rejects with
 `AGENT_POLICY_REQUIRED`; omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`.
-Both checks happen on every `runSession:prompt:error:` entry, before event sinks,
-Policy, model calls or tools. Construction alone is not validation.
+Policy presence and tool scope are resolved when `PXRCandidateRunner` is
+assembled, and that frozen record is revalidated on every
+`runSession:prompt:error:` entry before event sinks, Policy, model calls or
+tools. A later source-option change requires a new runner.
 
 `toolScope == @[]` is valid and advertises and permits no tools, including when
 `legacyOptions[@"requireToolScope"]` is set. `allowWithoutPolicy` and
 `allowAllRegisteredTools` are independent explicit opt-outs. Neither disables an
 existing Policy, approval, selector, cancellation or resource limit.
 `legacyOptions[@"requirePolicy"]` still prevents a missing Policy even with the
-Policy opt-out.
+Policy opt-out, and `legacyOptions[@"requireToolScope"]` still rejects the
+all-tools opt-out.
 
 `allowAllRegisteredTools` snapshots registry names when the runner is assembled.
 Later registrations do not expand this runner's authority, even if the snapshot
-was empty. Build another runner to refresh the snapshot. A scope and the
-all-tools opt-out cannot be combined. Scope names must be nonempty strings; an
-unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
-when used. This is a name snapshot, not a permanent binding to tool identities.
+was empty. Named and explicit-empty scopes are frozen at the same point. Build
+another runner to refresh the snapshot. A scope and the all-tools opt-out cannot
+be combined. Scope names must be nonempty strings; an unregistered but
+explicitly scoped name still fails lookup with `TOOL_NOT_FOUND` when used. A
+nonempty legacy `allowedTools` list further restricts the frozen scope. This is
+a name snapshot, not a permanent binding to tool identities.
 
 ## Execution Contract
 
@@ -73,13 +78,15 @@ introduce earlier rejections. Do not switch all consumers implicitly. Candidate
 scope does not infer from legacy `allowedTools`; a nonempty legacy list only
 further restricts candidate scope.
 
-At candidate run entry, the effective option record, registry membership,
-system prompt, budgets and request configuration are copied. Middleware lists,
-limits, approval callbacks, model, Policy, sink and other dependency references
-are selected before callbacks. Mutating the source options during a run cannot
-swap these references, widen scope, replace registry entries, or change the
-copied budgets or system prompt. Later runs take a new configuration copy and
-repeat validation.
+Policy presence and the resolved tool scope are frozen when the runner is
+assembled. At candidate run entry, the effective option record, registry
+membership, system prompt, budgets and request configuration are copied.
+Middleware lists, limits, approval callbacks, model, sink and other dependency
+references are selected before callbacks. Mutating the source options during or
+after assembly cannot remove the retained Policy, widen the frozen scope, swap
+these references, replace registry entries, or change the copied budgets or
+system prompt. Later runs reuse the frozen governance and take a new copy of the
+remaining configuration.
 
 Models, tools, policies, middleware blocks and sinks remain caller-owned service
 objects. Their internal mutable state is not deep-cloned or made thread-safe;
@@ -133,7 +140,8 @@ python language/objc/api-snapshot.py --check
 python language/objc/examples/consumer/packaged_test.py
 ```
 
-`language/objc/tests/candidate.m` covers GOV-01 through GOV-05 and ERR-01/ERR-02.
+`language/objc/tests/candidate.m` covers GOV-01 through GOV-05, including
+assembly-frozen Policy and scope, and ERR-01/ERR-02.
 `language/objc/tests/execution.m` adds named native tests for EXEC-01 through
 EXEC-06, ERR-03 and OBS-01. The conformance command runs the eleven `0.3.0`
 vector groups. Default `api-snapshot.py --check` verifies the released

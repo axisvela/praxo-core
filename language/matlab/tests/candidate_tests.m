@@ -117,6 +117,40 @@ assert(isempty(result.errorCode));
 toggle = false;
 expect_throw(@() provider_runner('go'), 'AGENT_POLICY_REQUIRED', 'run.validate');
 
+guarded_calls = 0;
+options = praxo.candidate_options(@guarded, 'policy', @deny_policy, 'scope', {});
+runner = praxo.candidate_runner(options);
+options.policy = @allow_policy;
+options.allowNoPolicy = true;
+result = runner('go');
+assert(strcmp(result.failure.code, 'AGENT_POLICY_DENIED'));
+assert(strcmp(result.failure.operation, 'policy.authorize'));
+assert(guarded_calls == 0, 'retained policy must block model');
+
+invoked = 0;
+[model, ~] = tool_model('later', 'done');
+retained_later = struct('name', 'later', 'description', 'Later', 'invoke', @count_echo);
+options = praxo.candidate_options(model, 'policy', @allow_policy, ...
+    'scope', {'echo'}, 'tools', {echo, retained_later});
+runner = praxo.candidate_runner(options);
+options.scope = {'echo', 'later'};
+result = runner('go');
+assert(strcmp(result.failure.code, 'AGENT_TOOL_NOT_ALLOWED'));
+assert(strcmp(result.failure.operation, 'tool.authorize'));
+assert(invoked == 0, 'retained scope must not widen');
+
+options = praxo.candidate_options(@guarded, 'policy', @allow_policy, 'scope', {});
+runner = praxo.candidate_runner(options);
+options.policy = [];
+options.scope = praxo.candidate_scope_omitted();
+result = runner('go');
+assert(isempty(result.errorCode));
+expect_throw(@() praxo.candidate_run(options, 'go'), ...
+    'AGENT_POLICY_REQUIRED', 'run.validate');
+options.policy = @allow_policy;
+expect_throw(@() praxo.candidate_run(options, 'go'), ...
+    'AGENT_TOOL_SCOPE_REQUIRED', 'run.validate');
+
 frozen = struct();
 function decision = mutate_policy(~)
     frozen.options.policy = [];

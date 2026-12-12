@@ -5,7 +5,7 @@ local outcome = require("praxo.candidate.outcome")
 
 local M = {}
 
-M.VERSION = "0.12.0"
+M.VERSION = "0.13.0"
 M.TARGET_SPEC_VERSION = "0.3.0"
 M.RELEASED_SPEC_VERSION = "0.3.0"
 M.EFFECT_CERTAINTY = outcome.EFFECT_CERTAINTY

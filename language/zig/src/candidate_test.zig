@@ -485,6 +485,108 @@ test "candidate all-tools opt-out does not bypass policy denial" {
     try testing.expectEqual(@as(usize, 0), calls);
 }
 
+test "candidate retained options cannot remove policy after construction" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var static_model = agent.StaticModel{ .content = "ok" };
+
+    var instance = try candidate.Candidate.init(allocator, .{
+        .model = static_model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+    });
+    instance.options.policy = null;
+    instance.options.allow_no_policy = true;
+    const failure = try expectFailure(try instance.run(allocator, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_REQUIRED", failure.code);
+    try testing.expectEqualStrings("run.validate", failure.operation);
+
+    var opted_out = try candidate.Candidate.init(allocator, .{
+        .model = static_model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .allow_no_policy = true,
+        .tool_scope = .{ .explicit = empty },
+    });
+    opted_out.options.policy = null;
+    const result = try expectSuccess(try opted_out.run(allocator, .{ .id = "s2" }, "go"));
+    try testing.expectEqualStrings("ok", result.output);
+}
+
+test "candidate retained options cannot widen scope after construction" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    var calls: usize = 0;
+    var registry = agent.Registry.init(allocator);
+    try registerTool(&registry, "echo", &calls);
+    try registerTool(&registry, "late", &calls);
+    var narrow = [_][]const u8{"echo"};
+    var wide = [_][]const u8{ "echo", "late" };
+    var recorder = RecorderModel{ .allocator = allocator, .call_name = "late" };
+
+    var instance = try candidate.Candidate.init(allocator, .{
+        .model = recorder.model(),
+        .tools = &registry,
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = &narrow },
+    });
+    instance.options.tool_scope = .{ .explicit = &wide };
+    const failure = try expectFailure(try instance.run(allocator, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("AGENT_TOOL_NOT_ALLOWED", failure.code);
+    try testing.expectEqualStrings("tool.authorize", failure.operation);
+    try testing.expectEqual(@as(usize, 0), calls);
+
+    var opted_wide = try candidate.Candidate.init(allocator, .{
+        .model = recorder.model(),
+        .tools = &registry,
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = &narrow },
+    });
+    opted_wide.options.tool_scope = .omitted;
+    opted_wide.options.allow_all_registered_tools = true;
+    const scope_failure = try expectFailure(try opted_wide.run(allocator, .{ .id = "s2" }, "go"));
+    try testing.expectEqualStrings("AGENT_TOOL_SCOPE_REQUIRED", scope_failure.code);
+    try testing.expectEqual(@as(usize, 0), calls);
+}
+
+test "candidate retained require flags are not defeated after construction" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const empty: []const []const u8 = &.{};
+    var static_model = agent.StaticModel{ .content = "ok" };
+
+    var policy_instance = try candidate.Candidate.init(allocator, .{
+        .model = static_model.model(),
+        .allow_no_policy = true,
+        .require_policy = true,
+        .tool_scope = .{ .explicit = empty },
+    });
+    policy_instance.options.require_policy = false;
+    const policy_failure = try expectFailure(try policy_instance.run(allocator, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_REQUIRED", policy_failure.code);
+
+    var policy_context: u8 = 0;
+    var scope_instance = try candidate.Candidate.init(allocator, .{
+        .model = static_model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .allow_all_registered_tools = true,
+        .require_tool_scope = true,
+    });
+    scope_instance.options.require_tool_scope = false;
+    const scope_failure = try expectFailure(try scope_instance.run(allocator, .{ .id = "s2" }, "go"));
+    try testing.expectEqualStrings("AGENT_TOOL_SCOPE_REQUIRED", scope_failure.code);
+}
+
 test "candidate run.failed uses an allowlisted projection" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();

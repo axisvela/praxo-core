@@ -148,6 +148,8 @@ def render(path):
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
         patterns.append("!spec/proposals/**")
+        if path.name in {"ci-core.yml", "ci-python.yml"}:
+            patterns.append("spec/proposals/portable-config/**")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]
         patterns.append("!language/*/application/**")
         patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]
@@ -238,7 +240,9 @@ def render(path):
         if name in portfolio or name == "shared-service-integrations":
             condition = "needs.changes.outputs.full == 'true'"
         if path.name == "ci-core.yml" and name == "test":
-            condition = "needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.release_powershell == 'true'"
+            condition = ("needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' "
+                         "|| needs.changes.outputs.release_powershell == 'true' "
+                         "|| contains(fromJSON(needs.changes.outputs.languages), 'go')")
         if path.name == "ci-labs.yml" and name.endswith("-lab"):
             output = name.removesuffix("-lab") + "_languages"
             condition = (f"needs.changes.outputs.full == 'true' || "

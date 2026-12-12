@@ -5,6 +5,14 @@ contract implementation.
 
 - [`examples/`](examples/): runnable sample and README.
 
+## Governance
+
+Kotlin has no independent governance assembly. `AgentOptions`, `Agent`, tool
+scope, and policy enforcement are the Java Core types, so GOV-01 through GOV-05
+are inherited unchanged. The field-service application only sets
+`allowedTools`, `policy`, `requirePolicy`, and `requireToolScope` directly; it
+does not remap or relax them.
+
 ## Reference Applications
 
 | Application | Status |

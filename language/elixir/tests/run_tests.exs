@@ -63,6 +63,8 @@ defmodule Praxo.Tests do
     Praxo.ExecutionContractTests.run()
     Code.require_file("execution_outcome_test.exs", __DIR__)
     Praxo.ExecutionOutcomeTests.run()
+    Code.require_file("portable_config_test.exs", __DIR__)
+    Praxo.PortableConfigTests.run()
     IO.puts("elixir tests passed")
   end
 

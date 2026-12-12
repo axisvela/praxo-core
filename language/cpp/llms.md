@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cpp`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
-- source_version: `0.14.0`
+- source_version: `0.15.0`
 - published_version: `0.12.0`
 - install_published: `xrepo install praxo-core-cpp`
 - install_source: `CMake source build (see README)`
-- source_tag: `cpp/v0.14.0`
+- source_tag: `cpp/v0.15.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cpp/
@@ -80,6 +80,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-cpp>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

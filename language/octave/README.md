@@ -2,7 +2,7 @@
 
 Native Octave Core for the PRAXO-CORE agent framework. This is the independent
 Octave package root at source version `0.11.0`; the source release is
-`octave/v0.12.0` and Octave Packages remains `0.9.0`.
+`octave/v0.13.0` and Octave Packages remains `0.9.0`.
 See [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. It shares the implementation
 in `language/matlab-octave-core/+praxo` with the MATLAB package. It passes all
 eleven shared vector groups under GNU Octave 11.3.0 and includes the native agent
@@ -250,7 +250,7 @@ See [language policy](../../docs/contributing/language-policy.md),
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/octave/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/octave/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
 - Registry: [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-octave) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

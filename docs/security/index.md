@@ -1,7 +1,7 @@
 # Framework Threat Model
 
-**Status:** working security baseline for the `2.15.x` Go reference line
-(current release `2.15.0`), reconciled 2026-12-01. This is a threat model,
+**Status:** working security baseline for the `2.16.x` Go reference line
+(current release `2.16.0`), reconciled 2026-12-01. This is a threat model,
 not independent security sign-off or re-verification of every SDK.
 
 ## Assets
@@ -99,7 +99,7 @@ not independent security sign-off or re-verification of every SDK.
 ## Release Review Checklist
 
 Historical release-review evidence below does not attest to every later revision
-or establish that a matching GitHub Release and assets exist for source `2.15.0`.
+or establish that a matching GitHub Release and assets exist for source `2.16.0`.
 See [current contract and distribution status](../project/status/contract-status.md).
 
 - [x] exported API doc-comment audit

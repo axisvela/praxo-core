@@ -1,5 +1,36 @@
 # Elixir Core Release Notes
 
+## 0.16.3 - 2026-12-12
+
+Source tag `elixir/v0.16.3`; Hex publication follows.
+
+- Point the packaged consumer at the repository spec fixtures through
+  `PRAXO_SPEC_ROOT` so portable-config tests can run against the archived
+  package; no library change.
+
+## 0.16.2 - 2026-12-12
+
+Source tag `elixir/v0.16.2`; Hex publication follows.
+
+- Include the `tool/` directory in the Hex package so the packaged consumer
+  can load the portable-config loader; the loader pilot is unchanged.
+
+## 0.16.1 - 2026-12-12
+
+Source tag `elixir/v0.16.1`; Hex publication follows.
+
+- Align the candidate version metadata with the 0.16 source line; the
+  portable-config loader pilot is unchanged.
+
+## 0.16.0 - 2026-12-12
+
+Source tag `elixir/v0.16.0`; Hex publication follows.
+
+- Add an internal experimental portable-configuration loader under
+  `lib/praxo/experimental/` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.15.0 - 2026-12-08
 
 Source tag `elixir/v0.15.0`; Hex publication follows.

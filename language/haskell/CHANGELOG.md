@@ -1,5 +1,13 @@
 # Haskell Core Release Notes
 
+## 0.14.0 - 2026-12-12
+
+Source tag `haskell/v0.14.0`; Hackage publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.13.0 - 2026-12-06
 
 Source tag `haskell/v0.13.0`; Hackage publication follows. This release declares

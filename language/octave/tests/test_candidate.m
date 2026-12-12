@@ -3,6 +3,7 @@ test_governance();
 test_explicit_scope();
 test_scope_snapshot();
 test_entry_revalidation();
+test_gov_regressions();
 test_independent_safety();
 test_error_classification();
 test_streaming();
@@ -139,6 +140,71 @@ options.model = @(request) error('test:replacement', 'replacement');
 result = praxo.candidate_run('go', agent);
 assert(strcmp(result.output, 'done'), 'assembled model is frozen');
 assert(strcmp(agent.options.systemPrompt, 'original'), 'assembled configuration is copied');
+end
+
+function test_gov_regressions()
+call = struct('id', 'c1', 'name', 'late', 'arguments', praxo.parse_json('{}'));
+[model, counter] = scripted({struct('content', '', 'toolCalls', {{call}})});
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.tools = {praxo.tool('late', '', @(args) praxo.json_make_string('late'))};
+fake = struct('options', options, ...
+    'controls', praxo.execution_controls('allowWithoutPolicy', true), ...
+    'scopePresent', true, 'governedTools', {{'late'}});
+expect_failure('AGENT_TOOL_SCOPE_REQUIRED', 'run.validate', @() praxo.candidate_run('go', fake));
+assert(counter('calls') == 0, 'direct entry cannot bypass omitted scope');
+
+[model, counter] = scripted({struct('content', 'done')});
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.requireToolScope = true;
+agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+    'allowAllRegisteredTools', true));
+expect_failure('AGENT_TOOL_SCOPE_REQUIRED', 'run.validate', @() praxo.candidate_run('go', agent));
+assert(counter('calls') == 0, 'all-registered opt-out cannot defeat requireToolScope');
+
+[model, counter] = scripted({struct('content', 'done')});
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.requireToolScope = true;
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {}));
+result = praxo.candidate_run('go', agent);
+assert(strcmp(result.output, 'done'), 'explicit empty scope satisfies requireToolScope');
+
+[model, counter] = scripted({struct('content', 'done')});
+options = praxo.agent_options(model);
+options.requirePolicy = true;
+agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+    'toolScope', {}, 'allowWithoutPolicy', true));
+expect_failure('AGENT_POLICY_REQUIRED', 'run.validate', @() praxo.candidate_run('go', agent));
+assert(counter('calls') == 0, 'policy opt-out cannot defeat requirePolicy');
+
+echo = praxo.tool('echo', '', @(args) praxo.json_make_string('ok'));
+late = praxo.tool('late', '', @(args) praxo.json_make_string('late'));
+call = struct('id', 'c1', 'name', 'late', 'arguments', praxo.parse_json('{}'));
+[model, counter, seen] = scripted({struct('content', '', 'toolCalls', {{call}})});
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.tools = {echo, late};
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {'echo'}));
+agent.controls.toolScope = {'echo', 'late'};
+expect_failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize', @() praxo.candidate_run('go', agent));
+assert(counter('calls') == 1);
+assert(numel(seen('request').tools) == 1 && ...
+    strcmp(seen('request').tools{1}.name, 'echo'), ...
+    'retained scope snapshot cannot widen');
+
+[model, counter, seen] = scripted({struct('content', '', 'toolCalls', {{call}})});
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.tools = {echo, late};
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {'echo'}));
+agent.governedTools = {'echo', 'late'};
+expect_failure('AGENT_TOOL_NOT_ALLOWED', 'tool.authorize', @() praxo.candidate_run('go', agent));
+assert(counter('calls') == 1);
+assert(numel(seen('request').tools) == 1 && ...
+    strcmp(seen('request').tools{1}.name, 'echo'), ...
+    'forged snapshot cannot widen an explicit scope');
 end
 
 function test_independent_safety()
@@ -363,9 +429,9 @@ function test_legacy_default()
 result = praxo.agent_run('go', model, {}, struct());
 assert(strcmp(result.output, 'legacy'));
 assert(strcmp(praxo.spec_version(), '0.3.0'));
-assert(strcmp(praxo.sdk_version(), '0.12.0'));
+assert(strcmp(praxo.sdk_version(), '0.13.0'));
 info = praxo.candidate_version();
-assert(strcmp(info.version, '0.12.0'));
+assert(strcmp(info.version, '0.13.0'));
 assert(strcmp(info.targetSpec, '0.3.0'));
 assert(strcmp(info.releasedSpec, '0.3.0'));
 end

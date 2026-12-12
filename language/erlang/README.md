@@ -1,16 +1,16 @@
 # PRAXO-CORE Erlang Core
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Erlang Core with source tag `erlang/v0.14.0`. It passes all eleven shared
+native Erlang Core with source tag `erlang/v0.15.1`. It passes all eleven shared
 vector groups on Erlang/OTP 29 and includes the native agent loop, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Package version: `0.14.0`; supported `SPEC_VERSION`: `0.3.0`.
+- Package version: `0.15.1`; supported `SPEC_VERSION`: `0.3.0`.
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
-- The Hex package is `praxo_core_erlang@0.13.0`.
+- The Hex package is `praxo_core_erlang@0.15.1`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -20,7 +20,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{praxo_core, "0.13.0", {pkg, praxo_core_erlang}}
+{praxo_core, "0.15.1", {pkg, praxo_core_erlang}}
 ```
 
 Then run the smallest deterministic example:
@@ -55,7 +55,7 @@ Runnable examples live under [`language/erlang/examples`](https://github.com/axi
 ## Install
 
 ```erlang
-{deps, [{praxo_core, "0.13.0", {pkg, praxo_core_erlang}}]}.
+{deps, [{praxo_core, "0.15.1", {pkg, praxo_core_erlang}}]}.
 ```
 
 - Local gate: eleven vector groups, native regression tests, API snapshot, and
@@ -222,8 +222,8 @@ See [language policy](../../docs/contributing/language-policy.md),
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/erlang/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/erlang/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/erlang/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Hex](https://hex.pm/packages/praxo_core_erlang/0.13.0)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Registry: [Hex](https://hex.pm/packages/praxo_core_erlang/0.15.1)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-erlang) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

@@ -1,0 +1,131 @@
+include("../tool/portable_config.jl")
+
+const PortableRoot = abspath(joinpath(@__DIR__, "..", "..", "..", "spec", "proposals", "portable-config"))
+const PortableCandidate = PraxoCore.Candidate
+
+mutable struct PortableScriptModel <: AbstractModel
+    responses::Vector{Response}
+end
+
+function PraxoCore.AgentRuntime.generate(model::PortableScriptModel, request::Request)
+    popfirst!(model.responses)
+end
+
+struct PortableAllowPolicy <: AbstractPolicy end
+PraxoCore.AgentRuntime.authorize(::PortableAllowPolicy, ::Action) = Decision(true, "")
+
+struct PortableDenyToolPolicy <: AbstractPolicy end
+function PraxoCore.AgentRuntime.authorize(::PortableDenyToolPolicy, action::Action)
+    action.kind == "tool.invoke" ? Decision(false, "denied") : Decision(true, "")
+end
+
+@testset "portable config" begin
+    manifest = Json.parse_json(read(joinpath(PortableRoot, "fixtures", "manifest.json"), String))
+    for item in manifest["cases"]
+        diagnostics = PortableConfig.validate_bytes(
+            read(joinpath(PortableRoot, item["file"])),
+            allow_no_policy=get(item, "hostAllowNoPolicy", false),
+        )
+        @test isempty(diagnostics) == item["valid"]
+        keys = Set("$(entry.stage)/$(entry.code)" for entry in diagnostics)
+        for expected in get(item, "expect", Any[])
+            @test "$(expected["stage"])/$(expected["code"])" in keys
+        end
+    end
+
+    calls = Ref(0)
+    tool = FuncTool("catalog.lookup", "catalog.lookup", arguments -> begin
+        calls[] += 1
+        arguments
+    end)
+    bindings = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([
+            Response(PraxoCore.message_assistant("", [ToolCall("c1", "catalog.lookup", Dict{String,Any}())])),
+            Response(PraxoCore.message_assistant("done")),
+        ]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> id in ["final-tool-reauthorization"],
+        id -> false,
+        (id, config) -> nothing,
+    )
+    loaded = PortableConfig.load(
+        read(joinpath(PortableRoot, "example.catalog-read.json"), String),
+        bindings,
+    )
+    result = PortableCandidate.run(loaded.runner, Session("s"), "go")
+    @test result.output == "done"
+    @test calls[] == 1
+
+    denied_calls = Ref(0)
+    denied_tool = FuncTool("catalog.lookup", "catalog.lookup", arguments -> begin
+        denied_calls[] += 1
+        arguments
+    end)
+    denied = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([
+            Response(PraxoCore.message_assistant("", [ToolCall("c1", "catalog.lookup", Dict{String,Any}())])),
+            Response(PraxoCore.message_assistant("done")),
+        ]),
+        (name, binding) -> denied_tool,
+        binding -> PortableDenyToolPolicy(),
+        id -> id in ["final-tool-reauthorization"],
+        id -> false,
+        (id, config) -> nothing,
+    )
+    denied_loaded = PortableConfig.load(
+        read(joinpath(PortableRoot, "example.catalog-read.json"), String),
+        denied,
+    )
+    denied_error = try
+        PortableCandidate.run(denied_loaded.runner, Session("s"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test denied_error isa PortableCandidate.ExecutionFailure
+    @test denied_error.code == "AGENT_POLICY_DENIED"
+    @test denied_calls[] == 0
+
+    extension_data = read(joinpath(PortableRoot, "valid/with-extensions.json"), String)
+    missing = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> false,
+        id -> false,
+        (id, config) -> nothing,
+    )
+    extension_error = try
+        PortableConfig.load(extension_data, missing)
+        nothing
+    catch caught
+        caught
+    end
+    @test extension_error isa PortableConfig.ConfigError
+    @test any(item -> item.code == "CONFIG_EXTENSION_UNSUPPORTED", extension_error.diagnostics)
+
+    optional = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> false,
+        id -> id == "middleware.pii-redaction.v1",
+        (id, config) -> nothing,
+    )
+    optional_loaded = PortableConfig.load(extension_data, optional)
+    @test optional_loaded.report.extensions == ["middleware.pii-redaction.v1"]
+    @test optional_loaded.report.skipped_extensions == ["memory.vector.v1"]
+
+    resolved = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> false,
+        id -> id in ["middleware.pii-redaction.v1", "memory.vector.v1"],
+        (id, config) -> nothing,
+    )
+    resolved_loaded = PortableConfig.load(extension_data, resolved)
+    @test isempty(resolved_loaded.report.skipped_extensions)
+    @test "memory.vector.v1" in resolved_loaded.report.extensions
+end

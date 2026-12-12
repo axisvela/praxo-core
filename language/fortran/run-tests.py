@@ -63,6 +63,7 @@ def main():
                             "mcp", "otel", "retriever",
                             "delegation")]
     sources.append(root / "tests" / "doubles.f90")
+    sources.append(root / "tests" / "portable_config.f90")
     fixtures = build / "fixtures.f90"
     generate(root, fixtures)
     suites = {"core-tests": root / "tests" / "run.f90", "json-tests": root / "tests" / "json.f90",
@@ -79,6 +80,7 @@ def main():
               "selection-tests": root / "tests" / "selection.f90",
               "candidate-tests": root / "tests" / "candidate.f90",
               "execution-tests": root / "tests" / "execution.f90",
+              "portable-config-tests": root / "tests" / "portable_config_tests.f90",
               "representative-chain-tests": root / "tests" / "representative_chain.f90"}
     for name, main_source in suites.items():
         executable = build / (name + (".exe" if os.name == "nt" else ""))

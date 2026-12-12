@@ -119,10 +119,10 @@ do not repair them. A new publication and a fresh audit are still required.
 
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.14.0) | `v2.14.0` | README installs `@v2.14.0` and calls `v2.14.0` current | Rendered-page re-audit pending |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.14.0/) | `0.14.0` | Published 2026-11-30; 0.14.0 pending | Rendered-page re-audit pending |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | `0.16.0` | Published 2026-12-08; page re-audit pending | Rendered-page re-audit pending |
-| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/praxo-core-0.16.0.pom) | `0.16.0` | SCM tag is `java/v0.16.0`; published 2026-12-08 | Rendered-page re-audit pending |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.16.0) | `v2.16.0` | README installs `@v2.16.0` and calls `v2.16.0` current | Rendered-page re-audit pending |
+| Python | [PyPI](https://pypi.org/project/praxo-core/0.17.0/) | `0.17.0` | Published 2026-12-12; 0.17.0 current | Rendered-page re-audit pending |
+| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0) | `0.17.0` | Published 2026-12-12; page re-audit pending | Rendered-page re-audit pending |
+| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/praxo-core-0.17.1.pom) | `0.17.1` | SCM tag is `java/v0.17.1`; published 2026-12-12 | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 snapshot recorded a stale README install; 0.10.0 page not re-audited | Rendered-page re-audit pending |

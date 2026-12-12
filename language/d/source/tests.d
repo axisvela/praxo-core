@@ -29,6 +29,7 @@ import praxo.toolcall;
 import candidate_tests : runCandidateTests;
 import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
+import praxo.experimental.portable_config;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -512,6 +513,48 @@ void testObs01BoundedMetricLabels() {
         "obs01 unbounded labels rejected");
 }
 
+private bool acceptsDemo(string identifier) {
+    return identifier == "acme.demo.v1";
+}
+
+private void expectPortable(string text, bool function(string) known,
+        PortableStatus status, string code) {
+    PortableReport report;
+    const got = validate(text, known, report);
+    assert(got == status, code);
+    assert(report.code == code, report.code);
+}
+
+private void testPortableConfig() {
+    const valid = `{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo","description":"demo"},"model":{"id":"openai:gpt-5"},"observability":{"log_level":"info"},"profile":{"mode":"react","effort":"medium"},"tools":[{"name":"catalog.lookup","description":"lookup"}]}`;
+    const loaded = load(valid, null);
+    assert(loaded.status == PortableStatus.ok);
+    assert(loaded.config.modelId == "openai:gpt-5");
+    assert(loaded.config.logLevel == "info");
+    assert(loaded.config.profileMode == "react");
+    assert(allowsTool(loaded.config, "catalog.lookup"));
+    assert(!allowsTool(loaded.config, "catalog.delete"));
+
+    const extensionConfig = `{"localId":"agent:demo","core_config_version":"1.0","app":{"name":"Demo"},"model":{"id":"openai:gpt-5"},"extensions":[{"id":"acme.demo.v1","config":{"x":1}}]}`;
+    PortableReport report;
+    assert(validate(extensionConfig, &acceptsDemo, report) == PortableStatus.ok);
+    expectPortable(extensionConfig, null, PortableStatus.invalidSemantics, "INVALID_SEMANTICS");
+
+    expectPortable(`{"localId":"a"}x`, null, PortableStatus.invalidJson, "INVALID_JSON");
+    expectPortable(`{"localId":"a","localId":"b","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}`,
+        null, PortableStatus.invalidJson, "INVALID_JSON");
+    expectPortable(`{"core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"}}`,
+        null, PortableStatus.invalidSchema, "INVALID_SCHEMA");
+    expectPortable(`{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"bad/name"}]}`,
+        null, PortableStatus.invalidSchema, "INVALID_SCHEMA");
+    expectPortable(`{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"tools":[{"name":"t"},{"name":"t"}]}`,
+        null, PortableStatus.invalidSchema, "INVALID_SCHEMA");
+    expectPortable(`{"localId":"a","core_config_version":"1.0","app":{"name":"a"},"model":{"id":"m"}}`,
+        null, PortableStatus.invalidSemantics, "INVALID_SEMANTICS");
+    expectPortable(`{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"extensions":[{"id":"acme"}]}`,
+        &acceptsDemo, PortableStatus.invalidSchema, "INVALID_SCHEMA");
+}
+
 void main() {
     auto call = parseToolCall(`{"name":"echo","input":{"text":"hi"}}`);
     check(call !is null && call.name == "echo" && call.input.object["text"].str == "hi", "toolcall");
@@ -621,6 +664,7 @@ void main() {
     runCandidateTests();
     runHitlTests();
     runKelivelaTests();
+    testPortableConfig();
 
     testExec01EffectiveCallHistory();
     testExec02SharedModelMiddlewareOrdering();

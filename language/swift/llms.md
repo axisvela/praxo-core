@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-swift`
 - registry: [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift)
-- source_version: `0.13.0`
-- published_version: `0.11.0`
-- install_published: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.11.0")`
+- source_version: `0.14.0`
+- published_version: `0.13.0`
+- install_published: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.13.0")`
 - install_source: `.package(path: "language/swift")`
-- source_tag: `swift/v0.13.0`
+- source_tag: `swift/v0.14.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/swift/
@@ -72,6 +72,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-swift>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

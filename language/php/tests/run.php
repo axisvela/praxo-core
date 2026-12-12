@@ -1530,6 +1530,7 @@ check(
     'tool schema',
 );
 
+require __DIR__ . '/portable_config.php';
 require __DIR__ . '/candidate.php';
 
 echo "PHP core tests passed ({$passed})\n";

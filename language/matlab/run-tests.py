@@ -25,8 +25,11 @@ def main():
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
                     "--path", str(CORE), "--path", str(ROOT), "--path", str(ROOT / "tests"),
                     "--eval", "candidate_tests"], cwd=CORE, check=True, timeout=120)
-    subprocess.run([sys.executable, str(ROOT / "tests" / "package_consumer.py"),
-                    "--octave", executable], check=True, timeout=180)
+    subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
+                    "--path", str(CORE), "--path", str(ROOT), "--path", str(CORE / "tests"),
+                    "--path", str(CORE / "tool"),
+                    "--eval", "test_portable_config_validation"],
+                   cwd=CORE, check=True, timeout=120)
     for name, directory in (("hitl_example", ROOT / "examples" / "hitl"),
                             ("session_checkpoint_example", ROOT / "examples" / "session-checkpoint")):
         subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",

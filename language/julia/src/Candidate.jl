@@ -81,16 +81,31 @@ end
 
 struct Runner
     options::Options
+    assembly_scope::Vector{String}
+    assembly_error::Union{Nothing,Exception}
+
+    function Runner(options::Options)
+        scope = try
+            options.allow_all_tools && options.scope === nothing &&
+            options.base.tools !== nothing ?
+            sort!(String[AgentRuntime.tool_name(tool)
+                         for tool in Base.values(options.base.tools.tools)]) : String[]
+        catch error
+            error isa Exception && !(error isa InterruptException) || rethrow()
+            return new(options, String[], error)
+        end
+        new(options, scope, nothing)
+    end
 end
 
 function run(runner::Runner, session::Session, prompt::String)
     prepared = Boundary.call("run.validate") do
-        prepare(runner.options)
+        prepare(runner.options, runner.assembly_scope, runner.assembly_error)
     end
     execute(prepared, session, prompt)
 end
 
-function prepare(source::Options)
+function prepare(source::Options, assembly_scope::Vector{String}, assembly_error)
     base = source.base
     if base.policy === nothing && (!source.allow_no_policy || base.require_policy)
         throw(PraxoError("AGENT_POLICY_REQUIRED", "agent: policy is required"))
@@ -109,7 +124,8 @@ function prepare(source::Options)
                     "agent: scope names must be nonempty strings"))
         end
     end
-    scope = resolve_scope(source)
+    assembly_error === nothing || throw(assembly_error)
+    scope = resolve_scope(source, assembly_scope)
     registry = base.tools === nothing ? Dict{String,AbstractTool}() :
         Dict{String,AbstractTool}(base.tools.tools)
     tools = Dict{String,AbstractTool}()
@@ -130,13 +146,11 @@ function prepare(source::Options)
     Prepared(agent, scope, specs, tools, source.cancellation, source.on_tool_result)
 end
 
-function resolve_scope(source::Options)
+function resolve_scope(source::Options, assembly_scope::Vector{String})
     scope = if source.scope !== nothing
         String[String(name) for name in source.scope]
     elseif source.allow_all_tools
-        source.base.tools === nothing ? String[] :
-            sort!(String[AgentRuntime.tool_name(tool)
-                         for tool in Base.values(source.base.tools.tools)])
+        copy(assembly_scope)
     else
         throw(PraxoError("AGENT_TOOL_SCOPE_REQUIRED", "agent: tool scope is required"))
     end

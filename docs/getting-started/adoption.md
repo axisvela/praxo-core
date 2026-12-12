@@ -1,4 +1,4 @@
-﻿# Adoption Guide
+# Adoption Guide
 
 This guide is for teams evaluating or integrating PRAXO-CORE. It covers the
 evaluation path, a minimal prototype, production checks, and common pitfalls.
@@ -48,7 +48,7 @@ modules or security fixes are supported on that toolchain.
 1. Add the module:
 
    ```bash
-   go get github.com/axisvela/praxo-core/v2@v2.14.0
+   go get github.com/axisvela/praxo-core/v2@v2.16.0
    ```
 
 2. Use the OpenAI-compatible adapter with Ollama or a hosted endpoint:
@@ -89,7 +89,7 @@ modules or security fixes are supported on that toolchain.
 The [Quickstart](quickstart.md) and [Recipes](../guides/recipes.md) cover runnable
 variants.
 
-This prototype remains pinned to `v2.14.0`. The legacy named `AllowedTools` form
+This prototype remains pinned to `v2.16.0`. The legacy named `AllowedTools` form
 is supported by both that package and current governed source; it names the
 registered tool via the `tool.Tool` interface's `Name() string` method. The newer
 `Scope` API is not available in the pinned package and is intentionally not used

@@ -7,12 +7,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `axisvela/praxo-core`
-- registry: [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.15.0)
-- source_version: `0.16.0`
-- published_version: `0.15.0`
-- install_published: `composer require axisvela/praxo-core:0.15.0`
+- registry: [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.16.0)
+- source_version: `0.17.0`
+- published_version: `0.16.0`
+- install_published: `composer require axisvela/praxo-core:0.16.0`
 - install_source: `Composer path repository: language/php`
-- source_tag: `php/v0.16.0`
+- source_tag: `php/v0.17.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/php/
@@ -76,6 +76,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-php>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

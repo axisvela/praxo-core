@@ -1,5 +1,6 @@
 import argparse
 import io
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,9 +49,23 @@ def consume(sdk, package, source=None):
             commands = [["cabal", "test", "--offline", "all"]]
         else:
             commands = [["perl", "Makefile.PL"], ["make", "test"], ["perl", "tests/run.pl"]]
+        env = dict(os.environ)
+        if source is not None:
+            for parent in (source, *source.parents):
+                spec = parent / "spec"
+                if spec.is_dir():
+                    env["PRAXO_SPEC_ROOT"] = str(spec.resolve())
+                    break
         for command in commands:
             command[0] = shutil.which(command[0]) or command[0]
-            subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL, check=True, timeout=600)
+            subprocess.run(
+                command,
+                cwd=root,
+                stdin=subprocess.DEVNULL,
+                check=True,
+                timeout=600,
+                env=env,
+            )
     print(f"{sdk}: isolated packaged consumer passed")
 
 

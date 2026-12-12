@@ -15,7 +15,8 @@ trait AgentLifecycle
         if ($options->policy === null && (!$this->candidate->allowWithoutPolicy || $options->requirePolicy)) {
             throw ExecutionFailure::at('run.validate.policy');
         }
-        if ($this->governedTools === null) {
+        if ($this->governedTools === null
+            || ($options->requireToolScope && $this->candidate->toolScope === null)) {
             throw ExecutionFailure::at('run.validate.scope');
         }
         $options->tools = $options->tools !== null ? clone $options->tools : null;

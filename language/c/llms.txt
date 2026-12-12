@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-c`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core)
-- source_version: `0.18.0`
+- source_version: `0.19.0`
 - published_version: `0.16.0`
 - install_published: `xrepo install praxo-core`
 - install_source: `CMake source build (see README)`
-- source_tag: `c/v0.18.0`
+- source_tag: `c/v0.19.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/c/
@@ -70,6 +70,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 # Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-c>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>

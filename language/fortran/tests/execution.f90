@@ -206,6 +206,7 @@ program execution_tests
   type(recording_wrapper), target :: mid1, mid2
   type(outer_wrapper), target :: top1, top2
   type(recording_sink), target :: sink
+  type(deny_policy), target :: gate_allow
   type(execution_options) :: options
   type(execution_terminal) :: term
   type(execution_ledger) :: ledger
@@ -412,6 +413,41 @@ program execution_tests
   call check(delivery%code == 'SINK_DELIVERY_FAILED', 'EXEC-06 delivery failure reported separately')
   call check(count_events(sink, 'run.completed') == 1 .and. count_events(sink, 'run.failed') == 0, &
     'EXEC-06 no opposite terminal event')
+
+  call direct_response(providers(2), 'unused')
+  gate_allow%denied_kind = ''
+  options = execution_options()
+  options%base%provider => providers(2)
+  options%base%tools => regs(1)
+  options%base%gate => gate_allow
+  options%base%require_tool_scope = .true.
+  options%allow_all_tools = .true.
+  call execution_run(options, state, 'go', 'gov05', result, failure, delivery)
+  call check(failure%code == 'AGENT_TOOL_SCOPE_REQUIRED', &
+    'GOV-05 require tool scope defeats all-tools opt-out')
+  call check(failure%category == 'configuration' .and. failure%operation == 'run.validate', &
+    'GOV-05 require scope classification')
+  call check(providers(2)%calls == 0, 'GOV-05 require scope blocks model')
+
+  options%base%gate => null()
+  options%base%require_tool_scope = .false.
+  options%base%require_policy = .true.
+  options%allow_no_policy = .true.
+  call execution_run(options, state, 'go', 'gov05', result, failure, delivery)
+  call check(failure%code == 'AGENT_POLICY_REQUIRED', 'GOV-05 require policy defeats opt-out')
+  call check(providers(2)%calls == 0, 'GOV-05 require policy blocks model')
+
+  call direct_response(providers(2), 'no tools')
+  options = execution_options()
+  options%base%provider => providers(2)
+  options%base%tools => regs(1)
+  options%base%gate => gate_allow
+  options%base%require_tool_scope = .true.
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  call execution_run(options, state, 'go', 'gov02', result, failure, delivery)
+  call check(.not. failure%failed() .and. result%output == 'no tools', &
+    'GOV-02 explicit empty scope allows zero tools with required scope')
 
   call execution_outcome_from_evidence('cancelled', 'AGENT_CANCELLED', '', outcome)
   call check(outcome%effect == EFFECT_UNKNOWN .and. outcome%state == 'cancelled', &

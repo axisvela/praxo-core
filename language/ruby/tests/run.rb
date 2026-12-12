@@ -1470,4 +1470,7 @@ Dir.mktmpdir('praxo-ruby-symlink-') do |base|
   check(!escaped.allowed, 'symlink dot-dot traversal denied')
 end
 
+require_relative 'portable_config_test'
+PortableConfigTests.run(->(condition, message) { check(condition, message) })
+
 puts 'ruby core tests passed'

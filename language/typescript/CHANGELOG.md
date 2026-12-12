@@ -1,6 +1,14 @@
 # TypeScript Core Release Notes
 
 
+## 0.17.0 - 2026-12-12
+
+Source tag `typescript/v0.17.0`; npm publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.16.0 - 2026-12-08
 
 Source tag `typescript/v0.16.0`; npm publication follows.

@@ -1,6 +1,6 @@
 # KELIVELA Sandbox
 
-This example uses `Praxo.Core.Kelivela` with `Praxo.Core==0.14.0` to open a
+This example uses `Praxo.Core.Kelivela` with `Praxo.Core==0.16.0` to open a
 sandbox session, write and
 read a UTF-8 file, execute a command, expose the five `fs.*` tools, and close
 the sandbox.

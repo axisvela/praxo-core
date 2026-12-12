@@ -1,0 +1,52 @@
+use super::*;
+use crate::tool::FuncTool;
+use std::sync::atomic::AtomicUsize;
+
+struct LateToolModel;
+
+impl Model for LateToolModel {
+    fn generate(&self, request: &Request) -> Result<Response> {
+        assert!(request.tools.iter().any(|tool| tool.name == "echo"));
+        assert!(!request.tools.iter().any(|tool| tool.name == "late"));
+        Ok(Response {
+            message: Message::assistant(
+                "",
+                vec![ToolCall {
+                    id: "late-call".to_string(),
+                    name: "late".to_string(),
+                    arguments: Map::new(),
+                }],
+            ),
+            usage: Default::default(),
+            finish_reason: None,
+        })
+    }
+}
+
+#[test]
+fn all_registered_rejects_actual_late_registration() {
+    let mut registry = Registry::new();
+    registry.register(Arc::new(FuncTool::new("echo", "echo", |_| Ok(Value::Null))));
+    let mut options = AgentOptions::new(Arc::new(LateToolModel));
+    options.allow_no_policy = true;
+    options.scope = Some(ToolScope {
+        mode: ToolScopeMode::AllRegistered,
+        names: Vec::new(),
+    });
+    options.tools = Some(Arc::new(registry));
+    let mut agent = Agent::new(options).expect("agent");
+    let calls = Arc::new(AtomicUsize::new(0));
+    let tracked = calls.clone();
+    Arc::get_mut(agent.options.tools.as_mut().expect("registry"))
+        .expect("exclusive registry")
+        .register(Arc::new(FuncTool::new("late", "late", move |_| {
+            tracked.fetch_add(1, Ordering::SeqCst);
+            Ok(Value::Null)
+        })));
+
+    let error = agent
+        .run(&Session::new("s"), "go")
+        .expect_err("late tool denied");
+    assert!(error.message.contains("not allowed"), "{error:?}");
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}

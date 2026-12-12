@@ -14,9 +14,12 @@ import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.ResponseFormat;
 import com.axisvela.praxo.policy.Hook;
 import com.axisvela.praxo.tool.Registry;
+import com.axisvela.praxo.util.Json;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public final class AgentOptions {
@@ -59,9 +62,66 @@ public final class AgentOptions {
         this.model = model;
     }
 
+    AgentOptions(AgentOptions source) {
+        model = source.model;
+        tools = source.tools;
+        events = source.events;
+        policy = source.policy;
+        systemPrompt = source.systemPrompt;
+        memoryFiles = new ArrayList<>(source.memoryFiles);
+        context = source.context;
+        compactor = source.compactor;
+        offloader = source.offloader;
+        offloadThresholdBytes = source.offloadThresholdBytes;
+        middleware = new ArrayList<>(source.middleware);
+        modelMiddleware = new ArrayList<>(source.modelMiddleware);
+        structuredOutput = source.structuredOutput;
+        allowedTools = new ArrayList<>(source.allowedTools);
+        toolSelector = source.toolSelector;
+        piiRedactor = source.piiRedactor;
+        modelCallLimit = source.modelCallLimit;
+        toolCallLimit = source.toolCallLimit;
+        fallbackModel = source.fallbackModel;
+        toolChoice = source.toolChoice;
+        responseFormat = source.responseFormat == null ? null : new ResponseFormat(
+                source.responseFormat.name(), source.responseFormat.schema() == null
+                        ? null : Json.asObject(copySchema(source.responseFormat.schema())));
+        maxSteps = source.maxSteps;
+        maxTokens = source.maxTokens;
+        maxParallelTools = source.maxParallelTools;
+        onDelta = source.onDelta;
+        cancellation = source.cancellation;
+        interruptOn = new ArrayList<>(source.interruptOn);
+        onInterruptDecision = source.onInterruptDecision;
+        onInterrupt = source.onInterrupt;
+        requirePolicy = source.requirePolicy;
+        requireToolScope = source.requireToolScope;
+        scope = source.scope;
+        allowNoPolicy = source.allowNoPolicy;
+        legacy = source.legacy;
+    }
+
     public static AgentOptions legacy(Model model) {
         AgentOptions options = new AgentOptions(model);
         options.legacy = true;
         return options;
+    }
+
+    private static Object copySchema(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> copy = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                copy.put(entry.getKey(), copySchema(entry.getValue()));
+            }
+            return copy;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> copy = new ArrayList<>();
+            for (Object item : list) {
+                copy.add(copySchema(item));
+            }
+            return copy;
+        }
+        return value;
     }
 }

@@ -34,8 +34,13 @@ APIs; do not create a separate Scala core.
 
 ## Representative Chain and Governance
 
-Scala uses the Java Core directly. Run the host language examples instead of
-creating a separate Scala chain:
+Scala uses the Java Core directly and does not reimplement governance. GOV-01
+through GOV-05 (required policy, required tool scope, assembly-time scope
+snapshot, direct-run enforcement, and independent opt-outs) are inherited from
+`com.axisvela.praxo.agent.Agent` and `AgentOptions`; Scala code only assigns
+those Java fields. The reference application sets `requirePolicy`,
+`requireToolScope`, and `allowedTools` explicitly. Run the host language
+examples instead of creating a separate Scala chain:
 
 - [Java representative chain](../../java/examples/representative-chain/)
 - [Java advanced delegation](../../java/examples/advanced-delegation/README.md)

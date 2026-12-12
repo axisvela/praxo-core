@@ -47,7 +47,7 @@ and the [dedicated repository index](languages/repositories.md).
 ## Go Reference Quickstart
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core/v2@v2.16.0
 ```
 
 Follow the [quickstart](getting-started/quickstart.md) to run an agent against
@@ -67,13 +67,11 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Core `2.14.0` is the current release. It adds the optional KELIVELA sandbox
-boundary plus authorization, context, plugin-limit, cancellation, and
-history-alignment fixes. Source tag `v2.14.0` is published with a GitHub release
-and the module is available as
-`go get github.com/axisvela/praxo-core/v2@v2.14.0`.
-See the [release notes](releases/2.14.0.md) for changes and limitations, the
-[previous notes](releases/2.13.0.md), or the
+Go `v2.16.0` is the current source release; see the
+[2.16.0 release notes](releases/2.16.0.md) for changes and limitations. The
+published module pin is
+`go get github.com/axisvela/praxo-core/v2@v2.16.0`; the Go module proxy
+carries v2.16.0. See the [2.14.0 notes](releases/2.14.0.md) or the
 [release overview](releases/index.md) for older versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.

@@ -6,7 +6,7 @@ interface
 uses praxo_agent, praxo_candidate_types;
 
 function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8String;
-  const Options: TPraxoCandidateOptions): TPraxoAgentResult;
+  Options: TPraxoCandidateOptions): TPraxoAgentResult;
 
 implementation
 
@@ -179,23 +179,28 @@ begin
 end;
 
 function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8String;
-  const Options: TPraxoCandidateOptions): TPraxoAgentResult;
+  Options: TPraxoCandidateOptions): TPraxoAgentResult;
 var
   Messages, Calls: TJSONArray;
   Response, Message, Assistant: TJSONObject;
   V: TJSONData;
   Step, MaxSteps: Integer;
   InputCount, OutputCount: Int64;
-  Content, Operation, SessionId: UTF8String;
+  Content, Operation, SessionId, ValidationCode: UTF8String;
   Attached: Boolean;
   Ctx: TRunContext;
   Forward: TDeltaForward;
+  Validated: TPraxoCandidateOptions;
 begin
   Result.Output := '';
   Result.Steps := 0;
   Result.InputTokens := 0;
   Result.OutputTokens := 0;
   Result.Messages := nil;
+  ValidationCode := PraxoCandidateEffectiveOptions(Options, Validated);
+  if ValidationCode <> '' then
+    PraxoCandidateFailCode(ValidationCode, 'configuration', 'run.validate', ValidationCode);
+  Options := Validated;
   if Host = nil then
     PraxoCandidateFailCode('AGENT_INVALID_OPTIONS', 'configuration', 'run.validate',
       'agent host required');

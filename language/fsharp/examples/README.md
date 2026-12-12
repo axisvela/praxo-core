@@ -27,6 +27,15 @@ printfn "%s" result.Output
 Tools, middleware, memory, checkpoints, policy, and streaming are the C# Core
 APIs; do not create a separate F# core.
 
+## Governance inheritance
+
+F# defines no independent governance assembly. The sample constructs the C#
+`Agent` and `AgentOptions`, so `RequirePolicy`, `RequireToolScope`,
+`AllowNoPolicy`, and `ToolScope` are enforced by the C# Core; F# cannot drop or
+widen them. `Program.fs` uses `AgentOptions.Legacy` only to keep the minimal
+sample short. Governed applications should use the non-legacy options with an
+explicit `Policy` and `Scope`.
+
 ## Representative Chain and Governance
 
 F# uses the C# Core directly. Run the host language examples instead of creating

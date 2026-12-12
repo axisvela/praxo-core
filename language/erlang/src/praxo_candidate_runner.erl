@@ -28,8 +28,6 @@ build(Source) ->
         model => wrap_model(Ref, maps:get(model, Source)),
         tools => WrappedTools,
         allowed_tools => Allowed,
-        require_policy => false,
-        require_tool_scope => false,
         policy => wrap_policy(Ref, maps:get(policy, Source, undefined)),
         events => wrap_sink(Ref, maps:get(events, Source, undefined)),
         middleware => [wrap_middleware(Ref, M) || M <- maps:get(middleware, Source, [])],
@@ -60,7 +58,7 @@ resolve_scope(Source) ->
                 case AllowAll of
                     true ->
                         case maps:get(registered_snapshot, Source, undefined) of
-                            undefined -> tool_names(Source);
+                            undefined -> [];
                             Snapshot -> Snapshot
                         end;
                     false ->

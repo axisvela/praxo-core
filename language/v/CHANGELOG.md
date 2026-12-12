@@ -1,5 +1,14 @@
 # V Core Release Notes
 
+## 0.12.0 - 2026-12-12
+
+Source tag `v/v0.12.0`. Bound to released `SPEC_VERSION` `0.3.0`.
+
+- Add an internal experimental portable-configuration loader under
+  `praxo/experimental/` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.11.0 - 2026-12-06
 
 Source tag `v/v0.11.0`. Bound to released `SPEC_VERSION` `0.3.0`.

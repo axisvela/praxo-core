@@ -49,15 +49,15 @@ endpoint.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Source version: `0.16.0`
-- Published r-universe version: `0.14.0`
+- Source version: `0.17.0`
+- Published r-universe version: `0.16.0`
 - Tier: core
 - License: MIT
 - Dependencies: none (base R JSON parser/serializer)
 
 ## Scope
 
-`0.16.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+`0.17.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, the agent loop, and human-in-the-loop
 interrupt decisions. OpenAI-compatible, Harmovela, and stdio MCP adapters are
@@ -274,7 +274,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ### Release
 
-Tag shape: `r/v0.16.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
+Tag shape: `r/v0.17.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
 [CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).
@@ -291,7 +291,7 @@ builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/r/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
 - Registry: [r-universe](https://axisvela.r-universe.dev/praxocore)
-- Community: [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
+- Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-r) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
 

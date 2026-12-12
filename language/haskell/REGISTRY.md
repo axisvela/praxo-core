@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Haskell, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.13.0 on Hackage; source tag haskell/v0.13.0. Source version `0.13.0`, source
-tag `haskell/v0.13.0`. Published registry version: `0.13.0`. Registry
+**Status:** published 0.13.0 on Hackage; source tag haskell/v0.14.0; portable configuration; 0.14.0 publication pending. Source version `0.14.0`, source
+tag `haskell/v0.14.0`. Published registry version: `0.13.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [Hackage](https://hackage.haskell.org/package/praxo-core-0.13.0) |
-| Source version | `0.13.0` |
+| Source version | `0.14.0` |
 | Published registry version | `0.13.0` |
 | Install (published) | `cabal install --lib praxo-core-0.13.0` |
 | Install (source/release prepared) | `cabal build --project-dir=language/haskell` |
-| Source tag | `haskell/v0.13.0` |
+| Source tag | `haskell/v0.14.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/haskell/ |
@@ -82,6 +82,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Community
 
+- Language repository (examples and targeted content): <https://github.com/axisvela/praxo-core-haskell>
 - X: <https://x.com/axisvela>
 - Weibo: <https://weibo.com/u/1936025761>
 - LinkedIn: <https://www.linkedin.com/company/axisvela/>
