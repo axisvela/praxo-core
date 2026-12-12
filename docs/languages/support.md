@@ -101,7 +101,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Go | `v2.15.0` | Go proxy `v2.15.0` | source and registry v2.15.0; new consumer smoke pending |
 | Python | `python/v0.17.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.16.0` published as `latest` | Source and registry 0.16.0; consumer smoke not rerun |
-| Java | `java/v0.17.0` | Maven Central `com.axisvela:praxo-core:0.16.1` published | portable configuration; 0.17.0 publication pending |
+| Java | `java/v0.17.1` | Maven Central `com.axisvela:praxo-core:0.16.1` published | portable configuration; 0.17.1 publication pending |
 | Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.15.1` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.15.1 |
 | Elixir | `elixir/v0.16.3` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
@@ -145,7 +145,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Octave | `0.13.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.15.0` | [Go module proxy / pkg.go.dev `v2.15.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.15.0) | recorded versions equal |
 | Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions equal |
-| Java | `0.17.0` | [Maven Central `0.16.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/) | code 0.17.0; registry 0.16.1 |
+| Java | `0.17.1` | [Maven Central `0.16.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/) | code 0.17.1; registry 0.16.1 |
 | Julia | `0.14.0` | no recorded publication | availability not inferred |
 | Lua | `0.13.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | recorded versions equal |
 | MATLAB | `0.13.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |

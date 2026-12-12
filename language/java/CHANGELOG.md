@@ -1,5 +1,13 @@
 # Java Core Release Notes
 
+## 0.17.1 - 2026-12-12
+
+Source tag `java/v0.17.1`; Maven Central publication follows.
+
+- Refresh the checked-in API signature constant for the 0.17 line; the 0.17.0
+  build failed a signature gate before publication.
+- Portable configuration remains the 0.17 feature; no additional API change.
+
 ## 0.17.0 - 2026-12-12
 
 Source tag `java/v0.17.0`; Maven Central publication follows.

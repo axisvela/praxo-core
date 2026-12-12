@@ -9,10 +9,10 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Source tag `java/v0.17.0` adds the portable-configuration loader; Maven Central
-currently publishes `com.axisvela:praxo-core:0.16.1` and `0.17.0` publication
+Source tag `java/v0.17.1` adds the portable-configuration loader; Maven Central
+currently publishes `com.axisvela:praxo-core:0.16.1` and `0.17.1` publication
 follows. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
-The `0.17.0` source binds to `SPEC_VERSION` `0.3.0`
+The `0.17.1` source binds to `SPEC_VERSION` `0.3.0`
 (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
 Maven Central availability is recorded in registry status; SDK `1.0` acceptance
@@ -30,7 +30,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-Maven: com.axisvela:praxo-core:0.17.0
+Maven: com.axisvela:praxo-core:0.17.1
 ```
 
 Then run the smallest deterministic example:
@@ -68,7 +68,7 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.17.0</version>
+  <version>0.17.1</version>
 </dependency>
 ```
 

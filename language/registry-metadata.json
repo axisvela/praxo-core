@@ -594,10 +594,10 @@
     "published_version": "0.16.1",
     "registry": "Maven Central",
     "source_install": "Maven source build (see README)",
-    "source_version": "0.17.0",
+    "source_version": "0.17.1",
     "spec_version": "0.3.0",
-    "status": "published 0.16.1; source tag java/v0.17.0; portable configuration; 0.17.0 publication pending",
-    "tag": "java/v0.17.0",
+    "status": "published 0.16.1; source tag java/v0.17.1; portable configuration; 0.17.1 publication pending",
+    "tag": "java/v0.17.1",
     "tier": "Core",
     "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/"
   },
