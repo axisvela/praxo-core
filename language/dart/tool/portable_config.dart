@@ -58,7 +58,10 @@ class _ScanContext {
   _ScanContext({required this.object, required this.expectKey});
 }
 
-enum _ScanStatus { ok, duplicate, trailing }
+enum _ScanStatus { ok, duplicate, trailing, tooDeep }
+
+const _maxInputBytes = 1 << 20;
+const _maxDepth = 64;
 
 /// Experimental portable-configuration loader. Not exported by praxo_core.dart
 /// and not part of the declared API snapshot.
@@ -194,14 +197,12 @@ class PortableConfig {
               ? (scope['names'] as List<dynamic>).cast<String>().toList()
               : declared;
     final limits = agentSpec['limits'] as Map<String, dynamic>?;
-    final maxSteps = limits?['maxSteps'] as int?;
-    if (maxSteps != null) {
-      if (maxStepsCeiling != null && maxSteps > maxStepsCeiling) {
-        throw _failure('CONFIG_LIMIT_EXCEEDS_CEILING',
-            ['agent', 'limits', 'maxSteps'], 'maxSteps exceeds the host ceiling');
-      }
-      options.maxSteps = maxSteps;
+    final maxSteps = (limits?['maxSteps'] as int?) ?? 8;
+    if (maxStepsCeiling != null && maxSteps > maxStepsCeiling) {
+      throw _failure('CONFIG_LIMIT_EXCEEDS_CEILING',
+          ['agent', 'limits', 'maxSteps'], 'maxSteps exceeds the host ceiling');
     }
+    options.maxSteps = maxSteps;
     try {
       return PortableLoadResult(Agent(options), report);
     } catch (_) {
@@ -211,11 +212,16 @@ class PortableConfig {
   }
 
   static Map<String, dynamic> _parse(String data) {
+    if (utf8.encode(data).length > _maxInputBytes) {
+      throw _parseError('CONFIG_JSON_TOO_LARGE', 'configuration exceeds the input limit');
+    }
     switch (_scan(data)) {
       case _ScanStatus.duplicate:
         throw _parseError('CONFIG_JSON_DUPLICATE_KEY', 'duplicate JSON object key');
       case _ScanStatus.trailing:
         throw _parseError('CONFIG_JSON_TRAILING', 'trailing data after the JSON object');
+      case _ScanStatus.tooDeep:
+        throw _parseError('CONFIG_JSON_TOO_DEEP', 'configuration exceeds the nesting limit');
       case _ScanStatus.ok:
         break;
     }
@@ -291,6 +297,7 @@ class PortableConfig {
             stack.last.expectKey = true;
           }
       }
+      if (stack.length > _maxDepth) return _ScanStatus.tooDeep;
       index++;
     }
     return _ScanStatus.ok;
