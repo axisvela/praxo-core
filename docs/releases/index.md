@@ -18,6 +18,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.16.0 | [Portable configuration loader](2.16.0.md) |
 | 2.15.0 | **source tagged**; [Contract 0.3.0 activation and governed execution](2.15.0.md) |
 | 2.14.0 | [KELIVELA boundary and root behavior fixes](2.14.0.md) |
 | 2.13.0 | [Approval-bound execution, redirects, and plugin boundaries](2.13.0.md) |
