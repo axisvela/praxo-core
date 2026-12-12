@@ -674,17 +674,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/lua/",
-    "install": "luarocks install praxo-core 0.12.0-1",
+    "install": "luarocks install praxo-core 0.13.0-1",
     "package": "praxo-core",
-    "published_version": "0.12.0-1",
+    "published_version": "0.13.0-1",
     "registry": "LuaRocks",
     "source_install": "luarocks make language/lua/praxo-core-0.13.0-1.rockspec",
     "source_version": "0.13.0-1",
     "spec_version": "0.3.0",
-    "status": "published 0.12.0-1; source tag lua/v0.13.0; 0.13.0-1 publication pending",
+    "status": "published 0.13.0-1; source tag lua/v0.13.0",
     "tag": "lua/v0.13.0",
     "tier": "Core",
-    "url": "https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1"
+    "url": "https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1"
   },
   "MATLAB": {
     "dir": "language/matlab",
