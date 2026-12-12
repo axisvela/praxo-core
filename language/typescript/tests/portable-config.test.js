@@ -155,3 +155,50 @@ test("required extension resolves", () => {
   assert.deepEqual(report.skippedExtensions, []);
   assert.ok(report.extensions.includes("memory.vector.v1"));
 });
+
+test("rejects an unsupported contract version", () => {
+  const data = read("example.catalog-read.json").toString().replace('"0.3.0"', '"9.9.9"');
+  assert.throws(
+    () =>
+      portable.load(data, {
+        bindings: makeBindings({
+          model: new ScriptModel([content("done")]),
+          tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+          policy: allowPolicy,
+          capabilities: ["final-tool-reauthorization"],
+        }),
+      }),
+    (error) =>
+      error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_CONTRACT_UNSUPPORTED")
+  );
+});
+
+test("default maxSteps respects the host ceiling before binding", () => {
+  const document = JSON.parse(read("example.catalog-read.json").toString());
+  delete document.agent.limits;
+  let calls = 0;
+  const bindings = {
+    model: () => {
+      calls += 1;
+      return new ScriptModel([content("done")]);
+    },
+    tool: (name) => new RecordingTool(name),
+    policy: () => allowPolicy,
+    capabilities: ["final-tool-reauthorization"],
+  };
+  assert.throws(
+    () => portable.load(JSON.stringify(document), { bindings, maxStepsCeiling: 4 }),
+    (error) =>
+      error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_LIMIT_EXCEEDS_CEILING")
+  );
+  assert.equal(calls, 0);
+});
+
+test("input size and nesting depth are bounded", () => {
+  const tooLarge = " ".repeat(portable.MAX_INPUT_BYTES + 1);
+  assert.ok(portable.validate(tooLarge).some((item) => item.code === "CONFIG_JSON_TOO_LARGE"));
+  const deep = '{"agent":' + "[".repeat(portable.MAX_DEPTH) + "]".repeat(portable.MAX_DEPTH) + "}";
+  assert.ok(portable.validate(deep).some((item) => item.code === "CONFIG_JSON_TOO_DEEP"));
+});
