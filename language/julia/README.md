@@ -16,11 +16,11 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 General registration is pending; no registry package is published. The standalone
 repository currently has a separate pending `0.11.0` registration; it is not this
-monorepo's `0.14.0` source. For development from the monorepo root:
+monorepo's `0.14.0` source. For development from the package directory:
 
 ```julia
 using Pkg
-Pkg.develop(path="language/julia")
+Pkg.develop(path=".")
 ```
 
 For an isolated standalone package, see the [package builder](../../scripts/languages/julia/README.md)

@@ -29,11 +29,11 @@ using Pkg
 Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="__VERSION__")
 ```
 
-For local development from the canonical monorepo:
+For development from the package directory:
 
 ```julia
 using Pkg
-Pkg.develop(path="language/julia")
+Pkg.develop(path=".")
 ```
 
 Installation and dependency resolution may require network access. Do not

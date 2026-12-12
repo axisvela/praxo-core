@@ -28,7 +28,8 @@ class JuliaPackageTests(unittest.TestCase):
 
     def test_complete_standalone_payload(self):
         self.stage()
-        self.assertEqual(self.version, "0.13.0")
+        expected = (package.ROOT / "language/julia/VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(self.version, expected)
         actual = {p.relative_to(self.output).as_posix(): p.read_bytes()
                   for p in self.output.rglob("*") if p.is_file()}
         self.assertEqual(actual, self.files)
@@ -78,10 +79,10 @@ class JuliaPackageTests(unittest.TestCase):
 
     def test_readme_installation_quickstart_and_limits(self):
         readme = self.files["README.md"].decode()
-        for text in (self.version, "PRAXO-CORE (praxo-core, praxocore)",
+        for text in (self.version, "PRAXO-CORE (also written praxocore)",
                      'Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev=',
                      'AgentOptions(StaticModel("Hello from Julia"))', "run_agent(",
-                     "registers no tools", "fail-closed", "not proof of remote"):
+                     "registers no tools", "fail-closed", "not live-provider quality"):
             self.assertIn(text, readme)
         self.assertNotIn('Pkg.develop(path="language/', readme)
         self.assertNotIn("__VERSION__", readme)
