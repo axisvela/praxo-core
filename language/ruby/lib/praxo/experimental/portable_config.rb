@@ -6,6 +6,8 @@ module Praxo
   module PortableConfig
     API_VERSION = 'praxo.config/v1'
     MAX_PORTABLE_INT = 2_147_483_647
+    MAX_INPUT_BYTES = 1 << 20
+    MAX_DEPTH = 64
     SEMVER = /\A[0-9]+\.[0-9]+\.[0-9]+\z/.freeze
     ENV_NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/.freeze
     REQUIREMENT = /\A[a-z0-9][a-z0-9.-]*\z/.freeze
@@ -121,16 +123,14 @@ module Praxo
       options.tools = registry
       options.policy = policy
       options.scope = build_scope(agent.dig('governance', 'toolScope'), registry)
-      limit = agent.dig('limits', 'maxSteps')
-      if limit
-        if max_steps_ceiling && limit > max_steps_ceiling
-          raise ConfigError.new([
-            semantic('CONFIG_LIMIT_EXCEEDS_CEILING', ['agent', 'limits', 'maxSteps'],
-                     'maxSteps exceeds the host ceiling')
-          ])
-        end
-        options.max_steps = limit
+      limit = agent.dig('limits', 'maxSteps') || 8
+      if max_steps_ceiling && limit > max_steps_ceiling
+        raise ConfigError.new([
+          semantic('CONFIG_LIMIT_EXCEEDS_CEILING', ['agent', 'limits', 'maxSteps'],
+                   'maxSteps exceeds the host ceiling')
+        ])
       end
+      options.max_steps = limit
       [options, report]
     end
 
@@ -149,6 +149,8 @@ module Praxo
 
     def parse_document(data)
       text = data.is_a?(String) ? data.dup : data.to_s.dup
+      raise ParseError.new('CONFIG_JSON_TOO_LARGE', 'configuration exceeds the input limit') if text.bytesize > MAX_INPUT_BYTES
+
       text.force_encoding(Encoding::UTF_8)
       raise ParseError.new('CONFIG_JSON_INVALID_UTF8', 'input is not valid UTF-8') unless text.valid_encoding?
 
@@ -160,7 +162,9 @@ module Praxo
       end
 
       begin
-        document = JSON.parse(text, allow_nan: false)
+        document = JSON.parse(text, allow_nan: false, max_nesting: MAX_DEPTH)
+      rescue JSON::NestingError
+        raise ParseError.new('CONFIG_JSON_TOO_DEEP', 'configuration exceeds the nesting limit')
       rescue JSON::ParserError
         raise ParseError.new('CONFIG_JSON_INVALID', 'configuration is not valid JSON')
       end
