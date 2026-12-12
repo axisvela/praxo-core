@@ -423,10 +423,10 @@
     "published_version": "",
     "registry": "Source / CMake",
     "source_install": "Source build (see README)",
-    "source_version": "0.15.0",
+    "source_version": "0.16.0",
     "spec_version": "0.3.0",
-    "status": "source-only",
-    "tag": "fortran/v0.15.0",
+    "status": "source-only; source tag fortran/v0.16.0",
+    "tag": "fortran/v0.16.0",
     "tier": "Core",
     "url": ""
   },

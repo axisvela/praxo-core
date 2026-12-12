@@ -1,5 +1,14 @@
 # Fortran Core Release Notes
 
+## 0.16.0 - 2026-12-12
+
+Source tag `fortran/v0.16.0`. Declares `SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration module in the test tree
+  with strict duplicate-key detection, schema and semantics validation,
+  declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.15.0 - 2026-12-06
 
 Source tag `fortran/v0.15.0`. Declares `SPEC_VERSION` 0.3.0 and promotes the
