@@ -5,7 +5,10 @@ defmodule Praxo.PortableConfigTests do
   alias Praxo.Candidate.{Error, Runner}
   alias Praxo.Experimental.PortableConfig
 
-  @root Path.expand("../../../spec/proposals/portable-config", __DIR__)
+  @root Path.join(
+          Path.expand(System.get_env("PRAXO_SPEC_ROOT") || "../../../spec", __DIR__),
+          "proposals/portable-config"
+        )
 
   def run do
     test_manifest()

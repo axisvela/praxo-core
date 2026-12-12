@@ -1,5 +1,13 @@
 # Elixir Core Release Notes
 
+## 0.16.3 - 2026-12-12
+
+Source tag `elixir/v0.16.3`; Hex publication follows.
+
+- Point the packaged consumer at the repository spec fixtures through
+  `PRAXO_SPEC_ROOT` so portable-config tests can run against the archived
+  package; no library change.
+
 ## 0.16.2 - 2026-12-12
 
 Source tag `elixir/v0.16.2`; Hex publication follows.

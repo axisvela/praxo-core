@@ -4,7 +4,7 @@ defmodule Praxo.MixProject do
   def project do
     [
       app: :praxo_core,
-      version: "0.16.2",
+      version: "0.16.3",
       elixir: "~> 1.14",
       start_permanent: Mix.env() == :prod,
       description: "PRAXO-CORE (praxocore): embeddable native Elixir AI agent framework with tool calling, policy hooks, approvals, checkpoints, and events",
