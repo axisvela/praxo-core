@@ -1,5 +1,12 @@
 # Elixir Core Release Notes
 
+## 0.16.1 - 2026-12-12
+
+Source tag `elixir/v0.16.1`; Hex publication follows.
+
+- Align the candidate version metadata with the 0.16 source line; the
+  portable-config loader pilot is unchanged.
+
 ## 0.16.0 - 2026-12-12
 
 Source tag `elixir/v0.16.0`; Hex publication follows.
