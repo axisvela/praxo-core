@@ -207,10 +207,10 @@
     "published_version": "0.10.0",
     "registry": "DUB",
     "source_install": "dub build --root=language/d",
-    "source_version": "0.11.0",
+    "source_version": "0.12.0",
     "spec_version": "0.3.0",
-    "status": "published 0.10.0 on DUB; source tag d/v0.11.0",
-    "tag": "d/v0.11.0",
+    "status": "published 0.10.0 on DUB; source tag d/v0.12.0",
+    "tag": "d/v0.12.0",
     "tier": "Core",
     "url": "https://code.dlang.org/packages/praxo-core"
   },
