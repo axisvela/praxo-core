@@ -336,10 +336,10 @@
     "published_version": "0.14.0",
     "registry": "Hex",
     "source_install": "{:praxo_core, path: \"language/elixir\"}",
-    "source_version": "0.16.1",
+    "source_version": "0.16.2",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on Hex; source tag elixir/v0.16.1; 0.16.1 publication pending",
-    "tag": "elixir/v0.16.1",
+    "status": "published 0.14.0 on Hex; source tag elixir/v0.16.2; 0.16.2 publication pending",
+    "tag": "elixir/v0.16.2",
     "tier": "Core",
     "url": "https://hex.pm/packages/praxo_core/0.14.0"
   },

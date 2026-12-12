@@ -54,7 +54,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | C# | NuGet | `0.14.0` | https://www.nuget.org/packages/Praxo.Core/0.14.0 | published 0.14.0; source tag `csharp/v0.15.1` pending; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.19.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.15.0`; vcpkg and Conan pending |
-| Elixir | Hex / HexDocs | `0.14.0` | https://hex.pm/packages/praxo_core/0.14.0; https://praxo-core.hexdocs.pm/0.14.0/ | published 0.14.0; source tag `elixir/v0.16.1` prepared |
+| Elixir | Hex / HexDocs | `0.14.0` | https://hex.pm/packages/praxo_core/0.14.0; https://praxo-core.hexdocs.pm/0.14.0/ | published 0.14.0; source tag `elixir/v0.16.2` prepared |
 | Erlang | Hex | `0.13.0` | https://hex.pm/packages/praxo_core_erlang/0.13.0 | published 0.13.0; source tag `erlang/v0.15.1` prepared |
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | published 0.16.0; source tag `ruby/v0.16.0` |
 | Lua | LuaRocks | `0.12.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1 | published 0.12.0-1; source tag `lua/v0.12.0` |

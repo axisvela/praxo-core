@@ -1,5 +1,12 @@
 # Elixir Core Release Notes
 
+## 0.16.2 - 2026-12-12
+
+Source tag `elixir/v0.16.2`; Hex publication follows.
+
+- Include the `tool/` directory in the Hex package so the packaged consumer
+  can load the portable-config loader; the loader pilot is unchanged.
+
 ## 0.16.1 - 2026-12-12
 
 Source tag `elixir/v0.16.1`; Hex publication follows.
