@@ -120,7 +120,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.13.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.15.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
-| Haskell | `haskell/v0.13.0` | Hackage `praxo-core==0.13.0` published | 0.13.0 published; consumer smoke not rerun |
+| Haskell | `haskell/v0.14.0` | Hackage `praxo-core==0.13.0` published | portable configuration; 0.14.0 publication pending |
 | Delphi / Free Pascal | `delphi/v0.12.2` | GitHub OPM assets `0.12.2.0` published; `0.12.0`/`0.12.1` superseded; OPM listing unverified | Local FPC 3.2.2 Windows i386 raw/declared-unit allow/deny; Lazarus IDE/widgetsets and commercial Delphi unverified |
 
 ### Registry freshness against code
@@ -144,7 +144,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
 | Octave | `0.13.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.16.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.16.0) | recorded versions equal |
-| Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions equal |
+| Haskell | `0.14.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | code 0.14.0; registry 0.13.0 |
 | Java | `0.17.1` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | recorded versions equal |
 | Julia | `0.14.0` | no recorded publication | availability not inferred |
 | Lua | `0.13.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | recorded versions equal |

@@ -550,10 +550,10 @@
     "published_version": "0.13.0",
     "registry": "Hackage",
     "source_install": "cabal build --project-dir=language/haskell",
-    "source_version": "0.13.0",
+    "source_version": "0.14.0",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Hackage; source tag haskell/v0.13.0",
-    "tag": "haskell/v0.13.0",
+    "status": "published 0.13.0 on Hackage; source tag haskell/v0.14.0; portable configuration; 0.14.0 publication pending",
+    "tag": "haskell/v0.14.0",
     "tier": "Core",
     "url": "https://hackage.haskell.org/package/praxo-core-0.13.0"
   },
