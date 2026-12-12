@@ -1,6 +1,7 @@
 include("../tool/portable_config.jl")
 
-const PortableRoot = abspath(joinpath(@__DIR__, "..", "..", "..", "spec", "proposals", "portable-config"))
+const RepoRoot = abspath(joinpath(@__DIR__, "..", "..", ".."))
+const PortableRoot = joinpath(RepoRoot, "spec", "proposals", "portable-config")
 const PortableCandidate = PraxoCore.Candidate
 
 mutable struct PortableScriptModel <: AbstractModel

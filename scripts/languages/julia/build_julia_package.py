@@ -12,7 +12,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[3]
 GENERATOR = "scripts/languages/julia/build_julia_package.py"
 ROOT_LOOKUP = b'joinpath(@__DIR__, "..", "..", "..")'
-RELOCATED = ("test/candidate_errors.jl", "conformance/run.jl")
+RELOCATED = ("test/candidate_errors.jl", "test/portable_config.jl", "conformance/run.jl")
 
 
 def portable(data):
@@ -64,6 +64,7 @@ def payload(root=ROOT):
         files[name] = files[name].replace(ROOT_LOOKUP, b'joinpath(@__DIR__, "..")')
     for name in ("SPEC_VERSION", "contract-versions.json", "execution/errors.json", "parity/julia.md"):
         copy(root / "spec" / name, "spec/" + name)
+    tree(root / "spec/proposals/portable-config", "spec/proposals/portable-config")
     catalog = json.loads(files["spec/contract-versions.json"])
     for entry in catalog["versions"].values():
         directory = entry["vectors"]
