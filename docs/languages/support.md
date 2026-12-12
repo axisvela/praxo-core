@@ -108,7 +108,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
-| PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.15.0` at `1ea0bf7` | Packagist index observed; fresh registry-dist consumer recheck pending |
+| PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.17.0` pushed | Packagist index observed; fresh registry-dist consumer recheck pending |
 | Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.14.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
