@@ -81,7 +81,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                         self.assertRegex(assembly, r"Scope:\s+&agent.ToolScope\{Mode: agent.ToolScopeNone\}")
             adoption = (ROOT / "docs" / prefix / "getting-started/adoption.md").read_text(encoding="utf-8")
             self.assertIn("AllowedTools:", adoption)
-            self.assertIn("@v2.14.0", adoption)
+            self.assertIn("@v2.16.0", adoption)
 
     def test_published_chinese_fragments_keep_their_subjects(self):
         expected = {
