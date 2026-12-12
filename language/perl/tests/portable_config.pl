@@ -12,6 +12,10 @@ use Praxo::Models ();
 
 sub portable_config_tests {
     my $root = File::Spec->catdir($FindBin::Bin, '..', '..', '..', 'spec', 'proposals', 'portable-config');
+    if (!-f File::Spec->catfile($root, 'fixtures', 'manifest.json')) {
+        print "portable config tests skipped: repository fixtures unavailable\n";
+        return;
+    }
 
     my $read = sub {
         my ($path) = @_;

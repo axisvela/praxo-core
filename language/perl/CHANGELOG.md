@@ -1,5 +1,14 @@
 # Perl Core Release Notes
 
+## 0.12.3 - 2026-12-12
+
+Source tag `perl/v0.12.3`; CPAN publication follows.
+
+- Skip the repository-only portable-config fixture test when the packaged
+  consumer has no `spec/proposals` directory; the 0.12.2 tag failed that
+  packaged-consumer gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
 ## 0.12.2 - 2026-12-12
 
 Source tag `perl/v0.12.2`; CPAN publication follows.
