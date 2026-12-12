@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `erlang/v0.14.0` ships the native core loop on Erlang/OTP 29
+Released source tag `erlang/v0.15.1` ships the native core loop on Erlang/OTP 29
 bound to execution contract `SPEC_VERSION` 0.3.0, with HITL interrupt decisions,
 middleware/lifecycle authorization, cancellation, stream callbacks, a native SSE
 parser, bounded parallel tools, run-scoped call limits, and the released

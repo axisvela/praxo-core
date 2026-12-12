@@ -381,10 +381,10 @@
     "published_version": "0.13.0",
     "registry": "Hex",
     "source_install": "{praxo_core, {path, \"language/erlang\"}}",
-    "source_version": "0.15.0",
+    "source_version": "0.15.1",
     "spec_version": "0.3.0",
-    "status": "published 0.13.0 on Hex; source tag erlang/v0.15.0; 0.15.0 publication pending",
-    "tag": "erlang/v0.15.0",
+    "status": "published 0.13.0 on Hex; source tag erlang/v0.15.1; 0.15.1 publication pending",
+    "tag": "erlang/v0.15.1",
     "tier": "Core",
     "url": "https://hex.pm/packages/praxo_core_erlang/0.13.0"
   },

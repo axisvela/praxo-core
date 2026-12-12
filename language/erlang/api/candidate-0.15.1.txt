@@ -1,0 +1,39 @@
+# PRAXO-CORE Erlang Candidate API 0.15.1
+# TARGET_SPEC_VERSION 0.3.0
+# Candidate surface; released execution contract 0.3.0
+
+## praxo_candidate
+praxo_candidate.all_registered_tools/1
+praxo_candidate.allow_all_tools/2
+praxo_candidate.allow_no_policy/2
+praxo_candidate.effect_certainties/0
+praxo_candidate.effects/1
+praxo_candidate.execution_states/0
+praxo_candidate.metric_labels/1
+praxo_candidate.model_middleware/2
+praxo_candidate.new_options/1
+praxo_candidate.on_tool_result/2
+praxo_candidate.outcome/1
+praxo_candidate.projection/1
+praxo_candidate.released_spec_version/0
+praxo_candidate.run/3
+praxo_candidate.set_scope/2
+praxo_candidate.target_spec_version/0
+praxo_candidate.version/0
+
+## praxo_candidate_errors
+praxo_candidate_errors.classify/2
+praxo_candidate_errors.effect_certainties/0
+praxo_candidate_errors.effects/1
+praxo_candidate_errors.execution_states/0
+praxo_candidate_errors.failure/4
+praxo_candidate_errors.metric_labels/1
+praxo_candidate_errors.outcome/1
+praxo_candidate_errors.projection/1
+
+## praxo_candidate_runner
+praxo_candidate_runner.build/1
+praxo_candidate_runner.classify_exception/4
+praxo_candidate_runner.failure_from/2
+praxo_candidate_runner.stash_key/1
+praxo_candidate_runner.tool_names/1

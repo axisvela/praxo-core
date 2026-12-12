@@ -1,5 +1,12 @@
 # Erlang Core Release Notes
 
+## 0.15.1 - 2026-12-12
+
+Source tag `erlang/v0.15.1`; Hex publication follows.
+
+- Fix the candidate SDK version metadata so the release and candidate API
+  snapshots agree; the 0.15.0 portable-config loader pilot is unchanged.
+
 ## 0.15.0 - 2026-12-12
 
 Source tag `erlang/v0.15.0`; Hex publication follows.
