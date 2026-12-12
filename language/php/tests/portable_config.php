@@ -201,3 +201,39 @@ check(
         && in_array('memory.vector.v1', $resolvedLoaded->extensions, true),
     'portable config required extension resolved',
 );
+
+$tooLarge = PortableConfig::validate(str_repeat(' ', (1 << 20) + 1));
+check(
+    in_array('CONFIG_JSON_TOO_LARGE', array_column($tooLarge, 'code'), true),
+    'portable config input limit',
+);
+
+$deep = '{"agent":' . str_repeat('[', 65) . str_repeat(']', 65) . '}';
+$tooDeep = PortableConfig::validate($deep);
+check(
+    in_array('CONFIG_JSON_TOO_DEEP', array_column($tooDeep, 'code'), true),
+    'portable config depth limit',
+);
+
+$noLimits = json_decode((string) file_get_contents($root . '/example.catalog-read.json'));
+unset($noLimits->agent->limits);
+$ceilingBindings = new PortableTestBindings();
+$ceilingBindings->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$ceilingBindings->policyHook = $allow;
+$ceilingBindings->tools['catalog.lookup'] = new FuncTool(
+    'catalog.lookup',
+    'catalog.lookup',
+    static fn (array $arguments): array => $arguments,
+);
+$ceilingBindings->capabilities = ['final-tool-reauthorization'];
+$ceilingRejected = false;
+try {
+    PortableConfig::load((string) json_encode($noLimits), $ceilingBindings, false, 4);
+} catch (PortableConfigException $error) {
+    $ceilingRejected = in_array(
+        'CONFIG_LIMIT_EXCEEDS_CEILING',
+        array_column($error->diagnostics, 'code'),
+        true,
+    );
+}
+check($ceilingRejected, 'portable config default maxSteps ceiling');
