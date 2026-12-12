@@ -10,11 +10,11 @@ The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.11.0`
+- Core version: `0.12.0`
 - Tier: core
 - License: MIT
 - Dependencies: Dart standard library only
-- Published on pub.dev as `praxo_core@0.11.0`; source tag `dart/v0.11.0`
+- Published on pub.dev as `praxo_core@0.12.0`; source tag `dart/v0.12.0`
 - Publishing setup: [PUBLISHING.md](PUBLISHING.md)
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -22,7 +22,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install
 
 ```bash
-dart pub add praxo_core:0.11.0
+dart pub add praxo_core:0.12.0
 ```
 
 ## Quickstart
@@ -242,7 +242,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.11.0`. The tag targets `SPEC_VERSION` `0.3.0`.
+Tag shape: `dart/v0.12.0`. The tag targets `SPEC_VERSION` `0.3.0`.
 
 ## Registry and Coding-Agent Entry
 

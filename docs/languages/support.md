@@ -109,7 +109,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
 | PHP | `php/v0.16.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.15.0` at `1ea0bf7` | Packagist index observed; fresh registry-dist consumer recheck pending |
-| Dart | `dart/v0.11.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
+| Dart | `dart/v0.12.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.14.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
@@ -137,7 +137,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | C++ | `0.15.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.12.0` | no recorded publication | availability not inferred |
 | D | `0.12.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
-| Dart | `0.11.0` | [pub.dev `0.11.0`](https://pub.dev/packages/praxo_core/versions/0.11.0) | recorded versions equal |
+| Dart | `0.12.0` | [pub.dev `0.11.0`](https://pub.dev/packages/praxo_core/versions/0.11.0) | source ahead of published registry |
 | Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | recorded versions equal |
 | Elixir | `0.15.0` | [Hex `0.14.0`](https://hex.pm/packages/praxo_core/0.14.0) | recorded versions differ |
 | Erlang | `0.14.0` | [Hex `0.13.0`](https://hex.pm/packages/praxo_core_erlang/0.13.0) | recorded versions differ |

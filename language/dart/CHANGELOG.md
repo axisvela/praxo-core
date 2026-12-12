@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 - 2026-12-12
+
+Source tag `dart/v0.12.0`; pub.dev publication follows.
+
+- Add an internal experimental portable-configuration loader with strict
+  duplicate-key detection, schema and semantics validation, declarative
+  extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.11.0 - 2026-12-06
 
 Source tag `dart/v0.11.0`; pub.dev publication and the shared release binding are

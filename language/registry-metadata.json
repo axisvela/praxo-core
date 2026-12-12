@@ -249,10 +249,10 @@
     "published_version": "0.11.0",
     "registry": "pub.dev",
     "source_install": "dart pub add praxo_core --path language/dart",
-    "source_version": "0.11.0",
+    "source_version": "0.12.0",
     "spec_version": "0.3.0",
-    "status": "published 0.11.0; source tag dart/v0.11.0",
-    "tag": "dart/v0.11.0",
+    "status": "published 0.11.0; source tag dart/v0.12.0; 0.12.0 publication pending",
+    "tag": "dart/v0.12.0",
     "tier": "Core",
     "url": "https://pub.dev/packages/praxo_core/versions/0.11.0"
   },
