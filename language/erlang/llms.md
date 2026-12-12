@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core_erlang`
 - registry: [Hex](https://hex.pm/packages/praxo_core_erlang/0.13.0)
-- source_version: `0.14.0`
+- source_version: `0.15.0`
 - published_version: `0.13.0`
 - install_published: `{praxo_core, "0.13.0", {pkg, praxo_core_erlang}}`
 - install_source: `{praxo_core, {path, "language/erlang"}}`
-- source_tag: `erlang/v0.14.0`
+- source_tag: `erlang/v0.15.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/erlang/

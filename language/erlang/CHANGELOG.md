@@ -1,5 +1,14 @@
 # Erlang Core Release Notes
 
+## 0.15.0 - 2026-12-12
+
+Source tag `erlang/v0.15.0`; Hex publication follows.
+
+- Add an internal experimental portable-configuration loader under
+  `src/experimental/` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.14.0 - 2026-12-08
 
 Source tag `erlang/v0.14.0`; Hex publication follows.
