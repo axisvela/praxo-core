@@ -143,7 +143,7 @@
       "package": "praxocore",
       "registry": "r-universe",
       "registryPage": "https://axisvela.r-universe.dev/praxocore",
-      "version": "0.14.0",
+      "version": "0.16.0",
       "requirements": "R with the praxocore package",
       "install": "install.packages(\"praxocore\", repos = \"https://axisvela.r-universe.dev\")",
       "starter": "language/r/examples/consumer",

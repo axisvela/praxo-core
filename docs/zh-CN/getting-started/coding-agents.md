@@ -17,7 +17,7 @@
 | Lua | `praxo-core` | `0.13.0-1` | [Lua Starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.15.1` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.16.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.14.0` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.16.0` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 机器可读映射见 [`agent-integration.json`](agent-integration.json)，CI 会校验本表与该文件
 一致。安装前请重新核对 Registry；源码标签不能证明包仓库可用。Registry 页面是发布快照，

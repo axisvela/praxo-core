@@ -50,7 +50,7 @@ endpoint.
 
 - `SPEC_VERSION`: `0.3.0`
 - Source version: `0.16.0`
-- Published r-universe version: `0.14.0`
+- Published r-universe version: `0.16.0`
 - Tier: core
 - License: MIT
 - Dependencies: none (base R JSON parser/serializer)

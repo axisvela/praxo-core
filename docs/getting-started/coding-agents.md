@@ -19,7 +19,7 @@ language and run the verification commands.
 | Lua | `praxo-core` | `0.13.0-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.15.1` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.16.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.14.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.16.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 The machine-readable map is
 [`agent-integration.json`](agent-integration.json). CI checks this table against

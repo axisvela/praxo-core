@@ -9,7 +9,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxocore`
 - registry: [r-universe](https://axisvela.r-universe.dev/praxocore)
 - source_version: `0.16.0`
-- published_version: `0.14.0`
+- published_version: `0.16.0`
 - install_published: `install.packages("praxocore", repos = "https://axisvela.r-universe.dev")`
 - install_source: `R CMD INSTALL language/r`
 - source_tag: `r/v0.16.0`
