@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using Praxo.Core;
 
@@ -40,6 +41,31 @@ internal static class PortableConfigTests
                 }
             }
         }
+
+        var oversized = PortableConfig.Validate(new byte[(1 << 20) + 1], false);
+        Check(oversized.Any(d => d.Code == "CONFIG_JSON_TOO_LARGE"), "portable config input limit");
+
+        var noLimitsDocument = JsonNode.Parse(
+            File.ReadAllText(Path.Combine(root, "example.catalog-read.json")))!.AsObject();
+        noLimitsDocument["agent"]!.AsObject().Remove("limits");
+        var noLimits = Encoding.UTF8.GetBytes(noLimitsDocument.ToJsonString());
+        var ceilingRejected = false;
+        var ceilingBindings = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        ceilingBindings.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        ceilingBindings.Capabilities.Add("final-tool-reauthorization");
+        try
+        {
+            PortableConfig.Load(noLimits, ceilingBindings, false, 4);
+        }
+        catch (PortableConfigException error)
+        {
+            ceilingRejected = error.Diagnostics.Any(d => d.Code == "CONFIG_LIMIT_EXCEEDS_CEILING");
+        }
+        Check(ceilingRejected, "portable config default maxSteps ceiling");
 
         var tool = new RecordingTool("catalog.lookup");
         var bindings = new TestBindings

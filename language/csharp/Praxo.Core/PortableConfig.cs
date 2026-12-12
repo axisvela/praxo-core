@@ -52,6 +52,7 @@ internal static class PortableConfig
 {
     private const string ApiVersion = "praxo.config/v1";
     private const long MaxPortableInt = 2147483647;
+    private const int MaxInputBytes = 1 << 20;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly System.Text.RegularExpressions.Regex Semver =
         new("^[0-9]+\\.[0-9]+\\.[0-9]+$");
@@ -182,22 +183,23 @@ internal static class PortableConfig
             }
         }
 
+        var effectiveMaxSteps = 8;
+        if (agentSpec["limits"] is JsonObject limits && limits["maxSteps"] is JsonNode maxStepsNode)
+        {
+            effectiveMaxSteps = maxStepsNode.GetValue<int>();
+        }
+        if (maxStepsCeiling.HasValue && effectiveMaxSteps > maxStepsCeiling.Value)
+        {
+            throw Failure("CONFIG_LIMIT_EXCEEDS_CEILING", "maxSteps exceeds the host ceiling");
+        }
         var options = new AgentOptions(model)
         {
             Tools = registry,
             Policy = policy,
             Scope = BuildScope(governance["toolScope"]!.AsObject()),
             AllowNoPolicy = policySpec?["mode"]?.GetValue<string>() == "none",
+            MaxSteps = effectiveMaxSteps,
         };
-        if (agentSpec["limits"] is JsonObject limits && limits["maxSteps"] is JsonNode maxStepsNode)
-        {
-            var maxSteps = maxStepsNode.GetValue<int>();
-            if (maxStepsCeiling.HasValue && maxSteps > maxStepsCeiling.Value)
-            {
-                throw Failure("CONFIG_LIMIT_EXCEEDS_CEILING", "maxSteps exceeds the host ceiling");
-            }
-            options.MaxSteps = maxSteps;
-        }
         try
         {
             return (new Agent(options), report);
@@ -664,6 +666,10 @@ internal static class PortableConfig
 
     private static (JsonObject? Document, PortableDiagnostic? Error) Parse(byte[] data)
     {
+        if (data.Length > MaxInputBytes)
+        {
+            return (null, ParseError("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit"));
+        }
         string text;
         try
         {
