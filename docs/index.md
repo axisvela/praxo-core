@@ -67,8 +67,8 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.15.0` is the current source release; see the
-[2.15.0 release notes](releases/2.15.0.md) for changes and limitations. The
+Go `v2.16.0` is the current source release; see the
+[2.16.0 release notes](releases/2.16.0.md) for changes and limitations. The
 published module pin is
 `go get github.com/axisvela/praxo-core/v2@v2.15.0`; the Go module proxy
 carries v2.15.0. See the [2.14.0 notes](releases/2.14.0.md) or the

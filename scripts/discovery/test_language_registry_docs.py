@@ -31,12 +31,12 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.14.0", "Python": "0.14.0", "TypeScript": "0.16.0",
-            "Java": "0.16.0", "Rust": "0.16.0", "C#": "0.14.0",
-            "R": "0.14.0", "Ruby": "0.14.0", "PHP": "0.15.0",
-            "Dart": "0.11.0", "Elixir": "0.14.0", "Erlang": "0.13.0",
-            "Lua": "0.12.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
-            "D": "0.10.0", "Swift": "0.11.0", "MATLAB": "0.10.0",
+            "Go": "v2.15.0", "Python": "0.17.0", "TypeScript": "0.16.0",
+            "Java": "0.16.1", "Rust": "0.16.0", "C#": "0.15.1",
+            "R": "0.16.0", "Ruby": "0.16.0", "PHP": "0.16.0",
+            "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.15.1",
+            "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
+            "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.12.2",
         }
         for entry in SYNC.LANGUAGES:
@@ -46,14 +46,14 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.12.0")
+        self.assertEqual(matlab["source_version"], "0.13.0")
 
     def test_released_minor_versions_use_published_install_pins(self):
         expected = {
-            "Go": ("v2.15.0", "v2.14.0"),
-            "Python": ("0.16.0", "0.14.0"),
+            "Go": ("v2.16.0", "v2.15.0"),
+            "Python": ("0.17.0", "0.17.0"),
             "TypeScript": ("0.16.0", "0.16.0"),
-            "Java": ("0.16.1", "0.16.0"),
+            "Java": ("0.17.1", "0.16.1"),
             "Rust": ("0.16.0", "0.16.0"),
             "Haskell": ("0.13.0", "0.13.0"),
         }
@@ -68,8 +68,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(entry["status"].startswith("published"))
                 self.assertIn(entry["published_version"], entry["install"])
                 if entry["name"] == "Go":
-                    self.assertEqual(entry["tag"], "v2.15.0")
-                    self.assertIn("source tag v2.15.0", entry["status"])
+                    self.assertEqual(entry["tag"], "v2.16.0")
+                    self.assertIn("source tag v2.16.0", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -77,9 +77,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")
         self.assertTrue(SYNC.published_available(entry))
-        self.assertEqual(entry["published_version"], "0.15.0")
-        self.assertIn("0.10.2 fixes", entry["status"])
-        self.assertIn("Packagist dist install", entry["status"])
+        self.assertEqual(entry["published_version"], "0.16.0")
+        self.assertIn("published 0.16.0 on Packagist", entry["status"])
+        self.assertIn("0.17.0 re-index pending", entry["status"])
         directory = ROOT / entry["dir"]
         self.assertIn(entry["status"], SYNC.render_registry(entry, directory))
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])

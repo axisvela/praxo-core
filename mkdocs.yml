@@ -60,90 +60,77 @@ plugins:
           name: English
           build: true
         - locale: zh-CN
-          name: 简体中文
+          name: 简体中�?
           build: true
           theme:
             language: zh
           nav_translations:
             Home: 首页
-            Getting Started: 开始使用
+            Getting Started: 开始使�?
             Start Here: 阅读导览
             Overview: 概览
-            Quickstart: 快速开始
+            Quickstart: 快速开�?
             Live Model Golden Path: 真实模型 Golden Path
             Examples: 示例目录
             Language Coverage: 语言覆盖矩阵
             Tutorial Plan: Tutorial 整体规划
             Runtime-Aligned Design: 运行时适配设计
-            Tutorial Catalog: 教程与场景总目录
+            Tutorial Catalog: 教程与场景总目�?
             Agent Scenarios: 100 个智能体场景
-            Go Consumer: Go 独立消费者
-            Python Consumer: Python 独立消费者
-            TypeScript Consumer: TypeScript 独立消费者
-            Java Consumer: Java 独立消费者
-            Ruby Consumer: Ruby 独立消费者
-            PHP Consumer: PHP 独立消费者
-            Elixir Consumer: Elixir 独立消费者
-            Lua Consumer: Lua 独立消费者
-            Coding Agents: 面向编程 Agent
+            Go Consumer: Go 独立消费�?
+            Python Consumer: Python 独立消费�?
+            TypeScript Consumer: TypeScript 独立消费�?
+            Java Consumer: Java 独立消费�?            Ruby Consumer: Ruby 独立消费�?            PHP Consumer: PHP 独立消费�?            Elixir Consumer: Elixir 独立消费�?            Lua Consumer: Lua 独立消费�?            Coding Agents: 面向编程 Agent
             Adoption: 采用指南
             When Not to Use: 何时不应选择
             Guides: 使用指南
             Integration: 集成
             Governance API: 治理 API
             Workspace Agent Tutorial: Workspace Agent 教程
-            Provider and MCP: Provider 与 MCP
+            Provider and MCP: Provider �?MCP
             Application Integration Checklist: 应用嵌入清单
             Embedded HTTP Service: HTTP 嵌入服务
-            Consumer Test Template: 消费者测试模板
-            Structured Output Tutorial: 结构化输出教程
-            Python Structured Output App: Python 结构化输出应用
+            Consumer Test Template: 消费者测试模�?
+            Structured Output Tutorial: 结构化输出教�?
+            Python Structured Output App: Python 结构化输出应�?
             Advanced Examples: 高级示例
             MCP Tutorial: MCP 教程
             Recipes: 接入示例
-            Models and Adapters: 模型与适配器
-            Runs and State: 运行与状态
+            Models and Adapters: 模型与适配�?
+            Runs and State: 运行与状�?
             Product Integrations: 产品集成
             Workspace and Policy: 工作区与策略
-            Identity and Policy: 身份与策略
-            Checkpoint and Continuation: Checkpoint 与续跑
+            Identity and Policy: 身份与策�?
+            Checkpoint and Continuation: Checkpoint 与续�?
             Long-Running Operations: 长时操作
-            Multi-Agent: 多 Agent 模式
-            Representative Chain Tutorial: 代表性链路教程
+            Multi-Agent: �?Agent 模式
+            Representative Chain Tutorial: 代表性链路教�?
             Plugins: 插件编写
             Language Implementations: 语言实现
             Implementation Directory: 实现目录
             Language Repositories: 语言仓库
-            Adapter Status: 适配器状态
-            Language Matrix: 语言总表
+            Adapter Status: 适配器状�?            Language Matrix: 语言总表
             Support Policy: 支持政策
-            Status Reporting: 状态报告架构
-            Registry Status: 注册表发布状态
-            Registry Pages: 注册表页面
-            Compatibility Lab: 兼容性实验
+            Status Reporting: 状态报告架�?            Registry Status: 注册表发布状�?
+            Registry Pages: 注册表页�?
+            Compatibility Lab: 兼容性实�?
             Behavior Lab: 行为实验
             Behavior Lab Matrix: 行为实验矩阵
-            Integrations: 适配与生态
-            Adapter Directory: 适配器目录
-            Ecosystem: 生态集成
-            LangChain Interoperability: LangChain 互操作
-            Reference: 技术参考
+            Integrations: 适配与生�?
+            Adapter Directory: 适配器目�?
+            Ecosystem: 生态集�?
+            LangChain Interoperability: LangChain 互操�?
+            Reference: 技术参�?
             Architecture: 架构
             Contract Evolution: 契约演进设计
-            Portable Configuration Design: 可移植配置设计
-            Execution Errors: 执行错误设计
-            SDK Stability: SDK 稳定性验收
+            Portable Configuration Design: 可移植配置设�?            Execution Errors: 执行错误设计
+            SDK Stability: SDK 稳定性验�?
             Primitives: 基础能力
             Events: 事件
             Workspace and Session: 工作区与会话
             Workspace and Session (Evaluation): 工作区与会话（评估）
-            OpenAI-Compatible Adapter: OpenAI 兼容适配器
-            MCP Client: MCP 客户端
-            Harmovela Sink: Harmovela 事件接收器
-            OpenTelemetry Sink: OpenTelemetry 事件接收器
-            Delegation and Retrieval: 委派与检索
-            Execution Profiles: 嵌入与执行 Profile
-            Governed Execution: 受治理执行
+            OpenAI-Compatible Adapter: OpenAI 兼容适配�?            MCP Client: MCP 客户�?            Harmovela Sink: Harmovela 事件接收�?            OpenTelemetry Sink: OpenTelemetry 事件接收�?            Delegation and Retrieval: 委派与检�?            Execution Profiles: 嵌入与执�?Profile
+            Governed Execution: 受治理执�?
             Embodied Integration: 具身集成
             Security: 安全
             Security Model: 安全模型
@@ -152,36 +139,32 @@ plugins:
             Plugin Trust: 插件信任
             Project: 项目信息
             Project Overview: 项目概览
-            Status: 状态
+            Status: 状�?
             Planning: 规划
             Release: 发布
             Evaluation: 评估
-            Version Compatibility: 版本兼容性
-            Execution Correctness Model: 执行正确性模型
+            Version Compatibility: 版本兼容�?
+            Execution Correctness Model: 执行正确性模�?
             SDK Boundary Audit: SDK 边界审计发现
-            Compatibility: 兼容性
+            Compatibility: 兼容�?
             Compatibility Policy: 兼容政策
-            Contract Status: 契约状态
-            Test and Evidence Taxonomy: 测试与证据分层
-            Execution Correctness: 执行正确性验收
-            API Stability: API 稳定性
+            Contract Status: 契约状�?
+            Test and Evidence Taxonomy: 测试与证据分�?
+            Execution Correctness: 执行正确性验�?
+            API Stability: API 稳定�?
             v2 Migration: v2 迁移
             Comparison: 框架对比
             Framework Audit 2026-12: 框架审计 2026-12
             SDK Deep Dive 2026-12: SDK 深入分析 2026-12
             Benchmarks: 基准测试
-            Roadmap: 公开路线图
+            Roadmap: 公开路线�?
             Delivery History: 交付历史
-            AI-Native Reference Applications: AI-Native 参考应用设计
-            Embodied Pilot Plan: 具身试点计划
+            AI-Native Reference Applications: AI-Native 参考应用设�?            Embodied Pilot Plan: 具身试点计划
             Verification Evidence: 验证证据
-            Core And Execution Evidence: Core 与执行证据
+            Core And Execution Evidence: Core 与执行证�?
             Application Evidence: 应用证据
-            Execution Correctness Evidence: 执行正确性证据
-            SDK Stability Evidence: SDK 稳定性证据
-            Adoption Baseline: 采用基线
-            Governed Defaults Migration: 治理默认值迁移
-            License and Provenance: 许可证与来源
+            Execution Correctness Evidence: 执行正确性证�?            SDK Stability Evidence: SDK 稳定性证�?            Adoption Baseline: 采用基线
+            Governed Defaults Migration: 治理默认值迁�?            License and Provenance: 许可证与来源
             Repository Layout: 仓库布局
             Contributing: 参与贡献
             Core Design: Core 设计
@@ -191,7 +174,7 @@ plugins:
             CI Workflows: CI Workflows
             Releases: 版本发布
             Release Overview: 版本总览
-            Latest Release: 最新版本
+            Latest Release: 最新版�?
             Release Process: 发布规范
   - redirects:
       redirect_maps: {}
@@ -376,5 +359,5 @@ nav:
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.15.0.md
+      - Latest Release: releases/2.16.0.md
       - Release Process: project/release/releasing.md

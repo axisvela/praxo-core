@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.16.0] - 2026-12-12
+
+Source tag `v2.16.0`. Adds the internal portable-configuration loader under
+`internal/portableconfig`; no public API or wire contract change.
+
 ## [Unreleased]
 
 Targets: the next Go minor release and independently versioned SDK releases.

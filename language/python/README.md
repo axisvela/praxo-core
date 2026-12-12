@@ -27,7 +27,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-pip install praxo-core==0.14.0
+pip install praxo-core==0.17.0
 ```
 
 Then run the smallest deterministic example:
@@ -89,7 +89,7 @@ Runnable examples live under [`language/python/examples`](https://github.com/axi
 ## Install
 
 ```bash
-pip install praxo-core==0.14.0
+pip install praxo-core==0.17.0
 ```
 
 For a source checkout:

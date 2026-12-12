@@ -10,7 +10,7 @@ It does not call Go or another Core.
 - Implementation type: Core.
 - Package version: `0.15.1`; supported `SPEC_VERSION`: `0.3.0`.
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
-- The Hex package is `praxo_core_erlang@0.13.0`.
+- The Hex package is `praxo_core_erlang@0.15.1`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -20,7 +20,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{praxo_core, "0.13.0", {pkg, praxo_core_erlang}}
+{praxo_core, "0.15.1", {pkg, praxo_core_erlang}}
 ```
 
 Then run the smallest deterministic example:
@@ -55,7 +55,7 @@ Runnable examples live under [`language/erlang/examples`](https://github.com/axi
 ## Install
 
 ```erlang
-{deps, [{praxo_core, "0.13.0", {pkg, praxo_core_erlang}}]}.
+{deps, [{praxo_core, "0.15.1", {pkg, praxo_core_erlang}}]}.
 ```
 
 - Local gate: eleven vector groups, native regression tests, API snapshot, and
