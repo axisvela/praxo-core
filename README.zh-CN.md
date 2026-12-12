@@ -59,7 +59,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 Go 是参考实现；其他运行时请使用上表。
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core/v2@v2.16.0
 ```
 
 先通过[Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md)在自己的应用安装发布包，
@@ -223,18 +223,18 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.15.0` 是当前源码发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
+Go `2.16.0` 是当前源码发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
 稳定执行分类和按发行版绑定。安装已发布版本仍使用
-`go get github.com/axisvela/praxo-core/v2@v2.14.0`。Go 模块路径仍为
+`go get github.com/axisvela/praxo-core/v2@v2.16.0`。Go 模块路径仍为
 `github.com/axisvela/praxo-core/v2`。2026-12-07 的已记录观察发现源码标签，但未发现对应
-GitHub Release，Latest 仍为 `v2.14.0`；这不是新的 Registry 或发布资产审计。
+GitHub Release，Latest 仍为 `v2.16.0`；这不是新的 Registry 或发布资产审计。
 可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。
 独立 0.x SDK 按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
 向 1.0 推进，Go 保持 v2。
 
-- [2.15.0 发布说明](docs/zh-CN/releases/2.15.0.md)
+- [2.16.0 发布说明](docs/zh-CN/releases/2.16.0.md)
 - [上一版本说明](docs/zh-CN/releases/2.14.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

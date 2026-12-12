@@ -1,7 +1,7 @@
 # Verification Evidence
 
 **Status:** public evidence summary, current-state reconciliation 2026-12-01. Current core release:
-`2.15.0`. Earlier records retain
+`2.16.0`. Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -82,21 +82,21 @@ Registry links name the current published version; the consumer-smoke rows above
 name the version that was actually installed.
 
 - [Current registry versions and addresses](../../languages/registry-status.md)
-- [praxo-core 0.14.0 on PyPI](https://pypi.org/project/praxo-core/0.14.0/)
-- [@axisvela/praxo-core 0.16.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0)
-- [praxo-core 0.16.0 on crates.io](https://crates.io/crates/praxo-core/0.16.0)
-- [praxo_core 0.11.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.11.0)
-- [praxo-core 0.14.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.14.0)
-- [praxo-core 0.12.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1)
-- [praxo_core 0.14.0 on Hex](https://hex.pm/packages/praxo_core/0.14.0)
+- [praxo-core 0.17.0 on PyPI](https://pypi.org/project/praxo-core/0.17.0/)
+- [@axisvela/praxo-core 0.17.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0)
+- [praxo-core 0.17.0 on crates.io](https://crates.io/crates/praxo-core/0.17.0)
+- [praxo_core 0.12.2 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2)
+- [praxo-core 0.16.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.16.0)
+- [praxo-core 0.13.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1)
+- [praxo_core 0.16.3 on Hex](https://hex.pm/packages/praxo_core/0.16.3)
 - [praxo-core 0.13.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.13.0)
-- [Praxo.Core 0.14.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.14.0)
-- [axisvela/praxo-core 0.15.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core/0.15.0)
-- [praxo_core_erlang 0.13.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.13.0)
+- [Praxo.Core 0.16.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0)
+- [axisvela/praxo-core 0.16.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core/0.16.0)
+- [praxo_core_erlang 0.15.1 on Hex](https://hex.pm/packages/praxo_core_erlang/0.15.1)
 - [praxo-core-ps 0.12.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0)
 - [Praxo-Core 0.10.0 on MetaCPAN](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.10.0)
-- [praxo-core 0.10.0 on DUB](https://code.dlang.org/packages/praxo-core/versions/0.10.0)
-- [com.axisvela:praxo-core 0.16.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/)
+- [praxo-core 0.11.0 on DUB](https://code.dlang.org/packages/praxo-core/versions/0.11.0)
+- [com.axisvela:praxo-core 0.17.1 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
 - [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/adapters/otel/example)

@@ -1,6 +1,6 @@
 # Public Roadmap
 
-Current core release: `2.15.0`.
+Current core release: `2.16.0`.
 
 ## Current Source and Distribution
 
@@ -9,9 +9,9 @@ Current core release: `2.15.0`.
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The remote `v2.15.0` source tag exists. No GitHub Release for that tag was found
+The remote `v2.16.0` source tag exists. No GitHub Release for that tag was found
 in this observation; GitHub Latest remains `v2.14.0`. The recorded Go registry
-version is `v2.14.0`; this observation did not audit proxy resolution of `v2.15.0`.
+version is `v2.14.0`; this observation did not audit proxy resolution of `v2.16.0`.
 Source version, source tag, Release assets, registry availability and consumer
 acceptance are separate claims. See [Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).
@@ -39,7 +39,7 @@ This section records the historical `2.14.0` release, not current source default
 
 The `2.14.0` release added no root sandbox public API and retained the then-active
 `SPEC_VERSION` `0.2.0` contract and governance defaults. This historical statement
-does not describe the `2.15.0` source defaults or complete the proposed Profiles.
+does not describe the `2.16.0` source defaults or complete the proposed Profiles.
 
 This roadmap is organized around developer outcomes: choose the framework,
 run something useful, build a real prototype, embed it in an application, and
