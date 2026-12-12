@@ -1,6 +1,6 @@
 # PRAXO-CORE for V
 
-V is a native Core implementation with source tag `v/v0.11.0`, bound to released
+V is a native Core implementation with source tag `v/v0.12.0`, bound to released
 `SPEC_VERSION` `0.3.0`. It passes all eleven shared vector groups with `V 0.5.2`
 and includes the native agent loop, context compaction, memory store, path
 policy, checkpoint allowlist, and tool-call parsing. Tool selection, PII
