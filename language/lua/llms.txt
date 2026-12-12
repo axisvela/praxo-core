@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1)
-- source_version: `0.12.0-1`
+- source_version: `0.13.0-1`
 - published_version: `0.12.0-1`
 - install_published: `luarocks install praxo-core 0.12.0-1`
-- install_source: `luarocks make language/lua/praxo-core-0.12.0-1.rockspec`
-- source_tag: `lua/v0.12.0`
+- install_source: `luarocks make language/lua/praxo-core-0.13.0-1.rockspec`
+- source_tag: `lua/v0.13.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/lua/

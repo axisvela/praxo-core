@@ -107,7 +107,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Elixir | `elixir/v0.16.2` | Hex `praxo_core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0 |
 | Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
-| Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
+| Lua | `lua/v0.13.0` | LuaRocks `praxo-core==0.12.0-1` published | source 0.13.0-1; registry 0.12.0-1; consumer smoke not rerun |
 | PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.17.0` pushed | Packagist index observed; fresh registry-dist consumer recheck pending |
 | Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
@@ -147,7 +147,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Haskell | `0.13.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions equal |
 | Java | `0.16.1` | [Maven Central `0.16.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.0/) | recorded versions differ |
 | Julia | `0.14.0` | no recorded publication | availability not inferred |
-| Lua | `0.12.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | recorded versions equal |
+| Lua | `0.13.0-1` | [LuaRocks `0.12.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | code 0.13.0-1; registry 0.12.0-1 |
 | MATLAB | `0.13.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.13.0` | no recorded publication | availability not inferred |
 | OCaml | `0.15.0` | no recorded publication | availability not inferred |

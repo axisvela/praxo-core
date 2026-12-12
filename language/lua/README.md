@@ -37,20 +37,20 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.12.0-1`
+- Core version: `0.13.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
-- LuaRocks page: `praxo-core@0.12.0-1` is the published release.
+- LuaRocks page: `praxo-core@0.13.0-1` is the published release.
   Releases are built and published
   by `.github/workflows/release-lua.yml`
 
 ## Get started
 
-Install the current published `0.12.0-1` release:
+Install the current published `0.13.0-1` release:
 
 ```bash
-luarocks install praxo-core 0.12.0-1
+luarocks install praxo-core 0.13.0-1
 ```
 
 Then run the smallest deterministic example:
@@ -85,7 +85,7 @@ Runnable examples live under [`language/lua/examples`](https://github.com/axisve
 ## Install
 
 ```bash
-luarocks install praxo-core 0.12.0-1
+luarocks install praxo-core 0.13.0-1
 ```
 
 ## Scope
@@ -205,7 +205,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.12.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `lua/v0.13.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 
