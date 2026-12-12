@@ -1,6 +1,6 @@
 name: praxo_core
 description: "PRAXO-CORE (praxocore): embeddable MIT-licensed native Dart AI agent framework with tools, policy hooks, approvals, checkpoints, and events."
-version: 0.12.0
+version: 0.12.1
 homepage: https://axisvela.github.io/praxo-core/
 repository: https://github.com/axisvela/praxo-core
 issue_tracker: https://github.com/axisvela/praxo-core/issues

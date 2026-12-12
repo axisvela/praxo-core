@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1 - 2026-12-12
+
+Source tag `dart/v0.12.1`; pub.dev publication follows.
+
+- Exclude the reference application directory from the published package to
+  clear the pub validation warning. The portable-config loader pilot is
+  unchanged.
+
 ## 0.12.0 - 2026-12-12
 
 Source tag `dart/v0.12.0`; pub.dev publication follows.
