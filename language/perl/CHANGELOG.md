@@ -1,5 +1,13 @@
 # Perl Core Release Notes
 
+## 0.12.1 - 2026-12-12
+
+Source tag `perl/v0.12.1`; CPAN publication follows.
+
+- Correct `Praxo::Core` `$VERSION` so the release manifest matches the
+  distribution version; the 0.12.0 tag failed that gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
 ## 0.12.0 - 2026-12-12
 
 Source tag `perl/v0.12.0`; CPAN publication follows.
