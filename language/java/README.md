@@ -9,10 +9,10 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Source tag `java/v0.17.1` adds the portable-configuration loader; Maven Central
-currently publishes `com.axisvela:praxo-core:0.16.1` and `0.17.1` publication
-follows. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`.
-The `0.17.1` source binds to `SPEC_VERSION` `0.3.0`
+Source tag `java/v0.17.1` adds the portable-configuration loader and is
+published on Maven Central as `com.axisvela:praxo-core:0.17.1`. The earlier
+`java/v0.2.3` tag retains `io.axisvela.praxo`.
+The `0.17.1` release binds to `SPEC_VERSION` `0.3.0`
 (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
 Maven Central availability is recorded in registry status; SDK `1.0` acceptance
@@ -252,7 +252,7 @@ and keep `spec/parity.md` current.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/java/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/java/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/)
+- Registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-java) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
