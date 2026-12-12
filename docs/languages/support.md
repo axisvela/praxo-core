@@ -115,7 +115,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.13.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.13.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
-| R | `r/v0.16.0` | r-universe `praxocore==0.16.0` published; CRAN not published | r-universe checks OK; consumer installation not recorded |
+| R | `r/v0.17.0` | r-universe `praxocore==0.16.0` published; CRAN not published | portable configuration; 0.17.0 publication pending |
 | Perl | `perl/v0.11.2` | CPAN `Praxo-Core==0.10.0` published baseline | 0.11.2 PAUSE upload accepted; MetaCPAN release record observed 2026-12-07; index/install verification pending |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.13.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
@@ -156,7 +156,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
 | Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
-| R | `0.16.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
+| R | `0.17.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | code 0.17.0; registry 0.16.0 |
 | Ruby | `0.16.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | recorded versions equal |
 | Rust | `0.17.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | code 0.17.0; registry 0.16.0 |
 | Swift | `0.14.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | code 0.14.0; registry 0.13.0 |

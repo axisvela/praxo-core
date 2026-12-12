@@ -1088,10 +1088,10 @@
     "published_version": "0.16.0",
     "registry": "r-universe",
     "source_install": "R CMD INSTALL language/r",
-    "source_version": "0.16.0",
+    "source_version": "0.17.0",
     "spec_version": "0.3.0",
-    "status": "published 0.16.0 on r-universe; source tag r/v0.16.0; CRAN not published",
-    "tag": "r/v0.16.0",
+    "status": "published 0.16.0 on r-universe; source tag r/v0.17.0; portable configuration; 0.17.0 publication pending; CRAN not published",
+    "tag": "r/v0.17.0",
     "tier": "Core",
     "url": "https://axisvela.r-universe.dev/praxocore"
   },
