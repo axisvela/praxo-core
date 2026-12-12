@@ -14,7 +14,7 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
-Current source is `0.16.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+Current source is `0.17.0`, bound to `SPEC_VERSION` `0.3.0` with governed
 defaults. The published `0.14.0` installation pin below retains its `0.2.0`
 contract. Local candidate checks do not establish PyPI publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
@@ -105,7 +105,7 @@ virtual-environment package checks, use the
 [independent Python consumer](../../docs/getting-started/consumer-python.md).
 
 The assembly below uses named `allowed_tools` and a `FuncHook` policy supported
-by both the published `0.14.0` pin and current `0.16.0` source. The deterministic
+by both the published `0.14.0` pin and current `0.17.0` source. The deterministic
 model returns text without invoking the registered tool; this is not an
 allow/deny test.
 
@@ -288,7 +288,7 @@ itself validate arguments or authorize execution.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current `0.16.0` source binds to `SPEC_VERSION`
+reference implementation. Current `0.17.0` source binds to `SPEC_VERSION`
 `0.3.0` with governed defaults; the published `praxo-core==0.14.0` pin retains
 `0.2.0`. Run the version-matched conformance and parity checks below for the
 checkout being evaluated. Local source checks do not establish publication,

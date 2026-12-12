@@ -1,6 +1,16 @@
 # Python Core Release Notes
 
 
+## 0.17.0 - 2026-12-12
+
+Source tag `python/v0.17.0`; PyPI publication follows.
+
+- Add an internal experimental portable-configuration loader (`praxo.portable_config`)
+  with strict duplicate-key/UTF-8 scanning, schema and semantics validation,
+  declarative extensions, and tool scope. It is not part of the stable API snapshot.
+- No stable public API or wire contract change; the contract remains
+  `SPEC_VERSION` `0.3.0`.
+
 ## 0.16.0 - 2026-12-08
 
 Source tag `python/v0.16.0`; PyPI publication follows.
