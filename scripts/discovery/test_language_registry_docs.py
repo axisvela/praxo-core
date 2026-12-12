@@ -32,7 +32,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.16.0", "Python": "0.17.0", "TypeScript": "0.17.0",
-            "Java": "0.17.1", "Rust": "0.16.0", "C#": "0.15.1",
+            "Java": "0.17.1", "Rust": "0.17.0", "C#": "0.16.0",
             "R": "0.16.0", "Ruby": "0.16.0", "PHP": "0.16.0",
             "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.15.1",
             "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
@@ -54,8 +54,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Python": ("0.17.0", "0.17.0"),
             "TypeScript": ("0.17.0", "0.17.0"),
             "Java": ("0.17.1", "0.17.1"),
-            "Rust": ("0.17.0", "0.16.0"),
-            "C#": ("0.16.0", "0.15.1"),
+            "Rust": ("0.17.0", "0.17.0"),
+            "C#": ("0.16.0", "0.16.0"),
             "Haskell": ("0.14.0", "0.13.0"),
         }
         for entry in SYNC.LANGUAGES:
@@ -88,11 +88,11 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_perl_upload_does_not_advance_published_baseline(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
-        self.assertEqual(entry["tag"], "perl/v0.11.2")
+        self.assertEqual(entry["tag"], "perl/v0.12.3")
         self.assertEqual(entry["published_version"], "0.10.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core@0.10.0")
-        self.assertIn("PAUSE upload accepted", entry["status"])
-        self.assertIn("0.11.2 index/install verification pending", entry["status"])
+        self.assertIn("source tag perl/v0.12.3", entry["status"])
+        self.assertIn("0.12.3 publication pending", entry["status"])
 
     def test_publication_requires_positive_evidence(self):
         entry = {"status": "published", "published_version": "0.1.0", "url": "https://example.com/package"}
@@ -168,13 +168,13 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_delphi_packaging_release_records_published_0122(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.12.2")
-        self.assertEqual(entry["tag"], "delphi/v0.12.2")
+        self.assertEqual(entry["source_version"], "0.13.0")
+        self.assertEqual(entry["tag"], "delphi/v0.13.0")
         self.assertEqual(entry["spec_version"], "0.3.0")
         self.assertEqual(entry["published_version"], "0.12.2")
         self.assertIn("delphi%2Fv0.12.2", entry["url"])
         for marker in ("OPM listing unverified", "Lazarus IDE/widgetsets unverified",
-                       "superseded"):
+                       "portable configuration", "0.13.0 publication pending"):
             self.assertIn(marker, entry["status"])
         self.assertIn("0.12.2", entry["install"])
 

@@ -74,17 +74,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/csharp/",
-    "install": "dotnet add package Praxo.Core --version 0.15.1",
+    "install": "dotnet add package Praxo.Core --version 0.16.0",
     "package": "Praxo.Core",
-    "published_version": "0.15.1",
+    "published_version": "0.16.0",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
     "source_version": "0.16.0",
     "spec_version": "0.3.0",
-    "status": "published 0.15.1 on NuGet; source tag csharp/v0.16.0; portable configuration; 0.16.0 publication pending; Praxo.Core.Kelivela 0.1.0 published",
+    "status": "published 0.16.0 on NuGet; source tag csharp/v0.16.0; portable configuration; Praxo.Core.Kelivela 0.1.0 published",
     "tag": "csharp/v0.16.0",
     "tier": "Core",
-    "url": "https://www.nuget.org/packages/Praxo.Core/0.15.1"
+    "url": "https://www.nuget.org/packages/Praxo.Core/0.16.0"
   },
   "C++": {
     "dir": "language/cpp",
@@ -1169,17 +1169,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/rust/",
-    "install": "cargo add praxo-core@0.16.0",
+    "install": "cargo add praxo-core@0.17.0",
     "package": "praxo-core",
-    "published_version": "0.16.0",
+    "published_version": "0.17.0",
     "registry": "crates.io",
     "source_install": "cargo add --path language/rust",
     "source_version": "0.17.0",
     "spec_version": "0.3.0",
-    "status": "published 0.16.0; source tag rust/v0.17.0; portable configuration; 0.17.0 publication pending",
+    "status": "published 0.17.0; source tag rust/v0.17.0; portable configuration",
     "tag": "rust/v0.17.0",
     "tier": "Core",
-    "url": "https://crates.io/crates/praxo-core/0.16.0"
+    "url": "https://crates.io/crates/praxo-core/0.17.0"
   },
   "Swift": {
     "dir": "language/swift",
