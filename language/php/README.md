@@ -14,7 +14,7 @@ adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
 - `SPEC_VERSION`: `0.3.0`
-- Framework version: `0.16.0`
+- Framework version: `0.17.0`
 - Published package: `axisvela/praxo-core@0.15.0` on Packagist, from split
   tag `v0.15.0` at commit `1ea0bf7`.
 - Tier: core
@@ -208,7 +208,7 @@ composer validate --strict --no-check-publish
 
 ### Release
 
-Tag shape: `php/v0.16.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `php/v0.17.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 </details>

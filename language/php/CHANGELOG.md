@@ -1,5 +1,15 @@
 # PHP Core Release Notes
 
+## 0.17.0 - 2026-12-12
+
+Source tag `php/v0.17.0`; split-repository synchronization and Packagist
+publication follow.
+
+- Add an internal experimental portable-configuration loader with strict
+  duplicate-key/UTF-8 scanning, schema and semantics validation, declarative
+  extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.16.0 - 2026-12-09
 
 Source tag `php/v0.16.0`; split-repository synchronization and Packagist

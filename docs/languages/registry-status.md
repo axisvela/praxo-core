@@ -58,7 +58,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Erlang | Hex | `0.13.0` | https://hex.pm/packages/praxo_core_erlang/0.13.0 | published 0.13.0; source tag `erlang/v0.14.0` prepared |
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | published 0.16.0; source tag `ruby/v0.16.0` |
 | Lua | LuaRocks | `0.12.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1 | published 0.12.0-1; source tag `lua/v0.12.0` |
-| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split tag `v0.15.0` at `1ea0bf7` indexed; source tag `php/v0.16.0` prepared |
+| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split tag `v0.15.0` at `1ea0bf7` indexed; source tag `php/v0.17.0` prepared |
 | Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.12.2`; public API has dartdoc coverage |
 | D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | published; source tag `d/v0.12.0`; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
