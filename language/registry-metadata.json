@@ -873,10 +873,10 @@
     "published_version": "",
     "registry": "Source",
     "source_install": "See README/SETUP.md",
-    "source_version": "0.11.0",
+    "source_version": "0.12.0",
     "spec_version": "0.3.0",
-    "status": "source-only; source tag objc/v0.11.0",
-    "tag": "objc/v0.11.0",
+    "status": "source-only; source tag objc/v0.12.0",
+    "tag": "objc/v0.12.0",
     "tier": "Core",
     "url": ""
   },

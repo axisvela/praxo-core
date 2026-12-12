@@ -1,5 +1,14 @@
 # Objective-C Core Release Notes
 
+## 0.12.0 - 2026-12-12
+
+Source tag `objc/v0.12.0`; CocoaPods publication is a separate step.
+
+- Add an internal experimental portable-configuration loader in the test tree
+  with duplicate-key detection, schema and semantics validation, declarative
+  extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.11.0 - 2026-12-06
 
 Source tag `objc/v0.11.0`; CocoaPods publication is a separate step. This release

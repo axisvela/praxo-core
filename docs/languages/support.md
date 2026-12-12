@@ -151,7 +151,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | MATLAB | `0.12.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.13.0` | no recorded publication | availability not inferred |
 | OCaml | `0.15.0` | no recorded publication | availability not inferred |
-| Objective-C | `0.11.0` | no recorded publication | availability not inferred |
+| Objective-C | `0.12.0` | no recorded publication | availability not inferred |
 | PHP | `0.16.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | recorded versions differ |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
