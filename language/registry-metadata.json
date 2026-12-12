@@ -1262,10 +1262,10 @@
     "published_version": "0.16.0",
     "registry": "npm",
     "source_install": "npm install ./language/typescript",
-    "source_version": "0.16.0",
+    "source_version": "0.17.0",
     "spec_version": "0.3.0",
-    "status": "published 0.16.0; source tag typescript/v0.16.0",
-    "tag": "typescript/v0.16.0",
+    "status": "published 0.16.0; source tag typescript/v0.17.0; portable configuration; 0.17.0 publication pending",
+    "tag": "typescript/v0.17.0",
     "tier": "Core",
     "url": "https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0"
   },
