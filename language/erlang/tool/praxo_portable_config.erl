@@ -4,6 +4,8 @@
 
 -define(API_VERSION, <<"praxo.config/v1">>).
 -define(MAX_INT, 2147483647).
+-define(MAX_INPUT_BYTES, 1048576).
+-define(MAX_DEPTH, 64).
 
 diag(Stage, Code, Path, Message) ->
     #{stage => Stage, code => Code, path => Path, message => Message}.
@@ -94,9 +96,9 @@ scan(Data, Index, Stack, false) ->
                     end
             end;
         123 ->
-            scan(Data, Index + 1, [{true, #{}, true} | Stack], false);
+            push(Data, Index, Stack, true, true);
         91 ->
-            scan(Data, Index + 1, [{false, #{}, false} | Stack], false);
+            push(Data, Index, Stack, false, false);
         125 ->
             pop(Data, Index, Stack);
         93 ->
@@ -110,6 +112,12 @@ scan(Data, Index, Stack, false) ->
             end;
         _ ->
             scan(Data, Index + 1, Stack, false)
+    end.
+
+push(Data, Index, Stack, Object, Expect) ->
+    case length(Stack) + 1 > ?MAX_DEPTH of
+        true -> too_deep;
+        false -> scan(Data, Index + 1, [{Object, #{}, Expect} | Stack], false)
     end.
 
 pop(Data, Index, Stack) ->
@@ -133,6 +141,8 @@ skip_space(Data, Index) ->
         false -> Index
     end.
 
+parse(Data) when byte_size(Data) > ?MAX_INPUT_BYTES ->
+    {error, diag(<<"parse">>, <<"CONFIG_JSON_TOO_LARGE">>, [], <<"configuration exceeds the input limit">>)};
 parse(Data) ->
     case valid_utf8(Data) of
         false ->
@@ -143,6 +153,8 @@ parse(Data) ->
                     {error, diag(<<"parse">>, <<"CONFIG_JSON_DUPLICATE_KEY">>, [], <<"duplicate JSON object key">>)};
                 trailing ->
                     {error, diag(<<"parse">>, <<"CONFIG_JSON_TRAILING">>, [], <<"trailing data after the JSON object">>)};
+                too_deep ->
+                    {error, diag(<<"parse">>, <<"CONFIG_JSON_TOO_DEEP">>, [], <<"configuration exceeds the nesting limit">>)};
                 ok ->
                     case praxo_json:parse(Data) of
                         {ok, Document} when is_map(Document) ->
@@ -597,18 +609,14 @@ assemble(Document, Bindings, _AllowNoPolicy, Options) ->
         true -> praxo_candidate:allow_all_tools(Options3, true);
         false -> Options3
     end,
-    Options5 = case maps:get(<<"limits">>, Agent, undefined) of
-        Limits when is_map(Limits) ->
-            case maps:get(<<"maxSteps">>, Limits, undefined) of
-                undefined -> Options4;
-                Limit ->
-                    case maps:get(max_steps_ceiling, Options, undefined) of
-                        Ceiling when is_integer(Ceiling), Limit > Ceiling ->
-                            throw({portable_error, [diag(<<"semantics">>, <<"CONFIG_LIMIT_EXCEEDS_CEILING">>,
-                                [<<"agent">>, <<"limits">>, <<"maxSteps">>], <<"maxSteps exceeds the host ceiling">>)]});
-                        _ -> Options4#{max_steps => Limit}
-                    end
-            end;
-        _ -> Options4
+    Limit = case maps:get(<<"limits">>, Agent, undefined) of
+        Limits when is_map(Limits) -> maps:get(<<"maxSteps">>, Limits, 8);
+        _ -> 8
+    end,
+    Options5 = case maps:get(max_steps_ceiling, Options, undefined) of
+        Ceiling when is_integer(Ceiling), Limit > Ceiling ->
+            throw({portable_error, [diag(<<"semantics">>, <<"CONFIG_LIMIT_EXCEEDS_CEILING">>,
+                [<<"agent">>, <<"limits">>, <<"maxSteps">>], <<"maxSteps exceeds the host ceiling">>)]});
+        _ -> Options4#{max_steps => Limit}
     end,
     {ok, Options5, Report1}.
