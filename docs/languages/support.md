@@ -162,7 +162,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Swift | `0.13.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
 | TypeScript | `0.16.0` | [npm `0.16.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | recorded versions equal |
 | V | `0.11.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
-| Zig | `0.12.0` | no recorded publication | availability not inferred |
+| Zig | `0.13.0` | no recorded publication | availability not inferred |
 
 Do not install a source-tag-only language from a registry, and do not assume a
 registry package contains the source tag's latest behavior. The language page is

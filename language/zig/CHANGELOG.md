@@ -1,5 +1,15 @@
 # Zig Core Release Notes
 
+## 0.13.0 - 2026-12-12
+
+Source tag `zig/v0.13.0`. Releases execution contract `SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration loader under
+  `src/portable_config.zig` (excluded from the API snapshot) with strict
+  duplicate-key scanning, schema and semantics validation, declarative
+  extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.12.0 - 2026-12-06
 
 Source tag `zig/v0.12.0`. Releases execution contract `SPEC_VERSION` 0.3.0.

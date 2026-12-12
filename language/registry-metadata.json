@@ -1346,10 +1346,10 @@
     "published_version": "",
     "registry": "Source",
     "source_install": "Source build (see README)",
-    "source_version": "0.12.0",
+    "source_version": "0.13.0",
     "spec_version": "0.3.0",
-    "status": "source-only; source tag zig/v0.12.0",
-    "tag": "zig/v0.12.0",
+    "status": "source-only; source tag zig/v0.13.0",
+    "tag": "zig/v0.13.0",
     "tier": "Core",
     "url": ""
   }
