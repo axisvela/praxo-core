@@ -1040,17 +1040,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/python/",
-    "install": "pip install praxo-core==0.14.0",
+    "install": "pip install praxo-core==0.16.0",
     "package": "praxo-core",
-    "published_version": "0.14.0",
+    "published_version": "0.16.0",
     "registry": "PyPI",
     "source_install": "pip install ./language/python",
     "source_version": "0.17.0",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0; source tag python/v0.17.0; 0.15.0/0.16.0/0.17.0 publications pending",
+    "status": "published 0.16.0; source tag python/v0.17.0; 0.17.0 publication pending",
     "tag": "python/v0.17.0",
     "tier": "Core",
-    "url": "https://pypi.org/project/praxo-core/0.14.0/"
+    "url": "https://pypi.org/project/praxo-core/0.16.0/"
   },
   "R": {
     "dir": "language/r",

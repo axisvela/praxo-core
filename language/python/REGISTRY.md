@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Python, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.14.0; source tag python/v0.17.0; 0.15.0/0.16.0/0.17.0 publications pending. Source version `0.17.0`, source
-tag `python/v0.17.0`. Published registry version: `0.14.0`. Registry
+**Status:** published 0.16.0; source tag python/v0.17.0; 0.17.0 publication pending. Source version `0.17.0`, source
+tag `python/v0.17.0`. Published registry version: `0.16.0`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -13,10 +13,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | Field | Value |
 | --- | --- |
 | Package | `praxo-core` |
-| Registry | [PyPI](https://pypi.org/project/praxo-core/0.14.0/) |
+| Registry | [PyPI](https://pypi.org/project/praxo-core/0.16.0/) |
 | Source version | `0.17.0` |
-| Published registry version | `0.14.0` |
-| Install (published) | `pip install praxo-core==0.14.0` |
+| Published registry version | `0.16.0` |
+| Install (published) | `pip install praxo-core==0.16.0` |
 | Install (source/release prepared) | `pip install ./language/python` |
 | Source tag | `python/v0.17.0` |
 | Tier | Core |
