@@ -91,11 +91,9 @@ func (s *Session) Stat(ctx context.Context, target string) (vfs.Entry, error) {
 	if data, _, err := s.client.ReadFile(ctx, s.id, target); err == nil {
 		return vfs.Entry{Path: target, Name: path.Base(target), Size: int64(len(data))}, nil
 	}
-	entries, err := s.client.ListEntries(ctx, s.id, target)
-	if err != nil {
+	if _, err := s.client.ListEntries(ctx, s.id, target); err != nil {
 		return vfs.Entry{}, mapError(err)
 	}
-	_ = entries
 	return vfs.Entry{Path: target, Name: path.Base(target), IsDir: true}, nil
 }
 

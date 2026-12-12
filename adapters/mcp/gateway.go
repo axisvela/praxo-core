@@ -99,11 +99,12 @@ func NewTools(ctx context.Context, session *sdk.ClientSession) ([]tool.Tool, err
 	if err != nil {
 		return nil, err
 	}
-	tools := make([]tool.Tool, 0, len(gateway.tools))
-	for _, info := range gateway.tools {
+	infos, specs := gateway.snapshot()
+	tools := make([]tool.Tool, 0, len(infos))
+	for _, info := range infos {
 		tools = append(tools, schemaTool{
 			GatewayTool: tool.GatewayTool{Gateway: gateway, Info: info},
-			spec:        gateway.specs[info.Name],
+			spec:        specs[info.Name],
 		})
 	}
 	return tools, nil
@@ -132,6 +133,12 @@ func (g *Gateway) ListTools() []tool.GatewayInfo {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 	return append([]tool.GatewayInfo(nil), g.tools...)
+}
+
+func (g *Gateway) snapshot() ([]tool.GatewayInfo, map[string]model.ToolSpec) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return append([]tool.GatewayInfo(nil), g.tools...), g.specs
 }
 
 // Execute calls one MCP tool.
