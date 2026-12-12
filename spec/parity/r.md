@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`r/v0.16.0` releases the Core loop with the execution contract 0.3.0
+`r/v0.17.0` releases the Core loop with the execution contract 0.3.0
 governance and candidate symbols. The Core passes all eleven active 0.3.0 vector
 groups, its core, candidate, and execution tests, the released public API
 snapshot, and an isolated packaged consumer. `partial` marks a surface that
@@ -99,19 +99,19 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.3.0
 
-R package `0.16.0` releases contract `SPEC_VERSION` `0.3.0`. `candidate_run` and
+R package `0.17.0` releases contract `SPEC_VERSION` `0.3.0`. `candidate_run` and
 `candidate_runner` are the released governed entry points; `agent_run` remains
 the shipped permissive compatibility path. The default
 `Rscript language/r/api-snapshot.R --check` verifies the released
-`language/r/api/0.16.0.txt` snapshot, which now includes the formerly
+`language/r/api/0.17.0.txt` snapshot, which now includes the formerly
 candidate-only symbols. `--candidate` remains coherent at the same version and
-verifies `language/r/api/candidate-0.16.0.txt`. Migration and remaining
+verifies `language/r/api/candidate-0.17.0.txt`. Migration and remaining
 boundaries: `language/r/CANDIDATE.md` and `language/r/CHANGELOG.md`.
 
 Released public symbol inventory beyond the rows above:
 
 - `candidate_version`, `candidate_target_spec_version`, and
-  `candidate_released_spec_version` report the `0.16.0` API and the `0.3.0`
+  `candidate_released_spec_version` report the `0.17.0` API and the `0.3.0`
   contract binding.
 - `candidate_options` wraps the legacy option surface in a reference object,
   with omitted scope represented by `NULL`, explicit empty scope by

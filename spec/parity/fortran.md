@@ -3,13 +3,13 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `fortran/v0.15.0`. All 63 vectors in eleven groups, native
+Released source tag `fortran/v0.16.0`. All 63 vectors in eleven groups, native
 regression tests, and the API declaration snapshot pass locally; the remote
 `fortran-conformance` job runs the same suite. `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook,
 provider integration, or full wire/model surface. See
 `language/fortran/README.md` for bounded JSON, pattern, path-policy, and stream
-limitations. Version `0.15.0` adds the released execution contract 0.3.0 entry
+limitations. Version `0.16.0` adds the released execution contract 0.3.0 entry
 `execution_run` (`praxo_execution_run`) with EXEC-01 through EXEC-06, ERR-03 and
 OBS-01 native evidence, on top of cancellation, stream callbacks, a native SSE
 parser, and caller-provided batch tool dispatch from `0.5.0`.
@@ -77,9 +77,9 @@ truncated or half-packet streams with `MODEL_STREAM`. `praxo_types.sdk_error`,
 
 ## Released Execution Contract 0.3.0
 
-The `0.15.0` release adds `praxo_execution` (bounded classification primitives)
+The `0.16.0` release adds `praxo_execution` (bounded classification primitives)
 and `praxo_execution_run` (`execution_run`), included in the released
-`api/0.15.0.txt` snapshot. `praxo_candidate_errors` classification is also part of
+`api/0.16.0.txt` snapshot. `praxo_candidate_errors` classification is also part of
 that snapshot; the opt-in `praxo_candidate.f90` runner remains outside the
 released declaration inventory. Native evidence is `tests/execution.f90`
 (`execution-tests`) and `tests/candidate.f90` (`candidate-tests`), run by

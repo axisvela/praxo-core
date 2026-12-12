@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`dart/v0.11.0` ships the core loop and releases the `0.3.0` execution contract.
+`dart/v0.12.2` ships the core loop and releases the `0.3.0` execution contract.
 The Core passes all eleven vector groups, its core and execution tests, its
 public API snapshot, and an isolated packaged consumer. `partial` marks a
 surface that covers the vector behavior and common path but not every optional
@@ -79,11 +79,11 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution 0.3.0 Release
 
-Dart package `0.11.0` releases contract `SPEC_VERSION` `0.3.0`. The stable
+Dart package `0.12.2` releases contract `SPEC_VERSION` `0.3.0`. The stable
 governed entry is `package:praxo_core/candidate.dart`, with coherent metadata in
 `language/dart/CANDIDATE_VERSION`, the `candidateVersion`, `targetSpecVersion`
 and `releasedSpecVersion` constants, and the released
-`language/dart/api/0.11.0.txt` snapshot. Migration and remaining boundaries:
+`language/dart/api/0.12.2.txt` snapshot. Migration and remaining boundaries:
 `language/dart/CHANGELOG.md` and `language/dart/CANDIDATE.md`.
 
 Released public symbol inventory beyond the rows above:
@@ -123,7 +123,7 @@ Deterministic protocol: `language/dart/test/candidate.dart` covers GOV-01
 through GOV-05, ERR-01 and ERR-02. `language/dart/test/run.dart` adds named
 native tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01. The conformance
 runner and the API generator target `0.3.0`; default `python api-snapshot.py
---check` verifies the released `api/0.11.0.txt`. The isolated packaged consumer
+--check` verifies the released `api/0.12.2.txt`. The isolated packaged consumer
 in `language/dart/examples/consumer` stages the package through `dart pub` and
 checks allow and deny governance.
 
@@ -132,5 +132,5 @@ bounded batch observer. It does not implement an exporter-specific metrics
 pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain `partial` or `n/a` above rather
-than accepted. `dart/v0.11.0` is source-prepared; pub.dev publication and the
+than accepted. `dart/v0.12.2` is source-prepared; pub.dev publication and the
 shared release binding are separate steps.

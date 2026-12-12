@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`julia/v0.13.0` ships the core loop and releases the execution contract
+`julia/v0.14.0` ships the core loop and releases the execution contract
 `SPEC_VERSION` 0.3.0. The Core passes all eleven active vector groups, its core
 and named execution tests, its released public API snapshot, and an isolated
 packaged consumer. `partial` marks a surface that covers the vector behavior and
@@ -89,11 +89,11 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution 0.3.0 Release
 
-Julia package `0.13.0` releases contract `SPEC_VERSION` 0.3.0. The stable
+Julia package `0.14.0` releases contract `SPEC_VERSION` 0.3.0. The stable
 governed entry is `PraxoCore.Candidate`, with coherent metadata in
 `PraxoCore.Candidate.VERSION`, `PraxoCore.Candidate.RELEASED_SPEC_VERSION` and
 `PraxoCore.Candidate.TARGET_SPEC_VERSION`, and the released
-`language/julia/api/0.13.0.txt` snapshot. Migration and remaining boundaries:
+`language/julia/api/0.14.0.txt` snapshot. Migration and remaining boundaries:
 `language/julia/CHANGELOG.md` and `language/julia/CANDIDATE.md`.
 
 Released public symbol inventory beyond the rows above:
@@ -125,9 +125,9 @@ EXEC-06, ERR-03, and OBS-01. `language/julia/conformance/run.jl` targets 0.3.0.
 The isolated packaged consumer stages the package outside the checkout and
 checks allow and deny governance.
 
-The API generator's default `--check` verifies released `api/0.13.0.txt`, which
+The API generator's default `--check` verifies released `api/0.14.0.txt`, which
 now includes the stable `Candidate.*` symbols. `--candidate` remains available
-for the separate `api/candidate-0.13.0.txt` inventory.
+for the separate `api/candidate-0.14.0.txt` inventory.
 
 Release binding note (BLOCKED by scope): the shared
 `spec/implementation-bindings.json` and `spec/languages.md` still map Julia to

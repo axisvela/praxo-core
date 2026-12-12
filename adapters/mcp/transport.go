@@ -16,7 +16,7 @@ import (
 
 const (
 	clientName    = "praxo-core"
-	clientVersion = "2.7.0"
+	clientVersion = "2.16.0"
 )
 
 var (

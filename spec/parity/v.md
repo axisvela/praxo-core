@@ -3,11 +3,11 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `v/v0.11.0` ships the native core loop plus the released
+Released source tag `v/v0.12.0` ships the native core loop plus the released
 governed execution path bound to `SPEC_VERSION` 0.3.0. The Core passes all eleven
 0.3.0 vector groups, its native tests including the named execution-contract
 regressions, and its public API snapshot. The `candidate` module is part of the
-`0.11.0` API snapshot: it adds required Policy and tool-scope controls, tool/model
+`0.12.0` API snapshot: it adds required Policy and tool-scope controls, tool/model
 middleware, batch outcome observation, cancellation ordering, effect certainty and
 bounded metric labels over the permissive `praxo` entry point. `partial` marks a
 surface that covers the vector behavior and common path but not every optional Go
@@ -109,10 +109,10 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.3.0
 
-V package `0.11.0` releases contract `SPEC_VERSION` 0.3.0. The `candidate` module
+V package `0.12.0` releases contract `SPEC_VERSION` 0.3.0. The `candidate` module
 is part of the released API snapshot; `praxo.run_agent` remains the permissive
 compatibility path. The default `python language/v/api-snapshot.py --check`
-verifies `language/v/api/0.11.0.txt`, which includes the formerly candidate-only
+verifies `language/v/api/0.12.0.txt`, which includes the formerly candidate-only
 governance and execution symbols. Migration notes and remaining boundaries are in
 `language/v/CANDIDATE.md` and `language/v/CHANGELOG.md`.
 

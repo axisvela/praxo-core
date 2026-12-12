@@ -3,7 +3,7 @@ module github.com/axisvela/praxo-core/adapters/otel
 go 1.26.0
 
 require (
-	github.com/axisvela/praxo-core/v2 v2.1.0
+	github.com/axisvela/praxo-core/v2 v2.16.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0

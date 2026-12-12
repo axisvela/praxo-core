@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Source tag `cobol/v0.11.0` ships the native GnuCOBOL Core bound to execution
+Source tag `cobol/v0.12.0` ships the native GnuCOBOL Core bound to execution
 contract `SPEC_VERSION` 0.3.0. The Core passes all eleven active 0.3.0 vector
 groups, its native agent, candidate, behavior, execution-contract, JSON,
 contract-boundary, adapter and tooling tests, the released public API snapshot,
@@ -65,8 +65,8 @@ middleware, and capacity behavior.
 
 ## Execution Contract 0.3.0
 
-COBOL 0.11.0 releases the governed `praxo-run-candidate` entry and includes its
-symbols in `api/0.11.0.txt`. The default `api-snapshot.py --check` verifies the
+COBOL 0.12.0 releases the governed `praxo-run-candidate` entry and includes its
+symbols in `api/0.12.0.txt`. The default `api-snapshot.py --check` verifies the
 released snapshot; `--candidate` stays coherent at the same version. The
 `praxo-run` entry remains the permissive compatibility path.
 

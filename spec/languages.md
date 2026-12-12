@@ -158,11 +158,11 @@ for real providers, platforms, and production behavior is reported separately.
 | PowerShell Core | `powershell-core` | C# Core build, 11 vectors, C# behavior tests, PowerShell API snapshot, wrapper smoke tests |
 | PowerShell Bridge | `release-powershell-bridge` | bridge tests, bundled Linux/Windows/macOS binaries, PowerShell Gallery publication |
 | Shell / PowerShell Bridge | `bridge` | bridge tests, both wrappers |
-| Fortran | `fortran-conformance` | native tests, 11 vector groups, API snapshot, installed RE2 bridge and Unicode tests; source release tagged `fortran/v0.15.0`; MCP transport-seam tests |
+| Fortran | `fortran-conformance` | native tests, 11 vector groups, API snapshot, installed RE2 bridge and Unicode tests; source release tagged `fortran/v0.16.0`; MCP transport-seam tests |
 | COBOL | `cobol-conformance` | 11 vectors, API snapshot, native/behavior/SSE/tooling/MCP tests |
-| Haskell | `haskell-conformance` | 11 vectors, native tests, source API/parity, Cabal build; source release tagged `haskell/v0.13.0` |
-| Delphi / Free Pascal | `delphi-conformance` | 11 vectors, native tests, source API/parity, OPM packaging regressions and raw/declared compiled-unit allow/deny; source release tagged `delphi/v0.12.2`; FPC 3.2.2 Windows i386 evidence; Lazarus IDE/widgetsets and commercial Delphi unverified |
-| OCaml | `ocaml-conformance` | 11 vectors, native tests, source API/parity; local OCaml 4.14.2 bytecode and Linux CI verified; source release tagged `ocaml/v0.14.0`; `ocamlopt` unverified |
+| Haskell | `haskell-conformance` | 11 vectors, native tests, source API/parity, Cabal build; source release tagged `haskell/v0.14.0` |
+| Delphi / Free Pascal | `delphi-conformance` | 11 vectors, native tests, source API/parity, OPM packaging regressions and raw/declared compiled-unit allow/deny; source release tagged `delphi/v0.13.0`; FPC 3.2.2 Windows i386 evidence; Lazarus IDE/widgetsets and commercial Delphi unverified |
+| OCaml | `ocaml-conformance` | 11 vectors, native tests, source API/parity; local OCaml 4.14.2 bytecode and Linux CI verified; source release tagged `ocaml/v0.15.0`; `ocamlopt` unverified |
 | Objective-C | `objc-conformance` | 11 vectors, native tests, source API/parity; local clang + GNUstep verified; macOS CI verified |
 | Elixir | `elixir-conformance` | 11 vectors, API snapshot, native tests; OTP 29 + Elixir 1.20.4 |
 | Erlang | `erlang-conformance` | 11 vectors, native tests, API snapshot/parity, OTP 29 |
@@ -171,8 +171,8 @@ for real providers, platforms, and production behavior is reported separately.
 | Lisp | `lisp-bridge` | forwarding, UTF-8 JSON, errors, exit codes; local SBCL 2.6.9 and Linux CI verified; source release tagged `lisp/v0.1.0` |
 | Tcl | `tcl-bridge` | forwarding, UTF-8 JSON, errors, exit codes; local Tcl 8.6; source release tagged `tcl/v0.1.0` |
 | Prolog | `prolog-bridge` | forwarding, UTF-8 JSON, errors, exit codes; SWI-Prolog; source release tagged `prolog/v0.1.1` |
-| MATLAB | `matlab-conformance` | 11 vectors, native tests, source API/parity; source release tagged `matlab/v0.12.0`; MATLAB runtime unverified |
-| Octave | `octave-conformance`, `octave-package` | 11 vectors, native tests, source API/parity; source release tagged `octave/v0.12.0`; Octave package archive install smoke |
+| MATLAB | `matlab-conformance` | 11 vectors, native tests, source API/parity; source release tagged `matlab/v0.13.0`; MATLAB runtime unverified |
+| Octave | `octave-conformance`, `octave-package` | 11 vectors, native tests, source API/parity; source release tagged `octave/v0.13.0`; Octave package archive install smoke |
 | Further languages | none yet | planned; gate depends on declared tier |
 
 ## Required Gates per Contract Tier

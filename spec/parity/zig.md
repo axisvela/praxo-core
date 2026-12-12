@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `zig/v0.12.0` ships the core loop bound to execution contract
+Released source tag `zig/v0.13.0` ships the core loop bound to execution contract
 `SPEC_VERSION` 0.3.0. The formerly opt-in `candidate` module is now part of the
 released API: governed entry validation, explicit tool scope, assembly-time scope
 snapshotting, model and tool middleware seams, batch tool-result observation,
@@ -109,11 +109,11 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.3.0
 
-Zig package `0.12.0` releases contract `SPEC_VERSION` 0.3.0. `src/candidate.zig`,
+Zig package `0.13.0` releases contract `SPEC_VERSION` 0.3.0. `src/candidate.zig`,
 `src/contract.zig`, `src/options.zig` and `src/execution.zig` are part of the
 released API snapshot; `praxo.zig` and `agent.Agent` remain the shipped permissive
 compatibility path. The default
-`python language/zig/api-snapshot.py --check` verifies `language/zig/api/0.12.0.txt`,
+`python language/zig/api-snapshot.py --check` verifies `language/zig/api/0.13.0.txt`,
 which includes the formerly candidate-only symbols. `--candidate` stays coherent
 at the same version and resolves to the same released snapshot.
 
