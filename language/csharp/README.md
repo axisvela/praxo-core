@@ -6,8 +6,8 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.3.0` for current source and published `0.15.1`
-- Source version: `0.15.1` (latest source tag `csharp/v0.15.1`)
+- `SPEC_VERSION`: `0.3.0` for current source `0.16.0` and published `0.15.1`
+- Source version: `0.16.0` (latest source tag `csharp/v0.16.0`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
 - The latest NuGet package is `Praxo.Core@0.15.1`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
@@ -257,6 +257,6 @@ invocation timeout, cooperative cancel, and typed call errors.
 
 ## Release
 
-Latest source tag: `csharp/v0.15.1`. It targets `SPEC_VERSION` `0.3.0`. See
+Latest source tag: `csharp/v0.16.0`. It targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

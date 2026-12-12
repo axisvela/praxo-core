@@ -55,6 +55,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "TypeScript": ("0.17.0", "0.17.0"),
             "Java": ("0.17.1", "0.17.1"),
             "Rust": ("0.17.0", "0.16.0"),
+            "C#": ("0.16.0", "0.15.1"),
             "Haskell": ("0.13.0", "0.13.0"),
         }
         for entry in SYNC.LANGUAGES:

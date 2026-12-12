@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.15.1 on NuGet; source tag csharp/v0.15.1; Praxo.Core.Kelivela 0.1.0 published. Source version `0.15.1`, source
-tag `csharp/v0.15.1`. Published registry version: `0.15.1`. Registry
+**Status:** published 0.15.1 on NuGet; source tag csharp/v0.16.0; portable configuration; 0.16.0 publication pending; Praxo.Core.Kelivela 0.1.0 published. Source version `0.16.0`, source
+tag `csharp/v0.16.0`. Published registry version: `0.15.1`. Registry
 pages are release snapshots; verify the published version before relying on a feature.
 
 ## Package
@@ -14,11 +14,11 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `Praxo.Core` |
 | Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.15.1) |
-| Source version | `0.15.1` |
+| Source version | `0.16.0` |
 | Published registry version | `0.15.1` |
 | Install (published) | `dotnet add package Praxo.Core --version 0.15.1` |
 | Install (source/release prepared) | `ProjectReference to language/csharp/Praxo.Core` |
-| Source tag | `csharp/v0.15.1` |
+| Source tag | `csharp/v0.16.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/csharp/ |

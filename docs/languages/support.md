@@ -103,7 +103,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | TypeScript | `typescript/v0.17.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
 | Java | `java/v0.17.1` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
 | Rust | `rust/v0.17.0` | crates.io `praxo-core==0.16.0` published | portable configuration; 0.17.0 publication pending |
-| C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.15.1` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.15.1 |
+| C# | `csharp/v0.16.0` | NuGet `Praxo.Core==0.15.1` and `Praxo.Core.Kelivela==0.1.0` published | portable configuration; 0.16.0 publication pending |
 | Elixir | `elixir/v0.16.3` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
 | Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
@@ -133,7 +133,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Language | Code/manifest version | Recorded distribution version | Version comparison |
 | --- | --- | --- | --- |
 | C | `0.19.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
-| C# | `0.15.1` | [NuGet `0.15.1`](https://www.nuget.org/packages/Praxo.Core/0.15.1) | recorded versions equal |
+| C# | `0.16.0` | [NuGet `0.15.1`](https://www.nuget.org/packages/Praxo.Core/0.15.1) | code 0.16.0; registry 0.15.1 |
 | C++ | `0.15.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.12.0` | no recorded publication | availability not inferred |
 | D | `0.12.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | code 0.12.0; registry 0.11.0 |
