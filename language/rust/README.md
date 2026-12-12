@@ -18,7 +18,7 @@ cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
 and the synchronous agent loop are included. An HTTP OpenAI-compatible client
 is available behind the optional `http-ureq` feature.
 
-Source and crates.io are `0.16.0`; the crate is bound to `SPEC_VERSION` `0.3.0`
+Source is `0.17.0`; crates.io publishes `0.16.0` and `0.17.0` publication follows. The crate is bound to `SPEC_VERSION` `0.3.0`
 with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.

@@ -50,7 +50,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | published 2026-12-12; source tag `python/v0.17.0` |
 | TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | published 0.17.0; source tag `typescript/v0.17.0`; portable configuration |
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.17.1`; portable configuration |
-| Rust | crates.io | `0.16.0` | https://crates.io/crates/praxo-core/0.16.0 | published 0.16.0; source tag `rust/v0.16.0` |
+| Rust | crates.io | `0.16.0` | https://crates.io/crates/praxo-core/0.16.0 | published 0.16.0; source tag `rust/v0.17.0`; portable configuration; 0.17.0 publication pending |
 | C# | NuGet | `0.15.1` | https://www.nuget.org/packages/Praxo.Core/0.15.1 | published 0.15.1; source tag `csharp/v0.15.1`; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.19.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.15.0`; vcpkg and Conan pending |

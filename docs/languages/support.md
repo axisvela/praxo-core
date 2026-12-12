@@ -102,7 +102,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Python | `python/v0.17.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.17.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
 | Java | `java/v0.17.1` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
-| Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
+| Rust | `rust/v0.17.0` | crates.io `praxo-core==0.16.0` published | portable configuration; 0.17.0 publication pending |
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.15.1` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.15.1 |
 | Elixir | `elixir/v0.16.3` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
 | Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source 0.14.0 prepared; registry 0.13.0 |
@@ -158,7 +158,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
 | R | `0.16.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.16.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | recorded versions equal |
-| Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | recorded versions equal |
+| Rust | `0.17.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | code 0.17.0; registry 0.16.0 |
 | Swift | `0.14.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | code 0.14.0; registry 0.13.0 |
 | TypeScript | `0.17.0` | [npm `0.17.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0) | recorded versions equal |
 | V | `0.12.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | code 0.12.0; registry 0.11.0 |
