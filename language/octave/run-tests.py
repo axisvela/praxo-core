@@ -26,7 +26,7 @@ def main():
                     "--path", str(ROOT), "--path", str(CORE), "--path", str(ROOT / "tests"),
                     "--eval", "test_candidate"], cwd=ROOT, check=True, timeout=120)
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
-                    "--path", str(ROOT), "--path", str(CORE), "--path", str(ROOT / "tests"),
+                    "--path", str(ROOT), "--path", str(CORE), "--path", str(CORE / "tests"),
                     "--path", str(CORE / "tool"), "--eval", "test_portable_config"],
                    cwd=ROOT, check=True, timeout=120)
     environment = os.environ.copy()

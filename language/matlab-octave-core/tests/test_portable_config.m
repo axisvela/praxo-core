@@ -2,45 +2,11 @@ function test_portable_config()
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', '..', 'matlab-octave-core', 'tool'));
 proposal = fullfile(here, '..', '..', '..', 'spec', 'proposals', 'portable-config');
-test_manifest(proposal);
+test_portable_config_validation(proposal);
 test_tool_loop(proposal);
 test_policy_denial(proposal);
 test_extensions(proposal);
 disp('test_portable_config passed');
-end
-
-function test_manifest(proposal)
-manifest = jsondecode(fileread(fullfile(proposal, 'fixtures', 'manifest.json')));
-for index = 1:numel(manifest.cases)
-    item = manifest.cases{index};
-    allow = false;
-    if isfield(item, 'hostAllowNoPolicy')
-        allow = item.hostAllowNoPolicy;
-    end
-    diagnostics = portable_config.validate_file(fullfile(proposal, item.file), allow);
-    if isempty(diagnostics) ~= item.valid
-        detail = '';
-        for offset = 1:numel(diagnostics)
-            detail = [detail diagnostics(offset).stage '/' diagnostics(offset).code ':' ...
-                strjoin(diagnostics(offset).path, '.') '; '];
-        end
-        error(['manifest ' item.file ' ' detail]);
-    end
-    codes = {};
-    for offset = 1:numel(diagnostics)
-        codes{end + 1} = diagnostics(offset).code;
-    end
-    if isfield(item, 'expect')
-        expected = item.expect;
-        if isstruct(expected)
-            expected = num2cell(expected);
-        end
-        for offset = 1:numel(expected)
-            assert(any(strcmp(codes, expected{offset}.code)), ...
-                ['manifest ' item.file ' missing ' expected{offset}.code]);
-        end
-    end
-end
 end
 
 function test_tool_loop(proposal)
