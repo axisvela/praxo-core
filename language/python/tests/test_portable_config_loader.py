@@ -12,10 +12,13 @@ from praxo.errors import PolicyDeniedError
 from praxo.model import Message, Response, ToolCall
 from praxo.policy import Decision
 from praxo.portable_config import (
+    MAX_DEPTH,
+    MAX_INPUT_BYTES,
     Bindings,
     PortableConfigError,
     load,
     load_with_report,
+    validate,
     validate_file,
 )
 
@@ -170,6 +173,49 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(report.skipped_extensions, [])
         self.assertIn("memory.vector.v1", report.extensions)
+
+    def test_unknown_contract_is_rejected(self):
+        data = (PROPOSAL / "example.catalog-read.json").read_bytes().replace(b'"0.3.0"', b'"9.9.9"')
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                data,
+                bindings=make_bindings(
+                    model=ScriptModel([content("done")]),
+                    tools={"catalog.lookup": RecordingTool("catalog.lookup")},
+                    policy=AllowPolicy(),
+                    capabilities={"final-tool-reauthorization"},
+                ),
+            )
+        self.assertIn("CONFIG_CONTRACT_UNSUPPORTED", {item.code for item in raised.exception.diagnostics})
+
+    def test_default_steps_respect_host_ceiling_without_binding(self):
+        calls = []
+
+        def model_factory(adapter, name):
+            calls.append((adapter, name))
+            return ScriptModel([content("done")])
+
+        document = json.loads((PROPOSAL / "example.catalog-read.json").read_bytes())
+        del document["agent"]["limits"]
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                json.dumps(document),
+                bindings=Bindings(
+                    model=model_factory,
+                    tool=lambda name, binding: RecordingTool(name),
+                    policy=lambda binding: AllowPolicy(),
+                    capabilities=frozenset({"final-tool-reauthorization"}),
+                ),
+                max_steps_ceiling=4,
+            )
+        self.assertIn("CONFIG_LIMIT_EXCEEDS_CEILING", {item.code for item in raised.exception.diagnostics})
+        self.assertEqual(calls, [])
+
+    def test_input_size_and_depth_are_bounded(self):
+        too_large = b" " * (MAX_INPUT_BYTES + 1)
+        self.assertIn("CONFIG_JSON_TOO_LARGE", {item.code for item in validate(too_large)})
+        deep = ('{"agent":' + "[" * MAX_DEPTH + "]" * MAX_DEPTH + "}").encode()
+        self.assertIn("CONFIG_JSON_TOO_DEEP", {item.code for item in validate(deep)})
 
 
 if __name__ == "__main__":
