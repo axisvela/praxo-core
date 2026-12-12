@@ -58,9 +58,9 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Erlang | Hex | `0.15.1` | https://hex.pm/packages/praxo_core_erlang/0.15.1 | published 0.15.1; source tag `erlang/v0.15.1` |
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | published 0.16.0; source tag `ruby/v0.16.0` |
 | Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | published 0.13.0-1; source tag `lua/v0.13.0` |
-| PHP | Packagist | `0.15.0` | https://packagist.org/packages/axisvela/praxo-core#v0.15.0 | split tag `v0.17.0` pushed; Packagist re-index pending; source tag `php/v0.17.0` |
+| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | published 0.16.0; split tag `v0.17.0` pushed; 0.17.0 re-index pending; source tag `php/v0.17.0` |
 | Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.12.2`; public API has dartdoc coverage |
-| D | DUB | `0.10.0` | https://code.dlang.org/packages/praxo-core/versions/0.10.0 | published; source tag `d/v0.12.0`; DMD plugin-process tests pass |
+| D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.12.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.13.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.13.0`; consumer install smoke not recorded |

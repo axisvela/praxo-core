@@ -9,8 +9,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo-core`
 - registry: [DUB](https://code.dlang.org/packages/praxo-core)
 - source_version: `0.12.0`
-- published_version: `0.10.0`
-- install_published: `dub add praxo-core@0.10.0`
+- published_version: `0.11.0`
+- install_published: `dub add praxo-core@0.11.0`
 - install_source: `dub build --root=language/d`
 - source_tag: `d/v0.12.0`
 - tier: Core

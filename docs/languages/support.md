@@ -108,9 +108,9 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source 0.14.0 prepared; registry 0.13.0 |
 | Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.13.0` | LuaRocks `praxo-core==0.13.0-1` published | source and registry 0.13.0-1; consumer smoke not rerun |
-| PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.17.0` pushed | Packagist index observed; fresh registry-dist consumer recheck pending |
+| PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
 | Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.11.0; consumer smoke not rerun |
-| D | `d/v0.12.0` | DUB `praxo-core==0.10.0` published | DMD conformance and plugin-process tests pass locally |
+| D | `d/v0.12.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.14.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.13.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
@@ -136,7 +136,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | C# | `0.15.1` | [NuGet `0.15.1`](https://www.nuget.org/packages/Praxo.Core/0.15.1) | recorded versions equal |
 | C++ | `0.15.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.12.0` | no recorded publication | availability not inferred |
-| D | `0.12.0` | [DUB `0.10.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
+| D | `0.12.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | code 0.12.0; registry 0.11.0 |
 | Dart | `0.12.2` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | recorded versions equal |
 | Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | recorded versions equal |
 | Elixir | `0.16.3` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | recorded versions equal |
@@ -152,7 +152,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Nim | `0.13.0` | no recorded publication | availability not inferred |
 | OCaml | `0.15.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.12.0` | no recorded publication | availability not inferred |
-| PHP | `0.17.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | recorded versions differ |
+| PHP | `0.17.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | code 0.17.0; registry 0.16.0 |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
 | Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
