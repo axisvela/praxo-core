@@ -1,5 +1,7 @@
 portable_api_version <- "praxo.config/v1"
 portable_max_int <- 2147483647
+portable_max_input_bytes <- 1048576L
+portable_max_depth <- 64L
 
 portable_diag <- function(stage, code, path, message) {
   list(stage = stage, code = code, path = path, message = message)
@@ -116,12 +118,18 @@ portable_scan <- function(text) {
         stack[[length(stack)]]$expect <- TRUE
       }
     }
+    if (length(stack) > portable_max_depth) return("too_deep")
     index <- index + 1L
   }
   "ok"
 }
 
 portable_parse <- function(text) {
+  if (nchar(text, type = "bytes") > portable_max_input_bytes) {
+    stop(portable_config_error(list(
+      portable_diag("parse", "CONFIG_JSON_TOO_LARGE", character(), "configuration exceeds the input limit")
+    )))
+  }
   if (!portable_valid_utf8(text)) {
     stop(portable_config_error(list(
       portable_diag("parse", "CONFIG_JSON_INVALID_UTF8", character(), "input is not valid UTF-8")
@@ -136,6 +144,11 @@ portable_parse <- function(text) {
   if (identical(status, "trailing")) {
     stop(portable_config_error(list(
       portable_diag("parse", "CONFIG_JSON_TRAILING", character(), "trailing data after the JSON object")
+    )))
+  }
+  if (identical(status, "too_deep")) {
+    stop(portable_config_error(list(
+      portable_diag("parse", "CONFIG_JSON_TOO_DEEP", character(), "configuration exceeds the nesting limit")
     )))
   }
   document <- tryCatch(json_parse(text), error = function(e) NULL)
@@ -571,14 +584,16 @@ portable_load <- function(data, bindings, allow_no_policy = FALSE,
     allow_no_policy = is.list(policy_spec) && identical(policy_spec$mode, "none"),
     allow_all_tools = allow_all
   )
-  limit <- agent$limits$maxSteps
-  if (!is.null(limit)) {
-    if (!is.null(max_steps_ceiling) && limit > max_steps_ceiling) {
-      stop(portable_failure("CONFIG_LIMIT_EXCEEDS_CEILING",
-        c("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling"))
-    }
-    options$max_steps <- as.integer(limit)
+  limit <- if (is.list(agent$limits) && !is.null(agent$limits$maxSteps)) {
+    agent$limits$maxSteps
+  } else {
+    8L
   }
+  if (!is.null(max_steps_ceiling) && limit > max_steps_ceiling) {
+    stop(portable_failure("CONFIG_LIMIT_EXCEEDS_CEILING",
+      c("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling"))
+  }
+  options$max_steps <- as.integer(limit)
   list(options = options, report = report)
 }
 
