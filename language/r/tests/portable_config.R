@@ -1,3 +1,7 @@
+if (!exists("root")) {
+  cat("portable config test skipped: repository root not available\n")
+  quit(save = "no", status = 0)
+}
 source(file.path(root, "language", "r", "tool", "portable_config.R"))
 
 portable_root <- normalizePath(file.path(root, "spec", "proposals", "portable-config"))
