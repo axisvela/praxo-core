@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.15.0
+go get github.com/axisvela/praxo-core/v2@v2.16.0
 ```
 
 ## Application Source

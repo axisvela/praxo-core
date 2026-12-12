@@ -502,14 +502,14 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/",
-    "install": "go get github.com/axisvela/praxo-core/v2@v2.15.0",
+    "install": "go get github.com/axisvela/praxo-core/v2@v2.16.0",
     "package": "github.com/axisvela/praxo-core/v2",
-    "published_version": "v2.15.0",
+    "published_version": "v2.16.0",
     "registry": "Go module proxy / pkg.go.dev",
     "source_install": "Source checkout: . (see README)",
     "source_version": "v2.16.0",
     "spec_version": "0.3.0",
-    "status": "published v2.15.0; source tag v2.16.0; portable configuration; 2.16.0 proxy publication pending",
+    "status": "published v2.16.0; source tag v2.16.0; portable configuration",
     "tag": "v2.16.0",
     "tier": "Core (reference)",
     "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2"

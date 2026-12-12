@@ -19,7 +19,7 @@ require separately configured providers and credentials.
 
 | Language | Package | Registry | Published version | Documentation |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | `v2.15.0` | https://axisvela.github.io/praxo-core/ |
+| Go | `github.com/axisvela/praxo-core/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | `v2.16.0` | https://axisvela.github.io/praxo-core/ |
 | Python | `praxo-core` | [PyPI](https://pypi.org/project/praxo-core/0.17.0/) | `0.17.0` | https://axisvela.github.io/praxo-core/languages/python/ |
 | TypeScript | `@axisvela/praxo-core` | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | `0.16.0` | https://axisvela.github.io/praxo-core/languages/typescript/ |
 | Java | `com.axisvela:praxo-core` | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.16.1/) | `0.16.1` | https://axisvela.github.io/praxo-core/languages/java/ |
