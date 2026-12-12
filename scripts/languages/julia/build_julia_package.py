@@ -56,7 +56,7 @@ def payload(root=ROOT):
         raise ValueError("Project.toml and VERSION must agree on plain X.Y.Z")
     if project["name"] != "PraxoCore":
         raise ValueError("Expected PraxoCore package")
-    for name in ("src", "test", "conformance"):
+    for name in ("src", "test", "conformance", "tool"):
         tree(sdk / name, name)
     for name in RELOCATED:
         if files[name].count(ROOT_LOOKUP) != 1:
@@ -95,7 +95,7 @@ def check_managed(output, root=ROOT):
             differences.append("missing: " + name)
         elif portable(target.read_bytes()) != data:
             differences.append("modified: " + name)
-    for directory in ("src", "test", "conformance", "spec"):
+    for directory in ("src", "test", "conformance", "tool", "spec"):
         for path in sorted((output / directory).rglob("*")):
             safe_path(path)
             name = path.relative_to(output).as_posix()
