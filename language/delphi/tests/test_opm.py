@@ -38,7 +38,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(len(validate_package(self.root)), 21)
 
     def test_patch_api_matches_previous_release(self):
-        previous = (ROOT / "api" / "0.12.0.txt").read_text(encoding="utf-8").splitlines()
+        previous = (ROOT / "api" / "0.12.2.txt").read_text(encoding="utf-8").splitlines()
         current = (ROOT / "api" / "0.13.0.txt").read_text(encoding="utf-8").splitlines()
         self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.13.0")
         self.assertEqual(current[1:], previous[1:])
@@ -116,7 +116,7 @@ class PackageTests(unittest.TestCase):
                 {"Name": "praxo_core.lpk", "VersionAsString": "0.12.0.0"}]})
 
     def test_descriptor_patch_version(self):
-        self.tree.getroot().find("Package/Version").set("Release", "0")
+        self.tree.getroot().find("Package/Version").set("Release", "1")
         self.save()
         with self.assertRaisesRegex(ValueError, "source/lpk"):
             validate_package(self.root)
