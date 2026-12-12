@@ -69,7 +69,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
-| Go | v2.15.0 | Go proxy `v2.14.0` | 源码 v2.15.0；注册表 v2.14.0；本次未新增消费者 smoke |
+| Go | `v2.16.0` | Go proxy `v2.16.0` | 源码与注册表 v2.16.0；可移植配置 |
 | Python | `python/v0.16.0` | PyPI `praxo-core==0.14.0` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.16.0` published as `latest` | Source and registry 0.16.0; consumer smoke not rerun |
 | Java | `java/v0.16.1` | Maven Central `com.axisvela:praxo-core:0.14.0` 已发布 | 源码 0.15.2 准备发布；注册表仍为 0.14.0 |
