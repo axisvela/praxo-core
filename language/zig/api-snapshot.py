@@ -20,7 +20,7 @@ def snapshot(candidate: bool) -> tuple[str, str]:
     if not match:
         raise ValueError("missing Zig contract version")
     spec = match.group(1)
-    excluded = {"conformance.zig", "kelivela.zig"}
+    excluded = {"conformance.zig", "kelivela.zig", "portable_config.zig"}
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):
         if path.name in excluded:

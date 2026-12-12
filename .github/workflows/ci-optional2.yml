@@ -346,6 +346,7 @@ jobs:
       - run: zig test src/plugin.zig
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
+      - run: zig test src/portable_config_test.zig
       - run: zig build-obj --dep praxo -Mroot=application/gateway-health-review/main.zig -Mpraxo=src/praxo.zig -femit-bin=build/gateway-health-review.o
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
