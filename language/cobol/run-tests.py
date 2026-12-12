@@ -114,6 +114,8 @@ def main():
         "json-tests": ["tests/json.cob", "src/json-parse.cob",
                        "src/json-string.cob", "src/json-quote.cob", "src/utf8.cob",
                        "src/json-generate.cob"],
+        "portable-config-tests": ["tests/portable-config-tests.cob",
+                                  "tests/portable-config.cob", *json_sources],
         "contract-tests": ["tests/contracts.cob", "src/checkpoint.cob",
                            "src/context.cob", "src/event.cob", "src/memory.cob",
                            "src/middleware.cob", "src/path-normalize.cob",
