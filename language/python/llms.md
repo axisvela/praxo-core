@@ -7,10 +7,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core`
-- registry: [PyPI](https://pypi.org/project/praxo-core/0.16.0/)
+- registry: [PyPI](https://pypi.org/project/praxo-core/0.17.0/)
 - source_version: `0.17.0`
-- published_version: `0.16.0`
-- install_published: `pip install praxo-core==0.16.0`
+- published_version: `0.17.0`
+- install_published: `pip install praxo-core==0.17.0`
 - install_source: `pip install ./language/python`
 - source_tag: `python/v0.17.0`
 - tier: Core

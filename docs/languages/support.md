@@ -99,7 +99,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | `v2.15.0` | Go proxy `v2.14.0` | Source tag v2.15.0; published registry v2.14.0; new consumer smoke pending |
-| Python | `python/v0.17.0` | PyPI `praxo-core==0.16.0` published | No new consumer smoke for the current source version recorded here |
+| Python | `python/v0.17.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.16.0` | npm `@axisvela/praxo-core@0.16.0` published as `latest` | Source and registry 0.16.0; consumer smoke not rerun |
 | Java | `java/v0.16.1` | Maven Central `com.axisvela:praxo-core:0.16.0` published | Source 0.16.1 prepared; 0.16.0 published |
 | Rust | `rust/v0.16.0` | crates.io `praxo-core==0.16.0` published | Source 0.16.0 published; consumer smoke not rerun |
@@ -155,7 +155,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | PHP | `0.16.0` | [Packagist `0.15.0`](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | recorded versions differ |
 | Perl | `0.11.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
-| Python | `0.17.0` | [PyPI `0.16.0`](https://pypi.org/project/praxo-core/0.16.0/) | source ahead of published registry |
+| Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
 | R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions differ |
 | Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | recorded versions equal |
