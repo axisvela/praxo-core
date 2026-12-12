@@ -1,5 +1,13 @@
 # Delphi/Free Pascal Core Release Notes
 
+## 0.13.0 - 2026-12-12
+
+Source tag `delphi/v0.13.0`; OPM asset publication follows.
+
+- Add the internal portable-configuration loader with strict JSON parsing,
+  schema/semantics validation, declarative extensions, and tool scope.
+- No public API or wire contract change; `SPEC_VERSION` remains `0.3.0`.
+
 ## 0.12.2 - src Layout Packaging (this release)
 
 Source tag `delphi/v0.12.2`; OPM assets for `0.12.2.0`. Packaging-only change:

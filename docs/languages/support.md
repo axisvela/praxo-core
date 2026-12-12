@@ -121,7 +121,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Nim | `nim/v0.13.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.15.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.14.0` | Hackage `praxo-core==0.13.0` published | portable configuration; 0.14.0 publication pending |
-| Delphi / Free Pascal | `delphi/v0.12.2` | GitHub OPM assets `0.12.2.0` published; `0.12.0`/`0.12.1` superseded; OPM listing unverified | Local FPC 3.2.2 Windows i386 raw/declared-unit allow/deny; Lazarus IDE/widgetsets and commercial Delphi unverified |
+| Delphi / Free Pascal | `delphi/v0.13.0` | GitHub OPM assets `0.12.2.0` published; OPM listing unverified | portable configuration; 0.13.0 publication pending |
 
 ### Registry freshness against code
 
@@ -138,7 +138,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | COBOL | `0.12.0` | no recorded publication | availability not inferred |
 | D | `0.12.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | code 0.12.0; registry 0.11.0 |
 | Dart | `0.12.2` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | recorded versions equal |
-| Delphi / Free Pascal | `0.12.2` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | recorded versions equal |
+| Delphi / Free Pascal | `0.13.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | code 0.13.0; registry 0.12.2 |
 | Elixir | `0.16.3` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | recorded versions equal |
 | Erlang | `0.15.1` | [Hex `0.15.1`](https://hex.pm/packages/praxo_core_erlang/0.15.1) | recorded versions equal |
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
