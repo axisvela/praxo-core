@@ -3,7 +3,8 @@
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
 - Released contract target: `0.3.0`; the opt-in execution API is separate from legacy `AgentOptions` defaults.
-- Framework version: `0.14.0`
+- Framework version: `0.14.0`; source tag `julia/v0.14.0`
+- Standalone split package: `0.14.0` (tag `0.14.0`; Julia General Registry pending)
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
@@ -25,8 +26,42 @@ Pkg.develop(path="language/julia")
 For an isolated standalone package, see the [package builder](../../scripts/languages/julia/README.md)
 and `python -m scripts.languages.julia.build_julia_package --help`. Package generation
 does not publish or overwrite the independent repository. Install that repository
-by a verified commit using `Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="<verified-commit>")`;
+by a verified tag or commit using `Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="0.14.0")`;
 do not assume its version or contents match this checkout.
+
+## Examples
+
+Runnable examples live under
+[`language/julia/examples`](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples).
+Each example README states its prerequisites and verification.
+
+| Goal | Example |
+| --- | --- |
+| Install and deny one unsafe call | [consumer](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/consumer) |
+| Connect a real model | [live-model](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/live-model) |
+| Connect MCP-shaped tools | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/mcp) |
+| Validate structured output | [structured-output](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/structured-output) |
+| Stream a response | [streaming](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/streaming) |
+| Add identity and policy | [identity-policy](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/identity-policy) |
+| Persist checkpoints | [checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/checkpoint) |
+| Resume a multi-turn session | [session-checkpoint](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/session-checkpoint) |
+| Run behind an HTTP boundary | [service](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/service) |
+| Approve or edit a tool call | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/hitl) |
+| Retry transient failures | [retry](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/retry) |
+| Add provider fallback | [provider-fallback](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/provider-fallback) |
+| Observe agent events | [event-sink](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/event-sink) |
+| Bound a multi-agent delegation | [advanced-delegation](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/advanced-delegation) |
+| Run a representative governed chain | [representative-chain](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/representative-chain) |
+| Review a JuMP/HiGHS allocation | [jump-optimization-agent](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/jump-optimization-agent) |
+| Use the optional KELIVELA adapter | [kelivela](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/kelivela) |
+
+## Requirements
+
+- Julia 1.13 or newer.
+- JSON.jl 0.21.
+- Network access for installation and any live provider adapter. The
+  deterministic examples run offline.
+- No hosted service or provider SDK is required for the offline examples.
 
 ## Tutorials and Reference Applications
 
@@ -68,7 +103,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 ## Scope
 
-`0.8.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+`0.14.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, and the agent loop.
 OpenAI-compatible and Anthropic and Gemini streaming model
@@ -208,6 +243,25 @@ the tool and use the response). A matching call with no handler raises
 
 </details>
 
+## Contract Surface
+
+The package exposes the framework seams used by the examples and adapters:
+
+| Area | Modules and seams |
+| --- | --- |
+| Agent loop | `Agent`, `AgentOptions`, `Session`, `run_agent`, `AbstractModel`, `StaticModel` |
+| Tools and policy | tool registration and dispatch, explicit scope, `policy` hooks, final-argument reauthorization |
+| HITL | interrupts, `InterruptDecision`, approve/edit/reject/respond |
+| State | memory, checkpoints, context budgets, middleware |
+| Events | typed events, `AbstractSink`, Harmovela and OTel sinks |
+| Protocol | JSON Schema subset, plugin manifests, process plugin host |
+| Providers | OpenAI-compatible, Anthropic, Gemini, SSE streaming |
+| Composition | retriever and synchronous delegation seams |
+| Candidate contract | opt-in execution contract `0.3.0` |
+
+Wire codecs preserve the Go field names used by the shared contract. The public
+API snapshot in `api/` is the release inventory for this package.
+
 ## Development
 
 <details>
@@ -262,3 +316,24 @@ JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
 - GitHub Issues: <https://github.com/axisvela/praxo-core/issues>
 - Documentation: <https://axisvela.github.io/praxo-core/>
 - Architect: <https://axisvela.architect.pub>
+
+## Limits
+
+- Core is an execution framework, not a model provider, hosted agent service,
+  crawler, workflow engine, or production sandbox.
+- Provider credentials, authentication, retries, rate limits, and durable state
+  remain application-owned.
+- Checkpoints are recovery hints, not transactions. Core does not provide
+  durable execution, exactly-once effects, or an effect ledger.
+- Policy hooks and path checks are authorization seams, not OS confinement.
+- Plugin execution is caller-controlled and remains an application security
+  boundary.
+- Go remains the reference implementation. Language contracts and vectors are
+  shared, but a package listing does not establish full Go feature parity,
+  production readiness, or General Registry acceptance.
+- The Julia General registry listing is pending; verify the split tag or commit
+  before installing.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
