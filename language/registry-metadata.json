@@ -1126,17 +1126,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/ruby/",
-    "install": "gem install praxo-core -v 0.14.0",
+    "install": "gem install praxo-core -v 0.16.0",
     "package": "praxo-core",
-    "published_version": "0.14.0",
+    "published_version": "0.16.0",
     "registry": "RubyGems",
     "source_install": "From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.16.0.gem",
     "source_version": "0.16.0",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0; source tag ruby/v0.16.0; 0.16.0 publication pending",
+    "status": "published 0.16.0; source tag ruby/v0.16.0",
     "tag": "ruby/v0.16.0",
     "tier": "Core",
-    "url": "https://rubygems.org/gems/praxo-core/versions/0.14.0"
+    "url": "https://rubygems.org/gems/praxo-core/versions/0.16.0"
   },
   "Rust": {
     "dir": "language/rust",
