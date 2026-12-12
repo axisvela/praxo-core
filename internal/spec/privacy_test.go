@@ -125,7 +125,7 @@ func TestPrivacyFileDiscovery(t *testing.T) {
 	root := repoRoot(t)
 	file, err := os.CreateTemp(root, "privacy-scan-test-*.txt")
 	if err != nil {
-		t.Fatal(err)
+		t.Skipf("cannot create probe file: %v", err)
 	}
 	name := file.Name()
 	if err := file.Close(); err != nil {
