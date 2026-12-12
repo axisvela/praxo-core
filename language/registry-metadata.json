@@ -122,10 +122,10 @@
     "published_version": "0.12.0",
     "registry": "xmake",
     "source_install": "CMake source build (see README)",
-    "source_version": "0.14.0",
+    "source_version": "0.15.0",
     "spec_version": "0.3.0",
-    "status": "published on xmake 0.12.0; source tag cpp/v0.14.0; next xmake update pending; vcpkg and Conan submissions open",
-    "tag": "cpp/v0.14.0",
+    "status": "published on xmake 0.12.0; source tag cpp/v0.15.0; next xmake update pending; vcpkg and Conan submissions open",
+    "tag": "cpp/v0.15.0",
     "tier": "Core",
     "url": "https://packages.xmake.io/packages/praxo-core-cpp"
   },

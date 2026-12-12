@@ -4,7 +4,7 @@
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
 - `SPEC_VERSION`: `0.2.0`
-- Framework version: `0.14.0`
+- Framework version: `0.15.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links

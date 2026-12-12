@@ -1,0 +1,195 @@
+# PRAXO-CORE C++ API 0.15.0
+# SPEC_VERSION 0.3.0
+
+Action
+Agent
+AgentOptions
+Anthropic
+AnthropicOptions
+Boundary
+CallLimit
+CheckpointAllowlist
+ContentBlock
+ContextBudget
+Decision
+Document
+EffectCertainty
+Event
+EventSink
+ExecutionControls
+ExecutionFailure
+ExecutionOutcome
+ExecutionState
+FilterSink
+FuncTool
+Gemini
+GeminiOptions
+HarmovelaHttpRequest
+HarmovelaHttpResponse
+HarmovelaSink
+Interrupt
+InterruptAction
+InterruptDecision
+Json
+JsonParser
+KelivelaConfig
+KelivelaHttpRequest
+KelivelaHttpResponse
+KelivelaSession
+McpClient
+MemoryRecord
+MemoryStore
+Message
+Middleware
+Model
+MultiSink
+OpenAICompatible
+OpenAICompatibleOptions
+OtelHttpRequest
+OtelHttpResponse
+OtelSink
+ParsedToolCall
+PathChecker
+PathGrant
+PiiRedactor
+PluginManifest
+PraxoError
+ProcessPluginConfig
+ProcessPluginHost
+Request
+Response
+RunResult
+Runner
+Session
+StaticModel
+StreamPart
+StreamingModel
+StructuredOutput
+SubagentRequest
+SubagentResult
+SubagentTask
+Tool
+ToolCall
+ToolRegistry
+ToolSelection
+ToolSpec
+Usage
+ValidationError
+allow_all_registered_tools
+allowed
+as_object
+at
+authorize
+before_model
+before_run
+before_tool
+bool
+boundary_name
+bounded_metric_labels
+build_payload
+call_tool
+check
+check_cancelled
+classify
+close
+compact
+contains
+description
+dump
+emit
+endpoint
+envelope
+equals
+estimate_tokens
+execute
+expect
+fallback_model
+filter
+generate
+get
+if
+invalid_argument
+invoke
+is_object
+isspace
+kelivela_attach
+kelivela_open
+lines
+list
+list_tools
+literal
+marshal
+metric_label_allowed
+metric_labels
+name
+now
+outcome_of
+parse
+parse_array
+parse_input_json
+parse_literal
+parse_manifest
+parse_number
+parse_object
+parse_response
+parse_sse_stream
+parse_string
+parse_toolcall
+parse_unicode
+parse_value
+peek
+plus
+projection
+push_back
+put
+px_plugin_process_stop_simple
+read
+redact
+redact_value
+register_tool
+register_type
+reject
+remove
+retriever
+retry_authorized
+run
+run_agent
+runtime_error
+size
+sizeof
+skip
+snprintf
+source_value
+spec_value
+specs
+start
+stop
+stream
+string
+strip_markup
+tool_scope
+tools
+truncate_to_tokens
+unmarshal
+using AnthropicStreamTransport
+using AnthropicTransport
+using Array
+using Function
+using GeminiStreamTransport
+using GeminiTransport
+using HarmovelaClock
+using HarmovelaTransport
+using KelivelaTransport
+using McpTransport
+using ModelHandler
+using ModelMiddleware
+using Object
+using OpenAICompatibleStreamTransport
+using OpenAICompatibleTransport
+using OtelTransport
+using Retriever
+using SubagentRunner
+validate
+void
+wire
+write
