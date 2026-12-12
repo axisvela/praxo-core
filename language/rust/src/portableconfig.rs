@@ -1034,24 +1034,23 @@ pub(crate) fn load_with_report<B: Bindings>(
         .and_then(|spec| spec.get("mode"))
         .and_then(Value::as_str)
         == Some("none");
-    if let Some(max_steps) = agent_spec
+    let effective_max_steps = agent_spec
         .get("limits")
         .and_then(Value::as_object)
         .and_then(|limits| limits.get("maxSteps"))
         .and_then(Value::as_i64)
-    {
-        if let Some(ceiling) = max_steps_ceiling {
-            if max_steps as usize > ceiling {
-                return Err(vec![diag(
-                    "semantics",
-                    "CONFIG_LIMIT_EXCEEDS_CEILING",
-                    vec!["agent".into(), "limits".into(), "maxSteps".into()],
-                    "maxSteps exceeds the host ceiling",
-                )]);
-            }
+        .unwrap_or(8);
+    if let Some(ceiling) = max_steps_ceiling {
+        if effective_max_steps as usize > ceiling {
+            return Err(vec![diag(
+                "semantics",
+                "CONFIG_LIMIT_EXCEEDS_CEILING",
+                vec!["agent".into(), "limits".into(), "maxSteps".into()],
+                "maxSteps exceeds the host ceiling",
+            )]);
         }
-        options.max_steps = max_steps as usize;
     }
+    options.max_steps = effective_max_steps as usize;
     let agent = Agent::new(options).map_err(|_| {
         vec![diag(
             "semantics",
@@ -1282,6 +1281,37 @@ mod tests {
         let result = agent.run(&crate::agent::Session::new("s"), "go").expect("run");
         assert_eq!(result.output, "done");
         assert_eq!(*calls.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn default_max_steps_respects_host_ceiling() {
+        let calls = Arc::new(Mutex::new(0));
+        let tool = Arc::new(RecordingTool {
+            name: "catalog.lookup".into(),
+            description: "catalog.lookup".into(),
+            calls: calls.clone(),
+        });
+        let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+        tools.insert("catalog.lookup".into(), tool);
+        let bindings = bindings(
+            vec![content("done")],
+            tools,
+            Arc::new(AllowPolicy),
+            &["final-tool-reauthorization"],
+            &[],
+        );
+        let mut config: Value =
+            serde_json::from_slice(&read("example.catalog-read.json")).expect("config");
+        config["agent"]
+            .as_object_mut()
+            .expect("agent")
+            .remove("limits");
+        let encoded = serde_json::to_vec(&config).expect("encode");
+        let diagnostics = match load(&encoded, &bindings, false, Some(4)) {
+            Ok(_) => panic!("expected the effective maxSteps ceiling"),
+            Err(diagnostics) => diagnostics,
+        };
+        assert!(codes(&diagnostics).contains("semantics/CONFIG_LIMIT_EXCEEDS_CEILING"));
     }
 
     #[test]
