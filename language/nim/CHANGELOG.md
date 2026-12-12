@@ -1,5 +1,15 @@
 # Nim Core Release Notes
 
+## 0.13.0 - 2026-12-12
+
+Source tag `nim/v0.13.0`. The Nimble package version is `0.13.0`; the shipped
+contract remains `SPEC_VERSION` 0.3.0.
+
+- Add an internal experimental portable-configuration loader under
+  `src/praxo/experimental/` with strict duplicate-key/UTF-8 scanning, schema and
+  semantics validation, declarative extensions, and tool scope.
+- No stable public API or wire contract change.
+
 ## 0.12.0 - 2026-12-06
 
 Source tag `nim/v0.12.0`. The Nimble package version is `0.12.0`; the shipped
