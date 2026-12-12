@@ -21,6 +21,7 @@ import qualified Praxo.Mcp as M
 import qualified Praxo.Otel as Ot
 import qualified Praxo.Retriever as R
 import qualified Praxo.Delegation as D
+import qualified Praxo.Experimental.PortableConfig as PC
 import Praxo.Pattern
 import Praxo.Plugin
 import qualified Praxo.PluginProcess as PP
@@ -45,6 +46,7 @@ main = do
     providerTests
     harmovelaTests
     mcpTests
+    portableConfigTests
     seamTests
     pluginProcessTests
     assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.13.0")
@@ -1355,6 +1357,35 @@ seamTests = do
     assert "delegation invalid" (case invalid of
         Left err -> A.errorCode err == "SUBAGENT_INVALID"
         Right _ -> False)
+
+portableConfigTests :: IO ()
+portableConfigTests = do
+    let acceptsDemo identifier = identifier == "acme.demo.v1"
+        expect text status code =
+            let (gotStatus, report) = PC.validate Nothing text
+            in do
+                assert ("portable status " ++ show status) (gotStatus == status)
+                assert ("portable code " ++ code) (PC.portableCode report == code)
+        valid = "{\"localId\":\"agent:demo\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"Demo\",\"description\":\"demo\"},\"model\":{\"id\":\"openai:gpt-5\"},\"observability\":{\"log_level\":\"info\"},\"profile\":{\"mode\":\"react\",\"effort\":\"medium\"},\"tools\":[{\"name\":\"catalog.lookup\",\"description\":\"lookup\"}]}"
+        extensionConfig = "{\"localId\":\"agent:demo\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"Demo\"},\"model\":{\"id\":\"openai:gpt-5\"},\"extensions\":[{\"id\":\"acme.demo.v1\",\"config\":{\"x\":1}}]}"
+    case PC.load Nothing valid of
+        (PC.PortableOk, config, _) -> do
+            assert "portable model id" (PC.modelId config == "openai:gpt-5")
+            assert "portable log level" (PC.logLevel config == "info")
+            assert "portable profile mode" (PC.profileMode config == "react")
+            assert "portable allows tool" (PC.allowsTool config "catalog.lookup")
+            assert "portable denies tool" (not (PC.allowsTool config "catalog.delete"))
+        (_, _, _) -> fail "portable valid load"
+    let (extensionStatus, _) = PC.validate (Just acceptsDemo) extensionConfig
+    assert "portable extension accepted" (extensionStatus == PC.PortableOk)
+    expect extensionConfig PC.InvalidSemantics "INVALID_SEMANTICS"
+    expect "{\"localId\":\"a\"}x" PC.InvalidJson "INVALID_JSON"
+    expect "{\"localId\":\"a\",\"localId\":\"b\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"}}" PC.InvalidJson "INVALID_JSON"
+    expect "{\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"}}" PC.InvalidSchema "INVALID_SCHEMA"
+    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"tools\":[{\"name\":\"bad/name\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
+    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"tools\":[{\"name\":\"t\"},{\"name\":\"t\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
+    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"a\"},\"model\":{\"id\":\"m\"}}" PC.InvalidSemantics "INVALID_SEMANTICS"
+    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"extensions\":[{\"id\":\"acme\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
 
 assert :: String -> Bool -> IO ()
 assert label condition = unless condition (fail label)
