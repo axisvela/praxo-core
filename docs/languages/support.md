@@ -106,7 +106,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | C# | `csharp/v0.15.1` | NuGet `Praxo.Core==0.14.0` and `Praxo.Core.Kelivela==0.1.0` published | Source 0.15.1 prepared; 0.15.1 publish pending |
 | Elixir | `elixir/v0.15.0` | Hex `praxo_core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0 |
 | Erlang | `erlang/v0.14.0` | Hex `praxo_core_erlang==0.13.0` published | source 0.14.0 prepared; registry 0.13.0 |
-| Ruby | `ruby/v0.15.0` | RubyGems `praxo-core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
+| Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.14.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
 | Lua | `lua/v0.12.0` | LuaRocks `praxo-core==0.12.0-1` published | source and registry 0.12.0-1; consumer smoke not rerun |
 | PHP | `php/v0.16.0` | Packagist `axisvela/praxo-core==0.15.0` published; split tag `v0.15.0` at `1ea0bf7` | Packagist index observed; fresh registry-dist consumer recheck pending |
 | Dart | `dart/v0.12.0` | pub.dev `praxo_core==0.11.0` published | source and registry 0.11.0; consumer smoke not rerun |
@@ -157,7 +157,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
 | Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
 | R | `0.16.0` | [r-universe `0.14.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
-| Ruby | `0.15.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions differ |
+| Ruby | `0.16.0` | [RubyGems `0.14.0`](https://rubygems.org/gems/praxo-core/versions/0.14.0) | recorded versions differ |
 | Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | recorded versions equal |
 | Swift | `0.14.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
 | TypeScript | `0.16.0` | [npm `0.16.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | recorded versions equal |
