@@ -113,7 +113,7 @@ Go 是参考实现；各语言实现分别声明范围与证据。
 
 ## 选择语言
 
-Go 是参考实现，语言 SDK 遵循 [`spec/`](spec/README.md) 中版本化的规范契约，
+Go 是参考实现，各语言 Framework Implementation（框架实现）遵循 [`spec/`](spec/README.md) 中版本化的规范契约，
 按发行版准确绑定，提供符合各语言习惯的 API，并分别声明支持范围与限制。
 
 | 运行时 | 使用入口 |
@@ -194,6 +194,7 @@ Go 是参考实现，语言 SDK 遵循 [`spec/`](spec/README.md) 中版本化的
 Python 另有一条宿主集成路线：[Django 服务台](language/python/application/django-service-desk)，
 不构成 LangChain 集成声明。新场景已有本地确定性测试，其验收仍与历史电商证据分开。
 
+按宿主和语言浏览[参考应用总目录](docs/zh-CN/getting-started/reference-applications.md)，
 验收标准与当前限制见[参考应用组合](docs/zh-CN/project/status/delivery-history.md#reference-application-portfolio)。
 
 ## 仓库导览
@@ -202,7 +203,7 @@ Python 另有一条宿主集成路线：[Django 服务台](language/python/appli
 | --- | --- |
 | [`pkg/`](pkg) | Go 公开 API |
 | [`adapters/`](adapters) | 可选模型、协议、遥测与运行时集成 |
-| [`language/`](language/README.md) | 独立语言 SDK 源码、构建、测试与 API 参考 |
+| [`language/`](language/README.md) | 框架实现源码、构建、测试与 API 参考 |
 | [`bindings/`](bindings/README.md) | Shell 与 PowerShell 运行时桥接 |
 | [`spec/`](spec) | 规范契约、共享向量与 parity 清单 |
 | [`language/go/examples/`](language/go/examples) | 可运行示例 |
@@ -231,7 +232,7 @@ GitHub Release，Latest 仍为 `v2.16.0`；这不是新的 Registry 或发布资
 可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。
-独立 0.x SDK 按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
+独立 0.x 框架实现按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
 向 1.0 推进，Go 保持 v2。
 
 - [2.16.0 发布说明](docs/zh-CN/releases/2.16.0.md)

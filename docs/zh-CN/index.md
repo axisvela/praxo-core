@@ -14,7 +14,7 @@ PRAXO-CORE（也写作 praxocore）无需重复实现 Agent 循环、模型抽�
 - 通过明确的策略钩子与审批边界控制工具执行。
 - 使用检查点恢复任务，通过结构化事件观察执行过程。
 - 嵌入与提供商无关的模型、工具、记忆和沙箱契约。
-- 从 Go 参考实现开始，或选择范围明确的语言实现。
+- 选择自己语言的 Framework Implementation（框架实现），使用原生 API 与声明的能力。
 - 框架保持 MIT 许可，可选集成与核心分离。
 
 ## 从 Go 开始
@@ -51,6 +51,8 @@ go get github.com/axisvela/praxo-core/v2@v2.16.0
 | --- | --- |
 | 选择任务和证明该任务的路径层级 | [阅读导览中的任务到路径表](getting-started/index.md) |
 | 评估是否适合自己的产品 | [采用指南](getting-started/adoption.md)、[框架对比](project/evaluation/comparison.md) |
+| 找到直接与组合使用场景 | [何时使用 PRAXO-CORE](getting-started/when-to-use.md) |
+| 从自己宿主的应用开始 | [参考应用总目录](getting-started/reference-applications.md) |
 | 连接模型或外部工具 | [适配器目录](integrations/index.md)、[接入示例](guides/recipes.md) |
 | 理解运行时和安全边界 | [架构](reference/architecture.md)、[安全模型](security/index.md) |
 | 编写插件或委派任务 | [插件编写](guides/plugins.md)、[多 Agent 模式](guides/multi-agent.md) |
