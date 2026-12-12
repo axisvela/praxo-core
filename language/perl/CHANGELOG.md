@@ -1,5 +1,13 @@
 # Perl Core Release Notes
 
+## 0.12.2 - 2026-12-12
+
+Source tag `perl/v0.12.2`; CPAN publication follows.
+
+- Update the candidate version assertion for the 0.12 line; the 0.12.1 tag
+  failed the test gate before publication.
+- Portable configuration remains the 0.12 feature; no additional API change.
+
 ## 0.12.1 - 2026-12-12
 
 Source tag `perl/v0.12.1`; CPAN publication follows.

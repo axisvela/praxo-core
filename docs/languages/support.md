@@ -116,7 +116,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | MATLAB | `matlab/v0.13.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.13.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.17.0` | r-universe `praxocore==0.16.0` published; CRAN not published | portable configuration; 0.17.0 publication pending |
-| Perl | `perl/v0.12.1` | CPAN `Praxo-Core==0.10.0` published baseline | portable configuration; 0.12.1 publication pending |
+| Perl | `perl/v0.12.2` | CPAN `Praxo-Core==0.10.0` published baseline | portable configuration; 0.12.2 publication pending |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.13.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.15.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
@@ -153,7 +153,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | OCaml | `0.15.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.12.0` | no recorded publication | availability not inferred |
 | PHP | `0.17.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | code 0.17.0; registry 0.16.0 |
-| Perl | `0.12.1` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | code 0.12.1; registry 0.10.0 |
+| Perl | `0.12.2` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | code 0.12.2; registry 0.10.0 |
 | PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions equal |
 | Python | `0.17.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | versions match |
 | R | `0.17.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | code 0.17.0; registry 0.16.0 |
