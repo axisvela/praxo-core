@@ -29,7 +29,7 @@ require separately configured providers and credentials.
 | PHP | `axisvela/praxo-core` | [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.15.0) | `0.15.0` | https://axisvela.github.io/praxo-core/languages/php/ |
 | Dart | `praxo_core` | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2) | `0.12.2` | https://axisvela.github.io/praxo-core/languages/dart/ |
 | Elixir | `praxo_core` | [Hex](https://hex.pm/packages/praxo_core/0.14.0) | `0.14.0` | https://axisvela.github.io/praxo-core/languages/elixir/ |
-| Erlang | `praxo_core_erlang` | [Hex](https://hex.pm/packages/praxo_core_erlang/0.13.0) | `0.13.0` | https://axisvela.github.io/praxo-core/languages/erlang/ |
+| Erlang | `praxo_core_erlang` | [Hex](https://hex.pm/packages/praxo_core_erlang/0.15.1) | `0.15.1` | https://axisvela.github.io/praxo-core/languages/erlang/ |
 | Lua | `praxo-core` | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.12.0-1) | `0.12.0-1` | https://axisvela.github.io/praxo-core/languages/lua/ |
 | Perl | `Praxo::Core` | [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core) | `0.10.0` | https://axisvela.github.io/praxo-core/languages/perl/ |
 | OCaml | `praxo-core` | [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) | not published | https://axisvela.github.io/praxo-core/languages/ocaml/ |
