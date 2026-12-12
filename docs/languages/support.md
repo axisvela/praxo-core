@@ -111,7 +111,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
 | Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.11.0; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
-| Swift | `swift/v0.14.0` | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending | Not recorded; split publication is not consumer smoke |
+| Swift | `swift/v0.14.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.13.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.13.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
@@ -159,9 +159,9 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | R | `0.16.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.16.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | recorded versions equal |
 | Rust | `0.16.0` | [crates.io `0.16.0`](https://crates.io/crates/praxo-core/0.16.0) | recorded versions equal |
-| Swift | `0.14.0` | [Swift Package Index `0.11.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
+| Swift | `0.14.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | code 0.14.0; registry 0.13.0 |
 | TypeScript | `0.16.0` | [npm `0.16.0`](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.16.0) | recorded versions equal |
-| V | `0.12.0` | [VPM `0.10.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
+| V | `0.12.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | code 0.12.0; registry 0.11.0 |
 | Zig | `0.13.0` | no recorded publication | availability not inferred |
 
 Do not install a source-tag-only language from a registry, and do not assume a

@@ -9,7 +9,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `axisvela.praxocore`
 - registry: [VPM](https://vpm.vlang.io/packages/axisvela.praxocore)
 - source_version: `0.12.0`
-- published_version: `0.10.0`
+- published_version: `0.11.0`
 - install_published: `v install axisvela.praxocore`
 - install_source: `Source checkout: language/v (see README build instructions)`
 - source_tag: `v/v0.12.0`

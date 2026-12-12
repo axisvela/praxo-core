@@ -32,7 +32,7 @@ deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-`0.11.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+`0.13.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, HITL interrupt decisions, and the
 agent loop. It also includes
@@ -43,7 +43,7 @@ seams.
 ## Install
 
 ```swift
-.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.11.0")
+.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.13.0")
 ```
 
 ## Build and test
@@ -191,7 +191,7 @@ token authentication, health handshake, invocation timeout, and typed errors.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
 - MCP uses caller-supplied transports; no remote MCP service is bundled.
-- The split package `0.11.0` includes the streaming scope; use the versioned split repository for SPM consumption.
+- The split package `0.13.0` includes the streaming scope; use the versioned split repository for SPM consumption.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 

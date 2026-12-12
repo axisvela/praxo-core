@@ -61,7 +61,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | published 0.16.0; split tag `v0.17.0` pushed; 0.17.0 re-index pending; source tag `php/v0.17.0` |
 | Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.12.2`; public API has dartdoc coverage |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.12.0`; 0.12.0 index pending; DMD plugin-process tests pass |
-| Swift | SPM / Swift Package Index | `0.11.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | SPM split tag `0.11.0` published; last recorded SPI index `0.9.0`; re-indexing pending; consumer smoke not recorded |
+| Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.14.0`; 0.14.0 split/index pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.13.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.13.0`; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | published 0.12.0; source tag `powershell/v0.12.0`; published payload verified against the validated artifact |
@@ -89,7 +89,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
 | Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror tag `0.10.0`; General PR pending review |
-| V | VPM | unverified | https://github.com/axisvela/praxo-core-v | registry availability unverified; split repo `0.8.0` tagged; VPM submission pending |
+| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | published 0.11.0; source tag `v/v0.12.0`; 0.12.0 index pending |
 | Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | Verified GitHub asset baseline 0.12.2.0 with sample project; published 0.12.0 descriptor defective; source `delphi/v0.12.2` packaging patch prepared, tag not created or published; OPM listing and Lazarus IDE/widgetsets unverified |
 
 ## Source-only or not published to a registry
