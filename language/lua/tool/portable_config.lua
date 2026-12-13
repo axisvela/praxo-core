@@ -499,7 +499,7 @@ end
 
 function M.validate_file(path, options)
   local handle = assert(io.open(path, "rb"))
-  local data = handle:read("*a")
+  local data = handle:read(MAX_INPUT_BYTES + 1)
   handle:close()
   return M.validate(data, options)
 end
