@@ -3,9 +3,11 @@
 **Status: experimental prototype; not an active contract; 2026-12-12.** Go
 (`internal/portableconfig`), Python (`praxo.portable_config`), and TypeScript
 (`src/portableconfig.ts`) contain experimental loaders for the subset below. Nim,
-D, and V pilots live in `language/nim/src/praxo/experimental/portable_shared_config.nim`,
-`language/d/source/praxo/experimental/portable_shared_config.d`, and
-`language/v/praxo/experimental/portableshared/portable_shared_config.v`; they are
+D, V, and OCaml pilots live in
+`language/nim/src/praxo/experimental/portable_shared_config.nim`,
+`language/d/source/praxo/experimental/portable_shared_config.d`,
+`language/v/praxo/experimental/portableshared/portable_shared_config.v`, and
+`language/ocaml/src/experimental/praxo_portable_shared_config.ml`; they are
 internal and are not package APIs. `cmd/praxo` prototype provides
 `config validate` and `config check`; `run` is not
 a supported CLI. These prototypes do not activate a contract, change
@@ -409,7 +411,7 @@ would merely reproduce SDK differences in another format.
 
 ## Working Decisions (2026-12-12)
 
-- Go, Python, TypeScript, and the Nim/D/V pilots reject an unsupported
+- Go, Python, TypeScript, and the Nim/D/V/OCaml pilots reject an unsupported
   `contractVersion` before binding resolution, apply the prototype default
   `maxSteps` of 8, and compare that effective value with the host ceiling.
 - Configuration parsing rejects input over 1 MiB and nesting beyond 64 container
@@ -418,9 +420,9 @@ would merely reproduce SDK differences in another format.
   opt-in for no-policy mode. Binding failures use the `binding` stage and do not
   echo native causes.
 - Parsing/validation and assembly are split into separate files for review. The
-  Nim, D, and V pilots consume the shared proposal fixture manifest and add
-  tests that a rejected definition does not call the model or tool binding. No
-  public `pkg/...` API or active wire contract changes.
+  Nim, D, V, and OCaml pilots consume the shared proposal fixture manifest and
+  add tests that a rejected definition does not call the model or tool binding.
+  No public `pkg/...` API or active wire contract changes.
 - These remain prototype behaviors. They do not complete the 31-implementation
   loader matrix, model-setting mapping, extension installation, or artifact
   acceptance.
