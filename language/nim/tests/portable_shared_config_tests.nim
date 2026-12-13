@@ -137,6 +137,110 @@ proc testInputBounds() =
   let nested = validateText(deep)
   assert nested.len == 1 and nested[0].code == "CONFIG_INPUT_TOO_DEEP"
 
+proc testModelHintsForwarded() =
+  let text = readFile(proposalRoot() / "example.catalog-read.json")
+  let model = staticModel("unused")
+  var captured = ModelHints()
+  var used = false
+  let bindings = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    modelWithHints: proc(adapter, name: string; hints: ModelHints): Model =
+      captured = hints
+      used = true
+      model,
+    tool: proc(name, binding: string): Tool =
+      newTool(name, "lookup", proc(arguments: JsonNode): JsonNode = %*{"ok": true}),
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    capabilities: @["final-tool-reauthorization"]
+  )
+  discard load(text, bindings)
+  assert used, "modelWithHints should be used"
+  assert captured.baseUrl == "https://models.example.com/v1"
+  assert captured.credentialEnv == "PRAXO_API_KEY"
+  assert captured.timeoutMs == 30000
+
+proc testExtensionInstallerOrder() =
+  let text = readFile(proposalRoot() / "valid" / "with-extensions.json")
+  let model = staticModel("unused")
+  var events: seq[string] = @[]
+  let bindings = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    extensionPlan: proc(id: string; config: JsonNode): ExtensionPlan =
+      events.add("plan:" & id)
+      ExtensionPlan(id: id, version: "1.0.0", digest: "sha256:test"),
+    extensionInstall: proc(plan: ExtensionPlan): bool =
+      events.add("install:" & plan.id)
+      true,
+    extensionActivate: proc(plan: ExtensionPlan): bool =
+      events.add("activate:" & plan.id)
+      true
+  )
+  discard load(text, bindings)
+  assert events == @[
+    "plan:middleware.pii-redaction.v1",
+    "install:middleware.pii-redaction.v1",
+    "activate:middleware.pii-redaction.v1",
+    "plan:memory.vector.v1",
+    "install:memory.vector.v1",
+    "activate:memory.vector.v1"
+  ]
+
+proc testExtensionRequiredOptional() =
+  let text = readFile(proposalRoot() / "valid" / "with-extensions.json")
+  let model = staticModel("unused")
+  var requiredEvents: seq[string] = @[]
+  let failRequired = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    extensionPlan: proc(id: string; config: JsonNode): ExtensionPlan =
+      if id == "middleware.pii-redaction.v1":
+        raise newException(CatchableError, "plan failed")
+      requiredEvents.add("plan:" & id)
+      ExtensionPlan(id: id),
+    extensionInstall: proc(plan: ExtensionPlan): bool = true,
+    extensionActivate: proc(plan: ExtensionPlan): bool = true
+  )
+  expectLoadError(text, failRequired, "CONFIG_EXTENSION_UNSUPPORTED")
+
+  var optionalEvents: seq[string] = @[]
+  let failOptional = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    extensionPlan: proc(id: string; config: JsonNode): ExtensionPlan =
+      if id == "memory.vector.v1":
+        raise newException(CatchableError, "plan failed")
+      ExtensionPlan(id: id),
+    extensionInstall: proc(plan: ExtensionPlan): bool =
+      optionalEvents.add("install:" & plan.id)
+      true,
+    extensionActivate: proc(plan: ExtensionPlan): bool =
+      optionalEvents.add("activate:" & plan.id)
+      true
+  )
+  discard load(text, failOptional)
+  assert optionalEvents == @[
+    "install:middleware.pii-redaction.v1",
+    "activate:middleware.pii-redaction.v1"
+  ]
+
+  var resolved: seq[string] = @[]
+  let fallback = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    extensions: @["middleware.pii-redaction.v1", "memory.vector.v1"],
+    extension: proc(id: string; config: JsonNode): bool =
+      resolved.add(id)
+      true
+  )
+  discard load(text, fallback)
+  assert resolved == @["middleware.pii-redaction.v1", "memory.vector.v1"]
+
 proc testPortableSharedConfig*() =
   testFixtureManifest()
   testLoadAndRun()
@@ -144,3 +248,6 @@ proc testPortableSharedConfig*() =
   testInvalidDoesNotBind()
   testContractAndCeiling()
   testInputBounds()
+  testModelHintsForwarded()
+  testExtensionInstallerOrder()
+  testExtensionRequiredOptional()
