@@ -118,6 +118,7 @@ final class PortableConfig
         $agentSpec = $document->agent;
         $extensions = [];
         $skippedExtensions = [];
+        $pendingExtensions = [];
 
         foreach (self::field($agentSpec, 'requirements', []) as $requirement) {
             if (!is_string($requirement) || !$bindings->supportsCapability($requirement)) {
@@ -137,13 +138,7 @@ final class PortableConfig
                 continue;
             }
             $config = self::field($extension, 'config');
-            try {
-                $bindings->extension($id, $config instanceof \stdClass ? $config : new \stdClass());
-            } catch (\Throwable $error) {
-                throw self::failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
-                    'extension binding is not supplied by the host');
-            }
-            $extensions[] = $id;
+            $pendingExtensions[] = [$id, $config instanceof \stdClass ? $config : new \stdClass()];
         }
 
         $modelSpec = $agentSpec->model;
@@ -205,6 +200,15 @@ final class PortableConfig
         } catch (\Throwable $error) {
             throw self::failure('CONFIG_ASSEMBLY_FAILED', ['agent'],
                 'governed assembly rejected the resolved configuration');
+        }
+        foreach ($pendingExtensions as [$id, $config]) {
+            try {
+                $bindings->extension($id, $config);
+            } catch (\Throwable $error) {
+                throw self::failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
+                    'extension binding is not supplied by the host');
+            }
+            $extensions[] = $id;
         }
         return new PortableConfigLoadResult($agent, $extensions, $skippedExtensions);
     }
