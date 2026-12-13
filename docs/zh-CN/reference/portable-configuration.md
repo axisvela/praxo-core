@@ -345,9 +345,9 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - 配置解析拒绝超过 1 MiB 的输入和超过 64 层容器的嵌套。这些限制仅适用于上述
   原型加载器，不代表全部实现。
 - Go 对已解码定义再次校验，并要求宿主显式允许无策略模式。绑定失败使用 `binding`
-  阶段，且不回显原生 cause。Go 参考实现还提供可选 `ModelWithHints` binder，接收
-  `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定 endpoint/凭据源映射，loader
-  不读取凭据值，也不把 hints 当作授权。
+  阶段，且不回显原生 cause。Go、Python、TypeScript 提供可选 model-with-hints
+  binding，接收 `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定 endpoint/凭据源
+  映射，loader 不读取凭据值，也不把 hints 当作授权。
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig pilot 使用共享
   proposal fixture manifest，并增加“被拒定义不调用 model/tool binding”的测试；
   不改变公开 `pkg/...` API 或活动 wire 契约。
