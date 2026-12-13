@@ -480,7 +480,8 @@ fn semanticsDocument(allocator: Allocator, root: json.Json, host_allow_no_policy
         }
     }
     if (json.get(governance, "policy")) |policy| {
-        if (!isBindingText(textAt(policy, "binding"))) {
+        const binding = textAt(policy, "binding");
+        if (binding.len > 0 and !isBindingText(binding)) {
             list.append(diag("semantics", "CONFIG_BINDING_INVALID", "binding")) catch {};
         }
     }

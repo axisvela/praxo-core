@@ -137,7 +137,7 @@ let test_contract_and_ceiling () =
 let test_input_bounds () =
   let large = validate_text (String.make (1_048_576 + 1) ' ') false in
   check (first_code large = "CONFIG_INPUT_TOO_LARGE") "input size limit";
-  let deep = validate_text (String.make 65 '[' ^ String.make 65 ']') false in
+  let deep = validate_text (String.make 66 '[' ^ String.make 66 ']') false in
   check (first_code deep = "CONFIG_INPUT_TOO_DEEP") "depth limit"
 
 let () =

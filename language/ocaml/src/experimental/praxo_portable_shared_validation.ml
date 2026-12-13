@@ -70,8 +70,8 @@ let parse_text text =
         | _ -> { root = Null; diagnostics = [diag "parse" "CONFIG_JSON_NOT_OBJECT" "config"] }
     with Json_error message ->
       let code =
-        if contains message "capacity" then "CONFIG_INPUT_TOO_LARGE"
-        else if contains message "nesting" then "CONFIG_INPUT_TOO_DEEP"
+        if contains message "nesting" then "CONFIG_INPUT_TOO_DEEP"
+        else if contains message "capacity" then "CONFIG_INPUT_TOO_LARGE"
         else if contains message "UTF-8" then "CONFIG_JSON_INVALID_UTF8"
         else if contains message "trailing" then "CONFIG_JSON_TRAILING"
         else "CONFIG_JSON_INVALID"
