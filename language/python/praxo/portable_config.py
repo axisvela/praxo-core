@@ -46,6 +46,10 @@ class ExtensionInstaller:
     def activate(self, installed: Any) -> None:
         raise NotImplementedError
 
+    def cleanup(self, installed: Any) -> None:
+        """Optional failure cleanup for an activated extension."""
+        return None
+
 
 @dataclass
 class Bindings:
@@ -79,15 +83,18 @@ def load_with_report(
         if limit > max_steps_ceiling:
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", ("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling")])
     report = AssemblyReport()
+    installer = bindings.extension_installer
+    extension_plans: list[ExtensionPlan] = []
+    extension_resolvers: list[tuple[str, Callable[[dict], Any], dict]] = []
     for requirement in agent_spec.get("requirements", []):
         if requirement not in bindings.capabilities:
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", ("agent", "requirements"), "mandatory capability is not supported by the selected implementation")])
     for extension in config.get("extensions", []):
         extension_id = extension["id"]
         extension_config = dict(extension.get("config", {}))
-        if bindings.extension_installer is not None:
+        if installer is not None:
             try:
-                plan = bindings.extension_installer.plan(extension_id, extension_config)
+                plan = installer.plan(extension_id, extension_config)
             except Exception:
                 if extension.get("required", True):
                     raise PortableConfigError([Diagnostic("semantics", "CONFIG_EXTENSION_UNSUPPORTED", ("extensions",), "required extension is not supported by the selected implementation")]) from None
@@ -95,11 +102,7 @@ def load_with_report(
                 continue
             if getattr(plan, "id", None) != extension_id:
                 raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension plan does not match the declared identifier")])
-            try:
-                installed = bindings.extension_installer.install(plan)
-                bindings.extension_installer.activate(installed)
-            except Exception:
-                raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension installation or activation failed")]) from None
+            extension_plans.append(plan)
         else:
             resolver = bindings.extensions.get(extension_id)
             if resolver is None:
@@ -107,11 +110,7 @@ def load_with_report(
                     raise PortableConfigError([Diagnostic("semantics", "CONFIG_EXTENSION_UNSUPPORTED", ("extensions",), "required extension is not supported by the selected implementation")])
                 report.skipped_extensions.append(extension_id)
                 continue
-            try:
-                resolver(extension_config)
-            except Exception:
-                raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension binding is not supplied by the host")]) from None
-        report.extensions.append(extension_id)
+            extension_resolvers.append((extension_id, resolver, extension_config))
 
     model_spec = agent_spec["model"]
     credentials = model_spec.get("credentials")
@@ -158,7 +157,41 @@ def load_with_report(
         ))
     except (TypeError, ValueError):
         raise PortableConfigError([Diagnostic("binding", "CONFIG_ASSEMBLY_FAILED", ("agent",), "governed assembly rejected the resolved configuration")]) from None
+    installed_values: list[Any] = []
+    for plan in extension_plans:
+        try:
+            installed = installer.install(plan)
+        except Exception:
+            _cleanup_extensions(installer, installed_values)
+            raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension installation or activation failed")]) from None
+        try:
+            installer.activate(installed)
+        except Exception:
+            _cleanup_extensions(installer, installed_values + [installed])
+            raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension installation or activation failed")]) from None
+        installed_values.append(installed)
+        report.extensions.append(plan.id)
+    for extension_id, resolver, extension_config in extension_resolvers:
+        try:
+            resolver(extension_config)
+        except Exception:
+            _cleanup_extensions(installer, installed_values)
+            raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension binding is not supplied by the host")]) from None
+        report.extensions.append(extension_id)
     return created, report
+
+
+def _cleanup_extensions(installer: ExtensionInstaller | None, installed: list[Any]) -> None:
+    if installer is None:
+        return
+    cleanup = getattr(installer, "cleanup", None)
+    if not callable(cleanup):
+        return
+    for value in reversed(installed):
+        try:
+            cleanup(value)
+        except Exception:
+            continue
 
 
 def load(
