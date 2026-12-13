@@ -2406,6 +2406,17 @@ fn shared_extension_activate(plan portableshared.SharedExtensionPlan) ! {
 	shared_extension_events << 'activate:' + plan.id
 }
 
+fn shared_extension_install_failing(plan portableshared.SharedExtensionPlan) ! {
+	shared_extension_events << 'install:' + plan.id
+	if plan.id == 'memory.vector.v1' {
+		return praxo.praxo_error('EXTENSION_INSTALL', 'install failed')
+	}
+}
+
+fn shared_extension_cleanup(plan portableshared.SharedExtensionPlan) {
+	shared_extension_events << 'cleanup:' + plan.id
+}
+
 fn test_shared_model_hints() {
 	shared_model_calls = 0
 	shared_hint_base_url = ''
@@ -2460,6 +2471,28 @@ fn test_shared_extension_installer_order() {
 	]
 }
 
+fn test_shared_extension_failure_cleanup() {
+	shared_extension_events = []
+	text := shared_read(shared_proposal_root() + '/valid/with-extensions.json')
+	bindings := portableshared.SharedBindings{
+		model: fn (_adapter string, _name string) &praxo.Model {
+			return praxo.static_model('unused')
+		}
+		policy: shared_allow_factory
+		extension_plan: shared_extension_plan
+		extension_install: shared_extension_install_failing
+		extension_activate: shared_extension_activate
+		extension_cleanup: shared_extension_cleanup
+	}
+	mut failed := false
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or {
+		failed = true
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert failed
+	assert 'cleanup:middleware.pii-redaction.v1' in shared_extension_events
+}
+
 fn test_shared_extension_required_optional() {
 	text := shared_read(shared_proposal_root() + '/valid/with-extensions.json')
 	bindings := portableshared.SharedBindings{
@@ -2511,6 +2544,7 @@ fn test_portable_shared_config() {
 	test_shared_input_bounds()
 	test_shared_model_hints()
 	test_shared_extension_installer_order()
+	test_shared_extension_failure_cleanup()
 	test_shared_extension_required_optional()
 }
 
