@@ -34,6 +34,7 @@ public static class Program
                 "Return only JSON.",
             StructuredOutput = new StructuredOutput(SummarySchema, "summary"),
             Policy = new AllowAllPolicy(),
+            Scope = ToolScope.None(),
         };
         return new Agent(options)
             .Run(new Session("structured-output"), text)
