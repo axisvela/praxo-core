@@ -298,6 +298,36 @@ fn int_at(value json2.Any, key string) i64 {
 	if item is i64 {
 		return i64(item)
 	}
+	if item is f64 {
+		converted := i64(item)
+		if f64(converted) == item {
+			return converted
+		}
+		return -1
+	}
+	if item is f32 {
+		converted := i64(item)
+		if f32(converted) == item {
+			return converted
+		}
+		return -1
+	}
+	if item is u64 {
+		unsigned := item as u64
+		if unsigned <= u64(9_223_372_036_854_775_807) {
+			return i64(unsigned)
+		}
+		return -1
+	}
+	if item is u32 {
+		return i64(item as u32)
+	}
+	if item is u16 {
+		return i64(item as u16)
+	}
+	if item is u8 {
+		return i64(item as u8)
+	}
 	return -1
 }
 
