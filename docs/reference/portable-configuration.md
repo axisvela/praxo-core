@@ -425,12 +425,12 @@ would merely reproduce SDK differences in another format.
   levels. Limits apply to these prototype loaders, not to every implementation.
 - Go re-validates an already decoded definition and requires an explicit host
   opt-in for no-policy mode. Binding failures use the `binding` stage and do not
-  echo native causes. Go, Python, TypeScript, Rust, C#, and Java expose an
-  optional model-with-hints binding that receives `baseUrl`, `apiKeyEnv`, and
-  `timeoutMs`;
+  echo native causes. Go, Python, TypeScript, Rust, C#, Java, Nim, D, V, and
+  OCaml expose an optional model-with-hints binding that receives `baseUrl`,
+  `apiKeyEnv`, and `timeoutMs`;
   the host decides how to select an endpoint or credential source, and the
   loader never reads the credential value or treats hints as authorization.
-  Go, Python, TypeScript, Rust, C#, Java, and C++ also expose an optional extension installer with
+  Go, Python, TypeScript, Rust, C#, Java, C++, Nim, D, V, and OCaml also expose an optional extension installer with
   `plan` 閳?`install` 閳?`activate`; validation performs no installation I/O, and
   the host verifies digest and provenance before activation.
 - Parsing/validation and assembly are split into separate files for review. The
