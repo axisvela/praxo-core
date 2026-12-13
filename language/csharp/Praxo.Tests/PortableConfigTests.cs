@@ -168,9 +168,9 @@ internal static class PortableConfigTests
             && installer.Events.SequenceEqual(new[]
             {
                 "plan:middleware.pii-redaction.v1",
+                "plan:memory.vector.v1",
                 "install:middleware.pii-redaction.v1",
                 "activate:middleware.pii-redaction.v1",
-                "plan:memory.vector.v1",
                 "install:memory.vector.v1",
                 "activate:memory.vector.v1",
             }),

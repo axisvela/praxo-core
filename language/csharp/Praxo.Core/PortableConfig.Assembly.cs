@@ -22,9 +22,11 @@ internal static partial class PortableConfig
                 }
             }
         }
+        var installer = bindings as IPortableExtensionInstaller;
+        var resolvedExtensions = new List<(string Id, JsonObject? Config)>();
+        var extensionPlans = new List<PortableExtensionPlan>();
         if (document["extensions"] is JsonArray extensions)
         {
-            var installer = bindings as IPortableExtensionInstaller;
             foreach (var node in extensions)
             {
                 var extension = node!.AsObject();
@@ -51,16 +53,8 @@ internal static partial class PortableConfig
                     {
                         throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension plan does not match the declared identifier");
                     }
-                    try
-                    {
-                        installer.Install(plan);
-                        installer.Activate(plan);
-                    }
-                    catch (Exception)
-                    {
-                        throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension installation or activation failed");
-                    }
-                    report.Extensions.Add(id);
+                    extensionPlans.Add(plan);
+                    resolvedExtensions.Add((id, extension["config"] as JsonObject));
                     continue;
                 }
                 if (!bindings.SupportsExtension(id))
@@ -72,8 +66,7 @@ internal static partial class PortableConfig
                     report.SkippedExtensions.Add(id);
                     continue;
                 }
-                bindings.Extension(id, extension["config"] as JsonObject);
-                report.Extensions.Add(id);
+                resolvedExtensions.Add((id, extension["config"] as JsonObject));
             }
         }
 
@@ -134,14 +127,44 @@ internal static partial class PortableConfig
             AllowNoPolicy = policySpec?["mode"]?.GetValue<string>() == "none",
             MaxSteps = effectiveMaxSteps,
         };
+        Agent agent;
         try
         {
-            return (new Agent(options), report);
+            agent = new Agent(options);
         }
         catch (Exception)
         {
             throw Failure("CONFIG_ASSEMBLY_FAILED", "governed assembly rejected the resolved configuration");
         }
+        for (var index = 0; index < resolvedExtensions.Count; index++)
+        {
+            var (id, extensionConfig) = resolvedExtensions[index];
+            if (installer != null)
+            {
+                try
+                {
+                    installer.Install(extensionPlans[index]);
+                    installer.Activate(extensionPlans[index]);
+                }
+                catch (Exception)
+                {
+                    throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension installation or activation failed");
+                }
+            }
+            else
+            {
+                try
+                {
+                    bindings.Extension(id, extensionConfig);
+                }
+                catch (Exception)
+                {
+                    throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension binding is not supplied by the host");
+                }
+            }
+            report.Extensions.Add(id);
+        }
+        return (agent, report);
     }
 
     private static PortableConfigException Failure(string code, string message)
