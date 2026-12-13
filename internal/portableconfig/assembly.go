@@ -66,6 +66,8 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 		}
 	}
 	installer, installable := binder.(ExtensionInstaller)
+	resolvedExtensions := make([]Extension, 0, len(config.Extensions))
+	plans := make([]ExtensionPlan, 0, len(config.Extensions))
 	for _, extension := range config.Extensions {
 		if !binder.SupportsExtension(extension.ID) {
 			if extension.IsRequired() {
@@ -91,17 +93,9 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 					return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension digest or provenance verification failed")}
 				}
 			}
-			installed, err := installer.Install(plan)
-			if err != nil {
-				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host")}
-			}
-			if err := installer.Activate(installed); err != nil {
-				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension activation is not supplied by the host")}
-			}
-		} else if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
-			return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
+			plans = append(plans, plan)
 		}
-		report.Extensions = append(report.Extensions, extension.ID)
+		resolvedExtensions = append(resolvedExtensions, extension)
 	}
 	hints := ModelHints{
 		BaseURL:   config.Agent.Model.BaseURL,
@@ -157,7 +151,36 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 	if err != nil {
 		return nil, report, []Diagnostic{diag("binding", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
 	}
+	installedValues := make([]any, 0, len(resolvedExtensions))
+	for index, extension := range resolvedExtensions {
+		if installable {
+			installed, err := installer.Install(plans[index])
+			if err != nil {
+				cleanupExtensions(binder, installedValues)
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host")}
+			}
+			if err := installer.Activate(installed); err != nil {
+				cleanupExtensions(binder, append(installedValues, installed))
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension activation is not supplied by the host")}
+			}
+			installedValues = append(installedValues, installed)
+		} else if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
+			cleanupExtensions(binder, installedValues)
+			return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
+		}
+		report.Extensions = append(report.Extensions, extension.ID)
+	}
 	return created, report, nil
+}
+
+func cleanupExtensions(binder Binder, installed []any) {
+	cleaner, ok := binder.(ExtensionCleaner)
+	if !ok {
+		return
+	}
+	for index := len(installed) - 1; index >= 0; index-- {
+		_ = cleaner.Cleanup(installed[index])
+	}
 }
 
 func nilBinding(value any) bool {

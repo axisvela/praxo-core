@@ -32,6 +32,13 @@ changes do not update installed or published artifacts.
 
 ### Fixed
 
+- The experimental Go portable-config assembler preflights all extension plans
+  and verifications and resolves native bindings before installation or activation.
+  Missing dependencies and later plan failures no longer activate earlier
+  extensions. An optional `ExtensionCleaner` cleans up already activated values in
+  reverse order; cleanup errors do not replace the primary diagnostic. Final
+  teardown remains host-owned, and this does not provide transactional rollback or
+  a configurable service release.
 - The scheduler recovers a panicking dispatch callback instead of crashing the
   process.
 - The memory store copies record metadata and keeps insertion order for equal

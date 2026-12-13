@@ -1,14 +1,18 @@
 package service
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -62,12 +66,12 @@ type testBinder struct {
 	policy policy.Hook
 }
 
-func (b testBinder) Model(string, string) (model.Model, error)            { return b.model, nil }
-func (b testBinder) Tool(string, string) (tool.Tool, error)               { return b.tool, nil }
-func (b testBinder) Policy(string) (policy.Hook, error)                   { return b.policy, nil }
-func (b testBinder) SupportsCapability(string) bool                       { return true }
-func (b testBinder) SupportsExtension(string) bool                        { return false }
-func (b testBinder) Extension(string, json.RawMessage) (any, error)       { return nil, nil }
+func (b testBinder) Model(string, string) (model.Model, error)      { return b.model, nil }
+func (b testBinder) Tool(string, string) (tool.Tool, error)         { return b.tool, nil }
+func (b testBinder) Policy(string) (policy.Hook, error)             { return b.policy, nil }
+func (b testBinder) SupportsCapability(string) bool                 { return true }
+func (b testBinder) SupportsExtension(string) bool                  { return false }
+func (b testBinder) Extension(string, json.RawMessage) (any, error) { return nil, nil }
 
 func exampleConfig(t *testing.T) []byte {
 	t.Helper()
@@ -209,6 +213,60 @@ func TestServiceBearerToken(t *testing.T) {
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("authorized status = %d", response.StatusCode)
+	}
+}
+
+func TestServiceSlowBodyReleasesAdmission(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := NewWithOptions(exampleConfig(t), allowBinder(&calls), false, 0,
+		Options{BodyReadTimeout: 100 * time.Millisecond, MaxConcurrent: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	connection, err := net.Dial("tcp", strings.TrimPrefix(server.URL, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	_, err = fmt.Fprintf(connection,
+		"POST /run HTTP/1.1\r\nHost: test\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{")
+	if err != nil {
+		t.Fatal(err)
+	}
+	connection.SetReadDeadline(time.Now().Add(3 * time.Second))
+	status, err := bufio.NewReader(connection).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(status, "408") {
+		t.Fatalf("status line = %q", status)
+	}
+
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status after slow body = %d", response.StatusCode)
+	}
+}
+
+func TestServiceReloadRejectsOversizedConfigFile(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := New(exampleConfig(t), allowBinder(&calls), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "oversized.json")
+	if err := os.WriteFile(path, bytes.Repeat([]byte(" "), maxConfigBytes+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.ReloadFile(path); !errors.Is(err, errConfigFileTooLarge) {
+		t.Fatalf("err = %v", err)
 	}
 }
 

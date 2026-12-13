@@ -21,6 +21,8 @@ import (
 
 const (
 	maxRequestBytes      = 1 << 20
+	maxConfigBytes       = 1 << 20
+	bodyReadTimeout      = 5 * time.Second
 	defaultRunTimeout    = 30 * time.Second
 	defaultMaxConcurrent = 8
 )
@@ -29,9 +31,10 @@ const (
 // contract: authentication is a single bearer token, and there is no tenant
 // isolation or remote extension installation.
 type Options struct {
-	BearerToken   string
-	RunTimeout    time.Duration
-	MaxConcurrent int
+	BearerToken     string
+	RunTimeout      time.Duration
+	BodyReadTimeout time.Duration
+	MaxConcurrent   int
 }
 
 // Service owns one assembled, governed agent.
@@ -42,6 +45,7 @@ type Service struct {
 	maxStepsCeiling int
 	bearerToken     string
 	runTimeout      time.Duration
+	bodyReadTimeout time.Duration
 	runSemaphore    chan struct{}
 }
 
@@ -66,12 +70,17 @@ func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy b
 	if concurrent <= 0 {
 		concurrent = defaultMaxConcurrent
 	}
+	readTimeout := options.BodyReadTimeout
+	if readTimeout <= 0 {
+		readTimeout = bodyReadTimeout
+	}
 	service := &Service{
 		binder:          binder,
 		allowNoPolicy:   allowNoPolicy,
 		maxStepsCeiling: maxStepsCeiling,
 		bearerToken:     options.BearerToken,
 		runTimeout:      timeout,
+		bodyReadTimeout: readTimeout,
 		runSemaphore:    make(chan struct{}, concurrent),
 	}
 	service.agent.Store(created)
@@ -131,16 +140,20 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "unauthorized"})
 		return
 	}
+	body, readErr := readRequestBody(w, r, s.bodyReadTimeout)
+	if readErr != nil {
+		if readErr == errBodyReadTimeout {
+			writeJSON(w, http.StatusRequestTimeout, errorResponse{Error: "request body timed out"})
+			return
+		}
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorResponse{Error: "request too large"})
+		return
+	}
 	select {
 	case s.runSemaphore <- struct{}{}:
 		defer func() { <-s.runSemaphore }()
 	default:
 		writeJSON(w, http.StatusTooManyRequests, errorResponse{Error: "too many concurrent runs"})
-		return
-	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes+1))
-	if err != nil || len(body) > maxRequestBytes {
-		writeJSON(w, http.StatusRequestEntityTooLarge, errorResponse{Error: "request too large"})
 		return
 	}
 	var request runRequest
@@ -172,6 +185,26 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, runResponse{Output: result.Output, Steps: result.Steps})
 }
 
+var errBodyReadTimeout = errors.New("service: request body read timed out")
+
+func readRequestBody(w http.ResponseWriter, r *http.Request, timeout time.Duration) ([]byte, error) {
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(timeout))
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes+1))
+	if err != nil {
+		var timeout interface{ Timeout() bool }
+		if errors.As(err, &timeout) && timeout.Timeout() {
+			return nil, errBodyReadTimeout
+		}
+		return nil, err
+	}
+	if len(body) > maxRequestBytes {
+		return nil, errBodyTooLarge
+	}
+	return body, nil
+}
+
+var errBodyTooLarge = errors.New("service: request body too large")
+
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("content-type", "application/json")
 	w.WriteHeader(status)
@@ -195,7 +228,12 @@ func (s *Service) ListenAndServe(address string) error {
 	if !loopbackAddress(address) {
 		return ErrNotLocal
 	}
-	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{
+		Addr: address, Handler: s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       bodyReadTimeout,
+		WriteTimeout:      defaultRunTimeout,
+	}
 	return server.ListenAndServe()
 }
 
@@ -205,6 +243,11 @@ func (s *Service) ListenAndServeTLS(address, certFile, keyFile string) error {
 	if !loopbackAddress(address) {
 		return ErrNotLocal
 	}
-	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{
+		Addr: address, Handler: s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       bodyReadTimeout,
+		WriteTimeout:      defaultRunTimeout,
+	}
 	return server.ListenAndServeTLS(certFile, keyFile)
 }
