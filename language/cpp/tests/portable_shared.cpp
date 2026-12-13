@@ -112,6 +112,8 @@ struct Host {
     bool deny_tools = false;
     std::vector<std::string> capabilities = {"final-tool-reauthorization"};
     std::string supported_extension;
+    bool use_installer = false;
+    std::vector<std::string> installer_events;
 };
 
 SharedBindings make_bindings(Host& host) {
@@ -140,6 +142,20 @@ SharedBindings make_bindings(Host& host) {
         return !host.supported_extension.empty()
             && id == host.supported_extension;
     };
+    if (host.use_installer) {
+        bindings.extension_plan = [&host](const std::string& id, const Json&) {
+            host.installer_events.push_back("plan:" + id);
+            return ExtensionPlan{id, "1.0.0", "sha256:test", {}};
+        };
+        bindings.extension_install = [&host](const ExtensionPlan& plan) {
+            host.installer_events.push_back("install:" + plan.id);
+            return true;
+        };
+        bindings.extension_activate = [&host](const ExtensionPlan& plan) {
+            host.installer_events.push_back("activate:" + plan.id);
+            return true;
+        };
+    }
     return bindings;
 }
 
@@ -352,6 +368,8 @@ void test_extensions(const fs::path& proposal) {
 
 }  // namespace
 
+void test_extension_installer(const fs::path& proposal);
+
 int main() {
     const fs::path root = find_repo_root();
     const fs::path proposal = root / "spec" / "proposals" / "portable-config";
@@ -364,6 +382,27 @@ int main() {
     test_no_policy_opt_in(proposal);
     test_capabilities(proposal);
     test_extensions(proposal);
+    test_extension_installer(proposal);
     std::printf("test_portable_shared passed\n");
     return 0;
+}
+
+void test_extension_installer(const fs::path& proposal) {
+    const std::string text =
+        read_file(proposal / "valid" / "with-extensions.json");
+    Host host;
+    host.model = std::make_shared<StaticModel>("unused");
+    host.use_installer = true;
+    const SharedLoadResult result = load(text, make_bindings(host), {});
+    assert(result.ok());
+    assert(result.report.extensions.size() == 2);
+    const std::vector<std::string> expected = {
+        "plan:middleware.pii-redaction.v1",
+        "install:middleware.pii-redaction.v1",
+        "activate:middleware.pii-redaction.v1",
+        "plan:memory.vector.v1",
+        "install:memory.vector.v1",
+        "activate:memory.vector.v1",
+    };
+    assert(host.installer_events == expected);
 }

@@ -102,6 +102,30 @@ SharedLoadResult load(const std::string& text,
             const std::string id = text_at(extension, "id");
             const bool required = !extension.contains("required")
                 || extension.at("required").as_bool();
+            if (bindings.extension_plan) {
+                ExtensionPlan plan;
+                try {
+                    plan = bindings.extension_plan(id, extension.at("config"));
+                } catch (...) {
+                    if (required) {
+                        return fail("semantics", "CONFIG_EXTENSION_UNSUPPORTED",
+                                    "extensions");
+                    }
+                    report.skipped_extensions.push_back(id);
+                    continue;
+                }
+                if (plan.id != id) {
+                    return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                                "extensions");
+                }
+                if (!bindings.extension_install || !bindings.extension_install(plan)
+                    || !bindings.extension_activate || !bindings.extension_activate(plan)) {
+                    return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                                "extensions");
+                }
+                report.extensions.push_back(id);
+                continue;
+            }
             const bool supported = bindings.extension_supported
                 && bindings.extension_supported(id);
             if (!supported) {

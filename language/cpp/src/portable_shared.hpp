@@ -33,6 +33,13 @@ struct ParsedDocument {
     std::vector<Diagnostic> diagnostics;
 };
 
+struct ExtensionPlan {
+    std::string id;
+    std::string version;
+    std::string digest;
+    std::vector<std::string> permissions;
+};
+
 struct SharedBindings {
     std::function<std::shared_ptr<Model>(const std::string& adapter,
                                          const std::string& model)>
@@ -45,6 +52,10 @@ struct SharedBindings {
     std::function<bool(const std::string& id)> extension_supported;
     std::function<bool(const std::string& id, const Json& config)>
         extension_resolve;
+    std::function<ExtensionPlan(const std::string& id, const Json& config)>
+        extension_plan;
+    std::function<bool(const ExtensionPlan& plan)> extension_install;
+    std::function<bool(const ExtensionPlan& plan)> extension_activate;
 };
 
 struct SharedLoadOptions {
