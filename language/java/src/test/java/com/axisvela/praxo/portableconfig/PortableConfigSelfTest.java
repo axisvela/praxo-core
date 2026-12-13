@@ -241,8 +241,8 @@ public final class PortableConfigSelfTest {
         }
     }
 
-    private static final class TestBindings implements PortableBindings {
-        private Model model;
+    private static class TestBindings implements PortableBindings {
+        protected Model model;
         private PortableModelHints hints;
         private final Map<String, Tool> tools = new HashMap<>();
         protected Hook policy;
