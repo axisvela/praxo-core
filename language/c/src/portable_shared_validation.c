@@ -2,6 +2,37 @@
 
 #include "json_strict.h"
 
+static size_t nesting_depth(const char *text) {
+    bool in_string = false;
+    bool escaped = false;
+    size_t depth = 0;
+    size_t deepest = 0;
+    for (size_t index = 0; text[index] != '\0'; index++) {
+        char ch = text[index];
+        if (in_string) {
+            if (escaped) {
+                escaped = false;
+            } else if (ch == '\\') {
+                escaped = true;
+            } else if (ch == '"') {
+                in_string = false;
+            }
+            continue;
+        }
+        if (ch == '"') {
+            in_string = true;
+        } else if (ch == '{' || ch == '[') {
+            depth++;
+            if (depth > deepest) {
+                deepest = depth;
+            }
+        } else if ((ch == '}' || ch == ']') && depth > 0) {
+            depth--;
+        }
+    }
+    return deepest;
+}
+
 static bool parse_document(PxArena *arena, const char *text, PxValue **out,
         PxSharedDiagBuilder *diag) {
     if (text == NULL) {
@@ -16,13 +47,17 @@ static bool parse_document(PxArena *arena, const char *text, PxValue **out,
         px_shared_diag_add(diag, "parse", "CONFIG_JSON_INVALID_UTF8", "config");
         return false;
     }
+    if (nesting_depth(text) > PX_SHARED_CONFIG_MAX_DEPTH) {
+        px_shared_diag_add(diag, "parse", "CONFIG_INPUT_TOO_DEEP", "config");
+        return false;
+    }
     PxValue *root = px_parse_strict(arena, text);
     if (root == NULL) {
-        if (px_parse(arena, text) != NULL) {
+        if (px_shared_has_trailing(text)) {
+            px_shared_diag_add(diag, "parse", "CONFIG_JSON_TRAILING", "config");
+        } else if (px_parse(arena, text) != NULL) {
             px_shared_diag_add(diag, "parse", "CONFIG_JSON_DUPLICATE_KEY",
                 "config");
-        } else if (px_shared_has_trailing(text)) {
-            px_shared_diag_add(diag, "parse", "CONFIG_JSON_TRAILING", "config");
         } else {
             px_shared_diag_add(diag, "parse", "CONFIG_JSON_INVALID", "config");
         }
