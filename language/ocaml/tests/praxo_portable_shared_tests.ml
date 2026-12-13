@@ -11,7 +11,34 @@ let read_file path =
   close_in channel;
   text
 
-let proposal_root = "../../spec/proposals/portable-config"
+let is_proposal_root path =
+  Sys.file_exists (Filename.concat path "fixtures/manifest.json")
+
+let rec find_proposal_root directory =
+  let candidates =
+    [ Filename.concat directory "spec/proposals/portable-config";
+      Filename.concat directory "tests/spec/proposals/portable-config" ]
+  in
+  match List.find_opt is_proposal_root candidates with
+  | Some path -> path
+  | None ->
+      let parent = Filename.dirname directory in
+      if parent = directory then
+        failwith "cannot locate spec/proposals/portable-config"
+      else find_proposal_root parent
+
+let proposal_root =
+  if Array.length Sys.argv < 2 then find_proposal_root (Sys.getcwd ())
+  else
+    let base = Sys.argv.(1) in
+    let candidates =
+      [ base;
+        Filename.concat base "spec/proposals/portable-config";
+        Filename.concat base "tests/spec/proposals/portable-config" ]
+    in
+    match List.find_opt is_proposal_root candidates with
+    | Some path -> path
+    | None -> failwith ("cannot locate portable-config fixtures under " ^ base)
 
 let replace_all text old replacement =
   let buffer = Buffer.create (String.length text) in

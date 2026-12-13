@@ -22,16 +22,20 @@ class OcamlPackageRuntimeChecks:
             return result.stdout
 
         run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.mli"])
-        for module in package.SRC_MODULES + package.OPTIONAL_MODULES:
+        compile_modules = package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES
+        for module in compile_modules:
             if module != "praxo_core" and (self.output / f"src/{module}.mli").is_file():
                 run([compiler, "-g", "-I", "src", "-c", f"src/{module}.mli"])
             run([compiler, "-g", "-I", "src", "-I", "tests", "-c", f"src/{module}.ml"])
-        for source in ("tests/praxo_adapter_tests.ml", "tests/praxo_tests.ml"):
+        for source in ("tests/praxo_adapter_tests.ml", "tests/praxo_tests.ml",
+                       "tests/praxo_portable_shared_tests.ml"):
             run([compiler, "-g", "-I", "src", "-I", "tests", "-c", source])
         executable = self.output / "offline-tests.exe"
+        portable = self.output / "offline-portable-tests.exe"
         plugin = self.output / "tests" / "build" / "process_plugin.exe"
         plugin.parent.mkdir(parents=True, exist_ok=True)
         core_modules = [f"src/{module}.cmo" for module in package.SRC_MODULES + package.OPTIONAL_MODULES]
+        experimental_modules = [f"src/{module}.cmo" for module in package.EXPERIMENTAL_MODULES]
         run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(plugin), "unix.cma",
              *[f"src/{module}.cmo" for module in package.SRC_MODULES],
              "tests/process_plugin.ml"])
@@ -39,6 +43,10 @@ class OcamlPackageRuntimeChecks:
              *core_modules, "tests/praxo_adapter_tests.cmo", "tests/praxo_tests.cmo"])
         output = run([runtime, str(executable), "spec", str(plugin)], self.output / "tests")
         self.assertIn(b"OCaml Core tests passed", output)
+        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(portable), "unix.cma",
+             *core_modules, *experimental_modules, "tests/praxo_portable_shared_tests.cmo"])
+        output = run([runtime, str(portable), "spec/proposals/portable-config"], self.output / "tests")
+        self.assertIn(b"OCaml portable shared config tests passed", output)
         run([compiler, "-a", "-o", "praxo_core.cma", *core_modules])
         consumer = self.root / "consumer"
         consumer.mkdir()
