@@ -496,7 +496,8 @@ numeric overflow to infinity even inside extension objects/arrays; finite expone
 values remain accepted. Other parsers still require review before a shared-fixture
 or all-language claim. The Go service prototype now bounds request-body read time,
 reads the body before admitting a run, and rejects oversized configuration files
-before parsing; the reference validator applies the same file limit.
+before parsing; the reference validator, Ruby, R, PHP, Lua, and Perl file entry
+points also bound the read before parsing or allocation.
 
 An install/activate/resolver callback can still fail after earlier callbacks have
 effects. Go, Python, and TypeScript now expose an optional failure-cleanup hook:
