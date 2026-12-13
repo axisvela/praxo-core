@@ -2,8 +2,10 @@
 module main
 
 import candidate
+import os
 import praxo
 import praxo.experimental
+import praxo.experimental.portableshared
 import x.json2
 
 __global (
@@ -16,6 +18,8 @@ __global (
 	execution_events    []string
 	execution_cancelled bool
 	execution_after_run int
+	shared_calls        int
+	shared_model_calls  int
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -2212,6 +2216,184 @@ fn test_portable_config() {
 		portable_accepts_demo, experimental.PortableStatus.invalid_schema, 'INVALID_SCHEMA')
 }
 
+fn shared_proposal_root() string {
+	if os.exists('spec/proposals/portable-config') {
+		return 'spec/proposals/portable-config'
+	}
+	return '../../spec/proposals/portable-config'
+}
+
+fn shared_read(path string) string {
+	return os.read_file(path) or { panic(err) }
+}
+
+fn shared_check(value bool, message string) {
+	if !value {
+		panic(message)
+	}
+}
+
+fn shared_allow(_action praxo.Action) praxo.Decision {
+	return praxo.decision(true, '')
+}
+
+fn shared_deny(_action praxo.Action) praxo.Decision {
+	return praxo.decision(false, 'denied')
+}
+
+fn shared_allow_factory(_binding string) praxo.PolicyActionHook {
+	return shared_allow
+}
+
+fn shared_deny_factory(_binding string) praxo.PolicyActionHook {
+	return shared_deny
+}
+
+fn shared_example_model() &praxo.Model {
+	return praxo.scripted_model([
+		praxo.Response{
+			message: praxo.message_assistant('', [
+				praxo.tool_call('call-1', 'catalog.lookup', {'id': json2.Any('x')})
+			])
+		},
+		praxo.Response{
+			message: praxo.message_assistant('done', [])
+		},
+	])
+}
+
+fn shared_counting_tool(name string) &praxo.Tool {
+	mut tool := praxo.func_tool(name, 'lookup')
+	tool.invoke = fn (_arguments map[string]json2.Any) json2.Any {
+		shared_calls++
+		return json2.Any({'ok': json2.Any(true)})
+	}
+	return tool
+}
+
+fn shared_bindings(model &praxo.Model, tool &praxo.Tool,
+	policy portableshared.SharedPolicyFactory) portableshared.SharedBindings {
+	return portableshared.SharedBindings{
+		model: fn [model] (_adapter string, _name string) &praxo.Model { return model }
+		tool: fn [tool] (_name string, _binding string) &praxo.Tool { return tool }
+		policy: policy
+		capabilities: ['final-tool-reauthorization']
+	}
+}
+
+fn test_shared_fixture_manifest() {
+	root := shared_proposal_root()
+	manifest := praxo.parse_json(shared_read(root + '/fixtures/manifest.json')) or { panic(err) }
+	for entry in praxo.get_array(manifest, 'cases') {
+		file := praxo.get_string(entry, 'file') or { '' }
+		text := shared_read(root + '/' + file)
+		allow_no_policy := praxo.get_bool(entry, 'hostAllowNoPolicy', false)
+		diagnostics := portableshared.validate_text(text, allow_no_policy)
+		if praxo.get_bool(entry, 'valid', false) {
+			shared_check(diagnostics.len == 0, file + ' should be valid')
+		} else {
+			shared_check(diagnostics.len > 0, file + ' should be invalid')
+			for expected in praxo.get_array(entry, 'expect') {
+				stage := praxo.get_string(expected, 'stage') or { '' }
+				code := praxo.get_string(expected, 'code') or { '' }
+				mut found := false
+				for diagnostic in diagnostics {
+					if diagnostic.stage == stage && diagnostic.code == code {
+						found = true
+					}
+				}
+				shared_check(found, file + ' missing ' + stage + '/' + code)
+			}
+		}
+	}
+}
+
+fn test_shared_load_and_run() {
+	shared_calls = 0
+	text := shared_read(shared_proposal_root() + '/example.catalog-read.json')
+	model := shared_example_model()
+	tool := shared_counting_tool('catalog.lookup')
+	bindings := shared_bindings(model, tool, shared_allow_factory)
+	options := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or { panic(err) }
+	assert options.max_steps == 8
+	assert options.allowed_tools == ['catalog.lookup']
+	result := praxo.run_agent(options, praxo.Session{ id: 's' }, 'go') or { panic(err) }
+	assert result.output == 'done'
+	assert shared_calls == 1
+}
+
+fn test_shared_policy_denial() {
+	shared_calls = 0
+	text := shared_read(shared_proposal_root() + '/example.catalog-read.json')
+	model := shared_example_model()
+	tool := shared_counting_tool('catalog.lookup')
+	bindings := shared_bindings(model, tool, shared_deny_factory)
+	options := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or { panic(err) }
+	mut code := ''
+	_ := praxo.run_agent(options, praxo.Session{ id: 's' }, 'go') or {
+		code = praxo.error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_DENIED'
+	assert shared_calls == 0
+}
+
+fn test_shared_invalid_does_not_bind() {
+	shared_model_calls = 0
+	text := shared_read(shared_proposal_root() + '/semantics/named-undeclared-tool.json')
+	bindings := portableshared.SharedBindings{
+		model: fn (_adapter string, _name string) &praxo.Model {
+			shared_model_calls++
+			return praxo.static_model('unused')
+		}
+	}
+	mut code := ''
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or {
+		code = praxo.error_code(err)
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert code == 'CONFIG_SCOPE_UNKNOWN_TOOL'
+	assert shared_model_calls == 0
+}
+
+fn test_shared_contract_and_ceiling() {
+	text := shared_read(shared_proposal_root() + '/example.catalog-read.json')
+	mut code := ''
+	_ := portableshared.load(text.replace('0.3.0', '9.9.9'), portableshared.SharedBindings{},
+		portableshared.SharedLoadOptions{}) or {
+		code = praxo.error_code(err)
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert code == 'CONFIG_CONTRACT_UNSUPPORTED'
+	no_limits := shared_read(shared_proposal_root() + '/valid/all-registered.json')
+	code = ''
+	_ := portableshared.load(no_limits, portableshared.SharedBindings{},
+		portableshared.SharedLoadOptions{
+			max_steps_ceiling: 4
+		}) or {
+		code = praxo.error_code(err)
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert code == 'CONFIG_MAX_STEPS_CEILING'
+}
+
+fn test_shared_input_bounds() {
+	large := portableshared.validate_text(' '.repeat(portableshared.shared_max_input_bytes + 1), false)
+	assert large.len == 1 && large[0].code == 'CONFIG_INPUT_TOO_LARGE'
+	deep := portableshared.validate_text('['.repeat(portableshared.shared_max_depth + 1) +
+		']'.repeat(portableshared.shared_max_depth + 1), false)
+	assert deep.len == 1 && deep[0].code == 'CONFIG_INPUT_TOO_DEEP'
+}
+
+fn test_portable_shared_config() {
+	test_shared_fixture_manifest()
+	test_shared_load_and_run()
+	test_shared_policy_denial()
+	test_shared_invalid_does_not_bind()
+	test_shared_contract_and_ceiling()
+	test_shared_input_bounds()
+}
+
 fn main() {
 	test_json()
 	test_toolcall()
@@ -2256,6 +2438,7 @@ fn main() {
 	err03_effect_certainty()
 	obs01_metric_labels()
 	test_portable_config()
+	test_portable_shared_config()
 	test_openai_compatible()
 	test_anthropic_compatible()
 	test_gemini_compatible()
