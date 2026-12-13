@@ -167,7 +167,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["full"], "false")
         self.assertEqual(values["core"], "false")
         self.assertEqual(json.loads(values["languages"]),
-                         ["d", "go", "javascript", "nim", "ocaml", "python", "typescript", "v"])
+                         ["d", "go", "javascript", "nim", "ocaml", "python", "typescript", "v", "zig"])
         for event in ("push", "pull_request"):
             with self.subTest(event=event):
                 self.assertIn("test", selected_jobs(files, "ci-core.yml", event))
@@ -177,6 +177,7 @@ class CiChangesTests(unittest.TestCase):
                 self.assertIn("d-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("v-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("ocaml-conformance", selected_jobs(files, "ci-optional2.yml", event))
+                self.assertIn("zig-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertEqual(selected_jobs(files, "ci-java.yml", event), set())
 
     def test_spec_execution_contract_runs_full_matrix(self):
