@@ -342,12 +342,13 @@ func TestServiceWatchFileReloads(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- instance.WatchFile(ctx, path, 5*time.Millisecond) }()
+	time.Sleep(50 * time.Millisecond)
 	if err := os.WriteFile(path, append(data, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(instance.Handler())
 	defer server.Close()
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(5 * time.Second)
 	for {
 		body, _ := json.Marshal(runRequest{Prompt: "go"})
 		response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))

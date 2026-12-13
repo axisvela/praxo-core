@@ -317,7 +317,7 @@ begin
         end
         else if Required then
         begin
-          AddSemantics(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
+          AddAssembly(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
           Exit;
         end
         else
