@@ -63,6 +63,15 @@ static PXRPortableSharedBindings *PSIBaseBindings(void) {
         (void)modelId;
         return PXRModelCreateStatic(@"unused");
     };
+    bindings.tool = ^NSDictionary<NSString *, id> *(NSString *name,
+                                                    NSString *binding) {
+        (void)binding;
+        return PXRToolCreate(name, name,
+            ^id(NSDictionary *arguments, NSError **error) {
+                (void)error;
+                return arguments;
+            });
+    };
     bindings.policy = ^PXRPortablePolicy(NSString *binding) {
         (void)binding;
         return ^id(NSDictionary<NSString *, id> *action) {
