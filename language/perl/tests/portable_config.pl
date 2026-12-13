@@ -3,6 +3,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../lib";
 use File::Spec ();
+use File::Temp qw(tempfile);
 use Praxo::Agent ();
 use Praxo::Candidate::Runner ();
 use Praxo::Errors ();
@@ -190,6 +191,13 @@ sub portable_config_tests {
     my $too_large = Praxo::Experimental::PortableConfig::validate(' ' x ((1 << 20) + 1));
     $check->((grep { $_->{code} eq 'CONFIG_JSON_TOO_LARGE' } @$too_large),
         'portable config input limit');
+    my ($oversized_handle, $oversized_path) = tempfile();
+    print {$oversized_handle} ' ' x ((1 << 20) + 1);
+    close $oversized_handle;
+    my $oversized_file = Praxo::Experimental::PortableConfig::validate_file($oversized_path);
+    unlink $oversized_path;
+    $check->((grep { $_->{code} eq 'CONFIG_JSON_TOO_LARGE' } @$oversized_file),
+        'portable config file limit');
     my $deep = '{"agent":' . ('[' x 65) . (']' x 65) . '}';
     my $too_deep = Praxo::Experimental::PortableConfig::validate($deep);
     $check->((grep { $_->{code} eq 'CONFIG_JSON_TOO_DEEP' } @$too_deep),

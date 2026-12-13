@@ -467,8 +467,8 @@ sub validate {
 sub validate_file {
     my ($path, $options) = @_;
     open my $handle, '<:raw', $path or die "read $path: $!";
-    local $/;
-    my $data = <$handle>;
+    my $data = '';
+    read($handle, $data, $MAX_INPUT_BYTES + 1);
     close $handle;
     return validate($data, $options);
 }
