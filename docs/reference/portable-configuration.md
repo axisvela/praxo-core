@@ -438,7 +438,12 @@ would merely reproduce SDK differences in another format.
   the shared proposal fixture manifest and add tests that a rejected definition
   does not call the model or tool binding. No public `pkg/...` API or active
   wire contract changes.
-- These remain prototype behaviors. They do not complete artifact acceptance or
-  a configurable service; Go, Python, TypeScript, Rust, C#, and Java expose the
-  extension install protocol, while other implementations still resolve
-  extensions directly.
+- A local-only service prototype under `tests/portable-config/service`
+  demonstrates assembling one definition with host bindings and serving
+  `POST /run`. It rejects non-loopback addresses and has no authentication, TLS,
+  multi-tenant isolation, config reload, or remote code loading; it is not a
+  supported service.
+- These remain prototype behaviors. They do not complete registry artifact
+  acceptance or production service hosting; Go, Python, TypeScript, Rust, C#,
+  and Java expose the extension install protocol, while other implementations
+  still resolve extensions directly.
