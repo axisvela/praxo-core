@@ -64,6 +64,21 @@ class PortableConfigValidationTests(unittest.TestCase):
         files.add(EXAMPLE.relative_to(PROPOSAL).as_posix())
         self.assertEqual(files, referenced)
 
+    def test_strict_numeric_profile(self):
+        manifest = json.loads(
+            (PROPOSAL / "strict-numeric/manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertTrue(manifest["cases"])
+        for case in manifest["cases"]:
+            with self.subTest(file=case["file"]):
+                diagnostics = validate_file(
+                    PROPOSAL / case["file"],
+                    host_allow_no_policy=case.get("allowNoPolicy", False),
+                )
+                codes = _codes(diagnostics)
+                for expected in case["expect"]:
+                    self.assertIn((expected["stage"], expected["code"]), codes)
+
     def test_duplicate_json_keys_are_rejected(self):
         with self.assertRaises(ConfigParseError) as raised:
             _load_strict(

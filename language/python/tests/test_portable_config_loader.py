@@ -136,6 +136,19 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
                 for expected in case.get("expect", []):
                     self.assertIn((expected["stage"], expected["code"]), codes(diagnostics))
 
+    def test_strict_numeric_profile(self):
+        manifest = json.loads(
+            (PROPOSAL / "strict-numeric/manifest.json").read_text(encoding="utf-8"))
+        for case in manifest["cases"]:
+            with self.subTest(file=case["file"]):
+                diagnostics = validate_file(
+                    PROPOSAL / case["file"],
+                    allow_no_policy=case.get("allowNoPolicy", False),
+                )
+                found = codes(diagnostics)
+                for expected in case["expect"]:
+                    self.assertIn((expected["stage"], expected["code"]), found)
+
     async def test_load_executes_declared_tool_once(self):
         tool = RecordingTool("catalog.lookup")
         agent = load(

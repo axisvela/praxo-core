@@ -37,6 +37,7 @@ inventory without coordinated compatibility review.
 | `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
 | `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |
 | `fixtures/manifest.schema.json` | Draft schema for the fixture manifest itself. |
+| `strict-numeric/manifest.json` | Opt-in strict-numeric profile for nested non-finite rejection; separate from the active fixture manifest. |
 
 ## Assumptions (proposed, adjustable)
 
@@ -101,6 +102,16 @@ hand-maintaining expectations per language:
 The stage vocabulary is `parse`, `schema`, and `semantics`. A stage name is a
 proposal convention, not an active wire contract. The manifest file is itself
 validated against `fixtures/manifest.schema.json`.
+
+## Strict Numeric Profile (opt-in)
+
+`strict-numeric/manifest.json` is separate from `fixtures/manifest.json`. It
+contains valid-shape definitions whose extension config nests a numeric value
+that overflows to infinity. Only implementations that declare nested non-finite
+rejection (currently Python, TypeScript, and the reference validator) must pass
+these cases with `parse`/`CONFIG_JSON_INVALID`; ordinary finite exponent values
+remain valid. A loader that does not reject such values must not claim this
+profile. This is proposal evidence, not an active contract vector.
 
 ## Local Check
 

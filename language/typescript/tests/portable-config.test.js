@@ -91,6 +91,23 @@ test("package validator matches the shared manifest", () => {
   }
 });
 
+test("strict numeric profile rejects nested overflow", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(PROPOSAL, "strict-numeric", "manifest.json"), "utf8")
+  );
+  for (const item of manifest.cases) {
+    const diagnostics = portable.validateFile(path.join(PROPOSAL, item.file), {
+      allowNoPolicy: Boolean(item.allowNoPolicy),
+    });
+    for (const expected of item.expect) {
+      assert.ok(
+        codes(diagnostics).has(`${expected.stage}/${expected.code}`),
+        `${item.file}: ${JSON.stringify(diagnostics)}`
+      );
+    }
+  }
+});
+
 test("load executes a declared tool once", async () => {
   const tool = new RecordingTool("catalog.lookup");
   const agent = portable.load(read("example.catalog-read.json"), {

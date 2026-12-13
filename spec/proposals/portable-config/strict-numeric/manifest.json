@@ -1,0 +1,19 @@
+{
+  "schema": "portable-config-strict-numeric",
+  "version": 1,
+  "status": "proposal",
+  "note": "Opt-in strict numeric profile. Only implementations that declare nested non-finite rejection must pass these cases; this file is separate from the active fixture manifest.",
+  "implementations": ["python", "typescript", "reference-validator"],
+  "cases": [
+    {
+      "file": "strict-numeric/nested-overflow.json",
+      "allowNoPolicy": true,
+      "expect": [{ "stage": "parse", "code": "CONFIG_JSON_INVALID" }]
+    },
+    {
+      "file": "strict-numeric/negative-overflow.json",
+      "allowNoPolicy": true,
+      "expect": [{ "stage": "parse", "code": "CONFIG_JSON_INVALID" }]
+    }
+  ]
+}
