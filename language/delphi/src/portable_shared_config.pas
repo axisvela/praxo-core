@@ -128,6 +128,18 @@ begin
   Diagnostics[Index].Path := Path;
 end;
 
+procedure AddSemantics(var Diagnostics: TPraxoPortableSharedDiagnostics;
+  const Code, Path: UTF8String);
+var
+  Index: Integer;
+begin
+  Index := Length(Diagnostics);
+  SetLength(Diagnostics, Index + 1);
+  Diagnostics[Index].Stage := 'semantics';
+  Diagnostics[Index].Code := Code;
+  Diagnostics[Index].Path := Path;
+end;
+
 procedure AddBinding(var Diagnostics: TPraxoPortableSharedDiagnostics;
   const Code, Path: UTF8String);
 var
@@ -254,7 +266,7 @@ begin
           begin
             if Required then
             begin
-              AddAssembly(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
+              AddSemantics(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
               Exit;
             end;
             AddExtension(Loaded.SkippedExtensions, Name, Required);
@@ -305,7 +317,7 @@ begin
         end
         else if Required then
         begin
-          AddAssembly(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
+          AddSemantics(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
           Exit;
         end
         else
