@@ -163,6 +163,12 @@ extension PortableSharedConfig {
         }
 
         var report = PortableSharedAssemblyReport()
+        struct PendingExtension {
+            let id: String
+            let config: [String: Any]
+            let plan: PortableSharedExtensionPlan?
+        }
+        var pendingExtensions: [PendingExtension] = []
         let extensionValues = document["extensions"] as? [Any] ?? []
         for extensionValue in extensionValues {
             guard let extensionValue = extensionValue as? [String: Any],
@@ -191,20 +197,10 @@ extension PortableSharedConfig {
                                    message: "extension plan does not match the declared identifier")
                     ])
                 }
-                do {
-                    let installed = try installer.install(plan)
-                    try installer.activate(installed)
-                } catch {
-                    throw PortableSharedConfigError([
-                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
-                                   path: ["extensions"],
-                                   message: "extension installation or activation failed")
-                    ])
-                }
-                report.extensions.append(identifier)
+                pendingExtensions.append(PendingExtension(id: identifier, config: config, plan: plan))
                 continue
             }
-            guard let resolver = bindings.extensions[identifier] else {
+            guard bindings.extensions[identifier] != nil else {
                 if required {
                     throw PortableSharedConfigError([
                         Diagnostic(stage: .semantics, code: "CONFIG_EXTENSION_UNSUPPORTED",
@@ -215,16 +211,7 @@ extension PortableSharedConfig {
                 report.skippedExtensions.append(identifier)
                 continue
             }
-            do {
-                try resolver(config)
-            } catch {
-                throw PortableSharedConfigError([
-                    Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
-                               path: ["extensions"],
-                               message: "extension binding is not supplied by the host")
-                ])
-            }
-            report.extensions.append(identifier)
+            pendingExtensions.append(PendingExtension(id: identifier, config: config, plan: nil))
         }
 
         guard let modelSpec = agentSpec["model"] as? [String: Any],
@@ -340,9 +327,9 @@ extension PortableSharedConfig {
         }
         options.requirePolicy = policyMode == "required"
 
+        let agent: Agent
         do {
-            let agent = try Agent(options)
-            return PortableSharedLoadResult(agent: agent, options: options, report: report)
+            agent = try Agent(options)
         } catch {
             throw PortableSharedConfigError([
                 Diagnostic(stage: .binding, code: "CONFIG_ASSEMBLY_FAILED",
@@ -350,6 +337,32 @@ extension PortableSharedConfig {
                            message: "governed assembly rejected the resolved configuration")
             ])
         }
+        for pending in pendingExtensions {
+            if let installer = bindings.extensionInstaller, let plan = pending.plan {
+                do {
+                    let installed = try installer.install(plan)
+                    try installer.activate(installed)
+                } catch {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                                   path: ["extensions"],
+                                   message: "extension installation or activation failed")
+                    ])
+                }
+            } else if let resolver = bindings.extensions[pending.id] {
+                do {
+                    try resolver(pending.config)
+                } catch {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                                   path: ["extensions"],
+                                   message: "extension binding is not supplied by the host")
+                    ])
+                }
+            }
+            report.extensions.append(pending.id)
+        }
+        return PortableSharedLoadResult(agent: agent, options: options, report: report)
     }
 }
 

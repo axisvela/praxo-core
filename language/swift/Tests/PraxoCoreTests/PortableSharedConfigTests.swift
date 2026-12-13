@@ -427,9 +427,9 @@ final class PortableSharedConfigTests: XCTestCase {
         XCTAssertEqual(result.report.extensions.count, 2)
         XCTAssertEqual(installer.events, [
             "plan:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
             "install:middleware.pii-redaction.v1",
             "activate:middleware.pii-redaction.v1",
-            "plan:memory.vector.v1",
             "install:memory.vector.v1",
             "activate:memory.vector.v1",
         ])
@@ -475,9 +475,9 @@ final class PortableSharedConfigTests: XCTestCase {
         XCTAssertEqual(skipped.report.skippedExtensions, ["memory.vector.v1"])
         XCTAssertEqual(optionalFail.events, [
             "plan:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
             "install:middleware.pii-redaction.v1",
             "activate:middleware.pii-redaction.v1",
-            "plan:memory.vector.v1",
         ])
 
         let installFail = PortableSharedRecordingInstaller()
