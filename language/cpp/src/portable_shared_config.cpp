@@ -97,6 +97,13 @@ SharedLoadResult load(const std::string& text,
     }
 
     AssemblyReport report;
+    struct ResolvedExtension {
+        std::string id;
+        Json config;
+        bool hasPlan = false;
+        ExtensionPlan plan;
+    };
+    std::vector<ResolvedExtension> resolved;
     if (root.contains("extensions")) {
         for (const Json& extension : root.at("extensions").as_array()) {
             const std::string id = text_at(extension, "id");
@@ -118,12 +125,12 @@ SharedLoadResult load(const std::string& text,
                     return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
                                 "extensions");
                 }
-                if (!bindings.extension_install || !bindings.extension_install(plan)
-                    || !bindings.extension_activate || !bindings.extension_activate(plan)) {
-                    return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
-                                "extensions");
-                }
-                report.extensions.push_back(id);
+                ResolvedExtension entry;
+                entry.id = id;
+                entry.config = extension.at("config");
+                entry.hasPlan = true;
+                entry.plan = std::move(plan);
+                resolved.push_back(std::move(entry));
                 continue;
             }
             const bool supported = bindings.extension_supported
@@ -136,12 +143,10 @@ SharedLoadResult load(const std::string& text,
                 report.skipped_extensions.push_back(id);
                 continue;
             }
-            if (bindings.extension_resolve
-                && !bindings.extension_resolve(id, extension.at("config"))) {
-                return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
-                            "extensions");
-            }
-            report.extensions.push_back(id);
+            ResolvedExtension entry;
+            entry.id = id;
+            entry.config = extension.at("config");
+            resolved.push_back(std::move(entry));
         }
     }
 
@@ -226,6 +231,21 @@ SharedLoadResult load(const std::string& text,
     agent_options.allowed_tools = std::move(scope_names);
     agent_options.require_policy = policy_mode == "required";
     agent_options.require_tool_scope = true;
+
+    for (const ResolvedExtension& entry : resolved) {
+        if (entry.hasPlan) {
+            if (!bindings.extension_install || !bindings.extension_install(entry.plan)
+                || !bindings.extension_activate || !bindings.extension_activate(entry.plan)) {
+                return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                            "extensions");
+            }
+        } else if (bindings.extension_resolve
+                   && !bindings.extension_resolve(entry.id, entry.config)) {
+            return fail("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                        "extensions");
+        }
+        report.extensions.push_back(entry.id);
+    }
 
     SharedLoadResult out;
     out.options.emplace(std::move(agent_options));
