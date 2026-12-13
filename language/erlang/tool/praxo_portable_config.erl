@@ -20,9 +20,36 @@ validate(Data, AllowNoPolicy) when is_binary(Data) ->
     end.
 
 validate_file(Path, AllowNoPolicy) ->
-    case file:read_file(Path) of
+    case read_bounded(Path, ?MAX_INPUT_BYTES + 1) of
         {ok, Data} -> validate(Data, AllowNoPolicy);
+        {error, too_large} ->
+            [diag(<<"parse">>, <<"CONFIG_JSON_TOO_LARGE">>, [],
+                <<"configuration exceeds the input limit">>)];
         {error, _} -> [diag(<<"parse">>, <<"CONFIG_JSON_INVALID">>, [], <<"cannot read file">>)]
+    end.
+
+read_bounded(Path, Limit) ->
+    case file:open(Path, [read, binary]) of
+        {ok, Handle} ->
+            try
+                case file:read(Handle, Limit) of
+                    {ok, Data} ->
+                        case byte_size(Data) >= Limit of
+                            false -> {ok, Data};
+                            true ->
+                                case file:read(Handle, 1) of
+                                    eof -> {ok, Data};
+                                    {ok, _} -> {error, too_large};
+                                    {error, Reason} -> {error, Reason}
+                                end
+                        end;
+                    eof -> {ok, <<>>};
+                    {error, Reason} -> {error, Reason}
+                end
+            after
+                file:close(Handle)
+            end;
+        {error, Reason} -> {error, Reason}
     end.
 
 load(Data, Bindings) ->
