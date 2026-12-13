@@ -13,6 +13,9 @@ changes do not update installed or published artifacts.
 
 ### Changed
 
+- The experimental Go portable-config assembly report exposes a one-shot release
+  callback. The local service prototype tracks generation references and releases
+  a retired assembly only after in-flight runs finish.
 - Align cross-SDK source governance around policy, explicit none/named/all-registered
   tool scope, and an independent no-policy opt-out. Preserve native candidate and
   controls entry points, assembly-time name bounds, and per-SDK validation timing.
