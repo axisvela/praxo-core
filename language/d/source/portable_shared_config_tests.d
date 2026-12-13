@@ -1,7 +1,7 @@
 module portable_shared_config_tests;
 
 import std.array : replicate;
-import std.file : exists, readText;
+import std.file : exists, read;
 import std.string : replace;
 
 import praxo.agent : Agent, AgentOptions, FuncTool, Model, Tool;
@@ -22,6 +22,10 @@ private string proposalRoot() {
     return "spec/proposals/portable-config";
 }
 
+private string readBytes(string path) {
+    return cast(string) cast(char[]) read(path);
+}
+
 private class ScriptedModel : Model {
     Message[] steps;
     size_t index;
@@ -38,10 +42,10 @@ private class ScriptedModel : Model {
 
 private void testFixtureManifest() {
     const root = proposalRoot();
-    auto manifest = parse(readText(root ~ "/fixtures/manifest.json"));
+    auto manifest = parse(readBytes(root ~ "/fixtures/manifest.json"));
     foreach (entry; getArray(manifest, "cases")) {
         const file = getString(entry, "file");
-        const text = readText(root ~ "/" ~ file);
+        const text = readBytes(root ~ "/" ~ file);
         const allowNoPolicy = hasKey(entry, "hostAllowNoPolicy") &&
             getBool(entry, "hostAllowNoPolicy");
         auto diagnostics = validateText(text, allowNoPolicy);
@@ -80,7 +84,7 @@ private void expectLoadError(string text, SharedBindings bindings, string code) 
 
 private void testLoadAndRun() {
     const root = proposalRoot();
-    const text = readText(root ~ "/example.catalog-read.json");
+    const text = readBytes(root ~ "/example.catalog-read.json");
     long calls;
     auto tool = new FuncTool("catalog.lookup", "lookup",
         delegate JSONValue(JSONValue arguments) {
@@ -114,7 +118,7 @@ private void testLoadAndRun() {
 
 private void testPolicyDenialDoesNotCallTool() {
     const root = proposalRoot();
-    const text = readText(root ~ "/example.catalog-read.json");
+    const text = readBytes(root ~ "/example.catalog-read.json");
     long calls;
     auto tool = new FuncTool("catalog.lookup", "lookup",
         delegate JSONValue(JSONValue arguments) {
@@ -147,7 +151,7 @@ private void testPolicyDenialDoesNotCallTool() {
 }
 
 private void testInvalidDoesNotBind() {
-    const text = readText(proposalRoot() ~ "/semantics/named-undeclared-tool.json");
+    const text = readBytes(proposalRoot() ~ "/semantics/named-undeclared-tool.json");
     long modelCalls;
     SharedBindings bindings;
     bindings.model = delegate Model(string adapter, string name) {
@@ -160,10 +164,10 @@ private void testInvalidDoesNotBind() {
 
 private void testContractAndCeiling() {
     const root = proposalRoot();
-    const text = readText(root ~ "/example.catalog-read.json");
+    const text = readBytes(root ~ "/example.catalog-read.json");
     expectLoadError(text.replace("0.3.0", "9.9.9"), SharedBindings.init,
         "CONFIG_CONTRACT_UNSUPPORTED");
-    const noLimits = readText(root ~ "/valid/all-registered.json");
+    const noLimits = readBytes(root ~ "/valid/all-registered.json");
     SharedLoadOptions options;
     options.maxStepsCeiling = 4;
     try {
