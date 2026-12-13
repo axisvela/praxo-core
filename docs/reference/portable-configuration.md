@@ -432,8 +432,9 @@ would merely reproduce SDK differences in another format.
   loader never reads the credential value or treats hints as authorization.
   Go, Python, TypeScript, Rust, C#, Java, C++, Nim, D, V, OCaml, C, Zig,
   Objective-C, Swift, and Delphi also expose an optional extension installer with
-  `plan` 閳?`install` 閳?`activate`; validation performs no installation I/O, and
-  the host verifies digest and provenance before activation.
+  `plan` -> `install` -> `activate`; validation performs no installation I/O.
+  The Go reference can additionally verify the plan digest/provenance through
+  an optional ExtensionVerifier before install; other hosts must do the same.
 - Parsing/validation and assembly are split into separate files for review. The
   Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots consume
   the shared proposal fixture manifest and add tests that a rejected definition
