@@ -219,6 +219,31 @@ func TestLauncherBinaryIsSelfContained(t *testing.T) {
 	if code := run("validate", "--file", "bad.json"); code != 1 {
 		t.Fatalf("invalid config = %d, want 1", code)
 	}
+
+	allowed := referenceConfig(t)
+	allowedBody, err := json.Marshal(allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "allowed.json"), allowedBody, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := run("run", "--file", "allowed.json", "--json"); code != 0 {
+		t.Fatalf("allowed run outside checkout = %d", code)
+	}
+
+	denied := referenceConfig(t)
+	denied["agent"].(map[string]any)["governance"].(map[string]any)["policy"].(map[string]any)["binding"] = "policy.deny-tools.v1"
+	deniedBody, err := json.Marshal(denied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "denied.json"), deniedBody, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := run("run", "--file", "denied.json", "--json"); code != 1 {
+		t.Fatalf("denied run outside checkout = %d, want 1", code)
+	}
 }
 
 func referenceConfig(t *testing.T) map[string]any {

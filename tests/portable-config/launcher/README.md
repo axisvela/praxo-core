@@ -57,9 +57,9 @@ conformance.
 ## Isolated Binary Consumer
 
 `TestLauncherBinaryIsSelfContained` builds the launcher binary and runs
-`validate`/`check` on a config copied to a temporary directory whose working
-directory has no repository checkout. This checks that the binary is
-self-contained and does not depend on the source tree at runtime.
+`validate`, `check`, and allow/deny `run` cases on configs copied to a temporary
+directory whose working directory has no repository checkout. This checks that
+the binary is self-contained and does not depend on the source tree at runtime.
 
 It is a binary-level isolation check, not a module-proxy or registry packaged
 consumer. Because the prototype is internal and unpublished, a full Go
