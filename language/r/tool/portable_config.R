@@ -520,6 +520,8 @@ portable_load <- function(data, bindings, allow_no_policy = FALSE,
         "mandatory capability is not supported by the selected implementation"))
     }
   }
+  pending_ids <- character()
+  pending_configs <- list()
   for (extension in document$extensions) {
     id <- extension$id
     required <- !("required" %in% names(extension)) || isTRUE(extension$required)
@@ -531,15 +533,8 @@ portable_load <- function(data, bindings, allow_no_policy = FALSE,
       report$skipped_extensions <- c(report$skipped_extensions, id)
       next
     }
-    ok <- tryCatch({
-      bindings$extension(id, extension$config %||% list())
-      TRUE
-    }, error = function(error) FALSE)
-    if (!ok) {
-      stop(portable_failure("CONFIG_EXTENSION_UNRESOLVED", "extensions",
-        "extension binding is not supplied by the host"))
-    }
-    report$extensions <- c(report$extensions, id)
+    pending_ids <- c(pending_ids, id)
+    pending_configs[[length(pending_configs) + 1L]] <- extension$config %||% list()
   }
 
   model <- bindings$model(agent$model$adapter, agent$model$model)
@@ -563,6 +558,18 @@ portable_load <- function(data, bindings, allow_no_policy = FALSE,
         c("agent", "governance", "policy"),
         "policy binding is not supplied by the host"))
     }
+  }
+
+  for (index in seq_along(pending_ids)) {
+    ok <- tryCatch({
+      bindings$extension(pending_ids[[index]], pending_configs[[index]])
+      TRUE
+    }, error = function(error) FALSE)
+    if (!ok) {
+      stop(portable_failure("CONFIG_EXTENSION_UNRESOLVED", "extensions",
+        "extension binding is not supplied by the host"))
+    }
+    report$extensions <- c(report$extensions, pending_ids[[index]])
   }
 
   scope <- governance$toolScope
