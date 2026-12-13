@@ -444,9 +444,10 @@ would merely reproduce SDK differences in another format.
   demonstrates assembling one definition with host bindings and serving
   `POST /run`. It rejects non-loopback addresses and supports optional bearer
   authentication, per-run timeout, concurrent run limits, a local TLS entry, an
-  atomic `Reload` API, and per-tenant routing with separate Services. Routing is
-  not a process/memory sandbox; there is no file-watching reload, certificate
-  management, or remote code loading, and it is not a supported service.
+  atomic `Reload` API, polling `WatchFile`, and per-tenant routing with separate
+  Services. Routing is not a process/memory sandbox; there is no filesystem-event
+  reload, certificate management, or remote code loading, and it is not a
+  supported service.
 - These remain prototype behaviors. They do not complete registry artifact
   acceptance or production service hosting; Go, Python, TypeScript, Rust, C#,
   and Java expose the extension install protocol, while other implementations

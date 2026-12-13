@@ -319,3 +319,50 @@ func TestTenantRouterIsolatesRoutes(t *testing.T) {
 		response.Body.Close()
 	}
 }
+
+func TestServiceWatchFileReloads(t *testing.T) {
+	data := exampleConfig(t)
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	binder := allowBinder(&calls)
+	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "one"}}}}
+	instance, err := New(data, binder, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- instance.WatchFile(ctx, path, 5*time.Millisecond) }()
+	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "two"}}}}
+	if err := os.WriteFile(path, append(data, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		body, _ := json.Marshal(runRequest{Prompt: "go"})
+		response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result runResponse
+		_ = json.NewDecoder(response.Body).Decode(&result)
+		response.Body.Close()
+		if result.Output == "two" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("reload did not apply, last output = %q", result.Output)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	if err := <-done; err != nil && !errors.Is(err, context.Canceled) {
+		t.Fatalf("watch error = %v", err)
+	}
+}

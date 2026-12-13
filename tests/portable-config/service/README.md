@@ -10,7 +10,8 @@ serves `POST /run` with a JSON body `{"prompt": "..."}`. It is local-only:
   run limit can be supplied by the host.
 - The definition cannot supply URLs, commands, module paths, or install scripts.
 - Model, tool, policy, capability, and extension resolution come from the host.
-- `Reload` atomically swaps an assembled agent; there is no file-watching reload.
+- `Reload` atomically swaps an assembled agent. `WatchFile` is a polling
+  prototype; there is no filesystem-event production integration.
 - `TenantRouter` routes by `X-Praxo-Tenant` to separate Services. This is routing
   isolation only; there is no process, memory, or privilege sandbox.
 - There is no certificate management, remote code loading, or extension
