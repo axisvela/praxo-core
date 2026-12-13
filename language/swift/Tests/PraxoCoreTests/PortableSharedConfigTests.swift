@@ -48,6 +48,36 @@ private struct PortableSharedDenyToolPolicy: PolicyHook {
     }
 }
 
+private final class PortableSharedRecordingInstaller: PortableSharedExtensionInstaller {
+    var events: [String] = []
+    var failPlanFor: String?
+    var failInstall = false
+    var failActivate = false
+
+    func plan(id: String, config: [String: Any]) throws -> PortableSharedExtensionPlan {
+        events.append("plan:\(id)")
+        if failPlanFor == id {
+            throw PraxoError("EXTENSION_PLAN", "plan failed")
+        }
+        return PortableSharedExtensionPlan(id: id, version: "1.0.0", digest: "sha256:test")
+    }
+
+    func install(_ plan: PortableSharedExtensionPlan) throws -> Any {
+        events.append("install:\(plan.id)")
+        if failInstall {
+            throw PraxoError("EXTENSION_INSTALL", "install failed")
+        }
+        return plan.id
+    }
+
+    func activate(_ installed: Any) throws {
+        events.append("activate:\(installed as? String ?? "")")
+        if failActivate {
+            throw PraxoError("EXTENSION_ACTIVATE", "activate failed")
+        }
+    }
+}
+
 final class PortableSharedConfigTests: XCTestCase {
     private var proposalDirectory: URL {
         var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -354,5 +384,115 @@ final class PortableSharedConfigTests: XCTestCase {
         XCTAssertTrue(PortableSharedConfig.validate(deep).contains {
             $0.code == "CONFIG_JSON_TOO_DEEP"
         })
+    }
+
+    func testModelHintsForwarded() throws {
+        var fallbackCalls = 0
+        var captured: PortableSharedModelHints?
+        let bindings = PortableSharedBindings(
+            model: { _, _ in
+                fallbackCalls += 1
+                return PortableSharedScriptModel([Message.assistant("done")])
+            },
+            modelWithHints: { _, _, hints in
+                captured = hints
+                return PortableSharedScriptModel([Message.assistant("done")])
+            },
+            tool: { name, _ in PortableSharedRecordingTool(name) },
+            policy: { _ in PortableSharedAllowPolicy() },
+            capabilities: ["final-tool-reauthorization"]
+        )
+
+        _ = try PortableSharedConfig.load(
+            try fixture("example.catalog-read.json"), bindings: bindings
+        )
+        XCTAssertEqual(fallbackCalls, 0)
+        XCTAssertEqual(captured?.baseURL, "https://models.example.com/v1")
+        XCTAssertEqual(captured?.credentialEnv, "PRAXO_API_KEY")
+        XCTAssertEqual(captured?.timeoutMs, 30000)
+    }
+
+    func testExtensionInstallerPlanInstallActivateOrder() throws {
+        let installer = PortableSharedRecordingInstaller()
+        let bindings = PortableSharedBindings(
+            model: { _, _ in PortableSharedScriptModel([Message.assistant("done")]) },
+            tool: { name, _ in PortableSharedRecordingTool(name) },
+            policy: { _ in PortableSharedAllowPolicy() },
+            extensionInstaller: installer
+        )
+
+        let result = try PortableSharedConfig.loadWithReport(
+            try fixture("valid/with-extensions.json"), bindings: bindings
+        )
+        XCTAssertEqual(result.report.extensions.count, 2)
+        XCTAssertEqual(installer.events, [
+            "plan:middleware.pii-redaction.v1",
+            "install:middleware.pii-redaction.v1",
+            "activate:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
+            "install:memory.vector.v1",
+            "activate:memory.vector.v1",
+        ])
+    }
+
+    func testExtensionInstallerRequiredOptional() throws {
+        let data = try fixture("valid/with-extensions.json")
+        let model: PortableSharedBindings.ModelFactory = { _, _ in
+            PortableSharedScriptModel([Message.assistant("done")])
+        }
+        let tool: PortableSharedBindings.ToolFactory = { name, _ in
+            PortableSharedRecordingTool(name)
+        }
+        let policy: PortableSharedBindings.PolicyFactory = { _ in
+            PortableSharedAllowPolicy()
+        }
+
+        let requiredFail = PortableSharedRecordingInstaller()
+        requiredFail.failPlanFor = "middleware.pii-redaction.v1"
+        XCTAssertThrowsError(
+            try PortableSharedConfig.load(
+                data,
+                bindings: PortableSharedBindings(
+                    model: model, tool: tool, policy: policy,
+                    extensionInstaller: requiredFail
+                )
+            )
+        ) { error in
+            XCTAssertTrue((error as? PortableSharedConfigError)?
+                .diagnostics.contains { $0.code == "CONFIG_EXTENSION_UNSUPPORTED" } ?? false)
+        }
+
+        let optionalFail = PortableSharedRecordingInstaller()
+        optionalFail.failPlanFor = "memory.vector.v1"
+        let skipped = try PortableSharedConfig.loadWithReport(
+            data,
+            bindings: PortableSharedBindings(
+                model: model, tool: tool, policy: policy,
+                extensionInstaller: optionalFail
+            )
+        )
+        XCTAssertEqual(skipped.report.extensions, ["middleware.pii-redaction.v1"])
+        XCTAssertEqual(skipped.report.skippedExtensions, ["memory.vector.v1"])
+        XCTAssertEqual(optionalFail.events, [
+            "plan:middleware.pii-redaction.v1",
+            "install:middleware.pii-redaction.v1",
+            "activate:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
+        ])
+
+        let installFail = PortableSharedRecordingInstaller()
+        installFail.failInstall = true
+        XCTAssertThrowsError(
+            try PortableSharedConfig.load(
+                data,
+                bindings: PortableSharedBindings(
+                    model: model, tool: tool, policy: policy,
+                    extensionInstaller: installFail
+                )
+            )
+        ) { error in
+            XCTAssertTrue((error as? PortableSharedConfigError)?
+                .diagnostics.contains { $0.code == "CONFIG_EXTENSION_UNRESOLVED" } ?? false)
+        }
     }
 }

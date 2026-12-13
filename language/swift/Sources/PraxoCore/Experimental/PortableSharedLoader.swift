@@ -35,6 +35,7 @@ struct PortableSharedBindings {
     var policy: PolicyFactory?
     var capabilities: Set<String>
     var extensions: [String: ExtensionResolver]
+    var extensionInstaller: PortableSharedExtensionInstaller?
 
     init(
         model: @escaping ModelFactory,
@@ -42,7 +43,8 @@ struct PortableSharedBindings {
         tool: @escaping ToolFactory,
         policy: PolicyFactory? = nil,
         capabilities: Set<String> = [],
-        extensions: [String: ExtensionResolver] = [:]
+        extensions: [String: ExtensionResolver] = [:],
+        extensionInstaller: PortableSharedExtensionInstaller? = nil
     ) {
         self.model = model
         self.modelWithHints = modelWithHints
@@ -50,6 +52,7 @@ struct PortableSharedBindings {
         self.policy = policy
         self.capabilities = capabilities
         self.extensions = extensions
+        self.extensionInstaller = extensionInstaller
     }
 }
 
@@ -164,8 +167,45 @@ extension PortableSharedConfig {
         for extensionValue in extensionValues {
             guard let extensionValue = extensionValue as? [String: Any],
                   let identifier = extensionValue["id"] as? String else { continue }
+            let config = extensionValue["config"] as? [String: Any] ?? [:]
+            let required = portableSharedRequiredValue(extensionValue["required"]) ?? true
+            if let installer = bindings.extensionInstaller {
+                let plan: PortableSharedExtensionPlan
+                do {
+                    plan = try installer.plan(id: identifier, config: config)
+                } catch {
+                    if required {
+                        throw PortableSharedConfigError([
+                            Diagnostic(stage: .semantics, code: "CONFIG_EXTENSION_UNSUPPORTED",
+                                       path: ["extensions"],
+                                       message: "required extension is not supported by the selected implementation")
+                        ])
+                    }
+                    report.skippedExtensions.append(identifier)
+                    continue
+                }
+                guard plan.id == identifier else {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                                   path: ["extensions"],
+                                   message: "extension plan does not match the declared identifier")
+                    ])
+                }
+                do {
+                    let installed = try installer.install(plan)
+                    try installer.activate(installed)
+                } catch {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                                   path: ["extensions"],
+                                   message: "extension installation or activation failed")
+                    ])
+                }
+                report.extensions.append(identifier)
+                continue
+            }
             guard let resolver = bindings.extensions[identifier] else {
-                if portableSharedRequiredValue(extensionValue["required"]) ?? true {
+                if required {
                     throw PortableSharedConfigError([
                         Diagnostic(stage: .semantics, code: "CONFIG_EXTENSION_UNSUPPORTED",
                                    path: ["extensions"],
@@ -176,7 +216,7 @@ extension PortableSharedConfig {
                 continue
             }
             do {
-                try resolver(extensionValue["config"] as? [String: Any] ?? [:])
+                try resolver(config)
             } catch {
                 throw PortableSharedConfigError([
                     Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
