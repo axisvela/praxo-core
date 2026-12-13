@@ -9,6 +9,15 @@ import praxo/experimental/portable_shared_config
 import praxo/experimental/portable_shared_validation
 
 proc proposalRoot(): string =
+  var directory = currentSourcePath().parentDir
+  while true:
+    let candidate = directory / "spec" / "proposals" / "portable-config"
+    if dirExists(candidate):
+      return candidate
+    let parent = directory.parentDir
+    if parent == directory:
+      break
+    directory = parent
   currentSourcePath().parentDir.parentDir.parentDir.parentDir /
     "spec" / "proposals" / "portable-config"
 

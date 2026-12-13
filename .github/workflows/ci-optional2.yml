@@ -249,6 +249,8 @@ jobs:
       - run: python -m unittest scripts.languages.test_split_package -v
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package"
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package" --check
+      - run: nim c --path:"$RUNNER_TEMP/nim-package/src" --hints:off --out:build/praxo-nim-package-tests "$RUNNER_TEMP/nim-package/tests/run_tests.nim"
+      - run: ./build/praxo-nim-package-tests
       - run: python language/nim/api-snapshot.py --check
       - run: nim check --path:language/nim/src language/nim/application/maintenance-triage-review/maintenance.nim
       - run: mkdir -p build

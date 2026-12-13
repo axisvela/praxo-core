@@ -38,6 +38,7 @@ SPECS = {
     "nim": {
         "remote": "axisvela/praxo-core-nim",
         "dirs": ("src", "tests", "conformance", "examples", "Tutorial", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "CANDIDATE_VERSION",
                   "PUBLISHING.md", "SETUP.md", "praxo_core.nimble", "api-snapshot.py"),
