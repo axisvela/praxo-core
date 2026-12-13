@@ -1,0 +1,178 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
+)
+
+type scriptModel struct {
+	steps []model.Response
+	next  int
+}
+
+func (m *scriptModel) Generate(_ context.Context, _ model.Request) (model.Response, error) {
+	if m.next >= len(m.steps) {
+		return model.Response{}, errors.New("script exhausted")
+	}
+	response := m.steps[m.next]
+	m.next++
+	return response, nil
+}
+
+type countTool struct {
+	name  string
+	calls *atomic.Int32
+}
+
+func (t countTool) Name() string        { return t.name }
+func (t countTool) Description() string { return t.name }
+func (t countTool) Invoke(context.Context, map[string]any) (any, error) {
+	t.calls.Add(1)
+	return map[string]any{"ok": true}, nil
+}
+
+type allowPolicy struct{}
+
+func (allowPolicy) Authorize(context.Context, policy.Action) (policy.Decision, error) {
+	return policy.Decision{Allowed: true}, nil
+}
+
+type denyPolicy struct{}
+
+func (denyPolicy) Authorize(context.Context, policy.Action) (policy.Decision, error) {
+	return policy.Decision{Allowed: false, Reason: "denied"}, nil
+}
+
+type testBinder struct {
+	model  model.Model
+	tool   tool.Tool
+	policy policy.Hook
+}
+
+func (b testBinder) Model(string, string) (model.Model, error)            { return b.model, nil }
+func (b testBinder) Tool(string, string) (tool.Tool, error)               { return b.tool, nil }
+func (b testBinder) Policy(string) (policy.Hook, error)                   { return b.policy, nil }
+func (b testBinder) SupportsCapability(string) bool                       { return true }
+func (b testBinder) SupportsExtension(string) bool                        { return false }
+func (b testBinder) Extension(string, json.RawMessage) (any, error)       { return nil, nil }
+
+func exampleConfig(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "spec", "proposals", "portable-config", "example.catalog-read.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func allowBinder(calls *atomic.Int32) testBinder {
+	return testBinder{
+		model: &scriptModel{steps: []model.Response{
+			{Message: model.Message{Role: model.RoleAssistant, ToolCalls: []model.ToolCall{{ID: "c1", Name: "catalog.lookup", Arguments: map[string]any{}}}}},
+			{Message: model.Message{Role: model.RoleAssistant, Content: "done"}},
+		}},
+		tool:   countTool{name: "catalog.lookup", calls: calls},
+		policy: allowPolicy{},
+	}
+}
+
+func TestServiceAllowsOneRun(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := New(exampleConfig(t), allowBinder(&calls), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+	var result runResponse
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Output != "done" || result.Steps != 2 || calls.Load() != 1 {
+		t.Fatalf("result = %+v calls = %d", result, calls.Load())
+	}
+}
+
+func TestServiceDeniesWithoutToolEffects(t *testing.T) {
+	var calls atomic.Int32
+	binder := allowBinder(&calls)
+	binder.policy = denyPolicy{}
+	instance, err := New(exampleConfig(t), binder, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("tool calls = %d", calls.Load())
+	}
+}
+
+func TestServiceRejectsNonPost(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := New(exampleConfig(t), allowBinder(&calls), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	response, err := http.Get(server.URL + "/run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+}
+
+func TestServiceRejectsInvalidConfig(t *testing.T) {
+	var calls atomic.Int32
+	if _, err := New([]byte(`{"apiVersion":"praxo.config/v1"}`), allowBinder(&calls), false, 0); err == nil {
+		t.Fatal("expected invalid config")
+	}
+}
+
+func TestServiceRejectsNonLoopback(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := New(exampleConfig(t), allowBinder(&calls), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.ListenAndServe("0.0.0.0:0"); !errors.Is(err, ErrNotLocal) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+var _ = agent.Session{}
