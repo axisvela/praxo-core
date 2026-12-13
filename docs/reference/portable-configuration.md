@@ -3,13 +3,14 @@
 **Status: experimental prototype; not an active contract; 2026-12-12.** Go
 (`internal/portableconfig`), Python (`praxo.portable_config`), and TypeScript
 (`src/portableconfig.ts`) contain experimental loaders for the subset below. Nim,
-D, V, OCaml, Zig, and C pilots live in
+D, V, OCaml, Zig, C, and C++ pilots live in
 `language/nim/src/praxo/experimental/portable_shared_config.nim`,
 `language/d/source/praxo/experimental/portable_shared_config.d`,
 `language/v/praxo/experimental/portableshared/portable_shared_config.v`,
 `language/ocaml/src/experimental/praxo_portable_shared_config.ml`,
-`language/zig/src/portable_shared_config.zig`, and
-`language/c/src/portable_shared_config.c`; they are internal and are not
+`language/zig/src/portable_shared_config.zig`,
+`language/c/src/portable_shared_config.c`, and
+`language/cpp/src/portable_shared_config.cpp`; they are internal and are not
 package APIs. `cmd/praxo` prototype provides
 `config validate` and `config check`; `run` is not
 a supported CLI. These prototypes do not activate a contract, change
@@ -413,7 +414,7 @@ would merely reproduce SDK differences in another format.
 
 ## Working Decisions (2026-12-12)
 
-- Go, Python, TypeScript, and the Nim/D/V/OCaml/Zig/C pilots reject an unsupported
+- Go, Python, TypeScript, and the Nim/D/V/OCaml/Zig/C/C++ pilots reject an unsupported
   `contractVersion` before binding resolution, apply the prototype default
   `maxSteps` of 8, and compare that effective value with the host ceiling.
 - Configuration parsing rejects input over 1 MiB and nesting beyond 64 container
@@ -425,7 +426,7 @@ would merely reproduce SDK differences in another format.
   the host decides how to select an endpoint or credential source, and the
   loader never reads the credential value or treats hints as authorization.
 - Parsing/validation and assembly are split into separate files for review. The
-  Nim, D, V, OCaml, Zig, and C pilots consume the shared proposal fixture
+  Nim, D, V, OCaml, Zig, C, and C++ pilots consume the shared proposal fixture
   manifest and add tests that a rejected definition does not call the model or
   tool binding. No public `pkg/...` API or active wire contract changes.
 - These remain prototype behaviors. They do not complete the 31-implementation
