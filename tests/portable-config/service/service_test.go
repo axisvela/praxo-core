@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/axisvela/praxo-core/v2/internal/portableconfig"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 	"github.com/axisvela/praxo-core/v2/pkg/policy"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
@@ -90,6 +91,72 @@ func allowBinder(calls *atomic.Int32) testBinder {
 		}},
 		tool:   countTool{name: "catalog.lookup", calls: calls},
 		policy: allowPolicy{},
+	}
+}
+
+type lifecycleBinder struct {
+	testBinder
+	cleanups atomic.Int32
+}
+
+func (b *lifecycleBinder) SupportsExtension(string) bool { return true }
+
+func (b *lifecycleBinder) Extension(string, json.RawMessage) (any, error) {
+	return struct{}{}, nil
+}
+
+func (b *lifecycleBinder) Plan(id string, _ json.RawMessage) (portableconfig.ExtensionPlan, error) {
+	return portableconfig.ExtensionPlan{ID: id, Version: "1.0.0"}, nil
+}
+
+func (b *lifecycleBinder) Install(plan portableconfig.ExtensionPlan) (any, error) {
+	return plan.ID, nil
+}
+
+func (b *lifecycleBinder) Activate(any) error { return nil }
+
+func (b *lifecycleBinder) Cleanup(any) error {
+	b.cleanups.Add(1)
+	return nil
+}
+
+func extensionConfig(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(
+		"..", "..", "..", "spec", "proposals", "portable-config", "valid", "with-extensions.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestServiceReloadReleasesRetiredAssembly(t *testing.T) {
+	var calls atomic.Int32
+	binder := &lifecycleBinder{testBinder: allowBinder(&calls)}
+	binder.model = &scriptModel{steps: []model.Response{
+		{Message: model.Message{Role: model.RoleAssistant, Content: "done"}},
+	}}
+	data := extensionConfig(t)
+	instance, err := New(data, binder, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+	if err := instance.Reload(data); err != nil {
+		t.Fatal(err)
+	}
+	if binder.cleanups.Load() != 2 {
+		t.Fatalf("cleanups = %d", binder.cleanups.Load())
 	}
 }
 

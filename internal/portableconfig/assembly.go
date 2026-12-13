@@ -2,6 +2,7 @@ package portableconfig
 
 import (
 	"reflect"
+	"sync"
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -14,6 +15,10 @@ const supportedContract = "0.3.0"
 type AssemblyReport struct {
 	Extensions        []string `json:"extensions,omitempty"`
 	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
+	// Release cleans up resources installed by this assembly. It is nil when no
+	// extension was activated or the host has no cleaner. Callers must invoke it
+	// once after in-flight runs using this assembly have finished.
+	Release func() `json:"-"`
 }
 
 func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
@@ -169,6 +174,19 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 			return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
 		}
 		report.Extensions = append(report.Extensions, extension.ID)
+	}
+	if len(installedValues) > 0 {
+		if cleaner, ok := binder.(ExtensionCleaner); ok {
+			values := append([]any(nil), installedValues...)
+			var once sync.Once
+			report.Release = func() {
+				once.Do(func() {
+					for index := len(values) - 1; index >= 0; index-- {
+						_ = cleaner.Cleanup(values[index])
+					}
+				})
+			}
+		}
 	}
 	return created, report, nil
 }

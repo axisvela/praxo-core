@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -37,9 +38,66 @@ type Options struct {
 	MaxConcurrent   int
 }
 
+type assembled struct {
+	agent *agent.Agent
+	// dispose releases extension resources owned by this assembly.
+	dispose func()
+
+	mu       sync.Mutex
+	refs     int
+	retired  bool
+	disposed bool
+}
+
+func (a *assembled) acquire() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.disposed {
+		return false
+	}
+	a.refs++
+	return true
+}
+
+func (a *assembled) releaseRef() {
+	dispose := a.markReleased()
+	if dispose != nil {
+		dispose()
+	}
+}
+
+func (a *assembled) retire() {
+	dispose := a.markRetired()
+	if dispose != nil {
+		dispose()
+	}
+}
+
+func (a *assembled) markReleased() func() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.refs--
+	if a.refs == 0 && a.retired && !a.disposed {
+		a.disposed = true
+		return a.dispose
+	}
+	return nil
+}
+
+func (a *assembled) markRetired() func() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.retired = true
+	if a.refs == 0 && !a.disposed {
+		a.disposed = true
+		return a.dispose
+	}
+	return nil
+}
+
 // Service owns one assembled, governed agent.
 type Service struct {
-	agent           atomic.Pointer[agent.Agent]
+	agent           atomic.Pointer[assembled]
 	binder          portableconfig.Binder
 	allowNoPolicy   bool
 	maxStepsCeiling int
@@ -57,7 +115,7 @@ func New(config []byte, binder portableconfig.Binder, allowNoPolicy bool, maxSte
 // NewWithOptions assembles one definition and applies local prototype limits.
 func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy bool,
 	maxStepsCeiling int, options Options) (*Service, error) {
-	created, diagnostics := portableconfig.AssembleWithBinder(config, binder, allowNoPolicy, maxStepsCeiling)
+	created, report, diagnostics := portableconfig.AssembleWithReport(config, binder, allowNoPolicy, maxStepsCeiling)
 	if len(diagnostics) > 0 {
 		first := diagnostics[0]
 		return nil, fmt.Errorf("%s: %s", first.Code, first.Message)
@@ -83,18 +141,22 @@ func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy b
 		bodyReadTimeout: readTimeout,
 		runSemaphore:    make(chan struct{}, concurrent),
 	}
-	service.agent.Store(created)
+	service.agent.Store(&assembled{agent: created, dispose: report.Release})
 	return service, nil
 }
 
 // Reload assembles a replacement definition atomically. In-flight runs keep the
 // previous agent; failed reloads leave the current agent active.
 func (s *Service) Reload(config []byte) error {
-	created, diagnostics := portableconfig.AssembleWithBinder(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
+	created, report, diagnostics := portableconfig.AssembleWithReport(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
 	if len(diagnostics) > 0 {
 		return fmt.Errorf("%s: %s", diagnostics[0].Code, diagnostics[0].Message)
 	}
-	s.agent.Store(created)
+	next := &assembled{agent: created, dispose: report.Release}
+	previous := s.agent.Swap(next)
+	if previous != nil {
+		previous.retire()
+	}
 	return nil
 }
 
@@ -169,11 +231,12 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.runTimeout)
 	defer cancel()
 	current := s.agent.Load()
-	if current == nil {
+	if current == nil || !current.acquire() {
 		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{Error: "run failed"})
 		return
 	}
-	result, err := current.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
+	defer current.releaseRef()
+	result, err := current.agent.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			writeJSON(w, http.StatusGatewayTimeout, errorResponse{Error: "run timed out"})
