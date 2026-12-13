@@ -66,6 +66,11 @@ pub const ExtensionActivate = *const fn (
     plan: ExtensionPlan,
 ) anyerror!void;
 
+pub const ExtensionCleanup = *const fn (
+    ctx: *anyopaque,
+    plan: ExtensionPlan,
+) anyerror!void;
+
 pub const Bindings = struct {
     model_ctx: ?*anyopaque,
     model_fn: ModelFactory,
@@ -86,6 +91,8 @@ pub const Bindings = struct {
     extension_install_fn: ?ExtensionInstall = null,
     extension_activate_ctx: ?*anyopaque = null,
     extension_activate_fn: ?ExtensionActivate = null,
+    extension_cleanup_ctx: ?*anyopaque = null,
+    extension_cleanup_fn: ?ExtensionCleanup = null,
 };
 
 pub const LoadOptions = struct {
@@ -126,8 +133,14 @@ fn failDiagnostic(allocator: Allocator, stage: []const u8, code: []const u8,
     return try fail(allocator, stage, code, path);
 }
 
-fn processExtensions(allocator: Allocator, root: json.Json,
-    bindings: Bindings) !?LoadResult {
+const PendingExtension = struct {
+    id: []const u8,
+    config: ?json.Json,
+    plan: ?ExtensionPlan,
+};
+
+fn collectExtensions(allocator: Allocator, root: json.Json, bindings: Bindings,
+    pending: *std.array_list.Managed(PendingExtension)) !?LoadResult {
     const extensions = json.get(root, "extensions") orelse return null;
     if (extensions != .array) return null;
     const use_installer = bindings.extension_plan_fn != null;
@@ -151,17 +164,7 @@ fn processExtensions(allocator: Allocator, root: json.Json,
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             }
-            const install_fn = bindings.extension_install_fn orelse
-                return try failDiagnostic(allocator, "assembly",
-                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
-            install_fn(bindings.extension_install_ctx orelse undefined, plan) catch {
-                return try failDiagnostic(allocator, "assembly",
-                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
-            };
-            const activate_fn = bindings.extension_activate_fn orelse
-                return try failDiagnostic(allocator, "assembly",
-                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
-            activate_fn(bindings.extension_activate_ctx orelse undefined, plan) catch {
+            pending.append(.{ .id = identifier, .config = config, .plan = plan }) catch {
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             };
@@ -178,9 +181,50 @@ fn processExtensions(allocator: Allocator, root: json.Json,
             }
             continue;
         }
-        if (bindings.extension_resolve_fn) |resolve_fn| {
+        pending.append(.{ .id = identifier, .config = config, .plan = null }) catch {
+            return try failDiagnostic(allocator, "assembly",
+                "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+        };
+    }
+    return null;
+}
+
+fn cleanupExtensions(bindings: Bindings, plans: []const ExtensionPlan) void {
+    const cleanup_fn = bindings.extension_cleanup_fn orelse return;
+    var index = plans.len;
+    while (index > 0) {
+        index -= 1;
+        cleanup_fn(bindings.extension_cleanup_ctx orelse undefined,
+            plans[index]) catch {};
+    }
+}
+
+fn runExtensions(allocator: Allocator, bindings: Bindings,
+    pending: []const PendingExtension) !?LoadResult {
+    var activated = std.array_list.Managed(ExtensionPlan).init(allocator);
+    for (pending) |entry| {
+        if (entry.plan) |plan| {
+            const install_fn = bindings.extension_install_fn orelse
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            install_fn(bindings.extension_install_ctx orelse undefined, plan) catch {
+                cleanupExtensions(bindings, activated.items);
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            };
+            const activate_fn = bindings.extension_activate_fn orelse
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            activate_fn(bindings.extension_activate_ctx orelse undefined, plan) catch {
+                activated.append(plan) catch {};
+                cleanupExtensions(bindings, activated.items);
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            };
+            activated.append(plan) catch {};
+        } else if (bindings.extension_resolve_fn) |resolve_fn| {
             if (!resolve_fn(bindings.extension_resolve_ctx orelse undefined,
-                identifier, config)) {
+                entry.id, entry.config)) {
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             }
@@ -218,7 +262,10 @@ pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
             }
         }
     }
-    if (try processExtensions(allocator, root, bindings)) |result| return result;
+    var pending_extensions = std.array_list.Managed(PendingExtension).init(allocator);
+    if (try collectExtensions(allocator, root, bindings, &pending_extensions)) |result| {
+        return result;
+    }
     const model_node = json.get(agent_node, "model") orelse
         return fail(allocator, "assembly", "CONFIG_BINDING_UNRESOLVED", "agent.model");
     const adapter = validation.textAt(model_node, "adapter");
@@ -284,6 +331,9 @@ pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
     } else if (std.mem.eql(u8, policy_mode, "none") and !options.host_allow_no_policy) {
         return fail(allocator, "semantics", "CONFIG_POLICY_NOT_PERMITTED",
             "agent.governance.policy");
+    }
+    if (try runExtensions(allocator, bindings, pending_extensions.items)) |result| {
+        return result;
     }
     return .{ .ok = agent.AgentOptions{
         .model = model,

@@ -467,8 +467,8 @@ sub validate {
 sub validate_file {
     my ($path, $options) = @_;
     open my $handle, '<:raw', $path or die "read $path: $!";
-    local $/;
-    my $data = <$handle>;
+    my $data = '';
+    read($handle, $data, $MAX_INPUT_BYTES + 1);
     close $handle;
     return validate($data, $options);
 }
@@ -492,6 +492,7 @@ sub load {
             'mandatory capability is not supported by the selected implementation')
             unless $bindings->{supports_capability}->($requirement);
     }
+    my @pending_extensions;
     for my $extension (@{ $document->{extensions} // [] }) {
         my $id = $extension->{id};
         my $required = !_has($extension, 'required') || $extension->{required};
@@ -503,10 +504,7 @@ sub load {
             push @{ $report->{skipped_extensions} }, $id;
             next;
         }
-        my $ok = eval { $bindings->{extension}->($id, $extension->{config} // {}); 1 };
-        die _failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
-            'extension binding is not supplied by the host') unless $ok;
-        push @{ $report->{extensions} }, $id;
+        push @pending_extensions, [$id, $extension->{config} // {}];
     }
 
     my $model = $bindings->{model}->($agent->{model}{adapter}, $agent->{model}{model});
@@ -527,6 +525,14 @@ sub load {
         $policy = $bindings->{policy}->($policy_spec->{binding});
         die _failure('CONFIG_BINDING_UNRESOLVED', ['agent', 'governance', 'policy'],
             'policy binding is not supplied by the host') unless $policy;
+    }
+
+    for my $entry (@pending_extensions) {
+        my ($id, $config) = @$entry;
+        my $ok = eval { $bindings->{extension}->($id, $config); 1 };
+        die _failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
+            'extension binding is not supplied by the host') unless $ok;
+        push @{ $report->{extensions} }, $id;
     }
 
     my $result = Praxo::Candidate::Options->new($model);

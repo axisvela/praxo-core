@@ -54,6 +54,23 @@ feature parity.
 - a workflow engine
 - a verification system
 
+## Configuration And Service Direction
+
+**Embedding is the existing primary path:** inject a native Framework
+Implementation and host-owned dependencies directly into another application.
+It does not require portable configuration, a service process, or a UI.
+
+The [portable configuration proposal](../reference/portable-configuration.md)
+keeps one Agent per definition. The [configured service design](../reference/configured-service.md)
+allows a host to select one or many such definitions behind a common, versioned
+API while each backend retains its native Framework Implementation. A reusable
+UI would be an independent API-client project, not a Core dependency or a product
+control plane. Configurable services, the common API, and shared UI are long-term
+work after the participating implementations' 1.0/stable baseline and a separate
+entry review; Go retains v2. Current work stabilizes the embeddable framework and
+configuration foundations, not those services. Experimental building blocks are
+not cross-language service compatibility or production-hosting claims.
+
 ## Relationship
 
 ```text

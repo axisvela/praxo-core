@@ -10,6 +10,52 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaintenanceDocumentationTests(unittest.TestCase):
+    def test_configured_service_design_is_bilingual_and_discoverable(self):
+        config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+        reference = next(group["Reference"] for group in config["nav"] if "Reference" in group)
+        paths = [path for item in reference for path in item.values()]
+        self.assertIn("reference/configured-service.md", paths)
+        self.assertIn("reference/portable-configuration.md", paths)
+        for prefix in ("", "zh-CN/"):
+            base = ROOT / "docs" / prefix
+            design = (base / "reference/configured-service.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                self.assertEqual(re.findall(r"^\| (CS-\d+) \|", design, re.MULTILINE),
+                                 [f"CS-{number:02}" for number in range(1, 11)])
+                for endpoint in ("GET /api/v1/capabilities", "GET /api/v1/services",
+                                 "POST /api/v1/config/validate", "POST /api/v1/runs",
+                                 "GET /api/v1/runs/{runId}/events",
+                                 "POST /api/v1/runs/{runId}/cancel"):
+                    self.assertIn(endpoint, design)
+                for page in ("reference/architecture.md", "reference/portable-configuration.md",
+                             "getting-started/overview.md", "integrations/ecosystem.md",
+                             "guides/embedded-service-tutorial.md", "contributing/core-design.md",
+                             "project/planning/roadmap.md"):
+                    self.assertIn("configured-service.md",
+                                  (base / page).read_text(encoding="utf-8"), page)
+
+    def test_configured_service_keeps_proposal_and_ui_boundaries(self):
+        markers = {
+            "": ("not an active service contract", "independent UI project",
+                 "single `agent`", "not active conformance symbols", "not shipped"),
+            "zh-CN/": ("非活动服务契约", "独立 UI 项目", "单个 `agent`",
+                       "不是活动 conformance 符号", "不是已交付"),
+        }
+        for prefix, expected in markers.items():
+            base = ROOT / "docs" / prefix
+            design = (base / "reference/configured-service.md").read_text(encoding="utf-8")
+            architecture = (base / "reference/architecture.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                for marker in expected[:-1]:
+                    self.assertIn(marker, design)
+                self.assertIn(expected[-1], architecture)
+                for page in ("reference/configured-service.md", "reference/architecture.md",
+                             "getting-started/overview.md"):
+                    text = (base / page).read_text(encoding="utf-8")
+                    self.assertIn("1.0", text, page)
+                    self.assertIn("embeddable", text, page)
+                self.assertIn("post-1.0" if not prefix else "1.0 之后", design)
+
     def test_framework_selection_is_multilingual_and_balanced(self):
         sections = ("compare-within-your-language", "go", "python", "typescript",
                     "java", "dotnet", "native-hosts", "existing-hosts", "scientific-and-batch")

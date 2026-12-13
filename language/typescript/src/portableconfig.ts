@@ -47,6 +47,7 @@ export interface ExtensionInstaller {
   plan(id: string, config: Record<string, unknown>): ExtensionPlan;
   install(plan: ExtensionPlan): unknown;
   activate(installed: unknown): void;
+  cleanup?(installed: unknown): void;
 }
 
 export interface Bindings {
@@ -100,6 +101,12 @@ export function loadWithReport(
   }
   const resolvers = options.bindings.extensions ?? {};
   const installer = options.bindings.extensionInstaller;
+  const extensionPlans: ExtensionPlan[] = [];
+  const extensionResolvers: {
+    id: string;
+    resolve: (config: Record<string, unknown>) => unknown;
+    config: Record<string, unknown>;
+  }[] = [];
   for (const extension of (document.extensions as Record<string, unknown>[] | undefined) ?? []) {
     const id = extension.id as string;
     const extensionConfig = isRecord(extension.config) ? extension.config : {};
@@ -123,15 +130,7 @@ export function loadWithReport(
           message: "extension plan does not match the declared identifier",
         }]);
       }
-      try {
-        installer.activate(installer.install(plan));
-      } catch {
-        throw new PortableConfigError([{
-          stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
-          message: "extension installation or activation failed",
-        }]);
-      }
-      report.extensions.push(id);
+      extensionPlans.push(plan);
       continue;
     }
     const resolver = resolvers[id];
@@ -145,15 +144,7 @@ export function loadWithReport(
       report.skippedExtensions.push(id);
       continue;
     }
-    try {
-      resolver(extensionConfig);
-    } catch {
-      throw new PortableConfigError([{
-        stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
-        message: "extension binding is not supplied by the host",
-      }]);
-    }
-    report.extensions.push(id);
+    extensionResolvers.push({ id, resolve: resolver, config: extensionConfig });
   }
   const modelSpec = agent.model as Record<string, unknown>;
   const credentials = isRecord(modelSpec.credentials) ? modelSpec.credentials : {};
@@ -209,13 +200,65 @@ export function loadWithReport(
     model, tools: registry, policy, scope, maxSteps,
     governed: true, allowNoPolicy: policySpec.mode === "none",
   };
+  let created: Agent;
   try {
-    return { agent: new Agent(agentOptions), report };
+    created = new Agent(agentOptions);
   } catch {
     throw new PortableConfigError([{
       stage: "binding", code: "CONFIG_ASSEMBLY_FAILED", path: ["agent"],
       message: "governed assembly rejected the resolved configuration",
     }]);
+  }
+  const installedValues: unknown[] = [];
+  for (const plan of extensionPlans) {
+    let installed: unknown;
+    try {
+      installed = installer!.install(plan);
+    } catch {
+      cleanupExtensions(installer, installedValues);
+      throw new PortableConfigError([{
+        stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
+        message: "extension installation or activation failed",
+      }]);
+    }
+    try {
+      installer!.activate(installed);
+    } catch {
+      cleanupExtensions(installer, [...installedValues, installed]);
+      throw new PortableConfigError([{
+        stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
+        message: "extension installation or activation failed",
+      }]);
+    }
+    installedValues.push(installed);
+    report.extensions.push(plan.id);
+  }
+  for (const extension of extensionResolvers) {
+    try {
+      extension.resolve(extension.config);
+    } catch {
+      cleanupExtensions(installer, installedValues);
+      throw new PortableConfigError([{
+        stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
+        message: "extension binding is not supplied by the host",
+      }]);
+    }
+    report.extensions.push(extension.id);
+  }
+  return { agent: created, report };
+}
+
+function cleanupExtensions(
+  installer: ExtensionInstaller | undefined,
+  installed: unknown[]
+): void {
+  if (installer?.cleanup === undefined) return;
+  for (let index = installed.length - 1; index >= 0; index -= 1) {
+    try {
+      installer.cleanup(installed[index]);
+    } catch {
+      continue;
+    }
   }
 }
 

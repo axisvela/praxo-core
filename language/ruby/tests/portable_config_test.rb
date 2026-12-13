@@ -1,3 +1,4 @@
+require 'tmpdir'
 require_relative '../lib/praxo/experimental/portable_config'
 
 module PortableConfigTests
@@ -36,6 +37,15 @@ module PortableConfigTests
     too_large = Praxo::PortableConfig.validate(' ' * ((1 << 20) + 1))
     check.call(too_large.any? { |item| item.code == 'CONFIG_JSON_TOO_LARGE' },
                'portable config input limit')
+    oversized_path = File.join(Dir.tmpdir, "praxo-oversized-#{Process.pid}.json")
+    File.binwrite(oversized_path, ' ' * ((1 << 20) + 1))
+    begin
+      oversized_file = Praxo::PortableConfig.validate_file(oversized_path)
+    ensure
+      File.delete(oversized_path) if File.exist?(oversized_path)
+    end
+    check.call(oversized_file.any? { |item| item.code == 'CONFIG_JSON_TOO_LARGE' },
+               'portable config file limit')
     deep = '{"agent":' + ('[' * 65) + (']' * 65) + '}'
     too_deep = Praxo::PortableConfig.validate(deep)
     check.call(too_deep.any? { |item| item.code == 'CONFIG_JSON_TOO_DEEP' },

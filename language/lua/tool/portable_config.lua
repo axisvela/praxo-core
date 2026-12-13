@@ -499,7 +499,7 @@ end
 
 function M.validate_file(path, options)
   local handle = assert(io.open(path, "rb"))
-  local data = handle:read("*a")
+  local data = handle:read(MAX_INPUT_BYTES + 1)
   handle:close()
   return M.validate(data, options)
 end
@@ -523,6 +523,7 @@ function M.load(data, bindings, options)
         "mandatory capability is not supported by the selected implementation"))
     end
   end
+  local pending_extensions = {}
   for _, extension in ipairs(document.extensions or {}) do
     local id = extension.id
     local required = extension.required ~= false
@@ -533,12 +534,7 @@ function M.load(data, bindings, options)
       end
       report.skipped_extensions[#report.skipped_extensions + 1] = id
     else
-      local resolved, err = pcall(bindings.extension, id, extension.config or {})
-      if not resolved then
-        error(failure("CONFIG_EXTENSION_UNRESOLVED", { "extensions" },
-          "extension binding is not supplied by the host"))
-      end
-      report.extensions[#report.extensions + 1] = id
+      pending_extensions[#pending_extensions + 1] = { id, extension.config or {} }
     end
   end
 
@@ -562,6 +558,15 @@ function M.load(data, bindings, options)
       error(failure("CONFIG_BINDING_UNRESOLVED", { "agent", "governance", "policy" },
         "policy binding is not supplied by the host"))
     end
+  end
+
+  for _, pending in ipairs(pending_extensions) do
+    local resolved = pcall(bindings.extension, pending[1], pending[2])
+    if not resolved then
+      error(failure("CONFIG_EXTENSION_UNRESOLVED", { "extensions" },
+        "extension binding is not supplied by the host"))
+    end
+    report.extensions[#report.extensions + 1] = pending[1]
   end
 
   local result = candidate.options(model)

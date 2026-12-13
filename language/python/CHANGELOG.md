@@ -1,5 +1,18 @@
 # Python Core Release Notes
 
+## Unreleased
+
+- Preflight every experimental portable-config extension and resolve model,
+  tool, and policy bindings before extension callbacks execute. Plans now all
+  precede installation; hosts must not rely on interleaved plan/install ordering.
+- Reject non-finite numeric overflow such as nested extension `1e999` during
+  parsing with `CONFIG_JSON_INVALID`. Such values are outside the documented
+  portable JSON domain; ordinary finite exponent values remain accepted.
+- Add an optional `ExtensionInstaller.cleanup` hook: after a later failure,
+  already activated values are cleaned up in reverse order, and cleanup errors do
+  not replace the primary diagnostic. Final teardown remains host-owned; this is
+  not transactional installation.
+- No stable API, active wire contract, or version change.
 
 ## 0.17.0 - 2026-12-12
 

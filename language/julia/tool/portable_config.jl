@@ -79,6 +79,7 @@ function load(data::AbstractString, bindings::Bindings;
             throw(failure("CONFIG_CAPABILITY_UNSUPPORTED", ["agent", "requirements"],
                 "mandatory capability is not supported by the selected implementation"))
     end
+    pending = Tuple{String,Any}[]
     for item in get(document, "extensions", Any[])
         id = String(item["id"])
         required = get(item, "required", true)
@@ -88,13 +89,7 @@ function load(data::AbstractString, bindings::Bindings;
             push!(report.skipped_extensions, id)
             continue
         end
-        try
-            bindings.extension(id, get(item, "config", Dict{String,Any}()))
-        catch
-            throw(failure("CONFIG_EXTENSION_UNRESOLVED", ["extensions"],
-                "extension binding is not supplied by the host"))
-        end
-        push!(report.extensions, id)
+        push!(pending, (id, get(item, "config", Dict{String,Any}())))
     end
 
     model_spec = agent["model"]
@@ -117,6 +112,16 @@ function load(data::AbstractString, bindings::Bindings;
         policy === nothing &&
             throw(failure("CONFIG_BINDING_UNRESOLVED", ["agent", "governance", "policy"],
                 "policy binding is not supplied by the host"))
+    end
+
+    for (id, config) in pending
+        try
+            bindings.extension(id, config)
+        catch
+            throw(failure("CONFIG_EXTENSION_UNRESOLVED", ["extensions"],
+                "extension binding is not supplied by the host"))
+        end
+        push!(report.extensions, id)
     end
 
     base = AgentOptions(model)

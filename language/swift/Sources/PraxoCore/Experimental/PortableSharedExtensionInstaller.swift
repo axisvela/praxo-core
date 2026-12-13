@@ -21,4 +21,10 @@ protocol PortableSharedExtensionInstaller {
     func plan(id: String, config: [String: Any]) throws -> PortableSharedExtensionPlan
     func install(_ plan: PortableSharedExtensionPlan) throws -> Any
     func activate(_ installed: Any) throws
+    func cleanup(_ plan: PortableSharedExtensionPlan) throws
+}
+
+extension PortableSharedExtensionInstaller {
+    func cleanup(_ plan: PortableSharedExtensionPlan) throws {
+    }
 }

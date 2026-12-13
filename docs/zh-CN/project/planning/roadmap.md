@@ -202,6 +202,17 @@ C/C++ 嵌入、Fortran/R 分析、Rust 网关与 Go 服务。这些是选型假�
 外部定性评分与建议投入比例不是已测量事实或资源承诺。按用户阻力、复现结果、维护能力和
 预期学习价值安排工作。共享契约是待验证的技术差异，不是已经成立的竞争壁垒。
 
+## 配置与服务方向 {#configuration-and-service-direction}
+
+[可配置服务设计](../../reference/configured-service.md)保留每份定义一个 Agent，提议由
+宿主管理单/多服务目录、不可变 revision，并在各语言原生后端之上提供统一 HTTP 边界。
+可配置服务、统一 API 和共享 UI 均为参与实现达到适用的 1.0/稳定基线并通过独立立项
+评审之后的长期工作，Go 保留 v2。通过原生 API 直接嵌入并注入应用是现有主要路径，
+不依赖 loader、服务或 UI。可复用 UI 属于独立 API 消费者项目，不进入 Core，也不是
+后端必需依赖。安全修复优先；
+共用协议、多服务验收、客户端/UI 集成和打包消费者证据仍是未完成的设计义务，不代表
+服务发布或全语言 API/版本扩张。已有 HTTP 示例不是该协议。
+
 ## 参考应用顺序
 
 已移至[交付历史与应用状态](../status/delivery-history.md#reference-application-portfolio)。

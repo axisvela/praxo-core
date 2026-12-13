@@ -30,6 +30,10 @@ pub(crate) trait ExtensionInstaller {
     fn plan(&self, id: &str, config: &Value) -> PraxoResult<ExtensionPlan>;
     fn install(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
     fn activate(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
+    /// Optional failure cleanup after a later extension fails.
+    fn cleanup(&self, _plan: &ExtensionPlan) -> PraxoResult<()> {
+        Ok(())
+    }
 }
 
 pub(crate) trait Bindings {
@@ -117,6 +121,8 @@ pub(crate) fn load_with_report<B: Bindings>(
             }
         }
     }
+    let mut resolved_extensions: Vec<(String, Value)> = Vec::new();
+    let mut extension_plans: Vec<ExtensionPlan> = Vec::new();
     if let Some(extensions) = root.get("extensions").and_then(Value::as_array) {
         for extension in extensions {
             let spec = match extension.as_object() {
@@ -150,15 +156,8 @@ pub(crate) fn load_with_report<B: Bindings>(
                         "extension plan does not match the declared identifier",
                     )]);
                 }
-                if installer.install(&plan).is_err() || installer.activate(&plan).is_err() {
-                    return Err(vec![diag(
-                        "semantics",
-                        "CONFIG_EXTENSION_UNRESOLVED",
-                        vec!["extensions".into()],
-                        "extension installation or activation failed",
-                    )]);
-                }
-                report.extensions.push(id.to_string());
+                extension_plans.push(plan);
+                resolved_extensions.push((id.to_string(), config));
                 continue;
             }
             if !bindings.supports_extension(id) {
@@ -173,15 +172,7 @@ pub(crate) fn load_with_report<B: Bindings>(
                 report.skipped_extensions.push(id.to_string());
                 continue;
             }
-            if bindings.extension(id, &config).is_err() {
-                return Err(vec![diag(
-                    "semantics",
-                    "CONFIG_EXTENSION_UNRESOLVED",
-                    vec!["extensions".into()],
-                    "extension binding is not supplied by the host",
-                )]);
-            }
-            report.extensions.push(id.to_string());
+            resolved_extensions.push((id.to_string(), config));
         }
     }
 
@@ -313,7 +304,47 @@ pub(crate) fn load_with_report<B: Bindings>(
             "governed assembly rejected the resolved configuration",
         )]
     })?;
+    let mut activated: Vec<ExtensionPlan> = Vec::new();
+    for (index, (id, config)) in resolved_extensions.iter().enumerate() {
+        if let Some(installer) = bindings.extension_installer() {
+            let plan = &extension_plans[index];
+            if installer.install(plan).is_err() {
+                cleanup_extensions(installer, &activated);
+                return Err(vec![diag(
+                    "semantics",
+                    "CONFIG_EXTENSION_UNRESOLVED",
+                    vec!["extensions".into()],
+                    "extension installation or activation failed",
+                )]);
+            }
+            if installer.activate(plan).is_err() {
+                activated.push(plan.clone());
+                cleanup_extensions(installer, &activated);
+                return Err(vec![diag(
+                    "semantics",
+                    "CONFIG_EXTENSION_UNRESOLVED",
+                    vec!["extensions".into()],
+                    "extension installation or activation failed",
+                )]);
+            }
+            activated.push(plan.clone());
+        } else if bindings.extension(id, config).is_err() {
+            return Err(vec![diag(
+                "semantics",
+                "CONFIG_EXTENSION_UNRESOLVED",
+                vec!["extensions".into()],
+                "extension binding is not supplied by the host",
+            )]);
+        }
+        report.extensions.push(id.clone());
+    }
     Ok((agent, report))
+}
+
+fn cleanup_extensions(installer: &dyn ExtensionInstaller, plans: &[ExtensionPlan]) {
+    for plan in plans.iter().rev() {
+        let _ = installer.cleanup(plan);
+    }
 }
 
 pub(crate) fn load<B: Bindings>(

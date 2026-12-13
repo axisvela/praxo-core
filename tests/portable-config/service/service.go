@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -21,6 +22,8 @@ import (
 
 const (
 	maxRequestBytes      = 1 << 20
+	maxConfigBytes       = 1 << 20
+	bodyReadTimeout      = 5 * time.Second
 	defaultRunTimeout    = 30 * time.Second
 	defaultMaxConcurrent = 8
 )
@@ -29,19 +32,78 @@ const (
 // contract: authentication is a single bearer token, and there is no tenant
 // isolation or remote extension installation.
 type Options struct {
-	BearerToken   string
-	RunTimeout    time.Duration
-	MaxConcurrent int
+	BearerToken     string
+	RunTimeout      time.Duration
+	BodyReadTimeout time.Duration
+	MaxConcurrent   int
+}
+
+type assembled struct {
+	agent *agent.Agent
+	// dispose releases extension resources owned by this assembly.
+	dispose func()
+
+	mu       sync.Mutex
+	refs     int
+	retired  bool
+	disposed bool
+}
+
+func (a *assembled) acquire() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.disposed {
+		return false
+	}
+	a.refs++
+	return true
+}
+
+func (a *assembled) releaseRef() {
+	dispose := a.markReleased()
+	if dispose != nil {
+		dispose()
+	}
+}
+
+func (a *assembled) retire() {
+	dispose := a.markRetired()
+	if dispose != nil {
+		dispose()
+	}
+}
+
+func (a *assembled) markReleased() func() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.refs--
+	if a.refs == 0 && a.retired && !a.disposed {
+		a.disposed = true
+		return a.dispose
+	}
+	return nil
+}
+
+func (a *assembled) markRetired() func() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.retired = true
+	if a.refs == 0 && !a.disposed {
+		a.disposed = true
+		return a.dispose
+	}
+	return nil
 }
 
 // Service owns one assembled, governed agent.
 type Service struct {
-	agent           atomic.Pointer[agent.Agent]
+	agent           atomic.Pointer[assembled]
 	binder          portableconfig.Binder
 	allowNoPolicy   bool
 	maxStepsCeiling int
 	bearerToken     string
 	runTimeout      time.Duration
+	bodyReadTimeout time.Duration
 	runSemaphore    chan struct{}
 }
 
@@ -53,7 +115,7 @@ func New(config []byte, binder portableconfig.Binder, allowNoPolicy bool, maxSte
 // NewWithOptions assembles one definition and applies local prototype limits.
 func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy bool,
 	maxStepsCeiling int, options Options) (*Service, error) {
-	created, diagnostics := portableconfig.AssembleWithBinder(config, binder, allowNoPolicy, maxStepsCeiling)
+	created, report, diagnostics := portableconfig.AssembleWithReport(config, binder, allowNoPolicy, maxStepsCeiling)
 	if len(diagnostics) > 0 {
 		first := diagnostics[0]
 		return nil, fmt.Errorf("%s: %s", first.Code, first.Message)
@@ -66,26 +128,35 @@ func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy b
 	if concurrent <= 0 {
 		concurrent = defaultMaxConcurrent
 	}
+	readTimeout := options.BodyReadTimeout
+	if readTimeout <= 0 {
+		readTimeout = bodyReadTimeout
+	}
 	service := &Service{
 		binder:          binder,
 		allowNoPolicy:   allowNoPolicy,
 		maxStepsCeiling: maxStepsCeiling,
 		bearerToken:     options.BearerToken,
 		runTimeout:      timeout,
+		bodyReadTimeout: readTimeout,
 		runSemaphore:    make(chan struct{}, concurrent),
 	}
-	service.agent.Store(created)
+	service.agent.Store(&assembled{agent: created, dispose: report.Release})
 	return service, nil
 }
 
 // Reload assembles a replacement definition atomically. In-flight runs keep the
 // previous agent; failed reloads leave the current agent active.
 func (s *Service) Reload(config []byte) error {
-	created, diagnostics := portableconfig.AssembleWithBinder(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
+	created, report, diagnostics := portableconfig.AssembleWithReport(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
 	if len(diagnostics) > 0 {
 		return fmt.Errorf("%s: %s", diagnostics[0].Code, diagnostics[0].Message)
 	}
-	s.agent.Store(created)
+	next := &assembled{agent: created, dispose: report.Release}
+	previous := s.agent.Swap(next)
+	if previous != nil {
+		previous.retire()
+	}
 	return nil
 }
 
@@ -131,16 +202,20 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "unauthorized"})
 		return
 	}
+	body, readErr := readRequestBody(w, r, s.bodyReadTimeout)
+	if readErr != nil {
+		if readErr == errBodyReadTimeout {
+			writeJSON(w, http.StatusRequestTimeout, errorResponse{Error: "request body timed out"})
+			return
+		}
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorResponse{Error: "request too large"})
+		return
+	}
 	select {
 	case s.runSemaphore <- struct{}{}:
 		defer func() { <-s.runSemaphore }()
 	default:
 		writeJSON(w, http.StatusTooManyRequests, errorResponse{Error: "too many concurrent runs"})
-		return
-	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes+1))
-	if err != nil || len(body) > maxRequestBytes {
-		writeJSON(w, http.StatusRequestEntityTooLarge, errorResponse{Error: "request too large"})
 		return
 	}
 	var request runRequest
@@ -156,11 +231,12 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.runTimeout)
 	defer cancel()
 	current := s.agent.Load()
-	if current == nil {
+	if current == nil || !current.acquire() {
 		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{Error: "run failed"})
 		return
 	}
-	result, err := current.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
+	defer current.releaseRef()
+	result, err := current.agent.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			writeJSON(w, http.StatusGatewayTimeout, errorResponse{Error: "run timed out"})
@@ -171,6 +247,26 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, runResponse{Output: result.Output, Steps: result.Steps})
 }
+
+var errBodyReadTimeout = errors.New("service: request body read timed out")
+
+func readRequestBody(w http.ResponseWriter, r *http.Request, timeout time.Duration) ([]byte, error) {
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(timeout))
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes+1))
+	if err != nil {
+		var timeout interface{ Timeout() bool }
+		if errors.As(err, &timeout) && timeout.Timeout() {
+			return nil, errBodyReadTimeout
+		}
+		return nil, err
+	}
+	if len(body) > maxRequestBytes {
+		return nil, errBodyTooLarge
+	}
+	return body, nil
+}
+
+var errBodyTooLarge = errors.New("service: request body too large")
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("content-type", "application/json")
@@ -195,7 +291,12 @@ func (s *Service) ListenAndServe(address string) error {
 	if !loopbackAddress(address) {
 		return ErrNotLocal
 	}
-	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{
+		Addr: address, Handler: s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       bodyReadTimeout,
+		WriteTimeout:      defaultRunTimeout,
+	}
 	return server.ListenAndServe()
 }
 
@@ -205,6 +306,11 @@ func (s *Service) ListenAndServeTLS(address, certFile, keyFile string) error {
 	if !loopbackAddress(address) {
 		return ErrNotLocal
 	}
-	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{
+		Addr: address, Handler: s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       bodyReadTimeout,
+		WriteTimeout:      defaultRunTimeout,
+	}
 	return server.ListenAndServeTLS(certFile, keyFile)
 }

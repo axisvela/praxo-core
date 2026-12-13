@@ -52,6 +52,16 @@ static const char *shared_authorize(const char *kind, const char *session_id,
         runtime->policy.ctx);
 }
 
+static void cleanup_plans(const PxSharedBindings *bindings,
+        PxSharedExtensionPlan *plans, size_t count) {
+    if (bindings == NULL || bindings->extension_cleanup == NULL) {
+        return;
+    }
+    for (size_t index = count; index > 0; index--) {
+        (void)bindings->extension_cleanup(&plans[index - 1], bindings->ctx);
+    }
+}
+
 bool px_shared_config_load(PxArena *arena, const char *text,
         const PxSharedBindings *bindings, const PxSharedLoadOptions *options,
         PxAgentOptions *out_options, PxSharedAssemblyReport *out_report,
@@ -116,12 +126,24 @@ bool px_shared_config_load(PxArena *arena, const char *text,
         px_shared_is_arr(extensions) ? extensions->as.array.len : 0;
     const char **active = NULL;
     const char **skipped = NULL;
+    const char **resolved_ids = NULL;
+    const PxValue **resolved_configs = NULL;
+    PxSharedExtensionPlan *plans = NULL;
     size_t active_count = 0;
     size_t skipped_count = 0;
+    size_t resolved_count = 0;
+    bool use_installer = bindings != NULL && bindings->extension_plan != NULL;
     if (extension_count > 0) {
         active = px_arena_alloc(arena, extension_count * sizeof(*active));
         skipped = px_arena_alloc(arena, extension_count * sizeof(*skipped));
-        if (active == NULL || skipped == NULL) {
+        resolved_ids = px_arena_alloc(arena, extension_count * sizeof(*resolved_ids));
+        resolved_configs = px_arena_alloc(arena,
+            extension_count * sizeof(*resolved_configs));
+        plans = use_installer
+            ? px_arena_alloc(arena, extension_count * sizeof(*plans)) : NULL;
+        if (active == NULL || skipped == NULL || resolved_ids == NULL
+                || resolved_configs == NULL
+                || (use_installer && plans == NULL)) {
             px_shared_diag_add(&diag, "assembly", "CONFIG_BINDING_UNRESOLVED",
                 "extensions");
             goto done;
@@ -135,10 +157,10 @@ bool px_shared_config_load(PxArena *arena, const char *text,
                 required_value == NULL || required_value->as.boolean;
             const PxValue *extension_config =
                 px_shared_obj_get(extension, "config");
-            if (bindings != NULL && bindings->extension_plan != NULL) {
-                PxSharedExtensionPlan plan;
-                memset(&plan, 0, sizeof(plan));
-                if (!bindings->extension_plan(id, extension_config, &plan,
+            if (use_installer) {
+                PxSharedExtensionPlan *plan = &plans[resolved_count];
+                memset(plan, 0, sizeof(*plan));
+                if (!bindings->extension_plan(id, extension_config, plan,
                         bindings->ctx)) {
                     if (required) {
                         px_shared_diag_add(&diag, "semantics",
@@ -148,21 +170,14 @@ bool px_shared_config_load(PxArena *arena, const char *text,
                     skipped[skipped_count++] = id;
                     continue;
                 }
-                if (plan.id == NULL || strcmp(plan.id, id) != 0) {
+                if (plan->id == NULL || strcmp(plan->id, id) != 0) {
                     px_shared_diag_add(&diag, "assembly",
                         "CONFIG_EXTENSION_UNRESOLVED", "extensions");
                     goto done;
                 }
-                if (bindings->extension_install == NULL
-                        || !bindings->extension_install(&plan, bindings->ctx)
-                        || bindings->extension_activate == NULL
-                        || !bindings->extension_activate(&plan,
-                            bindings->ctx)) {
-                    px_shared_diag_add(&diag, "assembly",
-                        "CONFIG_EXTENSION_UNRESOLVED", "extensions");
-                    goto done;
-                }
-                active[active_count++] = id;
+                resolved_ids[resolved_count] = id;
+                resolved_configs[resolved_count] = extension_config;
+                resolved_count++;
                 continue;
             }
             bool supported = bindings != NULL
@@ -177,14 +192,9 @@ bool px_shared_config_load(PxArena *arena, const char *text,
                 skipped[skipped_count++] = id;
                 continue;
             }
-            if (bindings->extension_resolve != NULL
-                    && !bindings->extension_resolve(id, extension_config,
-                        bindings->ctx)) {
-                px_shared_diag_add(&diag, "assembly",
-                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
-                goto done;
-            }
-            active[active_count++] = id;
+            resolved_ids[resolved_count] = id;
+            resolved_configs[resolved_count] = extension_config;
+            resolved_count++;
         }
     }
     PxSharedModelBinding model;
@@ -295,6 +305,36 @@ bool px_shared_config_load(PxArena *arena, const char *text,
         px_shared_diag_add(&diag, "assembly", "CONFIG_BINDING_UNRESOLVED",
             "agent");
         goto done;
+    }
+    size_t applied_count = 0;
+    for (size_t index = 0; index < resolved_count; index++) {
+        if (use_installer) {
+            if (bindings->extension_install == NULL
+                    || !bindings->extension_install(&plans[index],
+                        bindings->ctx)) {
+                cleanup_plans(bindings, plans, applied_count);
+                px_shared_diag_add(&diag, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+                goto done;
+            }
+            if (bindings->extension_activate == NULL
+                    || !bindings->extension_activate(&plans[index],
+                        bindings->ctx)) {
+                applied_count++;
+                cleanup_plans(bindings, plans, applied_count);
+                px_shared_diag_add(&diag, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+                goto done;
+            }
+            applied_count++;
+        } else if (bindings->extension_resolve != NULL
+                && !bindings->extension_resolve(resolved_ids[index],
+                    resolved_configs[index], bindings->ctx)) {
+            px_shared_diag_add(&diag, "assembly",
+                "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            goto done;
+        }
+        active[active_count++] = resolved_ids[index];
     }
     runtime->model = model;
     runtime->tools = bound;

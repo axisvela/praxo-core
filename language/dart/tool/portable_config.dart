@@ -134,6 +134,7 @@ class PortableConfig {
             'mandatory capability is not supported by the selected implementation');
       }
     }
+    final pendingExtensions = <Map<String, dynamic>>[];
     for (final node in (document['extensions'] as List<dynamic>? ?? const [])) {
       final extension = node as Map<String, dynamic>;
       final id = extension['id'] as String;
@@ -146,14 +147,10 @@ class PortableConfig {
         report.skippedExtensions.add(id);
         continue;
       }
-      try {
-        bindings.extension(
-            id, (extension['config'] as Map<String, dynamic>?) ?? {});
-      } catch (_) {
-        throw _failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
-            'extension binding is not supplied by the host');
-      }
-      report.extensions.add(id);
+      pendingExtensions.add({
+        'id': id,
+        'config': (extension['config'] as Map<String, dynamic>?) ?? {},
+      });
     }
 
     final modelSpec = agentSpec['model'] as Map<String, dynamic>;
@@ -203,12 +200,24 @@ class PortableConfig {
           ['agent', 'limits', 'maxSteps'], 'maxSteps exceeds the host ceiling');
     }
     options.maxSteps = maxSteps;
+    final Agent agent;
     try {
-      return PortableLoadResult(Agent(options), report);
+      agent = Agent(options);
     } catch (_) {
       throw _failure('CONFIG_ASSEMBLY_FAILED', ['agent'],
           'governed assembly rejected the resolved configuration');
     }
+    for (final pending in pendingExtensions) {
+      try {
+        bindings.extension(pending['id'] as String,
+            pending['config'] as Map<String, dynamic>);
+      } catch (_) {
+        throw _failure('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
+            'extension binding is not supplied by the host');
+      }
+      report.extensions.add(pending['id'] as String);
+    }
+    return PortableLoadResult(agent, report);
   }
 
   static Map<String, dynamic> _parse(String data) {

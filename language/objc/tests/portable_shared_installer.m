@@ -149,6 +149,12 @@ static void PSITestInstallerOrder(NSString *root,
             [@"activate:" stringByAppendingString:plan.identifier]];
         return YES;
     };
+    bindings.extensionCleanup =
+        ^BOOL(PXRPortableSharedExtensionPlan *plan) {
+        [events addObject:
+            [@"cleanup:" stringByAppendingString:plan.identifier]];
+        return YES;
+    };
 
     PXRPortableSharedResult *result =
         PXRPortableSharedLoadData(data, bindings, nil);
@@ -156,13 +162,44 @@ static void PSITestInstallerOrder(NSString *root,
     check(result.extensions.count == 2, @"portable shared installer resolves");
     NSArray<NSString *> *expected = @[
         @"plan:middleware.pii-redaction.v1",
+        @"plan:memory.vector.v1",
         @"install:middleware.pii-redaction.v1",
         @"activate:middleware.pii-redaction.v1",
-        @"plan:memory.vector.v1",
         @"install:memory.vector.v1",
         @"activate:memory.vector.v1",
     ];
     check([events isEqual:expected], @"portable shared plan/install/activate order");
+
+    NSMutableArray<NSString *> *cleanupEvents = [NSMutableArray array];
+    PXRPortableSharedBindings *failing = PSIBaseBindings();
+    failing.extensionPlan =
+        ^PXRPortableSharedExtensionPlan *(NSString *identifier,
+                                          NSDictionary<NSString *, id> *config) {
+        (void)config;
+        PXRPortableSharedExtensionPlan *plan =
+            [[PXRPortableSharedExtensionPlan alloc] init];
+        plan.identifier = identifier;
+        return plan;
+    };
+    failing.extensionInstall =
+        ^BOOL(PXRPortableSharedExtensionPlan *plan) {
+        return ![plan.identifier isEqualToString:@"memory.vector.v1"];
+    };
+    failing.extensionActivate =
+        ^BOOL(PXRPortableSharedExtensionPlan *plan) {
+        (void)plan;
+        return YES;
+    };
+    failing.extensionCleanup =
+        ^BOOL(PXRPortableSharedExtensionPlan *plan) {
+        [cleanupEvents addObject:plan.identifier];
+        return YES;
+    };
+    PXRPortableSharedResult *failed =
+        PXRPortableSharedLoadData(data, failing, nil);
+    check(!failed.ok, @"portable shared failed extension rejects");
+    check([cleanupEvents isEqual:@[@"middleware.pii-redaction.v1"]],
+          @"portable shared failure cleans up activated value");
 }
 
 static void PSITestRequiredOptional(NSString *root,

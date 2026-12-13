@@ -408,8 +408,14 @@ static void PSTestCapabilities(NSString *root,
     check(!result.ok, @"portable shared missing capability fails");
     check(PSHasDiagnostic(result.diagnostics, @"assembly",
                           @"CONFIG_CAPABILITY_UNSUPPORTED"),
-          @"portable shared capability diagnostic");
-    check(modelCalls == 0, @"portable shared capability failure binds nothing");
+          [NSString stringWithFormat:
+              @"portable shared capability diagnostic %@/%@",
+              result.diagnostics.firstObject.stage,
+              result.diagnostics.firstObject.code]);
+    check(modelCalls == 0,
+          [NSString stringWithFormat:
+              @"portable shared capability failure binds nothing (%lu)",
+              (unsigned long)modelCalls]);
 }
 
 static void PSTestExtensions(NSString *root, void (*check)(BOOL, NSString *)) {

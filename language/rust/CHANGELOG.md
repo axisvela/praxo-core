@@ -1,5 +1,12 @@
 # Rust Core Release Notes
 
+## Unreleased
+
+- Preflight every experimental portable-config extension before installing it,
+  and add optional `ExtensionInstaller::cleanup` calls in reverse order after a
+  later failure. Cleanup errors do not replace the primary diagnostic; final
+  teardown remains host-owned.
+
 ## 0.17.0 - 2026-12-12
 
 Source tag `rust/v0.17.0`; crates.io publication follows.

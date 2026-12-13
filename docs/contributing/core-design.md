@@ -20,6 +20,17 @@ per-language parity inventories. Do not normalize wire names for local style.
 
 ## Behavior Coverage
 
+The [configured service design](../reference/configured-service.md) is a separate
+proposal above native assembly. Preserve the single-Agent portable definition;
+configurable service/API and shared UI implementation wait until the participating
+implementations' 1.0/stable entry review. Direct embeddable integration through
+native APIs remains the primary path and requires none of these layers. Future
+multi-service catalogs, revisions, quotas, and authentication belong to the host.
+Service adapters must retain native loops and explicit capability failures.
+The independent UI is a protocol consumer, never a Core build dependency. Design
+IDs in that page are not active parity symbols; activation requires specification,
+compatibility, artifact, and per-implementation review.
+
 Contract layers are not a claim that every Core implements every agent scenario.
 Behavior evidence has no capability tier. The wired set covers the twenty
 Behavior Lab scenarios with either scenario-isolated or native-suite evidence.
@@ -66,6 +77,16 @@ not become required for conformance.
   license review, and tests.
 - A source tag for an adapter does not imply package-registry publication or
   live-provider verification.
+
+## Documentation Ownership
+
+Public positioning, embeddable integration, architecture, contract proposals and
+acceptance obligations belong in this repository's `docs/`, with matching paths
+under `docs/zh-CN/`. Label long-term proposals and current capabilities separately.
+Internal execution batches, priorities, staffing, product-only design and release
+operator procedures belong outside this public repository. A public design is
+not an implementation schedule; never make public documentation depend on a
+private plan link. Normative public contracts remain in `spec/` after review.
 
 ## Change Workflow
 

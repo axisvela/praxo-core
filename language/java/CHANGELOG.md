@@ -1,5 +1,12 @@
 # Java Core Release Notes
 
+## Unreleased
+
+- Preflight every experimental portable-config extension before installing it,
+  and add optional `PortableExtensionInstaller.cleanup` calls in reverse order
+  after a later failure. Cleanup errors do not replace the primary diagnostic;
+  final teardown remains host-owned.
+
 ## 0.17.1 - 2026-12-12
 
 Source tag `java/v0.17.1`; Maven Central publication follows.

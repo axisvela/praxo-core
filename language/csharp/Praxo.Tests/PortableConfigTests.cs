@@ -168,13 +168,41 @@ internal static class PortableConfigTests
             && installer.Events.SequenceEqual(new[]
             {
                 "plan:middleware.pii-redaction.v1",
+                "plan:memory.vector.v1",
                 "install:middleware.pii-redaction.v1",
                 "activate:middleware.pii-redaction.v1",
-                "plan:memory.vector.v1",
                 "install:memory.vector.v1",
                 "activate:memory.vector.v1",
             }),
             "portable config extension installer order");
+
+        foreach (var mode in new[] { "install", "activate" })
+        {
+            var failing = new InstallingBindings
+            {
+                ModelInstance = new ScriptModel(ContentResponse("done")),
+                PolicyHook = new AllowPolicy(),
+                FailInstall = mode == "install" ? "memory.vector.v1" : null,
+                FailActivate = mode == "activate" ? "memory.vector.v1" : null,
+            };
+            var failed = false;
+            try
+            {
+                PortableConfig.Load(extensionData, failing, false, null);
+            }
+            catch (PortableConfigException)
+            {
+                failed = true;
+            }
+            Check(failed, $"portable config extension failure {mode}");
+            Check(failing.Events.Contains("cleanup:middleware.pii-redaction.v1"),
+                $"portable config extension cleanup {mode}");
+            if (mode == "activate")
+            {
+                Check(failing.Events.Contains("cleanup:memory.vector.v1"),
+                    "portable config failed activation cleanup");
+            }
+        }
 
         return passed;
     }
@@ -254,6 +282,10 @@ internal static class PortableConfigTests
     {
         public List<string> Events { get; } = new();
 
+        public string? FailInstall { get; set; }
+
+        public string? FailActivate { get; set; }
+
         public PortableExtensionPlan Plan(string id, JsonObject? config)
         {
             Events.Add($"plan:{id}");
@@ -265,9 +297,25 @@ internal static class PortableConfigTests
             };
         }
 
-        public void Install(PortableExtensionPlan plan) => Events.Add($"install:{plan.Id}");
+        public void Install(PortableExtensionPlan plan)
+        {
+            Events.Add($"install:{plan.Id}");
+            if (plan.Id == FailInstall)
+            {
+                throw new InvalidOperationException("install failed");
+            }
+        }
 
-        public void Activate(PortableExtensionPlan plan) => Events.Add($"activate:{plan.Id}");
+        public void Activate(PortableExtensionPlan plan)
+        {
+            Events.Add($"activate:{plan.Id}");
+            if (plan.Id == FailActivate)
+            {
+                throw new InvalidOperationException("activate failed");
+            }
+        }
+
+        public void Cleanup(PortableExtensionPlan plan) => Events.Add($"cleanup:{plan.Id}");
     }
 
     private class TestBindings : IPortableBindings

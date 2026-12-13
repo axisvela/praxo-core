@@ -1,5 +1,12 @@
 # Objective-C Core Release Notes
 
+## Unreleased
+
+- Preflight experimental portable-config extensions before installing them, and
+  add optional failure cleanup for already activated values. Cleanup errors do
+  not replace the primary diagnostic; final teardown remains host-owned.
+- No stable API or active wire contract change.
+
 ## 0.12.0 - 2026-12-12
 
 Source tag `objc/v0.12.0`; CocoaPods publication is a separate step.

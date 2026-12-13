@@ -8,6 +8,7 @@ Not part of the declared stable API snapshot yet.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -70,6 +71,13 @@ def _reject_nonfinite(_value: str):
     raise ConfigParseError("CONFIG_JSON_INVALID", "non-finite numbers are not allowed")
 
 
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        _reject_nonfinite(value)
+    return number
+
+
 def load_bytes(data: bytes | str) -> dict:
     if len(data) > MAX_INPUT_BYTES:
         raise ConfigParseError("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit")
@@ -103,6 +111,7 @@ def load_bytes(data: bytes | str) -> dict:
             text,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_nonfinite,
+            parse_float=_finite_float,
         )
     except ConfigParseError:
         raise

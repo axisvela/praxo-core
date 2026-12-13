@@ -1,5 +1,6 @@
 module portable_shared_config_tests;
 
+import std.algorithm : canFind;
 import std.array : replicate;
 import std.file : exists, read;
 import std.string : replace;
@@ -239,12 +240,42 @@ private void testExtensionInstallerOrder() {
     load(text, bindings);
     check(events == [
         "plan:middleware.pii-redaction.v1",
+        "plan:memory.vector.v1",
         "install:middleware.pii-redaction.v1",
         "activate:middleware.pii-redaction.v1",
-        "plan:memory.vector.v1",
         "install:memory.vector.v1",
         "activate:memory.vector.v1"
-    ], "plan then install then activate");
+    ], "all plans then install then activate");
+}
+
+private void testExtensionFailureCleanup() {
+    const text = readBytes(proposalRoot() ~ "/valid/with-extensions.json");
+    auto model = new ScriptedModel([]);
+    string[] events;
+    SharedBindings bindings;
+    bindings.model = delegate Model(string adapter, string name) { return model; };
+    bindings.policy = delegate Policy(string binding) {
+        return delegate Decision(Action action) { return Decision(true, ""); };
+    };
+    bindings.extensionPlan = delegate ExtensionPlan(string id, JSONValue config) {
+        events ~= "plan:" ~ id;
+        return ExtensionPlan(id, "1.0.0", "sha256:test", []);
+    };
+    bindings.extensionInstall = delegate bool(ExtensionPlan plan) {
+        events ~= "install:" ~ plan.id;
+        return plan.id != "memory.vector.v1";
+    };
+    bindings.extensionActivate = delegate bool(ExtensionPlan plan) {
+        events ~= "activate:" ~ plan.id;
+        return true;
+    };
+    bindings.extensionCleanup = delegate bool(ExtensionPlan plan) {
+        events ~= "cleanup:" ~ plan.id;
+        return true;
+    };
+    expectLoadError(text, bindings, "CONFIG_EXTENSION_UNRESOLVED");
+    check(events.canFind("cleanup:middleware.pii-redaction.v1"),
+        "failed extension cleans up activated value");
 }
 
 private void testExtensionRequiredOptional() {
@@ -322,5 +353,6 @@ void runPortableSharedConfigTests() {
     testInputBounds();
     testModelHintsForwarded();
     testExtensionInstallerOrder();
+    testExtensionFailureCleanup();
     testExtensionRequiredOptional();
 }

@@ -1,5 +1,6 @@
 #include "portable_shared.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <filesystem>
@@ -113,6 +114,8 @@ struct Host {
     std::vector<std::string> capabilities = {"final-tool-reauthorization"};
     std::string supported_extension;
     bool use_installer = false;
+    std::string fail_install_id;
+    std::string fail_activate_id;
     std::vector<std::string> installer_events;
 };
 
@@ -149,10 +152,14 @@ SharedBindings make_bindings(Host& host) {
         };
         bindings.extension_install = [&host](const ExtensionPlan& plan) {
             host.installer_events.push_back("install:" + plan.id);
-            return true;
+            return plan.id != host.fail_install_id;
         };
         bindings.extension_activate = [&host](const ExtensionPlan& plan) {
             host.installer_events.push_back("activate:" + plan.id);
+            return plan.id != host.fail_activate_id;
+        };
+        bindings.extension_cleanup = [&host](const ExtensionPlan& plan) {
+            host.installer_events.push_back("cleanup:" + plan.id);
             return true;
         };
     }
@@ -398,11 +405,21 @@ void test_extension_installer(const fs::path& proposal) {
     assert(result.report.extensions.size() == 2);
     const std::vector<std::string> expected = {
         "plan:middleware.pii-redaction.v1",
+        "plan:memory.vector.v1",
         "install:middleware.pii-redaction.v1",
         "activate:middleware.pii-redaction.v1",
-        "plan:memory.vector.v1",
         "install:memory.vector.v1",
         "activate:memory.vector.v1",
     };
     assert(host.installer_events == expected);
+
+    Host failing;
+    failing.model = std::make_shared<StaticModel>("unused");
+    failing.use_installer = true;
+    failing.fail_install_id = "memory.vector.v1";
+    const SharedLoadResult failed = load(text, make_bindings(failing), {});
+    assert(!failed.ok());
+    assert(std::find(failing.installer_events.begin(), failing.installer_events.end(),
+                     "cleanup:middleware.pii-redaction.v1")
+           != failing.installer_events.end());
 }

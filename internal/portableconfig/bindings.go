@@ -48,6 +48,14 @@ type ExtensionVerifier interface {
 	Verify(plan ExtensionPlan) error
 }
 
+// ExtensionCleaner is an optional failure-cleanup hook. After a later extension
+// fails, the assembler calls Cleanup for already activated values in reverse
+// order. Cleanup must be idempotent and must not derive actions from the
+// definition. Cleanup errors are not allowed to replace the primary diagnostic.
+type ExtensionCleaner interface {
+	Cleanup(installed any) error
+}
+
 // Binder resolves trusted host bindings by stable, config-declared identifiers.
 // It must never load code, commands, or paths from configuration.
 type Binder interface {

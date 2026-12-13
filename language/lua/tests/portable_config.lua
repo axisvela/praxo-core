@@ -175,6 +175,17 @@ for _, item in ipairs(too_large) do
   if item.code == "CONFIG_JSON_TOO_LARGE" then has_large = true end
 end
 check(has_large, "portable config input limit")
+local oversized_path = os.tmpname()
+local oversized_handle = assert(io.open(oversized_path, "wb"))
+oversized_handle:write(string.rep(" ", (1 << 20) + 1))
+oversized_handle:close()
+local oversized_file = portable.validate_file(oversized_path, {})
+os.remove(oversized_path)
+local file_has_large = false
+for _, item in ipairs(oversized_file) do
+  if item.code == "CONFIG_JSON_TOO_LARGE" then file_has_large = true end
+end
+check(file_has_large, "portable config file limit")
 
 local deep = '{"agent":' .. string.rep("[", 65) .. string.rep("]", 65) .. '}'
 local too_deep = portable.validate(deep, {})

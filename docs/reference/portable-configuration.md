@@ -51,6 +51,31 @@ implementation.
 
 ## Layers
 
+### Multiple Definitions, One Agent Each
+
+Keep one `agent` per `praxo.config/v1` definition. A loader may assemble many
+independent definitions; a host-owned service catalog selects them by authorized
+`serviceId` and immutable effective revision. Do not add `agents`, `services`,
+deployment settings, implicit inheritance, or includes to the current schema.
+The catalog is not a portable definition or an accepted deployment syntax.
+
+Bindings, policies, extensions, mutable state, and resource ownership must remain
+isolated between assemblies, including same-name tools with different targets.
+Preflight all required bindings and extension plans before installation or
+activation. Invalid definitions cause zero installation/activation; later candidate
+failures require bounded cleanup, not a promise to undo arbitrary remote effects.
+Reload publishes only a fully prepared candidate and pins in-flight runs to the
+previous revision until their resources can drain.
+
+The [Configured Service Design](configured-service.md) defines the proposed
+multi-service and common-client boundary. Its HTTP API and independent UI are
+long-term, post-1.0/stable-baseline work, not active contracts or additional fields
+in this proposal. Existing applications can embed native framework instances
+directly without a loader, service, or UI; current configuration safety work does
+not start that deferred service implementation.
+
+### Assembly Layers
+
 ```text
 portable definition                 deployment selection
   model, governance, tools, limits    implementation + exact installed artifact
@@ -449,6 +474,54 @@ would merely reproduce SDK differences in another format.
   reload, certificate management, or remote code loading, and it is not a
   supported service.
 - These remain prototype behaviors. They do not complete registry artifact
-  acceptance or production service hosting; Go, Python, TypeScript, Rust, C#,
-  and Java expose the extension install protocol, while other implementations
-  still resolve extensions directly.
+  acceptance or production service hosting. The installer pilot list above does
+  not establish preflight, candidate cleanup, multi-configuration isolation, or
+  packaged service acceptance; those require separate evidence.
+
+## Source Remediation (2026-12-13)
+
+Go, Python, TypeScript, Java, C#, Rust, C, C++, Nim, D, V, OCaml, Objective-C,
+Swift, Delphi, Ruby, PHP, Lua, Dart, Perl, Julia, R, Elixir, Erlang, and the
+shared MATLAB/Octave module now collect every declared extension first, resolve
+model/tool/policy bindings, and construct their native assembly before executing
+installation, activation, or resolver callbacks. Missing required bindings,
+unsupported later required extensions, and rejected plans therefore cause zero
+extension effects. Go additionally verifies all plans before installing any.
+The installer callback sequence changes from per-extension plan/install/activate
+to all plans first, then ordered install/activate; planning must remain
+side-effect-free.
+
+Python, TypeScript, and the development-time Python reference validator reject
+numeric overflow to infinity even inside extension objects/arrays; finite exponent
+values remain accepted. An opt-in `strict-numeric` fixture profile records those
+cases separately from the active manifest. Other parsers still require review
+before an all-language claim. The Go service prototype now bounds request-body read time,
+reads the body before admitting a run, and rejects oversized configuration files
+before parsing; the reference validator and the Ruby, R, PHP, Lua, Perl, and
+Erlang file entry points also bound the read before parsing or allocation.
+
+An install/activate/resolver callback can still fail after earlier callbacks have
+effects. Every installer-bearing experimental loader now exposes an optional
+failure-cleanup hook: already activated values are cleaned up in reverse order,
+cleanup errors do not replace the primary diagnostic, and final teardown remains
+host-owned. The Go assembly report also exposes a one-shot release callback. The
+local service prototype keeps generation refcounts, retires a replaced assembly,
+and runs its release only after in-flight runs finish; this is prototype
+ownership, not a cross-language lifecycle contract. Covered implementations are Go, Python, TypeScript, Java, C#, Rust,
+C, C++, Nim, D, V, OCaml, Zig, Swift, Objective-C, and Delphi; Nim runtime
+evidence is delegated to CI, and Swift cleanup is typechecked but XCTest remains
+environment-gated.
+Transactional rollback is not implemented, and other implementations still rely
+on host-owned cleanup.
+Local verification covered Go, Python, TypeScript, Java, C#, Rust, C, C++, D, V,
+Delphi, Octave, Ruby, R, Julia, PHP, Lua, Dart, Perl, Elixir, Erlang, Zig,
+OCaml, and Objective-C. Zig tests pass after supplying the policy context the
+Zig agent requires; OCaml passes with `OCAMLLIB` set to the existing DkML bytecode
+library; Objective-C passes after replacing a runtime-sensitive
+`containsObject:` capability check with an explicit string comparison. Swift
+sources typechecked with the assembled Windows SDK, but its XCTest suite still
+requires macOS or a working MSVC link environment. Nim compiled, yet the local
+environment removed the produced executable before it could run, so its runtime
+cell remains unverified. These cells are not equivalent evidence levels. These
+repairs do not activate a contract, publish an artifact, or start the deferred
+post-1.0 configurable service/API/UI work.

@@ -5,8 +5,36 @@ It defines governed defaults and per-SDK adoption; each SDK claims support only
 through its own conformance and release binding.
 
 [Portable Configuration Design](portable-configuration.md) proposes a separate,
-language-neutral assembly layer. It is design only, not a supported config file
-format or a runtime-selection CLI.
+language-neutral assembly layer with experimental loaders, not a supported config
+format or runtime-selection CLI. [Configured Service Design](configured-service.md)
+places an optional HTTP boundary above that assembly; its unified API and
+independent UI are long-term, post-1.0 proposals, not shipped interfaces. The
+participating implementations must first meet their applicable 1.0/stable baseline;
+Go stays on v2. No new service or UI implementation is part of current stabilization.
+
+The existing primary path is embeddable: an application constructs and injects
+native framework instances and host-owned dependencies through idiomatic APIs.
+Neither portable configuration, an HTTP host, nor a shared UI is required.
+
+## Configuration And Service Boundary
+
+One portable definition describes one Agent. A host-owned catalog can select
+multiple definitions in one backend process; single-service hosting is a catalog
+with one entry, using the same proposed API and explicit `serviceId`. Deployment
+settings, tenant authorization, binding sets, and credentials remain outside the
+portable definition. Do not add `agents` or `services` to its current schema.
+
+Each run pins an immutable effective configuration revision. Assemblies isolate
+bindings and owned resources; candidate preflight precedes extension installation,
+activation, and publication. Reload changes only new runs for the selected
+service; old resources drain after in-flight users finish. In-process separation
+is not a tenant sandbox or a guarantee of rollback of remote effects.
+
+A versioned service adapter maps common HTTP requests, results, errors, and events
+to each native Framework Implementation. It does not route every language through
+Go. The reusable UI belongs in an independent client project; neither Core nor
+backend startup depends on its build. Product-specific administration stays in
+the product. See the service design for proposed interfaces and acceptance limits.
 
 ## Layers
 

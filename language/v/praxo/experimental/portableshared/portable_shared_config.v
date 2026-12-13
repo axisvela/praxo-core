@@ -27,6 +27,7 @@ pub type SharedExtensionResolve = fn (id string, config json2.Any) bool
 pub type SharedExtensionPlanFactory = fn (id string, config json2.Any) !SharedExtensionPlan
 pub type SharedExtensionInstall = fn (plan SharedExtensionPlan) !
 pub type SharedExtensionActivate = fn (plan SharedExtensionPlan) !
+pub type SharedExtensionCleanup = fn (plan SharedExtensionPlan)
 
 pub struct SharedBindings {
 pub:
@@ -40,12 +41,28 @@ pub:
 	extension_plan      ?SharedExtensionPlanFactory
 	extension_install   ?SharedExtensionInstall
 	extension_activate  ?SharedExtensionActivate
+	extension_cleanup   ?SharedExtensionCleanup
 }
 
 pub struct SharedLoadOptions {
 pub:
 	max_steps_ceiling   int
 	host_allow_no_policy bool
+}
+
+struct PendingSharedExtension {
+	id       string
+	config   json2.Any
+	has_plan bool
+	plan     SharedExtensionPlan
+}
+
+fn cleanup_extensions(plans []SharedExtensionPlan, bindings SharedBindings) {
+	if cleanup := bindings.extension_cleanup {
+		for index := plans.len - 1; index >= 0; index-- {
+			cleanup(plans[index])
+		}
+	}
 }
 
 fn shared_error(diagnostics []Diagnostic) IError {
@@ -84,6 +101,7 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 			}
 		}
 	}
+	mut pending_extensions := []PendingSharedExtension{}
 	if has_field(root, 'extensions') {
 		for extension in as_array(get_field(root, 'extensions')) {
 			id := text_at(extension, 'id')
@@ -111,17 +129,11 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 				if plan.id != id {
 					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
 				}
-				install := bindings.extension_install or {
-					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
-				}
-				install(plan) or {
-					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
-				}
-				activate := bindings.extension_activate or {
-					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
-				}
-				activate(plan) or {
-					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				pending_extensions << PendingSharedExtension{
+					id: id
+					config: extension_config
+					has_plan: true
+					plan: plan
 				}
 				continue
 			}
@@ -136,11 +148,9 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 				}
 				continue
 			}
-			if resolver := bindings.extension_resolve {
-				if !resolver(id, extension_config) {
-					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED',
-						'portable config rejected')
-				}
+			pending_extensions << PendingSharedExtension{
+				id: id
+				config: extension_config
 			}
 		}
 	}
@@ -210,6 +220,31 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 		}
 	} else if policy_mode == 'none' && !options.host_allow_no_policy {
 		return praxo.praxo_error('CONFIG_POLICY_NOT_PERMITTED', 'portable config rejected')
+	}
+	mut activated := []SharedExtensionPlan{}
+	for pending in pending_extensions {
+		if pending.has_plan {
+			install := bindings.extension_install or {
+				return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+			}
+			install(pending.plan) or {
+				cleanup_extensions(activated, bindings)
+				return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+			}
+			activate := bindings.extension_activate or {
+				return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+			}
+			activate(pending.plan) or {
+				activated << pending.plan
+				cleanup_extensions(activated, bindings)
+				return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+			}
+			activated << pending.plan
+		} else if resolver := bindings.extension_resolve {
+			if !resolver(pending.id, pending.config) {
+				return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+			}
+		}
 	}
 	mut result := praxo.agent_options(model)
 	result.tools = tools

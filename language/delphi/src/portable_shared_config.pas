@@ -37,6 +37,8 @@ type
     const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
   TPraxoPortableSharedExtensionActivate = function(
     const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
+  TPraxoPortableSharedExtensionCleanup = function(
+    const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
 
   TPraxoPortableSharedBindings = record
     Model: TPraxoPortableSharedModelFactory;
@@ -47,6 +49,7 @@ type
     ExtensionPlan: TPraxoPortableSharedExtensionPlanFactory;
     ExtensionInstall: TPraxoPortableSharedExtensionInstall;
     ExtensionActivate: TPraxoPortableSharedExtensionActivate;
+    ExtensionCleanup: TPraxoPortableSharedExtensionCleanup;
     Capabilities: TPraxoStringArray;
     Extensions: TPraxoStringArray;
     HostAllowNoPolicy: Boolean;
@@ -93,6 +96,22 @@ implementation
 
 const
   PraxoPortableSharedNoScopeToolPrefix = #1'praxo.portable.scope.none.v1';
+
+procedure CleanupApplied(
+  const Bindings: TPraxoPortableSharedBindings;
+  const Plans: array of TPraxoPortableSharedExtensionPlan;
+  Count: Integer);
+var
+  Index: Integer;
+begin
+  if not Assigned(Bindings.ExtensionCleanup) then
+    Exit;
+  for Index := Count - 1 downto 0 do
+    try
+      Bindings.ExtensionCleanup(Plans[Index]);
+    except
+    end;
+end;
 
 procedure ClearResult(out Loaded: TPraxoPortableSharedLoadResult);
 begin
@@ -207,10 +226,20 @@ var
   Required: Boolean;
   Plan: TPraxoPortableSharedExtensionPlan;
   PlanFailed, InstallOk, ActivateOk: Boolean;
+  PendingPlans: array of TPraxoPortableSharedExtensionPlan;
+  PendingNames: TPraxoStringArray;
+  PendingConfigs: array of TJSONObject;
+  PendingHasPlan, PendingRequired: array of Boolean;
+  PendingCount, AppliedCount: Integer;
   ToolInstance: TObject;
 begin
   ClearResult(Loaded);
   SetLength(Diagnostics, 0);
+  SetLength(PendingNames, 0);
+  SetLength(PendingPlans, 0);
+  SetLength(PendingConfigs, 0);
+  SetLength(PendingHasPlan, 0);
+  SetLength(PendingRequired, 0);
   Result := False;
   if not PraxoPortableSharedParseText(Text, Root, Diagnostics) then
     Exit;
@@ -277,43 +306,33 @@ begin
             AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
             Exit;
           end;
-          InstallOk := Assigned(Bindings.ExtensionInstall);
-          if InstallOk then
-            try
-              InstallOk := Bindings.ExtensionInstall(Plan);
-            except
-              InstallOk := False;
-            end;
-          if InstallOk then
-          begin
-            ActivateOk := Assigned(Bindings.ExtensionActivate);
-            if ActivateOk then
-              try
-                ActivateOk := Bindings.ExtensionActivate(Plan);
-              except
-                ActivateOk := False;
-              end;
-          end
-          else
-            ActivateOk := False;
-          if not (InstallOk and ActivateOk) then
-          begin
-            AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
-            Exit;
-          end;
-          AddExtension(Loaded.Extensions, Name, Required);
+          PendingCount := Length(PendingNames) + 1;
+          SetLength(PendingNames, PendingCount);
+          SetLength(PendingPlans, PendingCount);
+          SetLength(PendingConfigs, PendingCount);
+          SetLength(PendingHasPlan, PendingCount);
+          SetLength(PendingRequired, PendingCount);
+          PendingNames[PendingCount - 1] := Name;
+          PendingPlans[PendingCount - 1] := Plan;
+          PendingConfigs[PendingCount - 1] :=
+            PraxoPortableSharedFieldObject(Extension, 'config');
+          PendingHasPlan[PendingCount - 1] := True;
+          PendingRequired[PendingCount - 1] := Required;
           Continue;
         end;
         if PraxoPortableSharedStringIn(Bindings.Extensions, Name) then
         begin
-          if Assigned(Bindings.ResolveExtension) and
-            not Bindings.ResolveExtension(Name,
-              PraxoPortableSharedFieldObject(Extension, 'config')) then
-          begin
-            AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
-            Exit;
-          end;
-          AddExtension(Loaded.Extensions, Name, Required);
+          PendingCount := Length(PendingNames) + 1;
+          SetLength(PendingNames, PendingCount);
+          SetLength(PendingPlans, PendingCount);
+          SetLength(PendingConfigs, PendingCount);
+          SetLength(PendingHasPlan, PendingCount);
+          SetLength(PendingRequired, PendingCount);
+          PendingNames[PendingCount - 1] := Name;
+          PendingConfigs[PendingCount - 1] :=
+            PraxoPortableSharedFieldObject(Extension, 'config');
+          PendingHasPlan[PendingCount - 1] := False;
+          PendingRequired[PendingCount - 1] := Required;
         end
         else if Required then
         begin
@@ -444,6 +463,49 @@ begin
         AddAssembly(Diagnostics, 'CONFIG_BINDING_UNRESOLVED', 'agent.governance.policy');
         Exit;
       end;
+    end;
+    AppliedCount := 0;
+    for Index := 0 to High(PendingNames) do
+    begin
+      if PendingHasPlan[Index] then
+      begin
+        InstallOk := Assigned(Bindings.ExtensionInstall);
+        if InstallOk then
+          try
+            InstallOk := Bindings.ExtensionInstall(PendingPlans[Index]);
+          except
+            InstallOk := False;
+          end;
+        if not InstallOk then
+        begin
+          CleanupApplied(Bindings, PendingPlans, AppliedCount);
+          AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+          Exit;
+        end;
+        ActivateOk := Assigned(Bindings.ExtensionActivate);
+        if ActivateOk then
+          try
+            ActivateOk := Bindings.ExtensionActivate(PendingPlans[Index]);
+          except
+            ActivateOk := False;
+          end;
+        if not ActivateOk then
+        begin
+          CleanupApplied(Bindings, PendingPlans, AppliedCount + 1);
+          AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+          Exit;
+        end;
+        Inc(AppliedCount);
+      end
+      else if Assigned(Bindings.ResolveExtension) and
+        not Bindings.ResolveExtension(PendingNames[Index],
+          PendingConfigs[Index]) then
+      begin
+        AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+        Exit;
+      end;
+      AddExtension(Loaded.Extensions, PendingNames[Index],
+        PendingRequired[Index]);
     end;
     Loaded.Options.MaxSteps := Integer(Steps);
     Loaded.Options.RequirePolicy := PolicyMode = 'required';

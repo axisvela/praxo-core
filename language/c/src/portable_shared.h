@@ -76,6 +76,7 @@ typedef struct {
         PxSharedExtensionPlan *out, void *ctx);
     bool (*extension_install)(const PxSharedExtensionPlan *plan, void *ctx);
     bool (*extension_activate)(const PxSharedExtensionPlan *plan, void *ctx);
+    bool (*extension_cleanup)(const PxSharedExtensionPlan *plan, void *ctx);
 } PxSharedBindings;
 
 typedef struct {
