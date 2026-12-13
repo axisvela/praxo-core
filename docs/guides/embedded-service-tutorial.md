@@ -12,6 +12,16 @@ application state. Use the authenticated variants below to explore verified iden
 
 ## Prerequisites
 
+For the future common client boundary, see [Configured Service Design](../reference/configured-service.md).
+The configurable service and shared UI are deferred until after the applicable
+1.0/stable baseline. Direct native embedding remains available without either;
+these existing application-owned HTTP examples do not activate that long-term work.
+That proposal separates single-Agent definitions from a host's multi-service
+catalog, pins runs to revisions, and places the reusable UI in an independent
+project. The `/api/v1/...` paths there are not implemented by this tutorial's
+`/run` examples. Do not assume the examples already share a versioned service
+protocol or provide production multi-tenant isolation.
+
 Use a source checkout and start each variant's commands from the repository root,
 using separate shells for the server and client. The base Go service needs the Go
 toolchain and an OpenAI-compatible endpoint, such as local Ollama with the
