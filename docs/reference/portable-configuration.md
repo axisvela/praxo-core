@@ -497,8 +497,8 @@ values remain accepted. An opt-in `strict-numeric` fixture profile records those
 cases separately from the active manifest. Other parsers still require review
 before an all-language claim. The Go service prototype now bounds request-body read time,
 reads the body before admitting a run, and rejects oversized configuration files
-before parsing; the reference validator, Ruby, R, PHP, Lua, and Perl file entry
-points also bound the read before parsing or allocation.
+before parsing; the reference validator and the Ruby, R, PHP, Lua, Perl, and
+Erlang file entry points also bound the read before parsing or allocation.
 
 An install/activate/resolver callback can still fail after earlier callbacks have
 effects. Every installer-bearing experimental loader now exposes an optional

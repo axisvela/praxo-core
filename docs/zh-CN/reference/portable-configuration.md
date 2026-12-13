@@ -403,7 +403,7 @@ Python、TypeScript 及开发期 Python 参考校验器拒绝扩展对象/数组
 仍接受有限指数数值。可选的 `strict-numeric` fixture 档案独立记录这些用例；其他解析器
 仍待复核，暂不能声称全语言验收完成。
 Go 服务原型增加请求体读取截止时间，在占用运行名额前读取请求体，并在解析前拒绝超限
-配置文件；参考校验器以及 Ruby、R、PHP、Lua、Perl 的文件入口同样在解析或分配前限额读取。
+配置文件；参考校验器以及 Ruby、R、PHP、Lua、Perl、Erlang 的文件入口同样在解析或分配前限额读取。
 
 install/activate/resolver 回调仍可能在前面回调已产生效果后失败。Go、Python、
 所有带 installer 的实验加载器现提供可选失败清理钩子：按逆序清理已激活值，清理错误
