@@ -196,6 +196,30 @@ test("default maxSteps respects the host ceiling before binding", () => {
   assert.equal(calls, 0);
 });
 
+test("model hints are forwarded to the host binder", () => {
+  let seen;
+  const bindings = {
+    model: () => new ScriptModel([content("done")]),
+    modelWithHints: (adapter, name, hints) => {
+      seen = { adapter, name, hints };
+      return new ScriptModel([content("done")]);
+    },
+    tool: (name) => new RecordingTool(name),
+    policy: () => allowPolicy,
+    capabilities: ["final-tool-reauthorization"],
+  };
+  portable.load(read("example.catalog-read.json"), { bindings });
+  assert.deepEqual(seen, {
+    adapter: "openai-compatible",
+    name: "example-model",
+    hints: {
+      baseUrl: "https://models.example.com/v1",
+      credentialEnv: "PRAXO_API_KEY",
+      timeoutMs: 30000,
+    },
+  });
+});
+
 test("input size and nesting depth are bounded", () => {
   const tooLarge = " ".repeat(portable.MAX_INPUT_BYTES + 1);
   assert.ok(portable.validate(tooLarge).some((item) => item.code === "CONFIG_JSON_TOO_LARGE"));

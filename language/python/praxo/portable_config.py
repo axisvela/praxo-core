@@ -21,6 +21,13 @@ class AssemblyReport:
     skipped_extensions: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class ModelHints:
+    base_url: str | None = None
+    credential_env: str | None = None
+    timeout_ms: int | None = None
+
+
 @dataclass
 class Bindings:
     model: Callable[[str, str], Model]
@@ -28,6 +35,7 @@ class Bindings:
     policy: Callable[[str], Hook] | None = None
     capabilities: frozenset[str] = frozenset()
     extensions: Mapping[str, Callable[[dict], Any]] = field(default_factory=dict)
+    model_with_hints: Callable[[str, str, ModelHints], Model] | None = None
 
 
 def load_with_report(
@@ -69,8 +77,17 @@ def load_with_report(
         report.extensions.append(extension_id)
 
     model_spec = agent_spec["model"]
+    credentials = model_spec.get("credentials")
+    hints = ModelHints(
+        base_url=model_spec.get("baseUrl"),
+        credential_env=(credentials or {}).get("apiKeyEnv") if isinstance(credentials, dict) else None,
+        timeout_ms=model_spec.get("timeoutMs"),
+    )
     try:
-        model = bindings.model(model_spec["adapter"], model_spec["model"])
+        if bindings.model_with_hints is not None:
+            model = bindings.model_with_hints(model_spec["adapter"], model_spec["model"], hints)
+        else:
+            model = bindings.model(model_spec["adapter"], model_spec["model"])
         if not callable(getattr(model, "generate", None)):
             raise ValueError()
     except Exception:

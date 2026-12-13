@@ -211,6 +211,29 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("CONFIG_LIMIT_EXCEEDS_CEILING", {item.code for item in raised.exception.diagnostics})
         self.assertEqual(calls, [])
 
+    def test_model_hints_are_forwarded(self):
+        seen = []
+
+        def hinted(adapter, name, hints):
+            seen.append((adapter, name, hints.base_url, hints.credential_env, hints.timeout_ms))
+            return ScriptModel([content("done")])
+
+        load(
+            (PROPOSAL / "example.catalog-read.json").read_bytes(),
+            bindings=Bindings(
+                model=lambda adapter, name: ScriptModel([content("done")]),
+                model_with_hints=hinted,
+                tool=lambda name, binding: RecordingTool(name),
+                policy=lambda binding: AllowPolicy(),
+                capabilities=frozenset({"final-tool-reauthorization"}),
+            ),
+        )
+        self.assertEqual(
+            seen,
+            [("openai-compatible", "example-model",
+              "https://models.example.com/v1", "PRAXO_API_KEY", 30000)],
+        )
+
     def test_input_size_and_depth_are_bounded(self):
         too_large = b" " * (MAX_INPUT_BYTES + 1)
         self.assertIn("CONFIG_JSON_TOO_LARGE", {item.code for item in validate(too_large)})

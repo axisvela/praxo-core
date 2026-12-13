@@ -30,8 +30,15 @@ export interface LoadResult {
   report: AssemblyReport;
 }
 
+export interface ModelHints {
+  baseUrl?: string;
+  credentialEnv?: string;
+  timeoutMs?: number;
+}
+
 export interface Bindings {
   model(adapter: string, name: string): Model;
+  modelWithHints?(adapter: string, name: string, hints: ModelHints): Model;
   tool(name: string, binding: string): Tool;
   policy?(binding: string): Hook | undefined;
   capabilities?: readonly string[];
@@ -102,9 +109,17 @@ export function loadWithReport(
     report.extensions.push(id);
   }
   const modelSpec = agent.model as Record<string, unknown>;
+  const credentials = isRecord(modelSpec.credentials) ? modelSpec.credentials : {};
+  const hints: ModelHints = {
+    baseUrl: typeof modelSpec.baseUrl === "string" ? modelSpec.baseUrl : undefined,
+    credentialEnv: typeof credentials.apiKeyEnv === "string" ? credentials.apiKeyEnv : undefined,
+    timeoutMs: typeof modelSpec.timeoutMs === "number" ? modelSpec.timeoutMs : undefined,
+  };
   let model: Model;
   try {
-    model = options.bindings.model(modelSpec.adapter as string, modelSpec.model as string);
+    model = options.bindings.modelWithHints
+      ? options.bindings.modelWithHints(modelSpec.adapter as string, modelSpec.model as string, hints)
+      : options.bindings.model(modelSpec.adapter as string, modelSpec.model as string);
     if (typeof model?.generate !== "function") throw new Error();
   } catch {
     throw new PortableConfigError([{
