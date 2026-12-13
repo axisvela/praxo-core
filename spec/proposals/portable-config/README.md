@@ -5,12 +5,13 @@
 This directory is an isolated fixture and schema artifact for the
 [Portable Configuration Design](../../../docs/reference/portable-configuration.md).
 Go, Python, and TypeScript have experimental loaders over this proposal subset.
-Nim, D, V, and OCaml pilot loaders live in
+Nim, D, V, OCaml, and Zig pilot loaders live in
 `language/nim/src/praxo/experimental/portable_shared_config.nim`,
 `language/d/source/praxo/experimental/portable_shared_config.d`,
-`language/v/praxo/experimental/portableshared/portable_shared_config.v`, and
-`language/ocaml/src/experimental/praxo_portable_shared_config.ml` and consume this
-fixture manifest; they are internal and are not package APIs. The directory
+`language/v/praxo/experimental/portableshared/portable_shared_config.v`,
+`language/ocaml/src/experimental/praxo_portable_shared_config.ml`, and
+`language/zig/src/portable_shared_config.zig` and consume this fixture manifest;
+they are internal and are not package APIs. The directory
 still does not activate a contract, change `SPEC_VERSION`, add an active vector
 group, publish a package, or prove artifact or cross-language acceptance.
 
