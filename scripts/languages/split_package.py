@@ -30,7 +30,8 @@ SPECS = {
     },
     "v": {
         "remote": "axisvela/praxo-core-v",
-        "dirs": ("praxo", "candidate", "api"),
+        "dirs": ("praxo", "candidate", "api", "tests"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "SETUP.md", "v.mod"),
         "required": ("praxo", "v.mod"),

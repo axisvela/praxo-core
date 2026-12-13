@@ -287,6 +287,12 @@ jobs:
       - run: python -m unittest scripts.languages.test_split_package -v
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package"
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package" --check
+      - run: mkdir -p build
+        working-directory: ${{ runner.temp }}/v-package
+      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package" -o build/package-tests tests/run.v
+        working-directory: ${{ runner.temp }}/v-package
+      - run: ./build/package-tests
+        working-directory: ${{ runner.temp }}/v-package
       - run: python language/v/api-snapshot.py --check
       - run: v -check -path "@vlib|@vmodules" language/v/application/release-preflight/preflight.v
       - run: mkdir -p build
