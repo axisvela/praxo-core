@@ -355,7 +355,7 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   阶段，且不回显原生 cause。Go、Python、TypeScript、Rust、C#、Java 提供可选
   model-with-hints binding，接收 `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定
   endpoint/凭据源映射，loader 不读取凭据值，也不把 hints 当作授权。Go、Python、
-  TypeScript、Rust、C#、Java 还提供可选 extension installer（`plan` → `install` →
+  TypeScript、Rust、C#、Java、C++ 还提供可选 extension installer（`plan` → `install` →
   `activate`）；校验阶段不执行安装 I/O，宿主在激活前验证 digest 与 provenance。
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
