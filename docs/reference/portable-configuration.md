@@ -430,8 +430,8 @@ would merely reproduce SDK differences in another format.
   `timeoutMs`;
   the host decides how to select an endpoint or credential source, and the
   loader never reads the credential value or treats hints as authorization.
-  Go, Python, and TypeScript also expose an optional extension installer with
-  `plan` 鈫?`install` 鈫?`activate`; validation performs no installation I/O, and
+  Go, Python, TypeScript, C#, and Java also expose an optional extension installer with
+  `plan` 閳?`install` 閳?`activate`; validation performs no installation I/O, and
   the host verifies digest and provenance before activation.
 - Parsing/validation and assembly are split into separate files for review. The
   Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots consume
