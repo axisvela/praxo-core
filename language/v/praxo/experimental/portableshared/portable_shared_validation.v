@@ -171,7 +171,11 @@ fn pre_scan(text string) Diagnostic {
 					after++
 				}
 				if after < text.len && text[after] == `:` {
-					key := text[index + 1..next - 1]
+					key := if next - 1 >= index + 1 {
+						text[index + 1..next - 1]
+					} else {
+						''
+					}
 					if key in objects[objects.len - 1] {
 						return diag('parse', 'CONFIG_JSON_DUPLICATE_KEY', 'config')
 					}
