@@ -259,7 +259,9 @@ func TestServiceReloadSwapsAgent(t *testing.T) {
 	if output := run(); output != "done" {
 		t.Fatalf("initial output = %q", output)
 	}
-	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "reloaded"}}}}
+	stored := instance.binder.(testBinder)
+	stored.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "reloaded"}}}}
+	instance.binder = stored
 	if err := instance.Reload(exampleConfig(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -333,11 +335,13 @@ func TestServiceWatchFileReloads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	stored := instance.binder.(testBinder)
+	stored.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "two"}}}}
+	instance.binder = stored
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- instance.WatchFile(ctx, path, 5*time.Millisecond) }()
-	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "two"}}}}
 	if err := os.WriteFile(path, append(data, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
