@@ -347,16 +347,16 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 ## 已定决策（2026-12-12）
 
 - Go、Python、TypeScript 及 Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
-  pilot 加载器在解析绑定前拒绝不支持的
-  `contractVersion`，使用原型默认 `maxSteps=8`，并以该有效值与宿主上限比较。
+  pilot 加载器在解析绑定前拒绝不支持的 `contractVersion`，使用原型默认
+  `maxSteps=8`，并以该有效值与宿主上限比较。
 - 配置解析拒绝超过 1 MiB 的输入和超过 64 层容器的嵌套。这些限制仅适用于上述
   原型加载器，不代表全部实现。
 - Go 对已解码定义再次校验，并要求宿主显式允许无策略模式。绑定失败使用 `binding`
-  阶段，且不回显原生 cause。Go、Python、TypeScript 提供可选 model-with-hints
-  binding，接收 `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定 endpoint/凭据源
-  映射，loader 不读取凭据值，也不把 hints 当作授权。Go、Python、TypeScript
-  还提供可选 extension installer（`plan` → `install` → `activate`）；校验阶段
-  不执行安装 I/O，宿主在激活前验证 digest 与 provenance。
+  阶段，且不回显原生 cause。Go、Python、TypeScript、Rust 提供可选
+  model-with-hints binding，接收 `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定
+  endpoint/凭据源映射，loader 不读取凭据值，也不把 hints 当作授权。Go、Python、
+  TypeScript 还提供可选 extension installer（`plan` → `install` → `activate`）；
+  校验阶段不执行安装 I/O，宿主在激活前验证 digest 与 provenance。
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
   binding”的测试；不改变公开 `pkg/...` API 或活动 wire 契约。

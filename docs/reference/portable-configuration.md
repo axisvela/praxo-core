@@ -425,12 +425,12 @@ would merely reproduce SDK differences in another format.
   levels. Limits apply to these prototype loaders, not to every implementation.
 - Go re-validates an already decoded definition and requires an explicit host
   opt-in for no-policy mode. Binding failures use the `binding` stage and do not
-  echo native causes. Go, Python, and TypeScript expose an optional
+  echo native causes. Go, Python, TypeScript, and Rust expose an optional
   model-with-hints binding that receives `baseUrl`, `apiKeyEnv`, and `timeoutMs`;
   the host decides how to select an endpoint or credential source, and the
-  loader never reads the credential value or treats hints as authorization. The
+  loader never reads the credential value or treats hints as authorization.
   Go, Python, and TypeScript also expose an optional extension installer with
-  `plan` → `install` → `activate`; validation performs no installation I/O, and
+  `plan` 鈫?`install` 鈫?`activate`; validation performs no installation I/O, and
   the host verifies digest and provenance before activation.
 - Parsing/validation and assembly are split into separate files for review. The
   Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots consume
