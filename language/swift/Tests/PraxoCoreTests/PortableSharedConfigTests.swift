@@ -53,6 +53,8 @@ private final class PortableSharedRecordingInstaller: PortableSharedExtensionIns
     var failPlanFor: String?
     var failInstall = false
     var failActivate = false
+    var failInstallFor: String?
+    var failActivateFor: String?
 
     func plan(id: String, config: [String: Any]) throws -> PortableSharedExtensionPlan {
         events.append("plan:\(id)")
@@ -64,17 +66,22 @@ private final class PortableSharedRecordingInstaller: PortableSharedExtensionIns
 
     func install(_ plan: PortableSharedExtensionPlan) throws -> Any {
         events.append("install:\(plan.id)")
-        if failInstall {
+        if failInstall || failInstallFor == plan.id {
             throw PraxoError("EXTENSION_INSTALL", "install failed")
         }
         return plan.id
     }
 
     func activate(_ installed: Any) throws {
-        events.append("activate:\(installed as? String ?? "")")
-        if failActivate {
+        let identifier = installed as? String ?? ""
+        events.append("activate:\(identifier)")
+        if failActivate || failActivateFor == identifier {
             throw PraxoError("EXTENSION_ACTIVATE", "activate failed")
         }
+    }
+
+    func cleanup(_ plan: PortableSharedExtensionPlan) throws {
+        events.append("cleanup:\(plan.id)")
     }
 }
 
@@ -427,9 +434,9 @@ final class PortableSharedConfigTests: XCTestCase {
         XCTAssertEqual(result.report.extensions.count, 2)
         XCTAssertEqual(installer.events, [
             "plan:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
             "install:middleware.pii-redaction.v1",
             "activate:middleware.pii-redaction.v1",
-            "plan:memory.vector.v1",
             "install:memory.vector.v1",
             "activate:memory.vector.v1",
         ])
@@ -475,10 +482,23 @@ final class PortableSharedConfigTests: XCTestCase {
         XCTAssertEqual(skipped.report.skippedExtensions, ["memory.vector.v1"])
         XCTAssertEqual(optionalFail.events, [
             "plan:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
             "install:middleware.pii-redaction.v1",
             "activate:middleware.pii-redaction.v1",
-            "plan:memory.vector.v1",
         ])
+
+        let cleanupFail = PortableSharedRecordingInstaller()
+        cleanupFail.failInstallFor = "memory.vector.v1"
+        XCTAssertThrowsError(
+            try PortableSharedConfig.load(
+                data,
+                bindings: PortableSharedBindings(
+                    model: model, tool: tool, policy: policy,
+                    extensionInstaller: cleanupFail
+                )
+            )
+        )
+        XCTAssertTrue(cleanupFail.events.contains("cleanup:middleware.pii-redaction.v1"))
 
         let installFail = PortableSharedRecordingInstaller()
         installFail.failInstall = true

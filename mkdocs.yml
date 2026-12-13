@@ -130,6 +130,8 @@ plugins:
             LangChain Interoperability: LangChain 互操作
             Reference: 技术参考
             Architecture: 架构
+            Portable Configuration: 可移植配置
+            Configured Service: 可配置服务
             Contract Evolution: 契约演进设计
             Execution Errors: 执行错误设计
             SDK Stability: SDK 稳定性验收
@@ -314,6 +316,8 @@ nav:
       - LangChain Interoperability: integrations/langchain-interop.md
   - Reference:
       - Architecture: reference/architecture.md
+      - Portable Configuration: reference/portable-configuration.md
+      - Configured Service: reference/configured-service.md
       - Primitives: reference/primitives.md
       - Events: reference/events.md
       - Execution Profiles: reference/execution-profiles.md

@@ -165,6 +165,14 @@ portable_large <- portable_validate(
 stopifnot(any(vapply(portable_large, function(item) {
   identical(item$code, "CONFIG_JSON_TOO_LARGE")
 }, logical(1))))
+portable_limit_file <- tempfile(fileext = ".json")
+writeBin(charToRaw(paste(rep(" ", portable_max_input_bytes + 1L), collapse = "")),
+  portable_limit_file)
+portable_file_diagnostics <- portable_validate_file(portable_limit_file)
+unlink(portable_limit_file)
+stopifnot(any(vapply(portable_file_diagnostics, function(item) {
+  identical(item$code, "CONFIG_JSON_TOO_LARGE")
+}, logical(1))))
 portable_deep <- paste0('{"agent":', strrep("[", 65), strrep("]", 65), '}')
 portable_deep_diagnostics <- portable_validate(portable_deep, FALSE)
 stopifnot(any(vapply(portable_deep_diagnostics, function(item) {

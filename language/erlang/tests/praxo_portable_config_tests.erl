@@ -121,6 +121,20 @@ input_limit_tests() ->
     TooLarge = binary:copy(<<" ">>, 1048577),
     LargeCodes = [maps:get(code, Item) || Item <- praxo_portable_config:validate(TooLarge, false)],
     check(lists:member(<<"CONFIG_JSON_TOO_LARGE">>, LargeCodes), input_limit),
+    TempDir = case os:getenv("TMPDIR") of
+        false ->
+            case os:getenv("TEMP") of
+                false -> ".";
+                Value -> Value
+            end;
+        Value -> Value
+    end,
+    TempPath = filename:join(TempDir, "praxo-portable-large.json"),
+    ok = file:write_file(TempPath, TooLarge),
+    FileDiagnostics = praxo_portable_config:validate_file(TempPath, false),
+    ok = file:delete(TempPath),
+    FileCodes = [maps:get(code, Item) || Item <- FileDiagnostics],
+    check(lists:member(<<"CONFIG_JSON_TOO_LARGE">>, FileCodes), file_input_limit),
     Deep = <<"{\"agent\":", (binary:copy(<<"[">>, 65))/binary,
         (binary:copy(<<"]">>, 65))/binary, "}">>,
     DeepCodes = [maps:get(code, Item) || Item <- praxo_portable_config:validate(Deep, false)],

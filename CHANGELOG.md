@@ -13,6 +13,9 @@ changes do not update installed or published artifacts.
 
 ### Changed
 
+- The experimental Go portable-config assembly report exposes a one-shot release
+  callback. The local service prototype tracks generation references and releases
+  a retired assembly only after in-flight runs finish.
 - Align cross-SDK source governance around policy, explicit none/named/all-registered
   tool scope, and an independent no-policy opt-out. Preserve native candidate and
   controls entry points, assembly-time name bounds, and per-SDK validation timing.
@@ -32,6 +35,13 @@ changes do not update installed or published artifacts.
 
 ### Fixed
 
+- The experimental Go portable-config assembler preflights all extension plans
+  and verifications and resolves native bindings before installation or activation.
+  Missing dependencies and later plan failures no longer activate earlier
+  extensions. An optional `ExtensionCleaner` cleans up already activated values in
+  reverse order; cleanup errors do not replace the primary diagnostic. Final
+  teardown remains host-owned, and this does not provide transactional rollback or
+  a configurable service release.
 - The scheduler recovers a panicking dispatch callback instead of crashing the
   process.
 - The memory store copies record metadata and keeps insertion order for equal

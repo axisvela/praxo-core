@@ -25,6 +25,7 @@ type bindings = {
   extension_plan : (string -> json -> extension_plan) option;
   extension_install : (extension_plan -> unit) option;
   extension_activate : (extension_plan -> unit) option;
+  extension_cleanup : (extension_plan -> unit) option;
 }
 
 type load_options = {
@@ -46,7 +47,13 @@ let extension_required extension =
 let extension_payload extension =
   match field "config" extension with Some value -> value | None -> Object []
 
-let process_extension bindings extension =
+type pending_extension = {
+  pending_id : string;
+  pending_payload : json;
+  pending_plan : extension_plan option;
+}
+
+let collect_extension bindings extension =
   let identifier = text_at "id" extension in
   let required = extension_required extension in
   let payload = extension_payload extension in
@@ -56,19 +63,13 @@ let process_extension bindings extension =
         match (try Some (plan_of identifier payload) with _ -> None) with
         | None ->
             if required then
-              fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions"
+              fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions";
+            None
         | Some plan ->
             if plan.plan_id <> identifier then
               fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions";
-            begin
-              match bindings.extension_install, bindings.extension_activate with
-              | Some install, Some activate ->
-                  (try install plan with _ ->
-                     fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
-                  (try activate plan with _ ->
-                     fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions")
-              | _ -> fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
-            end
+            Some { pending_id = identifier; pending_payload = payload;
+                   pending_plan = Some plan }
       end
   | None ->
       let supported =
@@ -78,13 +79,42 @@ let process_extension bindings extension =
       in
       if not supported then begin
         if required then
-          fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions"
-      end else begin
-        match bindings.extension_resolve with
-        | Some resolve when not (resolve identifier payload) ->
-            fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
-        | _ -> ()
-      end
+          fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions";
+        None
+      end else
+        Some { pending_id = identifier; pending_payload = payload;
+               pending_plan = None }
+
+let cleanup_extensions bindings plans =
+  match bindings.extension_cleanup with
+  | None -> ()
+  | Some cleanup -> List.iter cleanup (List.rev plans)
+
+let run_extensions bindings pending =
+  let activated = ref [] in
+  List.iter
+    (fun entry ->
+      match entry.pending_plan with
+      | Some plan ->
+          begin
+            match bindings.extension_install, bindings.extension_activate with
+            | Some install, Some activate ->
+                (try install plan with _ ->
+                   cleanup_extensions bindings !activated;
+                   fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
+                (try activate plan with _ ->
+                   activated := plan :: !activated;
+                   cleanup_extensions bindings !activated;
+                   fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
+                activated := plan :: !activated
+            | _ -> fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
+          end
+      | None ->
+          match bindings.extension_resolve with
+          | Some resolve when not (resolve entry.pending_id entry.pending_payload) ->
+              fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
+          | _ -> ())
+    pending
 
 let load text bindings options =
   let parsed = parse_text text in
@@ -119,9 +149,11 @@ let load text bindings options =
            | _ -> fail "assembly" "CONFIG_CAPABILITY_UNSUPPORTED" "agent.requirements")
          requirements
    | _ -> ());
-  (match field "extensions" root with
-   | Some (Array extensions) -> List.iter (process_extension bindings) extensions
-   | _ -> ());
+  let pending_extensions =
+    match field "extensions" root with
+    | Some (Array extensions) -> List.filter_map (collect_extension bindings) extensions
+    | _ -> []
+  in
   let model_node =
     match field "model" agent with
     | Some node -> node
@@ -195,6 +227,7 @@ let load text bindings options =
         else fail "semantics" "CONFIG_POLICY_NOT_PERMITTED" "agent.governance.policy"
     | _ -> fail "assembly" "CONFIG_SCHEMA_INVALID" "agent.governance.policy"
   in
+  run_extensions bindings pending_extensions;
   let base = agent_options model in
   { base with
     agent_tools = tools;

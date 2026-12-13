@@ -1,5 +1,12 @@
 # Swift Core Release Notes
 
+## Unreleased
+
+- Preflight experimental portable-config extensions before installing them, and
+  add optional failure cleanup for already activated values. Cleanup errors do
+  not replace the primary diagnostic; final teardown remains host-owned.
+- No stable API or active wire contract change.
+
 ## 0.14.0 - 2026-12-12
 
 Source tag `swift/v0.14.0`. Releases execution contract `SPEC_VERSION` 0.3.0.

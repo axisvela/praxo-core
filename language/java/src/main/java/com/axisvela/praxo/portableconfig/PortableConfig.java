@@ -60,6 +60,9 @@ final class PortableConfig {
         List<Object> extensions = PortableValidator.list(document.get("extensions"));
         PortableExtensionInstaller installer = bindings instanceof PortableExtensionInstaller value
                 ? value : null;
+        List<String> resolvedExtensions = new java.util.ArrayList<>();
+        List<Map<String, Object>> resolvedExtensionConfigs = new java.util.ArrayList<>();
+        List<PortableExtensionPlan> extensionPlans = new java.util.ArrayList<>();
         if (extensions != null) {
             for (Object item : extensions) {
                 Map<String, Object> extension = PortableValidator.map(item);
@@ -88,15 +91,9 @@ final class PortableConfig {
                                 List.of("extensions"),
                                 "extension plan does not match the declared identifier");
                     }
-                    try {
-                        installer.install(plan);
-                        installer.activate(plan);
-                    } catch (RuntimeException error) {
-                        throw failure("CONFIG_EXTENSION_UNRESOLVED",
-                                List.of("extensions"),
-                                "extension installation or activation failed");
-                    }
-                    report.extensions.add(id);
+                    extensionPlans.add(plan);
+                    resolvedExtensions.add(id);
+                    resolvedExtensionConfigs.add(config);
                     continue;
                 }
                 if (!bindings.supportsExtension(id)) {
@@ -108,14 +105,8 @@ final class PortableConfig {
                     report.skippedExtensions.add(id);
                     continue;
                 }
-                try {
-                    bindings.extension(id, config);
-                } catch (RuntimeException error) {
-                    throw failure("CONFIG_EXTENSION_UNRESOLVED",
-                            List.of("extensions"),
-                            "extension binding is not supplied by the host");
-                }
-                report.extensions.add(id);
+                resolvedExtensions.add(id);
+                resolvedExtensionConfigs.add(config);
             }
         }
 
@@ -174,12 +165,60 @@ final class PortableConfig {
                     "maxSteps exceeds the host ceiling");
         }
         options.maxSteps = (int) effectiveMaxSteps;
+        Agent agent;
         try {
-            return new LoadResult(new Agent(options), report);
+            agent = new Agent(options);
         } catch (RuntimeException error) {
             throw failure("CONFIG_ASSEMBLY_FAILED",
                     List.of("agent"),
                     "governed assembly rejected the resolved configuration");
+        }
+        List<PortableExtensionPlan> activated = new java.util.ArrayList<>();
+        for (int index = 0; index < resolvedExtensions.size(); index++) {
+            String id = resolvedExtensions.get(index);
+            if (installer != null) {
+                PortableExtensionPlan plan = extensionPlans.get(index);
+                try {
+                    installer.install(plan);
+                } catch (RuntimeException error) {
+                    cleanupExtensions(installer, activated);
+                    throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                            List.of("extensions"),
+                            "extension installation or activation failed");
+                }
+                try {
+                    installer.activate(plan);
+                } catch (RuntimeException error) {
+                    activated.add(plan);
+                    cleanupExtensions(installer, activated);
+                    throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                            List.of("extensions"),
+                            "extension installation or activation failed");
+                }
+                activated.add(plan);
+            } else {
+                try {
+                    bindings.extension(id, resolvedExtensionConfigs.get(index));
+                } catch (RuntimeException error) {
+                    throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                            List.of("extensions"),
+                            "extension binding is not supplied by the host");
+                }
+            }
+            report.extensions.add(id);
+        }
+        return new LoadResult(agent, report);
+    }
+
+    private static void cleanupExtensions(
+            PortableExtensionInstaller installer,
+            List<PortableExtensionPlan> plans) {
+        for (int index = plans.size() - 1; index >= 0; index--) {
+            try {
+                installer.cleanup(plans.get(index));
+            } catch (RuntimeException ignored) {
+                // Cleanup errors must not replace the primary diagnostic.
+            }
         }
     }
 

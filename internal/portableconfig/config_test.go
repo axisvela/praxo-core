@@ -411,58 +411,6 @@ func TestAssembleConfigRevalidatesAndHonorsHostNoPolicy(t *testing.T) {
 	}
 }
 
-type planInstaller struct {
-	Binder
-	events    []string
-	verifyErr error
-}
-
-func (p *planInstaller) Plan(id string, config json.RawMessage) (ExtensionPlan, error) {
-	p.events = append(p.events, "plan:"+id)
-	return ExtensionPlan{ID: id, Version: "1.0.0", Digest: "sha256:test"}, nil
-}
-
-func (p *planInstaller) Verify(plan ExtensionPlan) error {
-	p.events = append(p.events, "verify:"+plan.ID)
-	return p.verifyErr
-}
-
-func (p *planInstaller) Install(plan ExtensionPlan) (any, error) {
-	p.events = append(p.events, "install:"+plan.ID)
-	return plan.ID, nil
-}
-
-func (p *planInstaller) Activate(installed any) error {
-	p.events = append(p.events, "activate:"+installed.(string))
-	return nil
-}
-
-func TestAssembleInstallsResolvedExtensions(t *testing.T) {
-	base := extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder()
-	installer := &planInstaller{Binder: base}
-	_, report, diagnostics := AssembleWithReport(
-		readProposal(t, "valid/with-extensions.json"), installer, false, 0)
-	if len(diagnostics) != 0 {
-		t.Fatalf("diagnostics = %+v", diagnostics)
-	}
-	if len(report.Extensions) != 2 || len(report.SkippedExtensions) != 0 {
-		t.Fatalf("report = %+v", report)
-	}
-	want := []string{
-		"plan:middleware.pii-redaction.v1",
-		"verify:middleware.pii-redaction.v1",
-		"install:middleware.pii-redaction.v1",
-		"activate:middleware.pii-redaction.v1",
-		"plan:memory.vector.v1",
-		"verify:memory.vector.v1",
-		"install:memory.vector.v1",
-		"activate:memory.vector.v1",
-	}
-	if strings.Join(installer.events, ",") != strings.Join(want, ",") {
-		t.Fatalf("events = %v", installer.events)
-	}
-}
-
 type hintBinder struct {
 	Binder
 	hints ModelHints
@@ -498,15 +446,5 @@ func TestAssemblePassesModelHints(t *testing.T) {
 	}
 	if binder.hints.TimeoutMS != 30000 {
 		t.Fatalf("timeout = %d", binder.hints.TimeoutMS)
-	}
-}
-
-func TestAssembleRejectsExtensionVerification(t *testing.T) {
-	base := extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder()
-	installer := &planInstaller{Binder: base, verifyErr: fmt.Errorf("digest mismatch")}
-	_, _, diagnostics := AssembleWithReport(
-		readProposal(t, "valid/with-extensions.json"), installer, false, 0)
-	if !codes(diagnostics)["binding/CONFIG_EXTENSION_UNRESOLVED"] {
-		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }

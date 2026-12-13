@@ -46,6 +46,8 @@ typedef BOOL (^PXRPortableExtensionInstall)(
     PXRPortableSharedExtensionPlan *plan);
 typedef BOOL (^PXRPortableExtensionActivate)(
     PXRPortableSharedExtensionPlan *plan);
+typedef BOOL (^PXRPortableExtensionCleanup)(
+    PXRPortableSharedExtensionPlan *plan);
 
 @interface PXRPortableSharedBindings : NSObject
 
@@ -59,6 +61,7 @@ typedef BOOL (^PXRPortableExtensionActivate)(
 @property (nonatomic, copy, nullable) PXRPortableExtensionPlan extensionPlan;
 @property (nonatomic, copy, nullable) PXRPortableExtensionInstall extensionInstall;
 @property (nonatomic, copy, nullable) PXRPortableExtensionActivate extensionActivate;
+@property (nonatomic, copy, nullable) PXRPortableExtensionCleanup extensionCleanup;
 
 @end
 

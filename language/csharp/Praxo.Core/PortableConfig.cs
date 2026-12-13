@@ -59,6 +59,10 @@ internal interface IPortableExtensionInstaller
     void Install(PortableExtensionPlan plan);
 
     void Activate(PortableExtensionPlan plan);
+
+    void Cleanup(PortableExtensionPlan plan)
+    {
+    }
 }
 
 internal interface IPortableBindings

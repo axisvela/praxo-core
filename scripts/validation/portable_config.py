@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "spec/proposals/portable-config/v1.schema.json"
 
 STAGE_ORDER = {"parse": 0, "schema": 1, "semantics": 2}
+MAX_INPUT_BYTES = 1 << 20
 
 
 class ConfigParseError(ValueError):
@@ -70,9 +72,19 @@ def _reject_nonfinite(value: str):
     raise ConfigParseError("CONFIG_JSON_INVALID", "non-finite numbers are not allowed")
 
 
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        _reject_nonfinite(value)
+    return number
+
+
 def load_document(path: str | Path) -> dict:
     """Load one JSON object without side effects or duplicate keys."""
-    data = Path(path).read_bytes()
+    with open(path, "rb") as source:
+        data = source.read(MAX_INPUT_BYTES + 1)
+    if len(data) > MAX_INPUT_BYTES:
+        raise ConfigParseError("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit")
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as error:
@@ -82,6 +94,7 @@ def load_document(path: str | Path) -> dict:
             text,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_nonfinite,
+            parse_float=_finite_float,
         )
     except ConfigParseError:
         raise

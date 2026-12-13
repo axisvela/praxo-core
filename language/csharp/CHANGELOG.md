@@ -1,5 +1,12 @@
 # C# Core Release Notes
 
+## Unreleased
+
+- Preflight every experimental portable-config extension before installing it,
+  and add optional `IPortableExtensionInstaller.Cleanup` calls in reverse order
+  after a later failure. Cleanup errors do not replace the primary diagnostic;
+  final teardown remains host-owned.
+
 ## 0.16.0 - 2026-12-12
 
 Source tag `csharp/v0.16.0`; NuGet publication follows.

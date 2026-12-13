@@ -275,6 +275,21 @@ project facts or resource commitments. Sequence work by observed user friction,
 reproduction results, maintainer capacity, and expected learning value. Shared
 contracts are a technical differentiator to test, not proof of a competitive moat.
 
+## Configuration And Service Direction
+
+The [configured service design](../../reference/configured-service.md) preserves
+one Agent per portable definition and proposes host-owned single/multi-service
+catalogs, immutable revisions, and a common HTTP boundary over native language
+backends. Configurable services, the common API, and shared UI are long-term work
+after participating implementations reach their applicable 1.0/stable baseline
+and pass a separate entry review; Go retains v2. Direct embeddable integration
+through native APIs remains the existing primary path, without a loader, service,
+or UI. A reusable UI belongs in an independent API-consumer project, not Core
+or a mandatory backend dependency. Security repairs take priority; the common
+protocol, multi-service acceptance, client/UI integration, and packaged consumer
+evidence remain uncompleted design obligations, not a service release or a
+portfolio-wide API/version expansion. Existing HTTP examples are not that protocol.
+
 ## Reference Application Portfolio
 
 Moved to [Delivery History and Application Status](../status/delivery-history.md#reference-application-portfolio).

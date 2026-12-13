@@ -138,7 +138,12 @@ export function parseDocument(data: string | Uint8Array): Record<string, unknown
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text, (_key, value: unknown) => {
+      if (typeof value === "number" && !Number.isFinite(value)) {
+        throw new ConfigParseError("CONFIG_JSON_INVALID", "non-finite numbers are not allowed");
+      }
+      return value;
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const code = message.includes("after JSON") ? "CONFIG_JSON_TRAILING" : "CONFIG_JSON_INVALID";

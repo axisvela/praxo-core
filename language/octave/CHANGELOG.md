@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Resolve experimental portable-config extensions only after native binding in
+  the shared MATLAB/Octave module. Octave executes the shared tests; MATLAB
+  runtime remains separately unverified.
+- No stable API or active wire contract change.
+
 ## 0.13.0 - 2026-12-12
 
 Source tag `octave/v0.13.0`. Releases `SPEC_VERSION` `0.3.0` execution contract.

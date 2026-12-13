@@ -91,6 +91,23 @@ test("package validator matches the shared manifest", () => {
   }
 });
 
+test("strict numeric profile rejects nested overflow", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(PROPOSAL, "strict-numeric", "manifest.json"), "utf8")
+  );
+  for (const item of manifest.cases) {
+    const diagnostics = portable.validateFile(path.join(PROPOSAL, item.file), {
+      allowNoPolicy: Boolean(item.allowNoPolicy),
+    });
+    for (const expected of item.expect) {
+      assert.ok(
+        codes(diagnostics).has(`${expected.stage}/${expected.code}`),
+        `${item.file}: ${JSON.stringify(diagnostics)}`
+      );
+    }
+  }
+});
+
 test("load executes a declared tool once", async () => {
   const tool = new RecordingTool("catalog.lookup");
   const agent = portable.load(read("example.catalog-read.json"), {
@@ -251,12 +268,56 @@ test("extension installer follows plan-install-activate order", () => {
   ]);
   assert.deepEqual(events, [
     "plan:middleware.pii-redaction.v1",
+    "plan:memory.vector.v1",
     "install:middleware.pii-redaction.v1",
     "activate:middleware.pii-redaction.v1",
-    "plan:memory.vector.v1",
     "install:memory.vector.v1",
     "activate:memory.vector.v1",
   ]);
+});
+
+test("failed extension runs cleanup without replacing the primary error", () => {
+  for (const mode of ["install", "activate"]) {
+    for (const cleanupError of [false, true]) {
+      const events = [];
+      const installer = {
+        plan: (id) => ({ id }),
+        install(plan) {
+          events.push(`install:${plan.id}`);
+          if (mode === "install" && plan.id === "memory.vector.v1") {
+            throw new Error("install failed");
+          }
+          return plan.id;
+        },
+        activate(installed) {
+          events.push(`activate:${installed}`);
+          if (mode === "activate" && installed === "memory.vector.v1") {
+            throw new Error("activate failed");
+          }
+        },
+        cleanup(installed) {
+          events.push(`cleanup:${installed}`);
+          if (cleanupError) throw new Error("cleanup failed");
+        },
+      };
+      assert.throws(
+        () => portable.loadWithReport(read("valid/with-extensions.json"), {
+          bindings: makeBindings({
+            model: new ScriptModel([content("done")]),
+            policy: allowPolicy,
+            extensionInstaller: installer,
+          }),
+        }),
+        (error) => error instanceof portable.PortableConfigError &&
+          error.diagnostics.some((item) => item.code === "CONFIG_EXTENSION_UNRESOLVED")
+      );
+      assert.ok(events.includes("cleanup:middleware.pii-redaction.v1"),
+        `${mode}/${cleanupError}: ${events}`);
+      if (mode === "activate") {
+        assert.ok(events.includes("cleanup:memory.vector.v1"), events.join(","));
+      }
+    }
+  }
 });
 
 test("input size and nesting depth are bounded", () => {
@@ -264,4 +325,68 @@ test("input size and nesting depth are bounded", () => {
   assert.ok(portable.validate(tooLarge).some((item) => item.code === "CONFIG_JSON_TOO_LARGE"));
   const deep = '{"agent":' + "[".repeat(portable.MAX_DEPTH) + "]".repeat(portable.MAX_DEPTH) + "}";
   assert.ok(portable.validate(deep).some((item) => item.code === "CONFIG_JSON_TOO_DEEP"));
+});
+
+test("missing bindings reject before extension installation", () => {
+  const document = JSON.parse(read("example.catalog-read.json"));
+  document.extensions = [{ id: "middleware.pii-redaction.v1" }];
+  for (const missing of ["model", "tool", "policy"]) {
+    const effects = [];
+    const bindings = {
+      model: () => new ScriptModel([content("done")]),
+      tool: (name) => new RecordingTool(name),
+      policy: () => allowPolicy,
+      capabilities: ["final-tool-reauthorization"],
+      extensionInstaller: {
+        plan: (id) => ({ id }),
+        install: (plan) => { effects.push("install"); return plan; },
+        activate: () => effects.push("activate"),
+      },
+    };
+    bindings[missing] = () => undefined;
+    assert.throws(() => portable.load(JSON.stringify(document), { bindings }),
+      (error) => error instanceof portable.PortableConfigError &&
+        error.diagnostics.some((item) => item.code === "CONFIG_BINDING_UNRESOLVED"));
+    assert.deepEqual(effects, [], missing);
+  }
+});
+
+test("later required extension rejects before any extension effects", () => {
+  const document = JSON.parse(read("valid/with-extensions.json"));
+  document.extensions[1].required = true;
+  for (const mode of ["installer", "resolver", "mismatched-plan"]) {
+    const effects = [];
+    const bindings = makeBindings({
+      model: new ScriptModel([content("done")]), policy: allowPolicy,
+      extensions: { "middleware.pii-redaction.v1": () => effects.push("resolve") },
+    });
+    if (mode !== "resolver") bindings.extensionInstaller = {
+      plan(id) {
+        if (id === "memory.vector.v1") {
+          if (mode === "mismatched-plan") return { id: "wrong.id.v1" };
+          throw new Error("unsupported");
+        }
+        return { id };
+      },
+      install: (plan) => { effects.push("install"); return plan; },
+      activate: () => effects.push("activate"),
+    };
+    assert.throws(() => portable.load(JSON.stringify(document), { bindings }), portable.PortableConfigError);
+    assert.deepEqual(effects, [], mode);
+  }
+});
+
+test("nested nonfinite numbers reject before binding", () => {
+  const document = JSON.parse(read("valid/with-extensions.json"));
+  document.extensions[0].config = { nested: [{ value: 1234567 }] };
+  for (const number of ["1e999", "-1e999", "NaN", "Infinity", "-Infinity"]) {
+    const data = JSON.stringify(document).replace("1234567", number);
+    assert.deepEqual([...codes(portable.validate(data))], ["parse/CONFIG_JSON_INVALID"]);
+    const calls = [];
+    assert.throws(() => portable.load(data, { bindings: {
+      model: () => calls.push("model"), tool: () => calls.push("tool"),
+    } }), portable.PortableConfigError);
+    assert.deepEqual(calls, []);
+  }
+  assert.deepEqual(portable.validate(JSON.stringify(document).replace("1234567", "1e100")), []);
 });

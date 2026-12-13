@@ -140,6 +140,18 @@ and does not itself provide Mission status or cancellation confirmation.
 
 ## Boundaries
 
+The [configured service proposal](../reference/configured-service.md) is an
+optional integration boundary, not a product-runtime replacement. Host deployment
+and shared UI implementation are long-term work after the applicable 1.0/stable
+entry gate. Today applications can embed and inject native framework instances
+and dependencies directly without a service host or UI. Future host deployment
+catalogs select one or many single-Agent portable definitions, verified tenant
+context, scoped bindings, and immutable revisions. A unified service API should
+let an independent UI project connect to compatible language backends without
+language-specific business logic. Products still own identity, approval flows,
+durable business state, and administration. Existing adapters do not establish
+this proposed HTTP compatibility or multi-service isolation.
+
 - Interfaces and wire contracts live in the MIT framework.
 - Concrete adapters, credentials, tenant policy, trust stores, SBOM/evidence,
   and plugin materialization are product-owned.

@@ -42,6 +42,7 @@ public final class PortableConfigSelfTest {
         requiredExtension(root);
         optionalExtension(root);
         resolvedExtension(root);
+        cleanupOnFailure(root);
         System.out.println("portable config self-test passed (" + passed + ")");
     }
 
@@ -164,12 +165,40 @@ public final class PortableConfigSelfTest {
         check(installed.report().extensions.size() == 2
                         && installer.events.equals(List.of(
                                 "plan:middleware.pii-redaction.v1",
+                                "plan:memory.vector.v1",
                                 "install:middleware.pii-redaction.v1",
                                 "activate:middleware.pii-redaction.v1",
-                                "plan:memory.vector.v1",
                                 "install:memory.vector.v1",
                                 "activate:memory.vector.v1")),
                 "portable config extension installer order");
+    }
+
+    private static void cleanupOnFailure(Path root) throws Exception {
+        for (String mode : List.of("install", "activate")) {
+            InstallingBindings installer = new InstallingBindings();
+            installer.model = new ScriptModel(content("done"));
+            installer.policy = action -> Decision.allow("ok");
+            if (mode.equals("install")) {
+                installer.failInstall = "memory.vector.v1";
+            } else {
+                installer.failActivate = "memory.vector.v1";
+            }
+            boolean rejected = false;
+            try {
+                PortableConfig.load(
+                        Files.readAllBytes(root.resolve("valid/with-extensions.json")),
+                        installer, false, null);
+            } catch (PortableConfigException error) {
+                rejected = true;
+            }
+            check(rejected, "portable config extension failure " + mode);
+            check(installer.events.contains("cleanup:middleware.pii-redaction.v1"),
+                    "portable config extension cleanup " + mode);
+            if (mode.equals("activate")) {
+                check(installer.events.contains("cleanup:memory.vector.v1"),
+                        "portable config failed activation cleanup");
+            }
+        }
     }
 
     private static Response content(String text) {
@@ -288,6 +317,8 @@ public final class PortableConfigSelfTest {
     private static final class InstallingBindings extends TestBindings
             implements PortableExtensionInstaller {
         private final List<String> events = new ArrayList<>();
+        private String failInstall;
+        private String failActivate;
 
         @Override
         public PortableExtensionPlan plan(String id, Map<String, Object> config) {
@@ -298,11 +329,22 @@ public final class PortableConfigSelfTest {
         @Override
         public void install(PortableExtensionPlan plan) {
             events.add("install:" + plan.id());
+            if (plan.id().equals(failInstall)) {
+                throw new IllegalStateException("install failed");
+            }
         }
 
         @Override
         public void activate(PortableExtensionPlan plan) {
             events.add("activate:" + plan.id());
+            if (plan.id().equals(failActivate)) {
+                throw new IllegalStateException("activate failed");
+            }
+        }
+
+        @Override
+        public void cleanup(PortableExtensionPlan plan) {
+            events.add("cleanup:" + plan.id());
         }
     }
 }

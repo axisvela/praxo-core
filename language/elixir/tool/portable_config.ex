@@ -44,32 +44,34 @@ defmodule Praxo.Experimental.PortableConfig do
     report = %{extensions: [], skipped_extensions: []}
 
     with :ok <- check_capabilities(agent, bindings),
-         {:ok, report} <- resolve_extensions(document, bindings, report),
          {:ok, tools} <- resolve_tools(agent, bindings),
          {:ok, policy, allow_no_policy_value} <- resolve_policy(agent, bindings, allow_no_policy),
          {:ok, max_steps} <- resolve_max_steps(agent, max_steps_ceiling) do
       model_spec = agent["model"]
       model = bindings.model.(model_spec["adapter"], model_spec["model"])
-      scope = agent["governance"]["toolScope"]
 
-      {allowed_tools, allow_all_tools} =
-        case scope["mode"] do
-          "none" -> {[], false}
-          "named" -> {scope["names"], false}
-          _ -> {nil, true}
-        end
+      with {:ok, report} <- resolve_extensions(document, bindings, report) do
+        scope = agent["governance"]["toolScope"]
 
-      options = %Options{
-        model: model,
-        tools: tools,
-        policy: policy,
-        allowed_tools: allowed_tools,
-        allow_all_tools: allow_all_tools,
-        allow_no_policy: allow_no_policy_value,
-        max_steps: max_steps
-      }
+        {allowed_tools, allow_all_tools} =
+          case scope["mode"] do
+            "none" -> {[], false}
+            "named" -> {scope["names"], false}
+            _ -> {nil, true}
+          end
 
-      {:ok, options, report}
+        options = %Options{
+          model: model,
+          tools: tools,
+          policy: policy,
+          allowed_tools: allowed_tools,
+          allow_all_tools: allow_all_tools,
+          allow_no_policy: allow_no_policy_value,
+          max_steps: max_steps
+        }
+
+        {:ok, options, report}
+      end
     else
       {:error, diagnostics} -> {:error, diagnostics}
     end

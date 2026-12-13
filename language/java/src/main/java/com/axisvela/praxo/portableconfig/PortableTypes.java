@@ -29,6 +29,9 @@ interface PortableExtensionInstaller {
     void install(PortableExtensionPlan plan);
 
     void activate(PortableExtensionPlan plan);
+
+    default void cleanup(PortableExtensionPlan plan) {
+    }
 }
 
 interface PortableBindings {

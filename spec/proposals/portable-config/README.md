@@ -37,8 +37,18 @@ inventory without coordinated compatibility review.
 | `semantics/*.json` | Schema-valid examples rejected by cross-field semantic checks. |
 | `fixtures/manifest.json` | Language-neutral case list with expected stage and code. |
 | `fixtures/manifest.schema.json` | Draft schema for the fixture manifest itself. |
+| `strict-numeric/manifest.json` | Opt-in strict-numeric profile for nested non-finite rejection; separate from the active fixture manifest. |
 
 ## Assumptions (proposed, adjustable)
+
+The [configured service design](../../../docs/reference/configured-service.md)
+keeps one `agent` per definition. Multiple definitions may be independently
+assembled and selected through a host-owned service catalog; that catalog is not
+part of `v1.schema.json`. A shared HTTP API, configurable service, and independent
+UI remain separate long-term proposals after the applicable 1.0/stable entry gate,
+not prerequisites for direct native embedding. Multi-configuration binding isolation, complete dependency
+preflight before installation/activation, candidate cleanup, and revision-pinned
+runs require their own evidence; existing fixture success does not prove them.
 
 These are working defaults for review, not frozen decisions:
 
@@ -92,6 +102,16 @@ hand-maintaining expectations per language:
 The stage vocabulary is `parse`, `schema`, and `semantics`. A stage name is a
 proposal convention, not an active wire contract. The manifest file is itself
 validated against `fixtures/manifest.schema.json`.
+
+## Strict Numeric Profile (opt-in)
+
+`strict-numeric/manifest.json` is separate from `fixtures/manifest.json`. It
+contains valid-shape definitions whose extension config nests a numeric value
+that overflows to infinity. Only implementations that declare nested non-finite
+rejection (currently Python, TypeScript, and the reference validator) must pass
+these cases with `parse`/`CONFIG_JSON_INVALID`; ordinary finite exponent values
+remain valid. A loader that does not reject such values must not claim this
+profile. This is proposal evidence, not an active contract vector.
 
 ## Local Check
 
