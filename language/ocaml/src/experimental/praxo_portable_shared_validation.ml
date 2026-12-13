@@ -172,7 +172,7 @@ let check_model errors model =
       schema_invalid errors "agent.model";
     (match field "baseUrl" model with
      | Some (String url) ->
-         if not (starts_with url "http://") && not (starts_with url "https://") then
+         if not (starts_with "http://" url) && not (starts_with "https://" url) then
            schema_invalid errors "agent.model.baseUrl"
      | Some _ -> schema_invalid errors "agent.model.baseUrl"
      | None -> ());
