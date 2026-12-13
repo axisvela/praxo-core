@@ -321,6 +321,12 @@ jobs:
           tar -xJf "$RUNNER_TEMP/praxo-dmd/dmd.2.113.0.linux.tar.xz" -C "$RUNNER_TEMP/praxo-dmd"
           echo "$RUNNER_TEMP/praxo-dmd/dmd2/linux/bin64" >> "$GITHUB_PATH"
       - run: mkdir -p build
+        working-directory: ${{ runner.temp }}/d-package
+      - run: dmd -i -Isource -O -release source/tests.d -of=build/package-tests
+        working-directory: ${{ runner.temp }}/d-package
+      - run: ./build/package-tests
+        working-directory: ${{ runner.temp }}/d-package
+      - run: mkdir -p build
       - run: dmd -i -Isource -O -release source/conformance.d -of=build/conformance
       - run: ./build/conformance
       - run: dmd -i -Isource -O -release source/tests.d -of=build/tests
