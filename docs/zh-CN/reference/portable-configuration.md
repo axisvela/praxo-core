@@ -360,5 +360,5 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
   binding”的测试；不改变公开 `pkg/...` API 或活动 wire 契约。
-- 这些仍是原型行为，不完成制品验收或配置式服务；Go、Python、TypeScript、C#、
-  Java 提供扩展安装协议，其他实现仍直接解析扩展。
+- 这些仍是原型行为，不完成制品验收或配置式服务；Go、Python、TypeScript、Rust、
+  C#、Java 提供扩展安装协议，其他实现仍直接解析扩展。

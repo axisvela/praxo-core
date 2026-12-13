@@ -439,6 +439,6 @@ would merely reproduce SDK differences in another format.
   does not call the model or tool binding. No public `pkg/...` API or active
   wire contract changes.
 - These remain prototype behaviors. They do not complete artifact acceptance or
-  a configurable service; Go, Python, and TypeScript expose the extension
-  install protocol, while other implementations still resolve extensions
-  directly.
+  a configurable service; Go, Python, TypeScript, Rust, C#, and Java expose the
+  extension install protocol, while other implementations still resolve
+  extensions directly.
