@@ -500,10 +500,13 @@ before parsing; the reference validator, Ruby, R, PHP, Lua, and Perl file entry
 points also bound the read before parsing or allocation.
 
 An install/activate/resolver callback can still fail after earlier callbacks have
-effects. Go, Python, TypeScript, Java, C#, Rust, C, C++, D, and V now expose an optional
+effects. Every installer-bearing experimental loader now exposes an optional
 failure-cleanup hook: already activated values are cleaned up in reverse order,
 cleanup errors do not replace the primary diagnostic, and final teardown remains
-host-owned.
+host-owned. Covered implementations are Go, Python, TypeScript, Java, C#, Rust,
+C, C++, Nim, D, V, OCaml, Zig, Swift, Objective-C, and Delphi; Nim runtime
+evidence is delegated to CI, and Swift cleanup is typechecked but XCTest remains
+environment-gated.
 Transactional rollback is not implemented, and other implementations still rely
 on host-owned cleanup.
 Local verification covered Go, Python, TypeScript, Java, C#, Rust, C, C++, D, V,
