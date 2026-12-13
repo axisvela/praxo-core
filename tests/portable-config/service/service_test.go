@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 	"github.com/axisvela/praxo-core/v2/pkg/policy"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
@@ -175,4 +175,61 @@ func TestServiceRejectsNonLoopback(t *testing.T) {
 	}
 }
 
-var _ = agent.Session{}
+type blockingModel struct{}
+
+func (blockingModel) Generate(ctx context.Context, _ model.Request) (model.Response, error) {
+	<-ctx.Done()
+	return model.Response{}, ctx.Err()
+}
+
+func TestServiceBearerToken(t *testing.T) {
+	var calls atomic.Int32
+	instance, err := NewWithOptions(exampleConfig(t), allowBinder(&calls), false, 0,
+		Options{BearerToken: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthorized status = %d", response.StatusCode)
+	}
+	request, _ := http.NewRequest(http.MethodPost, server.URL+"/run", bytes.NewReader(body))
+	request.Header.Set("Authorization", "Bearer secret")
+	response, err = http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("authorized status = %d", response.StatusCode)
+	}
+}
+
+func TestServiceRunTimeout(t *testing.T) {
+	var calls atomic.Int32
+	binder := allowBinder(&calls)
+	binder.model = blockingModel{}
+	instance, err := NewWithOptions(exampleConfig(t), binder, false, 0,
+		Options{RunTimeout: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	body, _ := json.Marshal(runRequest{Prompt: "go"})
+	response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusGatewayTimeout {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+}
