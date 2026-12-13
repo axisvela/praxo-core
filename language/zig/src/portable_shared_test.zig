@@ -8,7 +8,8 @@ const validation = @import("portable_shared_validation.zig");
 const proposal_root = "../../spec/proposals/portable-config";
 
 fn readFile(allocator: std.mem.Allocator, path: []const u8) ![]u8 {
-    return std.fs.cwd().readFileAlloc(allocator, path, validation.shared_max_input_bytes);
+    return std.Io.Dir.cwd().readFileAlloc(std.Io.Threaded.global_single_threaded.io(),
+        path, allocator, .limited(validation.shared_max_input_bytes));
 }
 
 fn proposalPath(allocator: std.mem.Allocator, file: []const u8) ![]u8 {
