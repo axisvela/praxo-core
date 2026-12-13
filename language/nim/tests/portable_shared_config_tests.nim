@@ -228,6 +228,23 @@ proc testExtensionRequiredOptional() =
     "activate:middleware.pii-redaction.v1"
   ]
 
+  var cleanupEvents: seq[string] = @[]
+  let failing = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    policy: proc(binding: string): Policy =
+      proc(action: Action): Decision = newDecision(true),
+    extensionPlan: proc(id: string; config: JsonNode): ExtensionPlan =
+      ExtensionPlan(id: id, version: "1.0.0", digest: "sha256:test"),
+    extensionInstall: proc(plan: ExtensionPlan): bool =
+      plan.id != "memory.vector.v1",
+    extensionActivate: proc(plan: ExtensionPlan): bool = true,
+    extensionCleanup: proc(plan: ExtensionPlan): bool =
+      cleanupEvents.add("cleanup:" & plan.id)
+      true
+  )
+  expectLoadError(text, failing, "CONFIG_EXTENSION_UNRESOLVED")
+  assert "cleanup:middleware.pii-redaction.v1" in cleanupEvents
+
   var resolved: seq[string] = @[]
   let fallback = SharedBindings(
     model: proc(adapter, name: string): Model = model,

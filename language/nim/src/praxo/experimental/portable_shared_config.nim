@@ -32,6 +32,7 @@ type
     extensionPlan*: proc(id: string; config: JsonNode): ExtensionPlan {.closure.}
     extensionInstall*: proc(plan: ExtensionPlan): bool {.closure.}
     extensionActivate*: proc(plan: ExtensionPlan): bool {.closure.}
+    extensionCleanup*: proc(plan: ExtensionPlan): bool {.closure.}
 
   SharedLoadOptions* = object
     maxStepsCeiling*: int
@@ -92,15 +93,28 @@ proc collectExtensions(root: JsonNode; bindings: SharedBindings):
       continue
     result.add(PendingExtension(id: id, config: config))
 
+proc cleanupExtensions(plans: seq[ExtensionPlan]; bindings: SharedBindings) =
+  if bindings.extensionCleanup.isNil or plans.len == 0:
+    return
+  for index in countdown(plans.high, 0):
+    discard bindings.extensionCleanup(plans[index])
+
 proc runExtensions(pending: seq[PendingExtension]; bindings: SharedBindings) =
+  var activated: seq[ExtensionPlan] = @[]
   for entry in pending:
     if entry.hasPlan:
       if bindings.extensionInstall.isNil or
-          not bindings.extensionInstall(entry.plan) or
-          bindings.extensionActivate.isNil or
-          not bindings.extensionActivate(entry.plan):
+          not bindings.extensionInstall(entry.plan):
+        cleanupExtensions(activated, bindings)
         fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
                           "extensions")])
+      if bindings.extensionActivate.isNil or
+          not bindings.extensionActivate(entry.plan):
+        activated.add(entry.plan)
+        cleanupExtensions(activated, bindings)
+        fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                          "extensions")])
+      activated.add(entry.plan)
     elif not bindings.extension.isNil and not bindings.extension(entry.id, entry.config):
       fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED", "extensions")])
 
