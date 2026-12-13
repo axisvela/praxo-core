@@ -151,14 +151,15 @@ fn pre_scan(text string) Diagnostic {
 		return diag('parse', 'CONFIG_JSON_INVALID_UTF8', 'config')
 	}
 	end_index := json_end(text, 0)
-	if end_index >= 0 {
-		mut rest := end_index
-		for rest < text.len && text[rest] in [` `, `\t`, `\n`, `\r`] {
-			rest++
-		}
-		if rest < text.len {
-			return diag('parse', 'CONFIG_JSON_TRAILING', 'config')
-		}
+	if end_index < 0 {
+		return diag('parse', 'CONFIG_JSON_INVALID', 'config')
+	}
+	mut rest := end_index
+	for rest < text.len && text[rest] in [` `, `\t`, `\n`, `\r`] {
+		rest++
+	}
+	if rest < text.len {
+		return diag('parse', 'CONFIG_JSON_TRAILING', 'config')
 	}
 	mut objects := [][]string{}
 	mut depth := 0
