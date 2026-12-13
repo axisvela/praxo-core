@@ -153,6 +153,8 @@ jobs:
       - run: python -m scripts.languages.lua.build_lua_package --output "$RUNNER_TEMP/lua-package"
       - run: python -m scripts.languages.lua.build_lua_package --output "$RUNNER_TEMP/lua-package" --check
       - run: sudo apt-get update && sudo apt-get install -y lua5.4 liblua5.4-dev lua-dkjson luarocks
+      - run: lua5.4 tests/run.lua
+        working-directory: ${{ runner.temp }}/lua-package
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
       - run: lua5.4 language/lua/tests/run.lua

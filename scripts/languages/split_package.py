@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPECS = {
     "lua": {
         "remote": "axisvela/praxo-core-lua",
-        "dirs": ("praxo", "api"),
+        "dirs": ("praxo", "tool", "tests", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE_VERSION",
                   "praxo-core-{version}-1.rockspec"),
