@@ -164,9 +164,9 @@ public final class PortableConfigSelfTest {
         check(installed.report().extensions.size() == 2
                         && installer.events.equals(List.of(
                                 "plan:middleware.pii-redaction.v1",
+                                "plan:memory.vector.v1",
                                 "install:middleware.pii-redaction.v1",
                                 "activate:middleware.pii-redaction.v1",
-                                "plan:memory.vector.v1",
                                 "install:memory.vector.v1",
                                 "activate:memory.vector.v1")),
                 "portable config extension installer order");
