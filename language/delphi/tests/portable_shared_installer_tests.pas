@@ -16,6 +16,7 @@ var
   PlanFailId: UTF8String;
   PlanMismatch: Boolean;
   InstallFail, ActivateFail: Boolean;
+  InstallFailId: UTF8String;
   HintsFactoryCalls, ModelFallbackCalls: Integer;
   CapturedHints: TPraxoPortableSharedModelHints;
 
@@ -36,13 +37,19 @@ end;
 function RecordingInstall(const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
 begin
   PlanEvents := PlanEvents + 'install:' + Plan.Id + ',';
-  Result := not InstallFail;
+  Result := (not InstallFail) and (Plan.Id <> InstallFailId);
 end;
 
 function RecordingActivate(const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
 begin
   PlanEvents := PlanEvents + 'activate:' + Plan.Id + ',';
   Result := not ActivateFail;
+end;
+
+function RecordingCleanup(const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
+begin
+  PlanEvents := PlanEvents + 'cleanup:' + Plan.Id + ',';
+  Result := True;
 end;
 
 function CapturingModel(const Adapter, ModelName: UTF8String;
@@ -67,6 +74,7 @@ begin
   PlanMismatch := False;
   InstallFail := False;
   ActivateFail := False;
+  InstallFailId := '';
   HintsFactoryCalls := 0;
   ModelFallbackCalls := 0;
   CapturedHints.BaseUrl := '';
@@ -206,6 +214,20 @@ begin
     'install failure');
   Check(PraxoPortableSharedHasDiagnostic(Diagnostics, 'binding',
     'CONFIG_EXTENSION_UNRESOLVED'), 'install failure diagnostic');
+
+  FillBindings(Bindings, False, 0);
+  Bindings.ExtensionPlan := @RecordingPlan;
+  Bindings.ExtensionInstall := @RecordingInstall;
+  Bindings.ExtensionActivate := @RecordingActivate;
+  Bindings.ExtensionCleanup := @RecordingCleanup;
+  GlobalPolicyHook := @AllowAll;
+  ResetFactories;
+  ResetInstaller;
+  InstallFailId := 'memory.vector.v1';
+  Check(not PraxoPortableSharedLoad(Text, Bindings, Loaded, Diagnostics),
+    'cleanup failure load');
+  Check(Pos('cleanup:middleware.pii-redaction.v1,', PlanEvents) > 0,
+    'failed extension cleans up activated value');
 end;
 
 procedure RunPortableSharedHintsAndInstallerTests(const SpecRoot: UTF8String);

@@ -37,6 +37,8 @@ type
     const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
   TPraxoPortableSharedExtensionActivate = function(
     const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
+  TPraxoPortableSharedExtensionCleanup = function(
+    const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
 
   TPraxoPortableSharedBindings = record
     Model: TPraxoPortableSharedModelFactory;
@@ -47,6 +49,7 @@ type
     ExtensionPlan: TPraxoPortableSharedExtensionPlanFactory;
     ExtensionInstall: TPraxoPortableSharedExtensionInstall;
     ExtensionActivate: TPraxoPortableSharedExtensionActivate;
+    ExtensionCleanup: TPraxoPortableSharedExtensionCleanup;
     Capabilities: TPraxoStringArray;
     Extensions: TPraxoStringArray;
     HostAllowNoPolicy: Boolean;
@@ -93,6 +96,22 @@ implementation
 
 const
   PraxoPortableSharedNoScopeToolPrefix = #1'praxo.portable.scope.none.v1';
+
+procedure CleanupApplied(
+  const Bindings: TPraxoPortableSharedBindings;
+  const Plans: array of TPraxoPortableSharedExtensionPlan;
+  Count: Integer);
+var
+  Index: Integer;
+begin
+  if not Assigned(Bindings.ExtensionCleanup) then
+    Exit;
+  for Index := Count - 1 downto 0 do
+    try
+      Bindings.ExtensionCleanup(Plans[Index]);
+    except
+    end;
+end;
 
 procedure ClearResult(out Loaded: TPraxoPortableSharedLoadResult);
 begin
@@ -211,7 +230,7 @@ var
   PendingNames: TPraxoStringArray;
   PendingConfigs: array of TJSONObject;
   PendingHasPlan, PendingRequired: array of Boolean;
-  PendingCount: Integer;
+  PendingCount, AppliedCount: Integer;
   ToolInstance: TObject;
 begin
   ClearResult(Loaded);
@@ -445,6 +464,7 @@ begin
         Exit;
       end;
     end;
+    AppliedCount := 0;
     for Index := 0 to High(PendingNames) do
     begin
       if PendingHasPlan[Index] then
@@ -456,23 +476,26 @@ begin
           except
             InstallOk := False;
           end;
-        if InstallOk then
+        if not InstallOk then
         begin
-          ActivateOk := Assigned(Bindings.ExtensionActivate);
-          if ActivateOk then
-            try
-              ActivateOk := Bindings.ExtensionActivate(PendingPlans[Index]);
-            except
-              ActivateOk := False;
-            end;
-        end
-        else
-          ActivateOk := False;
-        if not (InstallOk and ActivateOk) then
-        begin
+          CleanupApplied(Bindings, PendingPlans, AppliedCount);
           AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
           Exit;
         end;
+        ActivateOk := Assigned(Bindings.ExtensionActivate);
+        if ActivateOk then
+          try
+            ActivateOk := Bindings.ExtensionActivate(PendingPlans[Index]);
+          except
+            ActivateOk := False;
+          end;
+        if not ActivateOk then
+        begin
+          CleanupApplied(Bindings, PendingPlans, AppliedCount + 1);
+          AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+          Exit;
+        end;
+        Inc(AppliedCount);
       end
       else if Assigned(Bindings.ResolveExtension) and
         not Bindings.ResolveExtension(PendingNames[Index],
