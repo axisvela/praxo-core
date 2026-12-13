@@ -15,6 +15,7 @@ from praxo.portable_config import (
     MAX_DEPTH,
     MAX_INPUT_BYTES,
     Bindings,
+    ExtensionPlan,
     PortableConfigError,
     load,
     load_with_report,
@@ -93,6 +94,23 @@ def make_bindings(*, model, tools=None, policy=None, capabilities=(), extensions
     )
 
 
+class RecordingInstaller:
+    def __init__(self, supported):
+        self.supported = set(supported)
+        self.events = []
+
+    def plan(self, extension_id, config):
+        self.events.append(("plan", extension_id))
+        if extension_id not in self.supported:
+            raise ValueError("unsupported")
+        return ExtensionPlan(id=extension_id, version="1.0.0", digest="sha256:test")
+
+    def install(self, plan):
+        self.events.append(("install", plan.id))
+        return plan.id
+
+    def activate(self, installed):
+        self.events.append(("activate", installed))
 class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
     def test_manifest_matches_package_validator(self):
         cases = json.loads(MANIFEST.read_text(encoding="utf-8"))["cases"]
@@ -233,6 +251,29 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
             [("openai-compatible", "example-model",
               "https://models.example.com/v1", "PRAXO_API_KEY", 30000)],
         )
+
+
+
+    def test_extension_installer_order(self):
+        installer = RecordingInstaller({"middleware.pii-redaction.v1", "memory.vector.v1"})
+        _, report = load_with_report(
+            (PROPOSAL / "valid/with-extensions.json").read_bytes(),
+            bindings=Bindings(
+                model=lambda adapter, name: ScriptModel([content("done")]),
+                tool=lambda name, binding: RecordingTool(name),
+                policy=lambda binding: AllowPolicy(),
+                extension_installer=installer,
+            ),
+        )
+        self.assertEqual(report.extensions, ["middleware.pii-redaction.v1", "memory.vector.v1"])
+        self.assertEqual(installer.events, [
+            ("plan", "middleware.pii-redaction.v1"),
+            ("install", "middleware.pii-redaction.v1"),
+            ("activate", "middleware.pii-redaction.v1"),
+            ("plan", "memory.vector.v1"),
+            ("install", "memory.vector.v1"),
+            ("activate", "memory.vector.v1"),
+        ])
 
     def test_input_size_and_depth_are_bounded(self):
         too_large = b" " * (MAX_INPUT_BYTES + 1)

@@ -28,6 +28,25 @@ class ModelHints:
     timeout_ms: int | None = None
 
 
+@dataclass(frozen=True)
+class ExtensionPlan:
+    id: str
+    version: str = ""
+    digest: str = ""
+    permissions: tuple[str, ...] = ()
+
+
+class ExtensionInstaller:
+    def plan(self, extension_id: str, config: dict) -> ExtensionPlan:
+        raise NotImplementedError
+
+    def install(self, plan: ExtensionPlan) -> Any:
+        raise NotImplementedError
+
+    def activate(self, installed: Any) -> None:
+        raise NotImplementedError
+
+
 @dataclass
 class Bindings:
     model: Callable[[str, str], Model]
@@ -36,6 +55,7 @@ class Bindings:
     capabilities: frozenset[str] = frozenset()
     extensions: Mapping[str, Callable[[dict], Any]] = field(default_factory=dict)
     model_with_hints: Callable[[str, str, ModelHints], Model] | None = None
+    extension_installer: ExtensionInstaller | None = None
 
 
 def load_with_report(
@@ -64,16 +84,33 @@ def load_with_report(
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", ("agent", "requirements"), "mandatory capability is not supported by the selected implementation")])
     for extension in config.get("extensions", []):
         extension_id = extension["id"]
-        resolver = bindings.extensions.get(extension_id)
-        if resolver is None:
-            if extension.get("required", True):
-                raise PortableConfigError([Diagnostic("semantics", "CONFIG_EXTENSION_UNSUPPORTED", ("extensions",), "required extension is not supported by the selected implementation")])
-            report.skipped_extensions.append(extension_id)
-            continue
-        try:
-            resolver(dict(extension.get("config", {})))
-        except Exception:
-            raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension binding is not supplied by the host")]) from None
+        extension_config = dict(extension.get("config", {}))
+        if bindings.extension_installer is not None:
+            try:
+                plan = bindings.extension_installer.plan(extension_id, extension_config)
+            except Exception:
+                if extension.get("required", True):
+                    raise PortableConfigError([Diagnostic("semantics", "CONFIG_EXTENSION_UNSUPPORTED", ("extensions",), "required extension is not supported by the selected implementation")]) from None
+                report.skipped_extensions.append(extension_id)
+                continue
+            if getattr(plan, "id", None) != extension_id:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension plan does not match the declared identifier")])
+            try:
+                installed = bindings.extension_installer.install(plan)
+                bindings.extension_installer.activate(installed)
+            except Exception:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension installation or activation failed")]) from None
+        else:
+            resolver = bindings.extensions.get(extension_id)
+            if resolver is None:
+                if extension.get("required", True):
+                    raise PortableConfigError([Diagnostic("semantics", "CONFIG_EXTENSION_UNSUPPORTED", ("extensions",), "required extension is not supported by the selected implementation")])
+                report.skipped_extensions.append(extension_id)
+                continue
+            try:
+                resolver(extension_config)
+            except Exception:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_EXTENSION_UNRESOLVED", ("extensions",), "extension binding is not supplied by the host")]) from None
         report.extensions.append(extension_id)
 
     model_spec = agent_spec["model"]

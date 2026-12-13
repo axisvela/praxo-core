@@ -36,6 +36,19 @@ export interface ModelHints {
   timeoutMs?: number;
 }
 
+export interface ExtensionPlan {
+  id: string;
+  version?: string;
+  digest?: string;
+  permissions?: readonly string[];
+}
+
+export interface ExtensionInstaller {
+  plan(id: string, config: Record<string, unknown>): ExtensionPlan;
+  install(plan: ExtensionPlan): unknown;
+  activate(installed: unknown): void;
+}
+
 export interface Bindings {
   model(adapter: string, name: string): Model;
   modelWithHints?(adapter: string, name: string, hints: ModelHints): Model;
@@ -43,6 +56,7 @@ export interface Bindings {
   policy?(binding: string): Hook | undefined;
   capabilities?: readonly string[];
   extensions?: Record<string, (config: Record<string, unknown>) => unknown>;
+  extensionInstaller?: ExtensionInstaller;
 }
 
 export function loadWithReport(
@@ -85,8 +99,41 @@ export function loadWithReport(
     }
   }
   const resolvers = options.bindings.extensions ?? {};
+  const installer = options.bindings.extensionInstaller;
   for (const extension of (document.extensions as Record<string, unknown>[] | undefined) ?? []) {
     const id = extension.id as string;
+    const extensionConfig = isRecord(extension.config) ? extension.config : {};
+    if (installer !== undefined) {
+      let plan: ExtensionPlan;
+      try {
+        plan = installer.plan(id, extensionConfig);
+      } catch {
+        if (extension.required !== false) {
+          throw new PortableConfigError([{
+            stage: "semantics", code: "CONFIG_EXTENSION_UNSUPPORTED", path: ["extensions"],
+            message: "required extension is not supported by the selected implementation",
+          }]);
+        }
+        report.skippedExtensions.push(id);
+        continue;
+      }
+      if (plan.id !== id) {
+        throw new PortableConfigError([{
+          stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
+          message: "extension plan does not match the declared identifier",
+        }]);
+      }
+      try {
+        installer.activate(installer.install(plan));
+      } catch {
+        throw new PortableConfigError([{
+          stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],
+          message: "extension installation or activation failed",
+        }]);
+      }
+      report.extensions.push(id);
+      continue;
+    }
     const resolver = resolvers[id];
     if (resolver === undefined) {
       if (extension.required !== false) {
@@ -99,7 +146,7 @@ export function loadWithReport(
       continue;
     }
     try {
-      resolver(isRecord(extension.config) ? extension.config : {});
+      resolver(extensionConfig);
     } catch {
       throw new PortableConfigError([{
         stage: "binding", code: "CONFIG_EXTENSION_UNRESOLVED", path: ["extensions"],

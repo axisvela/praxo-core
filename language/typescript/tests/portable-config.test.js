@@ -56,7 +56,9 @@ function toolCall(name) {
   };
 }
 
-function makeBindings({ model, tools = {}, policy, capabilities = [], extensions = {} }) {
+function makeBindings({
+  model, tools = {}, policy, capabilities = [], extensions = {}, extensionInstaller,
+}) {
   return {
     model: () => model,
     tool: (name) => {
@@ -66,6 +68,7 @@ function makeBindings({ model, tools = {}, policy, capabilities = [], extensions
     policy: policy ? () => policy : undefined,
     capabilities,
     extensions,
+    extensionInstaller,
   };
 }
 
@@ -218,6 +221,42 @@ test("model hints are forwarded to the host binder", () => {
       timeoutMs: 30000,
     },
   });
+});
+
+test("extension installer follows plan-install-activate order", () => {
+  const events = [];
+  const installer = {
+    plan(id) {
+      events.push(`plan:${id}`);
+      return { id, version: "1.0.0", digest: "sha256:test" };
+    },
+    install(plan) {
+      events.push(`install:${plan.id}`);
+      return plan.id;
+    },
+    activate(installed) {
+      events.push(`activate:${installed}`);
+    },
+  };
+  const { report } = portable.loadWithReport(read("valid/with-extensions.json"), {
+    bindings: makeBindings({
+      model: new ScriptModel([content("done")]),
+      policy: allowPolicy,
+      extensionInstaller: installer,
+    }),
+  });
+  assert.deepEqual(report.extensions, [
+    "middleware.pii-redaction.v1",
+    "memory.vector.v1",
+  ]);
+  assert.deepEqual(events, [
+    "plan:middleware.pii-redaction.v1",
+    "install:middleware.pii-redaction.v1",
+    "activate:middleware.pii-redaction.v1",
+    "plan:memory.vector.v1",
+    "install:memory.vector.v1",
+    "activate:memory.vector.v1",
+  ]);
 });
 
 test("input size and nesting depth are bounded", () => {
