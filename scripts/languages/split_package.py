@@ -15,6 +15,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-lua",
         "dirs": ("praxo", "tool", "tests", "api"),
         "root_dirs": ("spec/proposals/portable-config",),
+        "root_files": ("spec/execution/errors.json", "spec/parity/lua.md"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE_VERSION",
                   "praxo-core-{version}-1.rockspec"),
@@ -111,6 +112,11 @@ def payload(language, root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if path.is_file():
                 files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
+    for name in spec.get("root_files", ()):
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing regular package file: {path}")
+        files[name] = portable(path.read_bytes())
     for name in files_spec:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
