@@ -24,6 +24,24 @@ type ModelBinderWithHints interface {
 	ModelWithHints(adapter, name string, hints ModelHints) (model.Model, error)
 }
 
+// ExtensionPlan is a side-effect-free installation plan. The host must verify
+// the digest and provenance before activation.
+type ExtensionPlan struct {
+	ID          string
+	Version     string
+	Digest      string
+	Permissions []string
+}
+
+// ExtensionInstaller is an optional Binder extension. Assemblers use it when
+// implemented, otherwise they fall back to Binder.Extension. Plan, Install, and
+// Activate must not derive URLs, commands, or paths from the definition.
+type ExtensionInstaller interface {
+	Plan(id string, config json.RawMessage) (ExtensionPlan, error)
+	Install(plan ExtensionPlan) (any, error)
+	Activate(installed any) error
+}
+
 // Binder resolves trusted host bindings by stable, config-declared identifiers.
 // It must never load code, commands, or paths from configuration.
 type Binder interface {

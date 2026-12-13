@@ -65,6 +65,7 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 			return nil, report, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
 		}
 	}
+	installer, installable := binder.(ExtensionInstaller)
 	for _, extension := range config.Extensions {
 		if !binder.SupportsExtension(extension.ID) {
 			if extension.IsRequired() {
@@ -73,7 +74,26 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 			report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
 			continue
 		}
-		if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
+		if installable {
+			plan, err := installer.Plan(extension.ID, extension.Config)
+			if err != nil {
+				if extension.IsRequired() {
+					return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNSUPPORTED", []string{"extensions"}, "required extension is not supported by the selected implementation")}
+				}
+				report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
+				continue
+			}
+			if plan.ID != extension.ID {
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension plan does not match the declared identifier")}
+			}
+			installed, err := installer.Install(plan)
+			if err != nil {
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host")}
+			}
+			if err := installer.Activate(installed); err != nil {
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension activation is not supplied by the host")}
+			}
+		} else if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
 			return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
 		}
 		report.Extensions = append(report.Extensions, extension.ID)
