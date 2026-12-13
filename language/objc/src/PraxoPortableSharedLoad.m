@@ -84,7 +84,14 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
     if (PXRPSIsArray(requirements)) {
         NSArray *capabilities = PXRPSArray(host.capabilities);
         for (id requirement in requirements) {
-            if (![capabilities containsObject:requirement]) {
+            BOOL supported = NO;
+            for (id capability in capabilities) {
+                if ([capability isEqual:requirement]) {
+                    supported = YES;
+                    break;
+                }
+            }
+            if (!supported) {
                 return PXRPSFailure(@"assembly",
                                     @"CONFIG_CAPABILITY_UNSUPPORTED",
                                     @"agent.requirements");
@@ -94,6 +101,7 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
 
     NSMutableArray<NSString *> *extensions = [NSMutableArray array];
     NSMutableArray<NSString *> *skipped = [NSMutableArray array];
+    NSMutableArray<NSDictionary *> *pendingExtensions = [NSMutableArray array];
     NSArray *extensionNodes = root[@"extensions"];
     if (PXRPSIsArray(extensionNodes)) {
         for (id candidate in extensionNodes) {
@@ -121,15 +129,9 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
                                         @"CONFIG_EXTENSION_UNRESOLVED",
                                         @"extensions");
                 }
-                if (host.extensionInstall == nil
-                    || !host.extensionInstall(plan)
-                    || host.extensionActivate == nil
-                    || !host.extensionActivate(plan)) {
-                    return PXRPSFailure(@"assembly",
-                                        @"CONFIG_EXTENSION_UNRESOLVED",
-                                        @"extensions");
-                }
-                [extensions addObject:identifier];
+                [pendingExtensions addObject:@{ @"id": identifier,
+                                                @"plan": plan,
+                                                @"config": config }];
                 continue;
             }
             BOOL supported = host.extensionSupported != nil
@@ -143,14 +145,8 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
                 [skipped addObject:identifier];
                 continue;
             }
-            if (host.extensionResolve != nil) {
-                if (!host.extensionResolve(identifier, config)) {
-                    return PXRPSFailure(@"assembly",
-                                        @"CONFIG_EXTENSION_UNRESOLVED",
-                                        @"extensions");
-                }
-            }
-            [extensions addObject:identifier];
+            [pendingExtensions addObject:@{ @"id": identifier,
+                                            @"config": config }];
         }
     }
 
@@ -250,6 +246,28 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
     NSArray<NSString *> *scopeNames = allowed;
     if (scopeNames.count == 0) {
         scopeNames = @[PXRPortableSharedEmptyScopeSentinel];
+    }
+
+    for (NSDictionary *pending in pendingExtensions) {
+        NSString *identifier = pending[@"id"];
+        PXRPortableSharedExtensionPlan *plan = pending[@"plan"];
+        if (plan != nil) {
+            if (host.extensionInstall == nil
+                || !host.extensionInstall(plan)
+                || host.extensionActivate == nil
+                || !host.extensionActivate(plan)) {
+                return PXRPSFailure(@"assembly",
+                                    @"CONFIG_EXTENSION_UNRESOLVED",
+                                    @"extensions");
+            }
+        } else if (host.extensionResolve != nil) {
+            if (!host.extensionResolve(identifier, pending[@"config"])) {
+                return PXRPSFailure(@"assembly",
+                                    @"CONFIG_EXTENSION_UNRESOLVED",
+                                    @"extensions");
+            }
+        }
+        [extensions addObject:identifier];
     }
 
     NSMutableDictionary<NSString *, id> *agentOptions =

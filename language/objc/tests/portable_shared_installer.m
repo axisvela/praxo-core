@@ -156,9 +156,9 @@ static void PSITestInstallerOrder(NSString *root,
     check(result.extensions.count == 2, @"portable shared installer resolves");
     NSArray<NSString *> *expected = @[
         @"plan:middleware.pii-redaction.v1",
+        @"plan:memory.vector.v1",
         @"install:middleware.pii-redaction.v1",
         @"activate:middleware.pii-redaction.v1",
-        @"plan:memory.vector.v1",
         @"install:memory.vector.v1",
         @"activate:memory.vector.v1",
     ];
