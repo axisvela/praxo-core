@@ -158,6 +158,24 @@ internal static class PortableConfigTests
             && resolvedReport.Extensions.Contains("memory.vector.v1"),
             "portable config required extension resolved");
 
+        var installer = new InstallingBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        var (_, installedReport) = PortableConfig.Load(extensionData, installer, false, null);
+        Check(installedReport.Extensions.Count == 2
+            && installer.Events.SequenceEqual(new[]
+            {
+                "plan:middleware.pii-redaction.v1",
+                "install:middleware.pii-redaction.v1",
+                "activate:middleware.pii-redaction.v1",
+                "plan:memory.vector.v1",
+                "install:memory.vector.v1",
+                "activate:memory.vector.v1",
+            }),
+            "portable config extension installer order");
+
         return passed;
     }
 
@@ -232,7 +250,27 @@ internal static class PortableConfigTests
             => action.Kind == "tool.invoke" ? Decision.Deny("denied") : Decision.Allow("ok");
     }
 
-    private sealed class TestBindings : IPortableBindings
+    private class InstallingBindings : TestBindings, IPortableExtensionInstaller
+    {
+        public List<string> Events { get; } = new();
+
+        public PortableExtensionPlan Plan(string id, JsonObject? config)
+        {
+            Events.Add($"plan:{id}");
+            return new PortableExtensionPlan
+            {
+                Id = id,
+                Version = "1.0.0",
+                Digest = "sha256:test",
+            };
+        }
+
+        public void Install(PortableExtensionPlan plan) => Events.Add($"install:{plan.Id}");
+
+        public void Activate(PortableExtensionPlan plan) => Events.Add($"activate:{plan.Id}");
+    }
+
+    private class TestBindings : IPortableBindings
     {
         public IModel ModelInstance { get; set; } = new ScriptModel();
 

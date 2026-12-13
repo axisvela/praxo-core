@@ -41,6 +41,26 @@ internal sealed class PortableModelHints
     public long? TimeoutMs { get; init; }
 }
 
+internal sealed class PortableExtensionPlan
+{
+    public string Id { get; init; } = "";
+
+    public string Version { get; init; } = "";
+
+    public string Digest { get; init; } = "";
+
+    public IReadOnlyList<string> Permissions { get; init; } = Array.Empty<string>();
+}
+
+internal interface IPortableExtensionInstaller
+{
+    PortableExtensionPlan Plan(string id, JsonObject? config);
+
+    void Install(PortableExtensionPlan plan);
+
+    void Activate(PortableExtensionPlan plan);
+}
+
 internal interface IPortableBindings
 {
     IModel Model(string adapter, string name);

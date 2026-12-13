@@ -154,6 +154,22 @@ public final class PortableConfigSelfTest {
         check(loaded.report().skippedExtensions.isEmpty()
                         && loaded.report().extensions.contains("memory.vector.v1"),
                 "portable config required extension resolved");
+
+        InstallingBindings installer = new InstallingBindings();
+        installer.model = new ScriptModel(content("done"));
+        installer.policy = action -> Decision.allow("ok");
+        PortableConfig.LoadResult installed = PortableConfig.load(
+                Files.readAllBytes(root.resolve("valid/with-extensions.json")),
+                installer, false, null);
+        check(installed.report().extensions.size() == 2
+                        && installer.events.equals(List.of(
+                                "plan:middleware.pii-redaction.v1",
+                                "install:middleware.pii-redaction.v1",
+                                "activate:middleware.pii-redaction.v1",
+                                "plan:memory.vector.v1",
+                                "install:memory.vector.v1",
+                                "activate:memory.vector.v1")),
+                "portable config extension installer order");
     }
 
     private static Response content(String text) {
@@ -229,7 +245,7 @@ public final class PortableConfigSelfTest {
         private Model model;
         private PortableModelHints hints;
         private final Map<String, Tool> tools = new HashMap<>();
-        private Hook policy;
+        protected Hook policy;
         private final Set<String> capabilities = new HashSet<>();
         private final Set<String> extensions = new HashSet<>();
 
@@ -266,6 +282,27 @@ public final class PortableConfigSelfTest {
 
         @Override
         public void extension(String id, Map<String, Object> config) {
+        }
+    }
+
+    private static final class InstallingBindings extends TestBindings
+            implements PortableExtensionInstaller {
+        private final List<String> events = new ArrayList<>();
+
+        @Override
+        public PortableExtensionPlan plan(String id, Map<String, Object> config) {
+            events.add("plan:" + id);
+            return new PortableExtensionPlan(id, "1.0.0", "sha256:test", List.of());
+        }
+
+        @Override
+        public void install(PortableExtensionPlan plan) {
+            events.add("install:" + plan.id());
+        }
+
+        @Override
+        public void activate(PortableExtensionPlan plan) {
+            events.add("activate:" + plan.id());
         }
     }
 }

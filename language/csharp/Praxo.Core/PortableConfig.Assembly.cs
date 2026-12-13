@@ -24,12 +24,45 @@ internal static partial class PortableConfig
         }
         if (document["extensions"] is JsonArray extensions)
         {
+            var installer = bindings as IPortableExtensionInstaller;
             foreach (var node in extensions)
             {
                 var extension = node!.AsObject();
                 var id = extension["id"]!.GetValue<string>();
                 var required = !extension.TryGetPropertyValue("required", out var requiredNode)
                     || requiredNode!.GetValue<bool>();
+                if (installer != null)
+                {
+                    PortableExtensionPlan plan;
+                    try
+                    {
+                        plan = installer.Plan(id, extension["config"] as JsonObject);
+                    }
+                    catch (Exception)
+                    {
+                        if (required)
+                        {
+                            throw Failure("CONFIG_EXTENSION_UNSUPPORTED", "required extension is not supported by the selected implementation");
+                        }
+                        report.SkippedExtensions.Add(id);
+                        continue;
+                    }
+                    if (!string.Equals(plan.Id, id, StringComparison.Ordinal))
+                    {
+                        throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension plan does not match the declared identifier");
+                    }
+                    try
+                    {
+                        installer.Install(plan);
+                        installer.Activate(plan);
+                    }
+                    catch (Exception)
+                    {
+                        throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension installation or activation failed");
+                    }
+                    report.Extensions.Add(id);
+                    continue;
+                }
                 if (!bindings.SupportsExtension(id))
                 {
                     if (required)
