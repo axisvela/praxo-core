@@ -500,7 +500,7 @@ before parsing; the reference validator, Ruby, R, PHP, Lua, and Perl file entry
 points also bound the read before parsing or allocation.
 
 An install/activate/resolver callback can still fail after earlier callbacks have
-effects. Go, Python, TypeScript, Java, C#, and Rust now expose an optional
+effects. Go, Python, TypeScript, Java, C#, Rust, C, and C++ now expose an optional
 failure-cleanup hook: already activated values are cleaned up in reverse order,
 cleanup errors do not replace the primary diagnostic, and final teardown remains
 host-owned.
