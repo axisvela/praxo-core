@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/axisvela/praxo-core/v2/internal/portableconfig"
@@ -26,7 +27,7 @@ const (
 
 // Options hardens the local prototype. They are not a production hosting
 // contract: authentication is a single bearer token, and there is no tenant
-// isolation, config reload, or remote extension installation.
+// isolation or remote extension installation.
 type Options struct {
 	BearerToken   string
 	RunTimeout    time.Duration
@@ -35,10 +36,13 @@ type Options struct {
 
 // Service owns one assembled, governed agent.
 type Service struct {
-	agent        *agent.Agent
-	bearerToken  string
-	runTimeout   time.Duration
-	runSemaphore chan struct{}
+	agent           atomic.Pointer[agent.Agent]
+	binder          portableconfig.Binder
+	allowNoPolicy   bool
+	maxStepsCeiling int
+	bearerToken     string
+	runTimeout      time.Duration
+	runSemaphore    chan struct{}
 }
 
 // New assembles one definition with trusted host bindings and default limits.
@@ -62,12 +66,27 @@ func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy b
 	if concurrent <= 0 {
 		concurrent = defaultMaxConcurrent
 	}
-	return &Service{
-		agent:        created,
-		bearerToken:  options.BearerToken,
-		runTimeout:   timeout,
-		runSemaphore: make(chan struct{}, concurrent),
-	}, nil
+	service := &Service{
+		binder:          binder,
+		allowNoPolicy:   allowNoPolicy,
+		maxStepsCeiling: maxStepsCeiling,
+		bearerToken:     options.BearerToken,
+		runTimeout:      timeout,
+		runSemaphore:    make(chan struct{}, concurrent),
+	}
+	service.agent.Store(created)
+	return service, nil
+}
+
+// Reload assembles a replacement definition atomically. In-flight runs keep the
+// previous agent; failed reloads leave the current agent active.
+func (s *Service) Reload(config []byte) error {
+	created, diagnostics := portableconfig.AssembleWithBinder(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
+	if len(diagnostics) > 0 {
+		return fmt.Errorf("%s: %s", diagnostics[0].Code, diagnostics[0].Message)
+	}
+	s.agent.Store(created)
+	return nil
 }
 
 // Handler serves POST /run with a JSON {"prompt": "..."} body.
@@ -136,7 +155,12 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.runTimeout)
 	defer cancel()
-	result, err := s.agent.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
+	current := s.agent.Load()
+	if current == nil {
+		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{Error: "run failed"})
+		return
+	}
+	result, err := current.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			writeJSON(w, http.StatusGatewayTimeout, errorResponse{Error: "run timed out"})

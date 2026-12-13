@@ -233,3 +233,37 @@ func TestServiceRunTimeout(t *testing.T) {
 		t.Fatalf("status = %d", response.StatusCode)
 	}
 }
+
+func TestServiceReloadSwapsAgent(t *testing.T) {
+	var calls atomic.Int32
+	binder := allowBinder(&calls)
+	instance, err := New(exampleConfig(t), binder, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(instance.Handler())
+	defer server.Close()
+	run := func() string {
+		body, _ := json.Marshal(runRequest{Prompt: "go"})
+		response, err := http.Post(server.URL+"/run", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		var result runResponse
+		if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+			t.Fatal(err)
+		}
+		return result.Output
+	}
+	if output := run(); output != "done" {
+		t.Fatalf("initial output = %q", output)
+	}
+	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: "reloaded"}}}}
+	if err := instance.Reload(exampleConfig(t)); err != nil {
+		t.Fatal(err)
+	}
+	if output := run(); output != "reloaded" {
+		t.Fatalf("reloaded output = %q", output)
+	}
+}
