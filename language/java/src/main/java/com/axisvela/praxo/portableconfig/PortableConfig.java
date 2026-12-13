@@ -86,9 +86,15 @@ final class PortableConfig {
         }
 
         Map<String, Object> modelSpec = PortableValidator.map(agentSpec.get("model"));
-        Model model = bindings.model(
+        Map<String, Object> credentials = PortableValidator.map(modelSpec.get("credentials"));
+        PortableModelHints hints = new PortableModelHints(
+                PortableValidator.string(modelSpec.get("baseUrl")),
+                credentials == null ? null : PortableValidator.string(credentials.get("apiKeyEnv")),
+                PortableValidator.integer(modelSpec.get("timeoutMs")));
+        Model model = bindings.modelWithHints(
                 PortableValidator.string(modelSpec.get("adapter")),
-                PortableValidator.string(modelSpec.get("model")));
+                PortableValidator.string(modelSpec.get("model")),
+                hints);
         Registry registry = new Registry();
         List<Object> tools = PortableValidator.list(agentSpec.get("tools"));
         if (tools != null) {

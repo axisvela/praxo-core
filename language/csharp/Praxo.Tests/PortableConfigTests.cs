@@ -75,6 +75,23 @@ internal static class PortableConfigTests
         };
         bindings.Tools["catalog.lookup"] = tool;
         bindings.Capabilities.Add("final-tool-reauthorization");
+        var hintBindings = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        hintBindings.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        hintBindings.Capabilities.Add("final-tool-reauthorization");
+        PortableConfig.Load(
+            File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")),
+            hintBindings, false, null);
+        Check(hintBindings.Hints?.BaseUrl == "https://models.example.com/v1",
+            "portable config base url hint");
+        Check(hintBindings.Hints?.CredentialEnv == "PRAXO_API_KEY",
+            "portable config credential hint");
+        Check(hintBindings.Hints?.TimeoutMs == 30000,
+            "portable config timeout hint");
+
         var (agent, _) = PortableConfig.Load(
             File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")), bindings, false, null);
         var result = agent.Run(new Session("s"), "go");
@@ -227,7 +244,15 @@ internal static class PortableConfigTests
 
         public HashSet<string> Extensions { get; } = new(StringComparer.Ordinal);
 
+        public PortableModelHints? Hints { get; private set; }
+
         public IModel Model(string adapter, string name) => ModelInstance;
+
+        public IModel ModelWithHints(string adapter, string name, PortableModelHints hints)
+        {
+            Hints = hints;
+            return Model(adapter, name);
+        }
 
         public ITool Tool(string name, string binding) => Tools[name];
 

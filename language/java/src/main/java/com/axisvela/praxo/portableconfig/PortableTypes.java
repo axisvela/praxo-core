@@ -14,8 +14,15 @@ record PortableDiagnostic(String stage, String code, List<String> path, String m
     }
 }
 
+record PortableModelHints(String baseUrl, String credentialEnv, Long timeoutMs) {
+}
+
 interface PortableBindings {
     Model model(String adapter, String name);
+
+    default Model modelWithHints(String adapter, String name, PortableModelHints hints) {
+        return model(adapter, name);
+    }
 
     Tool tool(String name, String binding);
 

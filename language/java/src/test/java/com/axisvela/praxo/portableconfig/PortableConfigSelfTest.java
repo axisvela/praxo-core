@@ -83,6 +83,11 @@ public final class PortableConfigSelfTest {
 
         PortableConfig.LoadResult loaded = PortableConfig.load(
                 Files.readAllBytes(root.resolve("example.catalog-read.json")), bindings, false, null);
+        check(bindings.hints != null
+                && "https://models.example.com/v1".equals(bindings.hints.baseUrl())
+                && "PRAXO_API_KEY".equals(bindings.hints.credentialEnv())
+                && Long.valueOf(30000).equals(bindings.hints.timeoutMs()),
+                "portable config model hints");
         var result = loaded.agent().run(new Session("s"), "go");
         check(result.output.equals("done") && calls.get() == 1, "portable config tool loop");
     }
@@ -222,6 +227,7 @@ public final class PortableConfigSelfTest {
 
     private static final class TestBindings implements PortableBindings {
         private Model model;
+        private PortableModelHints hints;
         private final Map<String, Tool> tools = new HashMap<>();
         private Hook policy;
         private final Set<String> capabilities = new HashSet<>();
@@ -230,6 +236,12 @@ public final class PortableConfigSelfTest {
         @Override
         public Model model(String adapter, String name) {
             return model;
+        }
+
+        @Override
+        public Model modelWithHints(String adapter, String name, PortableModelHints hints) {
+            this.hints = hints;
+            return model(adapter, name);
         }
 
         @Override

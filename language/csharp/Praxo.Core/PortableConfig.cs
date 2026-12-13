@@ -32,9 +32,21 @@ internal sealed class PortableAssemblyReport
     public List<string> SkippedExtensions { get; } = new();
 }
 
+internal sealed class PortableModelHints
+{
+    public string? BaseUrl { get; init; }
+
+    public string? CredentialEnv { get; init; }
+
+    public long? TimeoutMs { get; init; }
+}
+
 internal interface IPortableBindings
 {
     IModel Model(string adapter, string name);
+
+    IModel ModelWithHints(string adapter, string name, PortableModelHints hints)
+        => Model(adapter, name);
 
     ITool Tool(string name, string binding);
 

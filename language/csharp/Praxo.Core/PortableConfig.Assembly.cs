@@ -45,9 +45,17 @@ internal static partial class PortableConfig
         }
 
         var modelSpec = agentSpec["model"]!.AsObject();
-        var model = bindings.Model(
+        var credentials = modelSpec["credentials"] as JsonObject;
+        var hints = new PortableModelHints
+        {
+            BaseUrl = modelSpec["baseUrl"]?.GetValue<string>(),
+            CredentialEnv = credentials?["apiKeyEnv"]?.GetValue<string>(),
+            TimeoutMs = modelSpec["timeoutMs"]?.GetValue<long>(),
+        };
+        var model = bindings.ModelWithHints(
             modelSpec["adapter"]!.GetValue<string>(),
-            modelSpec["model"]!.GetValue<string>());
+            modelSpec["model"]!.GetValue<string>(),
+            hints);
         var registry = new ToolRegistry();
         if (agentSpec["tools"] is JsonArray tools)
         {
