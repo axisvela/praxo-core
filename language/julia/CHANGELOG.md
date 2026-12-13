@@ -1,5 +1,11 @@
 # Julia Core Release Notes
 
+## Unreleased
+
+- Resolve experimental portable-config extensions only after model, tool, and
+  policy binding, so a missing binding has no extension side effect.
+- No stable API or active wire contract change.
+
 ## 0.14.0 - 2026-12-12
 
 Releases execution contract `SPEC_VERSION` 0.3.0. Source tag `julia/v0.14.0`;
