@@ -136,20 +136,33 @@ internal static partial class PortableConfig
         {
             throw Failure("CONFIG_ASSEMBLY_FAILED", "governed assembly rejected the resolved configuration");
         }
+        var activated = new List<PortableExtensionPlan>();
         for (var index = 0; index < resolvedExtensions.Count; index++)
         {
             var (id, extensionConfig) = resolvedExtensions[index];
             if (installer != null)
             {
+                var plan = extensionPlans[index];
                 try
                 {
-                    installer.Install(extensionPlans[index]);
-                    installer.Activate(extensionPlans[index]);
+                    installer.Install(plan);
                 }
                 catch (Exception)
                 {
+                    CleanupExtensions(installer, activated);
                     throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension installation or activation failed");
                 }
+                try
+                {
+                    installer.Activate(plan);
+                }
+                catch (Exception)
+                {
+                    activated.Add(plan);
+                    CleanupExtensions(installer, activated);
+                    throw Failure("CONFIG_EXTENSION_UNRESOLVED", "extension installation or activation failed");
+                }
+                activated.Add(plan);
             }
             else
             {
@@ -165,6 +178,23 @@ internal static partial class PortableConfig
             report.Extensions.Add(id);
         }
         return (agent, report);
+    }
+
+    private static void CleanupExtensions(
+        IPortableExtensionInstaller installer,
+        List<PortableExtensionPlan> plans)
+    {
+        for (var index = plans.Count - 1; index >= 0; index--)
+        {
+            try
+            {
+                installer.Cleanup(plans[index]);
+            }
+            catch (Exception)
+            {
+                // Cleanup errors must not replace the primary diagnostic.
+            }
+        }
     }
 
     private static PortableConfigException Failure(string code, string message)
