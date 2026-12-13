@@ -117,6 +117,8 @@ pub(crate) fn load_with_report<B: Bindings>(
             }
         }
     }
+    let mut resolved_extensions: Vec<(String, Value)> = Vec::new();
+    let mut extension_plans: Vec<ExtensionPlan> = Vec::new();
     if let Some(extensions) = root.get("extensions").and_then(Value::as_array) {
         for extension in extensions {
             let spec = match extension.as_object() {
@@ -150,15 +152,8 @@ pub(crate) fn load_with_report<B: Bindings>(
                         "extension plan does not match the declared identifier",
                     )]);
                 }
-                if installer.install(&plan).is_err() || installer.activate(&plan).is_err() {
-                    return Err(vec![diag(
-                        "semantics",
-                        "CONFIG_EXTENSION_UNRESOLVED",
-                        vec!["extensions".into()],
-                        "extension installation or activation failed",
-                    )]);
-                }
-                report.extensions.push(id.to_string());
+                extension_plans.push(plan);
+                resolved_extensions.push((id.to_string(), config));
                 continue;
             }
             if !bindings.supports_extension(id) {
@@ -173,15 +168,7 @@ pub(crate) fn load_with_report<B: Bindings>(
                 report.skipped_extensions.push(id.to_string());
                 continue;
             }
-            if bindings.extension(id, &config).is_err() {
-                return Err(vec![diag(
-                    "semantics",
-                    "CONFIG_EXTENSION_UNRESOLVED",
-                    vec!["extensions".into()],
-                    "extension binding is not supplied by the host",
-                )]);
-            }
-            report.extensions.push(id.to_string());
+            resolved_extensions.push((id.to_string(), config));
         }
     }
 
@@ -313,6 +300,27 @@ pub(crate) fn load_with_report<B: Bindings>(
             "governed assembly rejected the resolved configuration",
         )]
     })?;
+    for (index, (id, config)) in resolved_extensions.iter().enumerate() {
+        if let Some(installer) = bindings.extension_installer() {
+            let plan = &extension_plans[index];
+            if installer.install(plan).is_err() || installer.activate(plan).is_err() {
+                return Err(vec![diag(
+                    "semantics",
+                    "CONFIG_EXTENSION_UNRESOLVED",
+                    vec!["extensions".into()],
+                    "extension installation or activation failed",
+                )]);
+            }
+        } else if bindings.extension(id, config).is_err() {
+            return Err(vec![diag(
+                "semantics",
+                "CONFIG_EXTENSION_UNRESOLVED",
+                vec!["extensions".into()],
+                "extension binding is not supplied by the host",
+            )]);
+        }
+        report.extensions.push(id.clone());
+    }
     Ok((agent, report))
 }
 
