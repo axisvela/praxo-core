@@ -1,0 +1,209 @@
+static void agent_emit(const PxAgentOptions *options, const char *kind) {
+    if (options->deliver_event != NULL) {
+        (void)options->deliver_event(kind, options->ctx);
+    } else if (options->emit != NULL) {
+        options->emit(kind, options->ctx);
+    }
+}
+
+static PxValue *agent_fail(const PxAgentOptions *options, const char *code) {
+    agent_emit(options, "run.failed");
+    return (PxValue *)code;
+}
+
+typedef struct {
+    const PxAgentOptions *options;
+    size_t index;
+} CModelChain;
+
+static PxValue *agent_model_chain(const PxAgentOptions *options, size_t index,
+        PxArena *arena, PxValue *messages, PxValue *tools,
+        const char *(*on_delta)(const char *, void *), const char **error);
+
+static PxValue *agent_model_next(PxArena *arena, PxValue *messages,
+        PxValue *tools, const char *(*on_delta)(const char *, void *),
+        const char **error, void *ctx) {
+    CModelChain *chain = ctx;
+    return agent_model_chain(chain->options, chain->index, arena, messages,
+        tools, on_delta, error);
+}
+
+static PxValue *agent_model_chain(const PxAgentOptions *options, size_t index,
+        PxArena *arena, PxValue *messages, PxValue *tools,
+        const char *(*on_delta)(const char *, void *), const char **error) {
+    if (index < options->model_middleware_count
+            && options->model_middleware != NULL) {
+        CModelChain next = {options, index + 1};
+        const PxModelMiddlewareEntry *entry = &options->model_middleware[index];
+        return entry->fn(arena, messages, tools, on_delta, error,
+            agent_model_next, &next, entry->ctx);
+    }
+    if (on_delta != NULL) {
+        if (options->generate_stream == NULL) {
+            if (error != NULL) {
+                *error = "MODEL_OPERATION_UNSUPPORTED";
+            }
+            return NULL;
+        }
+        const char *stream_error = NULL;
+        PxValue *response = options->generate_stream(arena, messages, tools,
+            on_delta, options->ctx, &stream_error);
+        if (error != NULL) {
+            *error = stream_error;
+        }
+        return response;
+    }
+    return options->generate(arena, messages, tools, options->ctx);
+}
+
+static const char *agent_after_run(const PxAgentOptions *options, size_t entered,
+        const char *error) {
+    const char *first = NULL;
+    size_t count = entered < options->middleware_count
+        ? entered : options->middleware_count;
+    for (size_t index = 0; index < count; index++) {
+        const PxAgentMiddleware *middleware = &options->middleware[index];
+        if (middleware->after_run == NULL) {
+            continue;
+        }
+        const char *caught = middleware->after_run(error, middleware->ctx);
+        if (caught != NULL && first == NULL) {
+            first = caught;
+        }
+    }
+    return first;
+}
+
+static int agent_tool_allowed(const PxAgentOptions *options, const char *name) {
+    if (options->allowed_tools_count == 0) {
+        return 1;
+    }
+    for (size_t index = 0; index < options->allowed_tools_count; index++) {
+        if (strcmp(options->allowed_tools[index], name) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static const char *agent_authorize(const PxAgentOptions *options,
+        const char *kind, const char *session_id, const char *tool_name,
+        PxValue *arguments) {
+    if (options->authorize == NULL) {
+        return NULL;
+    }
+    return options->authorize(kind, session_id, tool_name, arguments,
+        options->ctx);
+}
+
+static const char *agent_interrupt(PxArena *arena,
+        const PxAgentOptions *options, const char *name,
+        PxValue **arguments, int *skip, char **value_json) {
+    *skip = 0;
+    *value_json = NULL;
+    int wanted = 0;
+    for (size_t index = 0; index < options->interrupt_on_count; index++) {
+        if (options->interrupt_on[index] != NULL
+                && strcmp(options->interrupt_on[index], name) == 0) {
+            wanted = 1;
+            break;
+        }
+    }
+    if (!wanted) {
+        return NULL;
+    }
+    if (options->on_interrupt == NULL) {
+        return "AGENT_INTERRUPT_UNHANDLED";
+    }
+    agent_emit(options, "tool.interrupt");
+    const PxInterruptDecision *decision = options->on_interrupt(name, *arguments,
+        options->ctx);
+    if (decision == NULL || decision->action == NULL) {
+        return "AGENT_INTERRUPT_DECISION_INVALID";
+    }
+    if (strcmp(decision->action, "approve") == 0) {
+        return NULL;
+    }
+    if (strcmp(decision->action, "edit") == 0) {
+        if (decision->arguments == NULL) {
+            return "AGENT_INTERRUPT_DECISION_INVALID";
+        }
+        *arguments = decision->arguments;
+        return NULL;
+    }
+    if (strcmp(decision->action, "reject") == 0) {
+        return "AGENT_APPROVAL_DENIED";
+    }
+    if (strcmp(decision->action, "respond") == 0) {
+        *skip = 1;
+        *value_json = px_stringify(arena,
+            px_str(arena, decision->response == NULL ? "" : decision->response));
+        return NULL;
+    }
+    return "AGENT_INTERRUPT_DECISION_INVALID";
+}
+
+static const char *agent_fail_run(const PxAgentOptions *options, size_t entered,
+        const char *code) {
+    (void)agent_after_run(options, entered, code);
+    agent_fail(options, code);
+    return code;
+}
+
+static const char *agent_cancel_code(const PxAgentOptions *options) {
+    return options->cancelled != NULL && options->cancelled(options->ctx)
+        ? "AGENT_CANCELLED" : NULL;
+}
+
+const char *px_parse_sse_stream(PxArena *arena, const char *text,
+        PxValue **response) {
+    char *copy = px_arena_strdup(arena, text == NULL ? "" : text);
+    char *content = px_arena_alloc(arena, strlen(text == NULL ? "" : text) + 1);
+    size_t used = 0;
+    const char *finish_reason = NULL;
+    int done = 0;
+    for (char *line = strtok(copy, "\n"); line != NULL; line = strtok(NULL, "\n")) {
+        size_t length = strlen(line);
+        if (length > 0 && line[length - 1] == '\r') {
+            line[length - 1] = '\0';
+        }
+        if (strncmp(line, "data:", 5) != 0) {
+            continue;
+        }
+        char *data = line + 5;
+        while (*data == ' ') {
+            data++;
+        }
+        if (strcmp(data, "[DONE]") == 0) {
+            done = 1;
+            break;
+        }
+        PxValue *chunk = px_parse(arena, data);
+        if (chunk == NULL || chunk->type != PX_OBJ) {
+            return "MODEL_STREAM";
+        }
+        PxValue *choices = px_obj_get(chunk, "choices");
+        if (choices != NULL && choices->type == PX_ARR && choices->as.array.len > 0) {
+            PxValue *choice = choices->as.array.items[0];
+            const char *reason = px_get_str(choice, "finish_reason");
+            if (reason != NULL) {
+                finish_reason = reason;
+            }
+            const char *delta = px_get_str(px_obj_get(choice, "delta"), "content");
+            if (delta != NULL && delta[0] != '\0') {
+                size_t delta_length = strlen(delta);
+                memcpy(content + used, delta, delta_length);
+                used += delta_length;
+            }
+        }
+    }
+    if (!done && finish_reason == NULL) {
+        return "MODEL_STREAM";
+    }
+    content[used] = '\0';
+    PxValue *out = px_obj(arena);
+    px_obj_set(arena, out, "content", px_str(arena, content));
+    *response = out;
+    return NULL;
+}
+
