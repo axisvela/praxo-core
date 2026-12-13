@@ -40,6 +40,15 @@ inventory without coordinated compatibility review.
 
 ## Assumptions (proposed, adjustable)
 
+The [configured service design](../../../docs/reference/configured-service.md)
+keeps one `agent` per definition. Multiple definitions may be independently
+assembled and selected through a host-owned service catalog; that catalog is not
+part of `v1.schema.json`. A shared HTTP API, configurable service, and independent
+UI remain separate long-term proposals after the applicable 1.0/stable entry gate,
+not prerequisites for direct native embedding. Multi-configuration binding isolation, complete dependency
+preflight before installation/activation, candidate cleanup, and revision-pinned
+runs require their own evidence; existing fixture success does not prove them.
+
 These are working defaults for review, not frozen decisions:
 
 1. JSON is the canonical data model; YAML authoring is not part of this proposal.

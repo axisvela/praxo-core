@@ -45,6 +45,25 @@ checkpoint、保证 exactly-once 外部效果，不属于本提案初期范围�
 
 ## 分层
 
+### 多份定义，每份一个 Agent {#multiple-definitions-one-agent-each}
+
+每份 `praxo.config/v1` 定义保留一个 `agent`。加载器可以装配多份独立定义，由宿主
+服务目录通过已授权的 `serviceId` 和不可变有效 revision 选择。不向当前 schema 添加
+`agents`、`services`、部署设置、隐式继承或 include。目录不是可移植定义，也不是
+已接受的部署语法。
+
+装配之间隔离绑定、policy、扩展、可变状态和资源所有权，包括指向不同目标的同名
+工具。安装或激活前预检全部必需绑定和扩展计划；无效定义安装/激活次数为零，后续
+候选失败需有界清理，但不承诺撤销任意远程效果。热更新只发布准备完成的候选，
+在途运行固定到旧 revision，直到可以排空其资源。
+
+[可配置服务设计](configured-service.md)定义拟议多服务和共用客户端边界。其 HTTP API
+及独立 UI 均为 1.0/稳定基线之后的长期工作，不是活动契约，也不向本提案增加字段。
+应用当前可直接嵌入原生框架实例，无需 loader、服务或 UI；配置安全修复不启动延期的
+服务实施。
+
+### 装配分层 {#assembly-layers}
+
 ```text
 可移植定义                         部署选择
   model、governance、tools、limits    实现语言 + 精确的已安装制品
@@ -368,5 +387,30 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   并发上限、本地 TLS 入口、原子 `Reload`、轮询 `WatchFile` 和按租户路由到独立
   Service；路由隔离不是进程/内存沙箱。没有文件系统事件热重载、证书管理或远程
   代码加载；不是受支持的服务。
-- 这些仍是原型行为，不完成 registry 制品验收或生产服务托管；Go、Python、
-  TypeScript、Rust、C#、Java 提供扩展安装协议，其他实现仍直接解析扩展。
+- 这些仍是原型行为，不完成 registry 制品验收或生产服务托管。上述 installer pilot
+  清单不证明全部预检、候选清理、多配置隔离或打包服务验收完成，需分别提供证据。
+
+## 源码修复（2026-12-13） {#source-remediation-2026-12-13}
+
+Go、Python、TypeScript、Java、C#、Rust、C、C++、Nim、D、V、OCaml、Objective-C、
+Swift、Delphi、Ruby、PHP、Lua、Dart、Perl、Julia、R、Elixir、Erlang 及
+MATLAB/Octave 共享模块现在先收集全部扩展、解析模型/工具/policy 绑定并构造原生装配，
+再执行安装、激活或 resolver 回调。必需绑定缺失、后续必需扩展不支持或计划被拒时，
+扩展效果为零；Go 还在任何安装前完成全部计划验证。安装器回调顺序从逐扩展
+plan/install/activate 改为先完成全部 plan，再按声明顺序 install/activate；计划须无副作用。
+
+Python、TypeScript 及开发期 Python 参考校验器拒绝扩展对象/数组中的数值溢出为无穷，
+仍接受有限指数数值；其他解析器仍待复核，暂不能声称共享 fixture 或全语言验收完成。
+Go 服务原型增加请求体读取截止时间，在占用运行名额前读取请求体，并在解析前拒绝超限
+配置文件；参考校验器采用相同文件上限。
+
+install/activate/resolver 回调仍可能在前面回调已产生效果后失败。Go、Python 与
+TypeScript 现提供可选失败清理钩子：按逆序清理已激活值，清理错误不覆盖主诊断，
+最终清理仍由宿主负责。尚未实现事务回滚，其他实现仍依赖宿主清理。本地验证覆盖 Go、Python、TypeScript、Java、C#、Rust、C、C++、
+D、V、Delphi、Octave、Ruby、R、Julia、PHP、Lua、Dart、Perl、Elixir、Erlang、
+Zig、OCaml 与 Objective-C。Zig 在补齐 agent 所需的 policy context 后测试通过；
+OCaml 在设置 `OCAMLLIB` 指向现有 DkML bytecode 库后测试通过；Objective-C 将依赖
+运行时行为的 `containsObject:` 能力检查改为显式字符串比较后测试通过。Swift 源码
+使用组装 Windows SDK 完成 typecheck，但 XCTest 仍需 macOS 或可工作的 MSVC 链接环境。
+Nim 编译成功，但本地环境在执行前移除了产物，运行时单元仍未验证。这些单元的证据
+等级不同。修复不激活契约、不发布制品，也不启动延期到 1.0 之后的可配置服务/API/UI 工作。
