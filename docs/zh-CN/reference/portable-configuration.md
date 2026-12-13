@@ -405,8 +405,8 @@ Go 服务原型增加请求体读取截止时间，在占用运行名额前读�
 配置文件；参考校验器以及 Ruby、R、PHP、Lua、Perl 的文件入口同样在解析或分配前限额读取。
 
 install/activate/resolver 回调仍可能在前面回调已产生效果后失败。Go、Python、
-TypeScript、Java、C#、Rust、C 与 C++ 现提供可选失败清理钩子：按逆序清理已激活值，
-清理错误不覆盖主诊断，最终清理仍由宿主负责。尚未实现事务回滚，其他实现仍依赖宿主清理。本地验证覆盖 Go、Python、TypeScript、Java、C#、Rust、C、C++、
+TypeScript、Java、C#、Rust、C、C++、D 与 V 现提供可选失败清理钩子：按逆序清理
+已激活值，清理错误不覆盖主诊断，最终清理仍由宿主负责。尚未实现事务回滚，其他实现仍依赖宿主清理。本地验证覆盖 Go、Python、TypeScript、Java、C#、Rust、C、C++、
 D、V、Delphi、Octave、Ruby、R、Julia、PHP、Lua、Dart、Perl、Elixir、Erlang、
 Zig、OCaml 与 Objective-C。Zig 在补齐 agent 所需的 policy context 后测试通过；
 OCaml 在设置 `OCAMLLIB` 指向现有 DkML bytecode 库后测试通过；Objective-C 将依赖
