@@ -66,6 +66,11 @@ pub const ExtensionActivate = *const fn (
     plan: ExtensionPlan,
 ) anyerror!void;
 
+pub const ExtensionCleanup = *const fn (
+    ctx: *anyopaque,
+    plan: ExtensionPlan,
+) anyerror!void;
+
 pub const Bindings = struct {
     model_ctx: ?*anyopaque,
     model_fn: ModelFactory,
@@ -86,6 +91,8 @@ pub const Bindings = struct {
     extension_install_fn: ?ExtensionInstall = null,
     extension_activate_ctx: ?*anyopaque = null,
     extension_activate_fn: ?ExtensionActivate = null,
+    extension_cleanup_ctx: ?*anyopaque = null,
+    extension_cleanup_fn: ?ExtensionCleanup = null,
 };
 
 pub const LoadOptions = struct {
@@ -182,14 +189,26 @@ fn collectExtensions(allocator: Allocator, root: json.Json, bindings: Bindings,
     return null;
 }
 
+fn cleanupExtensions(bindings: Bindings, plans: []const ExtensionPlan) void {
+    const cleanup_fn = bindings.extension_cleanup_fn orelse return;
+    var index = plans.len;
+    while (index > 0) {
+        index -= 1;
+        cleanup_fn(bindings.extension_cleanup_ctx orelse undefined,
+            plans[index]) catch {};
+    }
+}
+
 fn runExtensions(allocator: Allocator, bindings: Bindings,
     pending: []const PendingExtension) !?LoadResult {
+    var activated = std.array_list.Managed(ExtensionPlan).init(allocator);
     for (pending) |entry| {
         if (entry.plan) |plan| {
             const install_fn = bindings.extension_install_fn orelse
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             install_fn(bindings.extension_install_ctx orelse undefined, plan) catch {
+                cleanupExtensions(bindings, activated.items);
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             };
@@ -197,9 +216,12 @@ fn runExtensions(allocator: Allocator, bindings: Bindings,
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             activate_fn(bindings.extension_activate_ctx orelse undefined, plan) catch {
+                activated.append(plan) catch {};
+                cleanupExtensions(bindings, activated.items);
                 return try failDiagnostic(allocator, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
             };
+            activated.append(plan) catch {};
         } else if (bindings.extension_resolve_fn) |resolve_fn| {
             if (!resolve_fn(bindings.extension_resolve_ctx orelse undefined,
                 entry.id, entry.config)) {

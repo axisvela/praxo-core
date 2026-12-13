@@ -231,7 +231,7 @@ const HintCapture = struct {
     }
 };
 
-const EventKind = enum { plan, install, activate };
+const EventKind = enum { plan, install, activate, cleanup };
 const RecordedEvent = struct { kind: EventKind, id: []const u8 };
 
 const ExtensionRecorder = struct {
@@ -241,6 +241,7 @@ const ExtensionRecorder = struct {
     mismatch: bool = false,
     fail_install: bool = false,
     fail_activate: bool = false,
+    fail_install_id: ?[]const u8 = null,
 
     fn plan(ctx: *anyopaque, id: []const u8,
         _: ?json.Json) anyerror!config.ExtensionPlan {
@@ -260,12 +261,27 @@ const ExtensionRecorder = struct {
         const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
         self.record(.install, plan_value.id);
         if (self.fail_install) return error.InstallFailed;
+        if (self.fail_install_id) |fail| {
+            if (std.mem.eql(u8, fail, plan_value.id)) return error.InstallFailed;
+        }
     }
 
     fn activate(ctx: *anyopaque, plan_value: config.ExtensionPlan) anyerror!void {
         const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
         self.record(.activate, plan_value.id);
         if (self.fail_activate) return error.ActivateFailed;
+    }
+
+    fn cleanup(ctx: *anyopaque, plan_value: config.ExtensionPlan) anyerror!void {
+        const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
+        self.record(.cleanup, plan_value.id);
+    }
+
+    fn hasEvent(self: *ExtensionRecorder, kind: EventKind, id: []const u8) bool {
+        for (self.events[0..self.count]) |event| {
+            if (event.kind == kind and std.mem.eql(u8, event.id, id)) return true;
+        }
+        return false;
     }
 
     fn record(self: *ExtensionRecorder, kind: EventKind, id: []const u8) void {
@@ -297,6 +313,8 @@ fn attachInstaller(bindings: *config.Bindings, recorder: *ExtensionRecorder) voi
     bindings.extension_install_fn = ExtensionRecorder.install;
     bindings.extension_activate_ctx = recorder;
     bindings.extension_activate_fn = ExtensionRecorder.activate;
+    bindings.extension_cleanup_ctx = recorder;
+    bindings.extension_cleanup_fn = ExtensionRecorder.cleanup;
 }
 
 fn expectDiagnosticCode(loaded: config.LoadResult, code: []const u8) !void {
@@ -353,6 +371,19 @@ fn testExtensionInstallerOrder(allocator: std.mem.Allocator) !void {
         try std.testing.expectEqual(want.kind, recorder.events[index].kind);
         try std.testing.expectEqualStrings(want.id, recorder.events[index].id);
     }
+}
+
+fn testExtensionFailureCleanup(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "valid/with-extensions.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+    var recorder = ExtensionRecorder{ .fail_install_id = "memory.vector.v1" };
+    var bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&bindings, &recorder);
+    try expectDiagnosticCode(try config.load(allocator, text, bindings, .{}),
+        "CONFIG_EXTENSION_UNRESOLVED");
+    try std.testing.expect(recorder.hasEvent(.cleanup, "middleware.pii-redaction.v1"));
 }
 
 fn testExtensionRequiredOptional(allocator: std.mem.Allocator) !void {
@@ -429,6 +460,7 @@ test "portable shared config" {
     try testInputBounds(allocator);
     try testModelHintsForwarded(allocator);
     try testExtensionInstallerOrder(allocator);
+    try testExtensionFailureCleanup(allocator);
     try testExtensionRequiredOptional(allocator);
     try testExtensionFallback(allocator);
 }
