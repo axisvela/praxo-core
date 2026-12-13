@@ -496,6 +496,10 @@ portable_validate <- function(data, allow_no_policy = FALSE) {
 
 portable_validate_file <- function(path, allow_no_policy = FALSE) {
   size <- file.info(path)$size
+  if (is.na(size) || size > portable_max_input_bytes) {
+    return(list(portable_diag("parse", "CONFIG_JSON_TOO_LARGE", character(),
+      "configuration exceeds the input limit")))
+  }
   raw <- readBin(path, "raw", n = size)
   portable_validate(rawToChar(raw), allow_no_policy)
 }
