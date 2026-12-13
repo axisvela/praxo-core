@@ -42,6 +42,12 @@ type ExtensionInstaller interface {
 	Activate(installed any) error
 }
 
+// ExtensionVerifier is an optional host check between Plan and Install. It must
+// verify the digest/provenance recorded in the plan before installation.
+type ExtensionVerifier interface {
+	Verify(plan ExtensionPlan) error
+}
+
 // Binder resolves trusted host bindings by stable, config-declared identifiers.
 // It must never load code, commands, or paths from configuration.
 type Binder interface {

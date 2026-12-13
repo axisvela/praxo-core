@@ -86,6 +86,11 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 			if plan.ID != extension.ID {
 				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension plan does not match the declared identifier")}
 			}
+			if verifier, ok := binder.(ExtensionVerifier); ok {
+				if err := verifier.Verify(plan); err != nil {
+					return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension digest or provenance verification failed")}
+				}
+			}
 			installed, err := installer.Install(plan)
 			if err != nil {
 				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host")}
