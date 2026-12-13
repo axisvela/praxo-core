@@ -70,6 +70,7 @@ module Praxo
         ])
       end
 
+      pending_extensions = []
       Array(document['extensions']).each do |extension|
         id = extension['id']
         required = extension.key?('required') ? extension['required'] : true
@@ -83,15 +84,7 @@ module Praxo
           report.skipped_extensions << id
           next
         end
-        begin
-          bindings.extension(id, extension['config'] || {})
-        rescue StandardError
-          raise ConfigError.new([
-            semantic('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
-                     'extension binding is not supplied by the host')
-          ])
-        end
-        report.extensions << id
+        pending_extensions << [id, extension['config'] || {}]
       end
 
       model = bindings.model(agent.dig('model', 'adapter'), agent.dig('model', 'model'))
@@ -117,6 +110,18 @@ module Praxo
                      'policy binding is not supplied by the host')
           ])
         end
+      end
+
+      pending_extensions.each do |id, config|
+        begin
+          bindings.extension(id, config)
+        rescue StandardError
+          raise ConfigError.new([
+            semantic('CONFIG_EXTENSION_UNRESOLVED', ['extensions'],
+                     'extension binding is not supplied by the host')
+          ])
+        end
+        report.extensions << id
       end
 
       options = Praxo::Agent::AgentOptions.new(model)
