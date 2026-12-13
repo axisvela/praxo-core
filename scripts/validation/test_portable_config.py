@@ -71,10 +71,29 @@ class PortableConfigValidationTests(unittest.TestCase):
             )
         self.assertEqual(raised.exception.code, "CONFIG_JSON_DUPLICATE_KEY")
 
+    def test_oversized_file_is_rejected_before_allocation(self):
+        with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as handle:
+            handle.write(b" " * ((1 << 20) + 1))
+            path = Path(handle.name)
+        try:
+            with self.assertRaises(ConfigParseError) as raised:
+                load_document(path)
+        finally:
+            path.unlink(missing_ok=True)
+        self.assertEqual(raised.exception.code, "CONFIG_JSON_TOO_LARGE")
+
     def test_missing_scope_is_rejected(self):
         document = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         del document["agent"]["governance"]["toolScope"]
         self.assertTrue(validate(document))
+
+    def test_nested_nonfinite_numbers_are_rejected(self):
+        for number in ("1e999", "-1e999", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(number=number):
+                with self.assertRaises(ConfigParseError) as raised:
+                    _load_strict(('{"extensions":[{"config":{"nested":[{"value":' + number + '}]}}]}').encode())
+                self.assertEqual(raised.exception.code, "CONFIG_JSON_INVALID")
+        self.assertEqual(_load_strict(b'{"value":1e100}')["value"], 1e100)
 
     def test_diagnostics_do_not_echo_values(self):
         document = json.loads(EXAMPLE.read_text(encoding="utf-8"))
