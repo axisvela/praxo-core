@@ -354,8 +354,11 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - Go 对已解码定义再次校验，并要求宿主显式允许无策略模式。绑定失败使用 `binding`
   阶段，且不回显原生 cause。Go、Python、TypeScript 提供可选 model-with-hints
   binding，接收 `baseUrl`、`apiKeyEnv`、`timeoutMs`；由宿主决定 endpoint/凭据源
-  映射，loader 不读取凭据值，也不把 hints 当作授权。
+  映射，loader 不读取凭据值，也不把 hints 当作授权。Go 参考实现还提供可选
+  `ExtensionInstaller`（`Plan` → `Install` → `Activate`）；校验阶段不执行安装
+  I/O，宿主在激活前验证 digest 与 provenance。
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
   binding”的测试；不改变公开 `pkg/...` API 或活动 wire 契约。
-- 这些仍是原型行为，不完成 31 实现加载器矩阵、模型设置映射、扩展安装或制品验收。
+- 这些仍是原型行为，不完成制品验收或配置式服务；扩展安装协议目前仅 Go 参考实现
+  提供，其他实现仍直接解析扩展。
