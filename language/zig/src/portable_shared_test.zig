@@ -26,6 +26,11 @@ fn testFixtureManifest(allocator: std.mem.Allocator) !void {
         const allow = json.boolean(entry, "hostAllowNoPolicy", false);
         const diagnostics = try validation.validateText(allocator, text, allow);
         if (json.boolean(entry, "valid", false)) {
+            if (diagnostics.len != 0) {
+                std.debug.print("valid {s}: {s}/{s}\n", .{
+                    file, diagnostics[0].stage, diagnostics[0].code,
+                });
+            }
             try std.testing.expectEqual(@as(usize, 0), diagnostics.len);
         } else {
             try std.testing.expect(diagnostics.len > 0);

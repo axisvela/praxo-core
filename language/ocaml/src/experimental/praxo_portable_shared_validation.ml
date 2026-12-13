@@ -325,6 +325,7 @@ let schema_document root errors =
    | None -> ())
 
 let semantics_document root host_allow_no_policy errors =
+  begin
   match field "agent" root with
   | Some agent when is_object agent ->
       begin match field "governance" agent with
@@ -377,7 +378,8 @@ let semantics_document root host_allow_no_policy errors =
             !bindings
       | _ -> ()
       end
-  | _ -> ();
+  | _ -> ()
+  end;
   match field "extensions" root with
   | Some (Array extensions) ->
       let seen = Hashtbl.create 8 in
