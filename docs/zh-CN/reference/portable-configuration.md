@@ -363,7 +363,8 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
   binding”的测试；不改变公开 `pkg/...` API 或活动 wire 契约。
 - `tests/portable-config/service` 提供 local-only 服务原型：用宿主 bindings 装配一份
-  定义并暴露 `POST /run`。它拒绝非 loopback 地址，且没有认证、TLS、多租户隔离、
-  配置热重载或远程代码加载；不是受支持的服务。
+  定义并暴露 `POST /run`。它拒绝非 loopback 地址，支持可选 Bearer 认证、运行超时、
+  并发上限和本地 TLS 入口；但没有多租户隔离、配置热重载、证书管理或远程代码加载；
+  不是受支持的服务。
 - 这些仍是原型行为，不完成 registry 制品验收或生产服务托管；Go、Python、
   TypeScript、Rust、C#、Java 提供扩展安装协议，其他实现仍直接解析扩展。
