@@ -21,6 +21,7 @@ typedef struct {
     const char *supported_extension;
     int hints_calls, hint_timeout_ms, event_count;
     const char *hint_base_url, *hint_credential_env, *plan_fail_id;
+    const char *fail_install_id, *fail_activate_id;
     char seq[16];
     const char *ids[16];
     bool plan_mismatch, install_fail, activate_fail;
@@ -163,13 +164,27 @@ static bool ext_plan(const char *id, const PxValue *config,
 static bool ext_install(const PxSharedExtensionPlan *plan, void *ctx) {
     Host *host = ctx;
     record_event(host, 'I', plan->id);
-    return !host->install_fail;
+    if (host->install_fail) {
+        return false;
+    }
+    return host->fail_install_id == NULL
+        || strcmp(host->fail_install_id, plan->id) != 0;
 }
 
 static bool ext_activate(const PxSharedExtensionPlan *plan, void *ctx) {
     Host *host = ctx;
     record_event(host, 'A', plan->id);
-    return !host->activate_fail;
+    if (host->activate_fail) {
+        return false;
+    }
+    return host->fail_activate_id == NULL
+        || strcmp(host->fail_activate_id, plan->id) != 0;
+}
+
+static bool ext_cleanup(const PxSharedExtensionPlan *plan, void *ctx) {
+    Host *host = ctx;
+    record_event(host, 'C', plan->id);
+    return true;
 }
 
 static void setup_installer(PxSharedBindings *bindings, Host *host) {
@@ -177,6 +192,16 @@ static void setup_installer(PxSharedBindings *bindings, Host *host) {
     bindings->extension_plan = ext_plan;
     bindings->extension_install = ext_install;
     bindings->extension_activate = ext_activate;
+    bindings->extension_cleanup = ext_cleanup;
+}
+
+static bool event_has(Host *host, char kind, const char *id) {
+    for (int index = 0; index < host->event_count && index < 16; index++) {
+        if (host->seq[index] == kind && strcmp(host->ids[index], id) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static bool has_diag(const PxSharedDiagnosticList *list, const char *stage,
@@ -454,6 +479,21 @@ static void test_extension_installer(PxArena *arena, const char *root) {
             &report, &diagnostics));
         assert(has_diag(&diagnostics, "assembly", "CONFIG_EXTENSION_UNRESOLVED"));
     }
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    host.fail_install_id = "memory.vector.v1";
+    setup_installer(&bindings, &host);
+    assert(!px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(event_has(&host, 'C', "middleware.pii-redaction.v1"));
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    host.fail_activate_id = "memory.vector.v1";
+    setup_installer(&bindings, &host);
+    assert(!px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(event_has(&host, 'C', "memory.vector.v1"));
+    assert(event_has(&host, 'C', "middleware.pii-redaction.v1"));
     free(text);
 }
 

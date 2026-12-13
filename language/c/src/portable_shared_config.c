@@ -52,6 +52,16 @@ static const char *shared_authorize(const char *kind, const char *session_id,
         runtime->policy.ctx);
 }
 
+static void cleanup_plans(const PxSharedBindings *bindings,
+        PxSharedExtensionPlan *plans, size_t count) {
+    if (bindings == NULL || bindings->extension_cleanup == NULL) {
+        return;
+    }
+    for (size_t index = count; index > 0; index--) {
+        (void)bindings->extension_cleanup(&plans[index - 1], bindings->ctx);
+    }
+}
+
 bool px_shared_config_load(PxArena *arena, const char *text,
         const PxSharedBindings *bindings, const PxSharedLoadOptions *options,
         PxAgentOptions *out_options, PxSharedAssemblyReport *out_report,
@@ -296,17 +306,27 @@ bool px_shared_config_load(PxArena *arena, const char *text,
             "agent");
         goto done;
     }
+    size_t applied_count = 0;
     for (size_t index = 0; index < resolved_count; index++) {
         if (use_installer) {
             if (bindings->extension_install == NULL
-                    || !bindings->extension_install(&plans[index], bindings->ctx)
-                    || bindings->extension_activate == NULL
-                    || !bindings->extension_activate(&plans[index],
+                    || !bindings->extension_install(&plans[index],
                         bindings->ctx)) {
+                cleanup_plans(bindings, plans, applied_count);
                 px_shared_diag_add(&diag, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
                 goto done;
             }
+            if (bindings->extension_activate == NULL
+                    || !bindings->extension_activate(&plans[index],
+                        bindings->ctx)) {
+                applied_count++;
+                cleanup_plans(bindings, plans, applied_count);
+                px_shared_diag_add(&diag, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+                goto done;
+            }
+            applied_count++;
         } else if (bindings->extension_resolve != NULL
                 && !bindings->extension_resolve(resolved_ids[index],
                     resolved_configs[index], bindings->ctx)) {
