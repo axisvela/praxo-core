@@ -340,8 +340,9 @@ extension PortableSharedConfig {
         var activatedPlans: [PortableSharedExtensionPlan] = []
         for pending in pendingExtensions {
             if let installer = bindings.extensionInstaller, let plan = pending.plan {
+                let installed: Any
                 do {
-                    _ = try installer.install(plan)
+                    installed = try installer.install(plan)
                 } catch {
                     cleanupExtensions(installer, activatedPlans)
                     throw PortableSharedConfigError([
@@ -351,7 +352,7 @@ extension PortableSharedConfig {
                     ])
                 }
                 do {
-                    try installer.activate(plan)
+                    try installer.activate(installed)
                 } catch {
                     activatedPlans.append(plan)
                     cleanupExtensions(installer, activatedPlans)
