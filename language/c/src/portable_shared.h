@@ -44,6 +44,20 @@ typedef struct {
 } PxSharedPolicyBinding;
 
 typedef struct {
+    const char *base_url;
+    const char *credential_env;
+    int timeout_ms;
+} PxSharedModelHints;
+
+typedef struct {
+    const char *id;
+    const char *version;
+    const char *digest;
+    const char *const *permissions;
+    size_t permission_count;
+} PxSharedExtensionPlan;
+
+typedef struct {
     void *ctx;
     bool (*model)(const char *adapter, const char *model,
         PxSharedModelBinding *out, void *ctx);
@@ -55,6 +69,13 @@ typedef struct {
     bool (*extension_supported)(const char *id, void *ctx);
     bool (*extension_resolve)(const char *id, const PxValue *config,
         void *ctx);
+    bool (*model_with_hints)(const char *adapter, const char *model,
+        const PxSharedModelHints *hints, PxSharedModelBinding *out,
+        void *ctx);
+    bool (*extension_plan)(const char *id, const PxValue *config,
+        PxSharedExtensionPlan *out, void *ctx);
+    bool (*extension_install)(const PxSharedExtensionPlan *plan, void *ctx);
+    bool (*extension_activate)(const PxSharedExtensionPlan *plan, void *ctx);
 } PxSharedBindings;
 
 typedef struct {

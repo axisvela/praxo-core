@@ -19,6 +19,11 @@ typedef struct {
     bool deny_tools;
     bool capability_ok;
     const char *supported_extension;
+    int hints_calls, hint_timeout_ms, event_count;
+    const char *hint_base_url, *hint_credential_env, *plan_fail_id;
+    char seq[16];
+    const char *ids[16];
+    bool plan_mismatch, install_fail, activate_fail;
 } Host;
 
 static PxValue *fake_generate(PxArena *arena, PxValue *messages, PxValue *tools,
@@ -126,6 +131,54 @@ static void setup_bindings(PxSharedBindings *bindings, Host *host) {
     bindings->extension_resolve = extension_resolve;
 }
 
+static void record_event(Host *host, char kind, const char *id) {
+    int index = host->event_count++;
+    if (index < 16) { host->seq[index] = kind; host->ids[index] = id; }
+}
+
+static bool hints_factory(const char *adapter, const char *model,
+        const PxSharedModelHints *hints, PxSharedModelBinding *out,
+        void *ctx) {
+    Host *host = ctx;
+    host->hints_calls++;
+    host->hint_base_url = hints->base_url;
+    host->hint_credential_env = hints->credential_env;
+    host->hint_timeout_ms = hints->timeout_ms;
+    return model_factory(adapter, model, out, ctx);
+}
+
+static bool ext_plan(const char *id, const PxValue *config,
+        PxSharedExtensionPlan *out, void *ctx) {
+    (void)config;
+    Host *host = ctx;
+    if (host->plan_fail_id != NULL && strcmp(host->plan_fail_id, id) == 0) {
+        return false;
+    }
+    record_event(host, 'P', id);
+    out->id = host->plan_mismatch ? "wrong.id.v1" : id;
+    out->version = "1.0.0";
+    return true;
+}
+
+static bool ext_install(const PxSharedExtensionPlan *plan, void *ctx) {
+    Host *host = ctx;
+    record_event(host, 'I', plan->id);
+    return !host->install_fail;
+}
+
+static bool ext_activate(const PxSharedExtensionPlan *plan, void *ctx) {
+    Host *host = ctx;
+    record_event(host, 'A', plan->id);
+    return !host->activate_fail;
+}
+
+static void setup_installer(PxSharedBindings *bindings, Host *host) {
+    setup_bindings(bindings, host);
+    bindings->extension_plan = ext_plan;
+    bindings->extension_install = ext_install;
+    bindings->extension_activate = ext_activate;
+}
+
 static bool has_diag(const PxSharedDiagnosticList *list, const char *stage,
         const char *code) {
     for (size_t index = 0; index < list->len; index++) {
@@ -193,12 +246,16 @@ static void test_valid_run(PxArena *arena, const char *root) {
     host.capability_ok = true;
     PxSharedBindings bindings;
     setup_bindings(&bindings, &host);
+    bindings.model_with_hints = hints_factory;
     PxSharedLoadOptions options = {0};
     PxAgentOptions agent;
     PxSharedAssemblyReport report;
     PxSharedDiagnosticList diagnostics;
     assert(px_shared_config_load(arena, text, &bindings, &options, &agent,
         &report, &diagnostics));
+    assert(host.hints_calls == 1 && host.hint_timeout_ms == 30000);
+    assert(strcmp(host.hint_base_url, "https://models.example.com/v1") == 0);
+    assert(strcmp(host.hint_credential_env, "PRAXO_API_KEY") == 0);
     free(text);
     assert(agent.max_steps == 8);
     assert(agent.require_policy);
@@ -350,6 +407,55 @@ static void test_extensions(PxArena *arena, const char *root) {
     assert(strcmp(report.skipped_extensions[0], "memory.vector.v1") == 0);
 }
 
+static void test_extension_installer(PxArena *arena, const char *root) {
+    char *text = read_fixture(root, "valid/with-extensions.json");
+    Host host;
+    PxSharedBindings bindings;
+    PxAgentOptions agent;
+    PxSharedAssemblyReport report;
+    PxSharedDiagnosticList diagnostics;
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    setup_installer(&bindings, &host);
+    assert(px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(report.extension_count == 2 && report.skipped_extension_count == 0);
+    assert(host.event_count == 6 && strcmp(host.seq, "PIAPIA") == 0);
+    assert(strcmp(host.ids[0], "middleware.pii-redaction.v1") == 0);
+    assert(strcmp(host.ids[3], "memory.vector.v1") == 0);
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    host.plan_fail_id = "middleware.pii-redaction.v1";
+    setup_installer(&bindings, &host);
+    assert(!px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(has_diag(&diagnostics, "semantics", "CONFIG_EXTENSION_UNSUPPORTED"));
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    host.plan_fail_id = "memory.vector.v1";
+    setup_installer(&bindings, &host);
+    assert(px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(host.event_count == 3 && host.seq[0] == 'P');
+
+    memset(&host, 0, sizeof(host)); host.capability_ok = true;
+    host.plan_mismatch = true;
+    setup_installer(&bindings, &host);
+    assert(!px_shared_config_load(arena, text, &bindings, NULL, &agent,
+        &report, &diagnostics));
+    assert(has_diag(&diagnostics, "assembly", "CONFIG_EXTENSION_UNRESOLVED"));
+
+    for (int mode = 0; mode < 2; mode++) {
+        memset(&host, 0, sizeof(host)); host.capability_ok = true;
+        host.install_fail = mode == 0; host.activate_fail = mode == 1;
+        setup_installer(&bindings, &host);
+        assert(!px_shared_config_load(arena, text, &bindings, NULL, &agent,
+            &report, &diagnostics));
+        assert(has_diag(&diagnostics, "assembly", "CONFIG_EXTENSION_UNRESOLVED"));
+    }
+    free(text);
+}
+
 static void test_input_bounds(PxArena *arena) {
     size_t size = PX_SHARED_CONFIG_MAX_INPUT_BYTES + 1;
     char *large = malloc(size + 1);
@@ -384,6 +490,7 @@ int main(void) {
     test_contract_and_ceiling(&arena);
     test_capability_rejected(&arena, root);
     test_extensions(&arena, root);
+    test_extension_installer(&arena, root);
     test_input_bounds(&arena);
     free(root);
     px_arena_free(&arena);

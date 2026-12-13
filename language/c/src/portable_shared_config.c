@@ -133,6 +133,38 @@ bool px_shared_config_load(PxArena *arena, const char *text,
                 px_shared_obj_get(extension, "required");
             bool required =
                 required_value == NULL || required_value->as.boolean;
+            const PxValue *extension_config =
+                px_shared_obj_get(extension, "config");
+            if (bindings != NULL && bindings->extension_plan != NULL) {
+                PxSharedExtensionPlan plan;
+                memset(&plan, 0, sizeof(plan));
+                if (!bindings->extension_plan(id, extension_config, &plan,
+                        bindings->ctx)) {
+                    if (required) {
+                        px_shared_diag_add(&diag, "semantics",
+                            "CONFIG_EXTENSION_UNSUPPORTED", "extensions");
+                        goto done;
+                    }
+                    skipped[skipped_count++] = id;
+                    continue;
+                }
+                if (plan.id == NULL || strcmp(plan.id, id) != 0) {
+                    px_shared_diag_add(&diag, "assembly",
+                        "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+                    goto done;
+                }
+                if (bindings->extension_install == NULL
+                        || !bindings->extension_install(&plan, bindings->ctx)
+                        || bindings->extension_activate == NULL
+                        || !bindings->extension_activate(&plan,
+                            bindings->ctx)) {
+                    px_shared_diag_add(&diag, "assembly",
+                        "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+                    goto done;
+                }
+                active[active_count++] = id;
+                continue;
+            }
             bool supported = bindings != NULL
                 && bindings->extension_supported != NULL
                 && bindings->extension_supported(id, bindings->ctx);
@@ -146,8 +178,7 @@ bool px_shared_config_load(PxArena *arena, const char *text,
                 continue;
             }
             if (bindings->extension_resolve != NULL
-                    && !bindings->extension_resolve(id,
-                        px_shared_obj_get(extension, "config"),
+                    && !bindings->extension_resolve(id, extension_config,
                         bindings->ctx)) {
                 px_shared_diag_add(&diag, "assembly",
                     "CONFIG_EXTENSION_UNRESOLVED", "extensions");
@@ -159,11 +190,27 @@ bool px_shared_config_load(PxArena *arena, const char *text,
     PxSharedModelBinding model;
     memset(&model, 0, sizeof(model));
     const PxValue *model_node = px_shared_obj_get(agent, "model");
-    if (bindings == NULL || bindings->model == NULL
-            || !bindings->model(px_shared_text_at(model_node, "adapter"),
-                px_shared_text_at(model_node, "model"), &model,
-                bindings->ctx)
-            || model.generate == NULL) {
+    PxSharedModelHints hints;
+    memset(&hints, 0, sizeof(hints));
+    hints.base_url = px_shared_text_at(model_node, "baseUrl");
+    hints.credential_env = px_shared_text_at(
+        px_shared_obj_get(model_node, "credentials"), "apiKeyEnv");
+    long long timeout_ms = 0;
+    if (px_shared_int_at(model_node, "timeoutMs", &timeout_ms)) {
+        hints.timeout_ms = (int)timeout_ms;
+    }
+    bool model_bound = false;
+    if (bindings != NULL && bindings->model_with_hints != NULL) {
+        model_bound = bindings->model_with_hints(
+            px_shared_text_at(model_node, "adapter"),
+            px_shared_text_at(model_node, "model"), &hints, &model,
+            bindings->ctx);
+    } else if (bindings != NULL && bindings->model != NULL) {
+        model_bound = bindings->model(
+            px_shared_text_at(model_node, "adapter"),
+            px_shared_text_at(model_node, "model"), &model, bindings->ctx);
+    }
+    if (!model_bound || model.generate == NULL) {
         px_shared_diag_add(&diag, "assembly", "CONFIG_BINDING_UNRESOLVED",
             "agent.model");
         goto done;
