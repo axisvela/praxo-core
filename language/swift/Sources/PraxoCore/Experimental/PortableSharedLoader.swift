@@ -1,0 +1,333 @@
+import Foundation
+
+struct PortableSharedModelHints: Equatable {
+    var baseURL: String?
+    var credentialEnv: String?
+    var timeoutMs: Int?
+
+    init(baseURL: String? = nil, credentialEnv: String? = nil, timeoutMs: Int? = nil) {
+        self.baseURL = baseURL
+        self.credentialEnv = credentialEnv
+        self.timeoutMs = timeoutMs
+    }
+}
+
+struct PortableSharedAssemblyReport: Equatable {
+    var extensions: [String]
+    var skippedExtensions: [String]
+
+    init(extensions: [String] = [], skippedExtensions: [String] = []) {
+        self.extensions = extensions
+        self.skippedExtensions = skippedExtensions
+    }
+}
+
+struct PortableSharedBindings {
+    typealias ModelFactory = (_ adapter: String, _ model: String) throws -> Model
+    typealias ModelHintsFactory = (_ adapter: String, _ model: String, _ hints: PortableSharedModelHints) throws -> Model
+    typealias ToolFactory = (_ name: String, _ binding: String) throws -> Tool
+    typealias PolicyFactory = (_ binding: String) throws -> PolicyHook
+    typealias ExtensionResolver = (_ config: [String: Any]) throws -> Void
+
+    var model: ModelFactory
+    var modelWithHints: ModelHintsFactory?
+    var tool: ToolFactory
+    var policy: PolicyFactory?
+    var capabilities: Set<String>
+    var extensions: [String: ExtensionResolver]
+
+    init(
+        model: @escaping ModelFactory,
+        modelWithHints: ModelHintsFactory? = nil,
+        tool: @escaping ToolFactory,
+        policy: PolicyFactory? = nil,
+        capabilities: Set<String> = [],
+        extensions: [String: ExtensionResolver] = [:]
+    ) {
+        self.model = model
+        self.modelWithHints = modelWithHints
+        self.tool = tool
+        self.policy = policy
+        self.capabilities = capabilities
+        self.extensions = extensions
+    }
+}
+
+struct PortableSharedLoadResult {
+    let agent: Agent
+    let options: AgentOptions
+    let report: PortableSharedAssemblyReport
+
+    init(agent: Agent, options: AgentOptions, report: PortableSharedAssemblyReport) {
+        self.agent = agent
+        self.options = options
+        self.report = report
+    }
+}
+
+extension PortableSharedConfig {
+    private static let noScopeTool = "__praxo_portable_scope_none__"
+
+    static func load(
+        _ text: String,
+        bindings: PortableSharedBindings,
+        allowNoPolicy: Bool = false,
+        maxStepsCeiling: Int? = nil
+    ) throws -> Agent {
+        try load(Data(text.utf8), bindings: bindings,
+                 allowNoPolicy: allowNoPolicy, maxStepsCeiling: maxStepsCeiling)
+    }
+
+    static func load(
+        _ data: Data,
+        bindings: PortableSharedBindings,
+        allowNoPolicy: Bool = false,
+        maxStepsCeiling: Int? = nil
+    ) throws -> Agent {
+        try loadWithReport(data, bindings: bindings,
+                           allowNoPolicy: allowNoPolicy, maxStepsCeiling: maxStepsCeiling).agent
+    }
+
+    static func loadWithReport(
+        _ text: String,
+        bindings: PortableSharedBindings,
+        allowNoPolicy: Bool = false,
+        maxStepsCeiling: Int? = nil
+    ) throws -> PortableSharedLoadResult {
+        try loadWithReport(Data(text.utf8), bindings: bindings,
+                           allowNoPolicy: allowNoPolicy, maxStepsCeiling: maxStepsCeiling)
+    }
+
+    static func loadWithReport(
+        _ data: Data,
+        bindings: PortableSharedBindings,
+        allowNoPolicy: Bool = false,
+        maxStepsCeiling: Int? = nil
+    ) throws -> PortableSharedLoadResult {
+        let diagnostics = validate(data, allowNoPolicy: allowNoPolicy)
+        if !diagnostics.isEmpty {
+            throw PortableSharedConfigError(diagnostics)
+        }
+        guard case .success(let document) = parseDocument(data) else {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .parse, code: "CONFIG_JSON_INVALID",
+                           message: "configuration is not valid JSON")
+            ])
+        }
+        guard let contractVersion = document["contractVersion"] as? String,
+              contractVersion == supportedContract else {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .semantics, code: "CONFIG_CONTRACT_UNSUPPORTED",
+                           path: ["contractVersion"],
+                           message: "execution contract is not supported by this implementation")
+            ])
+        }
+        guard let agentSpec = document["agent"] as? [String: Any] else {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .semantics, code: "CONFIG_ASSEMBLY_FAILED",
+                           path: ["agent"],
+                           message: "governed assembly rejected the resolved configuration")
+            ])
+        }
+        let limits = agentSpec["limits"] as? [String: Any] ?? [:]
+        let maxSteps = (limits["maxSteps"].flatMap(portableSharedIntValue)) ?? 8
+        if let ceiling = maxStepsCeiling {
+            guard ceiling >= 1, ceiling <= maxPortableInt else {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .semantics, code: "CONFIG_HOST_LIMIT_INVALID",
+                               path: ["agent", "limits", "maxSteps"],
+                               message: "host ceiling is outside the supported range")
+                ])
+            }
+            guard maxSteps <= ceiling else {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .semantics, code: "CONFIG_LIMIT_EXCEEDS_CEILING",
+                               path: ["agent", "limits", "maxSteps"],
+                               message: "maxSteps exceeds the host ceiling")
+                ])
+            }
+        }
+        let requirements = agentSpec["requirements"] as? [Any] ?? []
+        for requirement in requirements {
+            guard let identifier = requirement as? String,
+                  bindings.capabilities.contains(identifier) else {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .semantics, code: "CONFIG_CAPABILITY_UNSUPPORTED",
+                               path: ["agent", "requirements"],
+                               message: "mandatory capability is not supported by the selected implementation")
+                ])
+            }
+        }
+
+        var report = PortableSharedAssemblyReport()
+        let extensionValues = document["extensions"] as? [Any] ?? []
+        for extensionValue in extensionValues {
+            guard let extensionValue = extensionValue as? [String: Any],
+                  let identifier = extensionValue["id"] as? String else { continue }
+            guard let resolver = bindings.extensions[identifier] else {
+                if portableSharedRequiredValue(extensionValue["required"]) ?? true {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .semantics, code: "CONFIG_EXTENSION_UNSUPPORTED",
+                                   path: ["extensions"],
+                                   message: "required extension is not supported by the selected implementation")
+                    ])
+                }
+                report.skippedExtensions.append(identifier)
+                continue
+            }
+            do {
+                try resolver(extensionValue["config"] as? [String: Any] ?? [:])
+            } catch {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                               path: ["extensions"],
+                               message: "extension binding is not supplied by the host")
+                ])
+            }
+            report.extensions.append(identifier)
+        }
+
+        guard let modelSpec = agentSpec["model"] as? [String: Any],
+              let adapter = modelSpec["adapter"] as? String,
+              let modelName = modelSpec["model"] as? String else {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                           path: ["agent", "model"],
+                           message: "model binding is not supplied by the host")
+            ])
+        }
+        let credentials = modelSpec["credentials"] as? [String: Any]
+        let hints = PortableSharedModelHints(
+            baseURL: modelSpec["baseUrl"] as? String,
+            credentialEnv: credentials?["apiKeyEnv"] as? String,
+            timeoutMs: modelSpec["timeoutMs"].flatMap(portableSharedIntValue)
+        )
+        let model: Model
+        do {
+            if let modelWithHints = bindings.modelWithHints {
+                model = try modelWithHints(adapter, modelName, hints)
+            } else {
+                model = try bindings.model(adapter, modelName)
+            }
+        } catch {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                           path: ["agent", "model"],
+                           message: "model binding is not supplied by the host")
+            ])
+        }
+
+        let registry = ToolRegistry()
+        let tools = agentSpec["tools"] as? [Any] ?? []
+        for toolValue in tools {
+            guard let toolSpec = toolValue as? [String: Any],
+                  let name = toolSpec["name"] as? String,
+                  let binding = toolSpec["binding"] as? String else { continue }
+            do {
+                let tool = try bindings.tool(name, binding)
+                guard tool.name == name else {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                                   path: ["agent", "tools"],
+                                   message: "declared tool binding is not supplied by the host")
+                    ])
+                }
+                registry.register(tool)
+            } catch let error as PortableSharedConfigError {
+                throw error
+            } catch {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                               path: ["agent", "tools"],
+                               message: "declared tool binding is not supplied by the host")
+                ])
+            }
+        }
+
+        guard let governance = agentSpec["governance"] as? [String: Any],
+              let policySpec = governance["policy"] as? [String: Any],
+              let policyMode = policySpec["mode"] as? String,
+              let scopeSpec = governance["toolScope"] as? [String: Any],
+              let scopeMode = scopeSpec["mode"] as? String else {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .binding, code: "CONFIG_ASSEMBLY_FAILED",
+                           path: ["agent"],
+                           message: "governed assembly rejected the resolved configuration")
+            ])
+        }
+        var policy: PolicyHook?
+        if policyMode == "required" {
+            guard let binding = policySpec["binding"] as? String,
+                  let factory = bindings.policy else {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                               path: ["agent", "governance", "policy"],
+                               message: "policy binding is not supplied by the host")
+                ])
+            }
+            do {
+                policy = try factory(binding)
+            } catch {
+                throw PortableSharedConfigError([
+                    Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                               path: ["agent", "governance", "policy"],
+                               message: "policy binding is not supplied by the host")
+                ])
+            }
+        }
+
+        let options = AgentOptions(model)
+        options.tools = registry
+        options.policy = policy
+        options.maxSteps = maxSteps
+        switch scopeMode {
+        case "named":
+            let names = (scopeSpec["names"] as? [Any] ?? []).compactMap { $0 as? String }
+            options.allowedTools = names
+            options.requireToolScope = true
+        case "all-registered":
+            options.allowedTools = []
+            options.requireToolScope = false
+        case "none":
+            options.allowedTools = [noScopeTool]
+            options.requireToolScope = true
+        default:
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .binding, code: "CONFIG_ASSEMBLY_FAILED",
+                           path: ["agent"],
+                           message: "governed assembly rejected the resolved configuration")
+            ])
+        }
+        options.requirePolicy = policyMode == "required"
+
+        do {
+            let agent = try Agent(options)
+            return PortableSharedLoadResult(agent: agent, options: options, report: report)
+        } catch {
+            throw PortableSharedConfigError([
+                Diagnostic(stage: .binding, code: "CONFIG_ASSEMBLY_FAILED",
+                           path: ["agent"],
+                           message: "governed assembly rejected the resolved configuration")
+            ])
+        }
+    }
+}
+
+private func portableSharedIntValue(_ value: Any) -> Int? {
+    guard let number = value as? NSNumber else { return nil }
+    if String(cString: number.objCType) == "c" { return nil }
+    let numberValue = number.doubleValue
+    guard numberValue.isFinite, numberValue.rounded() == numberValue,
+          numberValue >= 1, numberValue <= Double(PortableSharedConfig.maxPortableInt) else {
+        return nil
+    }
+    return Int(numberValue)
+}
+
+private func portableSharedRequiredValue(_ value: Any?) -> Bool? {
+    guard let number = value as? NSNumber else {
+        return value as? Bool
+    }
+    guard String(cString: number.objCType) == "c" else { return nil }
+    return number.boolValue
+}
