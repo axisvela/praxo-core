@@ -493,8 +493,9 @@ side-effect-free.
 
 Python, TypeScript, and the development-time Python reference validator reject
 numeric overflow to infinity even inside extension objects/arrays; finite exponent
-values remain accepted. Other parsers still require review before a shared-fixture
-or all-language claim. The Go service prototype now bounds request-body read time,
+values remain accepted. An opt-in `strict-numeric` fixture profile records those
+cases separately from the active manifest. Other parsers still require review
+before an all-language claim. The Go service prototype now bounds request-body read time,
 reads the body before admitting a run, and rejects oversized configuration files
 before parsing; the reference validator, Ruby, R, PHP, Lua, and Perl file entry
 points also bound the read before parsing or allocation.
@@ -503,7 +504,10 @@ An install/activate/resolver callback can still fail after earlier callbacks hav
 effects. Every installer-bearing experimental loader now exposes an optional
 failure-cleanup hook: already activated values are cleaned up in reverse order,
 cleanup errors do not replace the primary diagnostic, and final teardown remains
-host-owned. Covered implementations are Go, Python, TypeScript, Java, C#, Rust,
+host-owned. The Go assembly report also exposes a one-shot release callback. The
+local service prototype keeps generation refcounts, retires a replaced assembly,
+and runs its release only after in-flight runs finish; this is prototype
+ownership, not a cross-language lifecycle contract. Covered implementations are Go, Python, TypeScript, Java, C#, Rust,
 C, C++, Nim, D, V, OCaml, Zig, Swift, Objective-C, and Delphi; Nim runtime
 evidence is delegated to CI, and Swift cleanup is typechecked but XCTest remains
 environment-gated.
