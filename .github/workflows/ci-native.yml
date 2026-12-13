@@ -26,6 +26,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -80,6 +81,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -182,7 +184,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
           cmake --build build-sanitize -j2
           ctest --test-dir build-sanitize --output-on-failure \
-            -R "praxo-c-json-bounds-tests|praxo-c-tests|praxo-c-core-tests|praxo-conformance"
+            -R "praxo-c-json-bounds-tests|praxo-c-tests|praxo-c-core-tests|praxo-c-portable-shared-tests|praxo-conformance"
       - name: Install C package and run consumer
         run: |
           cmake --install build
@@ -220,7 +222,7 @@ jobs:
         working-directory: language/c
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
-        run: ctest --test-dir build -R "praxo-c-core-tests|praxo-c-plugin-process-tests|praxo-conformance|praxo-c-tests" --output-on-failure
+        run: ctest --test-dir build -R "praxo-c-core-tests|praxo-c-plugin-process-tests|praxo-c-portable-shared-tests|praxo-conformance|praxo-c-tests" --output-on-failure
 
   cpp-conformance:
     needs: changes
