@@ -443,9 +443,9 @@ would merely reproduce SDK differences in another format.
 - A local-only service prototype under `tests/portable-config/service`
   demonstrates assembling one definition with host bindings and serving
   `POST /run`. It rejects non-loopback addresses and supports optional bearer
-  authentication, per-run timeout, concurrent run limits, and a local TLS entry.
-  It has no multi-tenant isolation, config reload, certificate management, or
-  remote code loading; it is not a supported service.
+  authentication, per-run timeout, concurrent run limits, a local TLS entry, and
+  an atomic `Reload` API. It has no multi-tenant isolation, file-watching reload,
+  certificate management, or remote code loading; it is not a supported service.
 - These remain prototype behaviors. They do not complete registry artifact
   acceptance or production service hosting; Go, Python, TypeScript, Rust, C#,
   and Java expose the extension install protocol, while other implementations
