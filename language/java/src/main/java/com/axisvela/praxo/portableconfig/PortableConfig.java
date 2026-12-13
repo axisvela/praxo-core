@@ -173,18 +173,29 @@ final class PortableConfig {
                     List.of("agent"),
                     "governed assembly rejected the resolved configuration");
         }
+        List<PortableExtensionPlan> activated = new java.util.ArrayList<>();
         for (int index = 0; index < resolvedExtensions.size(); index++) {
             String id = resolvedExtensions.get(index);
             if (installer != null) {
                 PortableExtensionPlan plan = extensionPlans.get(index);
                 try {
                     installer.install(plan);
-                    installer.activate(plan);
                 } catch (RuntimeException error) {
+                    cleanupExtensions(installer, activated);
                     throw failure("CONFIG_EXTENSION_UNRESOLVED",
                             List.of("extensions"),
                             "extension installation or activation failed");
                 }
+                try {
+                    installer.activate(plan);
+                } catch (RuntimeException error) {
+                    activated.add(plan);
+                    cleanupExtensions(installer, activated);
+                    throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                            List.of("extensions"),
+                            "extension installation or activation failed");
+                }
+                activated.add(plan);
             } else {
                 try {
                     bindings.extension(id, resolvedExtensionConfigs.get(index));
@@ -197,6 +208,18 @@ final class PortableConfig {
             report.extensions.add(id);
         }
         return new LoadResult(agent, report);
+    }
+
+    private static void cleanupExtensions(
+            PortableExtensionInstaller installer,
+            List<PortableExtensionPlan> plans) {
+        for (int index = plans.size() - 1; index >= 0; index--) {
+            try {
+                installer.cleanup(plans.get(index));
+            } catch (RuntimeException ignored) {
+                // Cleanup errors must not replace the primary diagnostic.
+            }
+        }
     }
 
     private static ToolScope buildScope(Map<String, Object> governance, Registry registry) {
