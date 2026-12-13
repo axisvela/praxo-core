@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/model"
 	"github.com/axisvela/praxo-core/v2/pkg/policy"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
@@ -77,7 +78,23 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 		}
 		report.Extensions = append(report.Extensions, extension.ID)
 	}
-	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
+	hints := ModelHints{
+		BaseURL:   config.Agent.Model.BaseURL,
+		TimeoutMS: 0,
+	}
+	if config.Agent.Model.TimeoutMS != nil {
+		hints.TimeoutMS = *config.Agent.Model.TimeoutMS
+	}
+	if config.Agent.Model.Credentials != nil {
+		hints.CredentialEnv = config.Agent.Model.Credentials.APIKeyEnv
+	}
+	var modelInstance model.Model
+	var err error
+	if hinted, ok := binder.(ModelBinderWithHints); ok {
+		modelInstance, err = hinted.ModelWithHints(config.Agent.Model.Adapter, config.Agent.Model.Model, hints)
+	} else {
+		modelInstance, err = binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
+	}
 	if err != nil || nilBinding(modelInstance) {
 		return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
 	}

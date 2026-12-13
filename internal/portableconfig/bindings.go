@@ -9,6 +9,21 @@ import (
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
+// ModelHints are non-secret model settings declared by the definition. A host
+// may use them to select an endpoint or credential source; it must not treat
+// them as authorization or as proof that the endpoint is trusted.
+type ModelHints struct {
+	BaseURL       string
+	CredentialEnv string
+	TimeoutMS     int64
+}
+
+// ModelBinderWithHints is an optional extension of Binder. Assemblers call it
+// when implemented; otherwise they fall back to Binder.Model.
+type ModelBinderWithHints interface {
+	ModelWithHints(adapter, name string, hints ModelHints) (model.Model, error)
+}
+
 // Binder resolves trusted host bindings by stable, config-declared identifiers.
 // It must never load code, commands, or paths from configuration.
 type Binder interface {

@@ -410,3 +410,41 @@ func TestAssembleConfigRevalidatesAndHonorsHostNoPolicy(t *testing.T) {
 		t.Fatalf("host opt-in diagnostics = %+v", diagnostics)
 	}
 }
+
+type hintBinder struct {
+	Binder
+	hints ModelHints
+	calls int
+}
+
+func (b *hintBinder) ModelWithHints(adapter, name string, hints ModelHints) (model.Model, error) {
+	b.hints = hints
+	b.calls++
+	return b.Binder.Model(adapter, name)
+}
+
+func TestAssemblePassesModelHints(t *testing.T) {
+	base := staticBinder{deps: Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	}}
+	binder := &hintBinder{Binder: base}
+	_, diagnostics := AssembleWithBinder(readProposal(t, "example.catalog-read.json"), binder, false, 0)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if binder.calls != 1 {
+		t.Fatalf("hinted model calls = %d", binder.calls)
+	}
+	if binder.hints.BaseURL != "https://models.example.com/v1" {
+		t.Fatalf("base url = %q", binder.hints.BaseURL)
+	}
+	if binder.hints.CredentialEnv != "PRAXO_API_KEY" {
+		t.Fatalf("credential env = %q", binder.hints.CredentialEnv)
+	}
+	if binder.hints.TimeoutMS != 30000 {
+		t.Fatalf("timeout = %d", binder.hints.TimeoutMS)
+	}
+}
