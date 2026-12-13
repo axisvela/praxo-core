@@ -2,9 +2,10 @@
 
 **状态：实验原型，非活动契约；2026-12-12。** Go（`internal/portableconfig`）、
 Python（`praxo.portable_config`）和 TypeScript（`src/portableconfig.ts`）提供下述
-子集的实验加载器。Nim 与 D 另有内部 pilot
+子集的实验加载器。Nim、D 与 V 另有内部 pilot
 （`language/nim/src/praxo/experimental/portable_shared_config.nim`、
-`language/d/source/praxo/experimental/portable_shared_config.d`），不进入包 API。
+`language/d/source/praxo/experimental/portable_shared_config.d`、
+`language/v/praxo/experimental/portableshared/portable_shared_config.v`），不进入包 API。
 `cmd/praxo` 原型提供 `config validate` 与 `config check`；
 `run` 不是受支持 CLI。原型不激活契约、不改变 `SPEC_VERSION`、不新增活动向量组、
 不发布软件包，也不证明跨语言实现已可互换。
@@ -337,13 +338,13 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 
 ## 已定决策（2026-12-12）
 
-- Go、Python、TypeScript 及 Nim/D pilot 加载器在解析绑定前拒绝不支持的
+- Go、Python、TypeScript 及 Nim/D/V pilot 加载器在解析绑定前拒绝不支持的
   `contractVersion`，使用原型默认 `maxSteps=8`，并以该有效值与宿主上限比较。
 - 配置解析拒绝超过 1 MiB 的输入和超过 64 层容器的嵌套。这些限制仅适用于上述
   原型加载器，不代表全部实现。
 - Go 对已解码定义再次校验，并要求宿主显式允许无策略模式。绑定失败使用 `binding`
   阶段，且不回显原生 cause。
-- 解析/校验与装配拆分为不同文件便于评审。Nim/D pilot 使用共享 proposal fixture
+- 解析/校验与装配拆分为不同文件便于评审。Nim/D/V pilot 使用共享 proposal fixture
   manifest，并增加“被拒定义不调用 model/tool binding”的测试；不改变公开
   `pkg/...` API 或活动 wire 契约。
 - 这些仍是原型行为，不完成 31 实现加载器矩阵、模型设置映射、扩展安装或制品验收。
