@@ -8,11 +8,12 @@ from scripts.languages.ruby import build_ruby_package as package
 class RubyPackageTests(unittest.TestCase):
     def test_canonical_payload_has_expected_files(self):
         version, files = package.payload()
-        self.assertEqual(version, "0.15.0")
+        expected = (package.ROOT / "language/ruby/VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(version, expected)
         self.assertIn("lib/praxo.rb", files)
         self.assertIn("README.md", files)
         self.assertIn("praxo-core.gemspec", files)
-        self.assertIn("api/0.15.0.txt", files)
+        self.assertIn(f"api/{version}.txt", files)
 
     def test_stage_and_check_round_trip(self):
         _, files = package.payload()

@@ -9,6 +9,7 @@ import (
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/policy"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
@@ -191,7 +192,10 @@ func TestLongRunningRunCancellationLeavesRemoteState(t *testing.T) {
 	tools.Register(toolImpl)
 	ag, err := agent.New(agent.Options{
 		Model: submitModel{key: "key-1"}, Tools: tools, MaxSteps: 2,
-		AllowedTools: []string{"submit_op"},
+		Policy: policy.FuncHook(func(context.Context, policy.Action) (policy.Decision, error) {
+			return policy.Decision{Allowed: true}, nil
+		}),
+		Scope: &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: []string{"submit_op"}},
 	})
 	if err != nil {
 		t.Fatal(err)

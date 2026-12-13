@@ -10,6 +10,8 @@ public static class Program
         {
             SystemPrompt = "Answer with the current status.",
             MaxSteps = 2,
+            Policy = new AllowAllPolicy(),
+            Scope = ToolScope.None(),
         };
         return new Agent(options)
             .RunStream(new Session("streaming"), "Check the status.", onDelta)
@@ -45,6 +47,11 @@ public static class Program
 
         Console.WriteLine("Run with --test; wire a real streaming model in Program.Run.");
         return 0;
+    }
+
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
     }
 
     private sealed class StreamingModel : IStreamingModel

@@ -4,7 +4,19 @@ module PortableConfigTests
   module_function
 
   def run(check)
-    root = File.expand_path('../../../spec/proposals/portable-config', __dir__)
+    root = nil
+    directory = __dir__
+    loop do
+      candidate = File.join(directory, 'spec/proposals/portable-config')
+      if Dir.exist?(candidate)
+        root = candidate
+        break
+      end
+      parent = File.dirname(directory)
+      break if parent == directory
+      directory = parent
+    end
+    root ||= File.expand_path('../../../spec/proposals/portable-config', __dir__)
     manifest = JSON.parse(File.read(File.join(root, 'fixtures/manifest.json')))
 
     manifest['cases'].each do |item|
@@ -20,6 +32,34 @@ module PortableConfigTests
         check.call(found, "portable config manifest #{item['file']} missing #{key}")
       end
     end
+
+    too_large = Praxo::PortableConfig.validate(' ' * ((1 << 20) + 1))
+    check.call(too_large.any? { |item| item.code == 'CONFIG_JSON_TOO_LARGE' },
+               'portable config input limit')
+    deep = '{"agent":' + ('[' * 65) + (']' * 65) + '}'
+    too_deep = Praxo::PortableConfig.validate(deep)
+    check.call(too_deep.any? { |item| item.code == 'CONFIG_JSON_TOO_DEEP' },
+               'portable config depth limit')
+
+    no_limits = JSON.parse(File.read(File.join(root, 'example.catalog-read.json')))
+    no_limits['agent'].delete('limits')
+    ceiling = TestBindings.new
+    ceiling.model_instance = ScriptModel.new([content_response('done')])
+    ceiling.tools = {
+      'catalog.lookup' => Praxo::Agent::FuncTool.new('catalog.lookup', 'catalog.lookup',
+                                                     ->(arguments) { arguments })
+    }
+    ceiling.policy_hook = ->(_action) { Praxo::Models.decision(allowed: true) }
+    ceiling.capabilities = ['final-tool-reauthorization']
+    ceiling_rejected = false
+    begin
+      Praxo::PortableConfig.load(JSON.generate(no_limits), ceiling, max_steps_ceiling: 4)
+    rescue Praxo::PortableConfig::ConfigError => error
+      ceiling_rejected = error.diagnostics.any? do |item|
+        item.code == 'CONFIG_LIMIT_EXCEEDS_CEILING'
+      end
+    end
+    check.call(ceiling_rejected, 'portable config default maxSteps ceiling')
 
     calls = []
     tool = Praxo::Agent::FuncTool.new('catalog.lookup', 'catalog.lookup', lambda { |arguments|

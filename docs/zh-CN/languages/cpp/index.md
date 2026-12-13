@@ -1,5 +1,5 @@
 ---
-title: C++ Core
+title: C++ 框架实现
 sdk_readme: language/cpp/README.md
 ---
 

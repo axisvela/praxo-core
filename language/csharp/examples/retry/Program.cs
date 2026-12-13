@@ -9,6 +9,8 @@ public static class Program
         var options = new AgentOptions(model)
         {
             MaxSteps = 2,
+            Policy = new AllowAllPolicy(),
+            Scope = ToolScope.None(),
         };
         options.ModelMiddleware.Add(Retry(maxAttempts));
         return new Agent(options)
@@ -68,6 +70,11 @@ public static class Program
 
         Console.WriteLine("Run with --test; wire a real model in Program.Run.");
         return 0;
+    }
+
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
     }
 
     private sealed class FlakyModel : IModel

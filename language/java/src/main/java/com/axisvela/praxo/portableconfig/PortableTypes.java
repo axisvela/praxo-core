@@ -14,8 +14,29 @@ record PortableDiagnostic(String stage, String code, List<String> path, String m
     }
 }
 
+record PortableModelHints(String baseUrl, String credentialEnv, Long timeoutMs) {
+}
+
+record PortableExtensionPlan(String id, String version, String digest, List<String> permissions) {
+    PortableExtensionPlan {
+        permissions = permissions == null ? List.of() : List.copyOf(permissions);
+    }
+}
+
+interface PortableExtensionInstaller {
+    PortableExtensionPlan plan(String id, Map<String, Object> config);
+
+    void install(PortableExtensionPlan plan);
+
+    void activate(PortableExtensionPlan plan);
+}
+
 interface PortableBindings {
     Model model(String adapter, String name);
+
+    default Model modelWithHints(String adapter, String name, PortableModelHints hints) {
+        return model(adapter, name);
+    }
 
     Tool tool(String name, String binding);
 

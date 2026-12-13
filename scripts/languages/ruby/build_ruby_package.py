@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE_DIRS = ("lib", "api")
+SOURCE_DIRS = ("lib", "api", "tests")
 FILES = (
     "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
     "VERSION", "CANDIDATE_VERSION", "PUBLISHING.md", "praxo-core.gemspec",
@@ -37,6 +37,9 @@ def payload(root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if path.is_file():
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
+    for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
+        if path.is_file():
+            files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in FILES:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
@@ -57,7 +60,7 @@ def _actual(output, managed_only):
         if relative.parts[0] == ".git":
             continue
         if managed_only and not (
-            relative.parts[0] in SOURCE_DIRS or relative.as_posix() in managed_files
+            relative.parts[0] in SOURCE_DIRS or relative.parts[0] == "spec" or relative.as_posix() in managed_files
         ):
             continue
         if path.is_symlink():
@@ -112,7 +115,7 @@ def sync_checkout(output, files):
         raise ValueError("Refusing to synchronize an unexpected split remote")
     if git("status", "--porcelain", "--untracked-files=all", "--ignored"):
         raise ValueError("Refusing to synchronize a dirty split checkout")
-    managed = set(FILES) | {name for name in files if name.split("/", 1)[0] in SOURCE_DIRS}
+    managed = set(FILES) | {name for name in files if name.split("/", 1)[0] in SOURCE_DIRS or name.split("/", 1)[0] == "spec"}
     for path in sorted(output.rglob("*"), key=lambda item: len(item.parts), reverse=True):
         relative = path.relative_to(output)
         if relative.parts[0] == ".git":

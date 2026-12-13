@@ -13,6 +13,7 @@ import com.axisvela.praxo.tool.FuncTool;
 import com.axisvela.praxo.tool.Tool;
 import com.axisvela.praxo.util.Json;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -34,6 +35,8 @@ public final class PortableConfigSelfTest {
     public static void main(String[] args) throws Exception {
         Path root = proposalRoot();
         manifest(root);
+        inputLimits();
+        defaultMaxStepsCeiling();
         loadAndRun(root);
         policyDenial(root);
         requiredExtension(root);
@@ -80,6 +83,11 @@ public final class PortableConfigSelfTest {
 
         PortableConfig.LoadResult loaded = PortableConfig.load(
                 Files.readAllBytes(root.resolve("example.catalog-read.json")), bindings, false, null);
+        check(bindings.hints != null
+                && "https://models.example.com/v1".equals(bindings.hints.baseUrl())
+                && "PRAXO_API_KEY".equals(bindings.hints.credentialEnv())
+                && Long.valueOf(30000).equals(bindings.hints.timeoutMs()),
+                "portable config model hints");
         var result = loaded.agent().run(new Session("s"), "go");
         check(result.output.equals("done") && calls.get() == 1, "portable config tool loop");
     }
@@ -146,6 +154,22 @@ public final class PortableConfigSelfTest {
         check(loaded.report().skippedExtensions.isEmpty()
                         && loaded.report().extensions.contains("memory.vector.v1"),
                 "portable config required extension resolved");
+
+        InstallingBindings installer = new InstallingBindings();
+        installer.model = new ScriptModel(content("done"));
+        installer.policy = action -> Decision.allow("ok");
+        PortableConfig.LoadResult installed = PortableConfig.load(
+                Files.readAllBytes(root.resolve("valid/with-extensions.json")),
+                installer, false, null);
+        check(installed.report().extensions.size() == 2
+                        && installer.events.equals(List.of(
+                                "plan:middleware.pii-redaction.v1",
+                                "install:middleware.pii-redaction.v1",
+                                "activate:middleware.pii-redaction.v1",
+                                "plan:memory.vector.v1",
+                                "install:memory.vector.v1",
+                                "activate:memory.vector.v1")),
+                "portable config extension installer order");
     }
 
     private static Response content(String text) {
@@ -176,6 +200,34 @@ public final class PortableConfigSelfTest {
         passed++;
     }
 
+    private static void inputLimits() {
+        List<PortableDiagnostic> tooLarge = PortableConfig.validate(new byte[(1 << 20) + 1], false);
+        check(tooLarge.stream().anyMatch(item -> item.code().equals("CONFIG_JSON_TOO_LARGE")),
+                "portable config input limit");
+        StringBuilder deep = new StringBuilder("{\"agent\":");
+        deep.append("[".repeat(65)).append("]".repeat(65)).append('}');
+        List<PortableDiagnostic> tooDeep = PortableConfig.validate(
+                deep.toString().getBytes(StandardCharsets.UTF_8), false);
+        check(tooDeep.stream().anyMatch(item -> item.code().equals("CONFIG_JSON_TOO_DEEP")),
+                "portable config depth limit");
+    }
+
+    private static void defaultMaxStepsCeiling() {
+        String json = "{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\","
+                + "\"agent\":{\"model\":{\"adapter\":\"reference\",\"model\":\"fixture\"},"
+                + "\"governance\":{\"policy\":{\"mode\":\"none\"},\"toolScope\":{\"mode\":\"none\"}}}}";
+        TestBindings bindings = new TestBindings();
+        bindings.model = new ScriptModel(content("done"));
+        boolean rejected = false;
+        try {
+            PortableConfig.load(json.getBytes(StandardCharsets.UTF_8), bindings, true, 4);
+        } catch (PortableConfigException error) {
+            rejected = error.diagnostics().stream()
+                    .anyMatch(item -> item.code().equals("CONFIG_LIMIT_EXCEEDS_CEILING"));
+        }
+        check(rejected, "portable config default maxSteps ceiling");
+    }
+
     private static final class ScriptModel implements Model {
         private final Deque<Response> responses = new ArrayDeque<>();
 
@@ -189,16 +241,23 @@ public final class PortableConfigSelfTest {
         }
     }
 
-    private static final class TestBindings implements PortableBindings {
-        private Model model;
+    private static class TestBindings implements PortableBindings {
+        protected Model model;
+        private PortableModelHints hints;
         private final Map<String, Tool> tools = new HashMap<>();
-        private Hook policy;
+        protected Hook policy;
         private final Set<String> capabilities = new HashSet<>();
         private final Set<String> extensions = new HashSet<>();
 
         @Override
         public Model model(String adapter, String name) {
             return model;
+        }
+
+        @Override
+        public Model modelWithHints(String adapter, String name, PortableModelHints hints) {
+            this.hints = hints;
+            return model(adapter, name);
         }
 
         @Override
@@ -223,6 +282,27 @@ public final class PortableConfigSelfTest {
 
         @Override
         public void extension(String id, Map<String, Object> config) {
+        }
+    }
+
+    private static final class InstallingBindings extends TestBindings
+            implements PortableExtensionInstaller {
+        private final List<String> events = new ArrayList<>();
+
+        @Override
+        public PortableExtensionPlan plan(String id, Map<String, Object> config) {
+            events.add("plan:" + id);
+            return new PortableExtensionPlan(id, "1.0.0", "sha256:test", List.of());
+        }
+
+        @Override
+        public void install(PortableExtensionPlan plan) {
+            events.add("install:" + plan.id());
+        }
+
+        @Override
+        public void activate(PortableExtensionPlan plan) {
+            events.add("activate:" + plan.id());
         }
     }
 }

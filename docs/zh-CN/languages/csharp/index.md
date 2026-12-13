@@ -1,5 +1,5 @@
 ---
-title: C# / .NET Core
+title: C# / .NET 框架实现
 sdk_readme: language/csharp/README.md
 ---
 

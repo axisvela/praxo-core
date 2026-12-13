@@ -1,9 +1,14 @@
-# Language Implementations
+# Framework Implementations
 
-Choose your language, then follow its installation or source-build instructions.
-Go is the reference implementation; other implementations share the declared
-contract, not necessarily every Go feature. Read the [support policy](support.md)
-and the [canonical scope matrix](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md).
+Choose the Framework Implementation for your language, then follow its
+installation or source-build instructions. These are framework implementations,
+not clients for a required Go service. Go is the reference implementation;
+shared-runtime samples and bridges are listed separately. Package names and
+imports remain unchanged. See [support](support.md) and the
+[scope matrix](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md).
+
+For selection, use the [comparison by language ecosystem](../project/evaluation/comparison.md#compare-within-your-language).
+For application-shaped examples, browse the [reference application catalog](../getting-started/reference-applications.md).
 
 [View all languages and their current status](matrix.md){ .md-button }
 
@@ -12,7 +17,7 @@ addresses, and pending releases. See [language repositories](repositories.md) fo
 the dedicated repository index across all implemented languages, and
 [adapter status](adapter-status.md) for Model, MCP, and Harmovela coverage.
 
-Each entry has its own docs/languages/<language>/ directory for the Core page,
+Each entry has its own docs/languages/<language>/ directory for the framework page,
 adapter notes, and release pages. Language-specific runnable examples live in
 `language/<language>/examples/` and are included in the dedicated language
 mirror repositories.
@@ -70,40 +75,40 @@ Use the categories to choose a likely starting point, then verify the language
 page, package registry, and example README. A category does not imply production
 readiness or full Go feature parity.
 
-## Native Implementations
+## Native Framework Implementations {#native-implementations}
 
 | Language | Entry point |
 | --- | --- |
 | Go | [Install and quickstart](go/index.md) |
-| Python | [Python Core](python/index.md) |
-| TypeScript | [TypeScript Core](typescript/index.md) |
-| Java | [Java Core](java/index.md) |
-| Rust | [Rust Core](rust/index.md) |
-| C | [C Core](c/index.md) |
-| C++ | [C++ Core](cpp/index.md) |
-| C# / .NET | [C# Core](csharp/index.md) |
-| PHP | [PHP Core](php/index.md) |
-| Ruby | [Ruby Core](ruby/index.md) |
-| Perl | [Perl Core](perl/index.md) |
-| Lua | [Lua Core](lua/index.md) |
-| Dart | [Dart Core](dart/index.md) |
-| Swift | [Swift Core](swift/index.md) |
-| Julia | [Julia Core](julia/index.md) |
-| R | [R Framework](r/index.md) |
-| D | [D Core](d/index.md) |
-| Zig | [Zig Core](zig/index.md) |
-| COBOL | [COBOL Core](cobol/index.md) |
-| Fortran | [Fortran Core](fortran/index.md) |
-| Elixir | [Elixir Core](elixir/index.md) |
-| Erlang | [Erlang Core](erlang/index.md) |
-| Nim | [Nim Core](nim/index.md) |
-| V | [V Core](v/index.md) |
-| Objective-C | [Objective-C Core](objective-c/index.md) |
-| OCaml / Caml | [OCaml Core](ocaml/index.md) |
-| MATLAB | [MATLAB Core](matlab/index.md) |
-| Octave | [Octave Core](octave/index.md) |
-| Haskell | [Haskell Core](haskell/index.md) |
-| Delphi / Free Pascal | [Delphi / Free Pascal Core](delphi/index.md) |
+| Python | [Python Framework Implementation](python/index.md) |
+| TypeScript | [TypeScript Framework Implementation](typescript/index.md) |
+| Java | [Java Framework Implementation](java/index.md) |
+| Rust | [Rust Framework Implementation](rust/index.md) |
+| C | [C Framework Implementation](c/index.md) |
+| C++ | [C++ Framework Implementation](cpp/index.md) |
+| C# / .NET | [C# Framework Implementation](csharp/index.md) |
+| PHP | [PHP Framework Implementation](php/index.md) |
+| Ruby | [Ruby Framework Implementation](ruby/index.md) |
+| Perl | [Perl Framework Implementation](perl/index.md) |
+| Lua | [Lua Framework Implementation](lua/index.md) |
+| Dart | [Dart Framework Implementation](dart/index.md) |
+| Swift | [Swift Framework Implementation](swift/index.md) |
+| Julia | [Julia Framework Implementation](julia/index.md) |
+| R | [R Framework Implementation](r/index.md) |
+| D | [D Framework Implementation](d/index.md) |
+| Zig | [Zig Framework Implementation](zig/index.md) |
+| COBOL | [COBOL Framework Implementation](cobol/index.md) |
+| Fortran | [Fortran Framework Implementation](fortran/index.md) |
+| Elixir | [Elixir Framework Implementation](elixir/index.md) |
+| Erlang | [Erlang Framework Implementation](erlang/index.md) |
+| Nim | [Nim Framework Implementation](nim/index.md) |
+| V | [V Framework Implementation](v/index.md) |
+| Objective-C | [Objective-C Framework Implementation](objective-c/index.md) |
+| OCaml / Caml | [OCaml Framework Implementation](ocaml/index.md) |
+| MATLAB | [MATLAB Framework Implementation](matlab/index.md) |
+| Octave | [Octave Framework Implementation](octave/index.md) |
+| Haskell | [Haskell Framework Implementation](haskell/index.md) |
+| Delphi / Free Pascal | [Delphi / Free Pascal Framework Implementation](delphi/index.md) |
 
 ## Shared-Runtime Samples and Bridges
 
@@ -118,7 +123,7 @@ readiness or full Go feature parity.
 | Visual Basic | [Sample using .NET](visual-basic/index.md) |
 | F# | [Sample using .NET](fsharp/index.md) |
 | Shell | [Runtime bridge](shell/index.md) |
-| PowerShell | [PowerShell Core](powershell/index.md) |
+| PowerShell | [Framework Implementation over the C# runtime](powershell/index.md) |
 | Lisp | [SBCL runtime bridge](lisp/index.md) |
 | Tcl | [Runtime bridge](tcl/index.md) |
 | Prolog | [SWI-Prolog runtime bridge](prolog/index.md) |

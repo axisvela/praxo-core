@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using Praxo.Core;
 
@@ -41,6 +42,31 @@ internal static class PortableConfigTests
             }
         }
 
+        var oversized = PortableConfig.Validate(new byte[(1 << 20) + 1], false);
+        Check(oversized.Any(d => d.Code == "CONFIG_JSON_TOO_LARGE"), "portable config input limit");
+
+        var noLimitsDocument = JsonNode.Parse(
+            File.ReadAllText(Path.Combine(root, "example.catalog-read.json")))!.AsObject();
+        noLimitsDocument["agent"]!.AsObject().Remove("limits");
+        var noLimits = Encoding.UTF8.GetBytes(noLimitsDocument.ToJsonString());
+        var ceilingRejected = false;
+        var ceilingBindings = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        ceilingBindings.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        ceilingBindings.Capabilities.Add("final-tool-reauthorization");
+        try
+        {
+            PortableConfig.Load(noLimits, ceilingBindings, false, 4);
+        }
+        catch (PortableConfigException error)
+        {
+            ceilingRejected = error.Diagnostics.Any(d => d.Code == "CONFIG_LIMIT_EXCEEDS_CEILING");
+        }
+        Check(ceilingRejected, "portable config default maxSteps ceiling");
+
         var tool = new RecordingTool("catalog.lookup");
         var bindings = new TestBindings
         {
@@ -49,6 +75,23 @@ internal static class PortableConfigTests
         };
         bindings.Tools["catalog.lookup"] = tool;
         bindings.Capabilities.Add("final-tool-reauthorization");
+        var hintBindings = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        hintBindings.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        hintBindings.Capabilities.Add("final-tool-reauthorization");
+        PortableConfig.Load(
+            File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")),
+            hintBindings, false, null);
+        Check(hintBindings.Hints?.BaseUrl == "https://models.example.com/v1",
+            "portable config base url hint");
+        Check(hintBindings.Hints?.CredentialEnv == "PRAXO_API_KEY",
+            "portable config credential hint");
+        Check(hintBindings.Hints?.TimeoutMs == 30000,
+            "portable config timeout hint");
+
         var (agent, _) = PortableConfig.Load(
             File.ReadAllBytes(Path.Combine(root, "example.catalog-read.json")), bindings, false, null);
         var result = agent.Run(new Session("s"), "go");
@@ -114,6 +157,24 @@ internal static class PortableConfigTests
         Check(resolvedReport.SkippedExtensions.Count == 0
             && resolvedReport.Extensions.Contains("memory.vector.v1"),
             "portable config required extension resolved");
+
+        var installer = new InstallingBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        var (_, installedReport) = PortableConfig.Load(extensionData, installer, false, null);
+        Check(installedReport.Extensions.Count == 2
+            && installer.Events.SequenceEqual(new[]
+            {
+                "plan:middleware.pii-redaction.v1",
+                "install:middleware.pii-redaction.v1",
+                "activate:middleware.pii-redaction.v1",
+                "plan:memory.vector.v1",
+                "install:memory.vector.v1",
+                "activate:memory.vector.v1",
+            }),
+            "portable config extension installer order");
 
         return passed;
     }
@@ -189,7 +250,27 @@ internal static class PortableConfigTests
             => action.Kind == "tool.invoke" ? Decision.Deny("denied") : Decision.Allow("ok");
     }
 
-    private sealed class TestBindings : IPortableBindings
+    private class InstallingBindings : TestBindings, IPortableExtensionInstaller
+    {
+        public List<string> Events { get; } = new();
+
+        public PortableExtensionPlan Plan(string id, JsonObject? config)
+        {
+            Events.Add($"plan:{id}");
+            return new PortableExtensionPlan
+            {
+                Id = id,
+                Version = "1.0.0",
+                Digest = "sha256:test",
+            };
+        }
+
+        public void Install(PortableExtensionPlan plan) => Events.Add($"install:{plan.Id}");
+
+        public void Activate(PortableExtensionPlan plan) => Events.Add($"activate:{plan.Id}");
+    }
+
+    private class TestBindings : IPortableBindings
     {
         public IModel ModelInstance { get; set; } = new ScriptModel();
 
@@ -201,7 +282,15 @@ internal static class PortableConfigTests
 
         public HashSet<string> Extensions { get; } = new(StringComparer.Ordinal);
 
+        public PortableModelHints? Hints { get; private set; }
+
         public IModel Model(string adapter, string name) => ModelInstance;
+
+        public IModel ModelWithHints(string adapter, string name, PortableModelHints hints)
+        {
+            Hints = hints;
+            return Model(adapter, name);
+        }
 
         public ITool Tool(string name, string binding) => Tools[name];
 

@@ -18,6 +18,16 @@ from scripts.discovery import sync_language_registry_docs as registry
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_language_pages_link_selection_and_application_catalog(self):
+        for prefix in ("", "zh-CN/"):
+            page = SimpleNamespace(
+                meta={"sdk_readme": "language/python/README.md"},
+                file=SimpleNamespace(src_uri=prefix + "languages/python/index.md"),
+            )
+            rendered = docs_hooks.on_page_markdown("", page, None, None)
+            self.assertIn("../../project/evaluation/comparison.md#compare-within-your-language", rendered)
+            self.assertIn("../../getting-started/reference-applications.md", rendered)
+
     def test_topic_configuration_covers_mirrors_and_splits(self):
         manifest = registry.manifest_data()
         proposal = repositories.proposal(manifest)

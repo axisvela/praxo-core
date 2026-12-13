@@ -10,7 +10,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
 	"github.com/axisvela/praxo-core/v2/pkg/model"
 	"github.com/axisvela/praxo-core/v2/pkg/policy"
 	"github.com/axisvela/praxo-core/v2/pkg/tool"
@@ -19,6 +18,8 @@ import (
 const (
 	apiVersion     = "praxo.config/v1"
 	maxPortableInt = 2147483647
+	maxInputBytes  = 1 << 20
+	maxDepth       = 64
 )
 
 var (
@@ -141,6 +142,9 @@ func inspectError(stage, code, message string) *Diagnostic {
 }
 
 func inspect(data []byte) *Diagnostic {
+	if len(data) > maxInputBytes {
+		return inspectError("parse", "CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit")
+	}
 	if !utf8.Valid(data) {
 		return inspectError("parse", "CONFIG_JSON_INVALID_UTF8", "input is not valid UTF-8")
 	}
@@ -153,7 +157,7 @@ func inspect(data []byte) *Diagnostic {
 	if delim, ok := token.(json.Delim); !ok || delim != '{' {
 		return inspectError("parse", "CONFIG_JSON_NOT_OBJECT", "configuration must be a JSON object")
 	}
-	if d := inspectObject(decoder); d != nil {
+	if d := inspectObject(decoder, 1); d != nil {
 		return d
 	}
 	if _, err := decoder.Token(); err != io.EOF {
@@ -162,7 +166,7 @@ func inspect(data []byte) *Diagnostic {
 	return nil
 }
 
-func inspectObject(decoder *json.Decoder) *Diagnostic {
+func inspectObject(decoder *json.Decoder, depth int) *Diagnostic {
 	seen := map[string]struct{}{}
 	for decoder.More() {
 		token, err := decoder.Token()
@@ -177,7 +181,7 @@ func inspectObject(decoder *json.Decoder) *Diagnostic {
 			return inspectError("parse", "CONFIG_JSON_DUPLICATE_KEY", "duplicate JSON object key")
 		}
 		seen[key] = struct{}{}
-		if d := inspectValue(decoder); d != nil {
+		if d := inspectValue(decoder, depth); d != nil {
 			return d
 		}
 	}
@@ -187,9 +191,9 @@ func inspectObject(decoder *json.Decoder) *Diagnostic {
 	return nil
 }
 
-func inspectArray(decoder *json.Decoder) *Diagnostic {
+func inspectArray(decoder *json.Decoder, depth int) *Diagnostic {
 	for decoder.More() {
-		if d := inspectValue(decoder); d != nil {
+		if d := inspectValue(decoder, depth); d != nil {
 			return d
 		}
 	}
@@ -199,18 +203,21 @@ func inspectArray(decoder *json.Decoder) *Diagnostic {
 	return nil
 }
 
-func inspectValue(decoder *json.Decoder) *Diagnostic {
+func inspectValue(decoder *json.Decoder, depth int) *Diagnostic {
 	token, err := decoder.Token()
 	if err != nil {
 		return inspectError("parse", "CONFIG_JSON_INVALID", "configuration is not valid JSON")
 	}
 	switch value := token.(type) {
 	case json.Delim:
+		if depth >= maxDepth {
+			return inspectError("parse", "CONFIG_JSON_TOO_DEEP", "configuration exceeds the nesting limit")
+		}
 		switch value {
 		case '{':
-			return inspectObject(decoder)
+			return inspectObject(decoder, depth+1)
 		case '[':
-			return inspectArray(decoder)
+			return inspectArray(decoder, depth+1)
 		}
 	case nil:
 		return inspectError("schema", "CONFIG_SCHEMA_INVALID", "null is not a supported value")
@@ -378,113 +385,4 @@ func Validate(data []byte, hostAllowNoPolicy bool) (Config, []Diagnostic) {
 		return strings.Join(out[i].Path, ".") < strings.Join(out[j].Path, ".")
 	})
 	return config, out
-}
-
-// AssemblyReport records resolved and skipped declarative extensions.
-type AssemblyReport struct {
-	Extensions        []string `json:"extensions,omitempty"`
-	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
-}
-
-// Assemble validates a definition and builds a governed agent from trusted
-// dependencies. Declared tools are the complete set for this assembly.
-func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
-	created, _, diagnostics := AssembleWithReport(data, staticBinder{deps: deps}, deps.AllowNoPolicy, deps.MaxStepsCeiling)
-	return created, diagnostics
-}
-
-// AssembleWithReport validates a definition and returns the resolved ext report.
-func AssembleWithReport(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
-	config, diagnostics := Validate(data, hostAllowNoPolicy)
-	if len(diagnostics) > 0 {
-		return nil, AssemblyReport{}, diagnostics
-	}
-	return AssembleConfigWithReport(config, binder, maxStepsCeiling)
-}
-
-// AssembleWithBinder validates a definition and builds a governed agent using a
-// trusted host binder.
-func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
-	created, _, diagnostics := AssembleWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
-	return created, diagnostics
-}
-
-// AssembleConfig builds a governed agent from an already validated definition.
-func AssembleConfig(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
-	created, _, diagnostics := AssembleConfigWithReport(config, binder, maxStepsCeiling)
-	return created, diagnostics
-}
-
-// AssembleConfigWithReport builds a governed agent and reports extension status.
-func AssembleConfigWithReport(config Config, binder Binder, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
-	report := AssemblyReport{}
-	for _, requirement := range config.Agent.Requirements {
-		if !binder.SupportsCapability(requirement) {
-			return nil, report, []Diagnostic{diag("semantics", "CONFIG_CAPABILITY_UNSUPPORTED", []string{"agent", "requirements"}, "mandatory capability is not supported by the selected implementation")}
-		}
-	}
-	for _, extension := range config.Extensions {
-		if !binder.SupportsExtension(extension.ID) {
-			if extension.IsRequired() {
-				return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNSUPPORTED", []string{"extensions"}, "required extension is not supported by the selected implementation")}
-			}
-			report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
-			continue
-		}
-		if _, err := binder.Extension(extension.ID, extension.Config); err != nil {
-			return nil, report, []Diagnostic{diag("semantics", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension binding is not supplied by the host")}
-		}
-		report.Extensions = append(report.Extensions, extension.ID)
-	}
-	modelInstance, err := binder.Model(config.Agent.Model.Adapter, config.Agent.Model.Model)
-	if err != nil {
-		return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "model"}, "model binding is not supplied by the host")}
-	}
-	registry := tool.NewRegistry()
-	declared := make([]string, 0, len(config.Agent.Tools))
-	for _, item := range config.Agent.Tools {
-		instance, err := binder.Tool(item.Name, item.Binding)
-		if err != nil {
-			return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "tools"}, "declared tool binding is not supplied by the host")}
-		}
-		registry.Register(instance)
-		declared = append(declared, item.Name)
-	}
-	var policyInstance policy.Hook
-	if configured := config.Agent.Governance.Policy; configured != nil && configured.Mode == "required" {
-		resolved, err := binder.Policy(configured.Binding)
-		if err != nil {
-			return nil, report, []Diagnostic{diag("semantics", "CONFIG_BINDING_UNRESOLVED", []string{"agent", "governance", "policy"}, "policy binding is not supplied by the host")}
-		}
-		policyInstance = resolved
-	}
-	scope := &agent.ToolScope{Mode: agent.ToolScopeNone}
-	switch config.Agent.Governance.ToolScope.Mode {
-	case "named":
-		scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), config.Agent.Governance.ToolScope.Names...)}
-	case "all-registered":
-		if len(declared) > 0 {
-			scope = &agent.ToolScope{Mode: agent.ToolScopeNamed, Names: append([]string(nil), declared...)}
-		}
-	}
-	options := agent.Options{
-		Model:  modelInstance,
-		Tools:  registry,
-		Policy: policyInstance,
-		Scope:  scope,
-	}
-	if configured := config.Agent.Governance.Policy; configured != nil && configured.Mode == "none" {
-		options.AllowNoPolicy = true
-	}
-	if limit := config.Agent.Limits.MaxSteps; limit != nil {
-		if maxStepsCeiling > 0 && *limit > maxStepsCeiling {
-			return nil, report, []Diagnostic{diag("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", []string{"agent", "limits", "maxSteps"}, "maxSteps exceeds the host ceiling")}
-		}
-		options.MaxSteps = *limit
-	}
-	created, err := agent.NewGoverned(options)
-	if err != nil {
-		return nil, report, []Diagnostic{diag("semantics", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
-	}
-	return created, report, nil
 }

@@ -59,6 +59,11 @@ capability tier.
 
 ## Public Documentation
 
+Call each language implementation a **Framework Implementation**, not a Language
+SDK or a client for a required Go service. Keep PRAXO-CORE, praxo-core,
+praxocore, package names, imports, and technical `Core` scope identifiers
+unchanged. Shared-runtime samples and bridges keep their explicit delivery forms.
+
 Every delivered implementation needs a language entry page, a source README,
 installation or build instructions, supported contract version, limitations, and
 test commands. Distinguish source tags from registry publication. Update the

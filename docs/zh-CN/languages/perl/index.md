@@ -1,5 +1,5 @@
 ---
-title: Perl Core
+title: Perl 框架实现
 sdk_readme: language/perl/README.md
 ---
 

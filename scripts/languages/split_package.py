@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SPECS = {
     "lua": {
         "remote": "axisvela/praxo-core-lua",
-        "dirs": ("praxo", "api"),
+        "dirs": ("praxo", "tool", "tests", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
+        "root_files": ("spec/execution/errors.json", "spec/parity/lua.md"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE_VERSION",
                   "praxo-core-{version}-1.rockspec"),
@@ -22,6 +24,7 @@ SPECS = {
     "swift": {
         "remote": "axisvela/praxo-core-swift",
         "dirs": ("Sources", "Tests", "examples", "Tutorial", "application", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "PUBLISHING.md",
                   "Package.swift"),
@@ -29,7 +32,8 @@ SPECS = {
     },
     "v": {
         "remote": "axisvela/praxo-core-v",
-        "dirs": ("praxo", "candidate", "api"),
+        "dirs": ("praxo", "candidate", "api", "tests"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "SETUP.md", "v.mod"),
         "required": ("praxo", "v.mod"),
@@ -37,6 +41,7 @@ SPECS = {
     "nim": {
         "remote": "axisvela/praxo-core-nim",
         "dirs": ("src", "tests", "conformance", "examples", "Tutorial", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "CANDIDATE_VERSION",
                   "PUBLISHING.md", "SETUP.md", "praxo_core.nimble", "api-snapshot.py"),
@@ -45,6 +50,7 @@ SPECS = {
     "d": {
         "remote": "axisvela/praxo-core-d",
         "dirs": ("source", "tests", "examples", "Tutorial", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "dub.json"),
         "required": ("source/praxo", "dub.json"),
@@ -97,6 +103,20 @@ def payload(language, root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if path.is_file():
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
+    for directory in spec.get("root_dirs", ()):
+        source = root / directory
+        if not source.is_dir() or source.is_symlink():
+            raise ValueError(f"Missing regular source directory: {source}")
+        for path in sorted(source.rglob("*")):
+            if path.is_symlink():
+                raise ValueError(f"Symlink is not a package input: {path}")
+            if path.is_file():
+                files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
+    for name in spec.get("root_files", ()):
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing regular package file: {path}")
+        files[name] = portable(path.read_bytes())
     for name in files_spec:
         path = sdk / name
         if path.is_symlink() or not path.is_file():

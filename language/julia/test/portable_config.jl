@@ -1,6 +1,7 @@
 include("../tool/portable_config.jl")
 
-const PortableRoot = abspath(joinpath(@__DIR__, "..", "..", "..", "spec", "proposals", "portable-config"))
+const RepoRoot = abspath(joinpath(@__DIR__, "..", "..", ".."))
+const PortableRoot = joinpath(RepoRoot, "spec", "proposals", "portable-config")
 const PortableCandidate = PraxoCore.Candidate
 
 mutable struct PortableScriptModel <: AbstractModel
@@ -128,4 +129,31 @@ end
     resolved_loaded = PortableConfig.load(extension_data, resolved)
     @test isempty(resolved_loaded.report.skipped_extensions)
     @test "memory.vector.v1" in resolved_loaded.report.extensions
+
+    @test any(item -> item.code == "CONFIG_JSON_TOO_LARGE",
+        PortableConfig.validate(repeat(" ", (1 << 20) + 1)))
+    @test any(item -> item.code == "CONFIG_JSON_TOO_DEEP",
+        PortableConfig.validate("{\"agent\":" * repeat("[", 65) * repeat("]", 65) * "}"))
+
+    no_limits = "{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\"," *
+        "\"agent\":{\"model\":{\"adapter\":\"reference\",\"model\":\"fixture\"}," *
+        "\"governance\":{\"policy\":{\"mode\":\"none\"},\"toolScope\":{\"mode\":\"none\"}}}}"
+    ceiling_bindings = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> false,
+        id -> false,
+        (id, config) -> nothing,
+    )
+    ceiling_error = try
+        PortableConfig.load(no_limits, ceiling_bindings;
+            allow_no_policy=true, max_steps_ceiling=4)
+        nothing
+    catch caught
+        caught
+    end
+    @test ceiling_error isa PortableConfig.ConfigError
+    @test any(item -> item.code == "CONFIG_LIMIT_EXCEEDS_CEILING",
+        ceiling_error.diagnostics)
 end

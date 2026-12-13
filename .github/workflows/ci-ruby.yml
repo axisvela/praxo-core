@@ -156,6 +156,8 @@ jobs:
       - run: python -m unittest scripts.languages.ruby.test_ruby_package -v
       - run: python -m scripts.languages.ruby.build_ruby_package --output "$RUNNER_TEMP/ruby-package"
       - run: python -m scripts.languages.ruby.build_ruby_package --output "$RUNNER_TEMP/ruby-package" --check
+      - run: ruby tests/run.rb
+        working-directory: ${{ runner.temp }}/ruby-package
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: axisvela/kelivela-open

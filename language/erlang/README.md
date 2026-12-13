@@ -1,4 +1,4 @@
-# PRAXO-CORE Erlang Core
+# PRAXO-CORE Erlang Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native Erlang Core with source tag `erlang/v0.15.1`. It passes all eleven shared

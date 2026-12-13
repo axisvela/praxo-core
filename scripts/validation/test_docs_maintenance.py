@@ -10,6 +10,80 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaintenanceDocumentationTests(unittest.TestCase):
+    def test_framework_selection_is_multilingual_and_balanced(self):
+        sections = ("compare-within-your-language", "go", "python", "typescript",
+                    "java", "dotnet", "native-hosts", "existing-hosts", "scientific-and-batch")
+        for prefix in ("", "zh-CN/"):
+            base = ROOT / "docs" / prefix
+            comparison = (base / "project/evaluation/comparison.md").read_text(encoding="utf-8")
+            with self.subTest(language=prefix):
+                for section in sections:
+                    self.assertIn("{#" + section + "}", comparison)
+                for name in ("LangChain4j", "Spring AI", "LangGraph", "Microsoft Agent Framework"):
+                    self.assertIn(name, comparison)
+                self.assertIn("adapters/mcp", comparison)
+                for page in ("when-to-use", "when-not-to-use"):
+                    text = (base / f"getting-started/{page}.md").read_text(encoding="utf-8")
+                    self.assertIn("Framework Implementation", text)
+                    self.assertIn("reference-applications.md", text)
+                    self.assertNotRegex(text, r"(?i)language\s+sdk")
+                positive = (base / "getting-started/when-to-use.md").read_text(encoding="utf-8")
+                negative = (base / "getting-started/when-not-to-use.md").read_text(encoding="utf-8")
+                self.assertIn("when-not-to-use.md", positive)
+                self.assertIn("when-to-use.md", negative)
+
+    def test_application_catalog_covers_readme_and_source_hosts(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        source_paths = set(re.findall(r"\]\((language/[^)\s]+/application(?:/[^)\s]*)?)\)", readme))
+        catalogs = []
+        for prefix in ("", "zh-CN/"):
+            text = (ROOT / "docs" / prefix / "getting-started/reference-applications.md").read_text(encoding="utf-8")
+            targets = set(re.findall(r"https://github.com/axisvela/praxo-core/tree/main/(language/[^)\s]+)", text))
+            catalogs.append(targets)
+            with self.subTest(language=prefix):
+                self.assertTrue(source_paths <= targets, source_paths - targets)
+                for target in targets:
+                    self.assertTrue((ROOT / target / "README.md").is_file(), target)
+                hosts = {path.parent.parent.name for path in (ROOT / "language").glob("*/application/README.md")}
+                covered = {target.split("/")[1] for target in targets}
+                self.assertTrue(hosts <= covered, hosts - covered)
+                for anchor in ("web-and-business-applications", "operations-and-edge-applications",
+                               "native-scientific-and-existing-hosts"):
+                    self.assertIn("{#" + anchor + "}", text)
+        self.assertEqual(catalogs[0], catalogs[1])
+
+    def test_selection_and_application_entries_are_discoverable(self):
+        config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+        started = next(group["Getting Started"] for group in config["nav"] if "Getting Started" in group)
+        paths = [path for item in started for path in item.values()]
+        for page in ("when-to-use", "reference-applications"):
+            self.assertIn(f"getting-started/{page}.md", paths)
+        for prefix in ("", "zh-CN/"):
+            base = ROOT / "docs" / prefix
+            for page in ("getting-started/index.md", "index.md"):
+                text = (base / page).read_text(encoding="utf-8")
+                self.assertIn("when-to-use.md", text)
+                self.assertIn("reference-applications.md", text)
+            directory = (base / "languages/index.md").read_text(encoding="utf-8")
+            self.assertIn("Framework Implementation", directory)
+            self.assertIn("comparison.md#compare-within-your-language", directory)
+            self.assertIn("reference-applications.md", directory)
+
+    def test_framework_implementation_titles_keep_sample_and_bridge_forms(self):
+        for page in (ROOT / "docs/languages").glob("*/index.md"):
+            text = page.read_text(encoding="utf-8")
+            if not text.startswith("---\n"):
+                continue
+            title = yaml.safe_load(text.split("---", 2)[1])["title"]
+            translated = ROOT / "docs/zh-CN/languages" / page.parent.name / "index.md"
+            translation = translated.read_text(encoding="utf-8")
+            with self.subTest(language=page.parent.name):
+                if "Sample" in title or "Bridge" in title:
+                    self.assertIn(title, translation)
+                else:
+                    self.assertIn("Framework Implementation", title)
+                    self.assertIn("框架实现", translation)
+
     def test_per_sdk_readiness_uses_existing_stability_gates(self):
         for prefix in ("", "zh-CN/"):
             with self.subTest(language=prefix):

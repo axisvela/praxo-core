@@ -48,7 +48,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
 
     def test_full_payload_exact_bytes_and_modes(self):
         self.stage()
-        self.assertEqual(self.version, "0.14.0")
+        self.assertEqual(self.version, "0.15.0")
         expected = set(self.files)
         actual = {p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file()}
         self.assertEqual(expected, actual)
@@ -61,7 +61,10 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         for source in (sdk / "src").glob("*"):
             if source.suffix in (".ml", ".mli") and source.stem in package.SRC_MODULES + package.OPTIONAL_MODULES:
                 self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
-        for name in ("praxo_tests.ml", "praxo_adapter_tests.ml"):
+        for source in (sdk / "src/experimental").glob("*"):
+            if source.suffix in (".ml", ".mli") and source.stem in package.EXPERIMENTAL_MODULES:
+                self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
+        for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml"):
             self.assertEqual((self.output / "tests" / name).read_bytes(), (sdk / "tests" / name).read_bytes())
         for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
             self.assertEqual((self.output / name).read_bytes(), (sdk / name).read_bytes())
@@ -69,8 +72,14 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         for source in vectors.rglob("*"):
             if source.is_file():
                 self.assertEqual((self.output / "tests/spec/vectors" / source.relative_to(vectors)).read_bytes(), source.read_bytes())
+        proposals = package.ROOT / "spec/proposals/portable-config"
+        for source in proposals.rglob("*"):
+            if source.is_file():
+                target = self.output / "tests/spec/proposals/portable-config" / source.relative_to(proposals)
+                self.assertEqual(target.read_bytes(), source.read_bytes())
         fixture = "tests/process_plugin.ml"
         self.assertEqual(self.files[fixture], (sdk / "tests/process_plugin.ml").read_bytes())
+        self.assertIn("tests/spec/proposals/portable-config/fixtures/manifest.json", expected)
         self.assertIn(f"api/{self.version}.txt", expected)
         self.assertFalse(any(name.endswith((".cmi", ".cmo", ".exe")) for name in expected))
 
@@ -82,17 +91,24 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
                       "(private_modules praxo_types", "(libraries unix)"):
             self.assertIn(field, library)
         modules = library.split("(modules ", 1)[1].split(")", 1)[0].split()
-        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES)
+        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES)
         self.assertIn("praxo_kelivela", library)
+        self.assertIn("praxo_portable_shared_validation", library)
+        self.assertIn("praxo_portable_shared_config", library)
         private = library.split("(private_modules ", 1)[1].split(")", 1)[0]
         self.assertEqual(set(private.split()), set(package.SRC_MODULES) - {"praxo_core", "praxo_candidate"})
         self.assertNotIn("praxo_kelivela", private)
+        self.assertNotIn("praxo_portable_shared_validation", private)
+        self.assertNotIn("praxo_portable_shared_config", private)
         tests = self.files["tests/dune"].decode()
         self.assertIn("(modules praxo_tests praxo_adapter_tests)", tests)
         self.assertIn("(name process_plugin)", tests)
         self.assertIn("(modules process_plugin)", tests)
         self.assertIn("(modes byte)", tests)
         self.assertIn("(action (run %{test} spec %{exe:process_plugin.exe}))", tests)
+        self.assertIn("(name praxo_portable_shared_tests)", tests)
+        self.assertIn("(modules praxo_portable_shared_tests)", tests)
+        self.assertIn("(action (run %{test} spec/proposals/portable-config))", tests)
         self.assertIn("(source_tree spec)", tests)
         self.assertIn("(source_tree tests)", tests)
         opam = self.files["praxo-core.opam"].decode()

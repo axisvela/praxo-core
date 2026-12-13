@@ -38,7 +38,7 @@ class GoEventSinkRecipeTests(unittest.TestCase):
                     if args[0] == "test":
                         for name in (
                             "TestFilterSinkForwardsSelectedEvents",
-                            "TestMultiSinkStopsOnFailure",
+                            "TestMultiSinkDeliversToLaterSinks",
                             "TestPublisherSinkDelegates",
                             "TestAgentSinkFailureBeforeToolPreventsInvocation",
                             "TestAgentTerminalSinkFailureDoesNotMaskOriginalError",

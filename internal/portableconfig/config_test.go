@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/axisvela/praxo-core/v2/pkg/agent"
@@ -190,7 +191,7 @@ func TestAssembleRejectsUnregisteredToolBinding(t *testing.T) {
 		Policy:       allowPolicy{},
 		Capabilities: []string{"final-tool-reauthorization"},
 	})
-	if !codes(diagnostics)["semantics/CONFIG_BINDING_UNRESOLVED"] {
+	if !codes(diagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }
@@ -303,7 +304,209 @@ func TestAssembleRejectsExtensionResolverError(t *testing.T) {
 	}
 	_, _, diagnostics := AssembleWithReport(
 		readProposal(t, "valid/with-extensions.json"), items.Binder(), false, 0)
-	if !codes(diagnostics)["semantics/CONFIG_EXTENSION_UNRESOLVED"] {
+	if !codes(diagnostics)["binding/CONFIG_EXTENSION_UNRESOLVED"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func withoutLimits(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	agentSection, ok := document["agent"].(map[string]any)
+	if !ok {
+		t.Fatal("agent section missing")
+	}
+	delete(agentSection, "limits")
+	out, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+type countingBinder struct {
+	Binder
+	modelCalls int
+}
+
+func (b *countingBinder) Model(adapter, name string) (model.Model, error) {
+	b.modelCalls++
+	return b.Binder.Model(adapter, name)
+}
+
+func TestAssembleRejectsDefaultMaxStepsAboveCeiling(t *testing.T) {
+	data := withoutLimits(t, readProposal(t, "example.catalog-read.json"))
+	_, diagnostics := Assemble(data, Dependencies{
+		Model:           toolCallModel("catalog.lookup"),
+		Tools:           registry(&countTool{name: "catalog.lookup"}),
+		Policy:          allowPolicy{},
+		MaxStepsCeiling: 4,
+		Capabilities:    []string{"final-tool-reauthorization"},
+	})
+	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleRejectsUnsupportedContractVersion(t *testing.T) {
+	data := bytes.ReplaceAll(readProposal(t, "example.catalog-read.json"),
+		[]byte(`"0.3.0"`), []byte(`"9.9.9"`))
+	_, diagnostics := Assemble(data, Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	})
+	if !codes(diagnostics)["semantics/CONFIG_CONTRACT_UNSUPPORTED"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestValidateRejectsOversizedOrDeepInput(t *testing.T) {
+	_, diagnostics := Validate([]byte(strings.Repeat(" ", maxInputBytes+1)), false)
+	if !codes(diagnostics)["parse/CONFIG_JSON_TOO_LARGE"] {
+		t.Fatalf("oversized diagnostics = %+v", diagnostics)
+	}
+	deep := []byte(`{"agent":` + strings.Repeat("[", maxDepth) + strings.Repeat("]", maxDepth) + `}`)
+	_, diagnostics = Validate(deep, false)
+	if !codes(diagnostics)["parse/CONFIG_JSON_TOO_DEEP"] {
+		t.Fatalf("deep diagnostics = %+v", diagnostics)
+	}
+}
+
+func TestAssembleRejectsBeforeResolvingBindings(t *testing.T) {
+	binder := &countingBinder{Binder: extensionRegistry(t).Binder()}
+	_, _, diagnostics := AssembleWithReport(
+		readProposal(t, "example.catalog-read.json"), binder, false, 4)
+	if !codes(diagnostics)["semantics/CONFIG_LIMIT_EXCEEDS_CEILING"] {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if binder.modelCalls != 0 {
+		t.Fatalf("model factory called %d times before static rejection", binder.modelCalls)
+	}
+}
+
+func TestAssembleConfigRevalidatesAndHonorsHostNoPolicy(t *testing.T) {
+	config, diagnostics := Validate(readProposal(t, "example.catalog-read.json"), false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	config.Agent.Governance.Policy = nil
+	if _, diagnostics = AssembleConfig(config, extensionRegistry(t).Binder(), false, 0); !codes(diagnostics)["semantics/CONFIG_POLICY_REQUIRED"] {
+		t.Fatalf("policy revalidation diagnostics = %+v", diagnostics)
+	}
+
+	noPolicy := bytes.ReplaceAll(readProposal(t, "example.catalog-read.json"),
+		[]byte(`"policy": { "mode": "required", "binding": "policy.catalog-read.v1" }`),
+		[]byte(`"policy": { "mode": "none" }`))
+	config, diagnostics = Validate(noPolicy, true)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if _, diagnostics = AssembleConfig(config, extensionRegistry(t).Binder(), false, 0); !codes(diagnostics)["semantics/CONFIG_POLICY_NOT_PERMITTED"] {
+		t.Fatalf("host opt-in diagnostics = %+v", diagnostics)
+	}
+}
+
+type planInstaller struct {
+	Binder
+	events    []string
+	verifyErr error
+}
+
+func (p *planInstaller) Plan(id string, config json.RawMessage) (ExtensionPlan, error) {
+	p.events = append(p.events, "plan:"+id)
+	return ExtensionPlan{ID: id, Version: "1.0.0", Digest: "sha256:test"}, nil
+}
+
+func (p *planInstaller) Verify(plan ExtensionPlan) error {
+	p.events = append(p.events, "verify:"+plan.ID)
+	return p.verifyErr
+}
+
+func (p *planInstaller) Install(plan ExtensionPlan) (any, error) {
+	p.events = append(p.events, "install:"+plan.ID)
+	return plan.ID, nil
+}
+
+func (p *planInstaller) Activate(installed any) error {
+	p.events = append(p.events, "activate:"+installed.(string))
+	return nil
+}
+
+func TestAssembleInstallsResolvedExtensions(t *testing.T) {
+	base := extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder()
+	installer := &planInstaller{Binder: base}
+	_, report, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"), installer, false, 0)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if len(report.Extensions) != 2 || len(report.SkippedExtensions) != 0 {
+		t.Fatalf("report = %+v", report)
+	}
+	want := []string{
+		"plan:middleware.pii-redaction.v1",
+		"verify:middleware.pii-redaction.v1",
+		"install:middleware.pii-redaction.v1",
+		"activate:middleware.pii-redaction.v1",
+		"plan:memory.vector.v1",
+		"verify:memory.vector.v1",
+		"install:memory.vector.v1",
+		"activate:memory.vector.v1",
+	}
+	if strings.Join(installer.events, ",") != strings.Join(want, ",") {
+		t.Fatalf("events = %v", installer.events)
+	}
+}
+
+type hintBinder struct {
+	Binder
+	hints ModelHints
+	calls int
+}
+
+func (b *hintBinder) ModelWithHints(adapter, name string, hints ModelHints) (model.Model, error) {
+	b.hints = hints
+	b.calls++
+	return b.Binder.Model(adapter, name)
+}
+
+func TestAssemblePassesModelHints(t *testing.T) {
+	base := staticBinder{deps: Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	}}
+	binder := &hintBinder{Binder: base}
+	_, diagnostics := AssembleWithBinder(readProposal(t, "example.catalog-read.json"), binder, false, 0)
+	if len(diagnostics) != 0 {
+		t.Fatalf("diagnostics = %+v", diagnostics)
+	}
+	if binder.calls != 1 {
+		t.Fatalf("hinted model calls = %d", binder.calls)
+	}
+	if binder.hints.BaseURL != "https://models.example.com/v1" {
+		t.Fatalf("base url = %q", binder.hints.BaseURL)
+	}
+	if binder.hints.CredentialEnv != "PRAXO_API_KEY" {
+		t.Fatalf("credential env = %q", binder.hints.CredentialEnv)
+	}
+	if binder.hints.TimeoutMS != 30000 {
+		t.Fatalf("timeout = %d", binder.hints.TimeoutMS)
+	}
+}
+
+func TestAssembleRejectsExtensionVerification(t *testing.T) {
+	base := extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder()
+	installer := &planInstaller{Binder: base, verifyErr: fmt.Errorf("digest mismatch")}
+	_, _, diagnostics := AssembleWithReport(
+		readProposal(t, "valid/with-extensions.json"), installer, false, 0)
+	if !codes(diagnostics)["binding/CONFIG_EXTENSION_UNRESOLVED"] {
 		t.Fatalf("diagnostics = %+v", diagnostics)
 	}
 }

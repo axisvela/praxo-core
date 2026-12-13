@@ -1,5 +1,5 @@
 ---
-title: D Core
+title: D 框架实现
 sdk_readme: language/d/README.md
 ---
 

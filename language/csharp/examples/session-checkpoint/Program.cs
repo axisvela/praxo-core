@@ -7,6 +7,11 @@ namespace Praxo.SessionCheckpoint;
 
 public static class Program
 {
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
+    }
+
     private sealed class TurnModel : IModel
     {
         public Response Generate(Request request) => new()
@@ -57,7 +62,12 @@ public static class Program
         };
         store.Save(session.Id, Marshal(allowlist, session));
 
-        var agent = new Agent(new AgentOptions(new TurnModel()) { MaxSteps = 2 });
+        var agent = new Agent(new AgentOptions(new TurnModel())
+        {
+            MaxSteps = 2,
+            Policy = new AllowAllPolicy(),
+            Scope = ToolScope.None(),
+        });
 
         var stored = store.Load(session.Id)
             ?? throw new InvalidOperationException("checkpoint not found");

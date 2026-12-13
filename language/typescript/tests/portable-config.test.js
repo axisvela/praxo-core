@@ -56,7 +56,9 @@ function toolCall(name) {
   };
 }
 
-function makeBindings({ model, tools = {}, policy, capabilities = [], extensions = {} }) {
+function makeBindings({
+  model, tools = {}, policy, capabilities = [], extensions = {}, extensionInstaller,
+}) {
   return {
     model: () => model,
     tool: (name) => {
@@ -66,6 +68,7 @@ function makeBindings({ model, tools = {}, policy, capabilities = [], extensions
     policy: policy ? () => policy : undefined,
     capabilities,
     extensions,
+    extensionInstaller,
   };
 }
 
@@ -154,4 +157,111 @@ test("required extension resolves", () => {
   });
   assert.deepEqual(report.skippedExtensions, []);
   assert.ok(report.extensions.includes("memory.vector.v1"));
+});
+
+test("rejects an unsupported contract version", () => {
+  const data = read("example.catalog-read.json").toString().replace('"0.3.0"', '"9.9.9"');
+  assert.throws(
+    () =>
+      portable.load(data, {
+        bindings: makeBindings({
+          model: new ScriptModel([content("done")]),
+          tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+          policy: allowPolicy,
+          capabilities: ["final-tool-reauthorization"],
+        }),
+      }),
+    (error) =>
+      error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_CONTRACT_UNSUPPORTED")
+  );
+});
+
+test("default maxSteps respects the host ceiling before binding", () => {
+  const document = JSON.parse(read("example.catalog-read.json").toString());
+  delete document.agent.limits;
+  let calls = 0;
+  const bindings = {
+    model: () => {
+      calls += 1;
+      return new ScriptModel([content("done")]);
+    },
+    tool: (name) => new RecordingTool(name),
+    policy: () => allowPolicy,
+    capabilities: ["final-tool-reauthorization"],
+  };
+  assert.throws(
+    () => portable.load(JSON.stringify(document), { bindings, maxStepsCeiling: 4 }),
+    (error) =>
+      error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_LIMIT_EXCEEDS_CEILING")
+  );
+  assert.equal(calls, 0);
+});
+
+test("model hints are forwarded to the host binder", () => {
+  let seen;
+  const bindings = {
+    model: () => new ScriptModel([content("done")]),
+    modelWithHints: (adapter, name, hints) => {
+      seen = { adapter, name, hints };
+      return new ScriptModel([content("done")]);
+    },
+    tool: (name) => new RecordingTool(name),
+    policy: () => allowPolicy,
+    capabilities: ["final-tool-reauthorization"],
+  };
+  portable.load(read("example.catalog-read.json"), { bindings });
+  assert.deepEqual(seen, {
+    adapter: "openai-compatible",
+    name: "example-model",
+    hints: {
+      baseUrl: "https://models.example.com/v1",
+      credentialEnv: "PRAXO_API_KEY",
+      timeoutMs: 30000,
+    },
+  });
+});
+
+test("extension installer follows plan-install-activate order", () => {
+  const events = [];
+  const installer = {
+    plan(id) {
+      events.push(`plan:${id}`);
+      return { id, version: "1.0.0", digest: "sha256:test" };
+    },
+    install(plan) {
+      events.push(`install:${plan.id}`);
+      return plan.id;
+    },
+    activate(installed) {
+      events.push(`activate:${installed}`);
+    },
+  };
+  const { report } = portable.loadWithReport(read("valid/with-extensions.json"), {
+    bindings: makeBindings({
+      model: new ScriptModel([content("done")]),
+      policy: allowPolicy,
+      extensionInstaller: installer,
+    }),
+  });
+  assert.deepEqual(report.extensions, [
+    "middleware.pii-redaction.v1",
+    "memory.vector.v1",
+  ]);
+  assert.deepEqual(events, [
+    "plan:middleware.pii-redaction.v1",
+    "install:middleware.pii-redaction.v1",
+    "activate:middleware.pii-redaction.v1",
+    "plan:memory.vector.v1",
+    "install:memory.vector.v1",
+    "activate:memory.vector.v1",
+  ]);
+});
+
+test("input size and nesting depth are bounded", () => {
+  const tooLarge = " ".repeat(portable.MAX_INPUT_BYTES + 1);
+  assert.ok(portable.validate(tooLarge).some((item) => item.code === "CONFIG_JSON_TOO_LARGE"));
+  const deep = '{"agent":' + "[".repeat(portable.MAX_DEPTH) + "]".repeat(portable.MAX_DEPTH) + "}";
+  assert.ok(portable.validate(deep).some((item) => item.code === "CONFIG_JSON_TOO_DEEP"));
 });

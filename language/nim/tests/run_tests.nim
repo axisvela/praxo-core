@@ -11,6 +11,7 @@ import praxo/candidate
 import praxo/retriever
 import praxo/delegation
 import praxo/experimental/portable_config
+import ./portable_shared_config_tests
 
 proc testJson() =
   let value = parseJsonText("""{"name":"echo","input":{"text":"hi"}}""")
@@ -1841,4 +1842,5 @@ testExec06CompletionDeliveryNoOpposite()
 testErr03EffectCertainty()
 testObs01BoundedMetricLabels()
 testPortableConfig()
+testPortableSharedConfig()
 echo "nim tests passed"

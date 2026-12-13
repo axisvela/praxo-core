@@ -157,3 +157,34 @@ portable_resolved <- portable_load(
 )
 stopifnot(identical(portable_resolved$report$skipped_extensions, character()))
 stopifnot("memory.vector.v1" %in% portable_resolved$report$extensions)
+
+portable_large <- portable_validate(
+  paste(rep(" ", portable_max_input_bytes + 1L), collapse = ""),
+  FALSE
+)
+stopifnot(any(vapply(portable_large, function(item) {
+  identical(item$code, "CONFIG_JSON_TOO_LARGE")
+}, logical(1))))
+portable_deep <- paste0('{"agent":', strrep("[", 65), strrep("]", 65), '}')
+portable_deep_diagnostics <- portable_validate(portable_deep, FALSE)
+stopifnot(any(vapply(portable_deep_diagnostics, function(item) {
+  identical(item$code, "CONFIG_JSON_TOO_DEEP")
+}, logical(1))))
+portable_no_limits <- paste0(
+  '{"apiVersion":"praxo.config/v1","contractVersion":"0.3.0",',
+  '"agent":{"model":{"adapter":"reference","model":"fixture"},',
+  '"governance":{"policy":{"mode":"none"},"toolScope":{"mode":"none"}}}}'
+)
+portable_ceiling <- tryCatch({
+  portable_load(
+    portable_no_limits,
+    portable_extension_bindings(function(id) FALSE),
+    TRUE,
+    4
+  )
+  NULL
+}, error = function(error) error)
+stopifnot(inherits(portable_ceiling, "portable_config_error"))
+stopifnot(any(vapply(portable_ceiling$diagnostics, function(item) {
+  identical(item$code, "CONFIG_LIMIT_EXCEEDS_CEILING")
+}, logical(1))))

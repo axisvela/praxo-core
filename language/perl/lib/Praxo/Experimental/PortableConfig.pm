@@ -14,6 +14,8 @@ our @EXPORT_OK = qw(validate validate_file load);
 
 my $API_VERSION = 'praxo.config/v1';
 my $MAX_PORTABLE_INT = 2_147_483_647;
+my $MAX_INPUT_BYTES = 1 << 20;
+my $MAX_DEPTH = 64;
 
 sub _diag {
     my ($stage, $code, $path, $message) = @_;
@@ -144,14 +146,18 @@ sub _parse {
     my $text;
     eval { $text = Encode::decode('UTF-8', $data, Encode::FB_CROAK); 1 }
         or die _error(_diag('parse', 'CONFIG_JSON_INVALID_UTF8', [], 'input is not valid UTF-8'));
+    die _error(_diag('parse', 'CONFIG_JSON_TOO_LARGE', [], 'configuration exceeds the input limit'))
+        if length(Encode::encode('UTF-8', $text)) > $MAX_INPUT_BYTES;
     my $status = _scan($text);
     die _error(_diag('parse', 'CONFIG_JSON_DUPLICATE_KEY', [], 'duplicate JSON object key'))
         if $status eq 'duplicate';
     die _error(_diag('parse', 'CONFIG_JSON_TRAILING', [], 'trailing data after the JSON object'))
         if $status eq 'trailing';
-    my $document = eval { JSON::PP->new->allow_nonref->decode($text) };
-    die _error(_diag('parse', 'CONFIG_JSON_INVALID', [], 'configuration is not valid JSON'))
-        if $@;
+    my $document = eval { JSON::PP->new->allow_nonref->max_depth($MAX_DEPTH)->decode($text) };
+    if ($@) {
+        my $code = $@ =~ /depth/i ? 'CONFIG_JSON_TOO_DEEP' : 'CONFIG_JSON_INVALID';
+        die _error(_diag('parse', $code, [], 'configuration is not valid JSON'));
+    }
     die _error(_diag('parse', 'CONFIG_JSON_NOT_OBJECT', [], 'configuration must be a JSON object'))
         unless ref($document) eq 'HASH';
     die _error(_diag('parse', 'CONFIG_JSON_INVALID', [], 'non-finite numbers are not supported'))
@@ -537,13 +543,12 @@ sub load {
     }
     $result->{allow_no_policy} = ref($policy_spec) eq 'HASH'
         && defined($policy_spec->{mode}) && $policy_spec->{mode} eq 'none' ? 1 : 0;
-    my $limit = $agent->{limits} && $agent->{limits}{maxSteps};
-    if (defined $limit) {
-        die _failure('CONFIG_LIMIT_EXCEEDS_CEILING', ['agent', 'limits', 'maxSteps'],
-            'maxSteps exceeds the host ceiling')
-            if defined($options->{max_steps_ceiling}) && $limit > $options->{max_steps_ceiling};
-        $result->{max_steps} = $limit;
-    }
+    my $limit = $agent->{limits} && defined($agent->{limits}{maxSteps})
+        ? $agent->{limits}{maxSteps} : 8;
+    die _failure('CONFIG_LIMIT_EXCEEDS_CEILING', ['agent', 'limits', 'maxSteps'],
+        'maxSteps exceeds the host ceiling')
+        if defined($options->{max_steps_ceiling}) && $limit > $options->{max_steps_ceiling};
+    $result->{max_steps} = $limit;
     return { options => $result, report => $report };
 }
 

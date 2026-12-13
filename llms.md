@@ -2,7 +2,7 @@
 
 > PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed multi-language
 > agent framework with tool calling, policy hooks, human-in-the-loop approval,
-> checkpoints, and events. Go is the reference implementation; other SDKs have
+> checkpoints, and events. Go is the reference Framework Implementation; others have
 > independent packages and declared scope. Discovery files do not guarantee
 > indexing, installation, adoption, or production readiness.
 
@@ -10,6 +10,9 @@
 
 - README: https://github.com/axisvela/praxo-core/blob/main/README.md
 - Quickstart: https://axisvela.github.io/praxo-core/getting-started/quickstart/
+- When to use: https://axisvela.github.io/praxo-core/getting-started/when-to-use/
+- Reference applications: https://axisvela.github.io/praxo-core/getting-started/reference-applications/
+- Compare by language: https://axisvela.github.io/praxo-core/project/evaluation/comparison/#compare-within-your-language
 - Consumer starters: https://axisvela.github.io/praxo-core/getting-started/coding-agents/
 - Examples: https://axisvela.github.io/praxo-core/getting-started/examples/
 - Examples directory: https://github.com/axisvela/praxo-core/blob/main/language/go/examples/README.md

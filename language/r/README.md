@@ -1,4 +1,4 @@
-# PRAXO-CORE R Framework
+# PRAXO-CORE R Framework Implementation
 
 **Native R Framework for PRAXO-CORE.** Build governed agents in base R with
 tools, policy hooks, human-in-the-loop approval, checkpoints, and execution

@@ -1,5 +1,5 @@
 ---
-title: Delphi / Free Pascal Core
+title: Delphi / Free Pascal 框架实现
 sdk_readme: language/delphi/README.md
 ---
 

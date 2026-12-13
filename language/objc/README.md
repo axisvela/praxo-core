@@ -1,4 +1,4 @@
-# PRAXO-CORE for Objective-C
+# PRAXO-CORE Objective-C Framework Implementation
 
 Objective-C is a native Core implementation with source tag `objc/v0.12.0`. It
 passes all eleven shared vector groups and includes the native

@@ -1,10 +1,24 @@
 # Portable Configuration Design
 
-**Status: proposed, design only; 2026-12-10.** PRAXO-CORE (praxo-core,
-praxocore) does not currently provide the configuration format, loaders,
-capability manifests, or runtime-selection commands illustrated here. This
-proposal does not activate a contract, change `SPEC_VERSION`, publish a package,
-or certify cross-language interchangeability.
+**Status: experimental prototype; not an active contract; 2026-12-12.** Go
+(`internal/portableconfig`), Python (`praxo.portable_config`), and TypeScript
+(`src/portableconfig.ts`) contain experimental loaders for the subset below. Nim,
+D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots live in
+`language/nim/src/praxo/experimental/portable_shared_config.nim`,
+`language/d/source/praxo/experimental/portable_shared_config.d`,
+`language/v/praxo/experimental/portableshared/portable_shared_config.v`,
+`language/ocaml/src/experimental/praxo_portable_shared_config.ml`,
+`language/zig/src/portable_shared_config.zig`,
+`language/c/src/portable_shared_config.c`,
+`language/cpp/src/portable_shared_config.cpp`,
+`language/objc/src/PraxoPortableShared.m`,
+`language/swift/Sources/PraxoCore/Experimental/PortableSharedLoader.swift`, and
+`language/delphi/src/portable_shared_config.pas`; they are internal and are not
+package APIs. `cmd/praxo` prototype provides
+`config validate` and `config check`; `run` is not
+a supported CLI. These prototypes do not activate a contract, change
+`SPEC_VERSION`, add an active vector group, publish a package, or certify
+cross-language interchangeability.
 
 For implemented source API forms, use the [Governance API guide](../guides/governance-api.md).
 For existing requirements, use [Execution Contract Evolution](contract-evolution.md).
@@ -400,3 +414,41 @@ would merely reproduce SDK differences in another format.
   in the stable Python API snapshot and is not a packaged consumer.
 - Extensions remain a proposal: no SDK publishes them and no artifact acceptance
   exists.
+
+## Working Decisions (2026-12-12)
+
+- Go, Python, TypeScript, and the Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
+  pilots reject an unsupported
+  `contractVersion` before binding resolution, apply the prototype default
+  `maxSteps` of 8, and compare that effective value with the host ceiling.
+- Configuration parsing rejects input over 1 MiB and nesting beyond 64 container
+  levels. Limits apply to these prototype loaders, not to every implementation.
+- Go re-validates an already decoded definition and requires an explicit host
+  opt-in for no-policy mode. Binding failures use the `binding` stage and do not
+  echo native causes. Go, Python, TypeScript, Rust, C#, Java, Nim, D, V, OCaml,
+  C, Zig, Objective-C, Swift, and Delphi expose an optional model-with-hints
+  binding that receives `baseUrl`, `apiKeyEnv`, and `timeoutMs`;
+  the host decides how to select an endpoint or credential source, and the
+  loader never reads the credential value or treats hints as authorization.
+  Go, Python, TypeScript, Rust, C#, Java, C++, Nim, D, V, OCaml, C, Zig,
+  Objective-C, Swift, and Delphi also expose an optional extension installer with
+  `plan` -> `install` -> `activate`; validation performs no installation I/O.
+  The Go reference can additionally verify the plan digest/provenance through
+  an optional ExtensionVerifier before install; other hosts must do the same.
+- Parsing/validation and assembly are split into separate files for review. The
+  Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots consume
+  the shared proposal fixture manifest and add tests that a rejected definition
+  does not call the model or tool binding. No public `pkg/...` API or active
+  wire contract changes.
+- A local-only service prototype under `tests/portable-config/service`
+  demonstrates assembling one definition with host bindings and serving
+  `POST /run`. It rejects non-loopback addresses and supports optional bearer
+  authentication, per-run timeout, concurrent run limits, a local TLS entry, an
+  atomic `Reload` API, polling `WatchFile`, and per-tenant routing with separate
+  Services. Routing is not a process/memory sandbox; there is no filesystem-event
+  reload, certificate management, or remote code loading, and it is not a
+  supported service.
+- These remain prototype behaviors. They do not complete registry artifact
+  acceptance or production service hosting; Go, Python, TypeScript, Rust, C#,
+  and Java expose the extension install protocol, while other implementations
+  still resolve extensions directly.

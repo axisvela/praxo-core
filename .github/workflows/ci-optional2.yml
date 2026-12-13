@@ -32,6 +32,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -88,6 +89,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -247,6 +249,8 @@ jobs:
       - run: python -m unittest scripts.languages.test_split_package -v
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package"
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package" --check
+      - run: nim c --path:"$RUNNER_TEMP/nim-package/src" --hints:off --out:build/praxo-nim-package-tests "$RUNNER_TEMP/nim-package/tests/run_tests.nim"
+      - run: ./build/praxo-nim-package-tests
       - run: python language/nim/api-snapshot.py --check
       - run: nim check --path:language/nim/src language/nim/application/maintenance-triage-review/maintenance.nim
       - run: mkdir -p build
@@ -283,6 +287,12 @@ jobs:
       - run: python -m unittest scripts.languages.test_split_package -v
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package"
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package" --check
+      - run: mkdir -p build
+        working-directory: ${{ runner.temp }}/v-package
+      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package" -o build/package-tests tests/run.v
+        working-directory: ${{ runner.temp }}/v-package
+      - run: ./build/package-tests
+        working-directory: ${{ runner.temp }}/v-package
       - run: python language/v/api-snapshot.py --check
       - run: v -check -path "@vlib|@vmodules" language/v/application/release-preflight/preflight.v
       - run: mkdir -p build
@@ -317,6 +327,12 @@ jobs:
           tar -xJf "$RUNNER_TEMP/praxo-dmd/dmd.2.113.0.linux.tar.xz" -C "$RUNNER_TEMP/praxo-dmd"
           echo "$RUNNER_TEMP/praxo-dmd/dmd2/linux/bin64" >> "$GITHUB_PATH"
       - run: mkdir -p build
+        working-directory: ${{ runner.temp }}/d-package
+      - run: dmd -i -Isource -O -release source/tests.d -of=build/package-tests
+        working-directory: ${{ runner.temp }}/d-package
+      - run: ./build/package-tests
+        working-directory: ${{ runner.temp }}/d-package
+      - run: mkdir -p build
       - run: dmd -i -Isource -O -release source/conformance.d -of=build/conformance
       - run: ./build/conformance
       - run: dmd -i -Isource -O -release source/tests.d -of=build/tests
@@ -347,6 +363,7 @@ jobs:
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
       - run: zig test src/portable_config_test.zig
+      - run: zig test src/portable_shared_test.zig
       - run: zig build-obj --dep praxo -Mroot=application/gateway-health-review/main.zig -Mpraxo=src/praxo.zig -femit-bin=build/gateway-health-review.o
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

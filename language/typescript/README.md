@@ -1,4 +1,4 @@
-# PRAXO-CORE: TypeScript Agent Framework
+# PRAXO-CORE TypeScript Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed TypeScript runtime for governed AI
 agents. It provides the agent loop, policy and approval seams, tool execution,

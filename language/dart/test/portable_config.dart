@@ -115,6 +115,31 @@ void portableConfigTests() {
         resolvedLoaded.report.extensions.contains('memory.vector.v1'),
     'portable config required extension resolved',
   );
+
+  final tooLarge =
+      PortableConfig.validate(List.filled((1 << 20) + 1, ' ').join());
+  check(tooLarge.any((item) => item.code == 'CONFIG_JSON_TOO_LARGE'),
+      'portable config input limit');
+  final deep = '{"agent":${List.filled(65, '[').join()}${List.filled(65, ']').join()}}';
+  final tooDeep = PortableConfig.validate(deep);
+  check(tooDeep.any((item) => item.code == 'CONFIG_JSON_TOO_DEEP'),
+      'portable config depth limit');
+
+  final ceiling = _TestBindings()
+    ..modelInstance = _ScriptModel([Response(message: Message.assistant('done'))])
+    ..policyHook = _allow;
+  final noLimits = '{"apiVersion":"praxo.config/v1","contractVersion":"0.3.0",'
+      '"agent":{"model":{"adapter":"reference","model":"fixture"},'
+      '"governance":{"policy":{"mode":"none"},"toolScope":{"mode":"none"}}}}';
+  var ceilingRejected = false;
+  try {
+    PortableConfig.load(noLimits, ceiling,
+        allowNoPolicy: true, maxStepsCeiling: 4);
+  } on PortableConfigException catch (error) {
+    ceilingRejected = error.diagnostics
+        .any((item) => item.code == 'CONFIG_LIMIT_EXCEEDS_CEILING');
+  }
+  check(ceilingRejected, 'portable config default maxSteps ceiling');
 }
 
 Decision _allow(Action action) => const Decision(allowed: true, reason: 'ok');

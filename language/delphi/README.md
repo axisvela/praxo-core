@@ -1,4 +1,4 @@
-# PRAXO-CORE for Delphi and Free Pascal
+# PRAXO-CORE Delphi / Free Pascal Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native Delphi / Free Pascal Core: an in-process agent loop with tools, policy,

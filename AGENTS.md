@@ -60,8 +60,13 @@ this framework.
 
 ## Language Implementations
 
+- Call each language implementation a `Framework Implementation` (Chinese:
+  framework implementation translated as `框架实现`), not a `Language SDK`.
+  Keep PRAXO-CORE, praxo-core, praxocore, package names, imports, and technical
+  Core scope identifiers unchanged. Label shared-runtime samples and bridges
+  explicitly rather than presenting them as independent implementations.
 - `spec/` is the normative contract for the Python, TypeScript, Java, and
-  independently implemented Core SDKs listed in `spec/languages.md`.
+  Framework Implementations listed in `spec/languages.md`.
 - Go remains the reference implementation; do not widen the `pkg/...` API for an
   SDK.
 - Keep independent implementations under `language/`, bridge wrappers under

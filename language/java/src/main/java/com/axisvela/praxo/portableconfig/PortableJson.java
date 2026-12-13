@@ -14,10 +14,16 @@ import java.util.Map;
 import java.util.Set;
 
 final class PortableJson {
+    private static final int MAX_INPUT_BYTES = 1 << 20;
+    private static final int MAX_DEPTH = 64;
+
     private PortableJson() {
     }
 
     static Map<String, Object> parse(byte[] data) {
+        if (data.length > MAX_INPUT_BYTES) {
+            throw failure("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit");
+        }
         String text;
         try {
             text = StandardCharsets.UTF_8.newDecoder()
@@ -126,6 +132,9 @@ final class PortableJson {
                 }
                 default -> {
                 }
+            }
+            if (stack.size() > MAX_DEPTH) {
+                throw failure("CONFIG_JSON_TOO_DEEP", "configuration exceeds the nesting limit");
             }
             index++;
         }

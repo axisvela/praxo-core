@@ -1,4 +1,4 @@
-# PRAXO-CORE Rust Framework
+# PRAXO-CORE Rust Framework Implementation
 
 **Native Rust Framework for PRAXO-CORE.** Build governed agents in Rust with
 tool calling, policy hooks, human-in-the-loop approval, checkpoints, and

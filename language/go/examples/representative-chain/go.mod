@@ -6,7 +6,7 @@ require (
 	github.com/axisvela/praxo-core/adapters/harmovela v0.0.0
 	github.com/axisvela/praxo-core/adapters/mcp v0.3.0
 	github.com/axisvela/praxo-core/adapters/otel v0.0.0
-	github.com/axisvela/praxo-core/v2 v2.9.0
+	github.com/axisvela/praxo-core/v2 v2.16.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 )

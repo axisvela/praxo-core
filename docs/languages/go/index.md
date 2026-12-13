@@ -1,4 +1,7 @@
-﻿# Go Core
+﻿# Go Framework Implementation
+
+[Compare Go frameworks](../../project/evaluation/comparison.md#go) |
+[Reference applications](../../getting-started/reference-applications.md)
 
 Go is the reference implementation. Install the current core release:
 

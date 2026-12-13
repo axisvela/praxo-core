@@ -1,5 +1,5 @@
 ---
-title: PowerShell Core
+title: PowerShell 框架实现
 sdk_readme: language/powershell/README.md
 ---
 

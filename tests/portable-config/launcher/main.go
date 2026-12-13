@@ -277,7 +277,7 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 		emit(stdout, *jsonOut, report)
 		return 1
 	}
-	created, assembleDiagnostics := portableconfig.AssembleConfig(config, registry.Binder(), 0)
+	created, assembleDiagnostics := portableconfig.AssembleConfig(config, registry.Binder(), *allowNoPolicy, 0)
 	if len(assembleDiagnostics) > 0 {
 		report.Outcome = "invalid"
 		report.Diagnostics = assembleDiagnostics

@@ -105,11 +105,11 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Rust | `rust/v0.17.0` | crates.io `praxo-core==0.17.0` published | source and registry 0.17.0; portable configuration |
 | C# | `csharp/v0.16.0` | NuGet `Praxo.Core==0.16.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.16.0; portable configuration |
 | Elixir | `elixir/v0.16.3` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
-| Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source 0.14.0 prepared; registry 0.13.0 |
-| Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source 0.15.0 prepared; registry 0.14.0; consumer smoke not rerun |
+| Erlang | `erlang/v0.15.1` | Hex `praxo_core_erlang==0.15.1` published | source and registry 0.15.1 |
+| Ruby | `ruby/v0.16.0` | RubyGems `praxo-core==0.16.0` published | source and registry 0.16.0; consumer smoke not rerun |
 | Lua | `lua/v0.13.0` | LuaRocks `praxo-core==0.13.0-1` published | source and registry 0.13.0-1; consumer smoke not rerun |
 | PHP | `php/v0.17.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
-| Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.11.0; consumer smoke not rerun |
+| Dart | `dart/v0.12.2` | pub.dev `praxo_core==0.12.2` published | source and registry 0.12.2; consumer smoke not rerun |
 | D | `d/v0.12.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.14.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.14.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |

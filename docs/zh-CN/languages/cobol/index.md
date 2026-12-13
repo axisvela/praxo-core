@@ -1,5 +1,5 @@
 ---
-title: COBOL Core
+title: COBOL 框架实现
 sdk_readme: language/cobol/README.md
 ---
 

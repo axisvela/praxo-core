@@ -1,8 +1,8 @@
 # PRAXO-CORE
 
 > PRAXO-CORE (also written praxocore) is a governed, embeddable MIT-licensed multi-language agent framework. Go is the reference
-> implementation; Python, TypeScript, Java, Rust, C#, R, Ruby, PHP, Elixir, Lua,
-> and other implementations ship independent packages. This file is a
+> Framework Implementation; Python, TypeScript, Java, Rust, C#, R, Ruby, PHP, Elixir, Lua,
+> and other Framework Implementations ship their own packages. This file is a
 > machine-readable entry point for coding tools; it does not guarantee discovery,
 > installation, or adoption.
 
@@ -14,6 +14,9 @@
 - [Examples directory](https://github.com/axisvela/praxo-core/blob/main/language/go/examples/README.md): Go, Workspace, HTTP service, and cross-language examples.
 - [Live model](https://github.com/axisvela/praxo-core/blob/main/language/go/examples/live-model/README.md): published-package OpenAI-compatible path.
 - [Start Here](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/index.md): task-oriented selection guidance.
+- [When To Use](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/when-to-use.md): direct use cases and combinations with existing systems.
+- [Reference Applications](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/reference-applications.md): application catalog by host and language.
+- [Framework Comparison](https://github.com/axisvela/praxo-core/blob/main/docs/project/evaluation/comparison.md): positioning and language-ecosystem selection paths.
 - [When Not To Use](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/when-not-to-use.md): explicit non-goals before selecting Core.
 
 ## Coding Agents

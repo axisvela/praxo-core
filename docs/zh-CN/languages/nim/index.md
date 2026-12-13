@@ -1,5 +1,5 @@
 ---
-title: Nim Core
+title: Nim 框架实现
 sdk_readme: language/nim/README.md
 ---
 

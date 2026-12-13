@@ -1,6 +1,11 @@
-use super::*;
-use crate::tool::FuncTool;
-use std::sync::atomic::AtomicUsize;
+use super::types::{AgentOptions, Session, ToolScope, ToolScopeMode};
+use super::Agent;
+use crate::errors::Result;
+use crate::model::{Message, Model, Request, Response, ToolCall};
+use crate::tool::{FuncTool, Registry};
+use serde_json::{Map, Value};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 struct LateToolModel;
 

@@ -1,5 +1,5 @@
 ---
-title: Ruby Core
+title: Ruby 框架实现
 sdk_readme: language/ruby/README.md
 ---
 

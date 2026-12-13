@@ -1,0 +1,210 @@
+// Package service is an experimental, local-only portable-config service.
+// It is intentionally narrow: the caller supplies trusted bindings, and the
+// definition never supplies URLs, commands, or module paths.
+package service
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/axisvela/praxo-core/v2/internal/portableconfig"
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+)
+
+const (
+	maxRequestBytes      = 1 << 20
+	defaultRunTimeout    = 30 * time.Second
+	defaultMaxConcurrent = 8
+)
+
+// Options hardens the local prototype. They are not a production hosting
+// contract: authentication is a single bearer token, and there is no tenant
+// isolation or remote extension installation.
+type Options struct {
+	BearerToken   string
+	RunTimeout    time.Duration
+	MaxConcurrent int
+}
+
+// Service owns one assembled, governed agent.
+type Service struct {
+	agent           atomic.Pointer[agent.Agent]
+	binder          portableconfig.Binder
+	allowNoPolicy   bool
+	maxStepsCeiling int
+	bearerToken     string
+	runTimeout      time.Duration
+	runSemaphore    chan struct{}
+}
+
+// New assembles one definition with trusted host bindings and default limits.
+func New(config []byte, binder portableconfig.Binder, allowNoPolicy bool, maxStepsCeiling int) (*Service, error) {
+	return NewWithOptions(config, binder, allowNoPolicy, maxStepsCeiling, Options{})
+}
+
+// NewWithOptions assembles one definition and applies local prototype limits.
+func NewWithOptions(config []byte, binder portableconfig.Binder, allowNoPolicy bool,
+	maxStepsCeiling int, options Options) (*Service, error) {
+	created, diagnostics := portableconfig.AssembleWithBinder(config, binder, allowNoPolicy, maxStepsCeiling)
+	if len(diagnostics) > 0 {
+		first := diagnostics[0]
+		return nil, fmt.Errorf("%s: %s", first.Code, first.Message)
+	}
+	timeout := options.RunTimeout
+	if timeout <= 0 {
+		timeout = defaultRunTimeout
+	}
+	concurrent := options.MaxConcurrent
+	if concurrent <= 0 {
+		concurrent = defaultMaxConcurrent
+	}
+	service := &Service{
+		binder:          binder,
+		allowNoPolicy:   allowNoPolicy,
+		maxStepsCeiling: maxStepsCeiling,
+		bearerToken:     options.BearerToken,
+		runTimeout:      timeout,
+		runSemaphore:    make(chan struct{}, concurrent),
+	}
+	service.agent.Store(created)
+	return service, nil
+}
+
+// Reload assembles a replacement definition atomically. In-flight runs keep the
+// previous agent; failed reloads leave the current agent active.
+func (s *Service) Reload(config []byte) error {
+	created, diagnostics := portableconfig.AssembleWithBinder(config, s.binder, s.allowNoPolicy, s.maxStepsCeiling)
+	if len(diagnostics) > 0 {
+		return fmt.Errorf("%s: %s", diagnostics[0].Code, diagnostics[0].Message)
+	}
+	s.agent.Store(created)
+	return nil
+}
+
+// Handler serves POST /run with a JSON {"prompt": "..."} body.
+func (s *Service) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/run", s.run)
+	return mux
+}
+
+type runRequest struct {
+	Prompt string `json:"prompt"`
+}
+
+type runResponse struct {
+	Output string `json:"output"`
+	Steps  int    `json:"steps"`
+}
+
+type errorResponse struct {
+	Error string `json:"error"`
+}
+
+func (s *Service) authorized(r *http.Request) bool {
+	if s.bearerToken == "" {
+		return true
+	}
+	header := r.Header.Get("Authorization")
+	const prefix = "Bearer "
+	if !strings.HasPrefix(header, prefix) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(header[len(prefix):]), []byte(s.bearerToken)) == 1
+}
+
+func (s *Service) run(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errorResponse{Error: "method not allowed"})
+		return
+	}
+	if !s.authorized(r) {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "unauthorized"})
+		return
+	}
+	select {
+	case s.runSemaphore <- struct{}{}:
+		defer func() { <-s.runSemaphore }()
+	default:
+		writeJSON(w, http.StatusTooManyRequests, errorResponse{Error: "too many concurrent runs"})
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes+1))
+	if err != nil || len(body) > maxRequestBytes {
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorResponse{Error: "request too large"})
+		return
+	}
+	var request runRequest
+	if err := json.Unmarshal(body, &request); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
+		return
+	}
+	prompt := strings.TrimSpace(request.Prompt)
+	if prompt == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "prompt is required"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), s.runTimeout)
+	defer cancel()
+	current := s.agent.Load()
+	if current == nil {
+		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{Error: "run failed"})
+		return
+	}
+	result, err := current.RunWithContext(ctx, agent.Session{ID: "service"}, prompt, nil)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			writeJSON(w, http.StatusGatewayTimeout, errorResponse{Error: "run timed out"})
+			return
+		}
+		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{Error: "run failed"})
+		return
+	}
+	writeJSON(w, http.StatusOK, runResponse{Output: result.Output, Steps: result.Steps})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("content-type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+// ErrNotLocal is returned by ListenAndServe/ListenAndServeTLS when the bind
+// address is not a loopback address.
+var ErrNotLocal = errors.New("service: listen address must be loopback")
+
+func loopbackAddress(address string) bool {
+	host := address
+	if index := strings.LastIndex(address, ":"); index >= 0 {
+		host = address[:index]
+	}
+	return host == "127.0.0.1" || host == "localhost" || host == "[::1]"
+}
+
+// ListenAndServe is a local-only convenience wrapper.
+func (s *Service) ListenAndServe(address string) error {
+	if !loopbackAddress(address) {
+		return ErrNotLocal
+	}
+	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	return server.ListenAndServe()
+}
+
+// ListenAndServeTLS is a local-only TLS wrapper. Certificate management and
+// rotation remain host responsibilities.
+func (s *Service) ListenAndServeTLS(address, certFile, keyFile string) error {
+	if !loopbackAddress(address) {
+		return ErrNotLocal
+	}
+	server := &http.Server{Addr: address, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	return server.ListenAndServeTLS(certFile, keyFile)
+}

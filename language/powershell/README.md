@@ -1,4 +1,4 @@
-# PRAXO-CORE for PowerShell
+# PRAXO-CORE PowerShell Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 PowerShell Core: a shared-runtime wrapper over the C# Core for existing

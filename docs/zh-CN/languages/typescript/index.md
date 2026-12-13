@@ -1,5 +1,5 @@
 ---
-title: TypeScript Core
+title: TypeScript 框架实现
 sdk_readme: language/typescript/README.md
 ---
 

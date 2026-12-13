@@ -1,4 +1,4 @@
-# PRAXO-CORE Haskell Core
+# PRAXO-CORE Haskell Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed AI agent framework. This package is its
 native Haskell Core. It implements all eleven declared vector groups and does not

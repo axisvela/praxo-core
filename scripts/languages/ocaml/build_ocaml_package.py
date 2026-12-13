@@ -26,6 +26,10 @@ SRC_MODULES = [
 OPTIONAL_MODULES = [
     "praxo_kelivela",
 ]
+EXPERIMENTAL_MODULES = [
+    "praxo_portable_shared_validation",
+    "praxo_portable_shared_config",
+]
 
 
 def sha256(data):
@@ -70,10 +74,15 @@ def payload(root=ROOT):
         mli = sdk / "src" / (module + ".mli")
         if mli.is_file():
             copy(mli, "src/" + mli.name)
+    for module in EXPERIMENTAL_MODULES:
+        copy(sdk / "src/experimental" / (module + ".ml"), "src/" + module + ".ml")
+        mli = sdk / "src/experimental" / (module + ".mli")
+        if mli.is_file():
+            copy(mli, "src/" + mli.name)
     for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
         copy(sdk / name, name)
     copy(sdk / "api" / f"{version}.txt", f"api/{version}.txt")
-    for name in ("praxo_tests.ml", "praxo_adapter_tests.ml"):
+    for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml"):
         copy(sdk / "tests" / name, "tests/" + name)
     copy(sdk / "tests/process_plugin.ml", "tests/process_plugin.ml")
     if not (root / "spec/vectors").is_dir():
@@ -81,6 +90,12 @@ def payload(root=ROOT):
     for path in sorted((root / "spec/vectors").rglob("*")):
         if path.is_file():
             copy(path, "tests/spec/vectors/" + path.relative_to(root / "spec/vectors").as_posix())
+    proposals = root / "spec/proposals/portable-config"
+    if not proposals.is_dir():
+        raise ValueError("Missing shared spec/proposals/portable-config directory")
+    for path in sorted(proposals.rglob("*")):
+        if path.is_file():
+            copy(path, "tests/spec/proposals/portable-config/" + path.relative_to(proposals).as_posix())
     inputs[GENERATOR] = (root / GENERATOR).read_bytes()
 
     metadata = f'''PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed OCaml AI agent framework.
@@ -140,7 +155,7 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
         f"(lang dune 3.0)\n(name praxo_core)\n(version {version})\n"
         "(generate_opam_files false)\n"
     ).encode()
-    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES)
+    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES)
     private_modules = " ".join(module for module in SRC_MODULES
                                if module not in ("praxo_core", "praxo_candidate"))
     files["src/dune"] = f"""(library
@@ -163,6 +178,14 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (libraries praxo-core unix)
  (deps (source_tree spec) (source_tree tests))
  (action (run %{test} spec %{exe:process_plugin.exe})))
+
+(test
+ (name praxo_portable_shared_tests)
+ (modes byte)
+ (modules praxo_portable_shared_tests)
+ (libraries praxo-core unix)
+ (deps (source_tree spec))
+ (action (run %{test} spec/proposals/portable-config)))
 """
     files["praxo-core.opam"] = f'''opam-version: "2.0"
 name: "praxo-core"

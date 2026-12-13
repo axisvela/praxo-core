@@ -1,4 +1,4 @@
-# PRAXO-CORE C# Core
+# PRAXO-CORE C# Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native .NET Core: an agent loop with tool registration and dispatch, policy

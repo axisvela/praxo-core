@@ -9,6 +9,7 @@ run() ->
     tool_loop_tests(),
     policy_denial_tests(),
     extension_tests(),
+    input_limit_tests(),
     io:format("erlang portable config tests passed~n").
 
 check(true, _Label) -> ok;
@@ -115,6 +116,25 @@ extension_tests() ->
     check(maps:get(skipped_extensions, ResolvedReport) =:= [], resolved_skips_none),
     check(lists:member(<<"memory.vector.v1">>, maps:get(extensions, ResolvedReport)),
         resolved_extension_present).
+
+input_limit_tests() ->
+    TooLarge = binary:copy(<<" ">>, 1048577),
+    LargeCodes = [maps:get(code, Item) || Item <- praxo_portable_config:validate(TooLarge, false)],
+    check(lists:member(<<"CONFIG_JSON_TOO_LARGE">>, LargeCodes), input_limit),
+    Deep = <<"{\"agent\":", (binary:copy(<<"[">>, 65))/binary,
+        (binary:copy(<<"]">>, 65))/binary, "}">>,
+    DeepCodes = [maps:get(code, Item) || Item <- praxo_portable_config:validate(Deep, false)],
+    check(lists:member(<<"CONFIG_JSON_TOO_DEEP">>, DeepCodes), depth_limit),
+    NoLimits = <<"{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\","
+        "\"agent\":{\"model\":{\"adapter\":\"reference\",\"model\":\"fixture\"},"
+        "\"governance\":{\"policy\":{\"mode\":\"none\"},\"toolScope\":{\"mode\":\"none\"}}}}">>,
+    {error, Diagnostics} = praxo_portable_config:load(
+        NoLimits,
+        bindings(fun(_Id) -> false end),
+        #{allow_no_policy => true, max_steps_ceiling => 4}
+    ),
+    CeilingCodes = [maps:get(code, Item) || Item <- Diagnostics],
+    check(lists:member(<<"CONFIG_LIMIT_EXCEEDS_CEILING">>, CeilingCodes), default_max_steps_ceiling).
 
 bindings(SupportsExtension) ->
     #{

@@ -6,6 +6,8 @@ using PraxoCore.Candidate
 const A = PraxoCore.AgentRuntime
 const API_VERSION = "praxo.config/v1"
 const MAX_PORTABLE_INT = 2_147_483_647
+const MAX_INPUT_BYTES = 1 << 20
+const MAX_DEPTH = 64
 const SEMVER = r"^[0-9]+\.[0-9]+\.[0-9]+$"
 const ENV_NAME = r"^[A-Za-z_][A-Za-z0-9_]*$"
 const REQUIREMENT = r"^[a-z0-9][a-z0-9.-]*$"
@@ -121,14 +123,12 @@ function load(data::AbstractString, bindings::Bindings;
     base.tools = registry
     base.policy = policy
     limits = get(agent, "limits", nothing)
-    if limits isa AbstractDict && haskey(limits, "maxSteps")
-        max_steps = Int(limits["maxSteps"])
-        if max_steps_ceiling !== nothing && max_steps > max_steps_ceiling
-            throw(failure("CONFIG_LIMIT_EXCEEDS_CEILING", ["agent", "limits", "maxSteps"],
-                "maxSteps exceeds the host ceiling"))
-        end
-        base.max_steps = max_steps
+    max_steps = limits isa AbstractDict && haskey(limits, "maxSteps") ? Int(limits["maxSteps"]) : 8
+    if max_steps_ceiling !== nothing && max_steps > max_steps_ceiling
+        throw(failure("CONFIG_LIMIT_EXCEEDS_CEILING", ["agent", "limits", "maxSteps"],
+            "maxSteps exceeds the host ceiling"))
     end
+    base.max_steps = max_steps
     scope_spec = governance["toolScope"]
     mode = String(scope_spec["mode"])
     if mode == "none"
@@ -149,9 +149,12 @@ function load(data::AbstractString, bindings::Bindings;
 end
 
 function parse_document(data::AbstractString)
+    sizeof(data) > MAX_INPUT_BYTES &&
+        throw(parse_error("CONFIG_JSON_TOO_LARGE", "configuration exceeds the input limit"))
     status = scan(data)
     status == :duplicate && throw(parse_error("CONFIG_JSON_DUPLICATE_KEY", "duplicate JSON object key"))
     status == :trailing && throw(parse_error("CONFIG_JSON_TRAILING", "trailing data after the JSON object"))
+    status == :too_deep && throw(parse_error("CONFIG_JSON_TOO_DEEP", "configuration exceeds the nesting limit"))
     document = try
         Json.parse_json(data)
     catch
@@ -222,6 +225,7 @@ function scan(text::AbstractString)
         elseif byte == UInt8(',') && !isempty(stack) && stack[end].object
             stack[end] = (object=true, keys=stack[end].keys, expect=true)
         end
+        length(stack) > MAX_DEPTH && return :too_deep
         index += 1
     end
     :ok

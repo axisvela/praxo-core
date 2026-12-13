@@ -8,8 +8,8 @@ scheduler contract.
 
 ## What It Is
 
-- a Go reference framework with independently versioned Core implementations in
-  Python, TypeScript, Java, Rust, C#, R, and other declared languages
+- a multi-language framework with independently versioned Framework Implementations;
+  Go is the reference, alongside Python, TypeScript, Java, Rust, C#, R, and other languages
 - provider-neutral
 - tool-driven
 - memory-aware
@@ -69,9 +69,9 @@ Both embed the MIT framework as a component of their own products; the framework
 is a separate work so it can be embedded without AGPL obligations. Core does not
 acquire their product state or domain authority.
 
-## Multilingual Core implementations
+## Multilingual Framework Implementations
 
-The Go module is the reference implementation. Independent Core implementations
+The Go module is the reference implementation. Independent Framework Implementations
 follow versioned language-neutral contracts in `spec/`. Each release declares its
 exact contract binding and supported capabilities, verified through the applicable
 vectors and native tests. Shared wire shapes follow that declared contract;

@@ -1,4 +1,4 @@
 ---
-title: Python Core
+title: Python Framework Implementation
 sdk_readme: language/python/README.md
 ---

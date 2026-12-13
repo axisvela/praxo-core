@@ -12,10 +12,14 @@ from praxo.errors import PolicyDeniedError
 from praxo.model import Message, Response, ToolCall
 from praxo.policy import Decision
 from praxo.portable_config import (
+    MAX_DEPTH,
+    MAX_INPUT_BYTES,
     Bindings,
+    ExtensionPlan,
     PortableConfigError,
     load,
     load_with_report,
+    validate,
     validate_file,
 )
 
@@ -90,6 +94,23 @@ def make_bindings(*, model, tools=None, policy=None, capabilities=(), extensions
     )
 
 
+class RecordingInstaller:
+    def __init__(self, supported):
+        self.supported = set(supported)
+        self.events = []
+
+    def plan(self, extension_id, config):
+        self.events.append(("plan", extension_id))
+        if extension_id not in self.supported:
+            raise ValueError("unsupported")
+        return ExtensionPlan(id=extension_id, version="1.0.0", digest="sha256:test")
+
+    def install(self, plan):
+        self.events.append(("install", plan.id))
+        return plan.id
+
+    def activate(self, installed):
+        self.events.append(("activate", installed))
 class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
     def test_manifest_matches_package_validator(self):
         cases = json.loads(MANIFEST.read_text(encoding="utf-8"))["cases"]
@@ -170,6 +191,95 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(report.skipped_extensions, [])
         self.assertIn("memory.vector.v1", report.extensions)
+
+    def test_unknown_contract_is_rejected(self):
+        data = (PROPOSAL / "example.catalog-read.json").read_bytes().replace(b'"0.3.0"', b'"9.9.9"')
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                data,
+                bindings=make_bindings(
+                    model=ScriptModel([content("done")]),
+                    tools={"catalog.lookup": RecordingTool("catalog.lookup")},
+                    policy=AllowPolicy(),
+                    capabilities={"final-tool-reauthorization"},
+                ),
+            )
+        self.assertIn("CONFIG_CONTRACT_UNSUPPORTED", {item.code for item in raised.exception.diagnostics})
+
+    def test_default_steps_respect_host_ceiling_without_binding(self):
+        calls = []
+
+        def model_factory(adapter, name):
+            calls.append((adapter, name))
+            return ScriptModel([content("done")])
+
+        document = json.loads((PROPOSAL / "example.catalog-read.json").read_bytes())
+        del document["agent"]["limits"]
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                json.dumps(document),
+                bindings=Bindings(
+                    model=model_factory,
+                    tool=lambda name, binding: RecordingTool(name),
+                    policy=lambda binding: AllowPolicy(),
+                    capabilities=frozenset({"final-tool-reauthorization"}),
+                ),
+                max_steps_ceiling=4,
+            )
+        self.assertIn("CONFIG_LIMIT_EXCEEDS_CEILING", {item.code for item in raised.exception.diagnostics})
+        self.assertEqual(calls, [])
+
+    def test_model_hints_are_forwarded(self):
+        seen = []
+
+        def hinted(adapter, name, hints):
+            seen.append((adapter, name, hints.base_url, hints.credential_env, hints.timeout_ms))
+            return ScriptModel([content("done")])
+
+        load(
+            (PROPOSAL / "example.catalog-read.json").read_bytes(),
+            bindings=Bindings(
+                model=lambda adapter, name: ScriptModel([content("done")]),
+                model_with_hints=hinted,
+                tool=lambda name, binding: RecordingTool(name),
+                policy=lambda binding: AllowPolicy(),
+                capabilities=frozenset({"final-tool-reauthorization"}),
+            ),
+        )
+        self.assertEqual(
+            seen,
+            [("openai-compatible", "example-model",
+              "https://models.example.com/v1", "PRAXO_API_KEY", 30000)],
+        )
+
+
+
+    def test_extension_installer_order(self):
+        installer = RecordingInstaller({"middleware.pii-redaction.v1", "memory.vector.v1"})
+        _, report = load_with_report(
+            (PROPOSAL / "valid/with-extensions.json").read_bytes(),
+            bindings=Bindings(
+                model=lambda adapter, name: ScriptModel([content("done")]),
+                tool=lambda name, binding: RecordingTool(name),
+                policy=lambda binding: AllowPolicy(),
+                extension_installer=installer,
+            ),
+        )
+        self.assertEqual(report.extensions, ["middleware.pii-redaction.v1", "memory.vector.v1"])
+        self.assertEqual(installer.events, [
+            ("plan", "middleware.pii-redaction.v1"),
+            ("install", "middleware.pii-redaction.v1"),
+            ("activate", "middleware.pii-redaction.v1"),
+            ("plan", "memory.vector.v1"),
+            ("install", "memory.vector.v1"),
+            ("activate", "memory.vector.v1"),
+        ])
+
+    def test_input_size_and_depth_are_bounded(self):
+        too_large = b" " * (MAX_INPUT_BYTES + 1)
+        self.assertIn("CONFIG_JSON_TOO_LARGE", {item.code for item in validate(too_large)})
+        deep = ('{"agent":' + "[" * MAX_DEPTH + "]" * MAX_DEPTH + "}").encode()
+        self.assertIn("CONFIG_JSON_TOO_DEEP", {item.code for item in validate(deep)})
 
 
 if __name__ == "__main__":

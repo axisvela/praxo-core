@@ -26,6 +26,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -78,6 +79,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "spec/proposals/portable-config/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -186,7 +188,7 @@ jobs:
         working-directory: ${{ github.workspace }}
       - run: python -m scripts.languages.swift.build_swift_package --output "$RUNNER_TEMP/swift-package" --check
         working-directory: ${{ github.workspace }}
-      - run: swift test
+      - run: swift test --package-path "$RUNNER_TEMP/swift-package"
       - run: swift run praxo-conformance
       - run: python3 api-snapshot.py --check
 

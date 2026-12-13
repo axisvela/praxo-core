@@ -11,6 +11,8 @@ public static class Program
             FallbackModel = fallback,
             SystemPrompt = "You are a concise assistant.",
             MaxSteps = 2,
+            Policy = new AllowAllPolicy(),
+            Scope = ToolScope.None(),
         };
         return new Agent(options)
             .Run(new Session("provider-fallback"), "Say hello.")
@@ -52,6 +54,11 @@ public static class Program
 
         Console.WriteLine("Run with --test; wire real adapters in Program.Run.");
         return 0;
+    }
+
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
     }
 
     private sealed class FailingModel : IModel

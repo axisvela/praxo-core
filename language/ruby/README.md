@@ -1,4 +1,4 @@
-# PRAXO-CORE Ruby Core
+# PRAXO-CORE Ruby Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This gem is its
 native Ruby Core: an agent loop with tool registration and dispatch, policy

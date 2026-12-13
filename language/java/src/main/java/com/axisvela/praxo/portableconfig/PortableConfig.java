@@ -58,12 +58,47 @@ final class PortableConfig {
             }
         }
         List<Object> extensions = PortableValidator.list(document.get("extensions"));
+        PortableExtensionInstaller installer = bindings instanceof PortableExtensionInstaller value
+                ? value : null;
         if (extensions != null) {
             for (Object item : extensions) {
                 Map<String, Object> extension = PortableValidator.map(item);
                 String id = PortableValidator.string(extension.get("id"));
                 Object requiredValue = extension.get("required");
                 boolean required = !(requiredValue instanceof Boolean flag) || flag;
+                Map<String, Object> config = PortableValidator.map(extension.get("config"));
+                if (config == null) {
+                    config = Map.of();
+                }
+                if (installer != null) {
+                    PortableExtensionPlan plan;
+                    try {
+                        plan = installer.plan(id, config);
+                    } catch (RuntimeException error) {
+                        if (required) {
+                            throw failure("CONFIG_EXTENSION_UNSUPPORTED",
+                                    List.of("extensions"),
+                                    "required extension is not supported by the selected implementation");
+                        }
+                        report.skippedExtensions.add(id);
+                        continue;
+                    }
+                    if (!id.equals(plan.id())) {
+                        throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                                List.of("extensions"),
+                                "extension plan does not match the declared identifier");
+                    }
+                    try {
+                        installer.install(plan);
+                        installer.activate(plan);
+                    } catch (RuntimeException error) {
+                        throw failure("CONFIG_EXTENSION_UNRESOLVED",
+                                List.of("extensions"),
+                                "extension installation or activation failed");
+                    }
+                    report.extensions.add(id);
+                    continue;
+                }
                 if (!bindings.supportsExtension(id)) {
                     if (required) {
                         throw failure("CONFIG_EXTENSION_UNSUPPORTED",
@@ -73,9 +108,8 @@ final class PortableConfig {
                     report.skippedExtensions.add(id);
                     continue;
                 }
-                Map<String, Object> config = PortableValidator.map(extension.get("config"));
                 try {
-                    bindings.extension(id, config == null ? Map.of() : config);
+                    bindings.extension(id, config);
                 } catch (RuntimeException error) {
                     throw failure("CONFIG_EXTENSION_UNRESOLVED",
                             List.of("extensions"),
@@ -86,9 +120,15 @@ final class PortableConfig {
         }
 
         Map<String, Object> modelSpec = PortableValidator.map(agentSpec.get("model"));
-        Model model = bindings.model(
+        Map<String, Object> credentials = PortableValidator.map(modelSpec.get("credentials"));
+        PortableModelHints hints = new PortableModelHints(
+                PortableValidator.string(modelSpec.get("baseUrl")),
+                credentials == null ? null : PortableValidator.string(credentials.get("apiKeyEnv")),
+                PortableValidator.integer(modelSpec.get("timeoutMs")));
+        Model model = bindings.modelWithHints(
                 PortableValidator.string(modelSpec.get("adapter")),
-                PortableValidator.string(modelSpec.get("model")));
+                PortableValidator.string(modelSpec.get("model")),
+                hints);
         Registry registry = new Registry();
         List<Object> tools = PortableValidator.list(agentSpec.get("tools"));
         if (tools != null) {
@@ -124,14 +164,16 @@ final class PortableConfig {
         options.allowNoPolicy = policySpec != null
                 && "none".equals(PortableValidator.string(policySpec.get("mode")));
         Map<String, Object> limits = PortableValidator.map(agentSpec.get("limits"));
+        long effectiveMaxSteps = 8;
         if (limits != null && limits.get("maxSteps") instanceof Long maxSteps) {
-            if (maxStepsCeiling != null && maxSteps > maxStepsCeiling) {
-                throw failure("CONFIG_LIMIT_EXCEEDS_CEILING",
-                        List.of("agent", "limits", "maxSteps"),
-                        "maxSteps exceeds the host ceiling");
-            }
-            options.maxSteps = maxSteps.intValue();
+            effectiveMaxSteps = maxSteps;
         }
+        if (maxStepsCeiling != null && effectiveMaxSteps > maxStepsCeiling) {
+            throw failure("CONFIG_LIMIT_EXCEEDS_CEILING",
+                    List.of("agent", "limits", "maxSteps"),
+                    "maxSteps exceeds the host ceiling");
+        }
+        options.maxSteps = (int) effectiveMaxSteps;
         try {
             return new LoadResult(new Agent(options), report);
         } catch (RuntimeException error) {

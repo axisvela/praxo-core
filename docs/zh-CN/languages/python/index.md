@@ -1,5 +1,5 @@
 ---
-title: Python Core
+title: Python 框架实现
 sdk_readme: language/python/README.md
 ---
 

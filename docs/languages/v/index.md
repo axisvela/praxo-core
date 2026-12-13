@@ -1,4 +1,4 @@
 ---
-title: V Core
+title: V Framework Implementation
 sdk_readme: language/v/README.md
 ---

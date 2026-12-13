@@ -30,6 +30,7 @@ import candidate_tests : runCandidateTests;
 import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 import praxo.experimental.portable_config;
+import portable_shared_config_tests : runPortableSharedConfigTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -665,6 +666,7 @@ void main() {
     runHitlTests();
     runKelivelaTests();
     testPortableConfig();
+    runPortableSharedConfigTests();
 
     testExec01EffectiveCallHistory();
     testExec02SharedModelMiddlewareOrdering();

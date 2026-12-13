@@ -1,5 +1,5 @@
 ---
-title: PHP Core
+title: PHP 框架实现
 sdk_readme: language/php/README.md
 ---
 

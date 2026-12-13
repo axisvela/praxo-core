@@ -1,4 +1,4 @@
-# PRAXO-CORE for V
+# PRAXO-CORE V Framework Implementation
 
 V is a native Core implementation with source tag `v/v0.12.0`, bound to released
 `SPEC_VERSION` `0.3.0`. It passes all eleven shared vector groups with `V 0.5.2`

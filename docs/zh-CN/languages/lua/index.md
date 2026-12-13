@@ -1,5 +1,5 @@
 ---
-title: Lua Core
+title: Lua 框架实现
 sdk_readme: language/lua/README.md
 ---
 

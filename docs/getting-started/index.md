@@ -1,7 +1,7 @@
 # Start Here
 
-1. Decide whether the framework fits with the [overview](overview.md) and
-   [When Not to Use PRAXO-CORE](when-not-to-use.md).
+1. Find a use case with [When to Use PRAXO-CORE](when-to-use.md), the
+   [overview](overview.md), and the [scope guide](when-not-to-use.md).
 2. Follow the [quickstart](quickstart.md) to choose a published-package
    [consumer starter](consumer-go.md) for your language and verify deterministic
    allow/deny behavior without credentials or a model service.
@@ -9,7 +9,18 @@
 4. Use the [adoption guide](adoption.md) to turn the first run into an
    application integration.
 5. Follow the [public roadmap](../project/planning/roadmap.md) for prototype, embedding,
-   hardening, and advanced paths.
+    hardening, and advanced paths.
+
+## Reference Applications
+
+Browse the [complete reference application catalog](reference-applications.md)
+by host and language. Start with the Spring Boot, Django, Rails, Laravel,
+Next.js, or ASP.NET Core applications for web integration; Go/OTP/Rust for
+operations; or the native, scientific, and batch-review paths. Each entry links
+to installation, tests, and its current runtime scope.
+
+For a smaller teaching slice, use the [tutorial catalog](tutorial-catalog.md).
+For package selection, use the [Framework Implementation directory](../languages/index.md).
 
 ## Task-to-Path Table
 
@@ -26,6 +37,7 @@ operate, or is an advanced boundary exercised.
 | Add verified identity, approvals, checkpoints, or recovery | Harden | [Identity and policy](../guides/identity-policy.md), [Checkpoint and continuation](../guides/checkpoint-continuation.md), [Long-running operations](../guides/long-running-operations.md) | The specific integration fails closed and can be upgraded, cancelled, and recovered |
 | Add plugins, delegation, long-running operations, or workspace/embodied seams | Extend | [Advanced examples](../guides/advanced-examples.md), [Plugins](../guides/plugins.md), [Multi-agent patterns](../guides/multi-agent.md) | An advanced boundary is exercised; Core-enforced inheritance and production readiness are not implied |
 | Browse runnable examples by task | Prototype | [Examples](examples.md), [Language Coverage](language-coverage.md) | Source entries and depth labels; execution depth varies by theme and language |
+| Adapt an application in your existing host | Embed | [Reference applications](reference-applications.md) | Application structure, tools, host integration, and per-application run status |
 | Have a coding agent integrate Core | Verify | [For Coding Agents](coding-agents.md), [package map](agent-integration.json) | A version-checked package map and contract; not a hidden install channel or automatic skill |
 | Use another supported language | Prototype | [Language implementations](../languages/index.md#what-you-can-build-today), [support and distribution](../languages/support.md) | What that language can build today; each implementation is independently versioned |
 | Use durable graph workflows, exactly-once effects, or a managed sandbox | Decide | [When Not to Use PRAXO-CORE](when-not-to-use.md) first | Core supplies seams, not those products or guarantees |

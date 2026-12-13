@@ -1,8 +1,12 @@
-# 语言实现
+# 框架实现
 
-先选择语言，再按对应页面安装或从源码构建。Go 是参考实现；共享契约不代表
-所有语言都有 Go 的全部功能。请先阅读[支持政策](support.md)与
+先选择语言的 Framework Implementation（框架实现），再按对应页面安装或从源码构建。
+Go 是参考实现，不是其他原生实现必需的远程服务；共享运行时示例与桥接分别列出。
+包名与导入路径保持不变。支持范围见[支持政策](support.md)与
 [规范支持矩阵](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md)。
+
+选型见[按语言生态的框架对比](../project/evaluation/comparison.md#compare-within-your-language)，
+应用形态的示例见[参考应用总目录](../getting-started/reference-applications.md)。
 
 [查看全部语言与当前状态](matrix.md){ .md-button }
 
@@ -10,7 +14,7 @@
 独立仓库见[各语言独立仓库](repositories.md)，其中索引了所有已实现语言的专用仓库。
 Model、MCP 与 Harmovela 覆盖见[适配器状态](adapter-status.md)。
 
-每个条目使用独立的 docs/languages/<language>/ 目录，用于 Core 页面以及后续示例、适配器说明和发布页面。
+每个条目使用独立的 docs/languages/<language>/ 目录，用于框架页面、示例、适配器说明和发布页面。
 
 ## 今天能构建什么
 
@@ -54,40 +58,40 @@ Model、MCP 与 Harmovela 覆盖见[适配器状态](adapter-status.md)。
 
 用分类选择可能的起步语言，然后核对语言页面、包注册表和示例 README。分类不代表生产就绪或完整 Go 功能对齐。
 
-## 原生实现
+## 原生框架实现 {#native-implementations}
 
 | 语言 | 使用入口 |
 | --- | --- |
 | Go | [安装与快速开始](go/index.md) |
-| Python | [Python Core](python/index.md) |
-| TypeScript | [TypeScript Core](typescript/index.md) |
-| Java | [Java Core](java/index.md) |
-| Rust | [Rust Core](rust/index.md) |
-| C | [C Core](c/index.md) |
-| C++ | [C++ Core](cpp/index.md) |
-| C# / .NET | [C# Core](csharp/index.md) |
-| PHP | [PHP Core](php/index.md) |
-| Ruby | [Ruby Core](ruby/index.md) |
-| Perl | [Perl Core](perl/index.md) |
-| Lua | [Lua Core](lua/index.md) |
-| Dart | [Dart Core](dart/index.md) |
-| Swift | [Swift Core](swift/index.md) |
-| Julia | [Julia Core](julia/index.md) |
-| R | [R Framework](r/index.md) |
-| D | [D Core](d/index.md) |
-| Zig | [Zig Core](zig/index.md) |
-| COBOL | [COBOL Core](cobol/index.md) |
-| Fortran | [Fortran Core](fortran/index.md) |
-| Elixir | [Elixir Core](elixir/index.md) |
-| Erlang | [Erlang Core](erlang/index.md) |
-| Nim | [Nim Core](nim/index.md) |
-| V | [V Core](v/index.md) |
-| Objective-C | [Objective-C Core](objective-c/index.md) |
-| OCaml / Caml | [OCaml Core](ocaml/index.md) |
-| MATLAB | [MATLAB Core](matlab/index.md) |
-| Octave | [Octave Core](octave/index.md) |
-| Haskell | [Haskell Core](haskell/index.md) |
-| Delphi / Free Pascal | [Delphi / Free Pascal Core](delphi/index.md) |
+| Python | [Python 框架实现](python/index.md) |
+| TypeScript | [TypeScript 框架实现](typescript/index.md) |
+| Java | [Java 框架实现](java/index.md) |
+| Rust | [Rust 框架实现](rust/index.md) |
+| C | [C 框架实现](c/index.md) |
+| C++ | [C++ 框架实现](cpp/index.md) |
+| C# / .NET | [C# 框架实现](csharp/index.md) |
+| PHP | [PHP 框架实现](php/index.md) |
+| Ruby | [Ruby 框架实现](ruby/index.md) |
+| Perl | [Perl 框架实现](perl/index.md) |
+| Lua | [Lua 框架实现](lua/index.md) |
+| Dart | [Dart 框架实现](dart/index.md) |
+| Swift | [Swift 框架实现](swift/index.md) |
+| Julia | [Julia 框架实现](julia/index.md) |
+| R | [R 框架实现](r/index.md) |
+| D | [D 框架实现](d/index.md) |
+| Zig | [Zig 框架实现](zig/index.md) |
+| COBOL | [COBOL 框架实现](cobol/index.md) |
+| Fortran | [Fortran 框架实现](fortran/index.md) |
+| Elixir | [Elixir 框架实现](elixir/index.md) |
+| Erlang | [Erlang 框架实现](erlang/index.md) |
+| Nim | [Nim 框架实现](nim/index.md) |
+| V | [V 框架实现](v/index.md) |
+| Objective-C | [Objective-C 框架实现](objective-c/index.md) |
+| OCaml / Caml | [OCaml 框架实现](ocaml/index.md) |
+| MATLAB | [MATLAB 框架实现](matlab/index.md) |
+| Octave | [Octave 框架实现](octave/index.md) |
+| Haskell | [Haskell 框架实现](haskell/index.md) |
+| Delphi / Free Pascal | [Delphi / Free Pascal 框架实现](delphi/index.md) |
 
 ## 共享运行时示例与桥接
 
@@ -102,7 +106,7 @@ Model、MCP 与 Harmovela 覆盖见[适配器状态](adapter-status.md)。
 | Visual Basic | [复用 .NET](visual-basic/index.md) |
 | F# | [复用 .NET](fsharp/index.md) |
 | Shell | [运行时桥接](shell/index.md) |
-| PowerShell | [PowerShell Core](powershell/index.md) |
+| PowerShell | [基于 C# 运行时的框架实现](powershell/index.md) |
 | Lisp | [SBCL 运行时桥接](lisp/index.md) |
 | Tcl | [运行时桥接](tcl/index.md) |
 | Prolog | [SWI-Prolog 运行时桥接](prolog/index.md) |
