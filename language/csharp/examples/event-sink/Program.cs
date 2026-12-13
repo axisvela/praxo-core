@@ -23,6 +23,8 @@ public static class Program
             Events = events,
             SystemPrompt = "Use tools when asked for status.",
             MaxSteps = 3,
+            Policy = new AllowAllPolicy(),
+            Scope = ToolScope.Named("lookup"),
         };
         return new Agent(options)
             .Run(new Session("event-sink"), "Check the status.")
@@ -69,6 +71,11 @@ public static class Program
 
         Console.WriteLine("Run with --test; wire real sinks in Program.Run.");
         return 0;
+    }
+
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
     }
 
     private sealed class RecordingSink : IEventSink
