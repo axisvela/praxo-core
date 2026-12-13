@@ -5,7 +5,19 @@ local json = require("praxo.json")
 local models = require("praxo.models")
 local portable = require("tool.portable_config")
 
-local ROOT = "spec/proposals/portable-config"
+local function resolve_root()
+  for _, prefix in ipairs({ "", "../../" }) do
+    local path = prefix .. "spec/proposals/portable-config"
+    local handle = io.open(path .. "/fixtures/manifest.json", "rb")
+    if handle ~= nil then
+      handle:close()
+      return path
+    end
+  end
+  return "spec/proposals/portable-config"
+end
+
+local ROOT = resolve_root()
 
 local function check(condition, message)
   if not condition then error(message) end

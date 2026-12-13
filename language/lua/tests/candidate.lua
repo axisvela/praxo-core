@@ -11,7 +11,7 @@ local function check(condition, message)
 end
 
 local function find_file(name)
-  for _, path in ipairs({ "language/lua/" .. name, name }) do
+  for _, path in ipairs({ "language/lua/" .. name, name, "../../" .. name }) do
     local handle = io.open(path, "rb")
     if handle ~= nil then
       handle:close()
@@ -67,7 +67,7 @@ local function metadata_tests()
   check(spec.version == "0.3.0", "release spec binding changed")
   check(candidate.RELEASED_SPEC_VERSION == spec.version, "candidate release binding mismatch")
 
-  local catalog = json.parse(read_file("spec/execution/errors.json"))
+  local catalog = json.parse(read_file(find_file("spec/execution/errors.json")))
   local entries = {}
   for _, entry in ipairs(catalog.codes) do entries[entry.code] = entry end
   for code, known in pairs(Boundary.KNOWN) do
@@ -104,7 +104,7 @@ local function metadata_tests()
     check(found, "catalog fallback operation mismatch " .. operation)
   end
 
-  local parity = read_file("spec/parity/lua.md")
+  local parity = read_file(find_file("spec/parity/lua.md"))
   for _, name in ipairs({
     "candidate.options", "candidate.run", "candidate.all_registered_tools",
     "candidate.classify", "candidate.project", "candidate.VERSION",
