@@ -4,7 +4,7 @@ program portable_shared_config_tests;
 uses
   SysUtils, StrUtils, fpjson, praxo, praxo_agent,
   portable_shared_parse, portable_shared_validation, portable_shared_config,
-  portable_shared_test_support;
+  portable_shared_test_support, portable_shared_installer_tests;
 
 procedure TestManifest(const SpecRoot: UTF8String);
 var
@@ -377,5 +377,6 @@ begin
   TestInputBounds;
   TestScopeNone(SpecRoot);
   TestExtensions(SpecRoot);
+  RunPortableSharedHintsAndInstallerTests(SpecRoot);
   WriteLn('Delphi portable shared config tests passed');
 end.

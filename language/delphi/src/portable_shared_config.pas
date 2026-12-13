@@ -24,11 +24,29 @@ type
   TPraxoPortableSharedExtensionResolver = function(const Id: UTF8String;
     Config: TJSONObject): Boolean;
 
+  TPraxoPortableSharedExtensionPlan = record
+    Id: UTF8String;
+    Version: UTF8String;
+    Digest: UTF8String;
+    Permissions: TPraxoStringArray;
+  end;
+
+  TPraxoPortableSharedExtensionPlanFactory = function(const Id: UTF8String;
+    Config: TJSONObject): TPraxoPortableSharedExtensionPlan;
+  TPraxoPortableSharedExtensionInstall = function(
+    const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
+  TPraxoPortableSharedExtensionActivate = function(
+    const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
+
   TPraxoPortableSharedBindings = record
     Model: TPraxoPortableSharedModelFactory;
+    ModelWithHints: TPraxoPortableSharedModelFactory;
     Tool: TPraxoPortableSharedToolFactory;
     Policy: TPraxoPortableSharedPolicyFactory;
     ResolveExtension: TPraxoPortableSharedExtensionResolver;
+    ExtensionPlan: TPraxoPortableSharedExtensionPlanFactory;
+    ExtensionInstall: TPraxoPortableSharedExtensionInstall;
+    ExtensionActivate: TPraxoPortableSharedExtensionActivate;
     Capabilities: TPraxoStringArray;
     Extensions: TPraxoStringArray;
     HostAllowNoPolicy: Boolean;
@@ -175,6 +193,8 @@ var
   Index, Previous: Integer;
   Extension: TJSONObject;
   Required: Boolean;
+  Plan: TPraxoPortableSharedExtensionPlan;
+  PlanFailed, InstallOk, ActivateOk: Boolean;
   ToolInstance: TObject;
 begin
   ClearResult(Loaded);
@@ -221,6 +241,57 @@ begin
         Extension := TJSONObject(ExtensionsNode.Items[Index]);
         Name := PraxoPortableSharedFieldText(Extension, 'id');
         Required := PraxoPortableSharedFieldBool(Extension, 'required', True);
+        if Assigned(Bindings.ExtensionPlan) then
+        begin
+          PlanFailed := False;
+          try
+            Plan := Bindings.ExtensionPlan(Name,
+              PraxoPortableSharedFieldObject(Extension, 'config'));
+          except
+            PlanFailed := True;
+          end;
+          if PlanFailed then
+          begin
+            if Required then
+            begin
+              AddAssembly(Diagnostics, 'CONFIG_EXTENSION_UNSUPPORTED', 'extensions');
+              Exit;
+            end;
+            AddExtension(Loaded.SkippedExtensions, Name, Required);
+            Continue;
+          end;
+          if Plan.Id <> Name then
+          begin
+            AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+            Exit;
+          end;
+          InstallOk := Assigned(Bindings.ExtensionInstall);
+          if InstallOk then
+            try
+              InstallOk := Bindings.ExtensionInstall(Plan);
+            except
+              InstallOk := False;
+            end;
+          if InstallOk then
+          begin
+            ActivateOk := Assigned(Bindings.ExtensionActivate);
+            if ActivateOk then
+              try
+                ActivateOk := Bindings.ExtensionActivate(Plan);
+              except
+                ActivateOk := False;
+              end;
+          end
+          else
+            ActivateOk := False;
+          if not (InstallOk and ActivateOk) then
+          begin
+            AddBinding(Diagnostics, 'CONFIG_EXTENSION_UNRESOLVED', 'extensions');
+            Exit;
+          end;
+          AddExtension(Loaded.Extensions, Name, Required);
+          Continue;
+        end;
         if PraxoPortableSharedStringIn(Bindings.Extensions, Name) then
         begin
           if Assigned(Bindings.ResolveExtension) and
@@ -265,13 +336,19 @@ begin
       Hints.TimeoutMs := Integer(PraxoPortableSharedFieldInt(ModelNode, 'timeoutMs', 0));
       Hints.HasTimeout := True;
     end;
-    if not Assigned(Bindings.Model) then
+    if not (Assigned(Bindings.ModelWithHints) or Assigned(Bindings.Model)) then
     begin
       AddAssembly(Diagnostics, 'CONFIG_BINDING_UNRESOLVED', 'agent.model');
       Exit;
     end;
-    Loaded.Model := Bindings.Model(PraxoPortableSharedFieldText(ModelNode, 'adapter'),
-      PraxoPortableSharedFieldText(ModelNode, 'model'), Hints);
+    if Assigned(Bindings.ModelWithHints) then
+      Loaded.Model := Bindings.ModelWithHints(
+        PraxoPortableSharedFieldText(ModelNode, 'adapter'),
+        PraxoPortableSharedFieldText(ModelNode, 'model'), Hints)
+    else
+      Loaded.Model := Bindings.Model(
+        PraxoPortableSharedFieldText(ModelNode, 'adapter'),
+        PraxoPortableSharedFieldText(ModelNode, 'model'), Hints);
     if Loaded.Model = nil then
     begin
       AddAssembly(Diagnostics, 'CONFIG_BINDING_UNRESOLVED', 'agent.model');

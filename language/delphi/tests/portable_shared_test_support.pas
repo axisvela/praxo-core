@@ -134,9 +134,13 @@ procedure FillBindings(out Bindings: TPraxoPortableSharedBindings;
   AllowNoPolicy: Boolean; Ceiling: Integer);
 begin
   Bindings.Model := @ModelFactory;
+  Bindings.ModelWithHints := nil;
   Bindings.Tool := @ToolFactory;
   Bindings.Policy := @PolicyFactory;
   Bindings.ResolveExtension := @ExtensionResolver;
+  Bindings.ExtensionPlan := nil;
+  Bindings.ExtensionInstall := nil;
+  Bindings.ExtensionActivate := nil;
   SetLength(Bindings.Capabilities, 0);
   SetLength(Bindings.Extensions, 0);
   Bindings.HostAllowNoPolicy := AllowNoPolicy;
