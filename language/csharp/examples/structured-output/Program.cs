@@ -33,6 +33,7 @@ public static class Program
                 "Summarize the supplied text as JSON with title, summary, and tags. " +
                 "Return only JSON.",
             StructuredOutput = new StructuredOutput(SummarySchema, "summary"),
+            Policy = new AllowAllPolicy(),
         };
         return new Agent(options)
             .Run(new Session("structured-output"), text)
@@ -89,6 +90,11 @@ public static class Program
         => string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name))
             ? fallback
             : Environment.GetEnvironmentVariable(name)!;
+
+    private sealed class AllowAllPolicy : IPolicyHook
+    {
+        public Decision Authorize(Action action) => Decision.Allow("ok");
+    }
 
     private sealed class FakeModel : IModel
     {
