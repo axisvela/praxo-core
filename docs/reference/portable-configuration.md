@@ -2,8 +2,10 @@
 
 **Status: experimental prototype; not an active contract; 2026-12-12.** Go
 (`internal/portableconfig`), Python (`praxo.portable_config`), and TypeScript
-(`src/portableconfig.ts`) contain experimental loaders for the subset below.
-`cmd/praxo` prototype provides `config validate` and `config check`; `run` is not
+(`src/portableconfig.ts`) contain experimental loaders for the subset below. A Nim
+pilot lives in `language/nim/src/praxo/experimental/portable_shared_config.nim`;
+it is internal and is not a package API. `cmd/praxo` prototype provides
+`config validate` and `config check`; `run` is not
 a supported CLI. These prototypes do not activate a contract, change
 `SPEC_VERSION`, add an active vector group, publish a package, or certify
 cross-language interchangeability.
@@ -405,16 +407,18 @@ would merely reproduce SDK differences in another format.
 
 ## Working Decisions (2026-12-12)
 
-- Go, Python, and TypeScript loaders reject an unsupported `contractVersion`
-  before binding resolution, apply the prototype default `maxSteps` of 8, and
-  compare that effective value with the host ceiling.
+- Go, Python, TypeScript, and the Nim pilot reject an unsupported
+  `contractVersion` before binding resolution, apply the prototype default
+  `maxSteps` of 8, and compare that effective value with the host ceiling.
 - Configuration parsing rejects input over 1 MiB and nesting beyond 64 container
   levels. Limits apply to these prototype loaders, not to every implementation.
 - Go re-validates an already decoded definition and requires an explicit host
   opt-in for no-policy mode. Binding failures use the `binding` stage and do not
   echo native causes.
-- Parsing/validation and assembly are split into separate files for review. No
-  public `pkg/...` API or active wire contract changes.
+- Parsing/validation and assembly are split into separate files for review. The
+  Nim pilot consumes the shared proposal fixture manifest and adds a test that a
+  rejected definition does not call the model or tool binding. No public
+  `pkg/...` API or active wire contract changes.
 - These remain prototype behaviors. They do not complete the 31-implementation
   loader matrix, model-setting mapping, extension installation, or artifact
   acceptance.
