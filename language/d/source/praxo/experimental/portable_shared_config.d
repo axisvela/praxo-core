@@ -64,8 +64,16 @@ private bool hasExtensionSupport(SharedBindings bindings) {
         bindings.extension !is null;
 }
 
-private void processExtensions(JSONValue root, SharedBindings bindings) {
-    if (!hasKey(root, "extensions") || !hasExtensionSupport(bindings)) return;
+private struct PendingExtension {
+    string id;
+    JSONValue config;
+    bool hasPlan;
+    ExtensionPlan plan;
+}
+
+private PendingExtension[] collectExtensions(JSONValue root, SharedBindings bindings) {
+    PendingExtension[] pending;
+    if (!hasKey(root, "extensions") || !hasExtensionSupport(bindings)) return pending;
     foreach (extension; get(root, "extensions").array) {
         const id = textAt(extension, "id");
         const required = getBool(extension, "required", true);
@@ -89,12 +97,7 @@ private void processExtensions(JSONValue root, SharedBindings bindings) {
                 fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
                     "extensions")]);
             }
-            if (bindings.extensionInstall is null || !bindings.extensionInstall(plan) ||
-                    bindings.extensionActivate is null ||
-                    !bindings.extensionActivate(plan)) {
-                fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
-                    "extensions")]);
-            }
+            pending ~= PendingExtension(id, config, true, plan);
             continue;
         }
         if (!bindings.extensions.canFind(id)) {
@@ -104,7 +107,21 @@ private void processExtensions(JSONValue root, SharedBindings bindings) {
             }
             continue;
         }
-        if (bindings.extension !is null && !bindings.extension(id, config)) {
+        pending ~= PendingExtension(id, config);
+    }
+    return pending;
+}
+
+private void runExtensions(PendingExtension[] pending, SharedBindings bindings) {
+    foreach (entry; pending) {
+        if (entry.hasPlan) {
+            if (bindings.extensionInstall is null || !bindings.extensionInstall(entry.plan) ||
+                    bindings.extensionActivate is null ||
+                    !bindings.extensionActivate(entry.plan)) {
+                fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                    "extensions")]);
+            }
+        } else if (bindings.extension !is null && !bindings.extension(entry.id, entry.config)) {
             fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED", "extensions")]);
         }
     }
@@ -140,7 +157,7 @@ AgentOptions load(string text, SharedBindings bindings,
         }
     }
 
-    processExtensions(root, bindings);
+    auto pendingExtensions = collectExtensions(root, bindings);
 
     auto modelNode = get(agent, "model");
     ModelHints hints;
@@ -215,5 +232,6 @@ AgentOptions load(string text, SharedBindings bindings,
     result.allowedTools = allowed;
     result.requirePolicy = policyMode == "required";
     result.requireToolScope = allowed.length > 0;
+    runExtensions(pendingExtensions, bindings);
     return result;
 }
