@@ -21,6 +21,8 @@ if isfield(document, 'extensions')
         extension_specs = num2cell(extension_specs);
     end
 end
+pending_ids = {};
+pending_configs = {};
 for index = 1:numel(extension_specs)
     item = extension_specs{index};
     id = item.id;
@@ -42,14 +44,8 @@ for index = 1:numel(extension_specs)
     if isfield(item, 'config')
         config = item.config;
     end
-    try
-        bindings.extension(id, config);
-    catch
-        result = failure('CONFIG_EXTENSION_UNRESOLVED', ...
-            {'extensions'}, 'extension binding is not supplied by the host');
-        return;
-    end
-    extensions{end + 1} = id;
+    pending_ids{end + 1} = id;
+    pending_configs{end + 1} = config;
 end
 model_spec = agent_spec.model;
 model = bindings.model(model_spec.adapter, model_spec.model);
@@ -107,6 +103,16 @@ end
 controls = praxo.execution_controls(scope_arguments{:}, ...
     'allowWithoutPolicy', allow_no_policy);
 agent = praxo.candidate_agent(options, controls);
+for index = 1:numel(pending_ids)
+    try
+        bindings.extension(pending_ids{index}, pending_configs{index});
+    catch
+        result = failure('CONFIG_EXTENSION_UNRESOLVED', ...
+            {'extensions'}, 'extension binding is not supplied by the host');
+        return;
+    end
+    extensions{end + 1} = pending_ids{index};
+end
 result = struct();
 result.ok = true;
 result.agent = agent;
