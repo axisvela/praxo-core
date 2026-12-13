@@ -1,0 +1,318 @@
+use super::*;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{Map, Value};
+
+use crate::errors::{PraxoError, Result as PraxoResult};
+use crate::model::{Message, Model, Request, Response, ToolCall};
+use crate::policy::Hook;
+use crate::tool::Tool;
+
+fn proposal_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/proposals/portable-config")
+}
+
+fn read(name: &str) -> Vec<u8> {
+    std::fs::read(proposal_root().join(name)).expect("fixture")
+}
+
+fn codes(diagnostics: &[Diagnostic]) -> HashSet<String> {
+    diagnostics
+        .iter()
+        .map(|item| format!("{}/{}", item.stage, item.code))
+        .collect()
+}
+
+struct ScriptModel {
+    responses: Mutex<VecDeque<Response>>,
+}
+
+impl ScriptModel {
+    fn new(responses: Vec<Response>) -> Self {
+        Self {
+            responses: Mutex::new(responses.into()),
+        }
+    }
+}
+
+impl Model for ScriptModel {
+    fn generate(&self, _request: &Request) -> PraxoResult<Response> {
+        self.responses
+            .lock()
+            .unwrap()
+            .pop_front()
+            .ok_or_else(|| PraxoError::new("TEST", "no scripted response"))
+    }
+}
+
+struct RecordingTool {
+    name: String,
+    description: String,
+    calls: Arc<Mutex<usize>>,
+}
+
+impl Tool for RecordingTool {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn description(&self) -> &str {
+        &self.description
+    }
+
+    fn invoke(&self, _args: &Map<String, Value>) -> PraxoResult<Value> {
+        *self.calls.lock().unwrap() += 1;
+        Ok(Value::Object(Map::new()))
+    }
+}
+
+struct AllowPolicy;
+struct DenyToolPolicy;
+
+impl Hook for AllowPolicy {
+    fn authorize(&self, _action: &crate::policy::Action) -> PraxoResult<crate::policy::Decision> {
+        Ok(crate::policy::Decision::allow("ok"))
+    }
+}
+
+impl Hook for DenyToolPolicy {
+    fn authorize(&self, action: &crate::policy::Action) -> PraxoResult<crate::policy::Decision> {
+        if action.kind == "tool.invoke" {
+            Ok(crate::policy::Decision::deny("tool denied"))
+        } else {
+            Ok(crate::policy::Decision::allow("ok"))
+        }
+    }
+}
+
+struct TestBindings {
+    model: Arc<dyn Model>,
+    tools: HashMap<String, Arc<dyn Tool>>,
+    policy: Option<Arc<dyn Hook>>,
+    capabilities: HashSet<String>,
+    extensions: HashSet<String>,
+}
+
+impl Bindings for TestBindings {
+    fn model(&self, _adapter: &str, _name: &str) -> PraxoResult<Arc<dyn Model>> {
+        Ok(self.model.clone())
+    }
+
+    fn tool(&self, name: &str, _binding: &str) -> PraxoResult<Arc<dyn Tool>> {
+        self.tools
+            .get(name)
+            .cloned()
+            .ok_or_else(|| PraxoError::new("TEST", "unknown tool"))
+    }
+
+    fn policy(&self, _binding: &str) -> PraxoResult<Option<Arc<dyn Hook>>> {
+        Ok(self.policy.clone())
+    }
+
+    fn supports_capability(&self, id: &str) -> bool {
+        self.capabilities.contains(id)
+    }
+
+    fn supports_extension(&self, id: &str) -> bool {
+        self.extensions.contains(id)
+    }
+}
+
+fn content(text: &str) -> Response {
+    Response {
+        message: Message::assistant(text, Vec::new()),
+        usage: Default::default(),
+        finish_reason: None,
+    }
+}
+
+fn tool_call(name: &str) -> Response {
+    Response {
+        message: Message::assistant(
+            "",
+            vec![ToolCall {
+                id: "c1".into(),
+                name: name.into(),
+                arguments: Map::new(),
+            }],
+        ),
+        usage: Default::default(),
+        finish_reason: None,
+    }
+}
+
+fn bindings(
+    responses: Vec<Response>,
+    tools: HashMap<String, Arc<dyn Tool>>,
+    policy: Arc<dyn Hook>,
+    capabilities: &[&str],
+    extensions: &[&str],
+) -> TestBindings {
+    TestBindings {
+        model: Arc::new(ScriptModel::new(responses)),
+        tools,
+        policy: Some(policy),
+        capabilities: capabilities.iter().map(|item| item.to_string()).collect(),
+        extensions: extensions.iter().map(|item| item.to_string()).collect(),
+    }
+}
+
+#[test]
+fn validator_matches_shared_manifest() {
+    let manifest: Value =
+        serde_json::from_slice(&read("fixtures/manifest.json")).expect("manifest");
+    for case in manifest["cases"].as_array().expect("cases") {
+        let file = case["file"].as_str().expect("file");
+        let valid = case["valid"].as_bool().expect("valid");
+        let allow = case["hostAllowNoPolicy"].as_bool().unwrap_or(false);
+        let result = validate(&read(file), allow);
+        assert_eq!(result.is_ok(), valid, "{file}: {result:?}");
+        if let Err(diagnostics) = result {
+            let found = codes(&diagnostics);
+            for expected in case["expect"].as_array().into_iter().flatten() {
+                let key = format!(
+                    "{}/{}",
+                    expected["stage"].as_str().unwrap(),
+                    expected["code"].as_str().unwrap()
+                );
+                assert!(found.contains(&key), "{file}: {diagnostics:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn load_executes_declared_tool_once() {
+    let calls = Arc::new(Mutex::new(0));
+    let tool = Arc::new(RecordingTool {
+        name: "catalog.lookup".into(),
+        description: "catalog.lookup".into(),
+        calls: calls.clone(),
+    });
+    let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    tools.insert("catalog.lookup".into(), tool);
+    let bindings = bindings(
+        vec![tool_call("catalog.lookup"), content("done")],
+        tools,
+        Arc::new(AllowPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let agent = load(
+        &read("example.catalog-read.json"),
+        &bindings,
+        false,
+        None,
+    )
+    .expect("load");
+    let result = agent.run(&crate::agent::Session::new("s"), "go").expect("run");
+    assert_eq!(result.output, "done");
+    assert_eq!(*calls.lock().unwrap(), 1);
+}
+
+#[test]
+fn default_max_steps_respects_host_ceiling() {
+    let calls = Arc::new(Mutex::new(0));
+    let tool = Arc::new(RecordingTool {
+        name: "catalog.lookup".into(),
+        description: "catalog.lookup".into(),
+        calls: calls.clone(),
+    });
+    let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    tools.insert("catalog.lookup".into(), tool);
+    let bindings = bindings(
+        vec![content("done")],
+        tools,
+        Arc::new(AllowPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let mut config: Value =
+        serde_json::from_slice(&read("example.catalog-read.json")).expect("config");
+    config["agent"]
+        .as_object_mut()
+        .expect("agent")
+        .remove("limits");
+    let encoded = serde_json::to_vec(&config).expect("encode");
+    let diagnostics = match load(&encoded, &bindings, false, Some(4)) {
+        Ok(_) => panic!("expected the effective maxSteps ceiling"),
+        Err(diagnostics) => diagnostics,
+    };
+    assert!(codes(&diagnostics).contains("semantics/CONFIG_LIMIT_EXCEEDS_CEILING"));
+}
+
+#[test]
+fn policy_denial_has_zero_effects() {
+    let calls = Arc::new(Mutex::new(0));
+    let tool = Arc::new(RecordingTool {
+        name: "catalog.lookup".into(),
+        description: "catalog.lookup".into(),
+        calls: calls.clone(),
+    });
+    let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    tools.insert("catalog.lookup".into(), tool);
+    let bindings = bindings(
+        vec![tool_call("catalog.lookup"), content("done")],
+        tools,
+        Arc::new(DenyToolPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let agent = load(
+        &read("example.catalog-read.json"),
+        &bindings,
+        false,
+        None,
+    )
+    .expect("load");
+    assert!(agent.run(&crate::agent::Session::new("s"), "go").is_err());
+    assert_eq!(*calls.lock().unwrap(), 0);
+}
+
+#[test]
+fn required_extension_rejects_without_binding() {
+    let bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &[],
+        &[],
+    );
+    let error = match load(&read("valid/with-extensions.json"), &bindings, false, None) {
+        Ok(_) => panic!("expected unsupported extension"),
+        Err(error) => error,
+    };
+    assert!(codes(&error).contains("semantics/CONFIG_EXTENSION_UNSUPPORTED"));
+}
+
+#[test]
+fn optional_extension_is_skipped() {
+    let bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &[],
+        &["middleware.pii-redaction.v1"],
+    );
+    let (_, report) = load_with_report(&read("valid/with-extensions.json"), &bindings, false, None)
+        .expect("load");
+    assert_eq!(report.extensions, vec!["middleware.pii-redaction.v1"]);
+    assert_eq!(report.skipped_extensions, vec!["memory.vector.v1"]);
+}
+
+#[test]
+fn required_extension_resolves() {
+    let bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &[],
+        &["middleware.pii-redaction.v1", "memory.vector.v1"],
+    );
+    let (_, report) = load_with_report(&read("valid/with-extensions.json"), &bindings, false, None)
+        .expect("load");
+    assert!(report.skipped_extensions.is_empty());
+    assert!(report.extensions.contains(&"memory.vector.v1".to_string()));
+}
