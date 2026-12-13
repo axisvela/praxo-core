@@ -15,6 +15,34 @@ let contains text needle =
   in
   needle_length = 0 || loop 0
 
+let valid_utf8 text =
+  let length = String.length text in
+  let rec loop index =
+    if index >= length then true
+    else
+      let first = Char.code text.[index] in
+      if first < 0x80 then loop (index + 1)
+      else
+        let extra, minimum, initial =
+          if first >= 0xc2 && first <= 0xdf then (1, 0x80, first land 0x1f)
+          else if first >= 0xe0 && first <= 0xef then (2, 0x800, first land 0x0f)
+          else if first >= 0xf0 && first <= 0xf4 then (3, 0x10000, first land 0x07)
+          else (-1, 0, 0)
+        in
+        if extra < 0 || index + extra >= length then false
+        else
+          let valid = ref true and code = ref initial in
+          for offset = 1 to extra do
+            let byte = Char.code text.[index + offset] in
+            if byte land 0xc0 <> 0x80 then valid := false;
+            code := (!code lsl 6) lor (byte land 0x3f)
+          done;
+          if not !valid || !code < minimum || !code > 0x10ffff ||
+             (!code >= 0xd800 && !code <= 0xdfff) then false
+          else loop (index + extra + 1)
+  in
+  loop 0
+
 let rec duplicate_keys = function
   | Object fields ->
       let seen = Hashtbl.create 8 in
@@ -27,7 +55,9 @@ let rec duplicate_keys = function
   | _ -> false
 
 let parse_text text =
-  if String.length text > 1_048_576 then
+  if not (valid_utf8 text) then
+    { root = Null; diagnostics = [diag "parse" "CONFIG_JSON_INVALID_UTF8" "config"] }
+  else if String.length text > 1_048_576 then
     { root = Null; diagnostics = [diag "parse" "CONFIG_INPUT_TOO_LARGE" "config"] }
   else
     try
