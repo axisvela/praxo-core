@@ -25,6 +25,7 @@ type bindings = {
   extension_plan : (string -> json -> extension_plan) option;
   extension_install : (extension_plan -> unit) option;
   extension_activate : (extension_plan -> unit) option;
+  extension_cleanup : (extension_plan -> unit) option;
 }
 
 type load_options = {
@@ -84,7 +85,13 @@ let collect_extension bindings extension =
         Some { pending_id = identifier; pending_payload = payload;
                pending_plan = None }
 
+let cleanup_extensions bindings plans =
+  match bindings.extension_cleanup with
+  | None -> ()
+  | Some cleanup -> List.iter cleanup (List.rev plans)
+
 let run_extensions bindings pending =
+  let activated = ref [] in
   List.iter
     (fun entry ->
       match entry.pending_plan with
@@ -93,9 +100,13 @@ let run_extensions bindings pending =
             match bindings.extension_install, bindings.extension_activate with
             | Some install, Some activate ->
                 (try install plan with _ ->
+                   cleanup_extensions bindings !activated;
                    fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
                 (try activate plan with _ ->
-                   fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions")
+                   activated := plan :: !activated;
+                   cleanup_extensions bindings !activated;
+                   fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
+                activated := plan :: !activated
             | _ -> fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
           end
       | None ->

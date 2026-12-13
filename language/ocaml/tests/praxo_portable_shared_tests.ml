@@ -104,7 +104,8 @@ let make_bindings ~model_factory ~tool_factory ~policy_factory ~capabilities =
     extension_resolve = None;
     extension_plan = None;
     extension_install = None;
-    extension_activate = None }
+    extension_activate = None;
+    extension_cleanup = None }
 
 let example_bindings policy calls =
   let call = tool_invocation_make "call-1" "catalog.lookup" (Object [("id", String "x")]) in
@@ -241,6 +242,38 @@ let test_extension_installer_order () =
          "activate:memory.vector.v1" ])
     "plan, install, activate order"
 
+let test_extension_cleanup () =
+  let text = read_file (proposal_root ^ "/valid/with-extensions.json") in
+  let events = ref [] in
+  let record value = events := value :: !events in
+  let bindings =
+    { (make_bindings
+         ~model_factory:(fun _ _ -> static_model "unused")
+         ~tool_factory:(fun _ _ -> tool_make "unused" "" (fun value -> value))
+         ~policy_factory:(fun _ -> fun _ -> decision_make true "")
+         ~capabilities:[])
+      with
+      extension_plan =
+        Some
+          (fun id _ ->
+            { plan_id = id;
+              plan_version = "1.0.0";
+              plan_digest = "sha256:test";
+              plan_permissions = [] });
+      extension_install =
+        Some
+          (fun plan ->
+            record ("install:" ^ plan.plan_id);
+            if plan.plan_id = "memory.vector.v1" then raise Exit);
+      extension_activate = Some (fun plan -> record ("activate:" ^ plan.plan_id));
+      extension_cleanup = Some (fun plan -> record ("cleanup:" ^ plan.plan_id)) }
+  in
+  expect_error
+    (fun () -> ignore (load text bindings default_options))
+    "CONFIG_EXTENSION_UNRESOLVED";
+  check (List.mem "cleanup:middleware.pii-redaction.v1" !events)
+    "cleanup activated extension"
+
 let test_extension_required_optional () =
   let text = read_file (proposal_root ^ "/valid/with-extensions.json") in
   let base () =
@@ -291,5 +324,6 @@ let () =
   test_input_bounds ();
   test_model_hints ();
   test_extension_installer_order ();
+  test_extension_cleanup ();
   test_extension_required_optional ();
   print_endline "OCaml portable shared config tests passed"
