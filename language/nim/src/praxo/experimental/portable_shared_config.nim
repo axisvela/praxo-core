@@ -49,7 +49,15 @@ proc hasExtensionSupport(bindings: SharedBindings): bool =
   not bindings.extensionPlan.isNil or bindings.extensions.len > 0 or
     not bindings.extension.isNil
 
-proc processExtensions(root: JsonNode; bindings: SharedBindings) =
+type
+  PendingExtension = object
+    id: string
+    config: JsonNode
+    hasPlan: bool
+    plan: ExtensionPlan
+
+proc collectExtensions(root: JsonNode; bindings: SharedBindings):
+    seq[PendingExtension] =
   if not root.hasKey("extensions") or not hasExtensionSupport(bindings):
     return
   for extension in root["extensions"].items:
@@ -74,19 +82,26 @@ proc processExtensions(root: JsonNode; bindings: SharedBindings) =
       if plan.id != id:
         fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
                           "extensions")])
-      if bindings.extensionInstall.isNil or
-          not bindings.extensionInstall(plan) or
-          bindings.extensionActivate.isNil or
-          not bindings.extensionActivate(plan):
-        fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
-                          "extensions")])
+      result.add(PendingExtension(id: id, config: config, hasPlan: true,
+                                 plan: plan))
       continue
     if id notin bindings.extensions:
       if required:
         fail(@[configDiag("semantics", "CONFIG_EXTENSION_UNSUPPORTED",
                           "extensions")])
       continue
-    if not bindings.extension.isNil and not bindings.extension(id, config):
+    result.add(PendingExtension(id: id, config: config))
+
+proc runExtensions(pending: seq[PendingExtension]; bindings: SharedBindings) =
+  for entry in pending:
+    if entry.hasPlan:
+      if bindings.extensionInstall.isNil or
+          not bindings.extensionInstall(entry.plan) or
+          bindings.extensionActivate.isNil or
+          not bindings.extensionActivate(entry.plan):
+        fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                          "extensions")])
+    elif not bindings.extension.isNil and not bindings.extension(entry.id, entry.config):
       fail(@[configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED", "extensions")])
 
 proc load*(text: string; bindings: SharedBindings;
@@ -116,7 +131,7 @@ proc load*(text: string; bindings: SharedBindings;
       if requirement.getStr notin supported:
         fail(@[configDiag("assembly", "CONFIG_CAPABILITY_UNSUPPORTED", "agent.requirements")])
 
-  processExtensions(root, bindings)
+  let pendingExtensions = collectExtensions(root, bindings)
 
   let modelNode = agent["model"]
   var hints = ModelHints(baseUrl: textAt(modelNode, "baseUrl"))
@@ -177,6 +192,7 @@ proc load*(text: string; bindings: SharedBindings;
     if not options.hostAllowNoPolicy:
       fail(@[configDiag("semantics", "CONFIG_POLICY_NOT_PERMITTED", "agent.governance.policy")])
 
+  runExtensions(pendingExtensions, bindings)
   AgentOptions(
     model: model,
     tools: tools,
