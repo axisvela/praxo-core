@@ -56,6 +56,7 @@ struct SharedBindings {
         extension_plan;
     std::function<bool(const ExtensionPlan& plan)> extension_install;
     std::function<bool(const ExtensionPlan& plan)> extension_activate;
+    std::function<bool(const ExtensionPlan& plan)> extension_cleanup;
 };
 
 struct SharedLoadOptions {
