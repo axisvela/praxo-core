@@ -34,6 +34,17 @@ static NSString *PXRPSBindingForTool(NSArray *tools, NSString *name) {
     return @"";
 }
 
+static void PXRPCleanupExtensions(
+    PXRPortableSharedBindings *host,
+    NSArray<PXRPortableSharedExtensionPlan *> *plans) {
+    if (host.extensionCleanup == nil) {
+        return;
+    }
+    for (PXRPortableSharedExtensionPlan *plan in [plans reverseObjectEnumerator]) {
+        (void)host.extensionCleanup(plan);
+    }
+}
+
 PXRPortableSharedResult *PXRPortableSharedLoadData(
     NSData *data,
     PXRPortableSharedBindings *bindings,
@@ -248,18 +259,26 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
         scopeNames = @[PXRPortableSharedEmptyScopeSentinel];
     }
 
+    NSMutableArray<PXRPortableSharedExtensionPlan *> *activated =
+        [NSMutableArray array];
     for (NSDictionary *pending in pendingExtensions) {
         NSString *identifier = pending[@"id"];
         PXRPortableSharedExtensionPlan *plan = pending[@"plan"];
         if (plan != nil) {
-            if (host.extensionInstall == nil
-                || !host.extensionInstall(plan)
-                || host.extensionActivate == nil
-                || !host.extensionActivate(plan)) {
+            if (host.extensionInstall == nil || !host.extensionInstall(plan)) {
+                PXRPCleanupExtensions(host, activated);
                 return PXRPSFailure(@"assembly",
                                     @"CONFIG_EXTENSION_UNRESOLVED",
                                     @"extensions");
             }
+            if (host.extensionActivate == nil || !host.extensionActivate(plan)) {
+                [activated addObject:plan];
+                PXRPCleanupExtensions(host, activated);
+                return PXRPSFailure(@"assembly",
+                                    @"CONFIG_EXTENSION_UNRESOLVED",
+                                    @"extensions");
+            }
+            [activated addObject:plan];
         } else if (host.extensionResolve != nil) {
             if (!host.extensionResolve(identifier, pending[@"config"])) {
                 return PXRPSFailure(@"assembly",
