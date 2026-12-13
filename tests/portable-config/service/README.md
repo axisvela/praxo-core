@@ -11,8 +11,10 @@ serves `POST /run` with a JSON body `{"prompt": "..."}`. It is local-only:
 - The definition cannot supply URLs, commands, module paths, or install scripts.
 - Model, tool, policy, capability, and extension resolution come from the host.
 - `Reload` atomically swaps an assembled agent; there is no file-watching reload.
-- There is no multi-tenant isolation, certificate management, remote code
-  loading, or extension installation endpoint.
+- `TenantRouter` routes by `X-Praxo-Tenant` to separate Services. This is routing
+  isolation only; there is no process, memory, or privilege sandbox.
+- There is no certificate management, remote code loading, or extension
+  installation endpoint.
 - A failed run returns a generic error; policy denial does not invoke tools.
 
 The service is evidence for the configuration-assembly boundary, not a

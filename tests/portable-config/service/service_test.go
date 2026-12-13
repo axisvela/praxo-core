@@ -267,3 +267,55 @@ func TestServiceReloadSwapsAgent(t *testing.T) {
 		t.Fatalf("reloaded output = %q", output)
 	}
 }
+
+func tenantService(t *testing.T, output string) *Service {
+	t.Helper()
+	var calls atomic.Int32
+	binder := allowBinder(&calls)
+	binder.model = &scriptModel{steps: []model.Response{{Message: model.Message{Role: model.RoleAssistant, Content: output}}}}
+	instance, err := New(exampleConfig(t), binder, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return instance
+}
+
+func TestTenantRouterIsolatesRoutes(t *testing.T) {
+	router := NewTenantRouter(map[string]*Service{
+		"tenant-a": tenantService(t, "alpha"),
+		"tenant-b": tenantService(t, "beta"),
+	})
+	server := httptest.NewServer(router.Handler())
+	defer server.Close()
+	request := func(tenant string) *http.Response {
+		body, _ := json.Marshal(runRequest{Prompt: "go"})
+		req, _ := http.NewRequest(http.MethodPost, server.URL+"/run", bytes.NewReader(body))
+		if tenant != "" {
+			req.Header.Set(tenantHeader, tenant)
+		}
+		response, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return response
+	}
+	for tenant, want := range map[string]string{"tenant-a": "alpha", "tenant-b": "beta"} {
+		response := request(tenant)
+		var result runResponse
+		if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if result.Output != want {
+			t.Fatalf("%s output = %q", tenant, result.Output)
+		}
+	}
+	if response := request(""); response.StatusCode != http.StatusBadRequest {
+		t.Fatalf("missing tenant status = %d", response.StatusCode)
+		response.Body.Close()
+	}
+	if response := request("tenant-c"); response.StatusCode != http.StatusNotFound {
+		t.Fatalf("unknown tenant status = %d", response.StatusCode)
+		response.Body.Close()
+	}
+}
