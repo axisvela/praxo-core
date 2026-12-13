@@ -144,7 +144,8 @@ def main() -> int:
             release_powershell = True
         if name.startswith("spec/proposals/portable-config/"):
             docs = True
-            languages.update({"c", "cpp", "d", "go", "nim", "ocaml", "python", "typescript", "v", "zig"})
+            languages.update({"c", "cpp", "d", "go", "nim", "objc", "ocaml", "python",
+                              "swift", "typescript", "v", "zig"})
             continue
         if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (

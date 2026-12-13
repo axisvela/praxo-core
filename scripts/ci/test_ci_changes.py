@@ -168,7 +168,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["core"], "false")
         self.assertEqual(json.loads(values["languages"]),
                          ["c", "cobol", "cpp", "d", "fortran", "go", "javascript", "nim",
-                          "objc", "ocaml", "opencl", "python", "typescript", "v", "zig"])
+                          "objc", "ocaml", "opencl", "python", "swift", "typescript", "v", "zig"])
         self.assertIn("cpp-conformance", selected_jobs(
             ["spec/proposals/portable-config/v1.schema.json"], "ci-native.yml", "pull_request"))
         for event in ("push", "pull_request"):
@@ -182,6 +182,7 @@ class CiChangesTests(unittest.TestCase):
                 self.assertIn("ocaml-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("zig-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("objc-conformance", selected_jobs(files, "ci-optional2.yml", event))
+                self.assertIn("swift-conformance", selected_jobs(files, "ci-optional.yml", event))
                 self.assertEqual(selected_jobs(files, "ci-java.yml", event), set())
 
     def test_spec_execution_contract_runs_full_matrix(self):
