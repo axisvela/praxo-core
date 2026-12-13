@@ -1,17 +1,45 @@
 module portableshared
 
 import praxo
+import x.json2
+
+pub struct SharedModelHints {
+pub:
+	base_url       string
+	credential_env string
+	timeout_ms     int
+}
+
+pub struct SharedExtensionPlan {
+pub:
+	id          string
+	version     string
+	digest      string
+	permissions []string
+}
 
 pub type SharedModelFactory = fn (adapter string, model string) &praxo.Model
+pub type SharedModelWithHintsFactory = fn (adapter string, model string, hints SharedModelHints) &praxo.Model
 pub type SharedToolFactory = fn (name string, binding string) &praxo.Tool
 pub type SharedPolicyFactory = fn (binding string) praxo.PolicyActionHook
+pub type SharedExtensionSupported = fn (id string) bool
+pub type SharedExtensionResolve = fn (id string, config json2.Any) bool
+pub type SharedExtensionPlanFactory = fn (id string, config json2.Any) !SharedExtensionPlan
+pub type SharedExtensionInstall = fn (plan SharedExtensionPlan) !
+pub type SharedExtensionActivate = fn (plan SharedExtensionPlan) !
 
 pub struct SharedBindings {
 pub:
-	model        ?SharedModelFactory
-	tool         ?SharedToolFactory
-	policy       ?SharedPolicyFactory
-	capabilities []string
+	model               ?SharedModelFactory
+	model_with_hints    ?SharedModelWithHintsFactory
+	tool                ?SharedToolFactory
+	policy              ?SharedPolicyFactory
+	capabilities        []string
+	extension_supported ?SharedExtensionSupported
+	extension_resolve   ?SharedExtensionResolve
+	extension_plan      ?SharedExtensionPlanFactory
+	extension_install   ?SharedExtensionInstall
+	extension_activate  ?SharedExtensionActivate
 }
 
 pub struct SharedLoadOptions {
@@ -56,9 +84,80 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 			}
 		}
 	}
+	if has_field(root, 'extensions') {
+		for extension in as_array(get_field(root, 'extensions')) {
+			id := text_at(extension, 'id')
+			mut required := true
+			if has_field(extension, 'required') {
+				required_value := get_field(extension, 'required')
+				if required_value is bool {
+					required = required_value
+				}
+			}
+			extension_config := get_field(extension, 'config')
+			if plan_factory := bindings.extension_plan {
+				mut planned := true
+				plan := plan_factory(id, extension_config) or {
+					if required {
+						return praxo.praxo_error('CONFIG_EXTENSION_UNSUPPORTED',
+							'portable config rejected')
+					}
+					planned = false
+					SharedExtensionPlan{}
+				}
+				if !planned {
+					continue
+				}
+				if plan.id != id {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				}
+				install := bindings.extension_install or {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				}
+				install(plan) or {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				}
+				activate := bindings.extension_activate or {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				}
+				activate(plan) or {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED', 'portable config rejected')
+				}
+				continue
+			}
+			mut supported := false
+			if factory := bindings.extension_supported {
+				supported = factory(id)
+			}
+			if !supported {
+				if required {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNSUPPORTED',
+						'portable config rejected')
+				}
+				continue
+			}
+			if resolver := bindings.extension_resolve {
+				if !resolver(id, extension_config) {
+					return praxo.praxo_error('CONFIG_EXTENSION_UNRESOLVED',
+						'portable config rejected')
+				}
+			}
+		}
+	}
 	model_node := get_field(agent, 'model')
+	mut timeout_ms := 0
+	if has_field(model_node, 'timeoutMs') {
+		timeout_ms = int(int_at(model_node, 'timeoutMs'))
+	}
+	hints := SharedModelHints{
+		base_url: text_at(model_node, 'baseUrl')
+		credential_env: text_at(get_field(model_node, 'credentials'), 'apiKeyEnv')
+		timeout_ms: timeout_ms
+	}
 	mut model := &praxo.Model(unsafe { nil })
-	if factory := bindings.model {
+	if factory := bindings.model_with_hints {
+		model = factory(text_at(model_node, 'adapter'), text_at(model_node, 'model'), hints)
+	} else if factory := bindings.model {
 		model = factory(text_at(model_node, 'adapter'), text_at(model_node, 'model'))
 	}
 	if model == unsafe { nil } {

@@ -20,6 +20,10 @@ __global (
 	execution_after_run int
 	shared_calls        int
 	shared_model_calls  int
+	shared_hint_base_url string
+	shared_hint_credential_env string
+	shared_hint_timeout_ms int
+	shared_extension_events []string
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -2385,6 +2389,119 @@ fn test_shared_input_bounds() {
 	assert deep.len == 1 && deep[0].code == 'CONFIG_INPUT_TOO_DEEP'
 }
 
+fn shared_extension_plan(id string, _config json2.Any) !portableshared.SharedExtensionPlan {
+	shared_extension_events << 'plan:' + id
+	return portableshared.SharedExtensionPlan{
+		id: id
+		version: '1.0.0'
+		digest: 'sha256:test'
+	}
+}
+
+fn shared_extension_install(plan portableshared.SharedExtensionPlan) ! {
+	shared_extension_events << 'install:' + plan.id
+}
+
+fn shared_extension_activate(plan portableshared.SharedExtensionPlan) ! {
+	shared_extension_events << 'activate:' + plan.id
+}
+
+fn test_shared_model_hints() {
+	shared_model_calls = 0
+	shared_hint_base_url = ''
+	shared_hint_credential_env = ''
+	shared_hint_timeout_ms = 0
+	text := shared_read(shared_proposal_root() + '/example.catalog-read.json')
+	model := shared_example_model()
+	bindings := portableshared.SharedBindings{
+		model: fn [model] (_adapter string, _name string) &praxo.Model {
+			shared_model_calls++
+			return model
+		}
+		model_with_hints: fn [model] (_adapter string, _name string, hints portableshared.SharedModelHints) &praxo.Model {
+			shared_hint_base_url = hints.base_url
+			shared_hint_credential_env = hints.credential_env
+			shared_hint_timeout_ms = hints.timeout_ms
+			return model
+		}
+		tool: fn (_name string, _binding string) &praxo.Tool {
+			return shared_counting_tool('catalog.lookup')
+		}
+		policy: shared_allow_factory
+		capabilities: ['final-tool-reauthorization']
+	}
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or { panic(err) }
+	assert shared_hint_base_url == 'https://models.example.com/v1'
+	assert shared_hint_credential_env == 'PRAXO_API_KEY'
+	assert shared_hint_timeout_ms == 30000
+	assert shared_model_calls == 0
+}
+
+fn test_shared_extension_installer_order() {
+	shared_extension_events = []
+	text := shared_read(shared_proposal_root() + '/valid/with-extensions.json')
+	bindings := portableshared.SharedBindings{
+		model: fn (_adapter string, _name string) &praxo.Model {
+			return praxo.static_model('unused')
+		}
+		policy: shared_allow_factory
+		extension_plan: shared_extension_plan
+		extension_install: shared_extension_install
+		extension_activate: shared_extension_activate
+	}
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or { panic(err) }
+	assert shared_extension_events == [
+		'plan:middleware.pii-redaction.v1',
+		'install:middleware.pii-redaction.v1',
+		'activate:middleware.pii-redaction.v1',
+		'plan:memory.vector.v1',
+		'install:memory.vector.v1',
+		'activate:memory.vector.v1',
+	]
+}
+
+fn test_shared_extension_required_optional() {
+	text := shared_read(shared_proposal_root() + '/valid/with-extensions.json')
+	bindings := portableshared.SharedBindings{
+		model: fn (_adapter string, _name string) &praxo.Model {
+			return praxo.static_model('unused')
+		}
+		policy: shared_allow_factory
+		extension_plan: fn (_id string, _config json2.Any) !portableshared.SharedExtensionPlan {
+			return praxo.praxo_error('EXTENSION_PLAN_FAILED', 'plan failed')
+		}
+		extension_install: shared_extension_install
+		extension_activate: shared_extension_activate
+	}
+	mut code := ''
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or {
+		code = praxo.error_code(err)
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert code == 'CONFIG_EXTENSION_UNSUPPORTED'
+	optional_bindings := portableshared.SharedBindings{
+		model: fn (_adapter string, _name string) &praxo.Model {
+			return praxo.static_model('unused')
+		}
+		policy: shared_allow_factory
+		extension_plan: fn (id string, _config json2.Any) !portableshared.SharedExtensionPlan {
+			if id == 'memory.vector.v1' {
+				return praxo.praxo_error('EXTENSION_PLAN_FAILED', 'plan failed')
+			}
+			return portableshared.SharedExtensionPlan{
+				id: id
+				version: '1.0.0'
+				digest: 'sha256:test'
+			}
+		}
+		extension_install: shared_extension_install
+		extension_activate: shared_extension_activate
+	}
+	_ := portableshared.load(text, optional_bindings, portableshared.SharedLoadOptions{}) or {
+		panic(err)
+	}
+}
+
 fn test_portable_shared_config() {
 	test_shared_fixture_manifest()
 	test_shared_load_and_run()
@@ -2392,6 +2509,9 @@ fn test_portable_shared_config() {
 	test_shared_invalid_does_not_bind()
 	test_shared_contract_and_ceiling()
 	test_shared_input_bounds()
+	test_shared_model_hints()
+	test_shared_extension_installer_order()
+	test_shared_extension_required_optional()
 }
 
 fn main() {
