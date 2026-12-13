@@ -50,6 +50,10 @@ module Praxo
     end
 
     def validate_file(path, allow_no_policy: false)
+      if File.size(path) > MAX_INPUT_BYTES
+        return [Diagnostic.new('parse', 'CONFIG_JSON_TOO_LARGE', [],
+                               'configuration exceeds the input limit')]
+      end
       validate(File.binread(path), allow_no_policy: allow_no_policy)
     end
 
