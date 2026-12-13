@@ -43,6 +43,12 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o", build_path("praxo_core.cmo"),
                     "src/praxo_core.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_portable_shared_validation.cmo"),
+                    "src/experimental/praxo_portable_shared_validation.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_portable_shared_config.cmo"),
+                    "src/experimental/praxo_portable_shared_config.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_portable_config.cmo"),
                     "src/experimental/praxo_portable_config.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
@@ -74,6 +80,9 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_portable_config_tests.cmo"),
                     "tests/praxo_portable_config_tests.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_portable_shared_tests.cmo"),
+                    "tests/praxo_portable_shared_tests.ml"], cwd=ROOT, check=True)
     executable = build / ("praxo_tests.exe" if os.name == "nt" else "praxo_tests")
     plugin = build / ("process_plugin.exe" if os.name == "nt" else "process_plugin")
     subprocess.run([compiler, "-g", "-o", str(plugin), "-I", str(build),
@@ -94,6 +103,15 @@ def main():
                     build_path("praxo_portable_config_tests.cmo")],
                    cwd=ROOT, check=True)
     subprocess.run([runtime, str(portable)], cwd=ROOT, check=True, timeout=120)
+    shared = build / ("praxo_portable_shared_tests.exe"
+                      if os.name == "nt" else "praxo_portable_shared_tests")
+    subprocess.run([compiler, "-g", "-o", str(shared), "-I", str(build),
+                    "unix.cma"] + archive_modules +
+                   [build_path("praxo_portable_shared_validation.cmo"),
+                    build_path("praxo_portable_shared_config.cmo"),
+                    build_path("praxo_portable_shared_tests.cmo")],
+                   cwd=ROOT, check=True)
+    subprocess.run([runtime, str(shared)], cwd=ROOT, check=True, timeout=120)
 
 
 if __name__ == "__main__":
