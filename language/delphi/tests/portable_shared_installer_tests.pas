@@ -116,9 +116,9 @@ var
   Text, Expected: UTF8String;
 begin
   Expected := 'plan:middleware.pii-redaction.v1,' +
+    'plan:memory.vector.v1,' +
     'install:middleware.pii-redaction.v1,' +
     'activate:middleware.pii-redaction.v1,' +
-    'plan:memory.vector.v1,' +
     'install:memory.vector.v1,' +
     'activate:memory.vector.v1,';
   Text := ReadText(ProposalPath(SpecRoot, 'valid/with-extensions.json'));
@@ -176,9 +176,9 @@ begin
     (Loaded.SkippedExtensions[0].Id = 'memory.vector.v1'),
     'optional records skipped');
   Check(PlanEvents = 'plan:middleware.pii-redaction.v1,' +
+    'plan:memory.vector.v1,' +
     'install:middleware.pii-redaction.v1,' +
-    'activate:middleware.pii-redaction.v1,' +
-    'plan:memory.vector.v1,', 'optional installs only resolved');
+    'activate:middleware.pii-redaction.v1,', 'optional installs only resolved');
   ReleaseLoaded(Loaded);
 
   FillBindings(Bindings, False, 0);
