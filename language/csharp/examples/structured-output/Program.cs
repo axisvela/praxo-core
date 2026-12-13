@@ -93,7 +93,7 @@ public static class Program
 
     private sealed class AllowAllPolicy : IPolicyHook
     {
-        public Decision Authorize(Action action) => Decision.Allow("ok");
+        public Decision Authorize(Praxo.Core.Action action) => Decision.Allow("ok");
     }
 
     private sealed class FakeModel : IModel
