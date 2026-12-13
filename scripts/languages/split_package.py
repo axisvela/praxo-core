@@ -22,6 +22,7 @@ SPECS = {
     "swift": {
         "remote": "axisvela/praxo-core-swift",
         "dirs": ("Sources", "Tests", "examples", "Tutorial", "application", "api"),
+        "root_dirs": ("spec/proposals/portable-config",),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "PUBLISHING.md",
                   "Package.swift"),
@@ -97,6 +98,15 @@ def payload(language, root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if path.is_file():
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
+    for directory in spec.get("root_dirs", ()):
+        source = root / directory
+        if not source.is_dir() or source.is_symlink():
+            raise ValueError(f"Missing regular source directory: {source}")
+        for path in sorted(source.rglob("*")):
+            if path.is_symlink():
+                raise ValueError(f"Symlink is not a package input: {path}")
+            if path.is_file():
+                files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in files_spec:
         path = sdk / name
         if path.is_symlink() or not path.is_file():

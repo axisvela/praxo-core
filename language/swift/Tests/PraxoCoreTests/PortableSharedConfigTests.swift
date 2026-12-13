@@ -50,11 +50,15 @@ private struct PortableSharedDenyToolPolicy: PolicyHook {
 
 final class PortableSharedConfigTests: XCTestCase {
     private var proposalDirectory: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            let candidate = directory.appendingPathComponent("spec/proposals/portable-config")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        return URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("spec/proposals/portable-config")
     }
