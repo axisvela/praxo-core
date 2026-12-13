@@ -44,6 +44,7 @@ struct SharedBindings {
     ExtensionPlan delegate(string id, JSONValue config) extensionPlan;
     bool delegate(ExtensionPlan plan) extensionInstall;
     bool delegate(ExtensionPlan plan) extensionActivate;
+    bool delegate(ExtensionPlan plan) extensionCleanup;
 }
 
 struct SharedLoadOptions {
@@ -112,15 +113,30 @@ private PendingExtension[] collectExtensions(JSONValue root, SharedBindings bind
     return pending;
 }
 
+private void cleanupExtensions(ExtensionPlan[] plans, SharedBindings bindings) {
+    if (bindings.extensionCleanup is null) return;
+    foreach_reverse (plan; plans) {
+        cast(void) bindings.extensionCleanup(plan);
+    }
+}
+
 private void runExtensions(PendingExtension[] pending, SharedBindings bindings) {
+    ExtensionPlan[] activated;
     foreach (entry; pending) {
         if (entry.hasPlan) {
-            if (bindings.extensionInstall is null || !bindings.extensionInstall(entry.plan) ||
-                    bindings.extensionActivate is null ||
-                    !bindings.extensionActivate(entry.plan)) {
+            if (bindings.extensionInstall is null || !bindings.extensionInstall(entry.plan)) {
+                cleanupExtensions(activated, bindings);
                 fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
                     "extensions")]);
             }
+            if (bindings.extensionActivate is null ||
+                    !bindings.extensionActivate(entry.plan)) {
+                activated ~= entry.plan;
+                cleanupExtensions(activated, bindings);
+                fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                    "extensions")]);
+            }
+            activated ~= entry.plan;
         } else if (bindings.extension !is null && !bindings.extension(entry.id, entry.config)) {
             fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED", "extensions")]);
         }
