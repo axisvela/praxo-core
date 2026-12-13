@@ -101,6 +101,15 @@ final class PortableConfig
 
     public static function validateFile(string $path, bool $allowNoPolicy = false): array
     {
+        $size = @filesize($path);
+        if ($size !== false && $size > self::MAX_INPUT_BYTES) {
+            return [[
+                'stage' => 'parse',
+                'code' => 'CONFIG_JSON_TOO_LARGE',
+                'path' => [],
+                'message' => 'configuration exceeds the input limit',
+            ]];
+        }
         return self::validate((string) file_get_contents($path), $allowNoPolicy);
     }
 

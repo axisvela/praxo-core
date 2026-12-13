@@ -217,6 +217,14 @@ check(
     in_array('CONFIG_JSON_TOO_LARGE', array_column($tooLarge, 'code'), true),
     'portable config input limit',
 );
+$oversizedPath = tempnam(sys_get_temp_dir(), 'praxo');
+file_put_contents($oversizedPath, str_repeat(' ', (1 << 20) + 1));
+$oversizedFile = PortableConfig::validateFile($oversizedPath);
+unlink($oversizedPath);
+check(
+    in_array('CONFIG_JSON_TOO_LARGE', array_column($oversizedFile, 'code'), true),
+    'portable config file limit',
+);
 
 $deep = '{"agent":' . str_repeat('[', 65) . str_repeat(']', 65) . '}';
 $tooDeep = PortableConfig::validate($deep);
