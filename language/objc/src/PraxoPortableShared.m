@@ -16,6 +16,24 @@ NSUInteger const PXRPortableSharedMaxInputBytes = 1048576;
 NSInteger const PXRPortableSharedMaxDepth = 64;
 NSInteger const PXRPortableSharedDefaultMaxSteps = 8;
 
+@implementation PXRPortableSharedModelHints
+@end
+
+@implementation PXRPortableSharedExtensionPlan
+
+- (instancetype)init {
+    self = [super init];
+    if (self != nil) {
+        _identifier = @"";
+        _version = @"";
+        _digest = @"";
+        _permissions = @[];
+    }
+    return self;
+}
+
+@end
+
 @implementation PXRPortableSharedBindings
 
 - (instancetype)init {

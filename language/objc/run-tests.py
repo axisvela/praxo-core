@@ -41,6 +41,7 @@ SOURCES = [
     "tests/json_results.m",
     "tests/portable_config.m",
     "tests/portable_shared.m",
+    "tests/portable_shared_installer.m",
     "tests/candidate.m",
     "tests/execution.m",
     "tests/correlation.m",

@@ -2,6 +2,8 @@
 
 #import "PraxoPortableShared.h"
 
+void runPortableSharedHintsAndInstallerTests(void (*check)(BOOL, NSString *));
+
 static NSData *PSReadData(NSString *path) {
     return [NSData dataWithContentsOfFile:path];
 }
@@ -463,4 +465,5 @@ void runPortableSharedTests(void (*check)(BOOL, NSString *)) {
     PSTestNoPolicyOptIn(root, check);
     PSTestCapabilities(root, check);
     PSTestExtensions(root, check);
+    runPortableSharedHintsAndInstallerTests(check);
 }

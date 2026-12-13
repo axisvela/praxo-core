@@ -101,6 +101,37 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
             NSString *identifier = PXRPSString(extension[@"id"]);
             BOOL required = extension[@"required"] == nil
                 || [extension[@"required"] boolValue];
+            id configValue = extension[@"config"];
+            NSDictionary *config = PXRPSIsDictionary(configValue)
+                ? configValue : @{};
+            if (host.extensionPlan != nil) {
+                PXRPortableSharedExtensionPlan *plan =
+                    host.extensionPlan(identifier, config);
+                if (plan == nil) {
+                    if (required) {
+                        return PXRPSFailure(@"semantics",
+                                            @"CONFIG_EXTENSION_UNSUPPORTED",
+                                            @"extensions");
+                    }
+                    [skipped addObject:identifier];
+                    continue;
+                }
+                if (![plan.identifier isEqualToString:identifier]) {
+                    return PXRPSFailure(@"assembly",
+                                        @"CONFIG_EXTENSION_UNRESOLVED",
+                                        @"extensions");
+                }
+                if (host.extensionInstall == nil
+                    || !host.extensionInstall(plan)
+                    || host.extensionActivate == nil
+                    || !host.extensionActivate(plan)) {
+                    return PXRPSFailure(@"assembly",
+                                        @"CONFIG_EXTENSION_UNRESOLVED",
+                                        @"extensions");
+                }
+                [extensions addObject:identifier];
+                continue;
+            }
             BOOL supported = host.extensionSupported != nil
                 && host.extensionSupported(identifier);
             if (!supported) {
@@ -113,9 +144,6 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
                 continue;
             }
             if (host.extensionResolve != nil) {
-                id configValue = extension[@"config"];
-                NSDictionary *config = PXRPSIsDictionary(configValue)
-                    ? configValue : @{};
                 if (!host.extensionResolve(identifier, config)) {
                     return PXRPSFailure(@"assembly",
                                         @"CONFIG_EXTENSION_UNRESOLVED",
@@ -127,8 +155,29 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
     }
 
     NSDictionary *modelNode = agent[@"model"];
+    PXRPortableSharedModelHints *hints =
+        [[PXRPortableSharedModelHints alloc] init];
+    id baseURL = modelNode[@"baseUrl"];
+    if ([baseURL isKindOfClass:[NSString class]]) {
+        hints.baseURL = baseURL;
+    }
+    id credentialsValue = modelNode[@"credentials"];
+    if (PXRPSIsDictionary(credentialsValue)) {
+        NSDictionary *credentials = credentialsValue;
+        id apiKeyEnv = credentials[@"apiKeyEnv"];
+        if ([apiKeyEnv isKindOfClass:[NSString class]]) {
+            hints.credentialEnv = apiKeyEnv;
+        }
+    }
+    id timeoutValue = modelNode[@"timeoutMs"];
+    if (PXRIsNumberValue(timeoutValue)) {
+        hints.timeoutMs = @([timeoutValue longLongValue]);
+    }
     PXRModelGenerate model = nil;
-    if (host.model != nil) {
+    if (host.modelWithHints != nil) {
+        model = host.modelWithHints(PXRPSString(modelNode[@"adapter"]),
+                                    PXRPSString(modelNode[@"model"]), hints);
+    } else if (host.model != nil) {
         model = host.model(PXRPSString(modelNode[@"adapter"]),
                            PXRPSString(modelNode[@"model"]));
     }
