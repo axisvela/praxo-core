@@ -14,7 +14,10 @@ use schema::schema_diagnostics;
 use semantics::semantic_diagnostics;
 
 #[allow(unused_imports)]
-pub(crate) use assembly::{load, load_with_report, AssemblyReport, Bindings, ModelHints};
+pub(crate) use assembly::{
+    load, load_with_report, AssemblyReport, Bindings, ExtensionInstaller, ExtensionPlan,
+    ModelHints,
+};
 pub(crate) use diagnostics::Diagnostic;
 
 pub(crate) fn validate(

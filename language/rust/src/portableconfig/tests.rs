@@ -95,6 +95,8 @@ struct TestBindings {
     capabilities: HashSet<String>,
     extensions: HashSet<String>,
     hints: RefCell<Option<ModelHints>>,
+    use_installer: bool,
+    installer_events: RefCell<Vec<String>>,
 }
 
 impl Bindings for TestBindings {
@@ -129,6 +131,42 @@ impl Bindings for TestBindings {
 
     fn supports_extension(&self, id: &str) -> bool {
         self.extensions.contains(id)
+    }
+
+    fn extension_installer(&self) -> Option<&dyn ExtensionInstaller> {
+        if self.use_installer {
+            Some(self)
+        } else {
+            None
+        }
+    }
+}
+
+impl ExtensionInstaller for TestBindings {
+    fn plan(&self, id: &str, _config: &Value) -> PraxoResult<ExtensionPlan> {
+        self.installer_events
+            .borrow_mut()
+            .push(format!("plan:{id}"));
+        Ok(ExtensionPlan {
+            id: id.to_string(),
+            version: "1.0.0".into(),
+            digest: "sha256:test".into(),
+            permissions: Vec::new(),
+        })
+    }
+
+    fn install(&self, plan: &ExtensionPlan) -> PraxoResult<()> {
+        self.installer_events
+            .borrow_mut()
+            .push(format!("install:{}", plan.id));
+        Ok(())
+    }
+
+    fn activate(&self, plan: &ExtensionPlan) -> PraxoResult<()> {
+        self.installer_events
+            .borrow_mut()
+            .push(format!("activate:{}", plan.id));
+        Ok(())
     }
 }
 
@@ -169,6 +207,8 @@ fn bindings(
         capabilities: capabilities.iter().map(|item| item.to_string()).collect(),
         extensions: extensions.iter().map(|item| item.to_string()).collect(),
         hints: RefCell::new(None),
+        use_installer: false,
+        installer_events: RefCell::new(Vec::new()),
     }
 }
 
@@ -346,4 +386,35 @@ fn required_extension_resolves() {
         .expect("load");
     assert!(report.skipped_extensions.is_empty());
     assert!(report.extensions.contains(&"memory.vector.v1".to_string()));
+}
+
+#[test]
+fn extension_installer_plan_install_activate() {
+    let mut bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &[],
+        &[],
+    );
+    bindings.use_installer = true;
+    let (_, report) = load_with_report(
+        &read("valid/with-extensions.json"),
+        &bindings,
+        false,
+        None,
+    )
+    .expect("load");
+    assert_eq!(report.extensions.len(), 2);
+    assert_eq!(
+        *bindings.installer_events.borrow(),
+        vec![
+            "plan:middleware.pii-redaction.v1",
+            "install:middleware.pii-redaction.v1",
+            "activate:middleware.pii-redaction.v1",
+            "plan:memory.vector.v1",
+            "install:memory.vector.v1",
+            "activate:memory.vector.v1",
+        ]
+    );
 }

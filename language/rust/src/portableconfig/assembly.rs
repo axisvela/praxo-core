@@ -18,6 +18,20 @@ pub(crate) struct ModelHints {
     pub timeout_ms: Option<i64>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ExtensionPlan {
+    pub id: String,
+    pub version: String,
+    pub digest: String,
+    pub permissions: Vec<String>,
+}
+
+pub(crate) trait ExtensionInstaller {
+    fn plan(&self, id: &str, config: &Value) -> PraxoResult<ExtensionPlan>;
+    fn install(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
+    fn activate(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
+}
+
 pub(crate) trait Bindings {
     fn model(&self, adapter: &str, name: &str) -> PraxoResult<Arc<dyn Model>>;
     fn model_with_hints(
@@ -36,6 +50,9 @@ pub(crate) trait Bindings {
     }
     fn extension(&self, _id: &str, _config: &Value) -> PraxoResult<()> {
         Ok(())
+    }
+    fn extension_installer(&self) -> Option<&dyn ExtensionInstaller> {
+        None
     }
 }
 
@@ -108,6 +125,42 @@ pub(crate) fn load_with_report<B: Bindings>(
             };
             let id = spec.get("id").and_then(Value::as_str).unwrap_or_default();
             let required = spec.get("required").and_then(Value::as_bool).unwrap_or(true);
+            let config = spec.get("config").cloned().unwrap_or(Value::Object(Map::new()));
+            if let Some(installer) = bindings.extension_installer() {
+                let plan = match installer.plan(id, &config) {
+                    Ok(plan) => plan,
+                    Err(_) => {
+                        if required {
+                            return Err(vec![diag(
+                                "semantics",
+                                "CONFIG_EXTENSION_UNSUPPORTED",
+                                vec!["extensions".into()],
+                                "required extension is not supported by the selected implementation",
+                            )]);
+                        }
+                        report.skipped_extensions.push(id.to_string());
+                        continue;
+                    }
+                };
+                if plan.id != id {
+                    return Err(vec![diag(
+                        "semantics",
+                        "CONFIG_EXTENSION_UNRESOLVED",
+                        vec!["extensions".into()],
+                        "extension plan does not match the declared identifier",
+                    )]);
+                }
+                if installer.install(&plan).is_err() || installer.activate(&plan).is_err() {
+                    return Err(vec![diag(
+                        "semantics",
+                        "CONFIG_EXTENSION_UNRESOLVED",
+                        vec!["extensions".into()],
+                        "extension installation or activation failed",
+                    )]);
+                }
+                report.extensions.push(id.to_string());
+                continue;
+            }
             if !bindings.supports_extension(id) {
                 if required {
                     return Err(vec![diag(
@@ -120,7 +173,6 @@ pub(crate) fn load_with_report<B: Bindings>(
                 report.skipped_extensions.push(id.to_string());
                 continue;
             }
-            let config = spec.get("config").cloned().unwrap_or(Value::Object(Map::new()));
             if bindings.extension(id, &config).is_err() {
                 return Err(vec![diag(
                     "semantics",
