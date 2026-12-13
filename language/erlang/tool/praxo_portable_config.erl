@@ -557,21 +557,20 @@ assemble(Document, Bindings, _AllowNoPolicy, Options) ->
                 [<<"agent">>, <<"requirements">>], <<"mandatory capability is not supported by the selected implementation">>)]})
         end
     end, Requirements),
-    Report1 = lists:foldl(fun(Extension, Report) ->
+    {Report1, Pending} = lists:foldl(fun(Extension, {Report, Acc}) ->
         Id = maps:get(<<"id">>, Extension),
         Required = maps:get(<<"required">>, Extension, true),
         case (maps:get(supports_extension, Bindings))(Id) of
             true ->
-                ok = (maps:get(extension, Bindings))(Id, maps:get(<<"config">>, Extension, #{})),
-                Report#{extensions => maps:get(extensions, Report) ++ [Id]};
+                {Report, Acc ++ [{Id, maps:get(<<"config">>, Extension, #{})}]};
             false ->
                 case Required of
                     true -> throw({portable_error, [diag(<<"semantics">>, <<"CONFIG_EXTENSION_UNSUPPORTED">>,
                         [<<"extensions">>], <<"required extension is not supported by the selected implementation">>)]});
-                    false -> Report#{skipped_extensions => maps:get(skipped_extensions, Report) ++ [Id]}
+                    false -> {Report#{skipped_extensions => maps:get(skipped_extensions, Report) ++ [Id]}, Acc}
                 end
         end
-    end, Report0, maps:get(<<"extensions">>, Document, [])),
+    end, {Report0, []}, maps:get(<<"extensions">>, Document, [])),
     ModelSpec = maps:get(<<"model">>, Agent),
     Model = (maps:get(model, Bindings))(maps:get(<<"adapter">>, ModelSpec), maps:get(<<"model">>, ModelSpec)),
     Tools = lists:map(fun(Item) ->
@@ -619,4 +618,8 @@ assemble(Document, Bindings, _AllowNoPolicy, Options) ->
                 [<<"agent">>, <<"limits">>, <<"maxSteps">>], <<"maxSteps exceeds the host ceiling">>)]});
         _ -> Options4#{max_steps => Limit}
     end,
-    {ok, Options5, Report1}.
+    Report2 = lists:foldl(fun({Id, Config}, Report) ->
+        ok = (maps:get(extension, Bindings))(Id, Config),
+        Report#{extensions => maps:get(extensions, Report) ++ [Id]}
+    end, Report1, Pending),
+    {ok, Options5, Report2}.
