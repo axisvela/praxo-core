@@ -1,11 +1,30 @@
 open Praxo_core
 open Praxo_portable_shared_validation
 
+type model_hints = {
+  hints_base_url : string;
+  hints_credential_env : string;
+  hints_timeout_ms : int;
+}
+
+type extension_plan = {
+  plan_id : string;
+  plan_version : string;
+  plan_digest : string;
+  plan_permissions : string list;
+}
+
 type bindings = {
   model_factory : string -> string -> model;
   tool_factory : string -> string -> tool;
   policy_factory : string -> policy_hook;
   capabilities : string list;
+  model_with_hints : (string -> string -> model_hints -> model) option;
+  extension_supported : (string -> bool) option;
+  extension_resolve : (string -> json -> bool) option;
+  extension_plan : (string -> json -> extension_plan) option;
+  extension_install : (extension_plan -> unit) option;
+  extension_activate : (extension_plan -> unit) option;
 }
 
 type load_options = {
@@ -20,6 +39,52 @@ let default_options = { max_steps_ceiling = 0; host_allow_no_policy = false }
 let fail stage code path = raise (Shared_error [diag stage code path])
 
 let fail_all diagnostics = raise (Shared_error diagnostics)
+
+let extension_required extension =
+  match field "required" extension with Some (Bool value) -> value | _ -> true
+
+let extension_payload extension =
+  match field "config" extension with Some value -> value | None -> Object []
+
+let process_extension bindings extension =
+  let identifier = text_at "id" extension in
+  let required = extension_required extension in
+  let payload = extension_payload extension in
+  match bindings.extension_plan with
+  | Some plan_of ->
+      begin
+        match (try Some (plan_of identifier payload) with _ -> None) with
+        | None ->
+            if required then
+              fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions"
+        | Some plan ->
+            if plan.plan_id <> identifier then
+              fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions";
+            begin
+              match bindings.extension_install, bindings.extension_activate with
+              | Some install, Some activate ->
+                  (try install plan with _ ->
+                     fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions");
+                  (try activate plan with _ ->
+                     fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions")
+              | _ -> fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
+            end
+      end
+  | None ->
+      let supported =
+        match bindings.extension_supported with
+        | Some supports -> supports identifier
+        | None -> false
+      in
+      if not supported then begin
+        if required then
+          fail "semantics" "CONFIG_EXTENSION_UNSUPPORTED" "extensions"
+      end else begin
+        match bindings.extension_resolve with
+        | Some resolve when not (resolve identifier payload) ->
+            fail "binding" "CONFIG_EXTENSION_UNRESOLVED" "extensions"
+        | _ -> ()
+      end
 
 let load text bindings options =
   let parsed = parse_text text in
@@ -54,13 +119,29 @@ let load text bindings options =
            | _ -> fail "assembly" "CONFIG_CAPABILITY_UNSUPPORTED" "agent.requirements")
          requirements
    | _ -> ());
+  (match field "extensions" root with
+   | Some (Array extensions) -> List.iter (process_extension bindings) extensions
+   | _ -> ());
   let model_node =
     match field "model" agent with
     | Some node -> node
     | None -> fail "assembly" "CONFIG_BINDING_UNRESOLVED" "agent.model"
   in
+  let hints = {
+    hints_base_url = text_at "baseUrl" model_node;
+    hints_credential_env =
+      (match field "credentials" model_node with
+       | Some credentials -> text_at "apiKeyEnv" credentials
+       | None -> "");
+    hints_timeout_ms =
+      (match int_at "timeoutMs" model_node with Some value -> value | None -> 0);
+  } in
   let model =
-    bindings.model_factory (text_at "adapter" model_node) (text_at "model" model_node)
+    match bindings.model_with_hints with
+    | Some factory ->
+        factory (text_at "adapter" model_node) (text_at "model" model_node) hints
+    | None ->
+        bindings.model_factory (text_at "adapter" model_node) (text_at "model" model_node)
   in
   let declared =
     match field "tools" agent with
