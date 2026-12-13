@@ -1,5 +1,12 @@
 # Lua Core Release Notes
 
+## Unreleased
+
+- Resolve experimental portable-config extensions only after model, tool, and
+  policy binding, so a missing binding has no extension side effect.
+- File entry points bound reads before parsing.
+- No stable API or active wire contract change.
+
 ## 0.13.0 - 2026-12-12
 
 Source tag `lua/v0.13.0`; rockspec `0.13.0-1`; LuaRocks publication follows.

@@ -1,5 +1,12 @@
 # Erlang Core Release Notes
 
+## Unreleased
+
+- Resolve experimental portable-config extensions only after model, tool, and
+  policy binding, so a missing binding has no extension side effect.
+- File entry points bound reads before parsing.
+- No stable API or active wire contract change.
+
 ## 0.15.1 - 2026-12-12
 
 Source tag `erlang/v0.15.1`; Hex publication follows.

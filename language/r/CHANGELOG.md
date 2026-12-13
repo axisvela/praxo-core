@@ -7,6 +7,9 @@
   remove Policy or widen scope. `require_policy` and `require_tool_scope`
   continue to override the corresponding opt-outs, and an assembly-time
   all-tools registration snapshot stays fixed. No API or snapshot change.
+- Resolve experimental portable-config extensions only after model, tool, and
+  policy binding, so a missing binding has no extension side effect. File entry
+  points bound reads before parsing. No stable API or active wire contract change.
 
 ## 0.17.0 - 2026-12-12
 
