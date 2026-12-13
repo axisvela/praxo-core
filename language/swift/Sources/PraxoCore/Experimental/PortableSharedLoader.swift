@@ -337,18 +337,31 @@ extension PortableSharedConfig {
                            message: "governed assembly rejected the resolved configuration")
             ])
         }
+        var activatedPlans: [PortableSharedExtensionPlan] = []
         for pending in pendingExtensions {
             if let installer = bindings.extensionInstaller, let plan = pending.plan {
                 do {
-                    let installed = try installer.install(plan)
-                    try installer.activate(installed)
+                    _ = try installer.install(plan)
                 } catch {
+                    cleanupExtensions(installer, activatedPlans)
                     throw PortableSharedConfigError([
                         Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
                                    path: ["extensions"],
                                    message: "extension installation or activation failed")
                     ])
                 }
+                do {
+                    try installer.activate(plan)
+                } catch {
+                    activatedPlans.append(plan)
+                    cleanupExtensions(installer, activatedPlans)
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_EXTENSION_UNRESOLVED",
+                                   path: ["extensions"],
+                                   message: "extension installation or activation failed")
+                    ])
+                }
+                activatedPlans.append(plan)
             } else if let resolver = bindings.extensions[pending.id] {
                 do {
                     try resolver(pending.config)
@@ -363,6 +376,15 @@ extension PortableSharedConfig {
             report.extensions.append(pending.id)
         }
         return PortableSharedLoadResult(agent: agent, options: options, report: report)
+    }
+}
+
+private func cleanupExtensions(
+    _ installer: PortableSharedExtensionInstaller,
+    _ plans: [PortableSharedExtensionPlan]
+) {
+    for plan in plans.reversed() {
+        try? installer.cleanup(plan)
     }
 }
 
