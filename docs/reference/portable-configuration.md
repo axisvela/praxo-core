@@ -429,14 +429,15 @@ would merely reproduce SDK differences in another format.
   model-with-hints binding that receives `baseUrl`, `apiKeyEnv`, and `timeoutMs`;
   the host decides how to select an endpoint or credential source, and the
   loader never reads the credential value or treats hints as authorization. The
-  Go reference also exposes an optional `ExtensionInstaller` with `Plan` →
-  `Install` → `Activate`; validation performs no installation I/O, and the host
-  verifies digest and provenance before activation.
+  Go, Python, and TypeScript also expose an optional extension installer with
+  `plan` → `install` → `activate`; validation performs no installation I/O, and
+  the host verifies digest and provenance before activation.
 - Parsing/validation and assembly are split into separate files for review. The
   Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots consume
   the shared proposal fixture manifest and add tests that a rejected definition
   does not call the model or tool binding. No public `pkg/...` API or active
   wire contract changes.
 - These remain prototype behaviors. They do not complete artifact acceptance or
-  a configurable service, and only the Go reference exposes the extension
-  install protocol; other implementations still resolve extensions directly.
+  a configurable service; Go, Python, and TypeScript expose the extension
+  install protocol, while other implementations still resolve extensions
+  directly.
