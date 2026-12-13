@@ -420,9 +420,10 @@ static void test_extension_installer(PxArena *arena, const char *root) {
     assert(px_shared_config_load(arena, text, &bindings, NULL, &agent,
         &report, &diagnostics));
     assert(report.extension_count == 2 && report.skipped_extension_count == 0);
-    assert(host.event_count == 6 && strcmp(host.seq, "PIAPIA") == 0);
+    assert(host.event_count == 6 && strcmp(host.seq, "PPIAIA") == 0);
     assert(strcmp(host.ids[0], "middleware.pii-redaction.v1") == 0);
-    assert(strcmp(host.ids[3], "memory.vector.v1") == 0);
+    assert(strcmp(host.ids[1], "memory.vector.v1") == 0);
+    assert(strcmp(host.ids[2], "middleware.pii-redaction.v1") == 0);
 
     memset(&host, 0, sizeof(host)); host.capability_ok = true;
     host.plan_fail_id = "middleware.pii-redaction.v1";
