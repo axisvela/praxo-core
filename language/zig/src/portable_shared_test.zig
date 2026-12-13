@@ -88,6 +88,8 @@ fn toolFactory(ctx: *anyopaque, name: []const u8, _: []const u8) anyerror!agent.
     return .{ .ctx = self, .name = name, .description = "lookup", .invokeFn = CountTool.invoke };
 }
 
+var testPolicyContext: u8 = 0;
+
 fn policyFactory(_: *anyopaque, _: []const u8) anyerror!agent.PolicyFn {
     return allowPolicy;
 }
@@ -114,7 +116,7 @@ fn exampleBindings(model: *ScriptedModel, tool: *CountTool,
         .model_fn = modelFactory,
         .tool_ctx = tool,
         .tool_fn = toolFactory,
-        .policy_ctx = null,
+        .policy_ctx = @ptrCast(&testPolicyContext),
         .policy_fn = policy,
         .capabilities = &.{"final-tool-reauthorization"},
     };
@@ -340,9 +342,9 @@ fn testExtensionInstallerOrder(allocator: std.mem.Allocator) !void {
     };
     const expected = [_]RecordedEvent{
         .{ .kind = .plan, .id = "middleware.pii-redaction.v1" },
+        .{ .kind = .plan, .id = "memory.vector.v1" },
         .{ .kind = .install, .id = "middleware.pii-redaction.v1" },
         .{ .kind = .activate, .id = "middleware.pii-redaction.v1" },
-        .{ .kind = .plan, .id = "memory.vector.v1" },
         .{ .kind = .install, .id = "memory.vector.v1" },
         .{ .kind = .activate, .id = "memory.vector.v1" },
     };
