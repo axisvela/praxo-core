@@ -137,7 +137,7 @@ pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
         return fail(allocator, "semantics", "CONFIG_POLICY_NOT_PERMITTED",
             "agent.governance.policy");
     }
-    return .{ .ok = .{
+    return .{ .ok = agent.AgentOptions{
         .model = model,
         .tools = registry_ptr,
         .policy = policy,
