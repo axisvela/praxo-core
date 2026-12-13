@@ -4,7 +4,7 @@ import std.algorithm : canFind;
 
 import praxo.agent : AgentOptions, Model, Registry, Tool;
 import praxo.errors : PraxoError;
-import praxo.json : JSONType, JSONValue, get, hasKey;
+import praxo.json : JSONType, JSONValue, get, getBool, hasKey;
 import praxo.models : Action, Decision;
 import praxo.experimental.portable_shared_validation;
 
@@ -20,11 +20,30 @@ class PortableSharedError : PraxoError {
     }
 }
 
+struct ModelHints {
+    string baseUrl;
+    string credentialEnv;
+    long timeoutMs;
+}
+
+struct ExtensionPlan {
+    string id;
+    string version_;
+    string digest;
+    string[] permissions;
+}
+
 struct SharedBindings {
     Model delegate(string adapter, string model) model;
+    Model delegate(string adapter, string model, ModelHints hints) modelWithHints;
     Tool delegate(string name, string binding) tool;
     Policy delegate(string binding) policy;
     string[] capabilities;
+    string[] extensions;
+    bool delegate(string id, JSONValue config) extension;
+    ExtensionPlan delegate(string id, JSONValue config) extensionPlan;
+    bool delegate(ExtensionPlan plan) extensionInstall;
+    bool delegate(ExtensionPlan plan) extensionActivate;
 }
 
 struct SharedLoadOptions {
@@ -38,6 +57,57 @@ private Diagnostic configDiag(string stage, string code, string path) {
 
 private void fail(Diagnostic[] diagnostics) {
     throw new PortableSharedError(diagnostics);
+}
+
+private bool hasExtensionSupport(SharedBindings bindings) {
+    return bindings.extensionPlan !is null || bindings.extensions.length > 0 ||
+        bindings.extension !is null;
+}
+
+private void processExtensions(JSONValue root, SharedBindings bindings) {
+    if (!hasKey(root, "extensions") || !hasExtensionSupport(bindings)) return;
+    foreach (extension; get(root, "extensions").array) {
+        const id = textAt(extension, "id");
+        const required = getBool(extension, "required", true);
+        const config = get(extension, "config");
+        if (bindings.extensionPlan !is null) {
+            ExtensionPlan plan;
+            bool planFailed;
+            try {
+                plan = bindings.extensionPlan(id, config);
+            } catch (Exception error) {
+                planFailed = true;
+            }
+            if (planFailed) {
+                if (required) {
+                    fail([configDiag("semantics", "CONFIG_EXTENSION_UNSUPPORTED",
+                        "extensions")]);
+                }
+                continue;
+            }
+            if (plan.id != id) {
+                fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                    "extensions")]);
+            }
+            if (bindings.extensionInstall is null || !bindings.extensionInstall(plan) ||
+                    bindings.extensionActivate is null ||
+                    !bindings.extensionActivate(plan)) {
+                fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED",
+                    "extensions")]);
+            }
+            continue;
+        }
+        if (!bindings.extensions.canFind(id)) {
+            if (required) {
+                fail([configDiag("semantics", "CONFIG_EXTENSION_UNSUPPORTED",
+                    "extensions")]);
+            }
+            continue;
+        }
+        if (bindings.extension !is null && !bindings.extension(id, config)) {
+            fail([configDiag("assembly", "CONFIG_EXTENSION_UNRESOLVED", "extensions")]);
+        }
+    }
 }
 
 AgentOptions load(string text, SharedBindings bindings,
@@ -70,9 +140,18 @@ AgentOptions load(string text, SharedBindings bindings,
         }
     }
 
+    processExtensions(root, bindings);
+
     auto modelNode = get(agent, "model");
+    ModelHints hints;
+    hints.baseUrl = textAt(modelNode, "baseUrl");
+    hints.credentialEnv = textAt(get(modelNode, "credentials"), "apiKeyEnv");
+    if (hasKey(modelNode, "timeoutMs")) hints.timeoutMs = intAt(modelNode, "timeoutMs");
     Model model;
-    if (bindings.model !is null) {
+    if (bindings.modelWithHints !is null) {
+        model = bindings.modelWithHints(textAt(modelNode, "adapter"),
+            textAt(modelNode, "model"), hints);
+    } else if (bindings.model !is null) {
         model = bindings.model(textAt(modelNode, "adapter"), textAt(modelNode, "model"));
     }
     if (model is null) {

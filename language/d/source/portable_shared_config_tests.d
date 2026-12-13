@@ -187,6 +187,132 @@ private void testInputBounds() {
     check(deep.length == 1 && deep[0].code == "CONFIG_INPUT_TOO_DEEP", "depth limit");
 }
 
+private void testModelHintsForwarded() {
+    const text = readBytes(proposalRoot() ~ "/example.catalog-read.json");
+    auto model = new ScriptedModel([]);
+    ModelHints captured;
+    bool used;
+    SharedBindings bindings;
+    bindings.model = delegate Model(string adapter, string name) { return model; };
+    bindings.modelWithHints = delegate Model(string adapter, string name,
+            ModelHints hints) {
+        captured = hints;
+        used = true;
+        return model;
+    };
+    bindings.tool = delegate Tool(string name, string binding) {
+        return new FuncTool(name, "lookup",
+            delegate JSONValue(JSONValue arguments) { return parse(`{}`); });
+    };
+    bindings.policy = delegate Policy(string binding) {
+        return delegate Decision(Action action) { return Decision(true, ""); };
+    };
+    bindings.capabilities = ["final-tool-reauthorization"];
+    load(text, bindings);
+    check(used, "modelWithHints used");
+    check(captured.baseUrl == "https://models.example.com/v1", "base url hint");
+    check(captured.credentialEnv == "PRAXO_API_KEY", "credential hint");
+    check(captured.timeoutMs == 30000, "timeout hint");
+}
+
+private void testExtensionInstallerOrder() {
+    const text = readBytes(proposalRoot() ~ "/valid/with-extensions.json");
+    auto model = new ScriptedModel([]);
+    string[] events;
+    SharedBindings bindings;
+    bindings.model = delegate Model(string adapter, string name) { return model; };
+    bindings.policy = delegate Policy(string binding) {
+        return delegate Decision(Action action) { return Decision(true, ""); };
+    };
+    bindings.extensionPlan = delegate ExtensionPlan(string id, JSONValue config) {
+        events ~= "plan:" ~ id;
+        return ExtensionPlan(id, "1.0.0", "sha256:test", []);
+    };
+    bindings.extensionInstall = delegate bool(ExtensionPlan plan) {
+        events ~= "install:" ~ plan.id;
+        return true;
+    };
+    bindings.extensionActivate = delegate bool(ExtensionPlan plan) {
+        events ~= "activate:" ~ plan.id;
+        return true;
+    };
+    load(text, bindings);
+    check(events == [
+        "plan:middleware.pii-redaction.v1",
+        "install:middleware.pii-redaction.v1",
+        "activate:middleware.pii-redaction.v1",
+        "plan:memory.vector.v1",
+        "install:memory.vector.v1",
+        "activate:memory.vector.v1"
+    ], "plan then install then activate");
+}
+
+private void testExtensionRequiredOptional() {
+    const text = readBytes(proposalRoot() ~ "/valid/with-extensions.json");
+    auto model = new ScriptedModel([]);
+    {
+        SharedBindings bindings;
+        bindings.model = delegate Model(string adapter, string name) { return model; };
+        bindings.policy = delegate Policy(string binding) {
+            return delegate Decision(Action action) { return Decision(true, ""); };
+        };
+        bindings.extensionPlan = delegate ExtensionPlan(string id, JSONValue config) {
+            if (id == "middleware.pii-redaction.v1")
+                throw new Exception("plan failed");
+            return ExtensionPlan(id, "", "", []);
+        };
+        bindings.extensionInstall = delegate bool(ExtensionPlan plan) { return true; };
+        bindings.extensionActivate = delegate bool(ExtensionPlan plan) { return true; };
+        expectLoadError(text, bindings, "CONFIG_EXTENSION_UNSUPPORTED");
+    }
+    {
+        string[] events;
+        SharedBindings bindings;
+        bindings.model = delegate Model(string adapter, string name) { return model; };
+        bindings.policy = delegate Policy(string binding) {
+            return delegate Decision(Action action) { return Decision(true, ""); };
+        };
+        bindings.extensionPlan = delegate ExtensionPlan(string id, JSONValue config) {
+            if (id == "memory.vector.v1") throw new Exception("plan failed");
+            return ExtensionPlan(id, "", "", []);
+        };
+        bindings.extensionInstall = delegate bool(ExtensionPlan plan) {
+            events ~= "install:" ~ plan.id;
+            return true;
+        };
+        bindings.extensionActivate = delegate bool(ExtensionPlan plan) {
+            events ~= "activate:" ~ plan.id;
+            return true;
+        };
+        load(text, bindings);
+        check(events == [
+            "install:middleware.pii-redaction.v1",
+            "activate:middleware.pii-redaction.v1"
+        ], "optional plan failure skipped");
+    }
+    {
+        string[] resolved;
+        SharedBindings bindings;
+        bindings.model = delegate Model(string adapter, string name) { return model; };
+        bindings.policy = delegate Policy(string binding) {
+            return delegate Decision(Action action) { return Decision(true, ""); };
+        };
+        bindings.extensions = [
+            "middleware.pii-redaction.v1",
+            "memory.vector.v1"
+        ];
+        bindings.extension = delegate bool(string id, JSONValue config) {
+            resolved ~= id;
+            return true;
+        };
+        load(text, bindings);
+        check(resolved == [
+            "middleware.pii-redaction.v1",
+            "memory.vector.v1"
+        ], "resolver fallback when installer absent");
+    }
+}
+
 void runPortableSharedConfigTests() {
     testFixtureManifest();
     testLoadAndRun();
@@ -194,4 +320,7 @@ void runPortableSharedConfigTests() {
     testInvalidDoesNotBind();
     testContractAndCeiling();
     testInputBounds();
+    testModelHintsForwarded();
+    testExtensionInstallerOrder();
+    testExtensionRequiredOptional();
 }
