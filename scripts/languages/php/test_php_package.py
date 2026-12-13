@@ -25,8 +25,12 @@ class PhpPackageTests(unittest.TestCase):
             target = sdk / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(package.ROOT / "language/php" / name, target)
-        for name in ("src", "api"):
+        for name in ("src", "api", "tests"):
             shutil.copytree(package.ROOT / "language/php" / name, sdk / name)
+        shutil.copytree(
+            package.ROOT / "spec/proposals/portable-config",
+            canonical / "spec/proposals/portable-config",
+        )
         return canonical
 
     def test_recursive_exact_payload_and_metadata(self):

@@ -207,6 +207,10 @@ jobs:
         env:
           PRAXO_PHP: php
           PRAXO_COMPOSER: composer
+      - run: python -m scripts.languages.php.build_php_package --output "$RUNNER_TEMP/php-package"
+      - run: python -m scripts.languages.php.build_php_package --output "$RUNNER_TEMP/php-package" --check
+      - run: php tests/run.php
+        working-directory: ${{ runner.temp }}/php-package
 
   current-php-consumer:
     needs: changes

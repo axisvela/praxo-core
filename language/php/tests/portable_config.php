@@ -78,7 +78,17 @@ final class PortableTestBindings implements PortableConfigBindings
     }
 }
 
-$root = realpath(__DIR__ . '/../../../spec/proposals/portable-config');
+$root = null;
+for ($directory = __DIR__; dirname($directory) !== $directory; $directory = dirname($directory)) {
+    $candidate = $directory . '/spec/proposals/portable-config';
+    if (is_dir($candidate)) {
+        $root = $candidate;
+        break;
+    }
+}
+if ($root === null) {
+    $root = realpath(__DIR__ . '/../../../spec/proposals/portable-config');
+}
 $manifest = json_decode(
     (string) file_get_contents($root . '/fixtures/manifest.json'),
     true,

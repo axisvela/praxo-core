@@ -17,7 +17,7 @@ def payload(root=ROOT):
     version = metadata.pop("version")
     metadata.pop("scripts", None)
     files = {}
-    for directory in ("src", "api"):
+    for directory in ("src", "api", "tests"):
         source = sdk / directory
         if not source.is_dir() or source.is_symlink():
             raise ValueError(f"Missing regular source directory: {source}")
@@ -26,6 +26,9 @@ def payload(root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if path.is_file():
                 files[path.relative_to(sdk).as_posix()] = path.read_bytes()
+    for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
+        if path.is_file():
+            files[path.relative_to(root).as_posix()] = path.read_bytes()
     for name in DOCUMENTS:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
@@ -51,7 +54,7 @@ def check(output, files, managed_only=False):
         if relative.parts[0] == ".git":
             continue
         if managed_only and not (
-            relative.parts[0] in {"src", "api"} or relative.as_posix() in managed_files
+            relative.parts[0] in {"src", "api", "tests", "spec"} or relative.as_posix() in managed_files
         ):
             continue
         if path.is_symlink():
