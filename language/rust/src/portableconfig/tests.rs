@@ -214,9 +214,18 @@ fn bindings(
 
 #[test]
 fn forwards_model_hints() {
+    let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    tools.insert(
+        "catalog.lookup".into(),
+        Arc::new(RecordingTool {
+            name: "catalog.lookup".into(),
+            description: "catalog.lookup".into(),
+            calls: Arc::new(Mutex::new(0)),
+        }),
+    );
     let bindings = bindings(
         vec![content("done")],
-        HashMap::new(),
+        tools,
         Arc::new(AllowPolicy),
         &["final-tool-reauthorization"],
         &[],
