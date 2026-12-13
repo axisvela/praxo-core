@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -93,11 +94,22 @@ struct TestBindings {
     policy: Option<Arc<dyn Hook>>,
     capabilities: HashSet<String>,
     extensions: HashSet<String>,
+    hints: RefCell<Option<ModelHints>>,
 }
 
 impl Bindings for TestBindings {
     fn model(&self, _adapter: &str, _name: &str) -> PraxoResult<Arc<dyn Model>> {
         Ok(self.model.clone())
+    }
+
+    fn model_with_hints(
+        &self,
+        adapter: &str,
+        name: &str,
+        hints: &ModelHints,
+    ) -> PraxoResult<Arc<dyn Model>> {
+        *self.hints.borrow_mut() = Some(hints.clone());
+        self.model(adapter, name)
     }
 
     fn tool(&self, name: &str, _binding: &str) -> PraxoResult<Arc<dyn Tool>> {
@@ -156,7 +168,26 @@ fn bindings(
         policy: Some(policy),
         capabilities: capabilities.iter().map(|item| item.to_string()).collect(),
         extensions: extensions.iter().map(|item| item.to_string()).collect(),
+        hints: RefCell::new(None),
     }
+}
+
+#[test]
+fn forwards_model_hints() {
+    let bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let _ = load(&read("example.catalog-read.json"), &bindings, false, None)
+        .expect("load");
+    let hints = bindings.hints.borrow();
+    let hints = hints.as_ref().expect("hints");
+    assert_eq!(hints.base_url.as_deref(), Some("https://models.example.com/v1"));
+    assert_eq!(hints.credential_env.as_deref(), Some("PRAXO_API_KEY"));
+    assert_eq!(hints.timeout_ms, Some(30000));
 }
 
 #[test]

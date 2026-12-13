@@ -11,8 +11,23 @@ use crate::tool::{Registry, Tool};
 use super::diagnostics::{diag, Diagnostic};
 use super::validate;
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ModelHints {
+    pub base_url: Option<String>,
+    pub credential_env: Option<String>,
+    pub timeout_ms: Option<i64>,
+}
+
 pub(crate) trait Bindings {
     fn model(&self, adapter: &str, name: &str) -> PraxoResult<Arc<dyn Model>>;
+    fn model_with_hints(
+        &self,
+        adapter: &str,
+        name: &str,
+        _hints: &ModelHints,
+    ) -> PraxoResult<Arc<dyn Model>> {
+        self.model(adapter, name)
+    }
     fn tool(&self, name: &str, binding: &str) -> PraxoResult<Arc<dyn Tool>>;
     fn policy(&self, binding: &str) -> PraxoResult<Option<Arc<dyn Hook>>>;
     fn supports_capability(&self, id: &str) -> bool;
@@ -119,10 +134,27 @@ pub(crate) fn load_with_report<B: Bindings>(
     }
 
     let model_spec = agent_spec.get("model").and_then(Value::as_object);
+    let credentials = model_spec
+        .and_then(|spec| spec.get("credentials"))
+        .and_then(Value::as_object);
+    let hints = ModelHints {
+        base_url: model_spec
+            .and_then(|spec| spec.get("baseUrl"))
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        credential_env: credentials
+            .and_then(|spec| spec.get("apiKeyEnv"))
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        timeout_ms: model_spec
+            .and_then(|spec| spec.get("timeoutMs"))
+            .and_then(Value::as_i64),
+    };
     let model = bindings
-        .model(
+        .model_with_hints(
             model_spec.and_then(|spec| spec.get("adapter")).and_then(Value::as_str).unwrap_or_default(),
             model_spec.and_then(|spec| spec.get("model")).and_then(Value::as_str).unwrap_or_default(),
+            &hints,
         )
         .map_err(|_| {
             vec![diag(
