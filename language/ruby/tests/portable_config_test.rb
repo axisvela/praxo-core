@@ -4,7 +4,19 @@ module PortableConfigTests
   module_function
 
   def run(check)
-    root = File.expand_path('../../../spec/proposals/portable-config', __dir__)
+    root = nil
+    directory = __dir__
+    loop do
+      candidate = File.join(directory, 'spec/proposals/portable-config')
+      if Dir.exist?(candidate)
+        root = candidate
+        break
+      end
+      parent = File.dirname(directory)
+      break if parent == directory
+      directory = parent
+    end
+    root ||= File.expand_path('../../../spec/proposals/portable-config', __dir__)
     manifest = JSON.parse(File.read(File.join(root, 'fixtures/manifest.json')))
 
     manifest['cases'].each do |item|
