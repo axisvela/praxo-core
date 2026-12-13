@@ -22,6 +22,50 @@ pub const PolicyFactory = *const fn (
     binding: []const u8,
 ) anyerror!agent.PolicyFn;
 
+pub const ModelHints = struct {
+    base_url: []const u8 = "",
+    credential_env: []const u8 = "",
+    timeout_ms: i64 = 0,
+};
+
+pub const ExtensionPlan = struct {
+    id: []const u8,
+    version: []const u8 = "",
+    digest: []const u8 = "",
+    permissions: []const []const u8 = &.{},
+};
+
+pub const ModelHintsFactory = *const fn (
+    ctx: *anyopaque,
+    adapter: []const u8,
+    model: []const u8,
+    hints: ModelHints,
+) anyerror!agent.Model;
+
+pub const ExtensionSupported = *const fn (ctx: *anyopaque, id: []const u8) bool;
+
+pub const ExtensionResolve = *const fn (
+    ctx: *anyopaque,
+    id: []const u8,
+    config: ?json.Json,
+) bool;
+
+pub const ExtensionPlanFactory = *const fn (
+    ctx: *anyopaque,
+    id: []const u8,
+    config: ?json.Json,
+) anyerror!ExtensionPlan;
+
+pub const ExtensionInstall = *const fn (
+    ctx: *anyopaque,
+    plan: ExtensionPlan,
+) anyerror!void;
+
+pub const ExtensionActivate = *const fn (
+    ctx: *anyopaque,
+    plan: ExtensionPlan,
+) anyerror!void;
+
 pub const Bindings = struct {
     model_ctx: ?*anyopaque,
     model_fn: ModelFactory,
@@ -30,6 +74,18 @@ pub const Bindings = struct {
     policy_ctx: ?*anyopaque,
     policy_fn: PolicyFactory,
     capabilities: []const []const u8,
+    model_hints_ctx: ?*anyopaque = null,
+    model_hints_fn: ?ModelHintsFactory = null,
+    extension_supported_ctx: ?*anyopaque = null,
+    extension_supported_fn: ?ExtensionSupported = null,
+    extension_resolve_ctx: ?*anyopaque = null,
+    extension_resolve_fn: ?ExtensionResolve = null,
+    extension_plan_ctx: ?*anyopaque = null,
+    extension_plan_fn: ?ExtensionPlanFactory = null,
+    extension_install_ctx: ?*anyopaque = null,
+    extension_install_fn: ?ExtensionInstall = null,
+    extension_activate_ctx: ?*anyopaque = null,
+    extension_activate_fn: ?ExtensionActivate = null,
 };
 
 pub const LoadOptions = struct {
@@ -47,6 +103,90 @@ fn fail(allocator: Allocator, stage: []const u8, code: []const u8,
     return .{ .diagnostics = try allocator.dupe(validation.Diagnostic, &.{
         .{ .stage = stage, .code = code, .path = path },
     }) };
+}
+
+fn modelHints(model_node: json.Json) ModelHints {
+    var hints = ModelHints{};
+    if (json.get(model_node, "baseUrl")) |value| {
+        if (value == .string) hints.base_url = value.string;
+    }
+    if (json.get(model_node, "credentials")) |credentials| {
+        if (json.get(credentials, "apiKeyEnv")) |value| {
+            if (value == .string) hints.credential_env = value.string;
+        }
+    }
+    if (validation.intAt(model_node, "timeoutMs")) |timeout| {
+        hints.timeout_ms = timeout;
+    }
+    return hints;
+}
+
+fn failDiagnostic(allocator: Allocator, stage: []const u8, code: []const u8,
+    path: []const u8) !?LoadResult {
+    return try fail(allocator, stage, code, path);
+}
+
+fn processExtensions(allocator: Allocator, root: json.Json,
+    bindings: Bindings) !?LoadResult {
+    const extensions = json.get(root, "extensions") orelse return null;
+    if (extensions != .array) return null;
+    const use_installer = bindings.extension_plan_fn != null;
+    const use_fallback = bindings.extension_supported_fn != null or
+        bindings.extension_resolve_fn != null;
+    if (!use_installer and !use_fallback) return null;
+    for (extensions.array.items) |extension| {
+        const identifier = validation.textAt(extension, "id");
+        const required = json.boolean(extension, "required", true);
+        const config = json.get(extension, "config");
+        if (bindings.extension_plan_fn) |plan_fn| {
+            const plan = plan_fn(bindings.extension_plan_ctx orelse undefined,
+                identifier, config) catch {
+                if (required) {
+                    return try failDiagnostic(allocator, "semantics",
+                        "CONFIG_EXTENSION_UNSUPPORTED", "extensions");
+                }
+                continue;
+            };
+            if (!std.mem.eql(u8, plan.id, identifier)) {
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            }
+            const install_fn = bindings.extension_install_fn orelse
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            install_fn(bindings.extension_install_ctx orelse undefined, plan) catch {
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            };
+            const activate_fn = bindings.extension_activate_fn orelse
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            activate_fn(bindings.extension_activate_ctx orelse undefined, plan) catch {
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            };
+            continue;
+        }
+        const supported = if (bindings.extension_supported_fn) |supported_fn|
+            supported_fn(bindings.extension_supported_ctx orelse undefined, identifier)
+        else
+            false;
+        if (!supported) {
+            if (required) {
+                return try failDiagnostic(allocator, "semantics",
+                    "CONFIG_EXTENSION_UNSUPPORTED", "extensions");
+            }
+            continue;
+        }
+        if (bindings.extension_resolve_fn) |resolve_fn| {
+            if (!resolve_fn(bindings.extension_resolve_ctx orelse undefined,
+                identifier, config)) {
+                return try failDiagnostic(allocator, "assembly",
+                    "CONFIG_EXTENSION_UNRESOLVED", "extensions");
+            }
+        }
+    }
+    return null;
 }
 
 pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
@@ -78,12 +218,20 @@ pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
             }
         }
     }
+    if (try processExtensions(allocator, root, bindings)) |result| return result;
     const model_node = json.get(agent_node, "model") orelse
         return fail(allocator, "assembly", "CONFIG_BINDING_UNRESOLVED", "agent.model");
-    const model = bindings.model_fn(bindings.model_ctx orelse undefined,
-        validation.textAt(model_node, "adapter"), validation.textAt(model_node, "model")) catch {
-        return fail(allocator, "assembly", "CONFIG_BINDING_UNRESOLVED", "agent.model");
-    };
+    const adapter = validation.textAt(model_node, "adapter");
+    const model_name = validation.textAt(model_node, "model");
+    const model = if (bindings.model_hints_fn) |hints_fn|
+        hints_fn(bindings.model_hints_ctx orelse undefined, adapter, model_name,
+            modelHints(model_node)) catch {
+            return fail(allocator, "assembly", "CONFIG_BINDING_UNRESOLVED", "agent.model");
+        }
+    else
+        bindings.model_fn(bindings.model_ctx orelse undefined, adapter, model_name) catch {
+            return fail(allocator, "assembly", "CONFIG_BINDING_UNRESOLVED", "agent.model");
+        };
     var binding_by_name = std.StringHashMap([]const u8).init(allocator);
     var declared = std.array_list.Managed([]const u8).init(allocator);
     if (json.get(agent_node, "tools")) |tools| {

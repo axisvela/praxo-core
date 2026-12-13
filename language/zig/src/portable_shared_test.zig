@@ -215,6 +215,206 @@ fn testInputBounds(allocator: std.mem.Allocator) !void {
     try std.testing.expectEqualStrings("CONFIG_INPUT_TOO_DEEP", deep_diagnostics[0].code);
 }
 
+const HintCapture = struct {
+    model: *ScriptedModel,
+    hints: config.ModelHints = .{},
+    used: bool = false,
+
+    fn factory(ctx: *anyopaque, _: []const u8, _: []const u8,
+        hints: config.ModelHints) anyerror!agent.Model {
+        const self: *HintCapture = @ptrCast(@alignCast(ctx));
+        self.hints = hints;
+        self.used = true;
+        return .{ .ctx = self.model, .generateFn = ScriptedModel.generate };
+    }
+};
+
+const EventKind = enum { plan, install, activate };
+const RecordedEvent = struct { kind: EventKind, id: []const u8 };
+
+const ExtensionRecorder = struct {
+    events: [16]RecordedEvent = undefined,
+    count: usize = 0,
+    fail_plan_id: ?[]const u8 = null,
+    mismatch: bool = false,
+    fail_install: bool = false,
+    fail_activate: bool = false,
+
+    fn plan(ctx: *anyopaque, id: []const u8,
+        _: ?json.Json) anyerror!config.ExtensionPlan {
+        const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
+        if (self.fail_plan_id) |fail| {
+            if (std.mem.eql(u8, fail, id)) return error.PlanFailed;
+        }
+        self.record(.plan, id);
+        return .{
+            .id = if (self.mismatch) "wrong.id.v1" else id,
+            .version = "1.0.0",
+            .digest = "sha256:test",
+        };
+    }
+
+    fn install(ctx: *anyopaque, plan_value: config.ExtensionPlan) anyerror!void {
+        const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
+        self.record(.install, plan_value.id);
+        if (self.fail_install) return error.InstallFailed;
+    }
+
+    fn activate(ctx: *anyopaque, plan_value: config.ExtensionPlan) anyerror!void {
+        const self: *ExtensionRecorder = @ptrCast(@alignCast(ctx));
+        self.record(.activate, plan_value.id);
+        if (self.fail_activate) return error.ActivateFailed;
+    }
+
+    fn record(self: *ExtensionRecorder, kind: EventKind, id: []const u8) void {
+        if (self.count < self.events.len) {
+            self.events[self.count] = .{ .kind = kind, .id = id };
+            self.count += 1;
+        }
+    }
+};
+
+const FallbackState = struct {
+    resolved: usize = 0,
+
+    fn supported(_: *anyopaque, _: []const u8) bool {
+        return true;
+    }
+
+    fn resolve(ctx: *anyopaque, _: []const u8, _: ?json.Json) bool {
+        const self: *FallbackState = @ptrCast(@alignCast(ctx));
+        self.resolved += 1;
+        return true;
+    }
+};
+
+fn attachInstaller(bindings: *config.Bindings, recorder: *ExtensionRecorder) void {
+    bindings.extension_plan_ctx = recorder;
+    bindings.extension_plan_fn = ExtensionRecorder.plan;
+    bindings.extension_install_ctx = recorder;
+    bindings.extension_install_fn = ExtensionRecorder.install;
+    bindings.extension_activate_ctx = recorder;
+    bindings.extension_activate_fn = ExtensionRecorder.activate;
+}
+
+fn expectDiagnosticCode(loaded: config.LoadResult, code: []const u8) !void {
+    switch (loaded) {
+        .ok => return error.UnexpectedSuccess,
+        .diagnostics => |diagnostics| {
+            try std.testing.expectEqualStrings(code, diagnostics[0].code);
+        },
+    }
+}
+
+fn testModelHintsForwarded(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "example.catalog-read.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+    var capture = HintCapture{ .model = model };
+    var bindings = exampleBindings(model, &tool, policyFactory);
+    bindings.model_hints_ctx = &capture;
+    bindings.model_hints_fn = HintCapture.factory;
+    _ = switch (try config.load(allocator, text, bindings, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+    try std.testing.expect(capture.used);
+    try std.testing.expectEqualStrings("https://models.example.com/v1",
+        capture.hints.base_url);
+    try std.testing.expectEqualStrings("PRAXO_API_KEY", capture.hints.credential_env);
+    try std.testing.expectEqual(@as(i64, 30000), capture.hints.timeout_ms);
+}
+
+fn testExtensionInstallerOrder(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "valid/with-extensions.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+    var recorder = ExtensionRecorder{};
+    var bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&bindings, &recorder);
+    _ = switch (try config.load(allocator, text, bindings, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+    const expected = [_]RecordedEvent{
+        .{ .kind = .plan, .id = "middleware.pii-redaction.v1" },
+        .{ .kind = .install, .id = "middleware.pii-redaction.v1" },
+        .{ .kind = .activate, .id = "middleware.pii-redaction.v1" },
+        .{ .kind = .plan, .id = "memory.vector.v1" },
+        .{ .kind = .install, .id = "memory.vector.v1" },
+        .{ .kind = .activate, .id = "memory.vector.v1" },
+    };
+    try std.testing.expectEqual(expected.len, recorder.count);
+    for (expected, 0..) |want, index| {
+        try std.testing.expectEqual(want.kind, recorder.events[index].kind);
+        try std.testing.expectEqualStrings(want.id, recorder.events[index].id);
+    }
+}
+
+fn testExtensionRequiredOptional(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "valid/with-extensions.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+
+    var required_recorder = ExtensionRecorder{
+        .fail_plan_id = "middleware.pii-redaction.v1",
+    };
+    var required_bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&required_bindings, &required_recorder);
+    try expectDiagnosticCode(try config.load(allocator, text, required_bindings, .{}),
+        "CONFIG_EXTENSION_UNSUPPORTED");
+
+    var optional_recorder = ExtensionRecorder{ .fail_plan_id = "memory.vector.v1" };
+    var optional_bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&optional_bindings, &optional_recorder);
+    _ = switch (try config.load(allocator, text, optional_bindings, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+    try std.testing.expectEqual(@as(usize, 3), optional_recorder.count);
+    try std.testing.expectEqualStrings("middleware.pii-redaction.v1",
+        optional_recorder.events[0].id);
+
+    var mismatch_recorder = ExtensionRecorder{ .mismatch = true };
+    var mismatch_bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&mismatch_bindings, &mismatch_recorder);
+    try expectDiagnosticCode(try config.load(allocator, text, mismatch_bindings, .{}),
+        "CONFIG_EXTENSION_UNRESOLVED");
+
+    var install_recorder = ExtensionRecorder{ .fail_install = true };
+    var install_bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&install_bindings, &install_recorder);
+    try expectDiagnosticCode(try config.load(allocator, text, install_bindings, .{}),
+        "CONFIG_EXTENSION_UNRESOLVED");
+
+    var activate_recorder = ExtensionRecorder{ .fail_activate = true };
+    var activate_bindings = exampleBindings(model, &tool, policyFactory);
+    attachInstaller(&activate_bindings, &activate_recorder);
+    try expectDiagnosticCode(try config.load(allocator, text, activate_bindings, .{}),
+        "CONFIG_EXTENSION_UNRESOLVED");
+}
+
+fn testExtensionFallback(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "valid/with-extensions.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+    var state = FallbackState{};
+    var bindings = exampleBindings(model, &tool, policyFactory);
+    bindings.extension_supported_ctx = &state;
+    bindings.extension_supported_fn = FallbackState.supported;
+    bindings.extension_resolve_ctx = &state;
+    bindings.extension_resolve_fn = FallbackState.resolve;
+    _ = switch (try config.load(allocator, text, bindings, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+    try std.testing.expectEqual(@as(usize, 2), state.resolved);
+}
+
 test "portable shared config" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -225,4 +425,8 @@ test "portable shared config" {
     try testInvalidDoesNotBind(allocator);
     try testContractAndCeiling(allocator);
     try testInputBounds(allocator);
+    try testModelHintsForwarded(allocator);
+    try testExtensionInstallerOrder(allocator);
+    try testExtensionRequiredOptional(allocator);
+    try testExtensionFallback(allocator);
 }
