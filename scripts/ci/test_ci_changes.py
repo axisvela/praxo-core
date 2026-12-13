@@ -169,6 +169,8 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(json.loads(values["languages"]),
                          ["c", "cobol", "cpp", "d", "fortran", "go", "javascript", "nim",
                           "objc", "ocaml", "opencl", "python", "typescript", "v", "zig"])
+        self.assertIn("cpp-conformance", selected_jobs(
+            ["spec/proposals/portable-config/v1.schema.json"], "ci-native.yml", "pull_request"))
         for event in ("push", "pull_request"):
             with self.subTest(event=event):
                 self.assertIn("test", selected_jobs(files, "ci-core.yml", event))
