@@ -76,7 +76,12 @@ fn has_at(text string, prefix string, index int) bool {
 	if index < 0 || index + prefix.len > text.len {
 		return false
 	}
-	return text[index..index + prefix.len] == prefix
+	for offset in 0 .. prefix.len {
+		if text[index + offset] != prefix[offset] {
+			return false
+		}
+	}
+	return true
 }
 
 fn scan_string_end(text string, start int) int {
@@ -171,10 +176,11 @@ fn pre_scan(text string) Diagnostic {
 					after++
 				}
 				if after < text.len && text[after] == `:` {
-					key := if next - 1 >= index + 1 {
-						text[index + 1..next - 1]
-					} else {
-						''
+					mut key := ''
+					mut key_index := index + 1
+					for key_index < next - 1 {
+						key += text[key_index].ascii_str()
+						key_index++
 					}
 					if key in objects[objects.len - 1] {
 						return diag('parse', 'CONFIG_JSON_DUPLICATE_KEY', 'config')
@@ -379,7 +385,8 @@ fn extension_id(text string) bool {
 			return false
 		}
 	}
-	for index, part in parts[0..parts.len - 1] {
+	for index in 0 .. parts.len - 1 {
+		part := parts[index]
 		if part.len == 0 {
 			return false
 		}
