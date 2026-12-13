@@ -96,6 +96,9 @@ struct TestBindings {
     extensions: HashSet<String>,
     hints: RefCell<Option<ModelHints>>,
     use_installer: bool,
+    fail_install: Option<String>,
+    fail_activate: Option<String>,
+    cleanup_error: bool,
     installer_events: RefCell<Vec<String>>,
 }
 
@@ -159,6 +162,9 @@ impl ExtensionInstaller for TestBindings {
         self.installer_events
             .borrow_mut()
             .push(format!("install:{}", plan.id));
+        if self.fail_install.as_deref() == Some(plan.id.as_str()) {
+            return Err(PraxoError::new("TEST", "install failed"));
+        }
         Ok(())
     }
 
@@ -166,6 +172,19 @@ impl ExtensionInstaller for TestBindings {
         self.installer_events
             .borrow_mut()
             .push(format!("activate:{}", plan.id));
+        if self.fail_activate.as_deref() == Some(plan.id.as_str()) {
+            return Err(PraxoError::new("TEST", "activate failed"));
+        }
+        Ok(())
+    }
+
+    fn cleanup(&self, plan: &ExtensionPlan) -> PraxoResult<()> {
+        self.installer_events
+            .borrow_mut()
+            .push(format!("cleanup:{}", plan.id));
+        if self.cleanup_error {
+            return Err(PraxoError::new("TEST", "cleanup failed"));
+        }
         Ok(())
     }
 }
@@ -208,6 +227,9 @@ fn bindings(
         extensions: extensions.iter().map(|item| item.to_string()).collect(),
         hints: RefCell::new(None),
         use_installer: false,
+        fail_install: None,
+        fail_activate: None,
+        cleanup_error: false,
         installer_events: RefCell::new(Vec::new()),
     }
 }
@@ -395,6 +417,68 @@ fn required_extension_resolves() {
         .expect("load");
     assert!(report.skipped_extensions.is_empty());
     assert!(report.extensions.contains(&"memory.vector.v1".to_string()));
+}
+
+#[test]
+fn extension_failure_cleans_up_activated() {
+    for mode in ["install", "activate"] {
+        let mut bindings = bindings(
+            vec![content("done")],
+            HashMap::new(),
+            Arc::new(AllowPolicy),
+            &[],
+            &[],
+        );
+        bindings.use_installer = true;
+        if mode == "install" {
+            bindings.fail_install = Some("memory.vector.v1".into());
+        } else {
+            bindings.fail_activate = Some("memory.vector.v1".into());
+        }
+        let result = load_with_report(
+            &read("valid/with-extensions.json"),
+            &bindings,
+            false,
+            None,
+        );
+        assert!(result.is_err());
+        let events = bindings.installer_events.borrow();
+        assert!(
+            events.iter().any(|event| event == "cleanup:middleware.pii-redaction.v1"),
+            "{mode}: {events:?}"
+        );
+        if mode == "activate" {
+            assert!(
+                events.iter().any(|event| event == "cleanup:memory.vector.v1"),
+                "{events:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cleanup_failure_does_not_replace_primary_error() {
+    let mut bindings = bindings(
+        vec![content("done")],
+        HashMap::new(),
+        Arc::new(AllowPolicy),
+        &[],
+        &[],
+    );
+    bindings.use_installer = true;
+    bindings.fail_install = Some("memory.vector.v1".into());
+    bindings.cleanup_error = true;
+    let result = load_with_report(
+        &read("valid/with-extensions.json"),
+        &bindings,
+        false,
+        None,
+    );
+    let diagnostics = match result {
+        Ok(_) => panic!("expected failure"),
+        Err(diagnostics) => diagnostics,
+    };
+    assert_eq!(diagnostics[0].code.as_str(), "CONFIG_EXTENSION_UNRESOLVED");
 }
 
 #[test]
