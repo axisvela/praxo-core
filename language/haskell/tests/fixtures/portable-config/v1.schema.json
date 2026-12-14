@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axisvela.github.io/praxo-core/spec/proposals/portable-config/v1.schema.json",
+  "title": "PRAXO-CORE portable configuration (proposal)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "contractVersion", "agent"],
+  "properties": {
+    "apiVersion": { "const": "praxo.config/v1" },
+    "contractVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "agent": { "$ref": "#/$defs/agent" },
+    "extensions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/extension" }
+    }
+  },
+  "$defs": {
+    "extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.v[0-9]+$" },
+        "required": { "type": "boolean" },
+        "config": { "type": "object" }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "governance"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model" },
+        "governance": { "$ref": "#/$defs/governance" },
+        "tools": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tool" }
+        },
+        "limits": { "$ref": "#/$defs/limits" },
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter", "model"],
+      "properties": {
+        "adapter": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "baseUrl": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "credentials": { "$ref": "#/$defs/credentials" },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      }
+    },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiKeyEnv"],
+      "properties": {
+        "apiKeyEnv": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["toolScope"],
+      "properties": {
+        "policy": { "$ref": "#/$defs/policy" },
+        "toolScope": { "$ref": "#/$defs/toolScope" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["required", "none"] },
+        "binding": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "required" } }, "required": ["mode"] },
+          "then": { "required": ["binding"] },
+          "else": { "not": { "required": ["binding"] } }
+        }
+      ]
+    },
+    "toolScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["none", "named", "all-registered"] },
+        "names": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "named" } }, "required": ["mode"] },
+          "then": { "required": ["names"] },
+          "else": { "not": { "required": ["names"] } }
+        }
+      ]
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "binding"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "binding": { "type": "string", "minLength": 1 }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxSteps": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      }
+    }
+  }
+}
