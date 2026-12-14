@@ -5,7 +5,11 @@
 Source tag `v2.16.0`. Adds the internal portable-configuration loader under
 `internal/portableconfig`; no public API or wire contract change.
 
-## [Unreleased]
+## Unreleased
+
+## [2.17.0] - 2026-12-13
+
+Source tag `v2.17.0`.
 
 Targets: the next Go minor release and independently versioned SDK releases.
 Behavioral changes and migration requirements are listed below; these source
