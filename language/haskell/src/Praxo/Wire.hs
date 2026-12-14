@@ -4,4 +4,4 @@ specVersion :: String
 specVersion = "0.3.0"
 
 sdkVersion :: String
-sdkVersion = "0.15.1"
+sdkVersion = "0.15.2"
