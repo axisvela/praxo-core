@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.13.0 - 2026-12-13
+
+Source tag `objc/v0.13.0`.
+
 - Preflight experimental portable-config extensions before installing them, and
   add optional failure cleanup for already activated values. Cleanup errors do
   not replace the primary diagnostic; final teardown remains host-owned.
