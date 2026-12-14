@@ -92,3 +92,7 @@ jobs:
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
         run: python3 -m scripts.release.publish_payload hex dist/erlang --package praxo_core_erlang --version "$(cat language/erlang/VERSION)"
+      - name: Publish Hex docs
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: rebar3 hex docs

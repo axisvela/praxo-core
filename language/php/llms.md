@@ -8,11 +8,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `axisvela/praxo-core`
 - registry: [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.16.0)
-- source_version: `0.18.0`
+- source_version: `0.18.1`
 - published_version: `0.16.0`
 - install_published: `composer require axisvela/praxo-core`
 - install_source: `Composer path repository: language/php`
-- source_tag: `php/v0.18.0`
+- source_tag: `php/v0.18.1`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/php/

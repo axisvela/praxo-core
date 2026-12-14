@@ -1,0 +1,40 @@
+name: release-erlang-docs
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released Erlang version to document (for example 0.16.0)
+        required: true
+        default: "0.16.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erlang-docs-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: hex
+    defaults:
+      run:
+        working-directory: language/erlang
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: erlang/v${{ inputs.version }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "29"
+          rebar3-version: "3.28.0"
+      - name: Verify version
+        shell: bash
+        run: test "$(cat VERSION)" = "${{ inputs.version }}"
+      - name: Publish Hex docs
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: rebar3 hex docs

@@ -122,9 +122,9 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Nim | `0.14.0` | 未记录发布 | 不推断可获取性 |
 | OCaml | `0.16.0` | 未记录发布 | 不推断可获取性 |
 | Objective-C | `0.13.0` | 未记录发布 | 不推断可获取性 |
-| PHP | `0.18.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | 记录版本不同 |
+| PHP | `0.18.1` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | 记录版本不同 |
 | Perl | `0.13.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
-| PowerShell | `0.12.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本一致 |
+| PowerShell | `0.13.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0) | 记录版本一致 |
 | Python | `0.18.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | 记录版本不同 |
 | R | `0.18.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
 | Ruby | `0.17.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | 记录版本不同 |
