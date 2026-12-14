@@ -1,0 +1,27 @@
+name: release-archive-checksum
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Newline-separated archive URLs
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  checksum:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compute SHA256
+        shell: bash
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          while IFS= read -r url; do
+            [ -z "$url" ] && continue
+            printf '%s  ' "$url"
+            curl -fsSL "$url" | sha256sum | awk '{print $1}'
+          done <<< "$URLS"
