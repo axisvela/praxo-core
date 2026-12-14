@@ -11,7 +11,7 @@ and supplied separately because it depends on the PRAXO-CORE C library
                        DESC
   s.homepage         = "https://axisvela.github.io/praxo-core/"
   s.license          = { :type => "MIT", :file => "LICENSE" }
-  s.author           = { "AxisVela" => "releases@axisvela.com" }
+  s.author           = { "AxisVela" => "han.hhuiwen@gmail.com" }
   s.source           = {
     :git => "https://github.com/axisvela/praxo-core.git",
     :tag => "objc/v#{s.version}"

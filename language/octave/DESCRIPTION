@@ -2,7 +2,7 @@ name: praxo-core
 version: 0.14.0
 date: 2026-12-06
 author: AxisVela
-maintainer: AxisVela <releases@axisvela.com>
+maintainer: AxisVela <han.hhuiwen@gmail.com>
 title: PRAXO-CORE agent framework Core for GNU Octave
 description: Native Octave Core for the PRAXO-CORE (praxocore) agent framework. It provides
  tools, policy hooks, events, memory, checkpoints, context compaction,

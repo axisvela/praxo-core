@@ -2,7 +2,7 @@ Gem::Specification.new do |spec|
   spec.name = "praxo-core"
   spec.version = File.read(File.expand_path("VERSION", __dir__)).strip
   spec.authors = ["AxisVela"]
-  spec.email = ["releases@axisvela.com"]
+  spec.email = ["han.hhuiwen@gmail.com"]
 
   spec.summary = "PRAXO-CORE (praxocore): embeddable, policy-governed AI agent framework for Ruby"
   spec.description = <<~DESC.strip
