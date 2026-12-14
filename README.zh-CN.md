@@ -235,7 +235,7 @@ GitHub Release，Latest 仍为 `v2.16.0`；这不是新的 Registry 或发布资
 独立 0.x 框架实现按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
 向 1.0 推进，Go 保持 v2。
 
-- [2.16.0 发布说明](docs/zh-CN/releases/2.16.0.md)
+- [2.16.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [上一版本说明](docs/zh-CN/releases/2.14.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

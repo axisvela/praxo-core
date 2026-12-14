@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-13
+
+Source tag `rust/v0.18.0`.
+
 - Preflight every experimental portable-config extension before installing it,
   and add optional `ExtensionInstaller::cleanup` calls in reverse order after a
   later failure. Cleanup errors do not replace the primary diagnostic; final

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.13.0 - 2026-12-13
+
+Source tag `dart/v0.13.0`.
+
 - Resolve experimental portable-config extensions only after model, tool, and
   policy binding, so a missing binding has no extension side effect.
 - No stable API or active wire contract change.

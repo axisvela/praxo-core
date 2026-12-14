@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-13
+
+Source tag `cpp/v0.16.0`.
+
 - Preflight experimental portable-config extensions before installing them, and
   add optional failure cleanup for already activated values. Cleanup errors do
   not replace the primary diagnostic; final teardown remains host-owned.
