@@ -140,11 +140,11 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Dart | `0.13.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | recorded versions differ |
 | Delphi / Free Pascal | `0.14.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | recorded versions differ |
 | Elixir | `0.17.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | recorded versions differ |
-| Erlang | `0.16.0` | [Hex `0.15.1`](https://hex.pm/packages/praxo_core_erlang/0.15.1) | recorded versions differ |
+| Erlang | `0.16.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang/0.16.0) | recorded versions equal |
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
 | Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
-| Haskell | `0.14.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | recorded versions differ |
+| Haskell | `0.14.0` | [Hackage `0.14.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | recorded versions differ |
 | Julia | `0.15.0` | no recorded publication | availability not inferred |
 | Lua | `0.14.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | recorded versions differ |
@@ -154,7 +154,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Objective-C | `0.13.0` | no recorded publication | availability not inferred |
 | PHP | `0.18.1` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | recorded versions differ |
 | Perl | `0.13.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
-| PowerShell | `0.13.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | recorded versions differ |
+| PowerShell | `0.13.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0) | recorded versions equal |
 | Python | `0.18.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | recorded versions differ |
 | R | `0.18.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.17.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | recorded versions differ |

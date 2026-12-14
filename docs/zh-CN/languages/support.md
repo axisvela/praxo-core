@@ -110,11 +110,11 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Dart | `0.13.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core/versions/0.12.2) | 记录版本不同 |
 | Delphi / Free Pascal | `0.14.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) | 记录版本不同 |
 | Elixir | `0.17.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | 记录版本不同 |
-| Erlang | `0.16.0` | [Hex `0.15.1`](https://hex.pm/packages/praxo_core_erlang/0.15.1) | 记录版本不同 |
+| Erlang | `0.16.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang/0.16.0) | 记录版本一致 |
 | Fortran | `0.16.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
-| Haskell | `0.14.0` | [Hackage `0.13.0`](https://hackage.haskell.org/package/praxo-core-0.13.0) | 记录版本不同 |
+| Haskell | `0.14.0` | [Hackage `0.14.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | 记录版本不同 |
 | Julia | `0.15.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.14.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | 记录版本不同 |
@@ -124,7 +124,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Objective-C | `0.13.0` | 未记录发布 | 不推断可获取性 |
 | PHP | `0.18.1` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core/0.16.0) | 记录版本不同 |
 | Perl | `0.13.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
-| PowerShell | `0.13.0` | [PowerShell Gallery `0.12.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) | 记录版本不同 |
+| PowerShell | `0.13.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0) | 记录版本一致 |
 | Python | `0.18.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | 记录版本不同 |
 | R | `0.18.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
 | Ruby | `0.17.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | 记录版本不同 |

@@ -34,8 +34,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": "v2.16.0", "Python": "0.17.0", "TypeScript": "0.17.0",
             "Java": "0.17.1", "Rust": "0.17.0", "C#": "0.16.0",
             "R": "0.16.0", "Ruby": "0.16.0", "PHP": "0.16.0",
-            "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.15.1",
-            "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.13.0",
+            "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.16.0",
+            "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.14.0",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.12.2",
         }
@@ -56,7 +56,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Java": ("0.18.0", "0.17.1"),
             "Rust": ("0.18.0", "0.17.0"),
             "C#": ("0.17.0", "0.16.0"),
-            "Haskell": ("0.14.0", "0.13.0"),
+            "Haskell": ("0.14.0", "0.14.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -67,8 +67,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertEqual(entry["published_version"], published)
                 self.assertTrue(entry["tag"])
                 self.assertTrue(entry["status"].startswith("published"))
-                if entry["name"] == "Haskell":
-                    self.assertIn(entry["published_version"], entry["install"])
+                if entry["name"] in {"Haskell"}:
+                    self.assertNotIn(entry["published_version"], entry["install"])
                 else:
                     self.assertNotIn(entry["published_version"], entry["install"])
                     self.assertNotIn("==", entry["install"])
