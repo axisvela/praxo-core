@@ -547,7 +547,7 @@
     "docs": "https://axisvela.github.io/praxo-core/languages/haskell/",
     "install": "cabal install --lib praxo-core",
     "package": "praxo-core",
-    "published_version": "0.14.0",
+    "published_version": "0.15.2",
     "registry": "Hackage",
     "source_install": "cabal build --project-dir=language/haskell",
     "source_version": "0.15.2",
