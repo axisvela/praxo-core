@@ -41,16 +41,23 @@ def release_exists(entry: ReleaseEntry) -> bool:
     return release is not None
 
 
+def gh_text(argv: list[str]) -> str:
+    result = subprocess.run(
+        ["gh", *argv], capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or f"gh {' '.join(argv)} failed")
+    return result.stdout.strip()
+
+
 def default_branch(entry: ReleaseEntry) -> str:
-    repo = gh_json(["api", f"repos/{entry.mirror_repo}", "--jq", ".default_branch"])
-    return str(repo)
+    return gh_text(["api", f"repos/{entry.mirror_repo}", "--jq", ".default_branch"])
 
 
 def branch_sha(entry: ReleaseEntry, branch: str) -> str:
-    sha = gh_json(
-        ["api", f"repos/{entry.mirror_repo}/git/ref/heads/{branch}", "--jq", ".object.sha"]
-    )
-    return str(sha)
+    return gh_text([
+        "api", f"repos/{entry.mirror_repo}/git/ref/heads/{branch}", "--jq", ".object.sha"
+    ])
 
 
 def ensure_tag(entry: ReleaseEntry, apply: bool) -> None:
