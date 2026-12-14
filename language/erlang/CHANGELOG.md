@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-13
+
+Source tag `erlang/v0.16.0`.
+
 - Resolve experimental portable-config extensions only after model, tool, and
   policy binding, so a missing binding has no extension side effect.
 - File entry points bound reads before parsing.
