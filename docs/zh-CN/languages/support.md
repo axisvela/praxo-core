@@ -126,7 +126,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Perl | `0.13.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
 | PowerShell | `0.13.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0) | 记录版本一致 |
 | Python | `0.18.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | 记录版本不同 |
-| R | `0.18.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
+| R | `0.18.0` | [r-universe `0.18.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
 | Ruby | `0.17.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | 记录版本不同 |
 | Rust | `0.18.0` | [crates.io `0.17.0`](https://crates.io/crates/praxo-core/0.17.0) | 记录版本不同 |
 | Swift | `0.15.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |

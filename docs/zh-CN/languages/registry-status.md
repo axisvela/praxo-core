@@ -60,7 +60,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.13.0`；可移植配置；0.12.3 发布待完成 |
 | Haskell | Hackage | `0.15.2` | https://hackage.haskell.org/package/praxo-core | 已发布 0.15.2；源码标签 `haskell/v0.15.2`；可移植配置库；0.15.0 发布待完成 |
-| R | r-universe | `0.16.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.16.0；源码标签 `r/v0.18.0`；可移植配置；0.17.0 发布待完成；CRAN 未发布 |
+| R | r-universe | `0.18.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.18.0；源码标签 `r/v0.18.0`；可移植配置；CRAN 未发布 |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.14.0` |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）

@@ -156,7 +156,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.13.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.13.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0) | recorded versions equal |
 | Python | `0.18.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/0.17.0/) | recorded versions differ |
-| R | `0.18.0` | [r-universe `0.16.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| R | `0.18.0` | [r-universe `0.18.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.17.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core/versions/0.16.0) | recorded versions differ |
 | Rust | `0.18.0` | [crates.io `0.17.0`](https://crates.io/crates/praxo-core/0.17.0) | recorded versions differ |
 | Swift | `0.15.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
