@@ -114,7 +114,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Fortran | `0.16.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
-| Haskell | `0.15.2` | [Hackage `0.14.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本不同 |
+| Haskell | `0.15.2` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | 记录版本不同 |
 | Julia | `0.15.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.14.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | 记录版本不同 |
