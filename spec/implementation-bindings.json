@@ -36,7 +36,7 @@
         "Swift": "swift/v0.15.0",
         "Julia": "julia/v0.15.0",
         "Dart": "dart/v0.13.0",
-        "Haskell": "haskell/v0.15.0",
+        "Haskell": "haskell/v0.15.1",
         "R": "r/v0.18.0",
         "Fortran": "fortran/v0.16.0",
         "MATLAB": "matlab/v0.14.0",

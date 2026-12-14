@@ -1,5 +1,13 @@
 # Haskell Core Release Notes
 
+## 0.15.1 - 2026-12-14
+
+Source tag `haskell/v0.15.1`.
+
+- Include the portable-configuration fixture manifest in the Cabal sdist so
+  packaged-distribution tests run outside the monorepo.
+- No public API or wire contract change.
+
 ## 0.15.0 - 2026-12-14
 
 Source tag `haskell/v0.15.0`.
