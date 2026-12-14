@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-13
+
+Source tag `python/v0.18.0`.
+
 - Preflight every experimental portable-config extension and resolve model,
   tool, and policy bindings before extension callbacks execute. Plans now all
   precede installation; hosts must not rely on interleaved plan/install ordering.
