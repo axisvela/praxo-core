@@ -1,0 +1,55 @@
+name: release-mirrors
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: "Release plan path"
+        required: true
+        default: release/plan-2026-12-13.json
+        type: string
+      mode:
+        description: "Check or create mirror tags/releases"
+        required: true
+        default: check
+        type: choice
+        options:
+          - check
+          - apply
+      languages:
+        description: "Optional comma-separated implementation names"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-mirrors
+  cancel-in-progress: false
+
+jobs:
+  mirrors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Validate release plan
+        run: python -m scripts.release.release_plan --plan "${{ inputs.plan }}" --check
+      - name: Check mirror tags and releases
+        if: inputs.mode == 'check'
+        env:
+          GH_TOKEN: ${{ secrets.PRAXO_MIRROR_TOKEN }}
+        run: >-
+          python -m scripts.release.mirror_releases --plan "${{ inputs.plan }}" --check
+          ${{ inputs.languages != '' && format('--languages "{0}"', inputs.languages) || '' }}
+      - name: Create mirror tags and releases
+        if: inputs.mode == 'apply'
+        env:
+          GH_TOKEN: ${{ secrets.PRAXO_MIRROR_TOKEN }}
+        run: >-
+          python -m scripts.release.mirror_releases --plan "${{ inputs.plan }}" --apply
+          ${{ inputs.languages != '' && format('--languages "{0}"', inputs.languages) || '' }}
