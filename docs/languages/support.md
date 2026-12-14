@@ -144,7 +144,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
 | Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
-| Haskell | `0.14.0` | [Hackage `0.14.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
+| Haskell | `0.15.0` | [Hackage `0.14.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | recorded versions differ |
 | Julia | `0.15.0` | no recorded publication | availability not inferred |
 | Lua | `0.14.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) | recorded versions differ |

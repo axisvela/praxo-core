@@ -16,7 +16,7 @@ Go `v2.17.0` 是当前源码发布；记录中的已发布参考版本为 `v2.16
 不是 Registry 页面已刷新的证据。
 
 Go `2.16.0`、Python `0.17.0`、TypeScript `0.17.0`、Java `0.17.1`、Rust
-`0.17.0` 和 Haskell `0.14.0` 为当前源码标签；注册表制品以其最新发布为准。
+`0.17.0` 和 Haskell `0.15.0` 为当前源码标签；注册表制品以其最新发布为准。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的源码标签 `matlab/v0.14.0` 与 `octave/v0.14.0` 已打标签。
@@ -59,7 +59,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | PowerShell Core | PowerShell Gallery | `0.13.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0 | 已发布 0.12.0；源码标签 `powershell/v0.13.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.13.0`；可移植配置；0.12.3 发布待完成 |
-| Haskell | Hackage | `0.14.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.13.0；源码标签 `haskell/v0.14.0`；可移植配置；0.14.0 发布待完成 |
+| Haskell | Hackage | `0.14.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.14.0；源码标签 `haskell/v0.15.0`；可移植配置库；0.15.0 发布待完成 |
 | R | r-universe | `0.16.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.16.0；源码标签 `r/v0.18.0`；可移植配置；0.17.0 发布待完成；CRAN 未发布 |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.14.0` |
 

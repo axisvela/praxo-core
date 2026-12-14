@@ -2,7 +2,8 @@
 
 **Status: experimental prototype; not an active contract; 2026-12-12.** Go
 (`internal/portableconfig`), Python (`praxo.portable_config`), and TypeScript
-(`src/portableconfig.ts`) contain experimental loaders for the subset below. Nim,
+(`src/portableconfig.ts`), and Haskell (`Praxo.PortableConfig`,
+`Praxo.PortableConfig.Assembly`) contain experimental loaders for the subset below. Nim,
 D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilots live in
 `language/nim/src/praxo/experimental/portable_shared_config.nim`,
 `language/d/source/praxo/experimental/portable_shared_config.d`,
