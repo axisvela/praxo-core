@@ -84,7 +84,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertTrue(SYNC.published_available(entry))
         self.assertEqual(entry["published_version"], "0.16.0")
         self.assertIn("published 0.16.0 on Packagist", entry["status"])
-        self.assertIn("0.17.0 re-index pending", entry["status"])
+        self.assertIn("v0.18.1 re-index pending", entry["status"])
         directory = ROOT / entry["dir"]
         self.assertIn(entry["status"], SYNC.render_registry(entry, directory))
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])
