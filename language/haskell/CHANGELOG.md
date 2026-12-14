@@ -1,5 +1,12 @@
 # Haskell Core Release Notes
 
+## 0.15.2 - 2026-12-14
+
+Source tag `haskell/v0.15.2`.
+
+- Fix the Cabal sdist glob for portable-configuration test fixtures.
+- No public API or wire contract change.
+
 ## 0.15.1 - 2026-12-14
 
 Source tag `haskell/v0.15.1`.

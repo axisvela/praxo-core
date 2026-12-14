@@ -7,7 +7,7 @@ tools, policy hooks, typed events, memory, checkpoints, context budgets,
 middleware, JSON Schema validation, plugin manifest parsing, and runtime helpers.
 
 - Implementation type: Core.
-- Source version: `0.15.1`; Hackage publishes `0.14.0` (0.15.1 publication pending).
+- Source version: `0.15.2`; Hackage publishes `0.14.0` (0.15.2 publication pending).
 - Supported `SPEC_VERSION`: `0.3.0`. Migrating from `0.9.0` requires binding
   `pathChecker`, `pathCheck`, and `pathAllowed` in `IO`; see [CHANGELOG.md](CHANGELOG.md).
 - Local gate: all eleven shared vector groups, native regression tests, and
