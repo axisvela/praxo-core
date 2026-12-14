@@ -33,7 +33,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": "v2.16.0", "Python": "0.17.0", "TypeScript": "0.17.0",
             "Java": "0.17.1", "Rust": "0.17.0", "C#": "0.16.0",
-            "R": "0.16.0", "Ruby": "0.16.0", "PHP": "0.16.0",
+            "R": "0.18.0", "Ruby": "0.16.0", "PHP": "0.16.0",
             "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.16.0",
             "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.15.2",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
