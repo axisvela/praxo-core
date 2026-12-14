@@ -27,8 +27,13 @@ class ReleasePlanTests(unittest.TestCase):
                      "V"):
             self.assertIn(name, names)
         for entry in entries:
-            self.assertGreater(int(entry.target.split(".")[1]),
-                               int(entry.current.split(".")[1]))
+            if entry.bump == "patch":
+                self.assertEqual(entry.target.split(".")[:2], entry.current.split(".")[:2])
+                self.assertGreater(int(entry.target.split(".")[2]),
+                                   int(entry.current.split(".")[2]))
+            else:
+                self.assertGreater(int(entry.target.split(".")[1]),
+                                   int(entry.current.split(".")[1]))
             self.assertTrue(entry.source_tag.endswith(entry.target))
             self.assertTrue(entry.mirror_tag.endswith(entry.target))
             self.assertTrue(entry.mirror_repo.startswith("axisvela/"))
@@ -47,13 +52,22 @@ class ReleasePlanTests(unittest.TestCase):
         self.assertEqual(entries["Swift"].mirror_tag, "0.15.0")
         self.assertEqual(entries["Python"].mirror_tag, "v0.18.0")
 
-    def test_rejects_same_minor_target(self):
+    def test_accepts_patch_target(self):
+        validate_entry(ReleaseEntry(
+            name="Python", current="0.17.0", target="0.17.1",
+            source_tag="python/v0.17.1",
+            mirror_repo="axisvela/praxo-core-python",
+            mirror_tag="v0.17.1", registry_workflow="release-python.yml",
+            bump="patch",
+        ))
+
+    def test_rejects_same_version_target(self):
         with self.assertRaises(ValueError):
             validate_entry(ReleaseEntry(
-                name="Python", current="0.17.0", target="0.17.1",
-                source_tag="python/v0.17.1",
+                name="Python", current="0.17.0", target="0.17.0",
+                source_tag="python/v0.17.0",
                 mirror_repo="axisvela/praxo-core-python",
-                mirror_tag="v0.17.1", registry_workflow="release-python.yml",
+                mirror_tag="v0.17.0", registry_workflow="release-python.yml",
             ))
 
     def test_rejects_unknown_language(self):
