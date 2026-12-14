@@ -6,7 +6,7 @@ description: PRAXO-CORE (praxocore) is a native Haskell agent framework with too
              checkpoints, context budgets, middleware, JSON Schema validation,
              and plugin manifest parsing for the PRAXO-CORE agent framework.
 category: AI, Development
-maintainer: AxisVela <releases@axisvela.com>
+maintainer: AxisVela <han.hhuiwen@gmail.com>
 homepage: https://axisvela.github.io/praxo-core/
 bug-reports: https://github.com/axisvela/praxo-core/issues
 license: MIT

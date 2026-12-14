@@ -60,7 +60,7 @@ switch architecture
 end
 opts.Summary = 'Embeddable MIT-licensed agent framework for MATLAB';
 opts.AuthorName = 'AxisVela';
-opts.AuthorEmail = 'releases@axisvela.com';
+opts.AuthorEmail = 'han.hhuiwen@gmail.com';
 opts.AuthorCompany = 'AxisVela';
 opts.ToolboxMatlabPath = '.';
 opts.ToolboxImageFile = fullfile(stage, 'toolbox-image.png');

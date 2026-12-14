@@ -15,7 +15,7 @@ Before the next `pod trunk push`, bump `VERSION` and `s.version` to a new patch
 CocoaPods Trunk uses email registration, not a web account:
 
 ```bash
-pod trunk register releases@axisvela.com 'AxisVela' \
+pod trunk register han.hhuiwen@gmail.com 'AxisVela' \
   --description='PRAXO-CORE release maintainer'
 pod trunk push language/objc/PraxoCore.podspec
 ```
