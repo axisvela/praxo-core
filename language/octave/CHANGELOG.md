@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-13
+
+Source tag `octave/v0.14.0`.
+
 - Resolve experimental portable-config extensions only after native binding in
   the shared MATLAB/Octave module. Octave executes the shared tests; MATLAB
   runtime remains separately unverified.
