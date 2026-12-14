@@ -21,7 +21,8 @@ import qualified Praxo.Mcp as M
 import qualified Praxo.Otel as Ot
 import qualified Praxo.Retriever as R
 import qualified Praxo.Delegation as D
-import qualified Praxo.Experimental.PortableConfig as PC
+import qualified Praxo.PortableConfig as PC
+import qualified Praxo.PortableConfig.Assembly as PA
 import Praxo.Pattern
 import Praxo.Plugin
 import qualified Praxo.PluginProcess as PP
@@ -49,7 +50,7 @@ main = do
     portableConfigTests
     seamTests
     pluginProcessTests
-    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.14.0")
+    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.15.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
     assert "unicode escape" (parseJson "\"\\u00e9\\ud83d\\ude00\"" == Right (JString "\x00e9\x1f600"))
@@ -1360,32 +1361,92 @@ seamTests = do
 
 portableConfigTests :: IO ()
 portableConfigTests = do
-    let acceptsDemo identifier = identifier == "acme.demo.v1"
-        expect text status code =
-            let (gotStatus, report) = PC.validate Nothing text
-            in do
-                assert ("portable status " ++ show status) (gotStatus == status)
-                assert ("portable code " ++ code) (PC.portableCode report == code)
-        valid = "{\"localId\":\"agent:demo\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"Demo\",\"description\":\"demo\"},\"model\":{\"id\":\"openai:gpt-5\"},\"observability\":{\"log_level\":\"info\"},\"profile\":{\"mode\":\"react\",\"effort\":\"medium\"},\"tools\":[{\"name\":\"catalog.lookup\",\"description\":\"lookup\"}]}"
-        extensionConfig = "{\"localId\":\"agent:demo\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"Demo\"},\"model\":{\"id\":\"openai:gpt-5\"},\"extensions\":[{\"id\":\"acme.demo.v1\",\"config\":{\"x\":1}}]}"
-    case PC.load Nothing valid of
-        (PC.PortableOk, config, _) -> do
-            assert "portable model id" (PC.modelId config == "openai:gpt-5")
-            assert "portable log level" (PC.logLevel config == "info")
-            assert "portable profile mode" (PC.profileMode config == "react")
-            assert "portable allows tool" (PC.allowsTool config "catalog.lookup")
-            assert "portable denies tool" (not (PC.allowsTool config "catalog.delete"))
-        (_, _, _) -> fail "portable valid load"
-    let (extensionStatus, _) = PC.validate (Just acceptsDemo) extensionConfig
-    assert "portable extension accepted" (extensionStatus == PC.PortableOk)
-    expect extensionConfig PC.InvalidSemantics "INVALID_SEMANTICS"
-    expect "{\"localId\":\"a\"}x" PC.InvalidJson "INVALID_JSON"
-    expect "{\"localId\":\"a\",\"localId\":\"b\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"}}" PC.InvalidJson "INVALID_JSON"
-    expect "{\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"}}" PC.InvalidSchema "INVALID_SCHEMA"
-    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"tools\":[{\"name\":\"bad/name\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
-    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"tools\":[{\"name\":\"t\"},{\"name\":\"t\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
-    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"a\"},\"model\":{\"id\":\"m\"}}" PC.InvalidSemantics "INVALID_SEMANTICS"
-    expect "{\"localId\":\"a\",\"core_config_version\":\"1.0\",\"app\":{\"name\":\"A\"},\"model\":{\"id\":\"m\"},\"extensions\":[{\"id\":\"acme\"}]}" PC.InvalidSchema "INVALID_SCHEMA"
+    fixtureManifestTests
+    portableAssemblyTests
+
+fixtureManifestTests :: IO ()
+fixtureManifestTests = do
+    raw <- readFile "../../spec/proposals/portable-config/fixtures/manifest.json"
+    let manifest = json raw
+        cases = asArray (field "cases" manifest)
+    forM_ cases $ \item -> do
+        let file = asString (field "file" item)
+            allow = case field "hostAllowNoPolicy" item of
+                JBool value -> value
+                _ -> False
+            expected = [ asString (field "code" entry) | entry <- asArray (field "expect" item) ]
+            valid = case field "valid" item of
+                JBool value -> value
+                _ -> False
+            fixturePath = "../../spec/proposals/portable-config/" ++ file
+        diagnostics <- PC.validateFile allow fixturePath
+        if valid
+            then do
+                assert ("portable fixture valid " ++ file) (null diagnostics)
+                loaded <- PC.loadFile allow fixturePath
+                assert ("portable fixture load " ++ file) (isRight loaded)
+            else do
+                let codes = map PC.diagnosticCode diagnostics
+                assert ("portable fixture diagnostics " ++ file ++ " " ++ show expected)
+                    (all (`elem` codes) expected)
+
+portableAssemblyTests :: IO ()
+portableAssemblyTests = do
+    let document = "{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\",\"agent\":{\"model\":{\"adapter\":\"test\",\"model\":\"demo\"},\"governance\":{\"policy\":{\"mode\":\"required\",\"binding\":\"policy.test.v1\"},\"toolScope\":{\"mode\":\"named\",\"names\":[\"echo\"]}},\"tools\":[{\"name\":\"echo\",\"binding\":\"tool.echo.v1\"}],\"limits\":{\"maxSteps\":3},\"requirements\":[\"cap.test\"]},\"extensions\":[{\"id\":\"ext.demo.v1\",\"required\":true,\"config\":{\"x\":1}}]}"
+    case PC.load False document of
+        Left diagnostics -> fail ("portable assembly load: " ++ show (map PC.diagnosticCode diagnostics))
+        Right config -> do
+            events <- newIORef ([] :: [String])
+            let installer = PA.ExtensionInstaller
+                    { PA.extensionPlan = \identifier value -> do
+                        modifyIORef' events (++ ["plan:" ++ identifier])
+                        pure (Right (PA.ExtensionPlan identifier value))
+                    , PA.extensionInstall = \plan -> do
+                        modifyIORef' events (++ ["install:" ++ PA.planExtensionId plan])
+                        pure (Right (PA.InstalledExtension (PA.planExtensionId plan) (PA.planExtensionConfig plan)))
+                    , PA.extensionActivate = \installed -> do
+                        modifyIORef' events (++ ["activate:" ++ PA.installedExtensionId installed])
+                        pure (Right ())
+                    , PA.extensionCleanup = \installed ->
+                        modifyIORef' events (++ ["cleanup:" ++ PA.installedExtensionId installed])
+                    }
+                model = PA.ModelBinding
+                    { PA.bindingGenerate = \_ -> pure (Right (A.Response "ok" [] 1 1))
+                    , PA.bindingGenerateStream = Nothing
+                    }
+                tool = PA.ToolBinding
+                    { PA.bindingToolInvoke = \call -> pure (Right (JString (A.toolCallName call))) }
+                bindings = PA.Bindings
+                    { PA.bindingModel = \_ _ _ -> pure (Right model)
+                    , PA.bindingTool = \_ _ -> pure (Right tool)
+                    , PA.bindingPolicy = Just (\_ -> pure (Right (\_ -> True)))
+                    , PA.bindingCapabilities = ["cap.test"]
+                    , PA.bindingExtensions = []
+                    , PA.bindingExtensionInstaller = Just installer
+                    }
+            result <- PA.assemble (Just 5) bindings config
+            case result of
+                Left diagnostics -> fail ("portable assembly: " ++ show (map PC.diagnosticCode diagnostics))
+                Right (options, report) -> do
+                    assert "portable assembly maxSteps" (A.maxSteps options == 3)
+                    assert "portable assembly scope" (A.allowedTools options == ["echo"])
+                    assert "portable assembly policy" (A.requirePolicy options)
+                    assert "portable assembly extensions" (PA.reportExtensions report == ["ext.demo.v1"])
+                    eventsValue <- readIORef events
+                    assert "portable assembly lifecycle"
+                        (eventsValue == ["plan:ext.demo.v1", "install:ext.demo.v1", "activate:ext.demo.v1"])
+                    runResult <- A.runAgent options [] "hello"
+                    assert "portable assembly run" (case runResult of
+                        Right value -> A.runOutput value == "ok"
+                        Left _ -> False)
+            ceilingResult <- PA.assemble (Just 2) bindings config
+            assert "portable assembly ceiling" (case ceilingResult of
+                Left items -> any ((== "CONFIG_LIMIT_EXCEEDS_CEILING") . PC.diagnosticCode) items
+                Right _ -> False)
+            capabilityResult <- PA.assemble (Just 5) (bindings { PA.bindingCapabilities = [] }) config
+            assert "portable assembly capability" (case capabilityResult of
+                Left items -> any ((== "CONFIG_CAPABILITY_UNSUPPORTED") . PC.diagnosticCode) items
+                Right _ -> False)
 
 assert :: String -> Bool -> IO ()
 assert label condition = unless condition (fail label)

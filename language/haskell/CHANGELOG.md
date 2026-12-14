@@ -1,5 +1,16 @@
 # Haskell Core Release Notes
 
+## 0.15.0 - 2026-12-14
+
+Source tag `haskell/v0.15.0`.
+
+- Add the public experimental `Praxo.PortableConfig` loader for the
+  `praxo.config/v1` proposal with strict JSON parsing, schema/semantics
+  diagnostics, byte/depth limits, and fixture parity checks.
+- Add `Praxo.PortableConfig.Assembly` to bind models, tools, policy, and
+  extensions into governed AgentOptions, with extension lifecycle and
+  reverse-order cleanup on failure.
+
 ## 0.14.0 - 2026-12-12
 
 Source tag `haskell/v0.14.0`; Hackage publication follows.
