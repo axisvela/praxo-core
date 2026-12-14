@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-13
+
+Source tag `r/v0.18.0`.
+
 - Tighten the governed candidate path: a retained `candidate_runner` snapshots
   Policy presence and tool scope at assembly so later source mutations cannot
   remove Policy or widen scope. `require_policy` and `require_tool_scope`
