@@ -9,7 +9,7 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Source tag `java/v0.17.1` adds the portable-configuration loader and is
+Source tag `java/v0.18.0` adds the portable-configuration loader and is
 published on Maven Central as `com.axisvela:praxo-core:0.17.1`. The earlier
 `java/v0.2.3` tag retains `io.axisvela.praxo`.
 The `0.17.1` release binds to `SPEC_VERSION` `0.3.0`
