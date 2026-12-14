@@ -1,0 +1,9 @@
+{
+  "apiVersion": "praxo.config/v1",
+  "contractVersion": "0.3.0",
+  "unexpected": true,
+  "agent": {
+    "model": { "adapter": "openai-compatible", "model": "example-model" },
+    "governance": { "toolScope": { "mode": "none" } }
+  }
+}

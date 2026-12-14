@@ -29,7 +29,7 @@ import qualified Praxo.PluginProcess as PP
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
-import System.Directory (createDirectory, createDirectoryLink, createFileLink, findExecutable, getTemporaryDirectory, removeFile, removePathForcibly)
+import System.Directory (createDirectory, createDirectoryLink, createFileLink, doesFileExist, findExecutable, getTemporaryDirectory, removeFile, removePathForcibly)
 import System.FilePath ((</>))
 import System.Info (os)
 import System.IO (hClose, openTempFile)
@@ -1366,7 +1366,9 @@ portableConfigTests = do
 
 fixtureManifestTests :: IO ()
 fixtureManifestTests = do
-    raw <- readFile "../../spec/proposals/portable-config/fixtures/manifest.json"
+    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    raw <- readFile (base ++ "fixtures/manifest.json")
     let manifest = json raw
         cases = asArray (field "cases" manifest)
     forM_ cases $ \item -> do
@@ -1378,7 +1380,7 @@ fixtureManifestTests = do
             valid = case field "valid" item of
                 JBool value -> value
                 _ -> False
-            fixturePath = "../../spec/proposals/portable-config/" ++ file
+            fixturePath = base ++ file
         diagnostics <- PC.validateFile allow fixturePath
         if valid
             then do

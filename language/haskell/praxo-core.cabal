@@ -17,7 +17,9 @@ extra-source-files: README.md, REGISTRY.md, llms.txt, llms.md, SETUP.md, CANDIDA
                     CHANGELOG.md, api/0.1.0.txt, api/0.2.0.txt, api/0.13.0.txt,
                     run-tests.py, api-snapshot.py, consumer-test.py,
                     consumer/Main.hs, consumer/praxo-consumer.cabal,
-                    tests/fixtures/process_plugin.py
+                    tests/fixtures/process_plugin.py,
+                    tests/fixtures/portable-config/*.json,
+                    tests/fixtures/portable-config/*/*.json
 
 source-repository head
   type: git
