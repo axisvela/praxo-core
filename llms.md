@@ -40,7 +40,7 @@
 - Lua: `praxo-core` — [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) — `0.13.0-1` — https://axisvela.github.io/praxo-core/languages/lua/
 - Perl: `Praxo::Core` — [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core) — `0.10.0` — https://axisvela.github.io/praxo-core/languages/perl/
 - OCaml: `praxo-core` — [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) — not published — https://axisvela.github.io/praxo-core/languages/ocaml/
-- Haskell: `praxo-core` — [Hackage](https://hackage.haskell.org/package/praxo-core) — `0.14.0` — https://axisvela.github.io/praxo-core/languages/haskell/
+- Haskell: `praxo-core` — [Hackage](https://hackage.haskell.org/package/praxo-core) — `0.15.2` — https://axisvela.github.io/praxo-core/languages/haskell/
 - Julia: `PraxoCore` — [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) — not published — https://axisvela.github.io/praxo-core/languages/julia/
 - Swift: `praxo-core-swift` — [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) — `0.13.0` — https://axisvela.github.io/praxo-core/languages/swift/
 - Nim: `praxo_core` — [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim) — not published — https://axisvela.github.io/praxo-core/languages/nim/
