@@ -29,7 +29,7 @@ Install the corrected release package. Version `0.10.1` omitted a required runti
 file; `0.16.0` includes the complete runtime and isolated packaging regressions.
 
 ```bash
-composer require axisvela/praxo-core:0.16.0
+composer require axisvela/praxo-core
 ```
 
 Then run the smallest deterministic example:

@@ -50,8 +50,8 @@ reference implementation.
 Install the published package:
 
 ```bash
-cpanm Praxo::Core@0.10.0
-cpanm Praxo::Core@0.10.0
+cpanm Praxo::Core
+cpanm Praxo::Core
 ```
 
 Then run the smallest deterministic example:

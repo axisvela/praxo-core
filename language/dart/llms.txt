@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2)
 - source_version: `0.13.0`
 - published_version: `0.12.2`
-- install_published: `dart pub add praxo_core:0.12.2`
+- install_published: `dart pub add praxo_core`
 - install_source: `dart pub add praxo_core --path language/dart`
 - source_tag: `dart/v0.13.0`
 - tier: Core

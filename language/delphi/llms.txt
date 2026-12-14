@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2)
 - source_version: `0.14.0`
 - published_version: `0.12.2`
-- install_published: `Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2`
+- install_published: `Download Delphi assets from https://github.com/axisvela/praxo-core/releases`
 - install_source: `Source checkout: language/delphi (see README)`
 - source_tag: `delphi/v0.14.0`
 - tier: Core

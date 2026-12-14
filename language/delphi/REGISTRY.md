@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) |
 | Source version | `0.14.0` |
 | Published registry version | `0.12.2` |
-| Install (published) | `Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2` |
+| Install (published) | `Download Delphi assets from https://github.com/axisvela/praxo-core/releases` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
 | Source tag | `delphi/v0.14.0` |
 | Tier | Core |

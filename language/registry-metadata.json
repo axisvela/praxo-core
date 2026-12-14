@@ -74,7 +74,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/csharp/",
-    "install": "dotnet add package Praxo.Core --version 0.16.0",
+    "install": "dotnet add package Praxo.Core",
     "package": "Praxo.Core",
     "published_version": "0.16.0",
     "registry": "NuGet",
@@ -202,7 +202,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/d/",
-    "install": "dub add praxo-core@0.11.0",
+    "install": "dub add praxo-core",
     "package": "praxo-core",
     "published_version": "0.11.0",
     "registry": "DUB",
@@ -244,7 +244,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/dart/",
-    "install": "dart pub add praxo_core:0.12.2",
+    "install": "dart pub add praxo_core",
     "package": "praxo_core",
     "published_version": "0.12.2",
     "registry": "pub.dev",
@@ -287,7 +287,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/delphi/",
-    "install": "Download 0.12.2.0 OPM assets from https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2",
+    "install": "Download Delphi assets from https://github.com/axisvela/praxo-core/releases",
     "package": "PRAXO-CORE",
     "published_version": "0.12.2",
     "registry": "GitHub release (OPM listing unverified)",
@@ -502,7 +502,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/",
-    "install": "go get github.com/axisvela/praxo-core/v2@v2.16.0",
+    "install": "go get github.com/axisvela/praxo-core/v2",
     "package": "github.com/axisvela/praxo-core/v2",
     "published_version": "v2.16.0",
     "registry": "Go module proxy / pkg.go.dev",
@@ -589,7 +589,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/java/",
-    "install": "Maven: com.axisvela:praxo-core:0.17.1",
+    "install": "Maven: com.axisvela:praxo-core",
     "package": "com.axisvela:praxo-core",
     "published_version": "0.17.1",
     "registry": "Maven Central",
@@ -674,7 +674,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/lua/",
-    "install": "luarocks install praxo-core 0.13.0-1",
+    "install": "luarocks install praxo-core",
     "package": "praxo-core",
     "published_version": "0.13.0-1",
     "registry": "LuaRocks",
@@ -716,7 +716,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/matlab/",
-    "install": "File Exchange entry 185166 (0.10.0)",
+    "install": "File Exchange entry 185166",
     "package": "PRAXO-CORE",
     "published_version": "0.10.0",
     "registry": "MATLAB File Exchange",
@@ -911,7 +911,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/php/",
-    "install": "composer require axisvela/praxo-core:0.16.0",
+    "install": "composer require axisvela/praxo-core",
     "package": "axisvela/praxo-core",
     "published_version": "0.16.0",
     "registry": "Packagist",
@@ -954,7 +954,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/perl/",
-    "install": "cpanm Praxo::Core@0.10.0",
+    "install": "cpanm Praxo::Core",
     "package": "Praxo::Core",
     "published_version": "0.10.0",
     "registry": "CPAN (MetaCPAN index)",
@@ -997,7 +997,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/powershell/",
-    "install": "Install-Module praxo-core-ps -RequiredVersion 0.12.0",
+    "install": "Install-Module praxo-core-ps",
     "package": "praxo-core-ps",
     "published_version": "0.12.0",
     "registry": "PowerShell Gallery",
@@ -1040,7 +1040,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/python/",
-    "install": "pip install praxo-core==0.17.0",
+    "install": "pip install praxo-core",
     "package": "praxo-core",
     "published_version": "0.17.0",
     "registry": "PyPI",
@@ -1126,7 +1126,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/ruby/",
-    "install": "gem install praxo-core -v 0.16.0",
+    "install": "gem install praxo-core",
     "package": "praxo-core",
     "published_version": "0.16.0",
     "registry": "RubyGems",
@@ -1169,7 +1169,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/rust/",
-    "install": "cargo add praxo-core@0.17.0",
+    "install": "cargo add praxo-core",
     "package": "praxo-core",
     "published_version": "0.17.0",
     "registry": "crates.io",
@@ -1257,7 +1257,7 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/languages/typescript/",
-    "install": "npm install @axisvela/praxo-core@0.17.0",
+    "install": "npm install @axisvela/praxo-core",
     "package": "@axisvela/praxo-core",
     "published_version": "0.17.0",
     "registry": "npm",

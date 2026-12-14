@@ -48,7 +48,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
         self.assertEqual(matlab["source_version"], "0.14.0")
 
-    def test_released_minor_versions_use_published_install_pins(self):
+    def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
             "Go": ("v2.17.0", "v2.16.0"),
             "Python": ("0.18.0", "0.17.0"),
@@ -67,7 +67,11 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertEqual(entry["published_version"], published)
                 self.assertTrue(entry["tag"])
                 self.assertTrue(entry["status"].startswith("published"))
-                self.assertIn(entry["published_version"], entry["install"])
+                if entry["name"] == "Haskell":
+                    self.assertIn(entry["published_version"], entry["install"])
+                else:
+                    self.assertNotIn(entry["published_version"], entry["install"])
+                    self.assertNotIn("==", entry["install"])
                 if entry["name"] == "Go":
                     self.assertEqual(entry["tag"], "v2.17.0")
                     self.assertIn("source tag v2.17.0", entry["status"])
@@ -90,7 +94,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
         self.assertEqual(entry["tag"], "perl/v0.13.0")
         self.assertEqual(entry["published_version"], "0.10.0")
-        self.assertEqual(entry["install"], "cpanm Praxo::Core@0.10.0")
+        self.assertEqual(entry["install"], "cpanm Praxo::Core")
         self.assertIn("source tag perl/v0.13.0", entry["status"])
         self.assertIn("0.12.3 publication pending", entry["status"])
 
@@ -164,7 +168,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         delphi = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
         self.assertIn("GitHub", delphi["registry"])
         self.assertIn("OPM listing unverified", delphi["status"])
-        self.assertIn(delphi["url"], delphi["install"])
+        self.assertIn("github.com/axisvela/praxo-core/releases", delphi["install"])
 
     def test_delphi_packaging_release_records_published_0122(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
@@ -176,7 +180,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         for marker in ("OPM listing unverified", "Lazarus IDE/widgetsets unverified",
                        "portable configuration", "0.13.0 publication pending"):
             self.assertIn(marker, entry["status"])
-        self.assertIn("0.12.2", entry["install"])
+        self.assertIn("github.com/axisvela/praxo-core/releases", entry["install"])
 
     def test_corrected_example_links(self):
         rust = (ROOT / "language/rust/README.md").read_text(encoding="utf-8")
@@ -248,7 +252,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertEqual(metadata["Go"]["source_version"], "v2.17.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
                 self.assertEqual(go["version"], "2.16.0")
-                self.assertIn("@v2.16.0", go["install"])
+                self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core/v2")
                 for field in ("version", "install", "registryPage", "package"):
                     with self.subTest(field=field):
                         value = go[field]

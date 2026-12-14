@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [PyPI](https://pypi.org/project/praxo-core/0.17.0/) |
 | Source version | `0.18.0` |
 | Published registry version | `0.17.0` |
-| Install (published) | `pip install praxo-core==0.17.0` |
+| Install (published) | `pip install praxo-core` |
 | Install (source/release prepared) | `pip install ./language/python` |
 | Source tag | `python/v0.18.0` |
 | Tier | Core |

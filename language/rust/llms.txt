@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [crates.io](https://crates.io/crates/praxo-core/0.17.0)
 - source_version: `0.18.0`
 - published_version: `0.17.0`
-- install_published: `cargo add praxo-core@0.17.0`
+- install_published: `cargo add praxo-core`
 - install_source: `cargo add --path language/rust`
 - source_tag: `rust/v0.18.0`
 - tier: Core

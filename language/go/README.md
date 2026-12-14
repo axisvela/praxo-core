@@ -14,7 +14,7 @@ tool calling. It runs in-process and does not require a hosted service.
 ## Install
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core/v2
 ```
 
 ## Quickstart

@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.16.0) |
 | Source version | `0.17.0` |
 | Published registry version | `0.16.0` |
-| Install (published) | `gem install praxo-core -v 0.16.0` |
+| Install (published) | `gem install praxo-core` |
 | Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.17.0.gem` |
 | Source tag | `ruby/v0.17.0` |
 | Tier | Core |

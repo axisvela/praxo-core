@@ -285,7 +285,8 @@ class MaintenanceDocumentationTests(unittest.TestCase):
         self.assertIn(
             f"Published module: `github.com/axisvela/praxo-core/v2@v{published}`", readme
         )
-        self.assertIn(
+        self.assertIn("go get github.com/axisvela/praxo-core/v2", readme)
+        self.assertNotIn(
             f"go get github.com/axisvela/praxo-core/v2@v{published}", readme
         )
         starter = (ROOT / "language/go/examples/consumer-go/README.md").read_text(

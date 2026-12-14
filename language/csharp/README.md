@@ -26,7 +26,7 @@ Published `0.16.0` carries the `0.3.0` contract.
 Install the published package:
 
 ```bash
-dotnet add package Praxo.Core --version 0.16.0
+dotnet add package Praxo.Core
 ```
 
 Then run the smallest deterministic example:
@@ -87,7 +87,7 @@ Runnable examples live under [`language/csharp/examples`](https://github.com/axi
 ## Install
 
 ```bash
-dotnet add package Praxo.Core --version 0.16.0
+dotnet add package Praxo.Core
 ```
 
 ## Scope

@@ -22,7 +22,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install
 
 ```bash
-dart pub add praxo_core:0.12.2
+dart pub add praxo_core
 ```
 
 ## Quickstart

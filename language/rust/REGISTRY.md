@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [crates.io](https://crates.io/crates/praxo-core/0.17.0) |
 | Source version | `0.18.0` |
 | Published registry version | `0.17.0` |
-| Install (published) | `cargo add praxo-core@0.17.0` |
+| Install (published) | `cargo add praxo-core` |
 | Install (source/release prepared) | `cargo add --path language/rust` |
 | Source tag | `rust/v0.18.0` |
 | Tier | Core |

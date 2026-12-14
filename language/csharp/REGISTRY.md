@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0) |
 | Source version | `0.17.0` |
 | Published registry version | `0.16.0` |
-| Install (published) | `dotnet add package Praxo.Core --version 0.16.0` |
+| Install (published) | `dotnet add package Praxo.Core` |
 | Install (source/release prepared) | `ProjectReference to language/csharp/Praxo.Core` |
 | Source tag | `csharp/v0.17.0` |
 | Tier | Core |

@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) |
 | Source version | `0.18.0` |
 | Published registry version | `0.17.1` |
-| Install (published) | `Maven: com.axisvela:praxo-core:0.17.1` |
+| Install (published) | `Maven: com.axisvela:praxo-core` |
 | Install (source/release prepared) | `Maven source build (see README)` |
 | Source tag | `java/v0.18.0` |
 | Tier | Core |

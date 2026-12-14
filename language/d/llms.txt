@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [DUB](https://code.dlang.org/packages/praxo-core)
 - source_version: `0.13.0`
 - published_version: `0.11.0`
-- install_published: `dub add praxo-core@0.11.0`
+- install_published: `dub add praxo-core`
 - install_source: `dub build --root=language/d`
 - source_tag: `d/v0.13.0`
 - tier: Core

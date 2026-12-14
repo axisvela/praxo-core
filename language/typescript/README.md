@@ -23,7 +23,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install and quickstart
 
 ```bash
-npm install @axisvela/praxo-core@0.17.0
+npm install @axisvela/praxo-core
 ```
 
 The smallest deterministic run registers one tool, allows only that tool, and
