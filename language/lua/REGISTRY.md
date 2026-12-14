@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1) |
 | Source version | `0.14.0-1` |
 | Published registry version | `0.13.0-1` |
-| Install (published) | `luarocks install praxo-core 0.13.0-1` |
+| Install (published) | `luarocks install praxo-core` |
 | Install (source/release prepared) | `luarocks make language/lua/praxo-core-0.14.0-1.rockspec` |
 | Source tag | `lua/v0.14.0` |
 | Tier | Core |

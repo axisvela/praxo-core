@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0) |
 | Source version | `0.12.0` |
 | Published registry version | `0.12.0` |
-| Install (published) | `Install-Module praxo-core-ps -RequiredVersion 0.12.0` |
+| Install (published) | `Install-Module praxo-core-ps` |
 | Install (source/release prepared) | `Install-Module praxo-core-ps` |
 | Source tag | `powershell/v0.12.0` |
 | Tier | Core (.NET) |

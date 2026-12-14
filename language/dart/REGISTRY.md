@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.12.2) |
 | Source version | `0.13.0` |
 | Published registry version | `0.12.2` |
-| Install (published) | `dart pub add praxo_core:0.12.2` |
+| Install (published) | `dart pub add praxo_core` |
 | Install (source/release prepared) | `dart pub add praxo_core --path language/dart` |
 | Source tag | `dart/v0.13.0` |
 | Tier | Core |

@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
 - source_version: `0.18.0`
 - published_version: `0.17.1`
-- install_published: `Maven: com.axisvela:praxo-core:0.17.1`
+- install_published: `Maven: com.axisvela:praxo-core`
 - install_source: `Maven source build (see README)`
 - source_tag: `java/v0.18.0`
 - tier: Core

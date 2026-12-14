@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core)
 - source_version: `0.13.0`
 - published_version: `0.10.0`
-- install_published: `cpanm Praxo::Core@0.10.0`
+- install_published: `cpanm Praxo::Core`
 - install_source: `cpanm ./language/perl`
 - source_tag: `perl/v0.13.0`
 - tier: Core

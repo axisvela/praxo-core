@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
 - source_version: `0.14.0`
 - published_version: `0.10.0`
-- install_published: `File Exchange entry 185166 (0.10.0)`
+- install_published: `File Exchange entry 185166`
 - install_source: `Source checkout: language/matlab and language/matlab-octave-core (see README)`
 - source_tag: `matlab/v0.14.0`
 - tier: Core

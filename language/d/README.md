@@ -48,7 +48,7 @@ reference implementation.
 ## Install
 
 ```bash
-dub add praxo-core@0.11.0
+dub add praxo-core
 ```
 
 ## Scope

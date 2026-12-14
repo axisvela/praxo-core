@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0)
 - source_version: `0.18.0`
 - published_version: `0.17.0`
-- install_published: `npm install @axisvela/praxo-core@0.17.0`
+- install_published: `npm install @axisvela/praxo-core`
 - install_source: `npm install ./language/typescript`
 - source_tag: `typescript/v0.18.0`
 - tier: Core

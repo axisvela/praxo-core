@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [Packagist](https://packagist.org/packages/axisvela/praxo-core/0.16.0) |
 | Source version | `0.18.0` |
 | Published registry version | `0.16.0` |
-| Install (published) | `composer require axisvela/praxo-core:0.16.0` |
+| Install (published) | `composer require axisvela/praxo-core` |
 | Install (source/release prepared) | `Composer path repository: language/php` |
 | Source tag | `php/v0.18.0` |
 | Tier | Core |

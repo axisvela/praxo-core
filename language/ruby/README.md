@@ -37,7 +37,7 @@ reference implementation.
 Install the published package:
 
 ```bash
-gem install praxo-core -v 0.16.0
+gem install praxo-core
 ```
 
 Then run the smallest deterministic example:
@@ -113,7 +113,7 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 ## Install
 
 ```bash
-gem install praxo-core -v 0.16.0
+gem install praxo-core
 ```
 
 ## Scope

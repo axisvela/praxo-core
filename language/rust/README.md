@@ -28,7 +28,7 @@ upgrade notes.
 Install the published package:
 
 ```bash
-cargo add praxo-core@0.17.0
+cargo add praxo-core
 ```
 
 Then run the smallest deterministic example:

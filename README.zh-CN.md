@@ -59,7 +59,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 Go 是参考实现；其他运行时请使用上表。
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core/v2
 ```
 
 先通过[Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md)在自己的应用安装发布包，
@@ -226,7 +226,7 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 Go `2.16.0` 是当前源码发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
 稳定执行分类和按发行版绑定。安装已发布版本仍使用
-`go get github.com/axisvela/praxo-core/v2@v2.16.0`。Go 模块路径仍为
+`go get github.com/axisvela/praxo-core/v2`。Go 模块路径仍为
 `github.com/axisvela/praxo-core/v2`。2026-12-07 的已记录观察发现源码标签，但未发现对应
 GitHub Release，Latest 仍为 `v2.16.0`；这不是新的 Registry 或发布资产审计。
 可选适配器发布与根发布分开处理。

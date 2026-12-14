@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0)
 - source_version: `0.17.0`
 - published_version: `0.16.0`
-- install_published: `dotnet add package Praxo.Core --version 0.16.0`
+- install_published: `dotnet add package Praxo.Core`
 - install_source: `ProjectReference to language/csharp/Praxo.Core`
 - source_tag: `csharp/v0.17.0`
 - tier: Core

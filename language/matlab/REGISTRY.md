@@ -16,7 +16,7 @@ pages are release snapshots; verify the published version before relying on a fe
 | Registry | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Source version | `0.14.0` |
 | Published registry version | `0.10.0` |
-| Install (published) | `File Exchange entry 185166 (0.10.0)` |
+| Install (published) | `File Exchange entry 185166` |
 | Install (source/release prepared) | `Source checkout: language/matlab and language/matlab-octave-core (see README)` |
 | Source tag | `matlab/v0.14.0` |
 | Tier | Core |

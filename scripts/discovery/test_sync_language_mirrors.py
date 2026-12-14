@@ -105,7 +105,8 @@ class MirrorSyncTests(unittest.TestCase):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["go"]
         readme = sync.mirror_readme(entry, has_examples=True)
         self.assertIn("PRAXO-CORE for Go", readme)
-        self.assertIn(f"go get github.com/axisvela/praxo-core/v2@{entry['published_version']}", readme)
+        self.assertIn("go get github.com/axisvela/praxo-core/v2", readme)
+        self.assertNotIn(f"go get github.com/axisvela/praxo-core/v2@{entry['published_version']}", readme)
         self.assertIn(f"| Source version | `{entry['source_version']}` |", readme)
         self.assertIn("language/go/examples/consumer-go", readme)
         self.assertIn("language/go/examples/live-model", readme)
