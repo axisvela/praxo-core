@@ -31,6 +31,7 @@ class ReleaseEntry:
     mirror_repo: str
     mirror_tag: str
     registry_workflow: str | None
+    bump: str = "minor"
 
 
 def load_plan(path: str | Path) -> list[ReleaseEntry]:
@@ -49,6 +50,7 @@ def load_plan(path: str | Path) -> list[ReleaseEntry]:
             mirror_repo=str(value.get("mirror_repo", "")),
             mirror_tag=str(value.get("mirror_tag", "")),
             registry_workflow=value.get("registry_workflow"),
+            bump=str(value.get("bump", "minor")),
         )
         validate_entry(entry)
         entries.append(entry)
@@ -63,8 +65,16 @@ def validate_entry(entry: ReleaseEntry) -> None:
     for label, version in (("current", entry.current), ("target", entry.target)):
         if not SEMVER.match(version):
             raise ValueError(f"{entry.name}: {label} is not X.Y.Z")
-    if _minor(entry.target) <= _minor(entry.current):
-        raise ValueError(f"{entry.name}: target must increment the minor version")
+    current = tuple(int(part) for part in entry.current.split("."))
+    target = tuple(int(part) for part in entry.target.split("."))
+    if entry.bump == "patch":
+        if target[:2] != current[:2] or target[2] <= current[2]:
+            raise ValueError(f"{entry.name}: patch target must increment the patch version")
+    elif entry.bump == "minor":
+        if target[:2] <= current[:2] or target[0] != current[0]:
+            raise ValueError(f"{entry.name}: target must increment the minor version")
+    else:
+        raise ValueError(f"{entry.name}: invalid bump kind {entry.bump!r}")
     if not TAG.match(entry.source_tag):
         raise ValueError(f"{entry.name}: invalid source tag {entry.source_tag!r}")
     if not MIRROR_TAG.match(entry.mirror_tag):

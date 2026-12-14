@@ -1,5 +1,14 @@
 # PowerShell Core Release Notes
 
+## 0.13.0 - 2026-12-14
+
+Source tag `powershell/v0.13.0`; published to PowerShell Gallery after approval.
+
+### Added
+
+- Add the portable-configuration adapter pilot to the shared C# Core wrapper.
+- Keep explicit tool scopes and governed policy defaults from the shared Core.
+
 ## 0.12.0 - 2026-12-07
 
 Source tag `powershell/v0.12.0`; published to PowerShell Gallery. A follow-up

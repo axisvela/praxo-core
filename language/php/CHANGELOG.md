@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.1 - 2026-12-14
+
+Source tag `php/v0.18.1`. Replacement release after the Packagist `v0.18.0` version was deleted and could not be re-indexed. No public API or wire contract change.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `php/v0.18.0`.

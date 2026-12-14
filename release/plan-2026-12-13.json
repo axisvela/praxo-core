@@ -69,12 +69,13 @@
       "registry_workflow": null
     },
     "PHP": {
-      "current": "0.17.0",
-      "target": "0.18.0",
-      "source_tag": "php/v0.18.0",
+      "current": "0.18.0",
+      "target": "0.18.1",
+      "source_tag": "php/v0.18.1",
       "mirror_repo": "axisvela/praxo-core-php",
-      "mirror_tag": "v0.18.0",
-      "registry_workflow": null
+      "mirror_tag": "v0.18.1",
+      "registry_workflow": null,
+      "bump": "patch"
     },
     "Ruby": {
       "current": "0.16.0",

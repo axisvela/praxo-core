@@ -50,13 +50,13 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Erlang | Hex | `0.15.1` | https://hex.pm/packages/praxo_core_erlang/0.15.1 | 已发布 0.15.1；源码标签 `erlang/v0.16.0` |
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | 已发布 0.16.0；源码标签 `ruby/v0.17.0` |
 | Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | 已发布 0.13.0-1；源码标签 `lua/v0.14.0` |
-| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | 已发布 0.16.0；split 标签 `v0.17.0` 已推送；0.17.0 重新索引待完成；源码标签 `php/v0.18.0` |
+| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | 已发布 0.16.0；Packagist v0.18.0 已删除；v0.18.1 重新索引待完成；源码标签 `php/v0.18.1` |
 | Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | 已发布；源码标签 `dart/v0.13.0`；公共 API 已有 dartdoc 覆盖 |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.13.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.15.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.14.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-11-26 已索引；源码标签 `octave/v0.14.0`；未记录消费者安装 smoke |
-| PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | 已发布 0.12.0；源码标签 `powershell/v0.12.0`；已核对发布内容与验证产物一致 |
+| PowerShell Core | PowerShell Gallery | `0.12.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.12.0 | 已发布 0.12.0；源码标签 `powershell/v0.13.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.13.0`；可移植配置；0.12.3 发布待完成 |
 | Haskell | Hackage | `0.13.0` | https://hackage.haskell.org/package/praxo-core-0.13.0 | 已发布 0.13.0；源码标签 `haskell/v0.14.0`；可移植配置；0.14.0 发布待完成 |
