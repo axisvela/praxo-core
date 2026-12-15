@@ -85,7 +85,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Swift | `swift/v0.15.0` | SPI 已索引 `0.13.0`；0.14.0 split/索引待完成 | 未记录；split 发布不等于消费者 smoke |
 | Julia | `julia/v0.15.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并 | 未记录 |
 | MATLAB | `matlab/v0.14.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
-| Octave | `octave/v0.14.0` | 已作为 `0.9.0` 索引到 Octave Packages（2026-11-26） | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
+| Octave | `octave/v0.14.0` | 已作为 `0.12.0` 索引到 Octave Packages（2026-12-06）；0.14.0 包 PR #907 待合并 | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.18.0` | r-universe `praxocore==0.16.0` 已发布；CRAN 未发布 | 可移植配置；0.17.0 发布待完成 |
 | Perl | `perl/v0.13.0` | CPAN `Praxo-Core==0.10.0` 已发布基线 | 可移植配置；0.12.3 发布待完成 |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` 已发布 | 源码 0.12.0 增加治理化 0.3.0 选项、显式工具范围和命名 EXEC/ERR/OBS 验收；已核对发布内容与验证产物一致 |
@@ -112,7 +112,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Elixir | `0.17.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | 记录版本不同 |
 | Erlang | `0.16.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang/0.16.0) | 记录版本一致 |
 | Fortran | `0.16.0` | 未记录发布 | 不推断可获取性 |
-| Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
+| Octave | `0.14.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
 | Haskell | `0.15.2` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | 记录版本不同 |
@@ -194,7 +194,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
   MATLAB File Exchange `185166`（`0.3.0`）已发布；MATLAB 运行时兼容性和真实提供商行为未声明。
 - Octave 已有源码标签 `octave/v0.3.0`，在 GNU Octave 11.3.0 下通过全部 11 个向量组、
   原生测试和 API 快照/parity。它与 MATLAB 共享 `language/matlab-octave-core/+praxo`。
-  包归档已发布于 `octave/v0.3.0` GitHub release；Octave Packages 现已索引 0.9.0，当前状态见上方 registry 表。
+  包归档已发布于 `octave/v0.3.0` GitHub release；Octave Packages 现已索引 0.12.0，0.14.0 包 PR #907 待合并，当前状态见上方 registry 表。
 - OCaml 已有源码标签 `ocaml/v0.4.0`，包含全部 11 个向量组、原生测试和 API
    快照/parity。split 包仓库 `axisvela/praxo-core-ocaml` 准备了包
    `praxo-core` 0.3.0（模块 `Praxo_core`），不等于 opam 发布；PR #31222 已关闭。原生 `ocamlopt` 编译和

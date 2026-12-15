@@ -37,7 +37,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.16.0",
             "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.15.2",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
-            "GNU Octave": "0.9.0", "Delphi / Free Pascal": "0.12.2",
+            "GNU Octave": "0.12.0", "Delphi / Free Pascal": "0.12.2",
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
