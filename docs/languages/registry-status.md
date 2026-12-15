@@ -27,7 +27,8 @@ last released versions. Haskell's path-policy `IO` migration is part of this rel
 implementation's changelog.
 
 MATLAB and Octave source tags `matlab/v0.14.0` and `octave/v0.14.0` are
-tagged. File Exchange records `0.10.0` (2026-12-01); Octave Packages remains `0.9.0`.
+tagged. File Exchange records `0.10.0` (2026-12-01); Octave Packages records
+`0.12.0` (2026-12-06), with the `0.14.0` package PR #907 open.
 Runtime verification uses GNU Octave only, not native MATLAB.
 
 ## Tutorials, candidate scenarios, and reference applications
@@ -63,7 +64,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.13.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.15.0`; 0.14.0 split/index pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.14.0`; citation `0.10.0`; MATLAB compatibility unverified |
-| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-11-26; source tag `octave/v0.14.0`; consumer install smoke not recorded |
+| Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-06; source tag `octave/v0.14.0`; 0.14.0 package PR #907 open; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.13.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0 | published 0.13.0; source tag `powershell/v0.13.0`; published payload verified against the validated artifact |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | published baseline 0.10.0; source tag `perl/v0.13.0`; portable configuration; 0.12.3 publication pending |

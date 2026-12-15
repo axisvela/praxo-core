@@ -114,7 +114,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Swift | `swift/v0.15.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.15.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.14.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
-| Octave | `octave/v0.14.0` | Indexed in Octave Packages as `0.9.0` (2026-11-26) | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
+| Octave | `octave/v0.14.0` | Indexed in Octave Packages as `0.12.0` (2026-12-06); 0.14.0 package PR #907 open | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.18.0` | r-universe `praxocore==0.16.0` published; CRAN not published | portable configuration; 0.17.0 publication pending |
 | Perl | `perl/v0.13.0` | CPAN `Praxo-Core==0.10.0` published baseline | portable configuration; 0.12.3 publication pending |
 | PowerShell | `powershell/v0.12.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
@@ -142,7 +142,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Elixir | `0.17.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core/0.16.3) | recorded versions differ |
 | Erlang | `0.16.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang/0.16.0) | recorded versions equal |
 | Fortran | `0.16.0` | no recorded publication | availability not inferred |
-| Octave | `0.14.0` | [Octave Packages `0.9.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
+| Octave | `0.14.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.17.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
 | Haskell | `0.15.2` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
 | Java | `0.18.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/) | recorded versions differ |
@@ -270,7 +270,8 @@ installation index. Use the tables above and
   tests, and API snapshot/parity under GNU Octave 11.3.0. It shares
   `language/matlab-octave-core/+praxo` with MATLAB. The package archive is
   published on the `octave/v0.3.0` GitHub release; Octave Packages now indexes
-  0.9.0, as recorded in the current registry status.
+  0.12.0, with the 0.14.0 package PR #907 open, as recorded in the current
+  registry status.
 - OCaml has source tag `ocaml/v0.4.0` with all eleven vector groups, native
   tests, and API snapshot/parity. The split package repository
    `axisvela/praxo-core-ocaml` prepared package `praxo-core` 0.3.0 with module `Praxo_core`;

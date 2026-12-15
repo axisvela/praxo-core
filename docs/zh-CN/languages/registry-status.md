@@ -20,7 +20,7 @@ Go `2.16.0`、Python `0.17.0`、TypeScript `0.17.0`、Java `0.17.1`、Rust
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的源码标签 `matlab/v0.14.0` 与 `octave/v0.14.0` 已打标签。
-File Exchange 记录 `0.10.0`（2026-12-01），Octave Packages 保持 `0.9.0`。运行时仅使用 GNU
+File Exchange 记录 `0.10.0`（2026-12-01），Octave Packages 记录 `0.12.0`（2026-12-06），`0.14.0` 包 PR #907 待合并。运行时仅使用 GNU
 Octave 验证，不代表原生 MATLAB 验证。
 
 ## 教程、候选场景与参考应用
@@ -55,7 +55,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.13.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.15.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.14.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
-| Octave | Octave Packages | `0.9.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-11-26 已索引；源码标签 `octave/v0.14.0`；未记录消费者安装 smoke |
+| Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-06 已索引；源码标签 `octave/v0.14.0`；0.14.0 包 PR #907 待合并；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.13.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.13.0 | 已发布 0.12.0；源码标签 `powershell/v0.13.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | 已发布基线 0.10.0；源码标签 `perl/v0.13.0`；可移植配置；0.12.3 发布待完成 |
