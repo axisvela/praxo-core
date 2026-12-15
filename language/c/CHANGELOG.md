@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.20.1 - 2026-12-15
+
+Source version `0.20.1`; released contract `SPEC_VERSION` `0.3.0`.
+
+- Fix the non-Windows portable clock fallback by preferring
+  `clock_gettime(CLOCK_REALTIME)` and avoiding `timespec_get` on Android, where
+  it requires API level 29.
+- Compile-verify the C library with the Android NDK for API level 28.
+- No stable public API or active wire contract change.
+
 ## 0.20.0 - 2026-12-13
 
 Source version `0.20.0`.

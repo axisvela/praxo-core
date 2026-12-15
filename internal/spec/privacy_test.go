@@ -20,7 +20,23 @@ var (
 		"b.com":                    true,
 		"d.com":                    true,
 	}
+	allowedEmails = map[string]bool{
+		"han.hhuiwen@gmail.com": true,
+	}
 )
+
+func allowedPublicEmail(email, domain string) bool {
+	return allowedEmails[email] || allowedDomains[domain]
+}
+
+func TestAllowedEmailIsAddressScoped(t *testing.T) {
+	if !allowedPublicEmail("han.hhuiwen@gmail.com", "gmail.com") {
+		t.Error("maintainer email should be allowed")
+	}
+	if allowedPublicEmail("other@"+"gmail.com", "gmail.com") {
+		t.Error("other addresses on the maintainer domain must not be allowed")
+	}
+}
 
 func TestNoDisallowedEmails(t *testing.T) {
 	blocked := blockedDomains()
@@ -31,6 +47,7 @@ func TestNoDisallowedEmails(t *testing.T) {
 		}
 		text := string(data)
 		for _, match := range emailPattern.FindAllStringSubmatchIndex(text, -1) {
+			email := strings.ToLower(text[match[0]:match[1]])
 			domain := strings.ToLower(text[match[2]:match[3]])
 			if domain == "github.com" && strings.HasSuffix(text[:match[0]], "ssh://") {
 				continue
@@ -40,7 +57,7 @@ func TestNoDisallowedEmails(t *testing.T) {
 					file, lineNumber(text, match[0]), domain)
 				continue
 			}
-			if allowedDomains[domain] {
+			if allowedPublicEmail(email, domain) {
 				continue
 			}
 			t.Errorf("%s:%d: email domain %q is not in the public allowlist",

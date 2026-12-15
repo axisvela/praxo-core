@@ -88,6 +88,41 @@ class LanguageReleaseTests(unittest.TestCase):
         self.write("language/python/pyproject.toml", '[project]\nversion = "0.7.0"\n')
         self.assertTrue(any("manifest version" in error for error in self.errors()))
 
+    def test_cmake_package_version_must_match_source_version(self):
+        self.write("language/c/VERSION", "0.20.0\n")
+        self.write(
+            "language/c/CMakeLists.txt",
+            "write_basic_package_version_file(\n"
+            "    ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake\n"
+            "    VERSION 0.19.0\n"
+            "    COMPATIBILITY SameMajorVersion)\n",
+        )
+        errors = []
+        releases._check_metadata(
+            self.root,
+            {"C": {"source_version": "0.20.0", "tag": "c/v0.20.0", "dir": "language/c"}},
+            None,
+            errors,
+        )
+        self.assertTrue(any("CMake package version" in error for error in errors))
+
+    def test_missing_xmake_patch_is_rejected(self):
+        self.write(
+            "packaging/xmake/packages/p/praxo-core/xmake.lua",
+            'package("praxo-core")\n'
+            '    add_patches("0.13.0", "patches/0.13.0/time.patch", "' + "0" * 64 + '")\n',
+        )
+        self.assertTrue(any("patch for 0.13.0 is missing" in error for error in self.errors()))
+
+    def test_xmake_patch_checksum_must_match(self):
+        self.write("packaging/xmake/packages/p/praxo-core/patches/0.13.0/time.patch", "patch\n")
+        self.write(
+            "packaging/xmake/packages/p/praxo-core/xmake.lua",
+            'package("praxo-core")\n'
+            '    add_patches("0.13.0", "patches/0.13.0/time.patch", "' + "0" * 64 + '")\n',
+        )
+        self.assertTrue(any("does not match recipe" in error for error in self.errors()))
+
     def test_split_readme_metadata_drift_is_rejected(self):
         metadata = json.loads((self.root / "language/registry-metadata.json").read_text())
         metadata["Python"]["spec_version"] = "0.3.0"

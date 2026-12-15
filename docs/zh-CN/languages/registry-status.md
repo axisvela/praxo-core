@@ -44,7 +44,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.18.0`；可移植配置 |
 | Rust | crates.io | `0.17.0` | https://crates.io/crates/praxo-core/0.17.0 | 已发布 0.17.0；源码标签 `rust/v0.18.0`；可移植配置 |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | 已发布 0.16.0；源码标签 `csharp/v0.17.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.20.0`；vcpkg 与 Conan 待完成 |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.20.1`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.16.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.16.3` | https://hex.pm/packages/praxo_core/0.16.3; https://praxo-core.hexdocs.pm/0.16.3/ | 已发布 0.16.3；源码标签 `elixir/v0.17.0` |
 | Erlang | Hex | `0.16.0` | https://hex.pm/packages/praxo_core_erlang/0.16.0 | 已发布 0.16.0；源码标签 `erlang/v0.16.0` |

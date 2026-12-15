@@ -17,7 +17,7 @@ from pathlib import Path
 
 from scripts.release.release_plan import ROOT, ReleaseEntry, load_plan
 
-DATE = "2026-12-13"
+DATE = "2026-12-15"
 SEED_FILE = "scripts/discovery/sync_language_registry_docs.py"
 METADATA_FILE = "language/registry-metadata.json"
 BINDINGS_FILE = "spec/implementation-bindings.json"

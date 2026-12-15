@@ -39,7 +39,11 @@ class ReleasePlanTests(unittest.TestCase):
             self.assertTrue(entry.mirror_repo.startswith("axisvela/"))
 
     def test_manifest_versions_match_current_or_target(self):
-        entries = load_plan(PLAN)
+        latest = {}
+        for plan in sorted((ROOT / "release").glob("plan-*.json")):
+            for entry in load_plan(plan):
+                latest[entry.name] = entry
+        entries = list(latest.values())
         self.assertEqual(check_plan(ROOT, entries), [])
         for entry in entries:
             self.assertIn(manifest_version(ROOT, entry.name),

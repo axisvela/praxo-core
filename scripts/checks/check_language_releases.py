@@ -15,6 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts.checks.xmake_recipes import check_xmake_patches
+
 SEMVER = re.compile(r"\d+\.\d+\.\d+(?:-\d+)?")
 TAG_VERSION = re.compile(r"/v(\d+\.\d+\.\d+(?:-\d+)?)$")
 NOTE_SOURCE = re.compile(r"source `([^`]+)`")
@@ -99,6 +101,7 @@ MANIFESTS = {
     "Nim": ("language/nim/praxo_core.nimble", r'(?m)^version\s*=\s*"([^"]+)"'),
     "V": ("language/v/v.mod", r"version:\s*'([^']+)'"),
     "D": ("language/d/VERSION", r"(?m)^(\S+)$"),
+    "C": ("language/c/VERSION", r"(?m)^(\S+)$"),
     "C++": ("language/cpp/VERSION", r"(?m)^(\S+)$"),
     "Fortran": ("language/fortran/VERSION", r"(?m)^(\S+)$"),
     "COBOL": ("language/cobol/VERSION", r"(?m)^(\S+)$"),
@@ -108,6 +111,20 @@ MANIFESTS = {
     "MATLAB": ("language/matlab/VERSION", r"(?m)^(\S+)$"),
     "GNU Octave": ("language/octave/VERSION", r"(?m)^(\S+)$"),
     "Swift": ("language/swift/VERSION", r"(?m)^(\S+)$"),
+}
+CMAKE_CONFIG_VERSIONS = {
+    "C": (
+        "language/c/CMakeLists.txt",
+        r"write_basic_package_version_file\(\s*"
+        r"\$\{CMAKE_CURRENT_BINARY_DIR\}/praxo-core-config-version\.cmake"
+        r"\s+VERSION\s+([^\s)]+)",
+    ),
+    "C++": (
+        "language/cpp/CMakeLists.txt",
+        r"write_basic_package_version_file\(\s*"
+        r"\$\{CMAKE_CURRENT_BINARY_DIR\}/praxo-cpp-config-version\.cmake"
+        r"\s+VERSION\s+([^\s)]+)",
+    ),
 }
 
 
@@ -182,6 +199,19 @@ def _check_metadata(root: Path, metadata: dict, tags: set[str] | None, errors: l
                 elif _normalize(match.group(1)) != _normalize(source):
                     errors.append(
                         f"{relative}: manifest version {match.group(1)!r} "
+                        f"does not match registry-metadata {source!r}"
+                    )
+        cmake_config = CMAKE_CONFIG_VERSIONS.get(name)
+        if cmake_config is not None:
+            relative, pattern = cmake_config
+            text = _read(root / relative, errors)
+            if text:
+                match = re.search(pattern, text)
+                if match is None:
+                    errors.append(f"{relative}: could not read a CMake package version for {name}")
+                elif _normalize(match.group(1)) != _normalize(source):
+                    errors.append(
+                        f"{relative}: CMake package version {match.group(1)!r} "
                         f"does not match registry-metadata {source!r}"
                     )
         if name == "Lua":
@@ -426,6 +456,7 @@ def validate(root: Path, check_tags: bool = True) -> list[str]:
     _check_registry_status(root, metadata, errors)
     _check_language_readmes(root, metadata, errors)
     _check_split_readmes(root, metadata, errors)
+    check_xmake_patches(root, errors)
     return errors
 
 

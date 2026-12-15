@@ -48,6 +48,13 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
         self.assertEqual(matlab["source_version"], "0.14.0")
 
+    def test_status_matches_published_version(self):
+        for entry in SYNC.LANGUAGES:
+            if not entry["published_version"]:
+                continue
+            with self.subTest(language=entry["name"]):
+                self.assertIn(entry["published_version"], entry["status"])
+
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
             "Go": ("v2.17.0", "v2.16.0"),

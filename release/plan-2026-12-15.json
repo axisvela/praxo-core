@@ -1,0 +1,17 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-15",
+  "note": "Patch release plan for the C Android API 28 portable-clock fix. Source tags are created only after the bump PR is merged.",
+  "languages": {
+    "C": {
+      "current": "0.20.0",
+      "target": "0.20.1",
+      "source_tag": "c/v0.20.1",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.20.1",
+      "registry_workflow": null,
+      "bump": "patch"
+    }
+  }
+}
