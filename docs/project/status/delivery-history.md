@@ -360,8 +360,9 @@ Integrate Core into an existing service while the application owns:
   database, exactly-once, or a durable lease service.
 - Validate the C and C++ package recipes from a clean external project before
   describing them as installable. Record prepared, submitted, merged, and
-  registry-installable as separate states; the vcpkg ports currently exclude
-  Android until Android-specific CI exists.
+  registry-installable as separate states; the C Android API 28 NDK build is
+  compile-checked in CI, while the vcpkg C port remains pinned to an older
+  source revision and excludes Android until that recipe ref is refreshed.
 
 ## Stage 4: Harden and Maintain
 

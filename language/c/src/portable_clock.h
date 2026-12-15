@@ -19,11 +19,25 @@ static inline long long px_now_ns(void) {
 }
 #else
 static inline long long px_now_ns(void) {
-    struct timespec now;
-    if (timespec_get(&now, TIME_UTC) != TIME_UTC) {
-        return (long long)time(NULL) * 1000000000LL;
+#if defined(CLOCK_REALTIME)
+    {
+        struct timespec now;
+        if (clock_gettime(CLOCK_REALTIME, &now) == 0) {
+            return (long long)now.tv_sec * 1000000000LL
+                + (long long)now.tv_nsec;
+        }
     }
-    return (long long)now.tv_sec * 1000000000LL + (long long)now.tv_nsec;
+#endif
+#if defined(TIME_UTC) && !defined(__ANDROID__)
+    {
+        struct timespec now;
+        if (timespec_get(&now, TIME_UTC) == TIME_UTC) {
+            return (long long)now.tv_sec * 1000000000LL
+                + (long long)now.tv_nsec;
+        }
+    }
+#endif
+    return (long long)time(NULL) * 1000000000LL;
 }
 #endif
 

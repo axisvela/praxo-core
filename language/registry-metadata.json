@@ -35,10 +35,10 @@
     "published_version": "0.16.0",
     "registry": "xmake",
     "source_install": "CMake source build (see README)",
-    "source_version": "0.20.0",
+    "source_version": "0.20.1",
     "spec_version": "0.3.0",
-    "status": "published on xmake 0.16.0; source tag c/v0.20.0; vcpkg and Conan submissions open",
-    "tag": "c/v0.20.0",
+    "status": "published on xmake 0.16.0; source tag c/v0.20.1; vcpkg and Conan submissions open",
+    "tag": "c/v0.20.1",
     "tier": "Core",
     "url": "https://packages.xmake.io/packages/praxo-core"
   },
@@ -552,7 +552,7 @@
     "source_install": "cabal build --project-dir=language/haskell",
     "source_version": "0.15.2",
     "spec_version": "0.3.0",
-    "status": "published 0.14.0 on Hackage; source tag haskell/v0.15.2; portable configuration",
+    "status": "published 0.15.2 on Hackage; source tag haskell/v0.15.2; portable configuration",
     "tag": "haskell/v0.15.2",
     "tier": "Core",
     "url": "https://hackage.haskell.org/package/praxo-core"

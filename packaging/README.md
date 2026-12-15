@@ -97,9 +97,12 @@ checksums are validated by the receiving repository.
 
 ## Scope
 
-The C port excludes Android because its C runtime uses `timespec_get`.
-The independent C++ port does not inherit that exclusion; Android support is
-not verified until the C++ port actually builds on the Android triplets.
+The C port supports Android API level 28 and newer; CI compile-verifies the
+Android NDK build. Runtime behavior on an Android device or emulator is still
+pending. The vcpkg C port remains pinned to an older source revision and keeps
+Android excluded until its recipe ref is refreshed.
+The independent C++ port does not inherit that claim; Android support is not
+verified until the C++ port actually builds on the Android triplets.
 The C++ package does not automatically link the C Core. C++ process plugin
 users must also link `praxo-core` for the C symbols used by
 `praxo/plugin_process.hpp`.

@@ -352,6 +352,7 @@ class CiChangesTests(unittest.TestCase):
         for file, workflow, job in cases:
             with self.subTest(file=file, workflow=workflow):
                 self.assertIn(job, selected_jobs([file], workflow))
+        self.assertIn("c-android-conformance", selected_jobs(["language/c/src/agent.c"], "ci-native.yml"))
 
     def test_sandbox_candidate_has_precise_adapter_ownership(self):
         for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",

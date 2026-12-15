@@ -194,6 +194,28 @@ jobs:
             "$library" -lm -o "$RUNNER_TEMP/praxo-c-consumer"
           "$RUNNER_TEMP/praxo-c-consumer"
 
+  c-android-conformance:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
+        id: setup-ndk
+        with:
+          ndk-version: r27d
+      - name: Configure Android API 28 arm64 library
+        run: |
+          cmake -S language/c -B "$RUNNER_TEMP/praxo-c-android-28" \
+            -DCMAKE_TOOLCHAIN_FILE="${{ steps.setup-ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DBUILD_TESTING=OFF
+      - name: Build Android API 28 arm64 library
+        run: cmake --build "$RUNNER_TEMP/praxo-c-android-28" --parallel
+      - name: Check Android library artifact
+        run: test -f "$RUNNER_TEMP/praxo-c-android-28/libpraxo_core.a"
+
   c-plugin-process-windows:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c')

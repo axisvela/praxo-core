@@ -1,6 +1,6 @@
 # PRAXO-CORE C Framework Implementation
 
-C11 implementation of the PRAXO-CORE Core contract with source version `0.17.0`.
+C11 implementation of the PRAXO-CORE Core contract with source version `0.20.1`.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
@@ -31,6 +31,9 @@ zig cc -std=c11 -Iinclude -Isrc src/files.c src/json.c src/json_parse.c src/json
 
 Outputs should be written under `language/c/build` (or another workspace directory), not
 to a toolchain install root.
+
+Android API level 28 and newer are compile-verified through the Android NDK
+CMake toolchain in CI; runtime verification on a device or emulator is pending.
 
 ## Install
 
