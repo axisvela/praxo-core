@@ -306,7 +306,7 @@ public sealed class McpStdioTransport : IMcpTransport
         {
             while (true)
             {
-                var line = process.StandardOutput.ReadLine();
+                var line = BoundedLineReader.ReadLine(process.StandardOutput);
                 if (line == null)
                 {
                     break;

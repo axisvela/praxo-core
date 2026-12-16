@@ -63,14 +63,31 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             var error = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {error}");
         }
-        using var stream = response.Content.ReadAsStream();
+        using var stream = response.Content.ReadAsStream(timeout.Token);
         using var reader = new StreamReader(stream);
         var content = new StringBuilder();
         var pendingCalls = new SortedDictionary<int, (string? Id, string? Name, StringBuilder Args)>();
         string? finishReason = null;
         var done = false;
-        while (reader.ReadLine() is { } line)
+        while (true)
         {
+            string? line;
+            try
+            {
+                line = BoundedLineReader.ReadLineAsync(
+                    reader, BoundedLineReader.DefaultLimit, timeout.Token)
+                    .GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                throw new PraxoException(
+                    "MODEL_STREAM",
+                    "openai-compatible: stream timed out");
+            }
+            if (line == null)
+            {
+                break;
+            }
             if (!line.StartsWith("data: ", StringComparison.Ordinal))
             {
                 continue;
@@ -103,7 +120,15 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             }
             foreach (var toolDelta in Json.Array(Json.Get(deltaNode, "tool_calls")))
             {
-                var index = Json.GetInt(toolDelta, "index");
+                var rawIndex = Json.GetNumber(toolDelta, "index", pendingCalls.Count);
+                if (!double.IsFinite(rawIndex) || rawIndex < 0 || rawIndex >= 64
+                    || Math.Floor(rawIndex) != rawIndex)
+                {
+                    throw new PraxoException(
+                        "PROVIDER_JSON",
+                        "openai-compatible: invalid tool call index");
+                }
+                var index = (int)rawIndex;
                 if (!pendingCalls.TryGetValue(index, out var acc))
                 {
                     acc = (null, null, new StringBuilder());

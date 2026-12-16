@@ -44,7 +44,8 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
             throw PraxoException.McpTransport(
                 "mcp: HTTP endpoint must use HTTPS");
         }
-        _http = options.HttpClient ?? new HttpClient();
+        _http = options.HttpClient ?? new HttpClient(
+            new SocketsHttpHandler { AllowAutoRedirect = false });
         _ownsClient = options.HttpClient == null;
     }
 
@@ -125,11 +126,12 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
         {
             try
             {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 using var request = new HttpRequestMessage(
                     HttpMethod.Delete, _options.Endpoint);
                 ApplyHeaders(request);
                 using var response = _http.SendAsync(
-                        request, HttpCompletionOption.ResponseHeadersRead)
+                        request, HttpCompletionOption.ResponseHeadersRead, cts.Token)
                     .GetAwaiter()
                     .GetResult();
             }
@@ -181,29 +183,43 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
             throw PraxoException.McpTransport(
                 $"mcp: HTTP transport failed: {error.Message}");
         }
-        using (response)
+        try
         {
-            CaptureSession(response);
-            if (response.StatusCode == HttpStatusCode.Accepted
-                || response.StatusCode == HttpStatusCode.NoContent)
+            using (response)
             {
-                return null;
+                CaptureSession(response);
+                if (response.StatusCode == HttpStatusCode.Accepted
+                    || response.StatusCode == HttpStatusCode.NoContent)
+                {
+                    return null;
+                }
+                if (!response.IsSuccessStatusCode)
+                {
+                    var detail = ReadDetail(response);
+                    throw PraxoException.McpTransport(
+                        $"mcp: HTTP {(int)response.StatusCode}: {detail}");
+                }
+                var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
+                if (contentType.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase))
+                {
+                    return ReadEventStream(response, linked.Token);
+                }
+                using var reader = new StreamReader(
+                    response.Content.ReadAsStream(linked.Token), Encoding.UTF8);
+                var text = reader.ReadToEndAsync(linked.Token).GetAwaiter().GetResult();
+                return ParseObject(text);
             }
-            if (!response.IsSuccessStatusCode)
-            {
-                var detail = ReadDetail(response);
-                throw PraxoException.McpTransport(
-                    $"mcp: HTTP {(int)response.StatusCode}: {detail}");
-            }
-            var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
-            if (contentType.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase))
-            {
-                return ReadEventStream(response, linked.Token);
-            }
-            using var reader = new StreamReader(
-                response.Content.ReadAsStream(linked.Token), Encoding.UTF8);
-            var text = reader.ReadToEnd();
-            return ParseObject(text);
+        }
+        catch (OperationCanceledException) when (
+            linked.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw PraxoException.McpTimeout(
+                $"mcp: request timed out after {timeout.TotalMilliseconds}ms");
+        }
+        catch (IOException error)
+        {
+            throw PraxoException.McpTransport(
+                $"mcp: HTTP transport failed: {error.Message}");
         }
     }
 
@@ -214,9 +230,12 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
         using var stream = response.Content.ReadAsStream(cancellationToken);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var data = new List<string>();
+        var total = 0;
         while (true)
         {
-            var line = reader.ReadLine();
+            var line = BoundedLineReader.ReadLineAsync(
+                reader, BoundedLineReader.DefaultLimit, cancellationToken)
+                .GetAwaiter().GetResult();
             if (line == null)
             {
                 break;
@@ -227,6 +246,7 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
                 {
                     var message = ParseObject(string.Join("\n", data));
                     data.Clear();
+                    total = 0;
                     if (message != null)
                     {
                         return message;
@@ -240,7 +260,13 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
             }
             if (line.StartsWith("data:", StringComparison.Ordinal))
             {
-                data.Add(line[5..].TrimStart());
+                var payload = line[5..].TrimStart();
+                if (total > BoundedLineReader.DefaultLimit - payload.Length)
+                {
+                    throw new IOException("mcp: event stream message too large");
+                }
+                total += payload.Length;
+                data.Add(payload);
             }
         }
         if (data.Count > 0)
