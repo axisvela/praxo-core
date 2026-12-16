@@ -338,6 +338,29 @@ internal static class Program
             Check(checker.Check(Path.Combine(allowedRoot, "a.txt"), "read").Allowed, "policy allows inside");
             Check(!checker.Check(Path.Combine(root, "root-evil", "x.txt"), "read").Allowed, "policy denies sibling");
             Check(!checker.Check(Path.Combine(outside, "x.txt"), "read").Allowed, "policy denies outside");
+            var link = Path.Combine(allowedRoot, "link");
+            var linked = false;
+            try
+            {
+                Directory.CreateSymbolicLink(link, outside);
+                linked = true;
+            }
+            catch (Exception)
+            {
+                try
+                {
+                    File.CreateSymbolicLink(link, outside);
+                    linked = true;
+                }
+                catch (Exception)
+                {
+                    linked = false;
+                }
+            }
+            if (linked)
+            {
+                Check(!checker.Check(Path.Combine(link, "x.txt"), "read").Allowed, "policy denies symlink escape");
+            }
         }
         finally
         {

@@ -58,7 +58,14 @@ public static class Json
     }
 
     public static int GetInt(JsonNode? node, string name, int fallback = 0)
-        => (int)GetNumber(node, name, fallback);
+    {
+        var value = GetNumber(node, name, fallback);
+        if (!double.IsFinite(value) || value < int.MinValue || value > int.MaxValue)
+        {
+            return fallback;
+        }
+        return (int)value;
+    }
 
     public static bool DeepEquals(JsonNode? left, JsonNode? right)
         => JsonNode.DeepEquals(left, right);

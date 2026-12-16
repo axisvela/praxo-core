@@ -77,11 +77,82 @@ public sealed class PathChecker
     {
         try
         {
-            return Path.GetFullPath(value);
+            return ResolvePath(value, 0);
         }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException
+            or IOException or UnauthorizedAccessException)
         {
             throw PraxoException.Policy($"policy: resolve {value}: {ex.Message}");
+        }
+    }
+
+    private static string ResolvePath(string value, int depth)
+    {
+        if (depth > 256)
+        {
+            throw PraxoException.Policy("policy: resolve: too many links");
+        }
+        var absolute = Path.IsPathRooted(value)
+            ? value
+            : Path.Combine(Directory.GetCurrentDirectory(), value);
+        var root = Path.GetPathRoot(absolute) ?? string.Empty;
+        if (root.Length == 0 || !(root.EndsWith(Path.DirectorySeparatorChar)
+            || root.EndsWith(Path.AltDirectorySeparatorChar)))
+        {
+            absolute = Path.GetFullPath(absolute);
+            root = Path.GetPathRoot(absolute) ?? string.Empty;
+        }
+        var relative = absolute.Substring(root.Length);
+        var parts = relative.Split(
+            new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+            StringSplitOptions.RemoveEmptyEntries);
+        var current = root;
+        for (var index = 0; index < parts.Length; index++)
+        {
+            var part = parts[index];
+            if (part == ".")
+            {
+                continue;
+            }
+            if (part == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? root;
+                continue;
+            }
+            var candidate = Path.Combine(current, part);
+            var target = TryLinkTarget(candidate);
+            if (target != null)
+            {
+                var combined = Path.IsPathRooted(target)
+                    ? target
+                    : Path.Combine(Path.GetDirectoryName(candidate) ?? current, target);
+                for (var rest = index + 1; rest < parts.Length; rest++)
+                {
+                    combined = Path.Combine(combined, parts[rest]);
+                }
+                return ResolvePath(combined, depth + 1);
+            }
+            current = candidate;
+        }
+        return current;
+    }
+
+    private static string? TryLinkTarget(string path)
+    {
+        try
+        {
+            var directory = new DirectoryInfo(path);
+            var target = directory.LinkTarget;
+            if (target != null)
+            {
+                return target;
+            }
+            return new FileInfo(path).LinkTarget;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException
+            or IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
