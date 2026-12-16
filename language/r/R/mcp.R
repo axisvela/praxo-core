@@ -168,7 +168,12 @@ mcp_list_tools <- function(client, timeout = NULL) {
   names_seen <- character()
   cursors <- character()
   cursor <- NULL
+  pages <- 0L
   repeat {
+    pages <- pages + 1L
+    if (pages > 256L) {
+      praxo_error("MCP_PAGINATION", "mcp: tool pagination page limit exceeded")
+    }
     params <- if (is.null(cursor)) NULL else list(cursor = cursor)
     result <- mcp_request(client, "tools/list", params, timeout)
     raw <- json_get(result, "tools", list())
@@ -198,6 +203,9 @@ mcp_list_tools <- function(client, timeout = NULL) {
         inputSchema = schema,
         annotations = json_get(item, "annotations", list())
       )
+      if (length(tools) > 10000L) {
+        praxo_error("MCP_PAGINATION", "mcp: tool pagination item limit exceeded")
+      }
     }
     next_cursor <- json_get(result, "nextCursor", NULL)
     if (is.null(next_cursor) || is_json_null(next_cursor)) break

@@ -647,7 +647,11 @@ parse_sse_stream <- function(text, on_delta = function(delta) invisible(NULL)) {
         on_delta(text_delta)
       }
       for (item in json_array(delta, "tool_calls")) {
-        index <- as.integer(json_int(item, "index", length(calls))) + 1L
+        raw_index <- json_int(item, "index", length(calls))
+        if (raw_index < 0L || raw_index >= 64L) {
+          praxo_error("PROVIDER_JSON", "openai-compatible: invalid tool call index")
+        }
+        index <- raw_index + 1L
         while (length(calls) < index) {
           calls[[length(calls) + 1L]] <- list(id = "", name = "", arguments = "")
         }
