@@ -674,6 +674,7 @@ type ModelMiddleware = ModelMiddleware
 ## ModelSummarizer
 class ModelSummarizer
 constructor(model: Model | null, prompt?: string, maxSummaryTokens?: number): ModelSummarizer
+withModel(mapper: (model: Model) => Model): ModelSummarizer
 compact(messages: Message[], budget: ContextBudget): Promise<Message[]>
 
 ## ModelToolSelector
