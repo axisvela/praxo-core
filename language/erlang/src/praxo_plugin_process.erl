@@ -63,8 +63,8 @@ stop(State) ->
 
 terminate_port(State) ->
     OsPid = maps:get(os_pid, State, undefined),
-    kill_tree(OsPid, maps:get(process_group, State, false)),
     catch port_close(maps:get(port, State)),
+    kill_tree(OsPid, maps:get(process_group, State, false)),
     ok.
 
 kill_tree(undefined, _) -> ok;

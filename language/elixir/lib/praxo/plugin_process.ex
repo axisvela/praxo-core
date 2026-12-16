@@ -95,8 +95,8 @@ defmodule Praxo.PluginProcess do
   end
 
   defp close_port(state) do
-    kill_process_tree(state)
     if Port.info(state.port) != nil, do: Port.close(state.port)
+    kill_process_tree(state)
     :ok
   end
 
