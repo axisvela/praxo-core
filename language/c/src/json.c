@@ -21,12 +21,18 @@ void px_arena_init(PxArena *arena) {
 }
 
 void *px_arena_alloc(PxArena *arena, size_t size) {
+    if (arena == NULL || size > (SIZE_MAX >> 1) || size > SIZE_MAX - (PX_ALIGN - 1)) {
+        return NULL;
+    }
     size = (size + PX_ALIGN - 1) & ~(size_t)(PX_ALIGN - 1);
     if (size == 0) {
         size = PX_ALIGN;
     }
     if (arena->head == NULL || arena->head->cap - arena->head->used < size) {
         size_t cap = size > PX_ARENA_BLOCK ? size : PX_ARENA_BLOCK;
+        if (cap > SIZE_MAX - sizeof(struct PxArenaBlock)) {
+            return NULL;
+        }
         struct PxArenaBlock *block =
             calloc(1, sizeof(struct PxArenaBlock) + cap);
         if (block == NULL) {
@@ -223,6 +229,44 @@ static void buffer_append(Buffer *buffer, const char *text) {
     buffer->data[buffer->len] = '\0';
 }
 
+static void stringify_string(Buffer *buffer, const char *value) {
+    buffer_append(buffer, "\"");
+    if (value != NULL) {
+        for (const char *cursor = value; *cursor != '\0'; cursor++) {
+            char text[8];
+            switch (*cursor) {
+                case '"':
+                    buffer_append(buffer, "\\\"");
+                    break;
+                case '\\':
+                    buffer_append(buffer, "\\\\");
+                    break;
+                case '\n':
+                    buffer_append(buffer, "\\n");
+                    break;
+                case '\r':
+                    buffer_append(buffer, "\\r");
+                    break;
+                case '\t':
+                    buffer_append(buffer, "\\t");
+                    break;
+                default:
+                    if ((unsigned char)*cursor < 0x20) {
+                        snprintf(text, sizeof(text), "\\u%04x",
+                                 (unsigned char)*cursor);
+                        buffer_append(buffer, text);
+                    } else {
+                        text[0] = *cursor;
+                        text[1] = '\0';
+                        buffer_append(buffer, text);
+                    }
+                    break;
+            }
+        }
+    }
+    buffer_append(buffer, "\"");
+}
+
 static void stringify(Buffer *buffer, const PxValue *value) {
     if (value == NULL) {
         buffer_append(buffer, "null");
@@ -246,42 +290,9 @@ static void stringify(Buffer *buffer, const PxValue *value) {
             buffer_append(buffer, text);
             break;
         }
-        case PX_STR: {
-            buffer_append(buffer, "\"");
-            for (const char *cursor = value->as.string; *cursor != '\0'; cursor++) {
-                char text[8];
-                switch (*cursor) {
-                    case '"':
-                        buffer_append(buffer, "\\\"");
-                        break;
-                    case '\\':
-                        buffer_append(buffer, "\\\\");
-                        break;
-                    case '\n':
-                        buffer_append(buffer, "\\n");
-                        break;
-                    case '\r':
-                        buffer_append(buffer, "\\r");
-                        break;
-                    case '\t':
-                        buffer_append(buffer, "\\t");
-                        break;
-                    default:
-                        if ((unsigned char)*cursor < 0x20) {
-                            snprintf(text, sizeof(text), "\\u%04x",
-                                     (unsigned char)*cursor);
-                            buffer_append(buffer, text);
-                        } else {
-                            text[0] = *cursor;
-                            text[1] = '\0';
-                            buffer_append(buffer, text);
-                        }
-                        break;
-                }
-            }
-            buffer_append(buffer, "\"");
+        case PX_STR:
+            stringify_string(buffer, value->as.string);
             break;
-        }
         case PX_ARR:
             buffer_append(buffer, "[");
             for (size_t index = 0; index < value->as.array.len; index++) {
@@ -298,9 +309,8 @@ static void stringify(Buffer *buffer, const PxValue *value) {
                 if (index > 0) {
                     buffer_append(buffer, ",");
                 }
-                buffer_append(buffer, "\"");
-                buffer_append(buffer, value->as.object.pairs[index].key);
-                buffer_append(buffer, "\":");
+                stringify_string(buffer, value->as.object.pairs[index].key);
+                buffer_append(buffer, ":");
                 stringify(buffer, value->as.object.pairs[index].value);
             }
             buffer_append(buffer, "}");

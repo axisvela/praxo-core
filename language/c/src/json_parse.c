@@ -1,6 +1,7 @@
 #include "praxo.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -313,6 +314,9 @@ static PxValue *parser_string(Parser *parser) {
                 } else if (code >= 0xDC00 && code <= 0xDFFF) {
                     code = 0xFFFD;
                 }
+                if (code == 0) {
+                    return NULL;
+                }
                 len += utf8_encode(out + len, code);
                 break;
             }
@@ -327,13 +331,50 @@ static PxValue *parser_string(Parser *parser) {
 }
 
 static PxValue *parser_number(Parser *parser) {
-    const char *start = parser->text + parser->index;
-    char *end = NULL;
-    double number = strtod(start, &end);
-    if (end == start) {
+    const char *text = parser->text;
+    size_t start = parser->index;
+    size_t pos = start;
+    if (text[pos] == '-') {
+        pos++;
+    }
+    if (text[pos] == '0') {
+        pos++;
+    } else if (text[pos] >= '1' && text[pos] <= '9') {
+        pos++;
+        while (text[pos] >= '0' && text[pos] <= '9') {
+            pos++;
+        }
+    } else {
         return NULL;
     }
-    parser->index += (size_t)(end - start);
+    if (text[pos] == '.') {
+        pos++;
+        if (text[pos] < '0' || text[pos] > '9') {
+            return NULL;
+        }
+        while (text[pos] >= '0' && text[pos] <= '9') {
+            pos++;
+        }
+    }
+    if (text[pos] == 'e' || text[pos] == 'E') {
+        pos++;
+        if (text[pos] == '+' || text[pos] == '-') {
+            pos++;
+        }
+        if (text[pos] < '0' || text[pos] > '9') {
+            return NULL;
+        }
+        while (text[pos] >= '0' && text[pos] <= '9') {
+            pos++;
+        }
+    }
+    const char *start_pointer = text + start;
+    char *end = NULL;
+    double number = strtod(start_pointer, &end);
+    if (end != text + pos || !isfinite(number)) {
+        return NULL;
+    }
+    parser->index = pos;
     return px_num(parser->arena, number);
 }
 
