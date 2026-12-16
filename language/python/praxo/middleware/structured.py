@@ -120,6 +120,10 @@ def extract_json(output: str) -> Any:
         if newline >= 0:
             text = text[newline + 1 :]
         text = text.rstrip().removesuffix("```").strip()
+    try:
+        return json.loads(text)
+    except ValueError:
+        pass
     start = _first_index(text, "{", "[")
     if start < 0:
         raise ValueError("output does not contain JSON")

@@ -152,11 +152,13 @@ class ModelSummarizer:
 
         system: list[Message] = []
         rest: list[Message] = []
+        prior_summaries: list[Message] = []
         for message in messages:
             if message.role == ROLE_SYSTEM:
-                if message.content.startswith(
-                    COMPACT_MARKER_PREFIX
-                ) or message.content.startswith(SUMMARY_MARKER_PREFIX):
+                if message.content.startswith(COMPACT_MARKER_PREFIX):
+                    continue
+                if message.content.startswith(SUMMARY_MARKER_PREFIX):
+                    prior_summaries.append(copy.deepcopy(message))
                     continue
                 system.append(copy.deepcopy(message))
                 continue
@@ -169,7 +171,7 @@ class ModelSummarizer:
         if start == 0:
             return _fit_budget(messages, budget)
 
-        summary = await self._summarize(rest[:start])
+        summary = await self._summarize([*prior_summaries, *rest[:start]])
         if not summary.strip():
             return _fit_budget(messages, budget)
         max_summary = (

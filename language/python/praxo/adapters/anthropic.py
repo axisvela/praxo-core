@@ -129,9 +129,13 @@ class AnthropicModel:
         cached_tokens = 0
         stop_reason: str | None = None
         stopped = False
+        content_size = 0
+        tool_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
+                    if len(raw_line) > 8 << 20:
+                        raise PraxoError("anthropic: stream line exceeds limit")
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
                         continue
@@ -148,7 +152,16 @@ class AnthropicModel:
                         )
                     elif kind == "content_block_start":
                         index = int(event.get("index", 0))
+                        if index not in blocks and len(blocks) >= 1024:
+                            raise PraxoError("anthropic: stream exceeds block limit")
                         block = event.get("content_block") or {}
+                        tool_bytes += (
+                            len(str(block.get("type", "")))
+                            + len(str(block.get("id", "")))
+                            + len(str(block.get("name", "")))
+                        )
+                        if tool_bytes > 8 << 20:
+                            raise PraxoError("anthropic: stream metadata exceeds limit")
                         blocks[index] = {
                             "type": block.get("type", ""),
                             "id": block.get("id", ""),
@@ -158,10 +171,15 @@ class AnthropicModel:
                         }
                         text = block.get("text")
                         if text:
+                            content_size += len(text)
+                            if content_size > 32 << 20:
+                                raise PraxoError("anthropic: stream text exceeds limit")
                             content.append(text)
                             on_delta(text)
                     elif kind == "content_block_delta":
                         index = int(event.get("index", 0))
+                        if index not in blocks and len(blocks) >= 1024:
+                            raise PraxoError("anthropic: stream exceeds block limit")
                         block = blocks.setdefault(
                             index,
                             {
@@ -176,10 +194,17 @@ class AnthropicModel:
                         if delta.get("type") == "text_delta":
                             text = delta.get("text") or ""
                             if text:
+                                content_size += len(text)
+                                if content_size > 32 << 20:
+                                    raise PraxoError("anthropic: stream text exceeds limit")
                                 content.append(text)
                                 on_delta(text)
                         elif delta.get("type") == "input_json_delta":
-                            block["arguments"] += delta.get("partial_json") or ""
+                            value = str(delta.get("partial_json") or "")
+                            tool_bytes += len(value)
+                            if tool_bytes > 8 << 20:
+                                raise PraxoError("anthropic: stream metadata exceeds limit")
+                            block["arguments"] += value
                     elif kind == "message_delta":
                         delta = event.get("delta") or {}
                         stop_reason = delta.get("stop_reason") or stop_reason

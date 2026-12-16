@@ -103,6 +103,12 @@ def _list_tools(mode: str, params: dict[str, Any]) -> dict[str, Any]:
             "tools": [_generic_tool(f"loop-{label}")],
             "nextCursor": "loop",
         }
+    if mode == "endless-cursor":
+        current = 0 if not cursor else int(cursor)
+        return {
+            "tools": [_generic_tool(f"endless-{current}")],
+            "nextCursor": str(current + 1),
+        }
     if mode == "duplicate-name":
         if not cursor:
             return {

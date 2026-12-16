@@ -157,6 +157,12 @@ class Schema:
                 errors.append(
                     ValidationError(path, f"value not in enum: {self.enum}")
                 )
+            return
+
+        if not self.type and self.enum and data not in self.enum:
+            errors.append(
+                ValidationError(path, f"value not in enum: {self.enum}")
+            )
 
 
 def from_json(raw: str | bytes) -> Schema:

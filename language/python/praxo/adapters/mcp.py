@@ -38,6 +38,8 @@ from ..model import ToolSpec
 from ..tool import Registry, Tool
 
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
+MAX_TOOL_PAGES = 256
+MAX_TOOLS = 10000
 
 __all__ = [
     "DEFAULT_PROTOCOL_VERSION",
@@ -288,7 +290,13 @@ class MCPClient:
         seen_names: set[str] = set()
         seen_cursors: set[str] = set()
         cursor: str | None = None
+        pages = 0
         while True:
+            if pages >= MAX_TOOL_PAGES:
+                raise MCPPaginationError(
+                    "mcp: tool pagination page limit exceeded"
+                )
+            pages += 1
             params: dict[str, Any] = {}
             if cursor:
                 params["cursor"] = cursor
@@ -312,6 +320,10 @@ class MCPClient:
                     )
                 seen_names.add(tool.name)
                 tools.append(tool)
+                if len(tools) > MAX_TOOLS:
+                    raise MCPPaginationError(
+                        "mcp: tool pagination item limit exceeded"
+                    )
             next_cursor = result.get("nextCursor")
             if next_cursor is None or next_cursor == "":
                 break

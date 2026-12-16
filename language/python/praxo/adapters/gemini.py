@@ -125,9 +125,13 @@ class GeminiModel:
         calls: list[ToolCall] = []
         usage = Usage()
         finish_reason: str | None = None
+        content_size = 0
+        tool_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
+                    if len(raw_line) > 8 << 20:
+                        raise PraxoError("gemini: stream line exceeds limit")
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
                         continue
@@ -152,15 +156,25 @@ class GeminiModel:
                     for part in parts:
                         text = part.get("text")
                         if text:
+                            content_size += len(text)
+                            if content_size > 32 << 20:
+                                raise PraxoError("gemini: stream text exceeds limit")
                             content.append(text)
                             on_delta(text)
                         call = part.get("functionCall")
                         if call:
+                            if len(calls) >= 1024:
+                                raise PraxoError("gemini: stream exceeds tool call limit")
+                            name = str(call.get("name") or "")
+                            arguments = call.get("args") or {}
+                            tool_bytes += len(name) + len(json.dumps(arguments))
+                            if tool_bytes > 8 << 20:
+                                raise PraxoError("gemini: stream metadata exceeds limit")
                             calls.append(
                                 ToolCall(
                                     id=f"call-{len(calls) + 1}",
-                                    name=call.get("name") or "",
-                                    arguments=call.get("args") or {},
+                                    name=name,
+                                    arguments=arguments,
                                 )
                             )
         except HTTPError as exc:

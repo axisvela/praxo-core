@@ -142,9 +142,13 @@ class OpenAICompatibleModel:
         usage = Usage()
         finish_reason: str | None = None
         done = False
+        content_size = 0
+        tool_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
+                    if len(raw_line) > 8 << 20:
+                        raise PraxoError("openaicompat: stream line exceeds limit")
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
                         continue
@@ -162,21 +166,33 @@ class OpenAICompatibleModel:
                         delta = choice.get("delta") or {}
                         text = delta.get("content")
                         if text:
+                            content_size += len(text)
+                            if content_size > 32 << 20:
+                                raise PraxoError("openaicompat: stream text exceeds limit")
                             content.append(text)
                             on_delta(text)
                         for call in delta.get("tool_calls") or []:
                             index = call.get("index", 0)
+                            if index not in calls and len(calls) >= 1024:
+                                raise PraxoError("openaicompat: stream exceeds tool call limit")
                             slot = calls.setdefault(
                                 index,
                                 {"id": "", "name": "", "arguments": ""},
                             )
                             if call.get("id"):
                                 slot["id"] = call["id"]
+                                tool_bytes += len(str(call["id"]))
                             function = call.get("function") or {}
                             if function.get("name"):
-                                slot["name"] += function["name"]
+                                value = str(function["name"])
+                                slot["name"] += value
+                                tool_bytes += len(value)
                             if function.get("arguments"):
-                                slot["arguments"] += function["arguments"]
+                                value = str(function["arguments"])
+                                slot["arguments"] += value
+                                tool_bytes += len(value)
+                            if tool_bytes > 8 << 20:
+                                raise PraxoError("openaicompat: stream metadata exceeds limit")
         except HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
             raise PraxoError(
