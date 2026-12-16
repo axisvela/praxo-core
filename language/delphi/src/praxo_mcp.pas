@@ -436,7 +436,7 @@ begin
     if ColonPos > 0 then Host := Copy(Host, 1, ColonPos - 1);
     Host := LowerCase(Host);
     if (Host <> 'localhost') and (Host <> '127.0.0.1') and
-      (Host <> '::1') and (Copy(Host, 1, 4) <> '127.') then
+      (Host <> '::1') then
       raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
         'mcp: HTTP endpoint must use HTTPS');
   end;

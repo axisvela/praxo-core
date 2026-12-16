@@ -407,6 +407,124 @@ begin
   {$ENDIF}
 end;
 
+function PraxoJoinPath(const Current, Part: UTF8String): UTF8String;
+begin
+  if Current = '' then Exit(Part);
+  if Current = '/' then Exit('/' + Part);
+  if Current[Length(Current)] = '/' then Exit(Current + Part);
+  Result := Current + '/' + Part;
+end;
+
+procedure PraxoSplitPrefix(const Path: UTF8String; out Prefix, Rest: UTF8String);
+begin
+  Prefix := '';
+  Rest := Path;
+  if (Length(Path) >= 3) and (Path[2] = ':') and (Path[3] = '/') then
+  begin
+    Prefix := Copy(Path, 1, 3);
+    Rest := Copy(Path, 4, Length(Path));
+  end
+  else if (Path <> '') and (Path[1] = '/') then
+  begin
+    Prefix := '/';
+    Rest := Copy(Path, 2, Length(Path));
+  end;
+end;
+
+function PraxoParentPath(const Path: UTF8String): UTF8String;
+var
+  Prefix, Rest, Part: UTF8String;
+  Parts: TPraxoStringArray;
+  I, Count: Integer;
+begin
+  PraxoSplitPrefix(Path, Prefix, Rest);
+  SetLength(Parts, 0);
+  Count := 0;
+  Part := '';
+  for I := 1 to Length(Rest) + 1 do
+  begin
+    if (I <= Length(Rest)) and (Rest[I] <> '/') then
+      Part := Part + Rest[I]
+    else
+    begin
+      if Part <> '' then
+      begin
+        SetLength(Parts, Count + 1);
+        Parts[Count] := Part;
+        Inc(Count);
+      end;
+      Part := '';
+    end;
+  end;
+  if Count > 0 then Dec(Count);
+  Result := Prefix;
+  for I := 0 to Count - 1 do Result := PraxoJoinPath(Result, Parts[I]);
+end;
+
+function PraxoResolvePath(const Value: UTF8String; Depth: Integer): UTF8String;
+var
+  Path, Prefix, Rest, Part, Target, Combined, Current: UTF8String;
+  TargetPrefix, TargetRest: UTF8String;
+  LinkTarget: RawByteString;
+  Parts: TPraxoStringArray;
+  I, J, Count: Integer;
+begin
+  if Depth > 256 then Exit('');
+  Path := StringReplace(Value, '\', '/', [rfReplaceAll]);
+  PraxoSplitPrefix(Path, Prefix, Rest);
+  if Prefix = '' then
+  begin
+    Path := PraxoJoinPath(StringReplace(UTF8String(GetCurrentDir), '\', '/', [rfReplaceAll]), Path);
+    PraxoSplitPrefix(Path, Prefix, Rest);
+  end;
+  if Prefix = '' then Exit('');
+  SetLength(Parts, 0);
+  Count := 0;
+  Part := '';
+  for I := 1 to Length(Rest) + 1 do
+  begin
+    if (I <= Length(Rest)) and (Rest[I] <> '/') then
+      Part := Part + Rest[I]
+    else
+    begin
+      if (Part <> '') and (Part <> '.') then
+      begin
+        SetLength(Parts, Count + 1);
+        Parts[Count] := Part;
+        Inc(Count);
+      end;
+      Part := '';
+    end;
+  end;
+  Current := Prefix;
+  I := 0;
+  while I < Count do
+  begin
+    Part := Parts[I];
+    if Part = '..' then
+      Current := PraxoParentPath(Current)
+    else
+    begin
+      Combined := PraxoJoinPath(Current, Part);
+      LinkTarget := '';
+      if FileGetSymLinkTarget(Combined, LinkTarget) and (LinkTarget <> '') then
+      begin
+        Target := StringReplace(UTF8String(LinkTarget), '\', '/', [rfReplaceAll]);
+        PraxoSplitPrefix(Target, TargetPrefix, TargetRest);
+        if TargetPrefix = '' then
+          Target := PraxoJoinPath(PraxoParentPath(Combined), Target);
+        for J := I + 1 to Count - 1 do
+          Target := PraxoJoinPath(Target, Parts[J]);
+        Result := PraxoResolvePath(Target, Depth + 1);
+        Exit;
+      end;
+      Current := Combined;
+    end;
+    Inc(I);
+  end;
+  Result := PraxoNormalizePath(Current);
+end;
+
 function Within(const Root, Target: UTF8String): Boolean;
 begin
   Result := (Root = Target) or (Copy(Target, 1, Length(Root) + 1) = Root + '/');
@@ -426,7 +544,7 @@ begin
   begin
     if (Grants[I].Root = '') or ((Grants[I].Access <> 'read') and (Grants[I].Access <> 'write')
       and (Grants[I].Access <> 'readwrite')) then Exit('POLICY_ERROR');
-    Checker[I].Root := PraxoNormalizePath(Grants[I].Root);
+    Checker[I].Root := PraxoResolvePath(Grants[I].Root, 0);
     Checker[I].Access := Grants[I].Access;
   end;
   Result := '';
@@ -440,7 +558,7 @@ begin
   Decision.Reason := '';
   if (Need <> 'read') and (Need <> 'write') and (Need <> 'readwrite') then Exit('POLICY_ERROR');
   if Length(Checker) = 0 then begin Decision.Reason := 'no allowed roots'; Exit(''); end;
-  Resolved := PraxoNormalizePath(Target);
+  Resolved := PraxoResolvePath(Target, 0);
   for I := 0 to High(Checker) do
     if Within(Checker[I].Root, Resolved) and AccessAllows(Checker[I].Access, Need) then
     begin Decision.Allowed := True; Decision.Reason := 'allowed'; Exit(''); end;
