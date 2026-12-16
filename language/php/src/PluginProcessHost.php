@@ -131,6 +131,8 @@ final class PluginProcessHost
         }
         if ($this->processGroup && $this->processId > 0 && function_exists('posix_kill')) {
             @posix_kill(-$this->processId, 9);
+        } elseif (PHP_OS_FAMILY === 'Windows' && $this->processId > 0 && function_exists('exec')) {
+            @exec('taskkill /PID ' . $this->processId . ' /T /F >NUL 2>&1');
         }
         if (is_resource($this->process)) {
             proc_terminate($this->process);
