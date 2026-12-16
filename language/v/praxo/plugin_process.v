@@ -56,6 +56,7 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 		return error('INVALID_REQUEST: plugin: path is required')
 	}
 	mut process := os.new_process(config.path)
+	process.use_pgroup = true
 	process.set_args(config.args)
 	process.set_redirect_stdio()
 	mut env := os.environ()
@@ -77,7 +78,7 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 		process: process
 	}
 	_ := host.call(plugin_process_control_service, 'health', '', config.start_timeout) or {
-		process.signal_kill()
+		process.signal_pgkill()
 		return error(err.msg())
 	}
 	host.active = true
@@ -99,7 +100,7 @@ pub fn (mut host PluginProcessHost) stop() {
 		_ := host.call(plugin_process_control_service, 'shutdown', '', host.config.grace_period) or { []u8{} } 
 	}
 	host.active = false
-	host.process.signal_kill()
+	host.process.signal_pgkill()
 	host.process.close()
 	host.process = unsafe { nil }
 }
@@ -120,7 +121,7 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 	for {
 		if time.now() > deadline {
 			host.cancel(id)
-			host.process.signal_kill()
+			host.process.signal_pgkill()
 			return PluginProcessError{ code: 'TIMEOUT', message: 'plugin: invocation timed out' }
 		}
 		if host.process.is_pending(.stdout) {
