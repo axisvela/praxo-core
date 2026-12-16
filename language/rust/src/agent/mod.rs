@@ -65,11 +65,11 @@ impl Agent {
         if let Some(structured) = options.structured_output.take() {
             middleware.push(Box::new(structured));
         }
-        if let Some(selector) = options.tool_selector.take() {
-            middleware.push(Box::new(ToolSelectionMiddleware::new(selector)));
-        }
         if let Some(redactor) = options.pii_redactor.take() {
             middleware.push(Box::new(PiiMiddleware::new(redactor)));
+        }
+        if let Some(selector) = options.tool_selector.take() {
+            middleware.push(Box::new(ToolSelectionMiddleware::new(selector)));
         }
         if options.model_call_limit > 0 || options.tool_call_limit > 0 {
             middleware.push(Box::new(CallLimitMiddleware::new(

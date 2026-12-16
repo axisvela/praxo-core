@@ -88,7 +88,14 @@ impl McpClient {
         let mut names = HashSet::new();
         let mut cursors = HashSet::new();
         let mut cursor: Option<String> = None;
+        let mut pages = 0usize;
         loop {
+            if pages >= 256 {
+                return Err(PraxoError::mcp_pagination(
+                    "mcp: tool pagination page limit exceeded",
+                ));
+            }
+            pages += 1;
             let mut params = Map::new();
             if let Some(value) = &cursor {
                 params.insert("cursor".to_string(), json!(value));
@@ -112,6 +119,11 @@ impl McpClient {
                     )));
                 }
                 tools.push(tool);
+                if tools.len() > 10000 {
+                    return Err(PraxoError::mcp_pagination(
+                        "mcp: tool pagination item limit exceeded",
+                    ));
+                }
             }
             match result.get("nextCursor") {
                 None | Some(Value::Null) => break,

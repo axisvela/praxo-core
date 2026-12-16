@@ -1,5 +1,5 @@
 ﻿use std::collections::HashMap;
-use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -301,24 +301,49 @@ impl Drop for Inner {
     }
 }
 
-fn reader_loop(inner: Weak<Inner>, reader: BufReader<ChildStdout>) {
-    for line in reader.lines() {
-        let Some(inner) = inner.upgrade() else {
-            return;
-        };
-        let line = match line {
-            Ok(line) => line,
+const MAX_MCP_LINE_BYTES: u64 = 8 << 20;
+
+fn reader_loop(inner: Weak<Inner>, mut reader: BufReader<ChildStdout>) {
+    let mut bytes = Vec::new();
+    loop {
+        bytes.clear();
+        let mut limited = (&mut reader).take(MAX_MCP_LINE_BYTES + 1);
+        let read = match limited.read_until(b'\n', &mut bytes) {
+            Ok(0) => break,
+            Ok(count) => count,
             Err(error) => {
-                inner.fail_all(PraxoError::mcp_transport(format!(
-                    "mcp: read failed: {error}"
-                )));
+                if let Some(inner) = inner.upgrade() {
+                    inner.fail_all(PraxoError::mcp_transport(format!(
+                        "mcp: read failed: {error}"
+                    )));
+                }
+                return;
+            }
+        };
+        if read as u64 > MAX_MCP_LINE_BYTES {
+            if let Some(inner) = inner.upgrade() {
+                inner.fail_all(PraxoError::mcp_protocol(
+                    "mcp: message exceeds size limit",
+                ));
+            }
+            return;
+        }
+        let line = match std::str::from_utf8(&bytes) {
+            Ok(text) => text.trim_end_matches(|ch| ch == '\r' || ch == '\n'),
+            Err(_) => {
+                if let Some(inner) = inner.upgrade() {
+                    inner.fail_all(PraxoError::mcp_protocol("mcp: server sent invalid JSON"));
+                }
                 return;
             }
         };
         if line.trim().is_empty() {
             continue;
         }
-        let message: Value = match serde_json::from_str(&line) {
+        let Some(inner) = inner.upgrade() else {
+            return;
+        };
+        let message: Value = match serde_json::from_str(line) {
             Ok(message) => message,
             Err(_) => {
                 inner.fail_all(PraxoError::mcp_protocol("mcp: server sent invalid JSON"));

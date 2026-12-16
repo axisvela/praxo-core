@@ -329,6 +329,7 @@ mod http {
         pub fn new(timeout_secs: u64) -> Self {
             let agent = ureq::AgentBuilder::new()
                 .timeout(Duration::from_secs(timeout_secs))
+                .redirects(0)
                 .build();
             Self { agent }
         }

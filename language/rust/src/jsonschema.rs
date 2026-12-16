@@ -228,7 +228,15 @@ fn check_enum(
     let Some(values) = schema.get("enum").and_then(Value::as_array) else {
         return;
     };
-    if !values.is_empty() && !values.contains(data) {
+    if !values.is_empty()
+        && !values.iter().any(|value| {
+            value == data
+                || match (value.as_f64(), data.as_f64()) {
+                    (Some(left), Some(right)) => left == right,
+                    _ => false,
+                }
+        })
+    {
         errors.push(ValidationError {
             path: path.to_string(),
             message: format!("value not in enum: {values:?}"),
