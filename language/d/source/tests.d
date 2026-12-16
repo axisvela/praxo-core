@@ -31,6 +31,7 @@ import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 import praxo.experimental.portable_config;
 import portable_shared_config_tests : runPortableSharedConfigTests;
+import policy_link_tests : runPolicyLinkTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -582,6 +583,7 @@ void main() {
     auto checker = new PathChecker([PathGrant("root", "readwrite")]);
     check(checker.check("root/a.txt", "read").allowed, "policy allow");
     check(!checker.check("root-evil/x.txt", "read").allowed, "policy sibling");
+    runPolicyLinkTests();
 
     Message[] messages = [Message.text(SYSTEM, "sys")];
     foreach (index; 0 .. 10) messages ~= Message.text(USER, "message " ~ index.to!string);
