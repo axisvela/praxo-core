@@ -83,7 +83,13 @@ class McpClient {
     final names = <String>{};
     final seen = <String>{};
     String? cursor;
+    var pages = 0;
     do {
+      if (pages >= 256) {
+        throw const PraxoError(
+            'MCP_PAGINATION', 'mcp: tool pagination page limit exceeded');
+      }
+      pages++;
       final result = await transport.request(
         'tools/list',
         cursor == null ? {} : {'cursor': cursor},
@@ -98,6 +104,10 @@ class McpClient {
               'MCP_DUPLICATE_TOOL', 'mcp: duplicate tool $name');
         }
         tools.add(tool);
+        if (tools.length > 10000) {
+          throw const PraxoError(
+              'MCP_PAGINATION', 'mcp: tool pagination item limit exceeded');
+        }
       }
       cursor = result['nextCursor']?.toString();
       if (cursor != null && cursor.isNotEmpty) {

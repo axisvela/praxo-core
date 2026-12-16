@@ -251,11 +251,17 @@ class PluginProcessHost {
       throw PluginCallException(
           'INVALID_REQUEST', 'plugin: request frame too large');
     }
-    process.stdin.write(encoded);
-    await process.stdin.flush();
-    while (true) {
-      final hasLine = await lines.moveNext().timeout(
-        timeout,
+    final deadline = DateTime.now().add(timeout);
+    Future<T> bounded<T>(Future<T> operation) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        _sendCancel(id);
+        _terminate();
+        return Future<T>.error(PluginCallException(
+            'TIMEOUT', 'plugin: invocation timed out'));
+      }
+      return operation.timeout(
+        remaining,
         onTimeout: () {
           _sendCancel(id);
           _terminate();
@@ -263,6 +269,12 @@ class PluginProcessHost {
               'TIMEOUT', 'plugin: invocation timed out');
         },
       );
+    }
+
+    process.stdin.write(encoded);
+    await bounded(process.stdin.flush());
+    while (true) {
+      final hasLine = await bounded(lines.moveNext());
       if (!hasLine) {
         final detail = stderrText;
         _terminate();
