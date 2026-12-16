@@ -356,6 +356,10 @@ static NSString *PXRNormalizePath(NSString *value) {
         [parts addObject:part];
     }
     NSString *result = [prefix stringByAppendingString:[parts componentsJoinedByString:@"/"]];
+    NSString *resolved = [result stringByResolvingSymlinksInPath];
+    if (resolved != nil) {
+        result = [resolved stringByReplacingOccurrencesOfString:@"\\" withString:@"/"];
+    }
 
 #if defined(_WIN32)
     result = [result lowercaseString];

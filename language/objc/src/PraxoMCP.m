@@ -1,5 +1,8 @@
 ﻿#import "PraxoMCP.h"
+#import <errno.h>
 #import <stdio.h>
+#import <sys/select.h>
+#import <sys/time.h>
 #if defined(__APPLE__)
 #import <TargetConditionals.h>
 #endif
@@ -76,7 +79,16 @@
     NSMutableSet<NSString *> *names = [NSMutableSet set];
     NSMutableSet<NSString *> *cursors = [NSMutableSet set];
     NSString *cursor = nil;
+    NSUInteger pages = 0;
     while (YES) {
+        if (pages >= 256) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_PAGINATION",
+                    @"mcp: tool pagination page limit exceeded");
+            }
+            return nil;
+        }
+        pages += 1;
         NSMutableDictionary *params = [NSMutableDictionary dictionary];
         if (cursor != nil) params[@"cursor"] = cursor;
         NSDictionary *result = [_transport requestMethod:@"tools/list"
@@ -117,6 +129,13 @@
             }
             [names addObject:name];
             [tools addObject:item];
+            if (tools.count > 10000) {
+                if (error) {
+                    *error = PXRCoreError(@"MCP_PAGINATION",
+                        @"mcp: tool pagination item limit exceeded");
+                }
+                return nil;
+            }
         }
         id next = result[@"nextCursor"];
         if (![next isKindOfClass:[NSString class]] || [next length] == 0) break;
@@ -245,9 +264,39 @@
     return YES;
 }
 
-- (nullable NSString *)readLine:(NSError **)error {
+- (nullable NSString *)readLineWithDeadline:(NSTimeInterval)deadline
+                                      error:(NSError **)error {
     NSMutableData *buffer = [NSMutableData data];
+    int descriptor = _output.fileDescriptor;
     while (YES) {
+        NSTimeInterval remaining =
+            deadline - [NSDate timeIntervalSinceReferenceDate];
+        if (remaining <= 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return nil;
+        }
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(descriptor, &readable);
+        struct timeval wait;
+        wait.tv_sec = (long)remaining;
+        wait.tv_usec = (int)((remaining - wait.tv_sec) * 1000000);
+        int ready = select(descriptor + 1, &readable, NULL, NULL, &wait);
+        if (ready < 0) {
+            if (errno == EINTR) continue;
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: read failed");
+            }
+            return nil;
+        }
+        if (ready == 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return nil;
+        }
         NSData *byte = [_output readDataOfLength:1];
         if (byte.length == 0) {
             if (error) {
@@ -257,6 +306,12 @@
         }
         uint8_t value = ((const uint8_t *)byte.bytes)[0];
         if (value == '\n') break;
+        if (buffer.length >= 8 * 1024 * 1024) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_PROTOCOL", @"mcp: response line too large");
+            }
+            return nil;
+        }
         if (value != '\r') [buffer appendBytes:&value length:1];
     }
     return [[NSString alloc] initWithData:buffer encoding:NSUTF8StringEncoding];
@@ -266,7 +321,8 @@
                                          params:(NSDictionary<NSString *, id> *)params
                                         timeout:(NSTimeInterval)timeout
                                           error:(NSError **)error {
-    (void)timeout;
+    NSTimeInterval deadline = [NSDate timeIntervalSinceReferenceDate]
+        + (timeout > 0 ? timeout : 30.0);
     _nextId++;
     NSInteger identifier = _nextId;
     NSDictionary *message = @{
@@ -277,7 +333,7 @@
     };
     if (![self sendMessage:message error:error]) return nil;
     while (YES) {
-        NSString *line = [self readLine:error];
+        NSString *line = [self readLineWithDeadline:deadline error:error];
         if (line == nil) return nil;
         id parsed = nil;
         if (!PXRParseJSONText(line, &parsed, error)) return nil;
