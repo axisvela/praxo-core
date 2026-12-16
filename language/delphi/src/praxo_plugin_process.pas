@@ -4,7 +4,8 @@ unit praxo_plugin_process;
 interface
 
 uses
-  SysUtils, Classes, Process, fpjson, jsonparser, base64;
+  SysUtils, Classes, Process, fpjson, jsonparser, base64
+  {$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 const
   PraxoPluginProtocolVersion = 1;
@@ -45,6 +46,18 @@ type
 
 implementation
 
+procedure TerminateProcessTree(AProcess: TProcess);
+begin
+  if AProcess = nil then
+    Exit;
+  {$IFDEF UNIX}
+  if AProcess.ProcessID > 0 then
+    fpKill(-AProcess.ProcessID, 9);
+  {$ENDIF}
+  if AProcess.Running then
+    AProcess.Terminate(0);
+end;
+
 constructor TPraxoPluginProcess.Create(const Config: TPraxoPluginProcessConfig);
 var
   Guid: TGUID;
@@ -79,7 +92,7 @@ begin
   FProcess.Executable := FConfig.Path;
   for I := 0 to High(FConfig.Args) do
     FProcess.Parameters.Add(FConfig.Args[I]);
-  FProcess.Options := [poUsePipes];
+  FProcess.Options := [poUsePipes, poNewProcessGroup];
   FProcess.Environment.Add(PraxoPluginTokenEnv + '=' + FToken);
   FProcess.Execute;
   try
@@ -103,8 +116,7 @@ begin
     end;
   end;
   FActive := False;
-  if FProcess.Running then
-    FProcess.Terminate(0);
+  TerminateProcessTree(FProcess);
   FreeAndNil(FProcess);
 end;
 

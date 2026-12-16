@@ -3,7 +3,8 @@ unit praxo_mcp;
 
 interface
 
-uses SysUtils, Classes, Process, StrUtils, fpjson;
+uses SysUtils, Classes, Process, StrUtils, fpjson
+  {$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 type
   EPraxoMcp = class(Exception)
@@ -81,12 +82,16 @@ type
 
 implementation
 
-uses fphttpclient, praxo;
-
-constructor EPraxoMcp.CreateCode(const ACode, AMessage: UTF8String);
+procedure TerminateProcessTree(AProcess: TProcess);
 begin
-  inherited Create(AMessage);
-  Code := ACode;
+  if AProcess = nil then
+    Exit;
+  {$IFDEF UNIX}
+  if AProcess.ProcessID > 0 then
+    fpKill(-AProcess.ProcessID, 9);
+  {$ENDIF}
+  if AProcess.Running then
+    AProcess.Terminate(0);
 end;
 
 function JsonField(Obj: TJSONObject; const Name: UTF8String): TJSONData;
@@ -315,7 +320,7 @@ begin
   FProcess := TProcess.Create(nil);
   FProcess.Executable := FCommand;
   FProcess.Parameters.Assign(FArgs);
-  FProcess.Options := [poUsePipes];
+  FProcess.Options := [poUsePipes, poNewProcessGroup];
   FProcess.Execute;
 end;
 
@@ -410,7 +415,7 @@ begin
   FClosed := True;
   if FProcess <> nil then
   begin
-    FProcess.Terminate(0);
+    TerminateProcessTree(FProcess);
     FreeAndNil(FProcess);
   end;
 end;
