@@ -65,11 +65,10 @@ final class PluginProcessHost
             1 => ['pipe', 'w'],
             2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'a'],
         ];
-        $environment = getenv();
-        $environment = is_array($environment) ? $environment : [];
-        foreach (['PATH', 'Path', 'SystemRoot'] as $key) {
+        $environment = [];
+        foreach (['PATH', 'Path', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP'] as $key) {
             $value = getenv($key);
-            if ($value !== false && !array_key_exists($key, $environment)) {
+            if ($value !== false) {
                 $environment[$key] = $value;
             }
         }
