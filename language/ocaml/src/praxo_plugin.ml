@@ -192,6 +192,28 @@ let random_token () =
   Bytes.iter (fun byte -> Buffer.add_string buffer (Printf.sprintf "%02x" (Char.code byte))) bytes;
   Buffer.contents buffer
 
+let spawn_process path argv env input_read output_write error_write =
+  if Sys.win32 then
+    Unix.create_process_env path argv env input_read output_write error_write
+  else
+    match Unix.fork () with
+    | 0 ->
+        (try
+           ignore (Unix.setsid ());
+           Unix.dup2 input_read Unix.stdin;
+           Unix.dup2 output_write Unix.stdout;
+           Unix.dup2 error_write Unix.stderr;
+           Unix.execve path argv env
+         with _ -> exit 127)
+    | pid -> pid
+
+let kill_process_tree pid =
+  if Sys.win32 then
+    (try Unix.kill pid Sys.sigkill with Unix.Unix_error _ -> ())
+  else
+    (try Unix.kill (-pid) Sys.sigkill with Unix.Unix_error _ ->
+       (try Unix.kill pid Sys.sigkill with Unix.Unix_error _ -> ()))
+
 let start_plugin_process config =
   if config.process_plugin_id = "" then raise_core "INVALID_REQUEST" "plugin: PluginID is required";
   if config.process_path = "" then raise_core "INVALID_REQUEST" "plugin: path is required";
@@ -202,8 +224,11 @@ let start_plugin_process config =
   let env = Array.of_list ((config.process_token_env ^ "=" ^ token) :: Array.to_list (Unix.environment ())) in
   let argv = Array.of_list (config.process_path :: config.process_args) in
   let close_quietly descriptor = try Unix.close descriptor with Unix.Unix_error _ -> () in
+  if not Sys.win32 then
+    List.iter Unix.set_close_on_exec
+      [input_read; input_write; output_read; output_write; error_read; error_write];
   let pid =
-    try Unix.create_process_env config.process_path argv env input_read output_write error_write
+    try spawn_process config.process_path argv env input_read output_write error_write
     with error ->
       List.iter close_quietly [input_read; input_write; output_read; output_write; error_read; error_write];
       raise error
@@ -228,7 +253,7 @@ let start_plugin_process config =
     host.process_active <- true;
     host
   with error ->
-    (try Unix.kill pid Sys.sigkill with Unix.Unix_error _ -> ());
+    kill_process_tree pid;
     (try ignore (Unix.waitpid [] pid) with Unix.Unix_error _ -> ());
     List.iter close_quietly [input_write; output_read; error_read];
     raise error
@@ -240,7 +265,7 @@ let invoke_plugin_process host service method_name payload =
 let stop_plugin_process host =
   (try ignore (plugin_process_call host "host.control" "shutdown" "" 5.0) with _ -> ());
   host.process_active <- false;
-  (try Unix.kill host.process_pid Sys.sigkill with _ -> ());
+  kill_process_tree host.process_pid;
   (try ignore (Unix.waitpid [] host.process_pid) with _ -> ());
   Unix.close host.process_input;
   Unix.close host.process_output;
