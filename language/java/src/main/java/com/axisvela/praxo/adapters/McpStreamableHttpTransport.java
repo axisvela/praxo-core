@@ -3,7 +3,9 @@ package com.axisvela.praxo.adapters;
 import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.util.Json;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,7 +29,7 @@ public final class McpStreamableHttpTransport implements McpTransport {
     private final Map<String, String> headers;
     private final Duration timeout;
     private final HttpClient client;
-    private final BlockingQueue<Object> incoming = new LinkedBlockingQueue<>();
+    private final BlockingQueue<Object> incoming = new LinkedBlockingQueue<>(1024);
     private final AtomicBoolean closed = new AtomicBoolean();
 
     private String protocolVersion;
@@ -88,11 +90,11 @@ public final class McpStreamableHttpTransport implements McpTransport {
             builder.header("mcp-session-id", sessionId);
         }
         headers.forEach(builder::header);
-        HttpResponse<String> response;
+        HttpResponse<InputStream> response;
         try {
             response = client.send(
                     builder.build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    HttpResponse.BodyHandlers.ofInputStream());
         } catch (IOException error) {
             throw PraxoException.mcpTransport(
                     "mcp: HTTP transport failed: " + error.getMessage());
@@ -104,30 +106,58 @@ public final class McpStreamableHttpTransport implements McpTransport {
                 .filter(value -> !value.isEmpty())
                 .ifPresent(value -> sessionId = value);
         int status = response.statusCode();
-        if (status == 202 || status == 204) {
-            return;
-        }
-        if (status < 200 || status >= 300) {
-            throw PraxoException.mcpTransport(
-                    "mcp: HTTP " + status + ": " + truncate(response.body()));
-        }
-        String contentType = response.headers()
-                .firstValue("content-type")
-                .orElse("");
-        List<Map<String, Object>> messages = contentType
-                .toLowerCase()
-                .contains("text/event-stream")
-                ? parseSse(response.body())
-                : parseJson(response.body());
-        for (Map<String, Object> item : messages) {
-            if (item.get("result") instanceof Map<?, ?> result) {
-                Object version = result.get("protocolVersion");
-                if (version instanceof String text && !text.isEmpty()) {
-                    protocolVersion = text;
+        try (InputStream body = response.body()) {
+            if (status == 202 || status == 204) {
+                return;
+            }
+            String text = readBounded(body, 16 << 20);
+            if (status < 200 || status >= 300) {
+                throw PraxoException.mcpTransport(
+                        "mcp: HTTP " + status + ": " + truncate(text));
+            }
+            String contentType = response.headers()
+                    .firstValue("content-type")
+                    .orElse("");
+            List<Map<String, Object>> messages = contentType
+                    .toLowerCase()
+                    .contains("text/event-stream")
+                    ? parseSse(text)
+                    : parseJson(text);
+            for (Map<String, Object> item : messages) {
+                if (item.get("result") instanceof Map<?, ?> result) {
+                    Object version = result.get("protocolVersion");
+                    if (version instanceof String textValue && !textValue.isEmpty()) {
+                        protocolVersion = textValue;
+                    }
+                }
+                if (!incoming.offer(item)) {
+                    throw PraxoException.mcpTransport(
+                            "mcp: incoming message queue is full");
                 }
             }
-            incoming.offer(item);
+        } catch (IOException error) {
+            throw PraxoException.mcpTransport(
+                    "mcp: HTTP response failed: " + error.getMessage());
         }
+    }
+
+    private static String readBounded(InputStream input, int limit)
+            throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        for (;;) {
+            int read = input.read(buffer);
+            if (read < 0) {
+                break;
+            }
+            total += read;
+            if (total > limit) {
+                throw new IOException("mcp: response exceeds " + limit + " bytes");
+            }
+            output.write(buffer, 0, read);
+        }
+        return output.toString(StandardCharsets.UTF_8);
     }
 
     @Override
@@ -184,6 +214,7 @@ public final class McpStreamableHttpTransport implements McpTransport {
             } catch (Exception ignored) {
             }
         }
+        incoming.clear();
         incoming.offer(CLOSED);
     }
 
@@ -246,9 +277,32 @@ public final class McpStreamableHttpTransport implements McpTransport {
             return false;
         }
         String value = host.replace("[", "").replace("]", "");
-        return value.equalsIgnoreCase("localhost")
-                || value.equals("127.0.0.1")
-                || value.equals("::1")
-                || value.startsWith("127.");
+        if (value.equalsIgnoreCase("localhost") || value.equals("::1")) {
+            return true;
+        }
+        String[] parts = value.split("\\.", -1);
+        if (parts.length != 4) {
+            return false;
+        }
+        int first = -1;
+        for (int index = 0; index < parts.length; index++) {
+            String part = parts[index];
+            if (part.isEmpty() || part.length() > 3) {
+                return false;
+            }
+            for (int position = 0; position < part.length(); position++) {
+                if (!Character.isDigit(part.charAt(position))) {
+                    return false;
+                }
+            }
+            int octet = Integer.parseInt(part);
+            if (octet > 255) {
+                return false;
+            }
+            if (index == 0) {
+                first = octet;
+            }
+        }
+        return first == 127;
     }
 }

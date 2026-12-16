@@ -141,6 +141,7 @@ public final class McpClient implements AutoCloseable {
         if (config.cwd() != null) {
             builder.directory(config.cwd().toFile());
         }
+        builder.environment().clear();
         builder.environment().putAll(config.env());
         builder.redirectError(ProcessBuilder.Redirect.DISCARD);
         try {
@@ -203,7 +204,13 @@ public final class McpClient implements AutoCloseable {
         Set<String> names = new HashSet<>();
         Set<String> cursors = new HashSet<>();
         String cursor = null;
+        int pages = 0;
         while (true) {
+            if (pages >= 256) {
+                throw PraxoException.mcpPagination(
+                        "mcp: tool pagination page limit exceeded");
+            }
+            pages++;
             Map<String, Object> params = new LinkedHashMap<>();
             if (cursor != null) {
                 params.put("cursor", cursor);
@@ -225,6 +232,10 @@ public final class McpClient implements AutoCloseable {
                             "mcp: duplicate tool " + tool.name());
                 }
                 tools.add(tool);
+                if (tools.size() > 10000) {
+                    throw PraxoException.mcpPagination(
+                            "mcp: tool pagination item limit exceeded");
+                }
             }
             Object next = result.get("nextCursor");
             if (next == null || "".equals(next)) {
@@ -325,6 +336,12 @@ public final class McpClient implements AutoCloseable {
         }
         Process current = process;
         if (current != null) {
+            List<ProcessHandle> descendants = List.of();
+            try {
+                descendants = current.toHandle().descendants().toList();
+            } catch (RuntimeException ignored) {
+                // best effort
+            }
             try {
                 if (!current.waitFor(200, TimeUnit.MILLISECONDS)) {
                     current.destroy();
@@ -336,6 +353,12 @@ public final class McpClient implements AutoCloseable {
             } catch (InterruptedException error) {
                 current.destroyForcibly();
                 Thread.currentThread().interrupt();
+            } finally {
+                for (ProcessHandle child : descendants) {
+                    if (child.isAlive()) {
+                        child.destroyForcibly();
+                    }
+                }
             }
         }
         if (reader != null && reader != Thread.currentThread()) {
@@ -462,6 +485,33 @@ public final class McpClient implements AutoCloseable {
         }
     }
 
+    private static String readBoundedLine(BufferedReader input, int limit)
+            throws IOException {
+        StringBuilder line = new StringBuilder();
+        int ch;
+        while ((ch = input.read()) != -1) {
+            if (ch == '\n') {
+                break;
+            }
+            if (ch == '\r') {
+                input.mark(1);
+                int next = input.read();
+                if (next != '\n' && next != -1) {
+                    input.reset();
+                }
+                break;
+            }
+            if (line.length() >= limit) {
+                throw new IOException("mcp: line exceeds " + limit + " chars");
+            }
+            line.append((char) ch);
+        }
+        if (ch == -1 && line.length() == 0) {
+            return null;
+        }
+        return line.toString();
+    }
+
     private void readLoop() {
         if (transport != null) {
             try {
@@ -485,7 +535,7 @@ public final class McpClient implements AutoCloseable {
         try (BufferedReader input = new BufferedReader(new InputStreamReader(
                 process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = input.readLine()) != null) {
+            while ((line = readBoundedLine(input, 8 << 20)) != null) {
                 if (line.isBlank()) {
                     continue;
                 }

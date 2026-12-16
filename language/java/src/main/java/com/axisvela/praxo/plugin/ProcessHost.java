@@ -344,15 +344,31 @@ public final class ProcessHost implements AutoCloseable {
 
     private void terminate() {
         active = false;
-        if (process != null) {
-            process.destroy();
+        Process current = process;
+        if (current != null) {
+            List<ProcessHandle> descendants = List.of();
             try {
-                if (!process.waitFor(1, TimeUnit.SECONDS)) {
-                    process.destroyForcibly();
-                    process.waitFor(1, TimeUnit.SECONDS);
+                descendants = current.toHandle().descendants().toList();
+            } catch (RuntimeException ignored) {
+                // best effort
+            }
+            try {
+                current.destroy();
+                try {
+                    if (!current.waitFor(1, TimeUnit.SECONDS)) {
+                        current.destroyForcibly();
+                        current.waitFor(1, TimeUnit.SECONDS);
+                    }
+                } catch (InterruptedException error) {
+                    current.destroyForcibly();
+                    Thread.currentThread().interrupt();
                 }
-            } catch (InterruptedException error) {
-                Thread.currentThread().interrupt();
+            } finally {
+                for (ProcessHandle child : descendants) {
+                    if (child.isAlive()) {
+                        child.destroyForcibly();
+                    }
+                }
             }
         }
         process = null;
