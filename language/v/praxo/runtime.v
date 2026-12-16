@@ -1,5 +1,6 @@
 module praxo
 
+import os
 import time
 import x.json2
 
@@ -178,6 +179,97 @@ pub fn normalize_path(value string) string {
 	return result
 }
 
+fn split_absolute_prefix(path string) (string, string) {
+	if path.len >= 3 && path[1] == `:` && path[2] == `/` {
+		return path.substr(0, 3), path.substr(3, path.len)
+	}
+	if path.starts_with('/') {
+		return '/', path.substr(1, path.len)
+	}
+	return '', path
+}
+
+fn is_absolute_target(path string) bool {
+	return (path.len >= 3 && path[1] == `:` && path[2] == `/`) || path.starts_with('/')
+}
+
+fn join_path(current string, part string) string {
+	if current == '' {
+		return part
+	}
+	if current == '/' {
+		return '/' + part
+	}
+	if current.ends_with('/') {
+		return current + part
+	}
+	return current + '/' + part
+}
+
+fn parent_of(path string) string {
+	prefix, rest := split_absolute_prefix(path)
+	mut parts := []string{}
+	for part in rest.split('/') {
+		if part.len > 0 {
+			parts << part
+		}
+	}
+	if parts.len > 0 {
+		parts.delete_last()
+	}
+	mut result := prefix
+	for part in parts {
+		result = join_path(result, part)
+	}
+	return result
+}
+
+fn resolve_combined(path string, depth int) !string {
+	if depth > 256 {
+		return praxo_error('POLICY_ERROR', 'policy: resolve too many links')
+	}
+	prefix, rest := split_absolute_prefix(path)
+	if prefix == '' {
+		return praxo_error('POLICY_ERROR', 'policy: path is not absolute')
+	}
+	mut parts := []string{}
+	for part in rest.split('/') {
+		if part.len > 0 && part != '.' {
+			parts << part
+		}
+	}
+	return walk_path(prefix, parts, depth)
+}
+
+fn walk_path(current string, parts []string, depth int) !string {
+	if parts.len == 0 {
+		return normalize_path(current)
+	}
+	part := parts[0]
+	rest := if parts.len > 1 { parts[1..] } else { []string{} }
+	if part == '..' {
+		return walk_path(parent_of(current), rest, depth)!
+	}
+	candidate := join_path(current, part)
+	mut next := candidate
+	if os.exists(candidate) {
+		resolved := os.real_path(candidate).replace('\\', '/')
+		if resolved != '' {
+			next = resolved
+		}
+	}
+	return walk_path(next, rest, depth)!
+}
+
+fn resolve_path(value string) !string {
+	mut path := value.replace('\\', '/')
+	absolute := (path.len >= 3 && path[1] == `:` && path[2] == `/`) || path.starts_with('/')
+	if !absolute {
+		path = join_path(os.getwd().replace('\\', '/'), path)
+	}
+	return resolve_combined(path, 0)!
+}
+
 fn path_within(root string, target string) bool {
 	if root == target {
 		return true
@@ -209,7 +301,7 @@ pub fn path_checker(grants []PathGrant) !PathChecker {
 		if grant.access !in ['read', 'write', 'readwrite'] {
 			return praxo_error('POLICY_ERROR', 'policy: invalid grant access')
 		}
-		normalized << PathGrant{root: normalize_path(grant.root), access: grant.access}
+		normalized << PathGrant{root: resolve_path(grant.root)!, access: grant.access}
 	}
 	return PathChecker{grants: normalized}
 }
@@ -221,7 +313,7 @@ pub fn (checker PathChecker) check(target string, need string) !Decision {
 	if checker.grants.len == 0 {
 		return Decision{allowed: false, reason: 'no allowed roots'}
 	}
-	resolved := normalize_path(target)
+	resolved := resolve_path(target)!
 	mut matched := false
 	for grant in checker.grants {
 		if path_within(grant.root, resolved) {
