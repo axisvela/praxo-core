@@ -18,7 +18,12 @@ local function tools_list(client)
   local names = {}
   local cursor = nil
   local seen = {}
+  local pages = 0
   repeat
+    pages = pages + 1
+    if pages > 256 then
+      errors.raise("MCP_PAGINATION", "mcp: tool pagination page limit exceeded")
+    end
     local params = {}
     if cursor then params.cursor = cursor end
     local result = request(client.config, "tools/list", params)
@@ -29,6 +34,9 @@ local function tools_list(client)
       end
       names[name] = true
       tools[#tools + 1] = tool
+      if #tools > 10000 then
+        errors.raise("MCP_PAGINATION", "mcp: tool pagination item limit exceeded")
+      end
     end
     cursor = result.nextCursor
     if cursor and cursor ~= "" then
