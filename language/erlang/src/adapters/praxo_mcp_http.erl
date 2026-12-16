@@ -277,6 +277,9 @@ validate(Endpoint) ->
 loopback(Host) ->
     Value = string:lowercase(Host),
     Value =:= "localhost"
-        orelse Value =:= "127.0.0.1"
         orelse Value =:= "::1"
-        orelse lists:prefix("127.", Value).
+        orelse case inet:parse_address(Value) of
+            {ok, {127, _, _, _}} -> true;
+            {ok, {0, 0, 0, 0, 0, 0, 0, 1}} -> true;
+            _ -> false
+        end.

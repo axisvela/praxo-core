@@ -63,37 +63,47 @@ call(State, Service, Method, Payload, Timeout) ->
         <<"payload">> => base64:encode(to_bin(Payload))
     },
     Port ! {self(), {command, [praxo_json:encode(Frame), <<"\n">>]}},
-    await(Port, Id, Timeout).
+    Deadline = erlang:monotonic_time(millisecond) + Timeout,
+    await(Port, Id, Deadline).
 
-await(Port, Id, Timeout) ->
-    receive
-        {Port, {data, {eol, Line}}} ->
-            case praxo_json:parse(Line) of
-                {ok, Response} when is_map(Response) ->
-                    case maps:get(<<"id">>, Response, undefined) of
-                        Id ->
-                            case maps:get(<<"ok">>, Response, false) of
-                                true ->
-                                    case base64:decode(maps:get(<<"payload">>, Response, <<>>)) of
-                                        Payload -> {ok, Payload}
+await(Port, Id, Deadline) ->
+    Remaining = Deadline - erlang:monotonic_time(millisecond),
+    case Remaining =< 0 of
+        true ->
+            await_timeout(Port, Id);
+        false ->
+            receive
+                {Port, {data, {eol, Line}}} ->
+                    case praxo_json:parse(Line) of
+                        {ok, Response} when is_map(Response) ->
+                            case maps:get(<<"id">>, Response, undefined) of
+                                Id ->
+                                    case maps:get(<<"ok">>, Response, false) of
+                                        true ->
+                                            case base64:decode(maps:get(<<"payload">>, Response, <<>>)) of
+                                                Payload -> {ok, Payload}
+                                            end;
+                                        _ ->
+                                            Code = normalize(maps:get(<<"code">>, Response, <<"INTERNAL">>)),
+                                            Message = maps:get(<<"message">>, Response, <<>>),
+                                            {error, {call_error, Code, Message}}
                                     end;
-                                _ ->
-                                    Code = normalize(maps:get(<<"code">>, Response, <<"INTERNAL">>)),
-                                    Message = maps:get(<<"message">>, Response, <<>>),
-                                    {error, {call_error, Code, Message}}
+                                _ -> await(Port, Id, Deadline)
                             end;
-                        _ -> await(Port, Id, Timeout)
+                        _ -> await(Port, Id, Deadline)
                     end;
-                _ -> await(Port, Id, Timeout)
-            end;
-        {Port, {exit_status, Status}} ->
-            {error, {call_error, <<"INTERNAL">>,
-                iolist_to_binary(io_lib:format("plugin: process exited ~p", [Status]))}}
-    after Timeout ->
-        cancel(#{port => Port}, Id),
-        catch port_close(Port),
-        {error, {call_error, <<"TIMEOUT">>, <<"plugin: invocation timed out">>}}
+                {Port, {exit_status, Status}} ->
+                    {error, {call_error, <<"INTERNAL">>,
+                        iolist_to_binary(io_lib:format("plugin: process exited ~p", [Status]))}}
+            after Remaining ->
+                await_timeout(Port, Id)
+            end
     end.
+
+await_timeout(Port, Id) ->
+    cancel(#{port => Port}, Id),
+    catch port_close(Port),
+    {error, {call_error, <<"TIMEOUT">>, <<"plugin: invocation timed out">>}}.
 
 cancel(#{port := Port}, Id) ->
     Frame = #{
