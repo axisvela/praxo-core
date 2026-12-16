@@ -42,6 +42,11 @@ module praxo_plugin_process
       type(c_ptr), value :: handle
     end subroutine
 
+    subroutine c_release(handle) bind(c, name="px_plugin_process_free")
+      import :: c_ptr
+      type(c_ptr), value :: handle
+    end subroutine
+
     subroutine c_free(pointer) bind(c, name="free")
       import :: c_ptr
       type(c_ptr), value :: pointer
@@ -145,6 +150,7 @@ contains
     type(plugin_process_host), intent(inout) :: host
     if (c_associated(host%handle)) then
       call c_stop(host%handle)
+      call c_release(host%handle)
       host%handle = c_null_ptr
     end if
   end subroutine
