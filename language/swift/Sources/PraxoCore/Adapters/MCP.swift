@@ -3,6 +3,16 @@ import Foundation
 import FoundationNetworking
 #endif
 
+final class PXRNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession,
+                    task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 public protocol McpTransport: AnyObject {
     func request(_ method: String, _ params: [String: Any],
                  timeout: TimeInterval) throws -> [String: Any]
@@ -366,7 +376,10 @@ public final class HttpMcpTransport: McpTransport {
     private func send(_ request: URLRequest) throws -> (Int, [AnyHashable: Any], String) {
         let semaphore = DispatchSemaphore(value: 0)
         var result: Result<(Int, [AnyHashable: Any], String), Error>?
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        let delegate = PXRNoRedirectDelegate()
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        session.dataTask(with: request) { data, response, error in
             defer { semaphore.signal() }
             if let error {
                 result = .failure(error)

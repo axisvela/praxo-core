@@ -237,6 +237,7 @@ public final class PluginProcessHost {
             return line.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let semaphore = DispatchSemaphore(value: 0)
+        let stateLock = NSLock()
         var chunk = Data()
         var done = false
         var overflow = false
@@ -245,14 +246,22 @@ public final class PluginProcessHost {
                 semaphore.signal()
                 return
             }
-            while !done {
+            while true {
+                stateLock.lock()
+                let stopped = done
+                stateLock.unlock()
+                if stopped {
+                    break
+                }
                 let data = output.availableData
                 if data.isEmpty {
                     break
                 }
                 chunk.append(data)
                 if chunk.count > PluginProcessHost.maxFrameBytes {
+                    stateLock.lock()
                     overflow = true
+                    stateLock.unlock()
                     break
                 }
                 if data.contains(0x0A) {
@@ -262,11 +271,17 @@ public final class PluginProcessHost {
             semaphore.signal()
         }
         if semaphore.wait(timeout: .now() + timeout) == .timedOut {
+            stateLock.lock()
+            done = true
+            stateLock.unlock()
             terminate()
             throw PluginProcessError("TIMEOUT", "plugin: invocation timed out")
         }
+        stateLock.lock()
         done = true
-        if overflow {
+        let didOverflow = overflow
+        stateLock.unlock()
+        if didOverflow {
             throw PluginProcessError("INTERNAL", "plugin: response exceeds maximum frame size")
         }
         buffer += String(data: chunk, encoding: .utf8) ?? ""

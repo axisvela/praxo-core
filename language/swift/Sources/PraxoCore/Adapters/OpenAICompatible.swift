@@ -323,7 +323,10 @@ public final class URLSessionTransport: ProviderTransport {
 
         let semaphore = DispatchSemaphore(value: 0)
         var result: Result<ProviderHTTPResponse, Error>?
-        let task = URLSession.shared.dataTask(with: urlRequest) { data, response, error in
+        let delegate = PXRNoRedirectDelegate()
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let task = session.dataTask(with: urlRequest) { data, response, error in
             defer { semaphore.signal() }
             if let error = error {
                 result = .failure(error)
