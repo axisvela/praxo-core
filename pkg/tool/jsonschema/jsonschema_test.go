@@ -1,6 +1,9 @@
 package jsonschema
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestSchemaValidation(t *testing.T) {
 	s := &Schema{
@@ -62,6 +65,12 @@ func TestEnumUsesTypedEquality(t *testing.T) {
 	}
 	if errs := boolean.Validate(false); len(errs) != 1 {
 		t.Fatalf("illegal boolean errors = %+v", errs)
+	}
+	if errs := number.Validate(json.Number("2")); len(errs) != 0 {
+		t.Fatalf("legal json.Number errors = %+v", errs)
+	}
+	if errs := number.Validate(json.Number("3")); len(errs) != 1 {
+		t.Fatalf("illegal json.Number errors = %+v", errs)
 	}
 }
 

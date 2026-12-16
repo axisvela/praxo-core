@@ -42,6 +42,12 @@ func (a *Agent) snapshot() (*Agent, error) {
 		output := *run.StructuredOutput
 		output.Schema = cloneArguments(output.Schema)
 		run.StructuredOutput = &output
+		for i, mw := range run.Middleware {
+			if mw.Name == "structured-output" {
+				run.Middleware[i] = output.Middleware()
+				break
+			}
+		}
 	}
 	return &run, nil
 }

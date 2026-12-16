@@ -43,6 +43,39 @@ type ValidationError struct {
 	Message string `json:"message"`
 }
 
+func numericValue(value any) (float64, bool) {
+	switch v := value.(type) {
+	case float64:
+		return v, true
+	case float32:
+		return float64(v), true
+	case json.Number:
+		f, err := v.Float64()
+		return f, err == nil
+	case int:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case int32:
+		return float64(v), true
+	}
+	return 0, false
+}
+
+func enumContains(enum []any, data any) bool {
+	for _, item := range enum {
+		if reflect.DeepEqual(item, data) {
+			return true
+		}
+		a, okA := numericValue(item)
+		b, okB := numericValue(data)
+		if okA && okB && a == b {
+			return true
+		}
+	}
+	return false
+}
+
 // Validate checks if data conforms to the schema.
 func (s *Schema) Validate(data any) []ValidationError {
 	var errors []ValidationError
@@ -109,17 +142,8 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 				*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("pattern '%s' not matched", s.Pattern)})
 			}
 		}
-		if len(s.Enum) > 0 {
-			found := false
-			for _, e := range s.Enum {
-				if reflect.DeepEqual(e, data) {
-					found = true
-					break
-				}
-			}
-			if !found {
-				*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
-			}
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
 		}
 	case "number", "integer":
 		var num float64
@@ -141,17 +165,8 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("expected integer, got %v", num)})
 			return
 		}
-		if len(s.Enum) > 0 {
-			found := false
-			for _, e := range s.Enum {
-				if reflect.DeepEqual(e, data) {
-					found = true
-					break
-				}
-			}
-			if !found {
-				*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
-			}
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
 		}
 		if s.Minimum != 0 && num < s.Minimum {
 			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value %v below minimum %v", num, s.Minimum)})
@@ -164,17 +179,12 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("expected boolean, got %T", data)})
 			return
 		}
-		if len(s.Enum) > 0 {
-			found := false
-			for _, e := range s.Enum {
-				if reflect.DeepEqual(e, data) {
-					found = true
-					break
-				}
-			}
-			if !found {
-				*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
-			}
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
+		}
+	case "":
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
 		}
 	}
 }

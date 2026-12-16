@@ -38,6 +38,7 @@ const (
 type SubagentRequest struct {
 	ParentSessionID string
 	AgentID         string
+	TaskID          string
 	Prompt          string
 	Context         map[string]any
 	Mode            SubagentMode
@@ -114,6 +115,7 @@ func (m *SubagentManager) Launch(ctx context.Context, req SubagentRequest) (Suba
 	}
 	now := time.Now().UTC()
 	id := fmt.Sprintf("subagent-%d", m.seq.Add(1))
+	req.TaskID = id
 	runCtx, cancel := context.WithCancel(ctx)
 	task := SubagentTask{
 		ID: id, ParentSessionID: req.ParentSessionID, AgentID: req.AgentID,
@@ -126,12 +128,20 @@ func (m *SubagentManager) Launch(ctx context.Context, req SubagentRequest) (Suba
 	m.wg.Add(1)
 	go func() {
 		defer m.wg.Done()
+		defer cancel()
 		if m.beforeClaim != nil {
 			m.beforeClaim()
 		}
 		m.mu.Lock()
 		current, ok := m.tasks[id]
 		if !ok || terminal(current.task.Status) {
+			m.mu.Unlock()
+			return
+		}
+		if runCtx.Err() != nil || current.cancelRequested {
+			current.task.Status = SubagentCanceled
+			current.task.UpdatedAt = time.Now().UTC()
+			closeDone(current)
 			m.mu.Unlock()
 			return
 		}
@@ -142,20 +152,27 @@ func (m *SubagentManager) Launch(ctx context.Context, req SubagentRequest) (Suba
 		res, err := m.runner.Run(runCtx, req)
 
 		m.mu.Lock()
-		requested := false
-		if latest, ok := m.tasks[id]; ok {
-			requested = latest.cancelRequested
+		current, ok = m.tasks[id]
+		if !ok || terminal(current.task.Status) {
+			m.mu.Unlock()
+			return
 		}
+		if runCtx.Err() != nil || current.cancelRequested {
+			current.task.Status = SubagentCanceled
+			current.task.Output = ""
+			current.task.Error = ""
+		} else if err != nil {
+			current.task.Status = SubagentFailed
+			current.task.Output = ""
+			current.task.Error = err.Error()
+		} else {
+			current.task.Status = SubagentCompleted
+			current.task.Output = res.Output
+			current.task.Error = ""
+		}
+		current.task.UpdatedAt = time.Now().UTC()
+		closeDone(current)
 		m.mu.Unlock()
-		if runCtx.Err() != nil || requested {
-			m.setStatus(id, SubagentCanceled, "", "")
-			return
-		}
-		if err != nil {
-			m.setStatus(id, SubagentFailed, "", err.Error())
-			return
-		}
-		m.setStatus(id, SubagentCompleted, res.Output, "")
 	}()
 	task, _ = m.Check(id)
 	return task, nil
@@ -281,22 +298,6 @@ func (m *SubagentManager) List(parentSessionID string) []SubagentTask {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
 	return out
-}
-
-func (m *SubagentManager) setStatus(taskID string, status SubagentStatus, output, errMsg string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	st, ok := m.tasks[taskID]
-	if !ok || terminal(st.task.Status) {
-		return
-	}
-	st.task.Status = status
-	st.task.Output = output
-	st.task.Error = errMsg
-	st.task.UpdatedAt = time.Now().UTC()
-	if terminal(status) {
-		closeDone(st)
-	}
 }
 
 func closeDone(st *subagentState) {

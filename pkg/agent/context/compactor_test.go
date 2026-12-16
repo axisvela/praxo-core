@@ -13,10 +13,12 @@ type summaryModel struct {
 	summary string
 	err     error
 	calls   int
+	last    model.Request
 }
 
-func (m *summaryModel) Generate(context.Context, model.Request) (model.Response, error) {
+func (m *summaryModel) Generate(_ context.Context, req model.Request) (model.Response, error) {
 	m.calls++
+	m.last = req
 	if m.err != nil {
 		return model.Response{}, m.err
 	}
@@ -64,5 +66,40 @@ func TestModelSummarizerFallsBackOnError(t *testing.T) {
 	}
 	if EstimateTokens(out) > 250 {
 		t.Fatalf("fallback output over budget: %d", EstimateTokens(out))
+	}
+}
+
+func TestModelSummarizerCarriesPriorSummary(t *testing.T) {
+	msgs := []model.Message{
+		{Role: model.RoleSystem, Content: "[context summary: ORIGINAL_FACT]"},
+		{Role: model.RoleUser, Content: strings.Repeat("u", 800)},
+		{Role: model.RoleAssistant, Content: strings.Repeat("a", 800)},
+		{Role: model.RoleUser, Content: "latest"},
+	}
+	m := &summaryModel{summary: "new summary"}
+	out, err := (ModelSummarizer{Model: m, MaxSummaryTokens: 64}).Compact(context.Background(), msgs, ContextBudget{MaxTokens: 250, KeepRecent: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.calls != 1 {
+		t.Fatalf("summary calls = %d, want 1", m.calls)
+	}
+	foundInput := false
+	for _, msg := range m.last.Messages {
+		if strings.Contains(msg.Content, "ORIGINAL_FACT") {
+			foundInput = true
+		}
+	}
+	if !foundInput {
+		t.Fatalf("prior summary not passed to summarizer: %+v", m.last.Messages)
+	}
+	foundOutput := false
+	for _, msg := range out {
+		if msg.Role == model.RoleSystem && strings.HasPrefix(msg.Content, summaryMarkerPrefix) && strings.Contains(msg.Content, "new summary") {
+			foundOutput = true
+		}
+	}
+	if !foundOutput {
+		t.Fatalf("new summary missing: %+v", out)
 	}
 }
