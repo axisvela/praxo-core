@@ -375,6 +375,7 @@ com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo
 com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String,java.time.Duration) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentManager :: public final class com.axisvela.praxo.agent.delegation.SubagentManager
+com.axisvela.praxo.agent.delegation.SubagentManager :: public int com.axisvela.praxo.agent.delegation.SubagentManager.prune(java.time.Duration)
 com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.cancel(java.lang.String)
 com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.update(java.lang.String,java.lang.String) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentMode :: extends java.lang.Enum<com.axisvela.praxo.agent.delegation.SubagentMode>
@@ -473,8 +474,10 @@ com.axisvela.praxo.context.Contexts :: public static java.lang.String com.axisve
 com.axisvela.praxo.context.Contexts :: public static java.lang.String com.axisvela.praxo.context.Contexts.truncateToTokens(java.lang.String,int)
 com.axisvela.praxo.context.ModelSummarizer :: extends java.lang.Object
 com.axisvela.praxo.context.ModelSummarizer :: implements com.axisvela.praxo.context.ContextCompactor
+com.axisvela.praxo.context.ModelSummarizer :: public com.axisvela.praxo.context.ModelSummarizer com.axisvela.praxo.context.ModelSummarizer.withModel(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.context.ModelSummarizer :: public com.axisvela.praxo.context.ModelSummarizer(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.context.ModelSummarizer :: public com.axisvela.praxo.context.ModelSummarizer(com.axisvela.praxo.model.Model,java.lang.String,int)
+com.axisvela.praxo.context.ModelSummarizer :: public com.axisvela.praxo.model.Model com.axisvela.praxo.context.ModelSummarizer.model()
 com.axisvela.praxo.context.ModelSummarizer :: public final class com.axisvela.praxo.context.ModelSummarizer
 com.axisvela.praxo.context.ModelSummarizer :: public java.util.List<com.axisvela.praxo.model.Message> com.axisvela.praxo.context.ModelSummarizer.compact(java.util.List<com.axisvela.praxo.model.Message>,com.axisvela.praxo.context.ContextBudget) throws java.lang.Exception
 com.axisvela.praxo.context.Offloader :: public abstract interface com.axisvela.praxo.context.Offloader

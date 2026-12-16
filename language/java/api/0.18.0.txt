@@ -286,6 +286,7 @@ agent.delegation.SubagentManager
 agent.delegation.SubagentManager.cancel
 agent.delegation.SubagentManager.check
 agent.delegation.SubagentManager.launch
+agent.delegation.SubagentManager.prune
 agent.delegation.SubagentManager.update
 agent.delegation.SubagentManager.wait
 agent.delegation.SubagentMode
@@ -367,6 +368,8 @@ context.Contexts.loadAgentsMd
 context.Contexts.truncateToTokens
 context.ModelSummarizer
 context.ModelSummarizer.compact
+context.ModelSummarizer.model
+context.ModelSummarizer.withModel
 context.Offloader
 context.Offloader.offload
 event.Event
