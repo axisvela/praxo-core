@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <future>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -179,6 +180,28 @@ int main() {
         Json integer_schema = Json::parse(R"({"type":"integer"})");
         check(validate(integer_schema, Json(2)).empty(), "schema integer");
         check(validate(integer_schema, Json(2.5)).size() == 1, "schema integer fraction");
+        Json huge_length_schema = Json::parse(R"({"type":"string","minLength":1e100})");
+        check(validate(huge_length_schema, Json("abc")).size() == 1,
+              "schema huge min length");
+
+        bool bad_index_threw = false;
+        try {
+            parse_sse_response(
+                "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":-1,"
+                "\"function\":{\"name\":\"echo\",\"arguments\":\"{}\"}}]}}]}\n\n"
+                "data: [DONE]\n\n", {});
+        } catch (const PraxoError&) {
+            bad_index_threw = true;
+        }
+        check(bad_index_threw, "sse rejects negative tool index");
+
+        bool nonfinite_threw = false;
+        try {
+            Json(std::numeric_limits<double>::infinity()).dump();
+        } catch (const std::invalid_argument&) {
+            nonfinite_threw = true;
+        }
+        check(nonfinite_threw, "json dump rejects non-finite number");
 
         auto manifest = parse_manifest(
             R"({"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",)"
@@ -186,6 +209,18 @@ int main() {
             R"("protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},)"
             R"("health":{},"isolation":"process"})");
         check(manifest.id == "com.example.echo", "plugin manifest");
+        bool bad_manifest_threw = false;
+        try {
+            parse_manifest(
+                R"({"schemaVersion":1e100,"id":"com.example.echo",)"
+                R"("version":"1.0.0","kind":"tool.provider.v1",)"
+                R"("entrypoint":{"type":"process","command":"echo"},)"
+                R"("protocol":"jsonrpc-2","capabilities":[],"permissions":{},)"
+                R"("limits":{},"health":{},"isolation":"process"})");
+        } catch (const PraxoError&) {
+            bad_manifest_threw = true;
+        }
+        check(bad_manifest_threw, "plugin manifest rejects out-of-range integer");
 
         MemoryStore store;
         store.put("s1", {"m1", "event", "Alpha", "2026-01-01T00:00:00Z"});

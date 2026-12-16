@@ -1,6 +1,7 @@
 #include "praxo/plugin.hpp"
 
 #include <cmath>
+#include <limits>
 #include <regex>
 #include <set>
 
@@ -58,11 +59,18 @@ std::string as_string(const Json& value, const std::string& where) {
 }
 
 int as_int(const Json& value, const std::string& where) {
-    if (!value.is_number() || std::floor(value.as_number()) != value.as_number()) {
+    if (!value.is_number()) {
         throw PraxoError("PLUGIN_INVALID",
                          "plugin: manifest: " + where + " must be an integer");
     }
-    return static_cast<int>(value.as_number());
+    double raw = value.as_number();
+    if (!std::isfinite(raw) || std::floor(raw) != raw ||
+        raw < static_cast<double>(std::numeric_limits<int>::min()) ||
+        raw > static_cast<double>(std::numeric_limits<int>::max())) {
+        throw PraxoError("PLUGIN_INVALID",
+                         "plugin: manifest: " + where + " must be an integer");
+    }
+    return static_cast<int>(raw);
 }
 
 bool text_present(const Json& value) {
