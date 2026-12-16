@@ -38,16 +38,25 @@ jobs:
         run: |
           if (-not $env:DPM_APIKEY) { throw "DPM_APIKEY secret is not set" }
           if (-not (Get-Command dpm -ErrorAction SilentlyContinue)) { throw "dpm is not on PATH" }
-          if (-not (Test-Path $env:DPM_DSPEC)) { throw "DPM spec not found: $env:DPM_DSPEC. Complete the Delphi port and add the .dspec first." }
+          if (-not (Test-Path -LiteralPath $env:DPM_DSPEC)) { throw "DPM spec not found: $env:DPM_DSPEC. Complete the Delphi port and add the .dspec first." }
+          if ($env:DPM_VERSION -and $env:DPM_VERSION -notmatch '^[0-9A-Za-z][0-9A-Za-z.+-]*$') { throw "DPM_VERSION contains unsupported characters" }
+          if ($env:DPM_SOURCE -and $env:DPM_SOURCE -notmatch '^[A-Za-z0-9._:/-]+$') { throw "DPM_SOURCE contains unsupported characters" }
       - name: Pack
-        shell: cmd
+        shell: pwsh
         run: |
-          if not exist artifacts mkdir artifacts
-          set VERSION_ARG=
-          if not "%DPM_VERSION%"=="" set VERSION_ARG=-version=%DPM_VERSION%
-          dpm --nobanner pack "%DPM_DSPEC%" -outputfolder=.\artifacts %VERSION_ARG%
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $toolArgs = @('--nobanner', 'pack', $env:DPM_DSPEC, '-outputfolder=.\artifacts')
+          if ($env:DPM_VERSION) { $toolArgs += "-version=$($env:DPM_VERSION)" }
+          & dpm @toolArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Push
-        shell: cmd
+        shell: pwsh
         run: |
-          dir /b artifacts\*.dpkg >nul 2>&1 || (echo No .dpkg files were produced.& exit /b 1)
-          for %%f in (.\artifacts\*.dpkg) do dpm push "%%f" -source=%DPM_SOURCE% -apiKey=%DPM_APIKEY% -skipDuplicate
+          $packages = @(Get-ChildItem -Path artifacts -Filter *.dpkg -File -ErrorAction SilentlyContinue)
+          if ($packages.Count -eq 0) { throw "No .dpkg files were produced." }
+          foreach ($package in $packages) {
+            $toolArgs = @('push', $package.FullName, '-skipDuplicate', "-apiKey=$($env:DPM_APIKEY)")
+            if ($env:DPM_SOURCE) { $toolArgs += "-source=$($env:DPM_SOURCE)" }
+            & dpm @toolArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

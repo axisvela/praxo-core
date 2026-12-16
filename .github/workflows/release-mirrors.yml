@@ -34,22 +34,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Validate release plan
-        run: python -m scripts.release.release_plan --plan "${{ inputs.plan }}" --check
+        env:
+          PLAN: ${{ inputs.plan }}
+        run: |
+          set -euo pipefail
+          python -m scripts.release.release_plan --plan "$PLAN" --check
       - name: Check mirror tags and releases
         if: inputs.mode == 'check'
         env:
           GH_TOKEN: ${{ secrets.PRAXO_MIRROR_TOKEN }}
-        run: >-
-          python -m scripts.release.mirror_releases --plan "${{ inputs.plan }}" --check
-          ${{ inputs.languages != '' && format('--languages "{0}"', inputs.languages) || '' }}
+          PLAN: ${{ inputs.plan }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          set -euo pipefail
+          args=(--plan "$PLAN" --check)
+          if [ -n "$LANGUAGES" ]; then
+            args+=(--languages "$LANGUAGES")
+          fi
+          python -m scripts.release.mirror_releases "${args[@]}"
       - name: Create mirror tags and releases
         if: inputs.mode == 'apply'
         env:
           GH_TOKEN: ${{ secrets.PRAXO_MIRROR_TOKEN }}
-        run: >-
-          python -m scripts.release.mirror_releases --plan "${{ inputs.plan }}" --apply
-          ${{ inputs.languages != '' && format('--languages "{0}"', inputs.languages) || '' }}
+          PLAN: ${{ inputs.plan }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          set -euo pipefail
+          args=(--plan "$PLAN" --apply)
+          if [ -n "$LANGUAGES" ]; then
+            args+=(--languages "$LANGUAGES")
+          fi
+          python -m scripts.release.mirror_releases "${args[@]}"
