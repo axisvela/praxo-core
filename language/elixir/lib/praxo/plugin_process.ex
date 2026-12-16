@@ -20,7 +20,7 @@ defmodule Praxo.PluginProcess do
 
   alias Praxo.Json
 
-  defstruct [:port, :plugin_id, :token, :seq, active: false]
+  defstruct [:port, :plugin_id, :token, :seq, :os_pid, active: false, process_group: false]
 
   @protocol_version 1
   @control_service "host.control"
@@ -33,22 +33,43 @@ defmodule Praxo.PluginProcess do
     token = if token in [nil, ""], do: random_token(), else: token
     token_env = Map.get(config, :token_env_var, "PRAXOVELA_PLUGIN_TOKEN")
 
-    executable = System.find_executable(path) || path
+    resolved = System.find_executable(path) || path
+    {executable, launch_args, process_group} =
+      case {:os.type(), System.find_executable("setsid")} do
+        {{:unix, _}, setsid} when is_binary(setsid) ->
+          {setsid, [resolved | args], true}
+
+        _ ->
+          {resolved, args, false}
+      end
     port =
       Port.open({:spawn_executable, String.to_charlist(executable)}, [
         :binary,
         :exit_status,
         {:line, 8 * 1024 * 1024},
-        {:args, Enum.map(args, &String.to_charlist/1)},
+        {:args, Enum.map(launch_args, &String.to_charlist/1)},
         {:env, [{String.to_charlist(token_env), String.to_charlist(token)}]}
       ])
 
-    state = %__MODULE__{port: port, plugin_id: plugin_id, token: token, seq: 0}
+    os_pid =
+      case Port.info(port, :os_pid) do
+        {:os_pid, pid} -> pid
+        _ -> nil
+      end
+
+    state = %__MODULE__{
+      port: port,
+      plugin_id: plugin_id,
+      token: token,
+      seq: 0,
+      os_pid: os_pid,
+      process_group: process_group
+    }
 
     case call(state, @control_service, "health", "", Map.get(config, :start_timeout, 10_000)) do
       {:ok, _payload} -> {:ok, %{state | active: true}}
       {:error, error} ->
-        Port.close(port)
+        close_port(state)
         {:error, error}
     end
   end
@@ -63,14 +84,48 @@ defmodule Praxo.PluginProcess do
     call(state, service, method, payload, timeout)
   end
 
-  def stop(%__MODULE__{port: port} = state) do
+  def stop(%__MODULE__{} = state) do
     _ =
       if state.active do
         call(state, @control_service, "shutdown", "", 5_000)
       end
 
-    if Port.info(port) != nil, do: Port.close(port)
+    close_port(state)
     :ok
+  end
+
+  defp close_port(state) do
+    kill_process_tree(state)
+    if Port.info(state.port) != nil, do: Port.close(state.port)
+    :ok
+  end
+
+  defp kill_process_tree(%__MODULE__{os_pid: pid, process_group: grouped}) do
+    cond do
+      not is_integer(pid) or pid <= 0 ->
+        :ok
+
+      match?({:unix, _}, :os.type()) and grouped ->
+        case System.find_executable("kill") do
+          nil -> :ok
+          kill -> run_kill(kill, ["-9", "-#{pid}"])
+        end
+
+      match?({:win32, _}, :os.type()) ->
+        case System.find_executable("taskkill") do
+          nil -> :ok
+          taskkill -> run_kill(taskkill, ["/PID", Integer.to_string(pid), "/T", "/F"])
+        end
+
+      true ->
+        :ok
+    end
+  end
+
+  defp run_kill(executable, args) do
+    System.cmd(executable, args, stderr_to_stdout: true)
+  rescue
+    _ -> :ok
   end
 
   defp call(state, service, method, payload, timeout) do
@@ -136,7 +191,7 @@ defmodule Praxo.PluginProcess do
 
   defp await_timeout(state, id) do
     send_cancel(state, id)
-    if Port.info(state.port) != nil, do: Port.close(state.port)
+    close_port(state)
     {:error, %CallError{code: "TIMEOUT", message: "plugin: invocation timed out"}}
   end
 
