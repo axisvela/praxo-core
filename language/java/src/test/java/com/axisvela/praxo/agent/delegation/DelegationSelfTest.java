@@ -42,6 +42,35 @@ public final class DelegationSelfTest {
         check(canceled.status() == SubagentStatus.CANCELED, "canceled");
         release.countDown();
 
+        CountDownLatch cooperativeStarted = new CountDownLatch(1);
+        CountDownLatch cooperativeObserved = new CountDownLatch(1);
+        SubagentManager cooperative = new SubagentManager(new SubagentRunner() {
+            @Override
+            public SubagentResult run(SubagentRequest request) throws Exception {
+                return run(request, () -> false);
+            }
+
+            @Override
+            public SubagentResult run(
+                    SubagentRequest request,
+                    java.util.function.BooleanSupplier cancelled) throws Exception {
+                cooperativeStarted.countDown();
+                while (!cancelled.getAsBoolean()) {
+                    Thread.sleep(5);
+                }
+                cooperativeObserved.countDown();
+                throw new InterruptedException("cancelled");
+            }
+        });
+        SubagentTask cooperativeTask = cooperative.launch(request());
+        check(cooperativeStarted.await(2, java.util.concurrent.TimeUnit.SECONDS),
+                "cooperative runner started");
+        cooperative.cancel(cooperativeTask.id());
+        check(cooperativeObserved.await(2, java.util.concurrent.TimeUnit.SECONDS),
+                "cooperative cancellation observed");
+        check(cooperative.wait(cooperativeTask.id(), Duration.ofSeconds(2)).status()
+                == SubagentStatus.CANCELED, "cooperative canceled");
+
         List<String> updates = new ArrayList<>();
         CountDownLatch updateRelease = new CountDownLatch(1);
         SubagentManager controllable = new SubagentManager(new ControllableRunner() {

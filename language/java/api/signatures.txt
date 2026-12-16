@@ -409,6 +409,7 @@ com.axisvela.praxo.agent.delegation.SubagentResult :: public java.lang.String co
 com.axisvela.praxo.agent.delegation.SubagentResult :: public java.lang.String com.axisvela.praxo.agent.delegation.SubagentResult.taskId()
 com.axisvela.praxo.agent.delegation.SubagentRunner :: public abstract com.axisvela.praxo.agent.delegation.SubagentResult com.axisvela.praxo.agent.delegation.SubagentRunner.run(com.axisvela.praxo.agent.delegation.SubagentRequest) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentRunner :: public abstract interface com.axisvela.praxo.agent.delegation.SubagentRunner
+com.axisvela.praxo.agent.delegation.SubagentRunner :: public default com.axisvela.praxo.agent.delegation.SubagentResult com.axisvela.praxo.agent.delegation.SubagentRunner.run(com.axisvela.praxo.agent.delegation.SubagentRequest,java.util.function.BooleanSupplier) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentStatus :: extends java.lang.Enum<com.axisvela.praxo.agent.delegation.SubagentStatus>
 com.axisvela.praxo.agent.delegation.SubagentStatus :: public boolean com.axisvela.praxo.agent.delegation.SubagentStatus.terminal()
 com.axisvela.praxo.agent.delegation.SubagentStatus :: public final enum com.axisvela.praxo.agent.delegation.SubagentStatus
