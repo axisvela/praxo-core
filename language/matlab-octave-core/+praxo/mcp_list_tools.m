@@ -6,7 +6,12 @@ tools = {};
 names = {};
 cursors = {};
 cursor = '';
+pages = 0;
 while true
+    pages = pages + 1;
+    if pages > 256
+        error('praxo:mcp', 'mcp: tool pagination page limit exceeded');
+    end
     if isempty(cursor)
         params = praxo.json_make_object(cell(0, 2));
     else
@@ -30,6 +35,9 @@ while true
         end
         names{end + 1} = name.value;
         tools{end + 1} = item;
+        if numel(tools) > 10000
+            error('praxo:mcp', 'mcp: tool pagination item limit exceeded');
+        end
     end
     [next_cursor, has_next] = praxo.json_field(result, 'nextCursor');
     if ~has_next
