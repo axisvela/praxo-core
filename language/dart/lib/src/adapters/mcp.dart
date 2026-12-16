@@ -176,6 +176,8 @@ class StdioMcpTransport implements McpTransport {
   StreamSubscription<String>? _subscription;
   final _pending = <int, Completer<Map<String, dynamic>>>{};
   int _nextId = 0;
+  int _processId = 0;
+  bool _processGroup = false;
   bool _closed = false;
 
   /// Creates a StdioMcpTransport instance.
@@ -188,8 +190,17 @@ class StdioMcpTransport implements McpTransport {
   /// Handles start().
   Future<void> start() async {
     if (_process != null) return;
-    final process = await Process.start(command, args, environment: environment);
+    var executable = command;
+    var arguments = args;
+    if (Platform.isLinux && File('/usr/bin/setsid').existsSync()) {
+      executable = '/usr/bin/setsid';
+      arguments = [command, ...args];
+      _processGroup = true;
+    }
+    final process =
+        await Process.start(executable, arguments, environment: environment);
     _process = process;
+    _processId = process.pid;
     _subscription = process.stdout
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -230,8 +241,13 @@ class StdioMcpTransport implements McpTransport {
     if (_closed) return;
     _closed = true;
     await _subscription?.cancel();
-    _process?.kill();
+    final process = _process;
+    if (process != null) {
+      _killTree(process, ProcessSignal.sigterm);
+    }
     _process = null;
+    _processId = 0;
+    _processGroup = false;
     for (final completer in _pending.values) {
       if (!completer.isCompleted) {
         completer.completeError(
@@ -239,6 +255,16 @@ class StdioMcpTransport implements McpTransport {
       }
     }
     _pending.clear();
+  }
+
+  void _killTree(Process process, ProcessSignal signal) {
+    if (_processGroup && _processId > 0) {
+      try {
+        Process.killPid(-_processId, signal);
+      } catch (_) {
+      }
+    }
+    process.kill(signal);
   }
 
   void _write(Map<String, dynamic> message) {

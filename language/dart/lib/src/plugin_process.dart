@@ -122,6 +122,8 @@ class PluginProcessHost {
   StreamIterator<String>? _lines;
   final StringBuffer _stderr = StringBuffer();
   int _sequence = 0;
+  int _processId = 0;
+  bool _processGroup = false;
   bool _active = false;
 
   /// Creates a PluginProcessHost instance.
@@ -153,13 +155,21 @@ class PluginProcessHost {
       ...(config.env ?? Platform.environment),
       config.tokenEnvVar: _token,
     };
+    var executable = config.path;
+    var arguments = config.args;
+    if (Platform.isLinux && File('/usr/bin/setsid').existsSync()) {
+      executable = '/usr/bin/setsid';
+      arguments = [config.path, ...config.args];
+      _processGroup = true;
+    }
     final process = await Process.start(
-      config.path,
-      config.args,
+      executable,
+      arguments,
       workingDirectory: config.dir,
       environment: environment,
     );
     _process = process;
+    _processId = process.pid;
     _lines = StreamIterator(
       _boundedLines(process.stdout, config.maxFrameBytes),
     );
@@ -213,16 +223,34 @@ class PluginProcessHost {
     try {
       await process.exitCode.timeout(config.gracePeriod);
     } on TimeoutException {
-      process.kill(ProcessSignal.sigterm);
+      _killTree(process, ProcessSignal.sigterm);
       try {
         await process.exitCode.timeout(config.gracePeriod);
       } on TimeoutException {
-        process.kill(ProcessSignal.sigkill);
+        _killTree(process, ProcessSignal.sigkill);
+      }
+    }
+    if (_processGroup && _processId > 0) {
+      try {
+        Process.killPid(-_processId, ProcessSignal.sigkill);
+      } catch (_) {
       }
     }
     await _lines?.cancel();
     _process = null;
+    _processId = 0;
+    _processGroup = false;
     _lines = null;
+  }
+
+  void _killTree(Process process, ProcessSignal signal) {
+    if (_processGroup && _processId > 0) {
+      try {
+        Process.killPid(-_processId, signal);
+      } catch (_) {
+      }
+    }
+    process.kill(signal);
   }
 
   Future<List<int>> _call(
@@ -333,8 +361,13 @@ class PluginProcessHost {
   void _terminate() {
     _active = false;
     _lines?.cancel();
-    _process?.kill(ProcessSignal.sigkill);
+    final process = _process;
+    if (process != null) {
+      _killTree(process, ProcessSignal.sigkill);
+    }
     _process = null;
+    _processId = 0;
+    _processGroup = false;
     _lines = null;
   }
 
