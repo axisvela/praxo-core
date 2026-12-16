@@ -297,6 +297,10 @@ external-production acceptance, or SDK `1.0` acceptance. See
 [governance migration](../../docs/project/release/migration-governance.md) for
 upgrade notes.
 VFS is not yet implemented; see the support policy for current scope.
+PII middleware redacts model-bound content strings, content-block text,
+historical tool-call arguments, and tool results; it does not redact
+content-block `image_url`/`data` fields or event-sink payloads, which remain
+application-owned.
 
 ## Requirements
 
