@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -243,7 +248,17 @@ public final class StdioMcpTransport: McpTransport {
         closed = true
         try? input?.close()
         try? output?.close()
-        process?.terminate()
+        if let process, process.isRunning {
+            #if os(Windows)
+            process.terminate()
+            #else
+            let pid = process.processIdentifier
+            if pid > 0 {
+                _ = kill(-pid, SIGKILL)
+            }
+            process.terminate()
+            #endif
+        }
     }
 
     private func send(_ message: [String: Any]) throws {
