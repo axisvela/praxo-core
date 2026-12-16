@@ -28,6 +28,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
+- Path grants normalize paths lexically and do not resolve filesystem links,
+  junctions, case rules, or races; they are not an operating-system sandbox.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
