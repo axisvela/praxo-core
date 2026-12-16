@@ -15,6 +15,8 @@ export type { McpTransport } from "./mcp-transport";
 
 const DEFAULT_PROTOCOL_VERSION = "2024-11-05";
 const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_TOOL_PAGES = 256;
+const MAX_TOOLS = 10000;
 const CLIENT_NAME = "praxo-core";
 const CLIENT_VERSION = "0.5.0";
 
@@ -95,7 +97,14 @@ export class McpClient {
     const names = new Set<string>();
     const cursors = new Set<string>();
     let cursor: string | undefined;
+    let pages = 0;
     for (;;) {
+      if (pages >= MAX_TOOL_PAGES) {
+        throw new McpProtocolError(
+          "mcp: tool pagination page limit exceeded"
+        );
+      }
+      pages += 1;
       const params: Record<string, unknown> = {};
       if (cursor !== undefined) {
         params.cursor = cursor;
@@ -133,6 +142,11 @@ export class McpClient {
           tool.inputSchema = item.inputSchema;
         }
         tools.push(tool);
+        if (tools.length > MAX_TOOLS) {
+          throw new McpProtocolError(
+            "mcp: tool pagination item limit exceeded"
+          );
+        }
       }
       const next = result.nextCursor;
       if (next === undefined || next === null || next === "") {

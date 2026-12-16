@@ -165,6 +165,14 @@ function visit(
         message: `value not in enum: ${JSON.stringify(schema.enum)}`,
       });
     }
+    return;
+  }
+
+  if (!schema.type && schema.enum?.length && !schema.enum.some((item) => item === data)) {
+    errors.push({
+      path,
+      message: `value not in enum: ${JSON.stringify(schema.enum)}`,
+    });
   }
 }
 

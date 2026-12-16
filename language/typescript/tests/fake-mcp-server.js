@@ -59,8 +59,20 @@ const pages = {
 };
 
 function listResult(message) {
-  const scenarioPages = pages[scenario] || pages.tools;
   const cursor = message.params && message.params.cursor;
+  if (scenario === "endless-cursor") {
+    const current = cursor ? Number(cursor) : 0;
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: {
+        tools: [tool(`endless-${current}`, "Endless")],
+        nextCursor: String(current + 1),
+      },
+    });
+    return;
+  }
+  const scenarioPages = pages[scenario] || pages.tools;
   let index = 0;
   if (scenario === "tools" && cursor === "page-2") {
     index = 1;

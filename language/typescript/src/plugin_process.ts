@@ -105,6 +105,7 @@ export class ProcessHost {
       cwd: this.config.dir,
       env,
       stdio: ["pipe", "pipe", "pipe"],
+      detached: process.platform !== "win32",
     });
     this.process = child;
     child.stdout.on("data", (chunk: Buffer) => this.onStdout(chunk));
@@ -174,8 +175,11 @@ export class ProcessHost {
     let killTimer: NodeJS.Timeout | undefined;
     const timer = setTimeout(() => {
       if (child.exitCode === null && child.signalCode === null) {
-        child.kill("SIGTERM");
-        killTimer = setTimeout(() => child.kill("SIGKILL"), this.config.gracePeriodMs ?? 5_000);
+        this.signalProcess(child, "SIGTERM");
+        killTimer = setTimeout(
+          () => this.signalProcess(child, "SIGKILL"),
+          this.config.gracePeriodMs ?? 5_000
+        );
       }
     }, this.config.gracePeriodMs ?? 5_000);
     try {
@@ -323,15 +327,31 @@ export class ProcessHost {
     }
   }
 
+  private signalProcess(
+    child: ChildProcessWithoutNullStreams,
+    signal: NodeJS.Signals
+  ): void {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    try {
+      if (process.platform !== "win32" && child.pid !== undefined) {
+        process.kill(-child.pid, signal);
+      } else {
+        child.kill(signal);
+      }
+    } catch {
+      try {
+        child.kill(signal);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   private terminate(): void {
     this.active = false;
     const child = this.process;
     if (!child) return;
-    try {
-      child.kill("SIGKILL");
-    } catch {
-      // ignore
-    }
+    this.signalProcess(child, "SIGKILL");
     this.onExit();
   }
 }

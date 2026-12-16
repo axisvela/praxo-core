@@ -157,6 +157,11 @@ export function extractJson(output: string): unknown {
     if (newline >= 0) text = text.slice(newline + 1);
     text = text.replace(/```\s*$/, "").trim();
   }
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Fall through to embedded JSON extraction.
+  }
   const start = firstIndex(text, "{", "[");
   if (start < 0) throw new Error("output does not contain JSON");
   text = text.slice(start);

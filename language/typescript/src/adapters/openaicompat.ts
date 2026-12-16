@@ -28,6 +28,11 @@ export interface OpenAIConfig {
   headers?: Record<string, string>;
 }
 
+const MAX_STREAM_BUFFER = 8 << 20;
+const MAX_STREAM_TEXT = 32 << 20;
+const MAX_STREAM_TOOL = 8 << 20;
+const MAX_STREAM_CALLS = 1024;
+
 export function openAICompatibleConfig(
   provider: string,
   model: string,
@@ -101,6 +106,8 @@ export class OpenAICompatibleModel implements StreamingModel {
     let finishReason: string | undefined;
     let total: Usage = usage();
     let finished = false;
+    let contentLength = 0;
+    let toolBytes = 0;
 
     const consumeLine = (raw: string): boolean => {
       const line = raw.trim();
@@ -116,20 +123,41 @@ export class OpenAICompatibleModel implements StreamingModel {
         const delta = (choice.delta as Record<string, unknown>) ?? {};
         const text = delta.content;
         if (typeof text === "string" && text) {
+          contentLength += text.length;
+          if (contentLength > MAX_STREAM_TEXT) {
+            throw new PraxoError("openaicompat: stream text exceeds limit");
+          }
           content.push(text);
           onDelta(text);
         }
         for (const item of (delta.tool_calls as Record<string, unknown>[]) ?? []) {
           const callIndex = Number(item.index ?? 0);
+          if (!calls.has(callIndex) && calls.size >= MAX_STREAM_CALLS) {
+            throw new PraxoError("openaicompat: stream exceeds tool call limit");
+          }
           const slot = calls.get(callIndex) ?? {
             id: "",
             name: "",
             arguments: "",
           };
-          if (item.id) slot.id = String(item.id);
+          if (item.id) {
+            slot.id = String(item.id);
+            toolBytes += slot.id.length;
+          }
           const fn = (item.function as Record<string, unknown>) ?? {};
-          if (fn.name) slot.name += String(fn.name);
-          if (fn.arguments) slot.arguments += String(fn.arguments);
+          if (fn.name) {
+            const value = String(fn.name);
+            slot.name += value;
+            toolBytes += value.length;
+          }
+          if (fn.arguments) {
+            const value = String(fn.arguments);
+            slot.arguments += value;
+            toolBytes += value.length;
+          }
+          if (toolBytes > MAX_STREAM_TOOL) {
+            throw new PraxoError("openaicompat: stream tool metadata exceeds limit");
+          }
           calls.set(callIndex, slot);
         }
       }
@@ -140,10 +168,16 @@ export class OpenAICompatibleModel implements StreamingModel {
       const { done, value } = await reader.read();
       if (done) {
         buffer += decoder.decode();
+        if (buffer.length > MAX_STREAM_BUFFER) {
+          throw new PraxoError("openaicompat: stream line exceeds limit");
+        }
         if (buffer.trim()) finished = consumeLine(buffer);
         break;
       }
       buffer += decoder.decode(value, { stream: true });
+      if (buffer.length > MAX_STREAM_BUFFER) {
+        throw new PraxoError("openaicompat: stream line exceeds limit");
+      }
       let index = buffer.indexOf("\n");
       while (index >= 0) {
         const line = buffer.slice(0, index);

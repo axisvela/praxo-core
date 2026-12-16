@@ -129,6 +129,14 @@ export class ModelSummarizer implements ContextCompactor {
     private readonly maxSummaryTokens = 0
   ) {}
 
+  withModel(mapper: (model: Model) => Model): ModelSummarizer {
+    return new ModelSummarizer(
+      this.model ? mapper(this.model) : null,
+      this.prompt,
+      this.maxSummaryTokens
+    );
+  }
+
   async compact(
     messages: Message[],
     budget: ContextBudget
@@ -143,12 +151,14 @@ export class ModelSummarizer implements ContextCompactor {
 
     const system: Message[] = [];
     const rest: Message[] = [];
+    const priorSummaries: Message[] = [];
     for (const message of messages) {
       if (message.role === ROLE_SYSTEM) {
-        if (
-          message.content?.startsWith(COMPACT_MARKER_PREFIX) ||
-          message.content?.startsWith(SUMMARY_MARKER_PREFIX)
-        ) {
+        if (message.content?.startsWith(COMPACT_MARKER_PREFIX)) {
+          continue;
+        }
+        if (message.content?.startsWith(SUMMARY_MARKER_PREFIX)) {
+          priorSummaries.push(structuredClone(message));
           continue;
         }
         system.push(structuredClone(message));
@@ -162,7 +172,10 @@ export class ModelSummarizer implements ContextCompactor {
     while (start > 0 && rest[start].role === ROLE_TOOL) start -= 1;
     if (start === 0) return fitBudget(messages, budget);
 
-    const summary = await this.summarize(rest.slice(0, start));
+    const summary = await this.summarize([
+      ...priorSummaries,
+      ...rest.slice(0, start),
+    ]);
     if (!summary.trim()) return fitBudget(messages, budget);
     const maxSummary =
       this.maxSummaryTokens > 0

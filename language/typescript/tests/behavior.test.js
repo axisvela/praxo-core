@@ -199,6 +199,108 @@ test("context budget fails closed", async () => {
   );
 });
 
+test("anthropic and gemini honor timeoutMs", async () => {
+  const originalFetch = global.fetch;
+  try {
+    global.fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () =>
+          reject(new Error("aborted"))
+        );
+      });
+    const request = { messages: [{ role: "user", content: "hi" }] };
+    for (const Model of [praxo.AnthropicModel, praxo.GeminiModel]) {
+      const model = new Model({ apiKey: "k", model: "m", timeoutMs: 20 });
+      await assert.rejects(
+        model.generate(request),
+        (error) => error instanceof praxo.AbortError
+      );
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("model summarizer carries prior summary", async () => {
+  const captured = [];
+  const summarizer = new praxo.ModelSummarizer(
+    {
+      async generate(request) {
+        captured.push(...request.messages);
+        return { message: { role: "assistant", content: "new summary" } };
+      },
+    },
+    "",
+    64
+  );
+  const messages = [
+    { role: "system", content: "[context summary: ORIGINAL_FACT]" },
+    { role: "user", content: "u".repeat(800) },
+    { role: "assistant", content: "a".repeat(800) },
+    { role: "user", content: "latest" },
+  ];
+  const out = await summarizer.compact(
+    messages,
+    new praxo.ContextBudget(250, 1)
+  );
+  assert.ok(
+    captured.some((message) => message.content.includes("ORIGINAL_FACT"))
+  );
+  assert.ok(out.some((message) => message.content.includes("new summary")));
+});
+
+test("PII redacts summarizer and tool selection inputs", async () => {
+  const summarizerMessages = [];
+  let selectedQuery = "";
+  const agent = new praxo.Agent({
+    legacy: true,
+    model: {
+      async generate() {
+        return { message: { role: "assistant", content: "done" } };
+      },
+    },
+    piiRedactor: new praxo.PIIRedactor(praxo.defaultPiiRules()),
+    toolSelector: {
+      async select(query) {
+        selectedQuery = query;
+        return [];
+      },
+    },
+    context: new praxo.ContextBudget(250, 1),
+    compactor: new praxo.ModelSummarizer(
+      {
+        async generate(request) {
+          summarizerMessages.push(...request.messages);
+          return { message: { role: "assistant", content: "summary" } };
+        },
+      },
+      "",
+      64
+    ),
+  });
+  await agent.run(
+    {
+      id: "s1",
+      messages: [
+        { role: "user", content: "email a@b.com " + "x".repeat(800) },
+        { role: "assistant", content: "y".repeat(800) },
+      ],
+    },
+    "contact a@b.com"
+  );
+  assert.ok(selectedQuery.includes("[REDACTED:email]"));
+  assert.ok(!selectedQuery.includes("a@b.com"));
+  assert.ok(summarizerMessages.length > 0);
+  for (const message of summarizerMessages) {
+    assert.ok(!String(message.content ?? "").includes("a@b.com"));
+  }
+  assert.ok(
+    summarizerMessages.some((message) =>
+      String(message.content ?? "").includes("[REDACTED:email]")
+    )
+  );
+});
+
 test("startup event failure runs afterRun cleanup", async () => {
   const trace = [];
   const agent = new praxo.Agent({ legacy: true,

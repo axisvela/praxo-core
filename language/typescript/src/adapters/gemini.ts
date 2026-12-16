@@ -1,4 +1,4 @@
-import { PraxoError } from "../errors";
+import { AbortError, PraxoError } from "../errors";
 import {
   Message,
   Request,
@@ -17,6 +17,11 @@ import {
 export const GEMINI_DEFAULT_BASE_URL =
   "https://generativelanguage.googleapis.com";
 
+const MAX_STREAM_BUFFER = 8 << 20;
+const MAX_STREAM_TEXT = 32 << 20;
+const MAX_STREAM_TOOL = 8 << 20;
+const MAX_STREAM_CALLS = 1024;
+
 export interface GeminiConfig {
   apiKey: string;
   model: string;
@@ -31,9 +36,11 @@ export class GeminiModel implements StreamingModel {
 
   async generate(request: Request): Promise<ModelResponse> {
     this.validate();
-    const response = await this.post(request, false);
-    const data = (await response.json()) as Record<string, unknown>;
-    return this.parseResponse(data);
+    return this.withSignal(request.signal, async (signal) => {
+      const response = await this.post(request, false, signal);
+      const data = (await response.json()) as Record<string, unknown>;
+      return this.parseResponse(data);
+    });
   }
 
   async generateStream(
@@ -41,11 +48,35 @@ export class GeminiModel implements StreamingModel {
     onDelta: (delta: string) => void
   ): Promise<ModelResponse> {
     this.validate();
-    const response = await this.post(request, true);
-    if (!response.body) {
-      throw new PraxoError("gemini: response has no stream body");
+    return this.withSignal(request.signal, async (signal) => {
+      const response = await this.post(request, true, signal);
+      if (!response.body) {
+        throw new PraxoError("gemini: response has no stream body");
+      }
+      return this.readStream(response.body, onDelta);
+    });
+  }
+
+  private async withSignal<T>(
+    signal: AbortSignal | undefined,
+    fn: (signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
+    const controller = new AbortController();
+    const timer = this.config.timeoutMs
+      ? setTimeout(() => controller.abort(), this.config.timeoutMs)
+      : undefined;
+    const onAbort = (): void => controller.abort();
+    signal?.addEventListener("abort", onAbort);
+    try {
+      if (signal?.aborted) throw new AbortError();
+      return await fn(controller.signal);
+    } catch (error) {
+      if (controller.signal.aborted) throw new AbortError();
+      throw error;
+    } finally {
+      if (timer) clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
-    return this.readStream(response.body, onDelta);
   }
 
   private validate(): void {
@@ -59,13 +90,14 @@ export class GeminiModel implements StreamingModel {
 
   private async post(
     request: Request,
-    stream: boolean
+    stream: boolean,
+    signal: AbortSignal
   ): Promise<Awaited<ReturnType<typeof fetch>>> {
     const response = await fetch(this.endpoint(stream), {
       method: "POST",
       headers: this.headers(stream),
       body: JSON.stringify(this.payload(request)),
-      signal: request.signal,
+      signal,
       redirect: "manual",
     });
     if (!response.ok) {
@@ -120,11 +152,16 @@ export class GeminiModel implements StreamingModel {
     const calls: ToolCall[] = [];
     let total: Usage = usage();
     let finishReason: string | undefined;
+    let contentLength = 0;
+    let toolBytes = 0;
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
+      if (buffer.length > MAX_STREAM_BUFFER) {
+        throw new PraxoError("gemini: stream line exceeds limit");
+      }
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const raw of lines) {
@@ -154,15 +191,28 @@ export class GeminiModel implements StreamingModel {
         for (const part of parts) {
           const text = part.text;
           if (typeof text === "string" && text) {
+            contentLength += text.length;
+            if (contentLength > MAX_STREAM_TEXT) {
+              throw new PraxoError("gemini: stream text exceeds limit");
+            }
             content.push(text);
             onDelta(text);
           }
           const call = part.functionCall as Record<string, unknown> | undefined;
           if (call) {
+            if (calls.length >= MAX_STREAM_CALLS) {
+              throw new PraxoError("gemini: stream exceeds tool call limit");
+            }
+            const name = String(call.name ?? "");
+            const args = (call.args as Record<string, unknown>) ?? {};
+            toolBytes += name.length + JSON.stringify(args).length;
+            if (toolBytes > MAX_STREAM_TOOL) {
+              throw new PraxoError("gemini: stream metadata exceeds limit");
+            }
             calls.push({
               id: `call-${calls.length + 1}`,
-              name: String(call.name ?? ""),
-              arguments: (call.args as Record<string, unknown>) ?? {},
+              name,
+              arguments: args,
             });
           }
         }

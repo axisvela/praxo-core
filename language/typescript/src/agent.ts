@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import {
   ContextBudget,
   ContextCompactor,
+  ModelSummarizer,
   Offloader,
   estimateTokens,
   loadAgentsMd,
@@ -196,6 +197,19 @@ export class Agent {
 
   constructor(readonly options: AgentOptions) {
     options = copyOptions(options);
+    if (options.piiRedactor && options.compactor instanceof ModelSummarizer) {
+      const pii = piiMiddleware(options.piiRedactor);
+      options.compactor = options.compactor.withModel((base) => ({
+        async generate(request: Request): Promise<Response> {
+          const call: ModelCall = { runId: "", sessionId: "", request };
+          if (pii.beforeModel) await maybeAwait(pii.beforeModel(call));
+          if (!call.request) {
+            throw new Error("agent: redaction replaced request with null");
+          }
+          return base.generate(call.request);
+        },
+      }));
+    }
     this.executionOptions = options;
     this.options = copyOptions(options);
     if ((options.governed ?? true) && !options.legacy) {
@@ -219,11 +233,11 @@ export class Agent {
     if (options.structuredOutput) {
       middleware.push(options.structuredOutput.middleware());
     }
-    if (options.toolSelector) {
-      middleware.push(toolSelectionMiddleware(options.toolSelector));
-    }
     if (options.piiRedactor) {
       middleware.push(piiMiddleware(options.piiRedactor));
+    }
+    if (options.toolSelector) {
+      middleware.push(toolSelectionMiddleware(options.toolSelector));
     }
     if (
       (options.modelCallLimit ?? 0) > 0 ||
