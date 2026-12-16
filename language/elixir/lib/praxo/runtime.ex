@@ -150,6 +150,117 @@ defmodule Praxo.Runtime do
     end
   end
 
+  defp resolve_path(value) do
+    expanded =
+      value
+      |> String.to_charlist()
+      |> :filename.absname()
+      |> to_string()
+      |> String.replace("\\", "/")
+
+    resolve_combined(expanded, 0)
+  end
+
+  defp resolve_combined(_path, steps) when steps > 256 do
+    raise Praxo.Error, code: "POLICY_ERROR", message: "policy: resolve too many links"
+  end
+
+  defp resolve_combined(path, steps) do
+    {prefix, rest} = split_absolute_prefix(path)
+
+    if prefix == "" do
+      raise Praxo.Error, code: "POLICY_ERROR", message: "policy: path is not absolute"
+    end
+
+    parts =
+      rest
+      |> String.split("/")
+      |> Enum.reject(&(&1 == "" or &1 == "."))
+
+    walk_path(prefix, parts, steps)
+  end
+
+  defp walk_path(current, [], _steps), do: normalize_path(current)
+
+  defp walk_path(current, [".." | tail], steps) do
+    walk_path(parent_of(current), tail, steps)
+  end
+
+  defp walk_path(current, [part | tail], steps) do
+    candidate = join_path(current, part)
+
+    case link_target(candidate) do
+      {:ok, target} ->
+        base =
+          case split_absolute_prefix(target) do
+            {"", _} -> join_path(parent_of(candidate), target)
+            _ -> target
+          end
+
+        combined = Enum.reduce(tail, base, fn item, acc -> join_path(acc, item) end)
+        resolve_combined(combined, steps + 1)
+
+      :none ->
+        walk_path(candidate, tail, steps)
+    end
+  end
+
+  defp link_target(path) do
+    case :file.read_link_all(String.to_charlist(path)) do
+      {:ok, target} ->
+        {:ok, target |> to_string() |> String.replace("\\", "/")}
+
+      _ ->
+        :none
+    end
+  end
+
+  defp join_path(current, part) do
+    cond do
+      current == "" -> part
+      current == "/" -> "/" <> part
+      String.ends_with?(current, "/") -> current <> part
+      true -> current <> "/" <> part
+    end
+  end
+
+  defp parent_of(path) do
+    {prefix, rest} = split_absolute_prefix(path)
+    parts = rest |> String.split("/") |> Enum.reject(&(&1 == ""))
+    remaining = if parts == [], do: [], else: Enum.drop(parts, -1)
+    Enum.reduce(remaining, prefix, fn part, acc -> join_path(acc, part) end)
+  end
+
+  defp split_absolute_prefix(path) do
+    case :os.type() do
+      {:win32, _} -> split_windows_prefix(path)
+      _ -> split_unix_prefix(path)
+    end
+  end
+
+  defp split_unix_prefix("/" <> rest), do: {"/", rest}
+  defp split_unix_prefix(path), do: {"", path}
+
+  defp split_windows_prefix(<<drive, ?:, "/", rest::binary>>)
+       when (drive in ?A..?Z) or (drive in ?a..?z) do
+    {<<drive, ?:, "/">>, rest}
+  end
+
+  defp split_windows_prefix("//" <> rest) do
+    case String.split(rest, "/", parts: 3) do
+      [server, share, more] when server != "" and share != "" ->
+        {"//" <> server <> "/" <> share, more}
+
+      [server, share] when server != "" and share != "" ->
+        {"//" <> server <> "/" <> share, ""}
+
+      _ ->
+        {"", "//" <> rest}
+    end
+  end
+
+  defp split_windows_prefix(path), do: {"", path}
+
   def path_checker(grants) do
     normalized =
       Enum.map(grants, fn grant ->
@@ -161,7 +272,7 @@ defmodule Praxo.Runtime do
             raise Praxo.Error, code: "POLICY_ERROR", message: "policy: invalid grant access"
 
           true ->
-            %PathGrant{root: normalize_path(grant.root), access: grant.access}
+            %PathGrant{root: resolve_path(grant.root), access: grant.access}
         end
       end)
 
@@ -176,7 +287,7 @@ defmodule Praxo.Runtime do
     if grants == [] do
       %Decision{allowed: false, reason: "no allowed roots"}
     else
-      resolved = normalize_path(target)
+      resolved = resolve_path(target)
 
       matched =
         Enum.find(grants, fn grant ->

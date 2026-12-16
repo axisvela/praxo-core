@@ -93,31 +93,51 @@ defmodule Praxo.PluginProcess do
   end
 
   defp await(state, id, timeout) do
-    receive do
-      {port, {:data, {:eol, line}}} when port == state.port ->
-        response = Json.parse!(line)
-        cond do
-          response["id"] != id ->
-            await(state, id, timeout)
+    deadline = System.monotonic_time(:millisecond) + timeout
+    await_until(state, id, deadline)
+  end
 
-          response["ok"] != true ->
-            {:error, error(response["code"], response["message"])}
+  defp await_until(state, id, deadline) do
+    remaining = deadline - System.monotonic_time(:millisecond)
 
-          true ->
-            case Base.decode64(to_string(response["payload"] || "")) do
-              {:ok, payload} -> {:ok, payload}
-              :error -> {:error, %CallError{code: "INTERNAL", message: "plugin: invalid payload"}}
-            end
-        end
+    if remaining <= 0 do
+      await_timeout(state, id)
+    else
+      receive do
+        {port, {:data, {:eol, line}}} when port == state.port ->
+          case Json.parse(line) do
+            {:ok, response} when is_map(response) ->
+              cond do
+                response["id"] != id ->
+                  await_until(state, id, deadline)
 
-      {port, {:exit_status, status}} when port == state.port ->
-        {:error, %CallError{code: "INTERNAL", message: "plugin: process exited #{status}"}}
-    after
-      timeout ->
-        send_cancel(state, id)
-        if Port.info(state.port) != nil, do: Port.close(state.port)
-        {:error, %CallError{code: "TIMEOUT", message: "plugin: invocation timed out"}}
+                response["ok"] != true ->
+                  {:error, error(response["code"], response["message"])}
+
+                true ->
+                  case Base.decode64(to_string(response["payload"] || "")) do
+                    {:ok, payload} -> {:ok, payload}
+                    :error -> {:error, %CallError{code: "INTERNAL", message: "plugin: invalid payload"}}
+                  end
+              end
+
+            _ ->
+              await_until(state, id, deadline)
+          end
+
+        {port, {:exit_status, status}} when port == state.port ->
+          {:error, %CallError{code: "INTERNAL", message: "plugin: process exited #{status}"}}
+      after
+        remaining ->
+          await_timeout(state, id)
+      end
     end
+  end
+
+  defp await_timeout(state, id) do
+    send_cancel(state, id)
+    if Port.info(state.port) != nil, do: Port.close(state.port)
+    {:error, %CallError{code: "TIMEOUT", message: "plugin: invocation timed out"}}
   end
 
   defp send_cancel(state, id) do
