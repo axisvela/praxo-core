@@ -3,6 +3,7 @@ package com.axisvela.praxo.agent;
 import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.context.ContextBudget;
 import com.axisvela.praxo.context.Contexts;
+import com.axisvela.praxo.context.ModelSummarizer;
 import com.axisvela.praxo.event.Event;
 import com.axisvela.praxo.hitl.Interrupt;
 import com.axisvela.praxo.hitl.InterruptAction;
@@ -101,11 +102,18 @@ public final class Agent {
         if (options.structuredOutput != null) {
             items.add(options.structuredOutput);
         }
+        if (options.piiRedactor != null) {
+            items.add(new PiiMiddleware(options.piiRedactor));
+        }
         if (options.toolSelector != null) {
             items.add(new ToolSelectionMiddleware(options.toolSelector));
         }
-        if (options.piiRedactor != null) {
-            items.add(new PiiMiddleware(options.piiRedactor));
+        if (options.piiRedactor != null
+                && options.compactor instanceof ModelSummarizer summarizer
+                && summarizer.model() != null) {
+            options.compactor = summarizer.withModel(
+                    new RedactingModel(summarizer.model(),
+                            new PiiMiddleware(options.piiRedactor)));
         }
         if (options.modelCallLimit > 0 || options.toolCallLimit > 0) {
             items.add(new CallLimitMiddleware(

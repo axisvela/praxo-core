@@ -90,11 +90,25 @@ public final class SubagentManager {
     }
 
     private void execute(String taskId, SubagentRequest request, TaskState state) {
+        if (state.task.status().terminal()) {
+            state.done.complete(null);
+            return;
+        }
         setTask(taskId, SubagentStatus.RUNNING, "", "");
+        if (state.task.status().terminal()) {
+            state.done.complete(null);
+            return;
+        }
         try {
             SubagentResult result = runner.run(request);
+            if (state.task.status().terminal()) {
+                return;
+            }
             setTask(taskId, SubagentStatus.COMPLETED, result.output(), "");
         } catch (Exception error) {
+            if (state.task.status().terminal()) {
+                return;
+            }
             setTask(
                     taskId,
                     SubagentStatus.FAILED,
@@ -117,6 +131,20 @@ public final class SubagentManager {
             state.task = copy(state.task, status, output, error);
             return state;
         });
+    }
+
+    public int prune(Duration olderThan) {
+        Instant cutoff = Instant.now().minus(olderThan == null ? Duration.ZERO : olderThan);
+        int removed = 0;
+        for (var entry : tasks.entrySet()) {
+            TaskState state = entry.getValue();
+            if (state.task.status().terminal()
+                    && !state.task.updatedAt().isAfter(cutoff)
+                    && tasks.remove(entry.getKey(), state)) {
+                removed++;
+            }
+        }
+        return removed;
     }
 
     private TaskState require(String taskId) {

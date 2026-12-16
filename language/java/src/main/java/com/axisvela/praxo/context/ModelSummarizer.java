@@ -24,6 +24,14 @@ public final class ModelSummarizer implements ContextCompactor {
         this.maxSummaryTokens = maxSummaryTokens;
     }
 
+    public Model model() {
+        return model;
+    }
+
+    public ModelSummarizer withModel(Model replacement) {
+        return new ModelSummarizer(replacement, prompt, maxSummaryTokens);
+    }
+
     @Override
     public List<Message> compact(List<Message> messages, ContextBudget budget)
             throws Exception {
@@ -36,6 +44,14 @@ public final class ModelSummarizer implements ContextCompactor {
         }
         List<Message> system = Contexts.systemMessages(messages, true);
         List<Message> rest = Contexts.restMessages(messages);
+        List<Message> priorSummaries = new ArrayList<>();
+        for (Message message : messages) {
+            if (message.role().equals(Message.SYSTEM)
+                    && message.content() != null
+                    && message.content().startsWith(Contexts.SUMMARY_MARKER_PREFIX)) {
+                priorSummaries.add(message);
+            }
+        }
         int keep = budget.keepRecent() > 0 ? budget.keepRecent() : 4;
         int start = Math.max(0, rest.size() - keep);
         while (start > 0 && rest.get(start).role().equals(Message.TOOL)) {
@@ -44,7 +60,9 @@ public final class ModelSummarizer implements ContextCompactor {
         if (start == 0) {
             return fitBudget(messages, budget);
         }
-        String summary = summarize(rest.subList(0, start));
+        List<Message> summaryInput = new ArrayList<>(priorSummaries);
+        summaryInput.addAll(rest.subList(0, start));
+        String summary = summarize(summaryInput);
         if (summary == null || summary.trim().isEmpty()) {
             return fitBudget(messages, budget);
         }

@@ -188,9 +188,21 @@ public final class JsonSchema {
             return;
         }
         List<Object> values = Json.asArray(raw);
-        if (!values.isEmpty() && values.stream().noneMatch(item -> Objects.equals(item, data))) {
+        if (!values.isEmpty() && values.stream().noneMatch(item -> enumEquals(item, data))) {
             errors.add(new ValidationError(
                     path, "value not in enum: " + Json.stringify(values)));
         }
+    }
+
+    private static boolean enumEquals(Object item, Object data) {
+        if (Objects.equals(item, data)) {
+            return true;
+        }
+        if (item instanceof Number left && data instanceof Number right) {
+            double a = left.doubleValue();
+            double b = right.doubleValue();
+            return Double.isFinite(a) && Double.isFinite(b) && a == b;
+        }
+        return false;
     }
 }

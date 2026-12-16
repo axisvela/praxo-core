@@ -69,6 +69,14 @@ public final class Json {
 
     public static long integer(Object value) {
         if (value instanceof Number number) {
+            if (number instanceof Double || number instanceof Float) {
+                double scalar = number.doubleValue();
+                if (!Double.isFinite(scalar) || Math.floor(scalar) != scalar
+                        || scalar < Long.MIN_VALUE || scalar > Long.MAX_VALUE) {
+                    throw new IllegalArgumentException("expected integer");
+                }
+                return (long) scalar;
+            }
             return number.longValue();
         }
         throw new IllegalArgumentException("expected integer");
@@ -102,8 +110,15 @@ public final class Json {
             out.append("null");
         } else if (value instanceof String text) {
             writeString(out, text);
-        } else if (value instanceof Boolean || value instanceof Number) {
+        } else if (value instanceof Boolean) {
             out.append(value);
+        } else if (value instanceof Number number) {
+            if ((number instanceof Double || number instanceof Float)
+                    && !Double.isFinite(number.doubleValue())) {
+                throw new IllegalArgumentException(
+                        "JSON cannot represent non-finite numbers");
+            }
+            out.append(number);
         } else if (value instanceof Map<?, ?> map) {
             out.append('{');
             boolean first = true;
@@ -158,8 +173,10 @@ public final class Json {
     }
 
     private static final class Parser {
+        private static final int MAX_DEPTH = 256;
         private final String text;
         private int index;
+        private int depth;
 
         private Parser(String text) {
             this.text = text;
@@ -202,44 +219,60 @@ public final class Json {
         }
 
         private Map<String, Object> object() {
-            index++;
-            Map<String, Object> out = new LinkedHashMap<>();
-            ws();
-            if (peek('}')) {
-                index++;
-                return out;
+            if (depth >= MAX_DEPTH) {
+                throw new IllegalArgumentException("nesting too deep");
             }
-            while (true) {
-                ws();
-                String key = string();
-                ws();
-                expect(':');
-                out.put(key, value());
+            depth++;
+            try {
+                index++;
+                Map<String, Object> out = new LinkedHashMap<>();
                 ws();
                 if (peek('}')) {
                     index++;
                     return out;
                 }
-                expect(',');
+                while (true) {
+                    ws();
+                    String key = string();
+                    ws();
+                    expect(':');
+                    out.put(key, value());
+                    ws();
+                    if (peek('}')) {
+                        index++;
+                        return out;
+                    }
+                    expect(',');
+                }
+            } finally {
+                depth--;
             }
         }
 
         private List<Object> array() {
-            index++;
-            List<Object> out = new ArrayList<>();
-            ws();
-            if (peek(']')) {
-                index++;
-                return out;
+            if (depth >= MAX_DEPTH) {
+                throw new IllegalArgumentException("nesting too deep");
             }
-            while (true) {
-                out.add(value());
+            depth++;
+            try {
+                index++;
+                List<Object> out = new ArrayList<>();
                 ws();
                 if (peek(']')) {
                     index++;
                     return out;
                 }
-                expect(',');
+                while (true) {
+                    out.add(value());
+                    ws();
+                    if (peek(']')) {
+                        index++;
+                        return out;
+                    }
+                    expect(',');
+                }
+            } finally {
+                depth--;
             }
         }
 
@@ -252,6 +285,9 @@ public final class Json {
                     return out.toString();
                 }
                 if (ch != '\\') {
+                    if (ch < 0x20) {
+                        throw new IllegalArgumentException("control character in string");
+                    }
                     out.append(ch);
                     continue;
                 }
@@ -316,7 +352,11 @@ public final class Json {
                 throw new IllegalArgumentException("invalid number");
             }
             if (decimal) {
-                return Double.parseDouble(raw);
+                double parsed = Double.parseDouble(raw);
+                if (!Double.isFinite(parsed)) {
+                    throw new IllegalArgumentException("number out of range");
+                }
+                return parsed;
             }
             return Long.parseLong(raw);
         }
