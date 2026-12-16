@@ -424,6 +424,7 @@ const (
 type SubagentRequest struct {
 	ParentSessionID string
 	AgentID         string
+	TaskID          string
 	Prompt          string
 	Context         map[string]any
 	Mode            SubagentMode
@@ -2320,7 +2321,7 @@ func (b *Backend) Glob(ctx context.Context, pattern string) ([]string, error)
 
 func (b *Backend) Grep(ctx context.Context, pattern, path string) ([]vfs.Match, error)
 
-func (b *Backend) List(_ context.Context, path string) ([]vfs.Entry, error)
+func (b *Backend) List(ctx context.Context, path string) ([]vfs.Entry, error)
 
 func (b *Backend) Read(ctx context.Context, path string) ([]byte, error)
 
@@ -2328,7 +2329,7 @@ func (b *Backend) Root() string
 
 func (b *Backend) Stat(_ context.Context, path string) (vfs.Entry, error)
 
-func (b *Backend) Write(_ context.Context, path string, data []byte) error
+func (b *Backend) Write(ctx context.Context, path string, data []byte) error
 
 type Options struct {
 	MaxReadBytes     int64
