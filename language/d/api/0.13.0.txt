@@ -178,7 +178,6 @@ run
 runAgent
 runSubagent
 search
-secureTempPath
 seriesCount
 specs
 start

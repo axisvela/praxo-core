@@ -1,14 +1,16 @@
 module praxo.plugin_process;
 
-import core.time : Duration;
+import core.time : Duration, MonoTime, msecs, seconds;
+import core.thread : Thread;
 import std.array : appender;
 import std.base64 : Base64;
 import std.json : JSONValue;
-import std.process : Config, Pipe, Pid, pipe, spawnProcess, wait;
+import std.process : Config, Pipe, Pid, kill, pipe, spawnProcess, tryWait, wait;
 import std.conv : to;
 import std.stdio : File, stderr;
 import std.string : strip;
 import praxo.json;
+import praxo.process_io : readByte, waitReadable;
 
 enum PROTOCOL_VERSION = 1;
 enum CONTROL_SERVICE = "host.control";
@@ -17,21 +19,31 @@ enum METHOD_SHUTDOWN = "shutdown";
 enum DEFAULT_TOKEN_ENV = "PRAXOVELA_PLUGIN_TOKEN";
 enum MAX_FRAME_BYTES = 8 * 1024 * 1024;
 
-private string readBoundedLine(File source, size_t maxBytes) {
-    ubyte[1] one;
+private string readBoundedLine(File source, size_t maxBytes, Duration timeout) {
+    auto deadline = MonoTime.currTime + timeout;
     auto buffer = appender!(ubyte[])();
     while (true) {
-        auto got = source.rawRead(one);
-        if (got.length == 0) break;
-        if (one[0] == '\n') break;
+        auto left = deadline - MonoTime.currTime;
+        if (left <= Duration.zero || !waitReadable(source, left))
+            throw new Exception("plugin: invocation timed out");
+        ubyte value;
+        auto got = readByte(source, value);
+        if (got < 0)
+            throw new Exception("plugin: response read failed");
+        if (got == 0) break;
+        if (value == '\n') break;
         if (buffer.data.length >= maxBytes)
             throw new Exception("plugin: response exceeds maximum frame size");
-        buffer.put(one[0]);
+        buffer.put(value);
     }
     auto line = cast(string) buffer.data.idup;
     if (line.length > 0 && line[$ - 1] == '\r')
         line = line[0 .. $ - 1];
     return line;
+}
+
+private Duration boundedTimeout(Duration value, Duration fallback) {
+    return value > Duration.zero ? value : fallback;
 }
 
 version (Windows) {
@@ -108,7 +120,8 @@ class ProcessHost {
         output = outputPipe.readEnd;
         started = true;
         try {
-            call(CONTROL_SERVICE, METHOD_HEALTH, []);
+            call(CONTROL_SERVICE, METHOD_HEALTH, [],
+                boundedTimeout(config.startTimeout, 10.seconds));
         } catch (Exception error) {
             stop();
             throw error;
@@ -120,10 +133,11 @@ class ProcessHost {
     ubyte[] invoke(string service, string method, string payload = "") {
         if (!active)
             throw new Exception("plugin: host is not active");
-        return call(service, method, cast(const(ubyte)[]) payload);
+        return call(service, method, cast(const(ubyte)[]) payload,
+            boundedTimeout(config.invokeTimeout, 30.seconds));
     }
 
-    ubyte[] call(string service, string method, const(ubyte)[] payload) {
+    ubyte[] call(string service, string method, const(ubyte)[] payload, Duration timeout) {
         seq++;
         const requestId = "req-" ~ seq.to!string;
         JSONValue frame;
@@ -136,9 +150,17 @@ class ProcessHost {
         frame["payload"] = JSONValue(Base64.encode(payload));
         input.writeln(stringify(frame));
         input.flush();
-        const line = readBoundedLine(output, MAX_FRAME_BYTES);
-        if (line.length == 0)
+        string line;
+        try {
+            line = readBoundedLine(output, MAX_FRAME_BYTES, timeout);
+        } catch (Exception error) {
+            terminate();
+            throw error;
+        }
+        if (line.length == 0) {
+            terminate();
             throw new Exception("plugin: process closed the stream");
+        }
         auto response = parse(line.strip);
         if (getString(response, "id") != requestId)
             throw new Exception("plugin: response id mismatch");
@@ -148,22 +170,45 @@ class ProcessHost {
         return encoded.length ? Base64.decode(encoded) : [];
     }
 
+    private void terminate() {
+        active = false;
+        if (started) {
+            try input.close(); catch (Exception) {}
+            try output.close(); catch (Exception) {}
+            started = false;
+        }
+        if (pid !is null) {
+            auto deadline = MonoTime.currTime + 2.seconds;
+            bool reaped = false;
+            while (true) {
+                try {
+                    if (tryWait(pid).terminated) {
+                        reaped = true;
+                        break;
+                    }
+                } catch (Exception) {
+                    reaped = true;
+                    break;
+                }
+                if (MonoTime.currTime >= deadline) break;
+                Thread.sleep(10.msecs);
+            }
+            if (!reaped) {
+                try kill(pid); catch (Exception) {}
+                try wait(pid); catch (Exception) {}
+            }
+            pid = null;
+        }
+    }
+
     void stop() {
         if (started && active) {
             try {
-                call(CONTROL_SERVICE, METHOD_SHUTDOWN, []);
+                call(CONTROL_SERVICE, METHOD_SHUTDOWN, [], 5.seconds);
             } catch (Exception) {
             }
         }
-        active = false;
-        if (started) {
-            input.close();
-            output.close();
-        }
-        if (pid !is null)
-            wait(pid);
-        started = false;
-        pid = null;
+        terminate();
     }
 }
 
