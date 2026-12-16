@@ -82,6 +82,8 @@ type
 
 implementation
 
+uses fphttpclient, praxo;
+
 procedure TerminateProcessTree(AProcess: TProcess);
 begin
   if AProcess = nil then
@@ -92,6 +94,12 @@ begin
   {$ENDIF}
   if AProcess.Running then
     AProcess.Terminate(0);
+end;
+
+constructor EPraxoMcp.CreateCode(const ACode, AMessage: UTF8String);
+begin
+  inherited Create(AMessage);
+  Code := ACode;
 end;
 
 function JsonField(Obj: TJSONObject; const Name: UTF8String): TJSONData;
