@@ -77,6 +77,27 @@ func TestPathCheckerDeniesSiblingPrefix(t *testing.T) {
 	}
 }
 
+func TestPathCheckerDeniesWindowsDriveRootRelative(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows drive-root-relative path semantics")
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewPathChecker([]PathGrant{{Root: cwd, Access: AccessRead}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.Check(`\outside\file.txt`, AccessRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Allowed {
+		t.Fatal("drive-root-relative path was treated as inside the working directory")
+	}
+}
+
 func TestPathCheckerDeniesTraversal(t *testing.T) {
 	base := t.TempDir()
 	root := filepath.Join(base, "root")

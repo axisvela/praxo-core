@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	pathpkg "path"
@@ -183,7 +184,10 @@ func (b *Backend) Read(ctx context.Context, path string) ([]byte, error) {
 }
 
 // Write implements vfs.Backend.
-func (b *Backend) Write(_ context.Context, path string, data []byte) error {
+func (b *Backend) Write(ctx context.Context, path string, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	abs, err := b.resolve(path, policy.AccessReadWrite)
 	if err != nil {
 		return err
@@ -197,16 +201,29 @@ func (b *Backend) Write(_ context.Context, path string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	if info, statErr := root.Stat(name); statErr == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("vfs/localfs: file %q is not regular", name)
+		}
+	} else if !os.IsNotExist(statErr) {
+		return mapErr(statErr)
+	}
 	if parent := pathpkg.Dir(name); parent != "." {
 		if err := root.MkdirAll(parent, 0o700); err != nil {
 			return err
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return mapErr(root.WriteFile(name, data, 0o600))
 }
 
 // List implements vfs.Backend.
-func (b *Backend) List(_ context.Context, path string) ([]vfs.Entry, error) {
+func (b *Backend) List(ctx context.Context, path string) ([]vfs.Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	abs, err := b.resolve(path, policy.AccessRead)
 	if err != nil {
 		return nil, err
@@ -225,17 +242,34 @@ func (b *Backend) List(_ context.Context, path string) ([]vfs.Entry, error) {
 		return nil, mapErr(err)
 	}
 	defer dir.Close()
-	entries, err := dir.ReadDir(-1)
-	if err != nil {
-		return nil, mapErr(err)
-	}
-	out := make([]vfs.Entry, 0, len(entries))
-	for _, e := range entries {
-		info, err := e.Info()
-		if err != nil {
-			return nil, mapErr(err)
+	var out []vfs.Entry
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		out = append(out, entryFor(b.root, filepath.Join(abs, e.Name()), info))
+		batch, readErr := dir.ReadDir(256)
+		for _, e := range batch {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if b.options.MaxResults > 0 && len(out) >= b.options.MaxResults {
+				return nil, fmt.Errorf("vfs/localfs: list exceeded %d results", b.options.MaxResults)
+			}
+			info, err := e.Info()
+			if err != nil {
+				return nil, mapErr(err)
+			}
+			out = append(out, entryFor(b.root, filepath.Join(abs, e.Name()), info))
+		}
+		if errors.Is(readErr, io.EOF) {
+			break
+		}
+		if readErr != nil {
+			return nil, mapErr(readErr)
+		}
+		if len(batch) == 0 {
+			break
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out, nil

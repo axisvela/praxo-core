@@ -37,7 +37,7 @@ func (b *Backend) readFile(ctx context.Context, root *os.Root, name string, limi
 	if limit > 0 && info.Size() > limit {
 		return nil, fmt.Errorf("vfs/localfs: file %q is %d bytes; limit is %d", name, info.Size(), limit)
 	}
-	file, err := root.Open(name)
+	file, err := openRead(root, name)
 	if err != nil {
 		return nil, mapErr(err)
 	}

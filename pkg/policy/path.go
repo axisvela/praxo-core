@@ -143,6 +143,11 @@ func absoluteRaw(p string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if runtime.GOOS == "windows" && len(p) > 0 && (p[0] == '\\' || p[0] == '/') {
+		if volume := filepath.VolumeName(cwd); volume != "" {
+			return volume + string(filepath.Separator) + strings.TrimLeft(p, `\/`), nil
+		}
+	}
 	return cwd + string(filepath.Separator) + p, nil
 }
 
