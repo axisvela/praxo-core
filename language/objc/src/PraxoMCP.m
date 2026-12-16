@@ -1,5 +1,6 @@
 ﻿#import "PraxoMCP.h"
 #import <errno.h>
+#import <signal.h>
 #import <stdio.h>
 #import <sys/select.h>
 #import <sys/time.h>
@@ -374,6 +375,10 @@
     @try {
         [_input closeFile];
         [_output closeFile];
+        pid_t pid = _task.processIdentifier;
+        if (pid > 0) {
+            kill(-pid, SIGKILL);
+        }
         [_task terminate];
     } @catch (NSException *exception) {
     }
