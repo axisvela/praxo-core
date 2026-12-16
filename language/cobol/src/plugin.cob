@@ -83,6 +83,10 @@ procedure division using px-plugin-request px-plugin-result.
     move px-json-value-length(found-node) to text-length
     perform validate-id
     if valid-manifest = 0 goback end-if
+    if text-length > 128
+        move "plugin: manifest: id is too long" to px-plug-error
+        goback
+    end-if
     move text-value(1:text-length) to px-plug-id
     move text-length to px-plug-id-length
     move "version" to search-name
@@ -194,8 +198,13 @@ procedure division using px-plugin-request px-plugin-result.
                         to px-plug-error
                     goback
                 end-if
-                move px-json-value(check-index) to text-value
                 move px-json-value-length(check-index) to text-length
+                if text-length > 2048
+                    move "plugin: manifest: capability is invalid"
+                        to px-plug-error
+                    goback
+                end-if
+                move px-json-value(check-index) to text-value
                 move 0 to duplicate-capability
                 perform varying label-start from 1 by 1
                     until label-start > capability-count
