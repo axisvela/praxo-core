@@ -155,6 +155,22 @@ static const char *agent_cancel_code(const PxAgentOptions *options) {
         ? "AGENT_CANCELLED" : NULL;
 }
 
+static char *sse_next_line(char **cursor) {
+    char *start = *cursor;
+    if (start == NULL || *start == '\0') {
+        *cursor = NULL;
+        return NULL;
+    }
+    char *newline = strchr(start, '\n');
+    if (newline != NULL) {
+        *newline = '\0';
+        *cursor = newline + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
 const char *px_parse_sse_stream(PxArena *arena, const char *text,
         PxValue **response) {
     char *copy = px_arena_strdup(arena, text == NULL ? "" : text);
@@ -162,7 +178,9 @@ const char *px_parse_sse_stream(PxArena *arena, const char *text,
     size_t used = 0;
     const char *finish_reason = NULL;
     int done = 0;
-    for (char *line = strtok(copy, "\n"); line != NULL; line = strtok(NULL, "\n")) {
+    char *line_cursor = copy;
+    char *line;
+    while ((line = sse_next_line(&line_cursor)) != NULL) {
         size_t length = strlen(line);
         if (length > 0 && line[length - 1] == '\r') {
             line[length - 1] = '\0';

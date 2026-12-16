@@ -281,6 +281,22 @@ static void free_stream_calls(PxAnthropicStreamCall *calls, size_t count) {
     }
 }
 
+static char *anthropic_next_line(char **cursor) {
+    char *start = *cursor;
+    if (start == NULL || *start == '\0') {
+        *cursor = NULL;
+        return NULL;
+    }
+    char *newline = strchr(start, '\n');
+    if (newline != NULL) {
+        *newline = '\0';
+        *cursor = newline + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
 static PxValue *parse_stream_response(PxArena *arena, const char *text,
         const char *(*on_delta)(const char *delta, void *ctx), void *ctx,
         const char **error) {
@@ -297,8 +313,9 @@ static PxValue *parse_stream_response(PxArena *arena, const char *text,
     double cached_tokens = 0;
     const char *stream_error = NULL;
     int stopped = 0;
-    for (char *line = strtok(copy, "\n"); line != NULL;
-            line = strtok(NULL, "\n")) {
+    char *line_cursor = copy;
+    char *line;
+    while ((line = anthropic_next_line(&line_cursor)) != NULL) {
         size_t length = strlen(line);
         if (length > 0 && line[length - 1] == '\r') line[length - 1] = '\0';
         if (strncmp(line, "data:", 5) != 0) continue;

@@ -37,6 +37,7 @@ struct PxPluginProcess {
     int invoke_timeout_ms;
 #ifdef _WIN32
     HANDLE process;
+    HANDLE job;
     HANDLE input;
     HANDLE output;
 #else
@@ -243,12 +244,19 @@ static int px_read_line(PxPluginProcess *host, int timeout_ms,
 static void px_terminate(PxPluginProcess *host) {
     if (host == NULL) return;
     host->active = 0;
+    if (host->job != NULL) {
+        TerminateJobObject(host->job, 1);
+    }
     if (host->process != NULL) {
         WaitForSingleObject(host->process, 1000);
         TerminateProcess(host->process, 1);
         WaitForSingleObject(host->process, 1000);
         CloseHandle(host->process);
         host->process = NULL;
+    }
+    if (host->job != NULL) {
+        CloseHandle(host->job);
+        host->job = NULL;
     }
     if (host->input != NULL) {
         CloseHandle(host->input);
@@ -300,7 +308,11 @@ static int px_write_bounded(PxPluginProcess *host, const char *data,
         CloseHandle(job.done);
         return ok;
     }
-    if (host->process != NULL) TerminateProcess(host->process, 1);
+    if (host->job != NULL) {
+        TerminateJobObject(host->job, 1);
+    } else if (host->process != NULL) {
+        TerminateProcess(host->process, 1);
+    }
     WaitForSingleObject(thread, INFINITE);
     CloseHandle(thread);
     CloseHandle(job.done);
@@ -440,6 +452,7 @@ PxPluginProcess *px_plugin_process_start(const PxPluginProcessConfig *config,
     }
 #ifdef _WIN32
     host->process = NULL;
+    host->job = NULL;
     host->input = NULL;
     host->output = NULL;
 #else
@@ -488,17 +501,39 @@ PxPluginProcess *px_plugin_process_start(const PxPluginProcessConfig *config,
     startup.hStdInput = stdin_read;
     startup.hStdOutput = stdout_write;
     startup.hStdError = stderr_write;
+    HANDLE job = CreateJobObjectA(NULL, NULL);
+    if (job != NULL) {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+        memset(&limits, 0, sizeof(limits));
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation,
+                &limits, sizeof(limits))) {
+            CloseHandle(job);
+            job = NULL;
+        }
+    }
+    BOOL suspended = job != NULL;
+    DWORD create_flags = CREATE_NO_WINDOW | (suspended ? CREATE_SUSPENDED : 0);
     BOOL created = CreateProcessA(NULL, command, NULL, NULL, TRUE,
-        CREATE_NO_WINDOW, environment, NULL, &startup, &process);
+        create_flags, environment, NULL, &startup, &process);
     free(environment);
     CloseHandle(stdin_read);
     CloseHandle(stdout_write);
     CloseHandle(stderr_write);
     if (!created) {
+        if (job != NULL) CloseHandle(job);
         CloseHandle(stdin_write);
         CloseHandle(stdout_read);
         goto fail;
     }
+    if (job != NULL && !AssignProcessToJobObject(job, process.hProcess)) {
+        CloseHandle(job);
+        job = NULL;
+    }
+    if (suspended) {
+        ResumeThread(process.hThread);
+    }
+    host->job = job;
     CloseHandle(process.hThread);
     host->process = process.hProcess;
     host->input = stdin_write;

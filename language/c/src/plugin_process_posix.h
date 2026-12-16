@@ -76,13 +76,12 @@ static void px_terminate(PxPluginProcess *host) {
     if (host->pid > 0) {
         int status;
         pid_t result;
-        do {
-            result = waitpid(host->pid, &status, WNOHANG);
-        } while (result < 0 && errno == EINTR);
-        if (result == 0) {
+        if (kill(-host->pid, SIGKILL) != 0 && errno != ESRCH) {
             kill(host->pid, SIGKILL);
-            while (waitpid(host->pid, &status, 0) < 0 && errno == EINTR) {}
         }
+        do {
+            result = waitpid(host->pid, &status, 0);
+        } while (result < 0 && errno == EINTR);
         host->pid = 0;
     }
 }
@@ -124,13 +123,22 @@ static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) 
     for (int i = 0; i < config->arg_count; i++) args[i + 1] = (char *)config->args[i];
     posix_spawn_file_actions_t actions;
     if (posix_spawn_file_actions_init(&actions) == 0) {
-        int result = posix_spawn_file_actions_adddup2(&actions, input[1], STDIN_FILENO);
+        posix_spawnattr_t attributes;
+        int attributes_ready = 0;
+        int result = posix_spawnattr_init(&attributes);
+        if (!result) {
+            attributes_ready = 1;
+            result = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
+            if (!result) result = posix_spawnattr_setpgroup(&attributes, 0);
+        }
+        if (!result) result = posix_spawn_file_actions_adddup2(&actions, input[1], STDIN_FILENO);
         if (!result) result = posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
         if (!result) result = posix_spawn_file_actions_addopen(&actions, STDERR_FILENO,
             "/dev/null", O_WRONLY, 0);
         pid_t pid;
         if (!result) result = posix_spawnp(&pid, config->path, &actions,
-            NULL, args, environment);
+            &attributes, args, environment);
+        if (attributes_ready) posix_spawnattr_destroy(&attributes);
         posix_spawn_file_actions_destroy(&actions);
         if (!result) {
             host->pid = pid;

@@ -87,6 +87,25 @@ int main(void) {
     assert(px_plugin_validate(manifest, &id, &kind));
     assert(strcmp(id, "com.example.echo") == 0);
 
+    PxValue *bad_schema = px_parse(
+        &arena, "{\"type\":\"object\",\"required\":[1]}");
+    PxValue *bad_errors = px_arr(&arena);
+    px_schema_validate(&arena, bad_schema, px_parse(&arena, "{}"), "$",
+        bad_errors);
+    assert(bad_errors->as.array.len == 1);
+
+    PxValue *bad_manifest = px_parse(
+        &arena,
+        "{\"schemaVersion\":1,\"id\":\"com.example.echo\","
+        "\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\","
+        "\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},"
+        "\"protocol\":\"jsonrpc-2\",\"capabilities\":[\"x\",null],"
+        "\"permissions\":{},\"limits\":{},\"health\":{},"
+        "\"isolation\":\"process\"}");
+    const char *bad_id = NULL;
+    const char *bad_kind = NULL;
+    assert(!px_plugin_validate(bad_manifest, &bad_id, &bad_kind));
+
     px_arena_free(&arena);
     printf("C core tests passed\n");
     return 0;
