@@ -63,7 +63,13 @@ fn asInt(value: ?json.Json) !i64 {
     const node = value orelse return PluginError.InvalidManifest;
     return switch (node) {
         .integer => |number| number,
-        .float => |number| if (@floor(number) == number) @intFromFloat(number) else return PluginError.InvalidManifest,
+        .float => |number| blk: {
+            if (!std.math.isFinite(number)) return PluginError.InvalidManifest;
+            if (@trunc(number) != number) return PluginError.InvalidManifest;
+            const lower = @as(f64, @floatFromInt(std.math.minInt(i64)));
+            if (number < lower or number >= -lower) return PluginError.InvalidManifest;
+            break :blk @intFromFloat(number);
+        },
         else => return PluginError.InvalidManifest,
     };
 }
@@ -206,4 +212,12 @@ test "zig plugin" {
     const manifest = try parseManifest(arena.allocator(),
         "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}");
     try std.testing.expectEqualStrings("com.example.echo", manifest.id);
+}
+
+test "zig plugin rejects out-of-range numeric limits" {
+    const allocator = std.testing.allocator;
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    try std.testing.expectError(PluginError.InvalidManifest, parseManifest(arena.allocator(),
+        "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{\"timeoutMs\":1e100},\"health\":{},\"isolation\":\"process\"}"));
 }

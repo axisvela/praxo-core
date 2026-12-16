@@ -93,3 +93,12 @@ test "plain remote HTTP is rejected" {
         mcp.HttpTransport.init(std.testing.allocator, "http://example.com/mcp"),
     );
 }
+
+test "out-of-range JSON float ids use fallback" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const parsed = try json.parse(allocator, "{\"id\":1e100}");
+    try std.testing.expectEqual(@as(i64, -1), json.integer(parsed, "id", -1));
+    try std.testing.expectError(error.InvalidInteger, json.integerStrict(parsed, "id", -1));
+}

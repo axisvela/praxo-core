@@ -40,12 +40,7 @@ pub fn boolean(node: Json, key: []const u8, fallback: bool) bool {
 }
 
 pub fn integer(node: Json, key: []const u8, fallback: i64) i64 {
-    const value = get(node, key) orelse return fallback;
-    return switch (value) {
-        .integer => |number| number,
-        .float => |number| @intFromFloat(number),
-        else => fallback,
-    };
+    return integerStrict(node, key, fallback) catch fallback;
 }
 
 pub const IntegerError = error{InvalidInteger};

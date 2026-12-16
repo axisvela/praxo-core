@@ -118,8 +118,11 @@ pub const Client = struct {
         var cursors = std.StringHashMap(void).init(self.allocator);
         defer cursors.deinit();
         var cursor: ?[]const u8 = null;
+        var pages: usize = 0;
 
         while (true) {
+            if (pages >= 256) return McpError.McpPagination;
+            pages += 1;
             var params = std.json.ObjectMap.empty;
             if (cursor) |value| {
                 try params.put(self.allocator, "cursor", .{ .string = value });
@@ -137,6 +140,7 @@ pub const Client = struct {
                 if (names.contains(name)) return McpError.McpDuplicateTool;
                 try names.put(name, {});
                 try tools.append(item);
+                if (tools.items.len > 10000) return McpError.McpPagination;
             }
             const next = json.string(result, "nextCursor") orelse break;
             if (next.len == 0) break;
@@ -377,6 +381,10 @@ pub const HttpTransport = struct {
         defer allocator.free(body);
         var argv = std.array_list.Managed([]const u8).init(allocator);
         defer argv.deinit();
+        var session_header: ?[]u8 = null;
+        defer {
+            if (session_header) |header| allocator.free(header);
+        }
         try argv.appendSlice(&.{
             "curl", "-sS", "-X", "POST",
             "-H", "content-type: application/json",
@@ -387,10 +395,9 @@ pub const HttpTransport = struct {
         defer allocator.free(protocol_header);
         try argv.appendSlice(&.{ "-H", protocol_header });
         if (self.session_id.len > 0) {
-            const session_header = try std.fmt.allocPrint(
+            session_header = try std.fmt.allocPrint(
                 allocator, "mcp-session-id: {s}", .{self.session_id});
-            defer allocator.free(session_header);
-            try argv.appendSlice(&.{ "-H", session_header });
+            try argv.appendSlice(&.{ "-H", session_header.? });
         }
         for (self.headers) |header| try argv.appendSlice(&.{ "-H", header });
         try argv.appendSlice(&.{
