@@ -251,10 +251,9 @@ queue, or cross-process worker.
 - Schema patterns use a bounded ASCII `NSRegularExpression` subset, not full
   RE2. Zero bounds are treated as unset, additional properties are allowed, and
   unknown keywords are ignored.
-- Path checks are lexical and confined by separator boundaries. Relative paths
-  retain unmatched parent components and are compared as written, not resolved
-  against a working directory. Checks do not resolve symlinks, filesystem
-  aliases, or replace operating-system sandboxing.
+- Path checks normalize lexically and resolve available filesystem links
+  through Foundation, but still do not replace operating-system sandboxing or
+  protect against filesystem races and aliases.
 - Manifest checks validate declarations only. They do not verify signatures,
   establish trust, execute plugins, or enforce OS sandboxing.
 - OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported. Streaming wire encodings and\n  plugin hosts are not part of this Core.
