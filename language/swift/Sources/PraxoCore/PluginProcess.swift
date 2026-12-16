@@ -1,6 +1,8 @@
 import Foundation
 #if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
 #endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -299,7 +301,15 @@ public final class PluginProcessHost {
     private func terminate() {
         active = false
         if let process, process.isRunning {
+            #if os(Windows)
             process.terminate()
+            #else
+            let pid = process.processIdentifier
+            if pid > 0 {
+                _ = kill(-pid, SIGKILL)
+            }
+            process.terminate()
+            #endif
         }
         input?.closeFile()
         output?.closeFile()
