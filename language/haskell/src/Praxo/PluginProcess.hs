@@ -110,6 +110,7 @@ startPluginProcess config
             , std_in = CreatePipe
             , std_out = CreatePipe
             , std_err = CreatePipe
+            , create_group = True
             }
         case result of
             Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: spawn failed"))
@@ -121,7 +122,7 @@ startPluginProcess config
                 health <- callHost config host "host.control" "health" "" (pluginStartTimeout config)
                 case health of
                     Left errorValue -> do
-                        terminateProcess process
+                        terminateTree process
                         pure (Left errorValue)
                     Right _ -> do
                         writeIORef activeRef True
@@ -139,8 +140,21 @@ stopPluginProcess :: PluginProcessConfig -> PluginProcessHost -> IO ()
 stopPluginProcess config host = do
     _ <- callHost config host "host.control" "shutdown" "" (pluginGracePeriod config)
     writeIORef (hostActive host) False
-    _ <- try (terminateProcess (hostProcess host)) :: IO (Either SomeException ())
+    terminateTree (hostProcess host)
+
+terminateTree :: ProcessHandle -> IO ()
+#ifdef mingw32_HOST_OS
+terminateTree process = do
+    _ <- try (terminateProcess process) :: IO (Either SomeException ())
+    _ <- timeout 2000000 (waitForProcess process)
     pure ()
+#else
+terminateTree process = do
+    _ <- try (interruptProcessGroupOf process) :: IO (Either SomeException ())
+    _ <- try (terminateProcess process) :: IO (Either SomeException ())
+    _ <- timeout 2000000 (waitForProcess process)
+    pure ()
+#endif
 
 callHost :: PluginProcessConfig -> PluginProcessHost -> String -> String -> String -> Int -> IO (Either PluginProcessError String)
 callHost config host service method payload timeoutMs = do
