@@ -162,7 +162,8 @@ function truncate_to_tokens(value::String, tokens::Int)
     tokens <= 0 && return ""
     limit = tokens * 4
     length(value) <= limit && return value
-    limit <= 16 ? value[1:limit] : value[1:limit-16] * "\n[truncated]"
+    limit <= 16 ? first(value, limit) :
+        first(value, limit - 16) * "\n[truncated]"
 end
 end
 

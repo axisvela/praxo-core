@@ -32,7 +32,10 @@ function mcp_list_tools(client::McpClient)
     names = Set{String}()
     cursors = Set{String}()
     cursor = ""
+    pages = 0
     while true
+        pages += 1
+        pages > 256 && error("mcp: tool pagination page limit exceeded")
         params = Dict{String,Any}()
         isempty(cursor) || (params["cursor"] = cursor)
         result = client.transport("tools/list", params)
@@ -47,6 +50,7 @@ function mcp_list_tools(client::McpClient)
                 error("mcp: duplicate tool " * name)
             push!(names, name)
             push!(tools, Dict{String,Any}(item))
+            length(tools) > 10000 && error("mcp: tool pagination item limit exceeded")
         end
         cursor = get(result, "nextCursor", "")
         cursor isa String || error("mcp: nextCursor must be a string")

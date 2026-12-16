@@ -121,8 +121,8 @@ function Agent(options::AgentOptions)
     middleware = AbstractMiddleware[]
     append!(middleware, options.middleware)
     options.structured_output === nothing || push!(middleware, options.structured_output)
-    options.tool_selector === nothing || push!(middleware, ToolSelectionMiddleware(options.tool_selector))
     options.pii_redactor === nothing || push!(middleware, PiiMiddleware(options.pii_redactor))
+    options.tool_selector === nothing || push!(middleware, ToolSelectionMiddleware(options.tool_selector))
     (options.model_call_limit > 0 || options.tool_call_limit > 0) &&
         push!(middleware, CallLimitMiddleware(options.model_call_limit, options.tool_call_limit))
     merged = merge_middleware(middleware)

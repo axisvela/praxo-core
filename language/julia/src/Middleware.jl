@@ -100,8 +100,16 @@ function before_model!(middleware::PiiMiddleware, call::ModelCall)
     for message in call.request.messages
         blocks = [ContentBlock(block.type, redact(middleware.redactor, something(block.text, "")),
                                block.image_url, block.data) for block in message.content_blocks]
+        calls = ToolCall[]
+        for tool_call in message.tool_calls
+            arguments = Dict{String,Any}()
+            for (key, value) in tool_call.arguments
+                arguments[key] = redact_value(middleware.redactor, value)
+            end
+            push!(calls, ToolCall(tool_call.id, tool_call.name, arguments))
+        end
         push!(messages, Message(message.role, redact(middleware.redactor, something(message.content, "")),
-                                blocks, message.tool_calls, message.tool_id))
+                                blocks, calls, message.tool_id))
     end
     call.request = Request(messages, call.request.tools, call.request.tool_choice,
                            call.request.response_format, call.request.temperature)
