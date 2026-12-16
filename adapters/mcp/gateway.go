@@ -42,6 +42,11 @@ func NewGateway(ctx context.Context, session *sdk.ClientSession) (*Gateway, erro
 	return gateway, nil
 }
 
+const (
+	maxMCPPages = 256
+	maxMCPItems = 10000
+)
+
 // Refresh reloads the cached tool list from the MCP session.
 func (g *Gateway) Refresh(ctx context.Context) error {
 	if g == nil || g.session == nil {
@@ -51,7 +56,12 @@ func (g *Gateway) Refresh(ctx context.Context) error {
 	specs := map[string]model.ToolSpec{}
 	cursor := ""
 	seen := map[string]bool{}
+	pages := 0
 	for {
+		if pages >= maxMCPPages {
+			return errors.New("mcp: tool pagination page limit exceeded")
+		}
+		pages++
 		result, err := g.session.ListTools(ctx, &sdk.ListToolsParams{Cursor: cursor})
 		if err != nil {
 			return err
@@ -75,6 +85,9 @@ func (g *Gateway) Refresh(ctx context.Context) error {
 				return fmt.Errorf("mcp: duplicate tool %s", item.Name)
 			}
 			infos = append(infos, tool.GatewayInfo{Name: item.Name, Description: item.Description})
+			if len(infos) > maxMCPItems {
+				return errors.New("mcp: tool pagination item limit exceeded")
+			}
 			specs[item.Name] = model.ToolSpec{Name: item.Name, Description: item.Description, Parameters: parameters}
 		}
 		if result.NextCursor == "" {

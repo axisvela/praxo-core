@@ -49,6 +49,7 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	stopReason := ""
 	stopped := false
 	argBytes := 0
+	metaBytes := 0
 
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 64*1024), 1<<20)
@@ -91,6 +92,12 @@ streamLoop:
 					}
 					argBytes += len(raw)
 				}
+				metaSize := len(event.ContentBlock.Type) +
+					len(event.ContentBlock.ID) + len(event.ContentBlock.Name)
+				if metaBytes+metaSize > maxStreamMetaBytes {
+					return model.Response{}, fmt.Errorf("anthropic: stream metadata exceeds %d bytes", maxStreamMetaBytes)
+				}
+				metaBytes += metaSize
 				block := &blockState{
 					kind:  event.ContentBlock.Type,
 					id:    event.ContentBlock.ID,

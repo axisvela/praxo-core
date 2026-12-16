@@ -88,9 +88,32 @@ func withRedirectPolicy(base *http.Client) *http.Client {
 		if req.URL.Scheme != "https" && !loopbackHost(req.URL.Hostname()) {
 			return fmt.Errorf("%w: redirect to %q", ErrHTTPSRequired, req.URL.Scheme)
 		}
+		if len(via) == 0 || !sameOrigin(via[0].URL, req.URL) {
+			return errors.New("mcp: redirect target must match endpoint origin")
+		}
 		return nil
 	}
 	return &clone
+}
+
+func sameOrigin(left, right *url.URL) bool {
+	return strings.EqualFold(left.Scheme, right.Scheme) &&
+		strings.EqualFold(left.Hostname(), right.Hostname()) &&
+		effectivePort(left) == effectivePort(right)
+}
+
+func effectivePort(value *url.URL) string {
+	if port := value.Port(); port != "" {
+		return port
+	}
+	switch strings.ToLower(value.Scheme) {
+	case "https":
+		return "443"
+	case "http":
+		return "80"
+	default:
+		return ""
+	}
 }
 
 // NewStreamableHTTPGateway connects to a Streamable HTTP MCP server and exposes
