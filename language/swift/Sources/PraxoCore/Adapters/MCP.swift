@@ -190,8 +190,13 @@ public final class StdioMcpTransport: McpTransport {
             process.arguments = args
         }
         #else
-        process.executableURL = URL(fileURLWithPath: command)
-        process.arguments = args
+        if FileManager.default.isExecutableFile(atPath: "/usr/bin/setsid") {
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/setsid")
+            process.arguments = [command] + args
+        } else {
+            process.executableURL = URL(fileURLWithPath: command)
+            process.arguments = args
+        }
         #endif
         if let environment {
             var merged = ProcessInfo.processInfo.environment

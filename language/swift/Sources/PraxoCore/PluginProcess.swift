@@ -88,8 +88,13 @@ public final class PluginProcessHost {
             throw PluginProcessError("INVALID_REQUEST", "plugin: host already started")
         }
         let child = Process()
-        child.executableURL = URL(fileURLWithPath: config.path)
-        child.arguments = config.args
+        if FileManager.default.isExecutableFile(atPath: "/usr/bin/setsid") {
+            child.executableURL = URL(fileURLWithPath: "/usr/bin/setsid")
+            child.arguments = [config.path] + config.args
+        } else {
+            child.executableURL = URL(fileURLWithPath: config.path)
+            child.arguments = config.args
+        }
         var environment = config.env ?? ProcessInfo.processInfo.environment
         environment[config.tokenEnvVar] = token
         child.environment = environment
