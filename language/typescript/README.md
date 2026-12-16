@@ -83,7 +83,9 @@ missing policy or omitted tool scope.
   reauthorized.
 - Calls outside policy or scope fail closed with zero tool effects.
 - PII middleware, path checks and call limits are available; they are not a
-  complete security sandbox.
+  complete security sandbox. PII redaction covers model content strings,
+  content-block text, historical tool-call arguments, and tool results, not
+  content-block `imageUrl`/`data` fields or event-sink payloads.
 
 These APIs are the integration boundary. Your host still owns authentication,
 tenant isolation, durable approvals, effect reconciliation and audit storage.
