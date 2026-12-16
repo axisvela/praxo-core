@@ -74,9 +74,13 @@ module Praxo
     def start
       raise 'plugin: host already started' if @process
 
-      environment = (config.env || ENV.to_h).merge(config.token_env_var => @token)
+      base_environment = config.env || ENV.to_h.select do |key, _|
+        %w[PATH Path SystemRoot WINDIR TEMP TMP].include?(key)
+      end
+      environment = base_environment.merge(config.token_env_var => @token)
       options = {}
       options[:chdir] = config.dir if config.dir
+      options[:pgroup] = true unless RUBY_PLATFORM.match?(/mswin|mingw|cygwin/)
       @stdin, @stdout, @stderr_io, @wait = Open3.popen3(
         environment, config.path, *config.args, **options
       )
@@ -257,7 +261,14 @@ module Praxo
     def terminate
       @active = false
       begin
-        Process.kill('KILL', @wait.pid) if @wait
+        pid = @wait&.pid
+        if pid
+          if RUBY_PLATFORM.match?(/mswin|mingw|cygwin/)
+            Process.kill('KILL', pid)
+          else
+            Process.kill('KILL', -pid)
+          end
+        end
       rescue StandardError
         nil
       end
