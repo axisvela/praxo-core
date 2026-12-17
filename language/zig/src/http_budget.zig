@@ -66,6 +66,7 @@ pub fn fetch(
     var collector = Collector.init(allocator, limit);
     defer collector.deinit();
     var fetch_options = options;
+    fetch_options.redirect_behavior = .unhandled;
     fetch_options.response_writer = &collector.writer;
     const response = client.fetch(fetch_options) catch |err| {
         if (collector.exceeded) return error.ResponseTooLarge;
