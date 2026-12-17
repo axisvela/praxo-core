@@ -18,6 +18,7 @@ pub mod policy;
 #[allow(dead_code)]
 pub(crate) mod portableconfig;
 pub mod retriever;
+pub(crate) mod http_budget;
 pub mod stream;
 pub mod tool;
 pub mod toolcall;

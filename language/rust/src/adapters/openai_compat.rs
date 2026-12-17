@@ -133,6 +133,9 @@ mod http {
 
     use super::parse_stream;
     use crate::errors::{PraxoError, Result};
+    use crate::http_budget::{
+        read_bounded_string, BoundedReader, ERROR_LIMIT, RESPONSE_LIMIT, STREAM_LIMIT,
+    };
     use crate::model::{
         Message, Model, Request, Response, StreamingModel, ToolCall, Usage, ROLE_ASSISTANT,
         ROLE_TOOL,
@@ -348,15 +351,20 @@ mod http {
             }
             match request.send_json(payload.clone()) {
                 Ok(response) => {
-                    let text = response.into_string().map_err(|error| {
-                        PraxoError::new("MODEL_HTTP", format!("openai-compatible: {error}"))
-                    })?;
+                    let text = read_bounded_string(response.into_reader(), RESPONSE_LIMIT)
+                        .map_err(|error| {
+                            PraxoError::new(
+                                "MODEL_HTTP",
+                                format!("openai-compatible: {error}"),
+                            )
+                        })?;
                     serde_json::from_str(&text).map_err(|error| {
                         PraxoError::new("PROVIDER_JSON", format!("openai-compatible: {error}"))
                     })
                 }
                 Err(ureq::Error::Status(code, response)) => {
-                    let body = response.into_string().unwrap_or_default();
+                    let body = read_bounded_string(response.into_reader(), ERROR_LIMIT)
+                        .unwrap_or_else(|error| error.to_string());
                     Err(PraxoError::new(
                         "MODEL_HTTP",
                         format!("openai-compatible: {code}: {body}"),
@@ -380,9 +388,13 @@ mod http {
                 request = request.set(*key, value.as_str());
             }
             match request.send_json(payload.clone()) {
-                Ok(response) => Ok(Box::new(BufReader::new(response.into_reader()))),
+                Ok(response) => Ok(Box::new(BufReader::new(BoundedReader::new(
+                    response.into_reader(),
+                    STREAM_LIMIT,
+                )))),
                 Err(ureq::Error::Status(code, response)) => {
-                    let body = response.into_string().unwrap_or_default();
+                    let body = read_bounded_string(response.into_reader(), ERROR_LIMIT)
+                        .unwrap_or_else(|error| error.to_string());
                     Err(PraxoError::new(
                         "MODEL_HTTP",
                         format!("openai-compatible: {code}: {body}"),

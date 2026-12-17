@@ -145,7 +145,9 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. PII middleware covers model content, content-block text,
 historical tool-call arguments, and tool results; content-block `image_url`/
-`data` fields and event-sink payloads remain application-owned.
+`data` fields and event-sink payloads remain application-owned. HTTP provider
+responses are limited to 16 MiB, error bodies to 64 KiB and SSE input to
+64 MiB; the default Harmovela transport bounds responses to 16 MiB.
 
 ## Adapters and integrations
 

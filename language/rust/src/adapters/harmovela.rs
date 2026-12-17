@@ -1,4 +1,4 @@
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -165,9 +165,7 @@ impl Transport for StdTransport {
         stream
             .write_all(raw.as_bytes())
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
-        let mut bytes = Vec::new();
-        stream
-            .read_to_end(&mut bytes)
+        let bytes = crate::http_budget::read_bounded(stream, crate::http_budget::RESPONSE_LIMIT)
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
         parse_response(&bytes)
     }
