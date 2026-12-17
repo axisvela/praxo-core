@@ -8,7 +8,7 @@ import std.file : exists, readText, remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
-import std.process : ProcessPipes, Redirect, execute, kill, pipeProcess, tryWait, wait;
+import std.process : Config, ProcessPipes, Redirect, execute, kill, pipeProcess, tryWait, wait;
 import std.algorithm.sorting : sort;
 import std.random : uniform;
 import std.stdio : File;
@@ -331,8 +331,8 @@ class HttpMcpTransport : McpTransport {
             string[] command = ["curl", "-sS", "-X", "DELETE"];
             command ~= headerArgs();
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
-            command ~= [endpoint];
-            execute(command);
+            command ~= ["--max-filesize", (64 * 1024).to!string, endpoint];
+            execute(command, null, Config.none, 64 * 1024 + 64);
         } catch (Exception) {}
     }
 
@@ -350,9 +350,10 @@ class HttpMcpTransport : McpTransport {
         if (sessionId.length > 0) {
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
         }
-        command ~= ["--data-binary", "@" ~ bodyFile,
+        command ~= ["--max-filesize", (64 * 1024 * 1024).to!string,
+            "--data-binary", "@" ~ bodyFile,
             "-w", "\n%{http_code}", endpoint];
-        auto result = execute(command);
+        auto result = execute(command, null, Config.none, 64 * 1024 * 1024 + 64);
         auto text = result.output;
         auto index = text.lastIndexOf('\n');
         int status = 0;
@@ -377,8 +378,21 @@ class HttpMcpTransport : McpTransport {
             return emptyObject();
         }
         if (status < 200 || status >= 300) {
+            if (body.length > 64 * 1024) {
+                throw new PraxoError("MCP_TRANSPORT",
+                    "mcp: response exceeds size limit");
+            }
             throw new PraxoError("MCP_TRANSPORT",
                 "mcp: HTTP " ~ status.to!string ~ ": " ~ bounded(body));
+        }
+        if (contentType.toLower.indexOf("text/event-stream") >= 0) {
+            if (body.length > 64 * 1024 * 1024) {
+                throw new PraxoError("MCP_TRANSPORT",
+                    "mcp: response exceeds size limit");
+            }
+        } else if (body.length > 16 * 1024 * 1024) {
+            throw new PraxoError("MCP_TRANSPORT",
+                "mcp: response exceeds size limit");
         }
         JSONValue decoded;
         if (contentType.toLower.indexOf("text/event-stream") >= 0) {

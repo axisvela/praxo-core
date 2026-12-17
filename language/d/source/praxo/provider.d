@@ -6,7 +6,7 @@ import std.file : exists, remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
-import std.process : execute;
+import std.process : Config, execute;
 import std.random : uniform;
 import std.string : lastIndexOf, strip;
 
@@ -17,6 +17,13 @@ alias ProviderTransport = JSONValue delegate(string path, JSONValue payload);
 alias ProviderStreamTransport = string delegate(string path, JSONValue payload);
 
 private shared size_t tempCounter;
+
+private immutable size_t maxRegularResponseBytes = 16 * 1024 * 1024;
+private immutable size_t maxStreamResponseBytes = 64 * 1024 * 1024;
+
+private void requireBodyLimit(string body, size_t limit, string message) {
+    if (body.length > limit) throw new PraxoError("PROVIDER_HTTP", message);
+}
 
 package string secureTempPath(string prefix) {
     foreach (_; 0 .. 16) {
@@ -36,8 +43,10 @@ JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
-    auto result = execute(command);
+    command ~= ["--max-filesize", maxRegularResponseBytes.to!string,
+        "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
+    auto result = execute(command, null, Config.none,
+        maxRegularResponseBytes + 64);
     auto text = result.output;
     auto index = text.lastIndexOf('\n');
     int status = 0;
@@ -50,6 +59,8 @@ JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string
             status = 0;
         }
     }
+    requireBodyLimit(body, maxRegularResponseBytes,
+        "provider response exceeds size limit");
     if (status < 200 || status >= 300) {
         throw new PraxoError("PROVIDER_HTTP",
             "provider returned HTTP " ~ status.to!string ~ ": " ~ bounded(body));
@@ -69,8 +80,10 @@ string postText(string baseUrl, string path, JSONValue payload, string[string] h
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
-    auto result = execute(command);
+    command ~= ["--max-filesize", maxStreamResponseBytes.to!string,
+        "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
+    auto result = execute(command, null, Config.none,
+        maxStreamResponseBytes + 64);
     auto text = result.output;
     auto index = text.lastIndexOf('\n');
     int status = 0;
@@ -83,6 +96,8 @@ string postText(string baseUrl, string path, JSONValue payload, string[string] h
             status = 0;
         }
     }
+    requireBodyLimit(body, maxStreamResponseBytes,
+        "provider stream response exceeds size limit");
     if (status < 200 || status >= 300) {
         throw new PraxoError("PROVIDER_HTTP",
             "provider returned HTTP " ~ status.to!string ~ ": " ~ bounded(body));

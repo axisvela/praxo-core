@@ -6,7 +6,7 @@ import std.file : remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
-import std.process : execute;
+import std.process : Config, execute;
 import std.random : uniform;
 import std.string : lastIndexOf, strip;
 
@@ -76,8 +76,9 @@ private OtelResponse post(string endpoint, string body, string[string] headers) 
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--data-binary", "@" ~ input, "-w", "\n%{http_code}", endpoint];
-    auto result = execute(command);
+    command ~= ["--max-filesize", (16 * 1024 * 1024).to!string,
+        "--data-binary", "@" ~ input, "-w", "\n%{http_code}", endpoint];
+    auto result = execute(command, null, Config.none, 16 * 1024 * 1024 + 64);
     auto text = result.output;
     auto index = text.lastIndexOf('\n');
     int status = 0;
@@ -89,6 +90,9 @@ private OtelResponse post(string endpoint, string body, string[string] headers) 
         } catch (Exception) {
             status = 0;
         }
+    }
+    if (responseBody.length > 16 * 1024 * 1024) {
+        throw new PraxoError("OTEL_HTTP", "otel: response exceeds size limit");
     }
     return OtelResponse(status, responseBody);
 }

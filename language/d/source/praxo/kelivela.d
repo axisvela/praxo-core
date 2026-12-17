@@ -9,7 +9,7 @@ import std.conv : to;
 import std.datetime : Clock, UTC;
 import std.file : remove, write;
 import std.json : JSONType, JSONValue;
-import std.process : execute;
+import std.process : Config, execute;
 import std.string : indexOf, lastIndexOf, split, strip, stripRight;
 import std.uri : encode;
 import std.uuid : randomUUID;
@@ -95,8 +95,9 @@ KelivelaResponse curlTransport(string method, string url,
         write(input, body);
         command ~= ["--data-binary", "@" ~ input];
     }
-    command ~= ["-w", "\n%{http_code}", url];
-    auto result = execute(command);
+    command ~= ["--max-filesize", (16 * 1024 * 1024).to!string,
+        "-w", "\n%{http_code}", url];
+    auto result = execute(command, null, Config.none, 16 * 1024 * 1024 + 64);
     auto text = result.output;
     auto index = text.lastIndexOf('\n');
     int status = 0;
@@ -108,6 +109,10 @@ KelivelaResponse curlTransport(string method, string url,
             status = 0;
         }
         responseBody = text[0 .. index];
+    }
+    if (responseBody.length > 16 * 1024 * 1024) {
+        throw new PraxoError("KELIVELA_HTTP",
+            "kelivela: response exceeds size limit");
     }
     return KelivelaResponse(status, responseBody);
 }

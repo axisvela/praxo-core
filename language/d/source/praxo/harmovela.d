@@ -6,7 +6,7 @@ import std.file : remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
-import std.process : execute;
+import std.process : Config, execute;
 import std.random : uniform;
 import std.string : lastIndexOf, strip, stripRight;
 import praxo.errors : PraxoError;
@@ -61,8 +61,9 @@ HarmovelaResponse post(string baseUrl, string path, string body, string[string] 
     scope(exit) remove(input);
     auto result = execute([
         "curl", "-sS", "-X", "POST", "-H", "content-type: application/json",
+        "--max-filesize", (16 * 1024 * 1024).to!string,
         "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path,
-    ]);
+    ], null, Config.none, 16 * 1024 * 1024 + 64);
     auto text = result.output;
     auto index = text.lastIndexOf('\n');
     int status = 0;
@@ -75,6 +76,10 @@ HarmovelaResponse post(string baseUrl, string path, string body, string[string] 
             status = 0;
         }
         responseBody = text[0 .. index];
+    }
+    if (responseBody.length > 16 * 1024 * 1024) {
+        throw new PraxoError("HARMOVELA_HTTP",
+            "harmovela: response exceeds size limit");
     }
     return HarmovelaResponse(status, responseBody);
 }
