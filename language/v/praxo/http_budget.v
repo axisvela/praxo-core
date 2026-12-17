@@ -13,7 +13,7 @@ fn http_budget_progress(req &http.Request, chunk []u8, body_read_so_far u64, bod
 	_ = chunk
 	_ = status_code
 	ctx := unsafe { &HttpBudgetContext(req.user_ptr) }
-	if ctx.limit > 0 && (i64(body_read_so_far) > ctx.limit || i64(body_expected_size) > ctx.limit) {
+	if ctx.limit > 0 && (body_read_so_far > u64(ctx.limit) || body_expected_size > u64(ctx.limit)) {
 		return error('response body exceeds size limit')
 	}
 }
