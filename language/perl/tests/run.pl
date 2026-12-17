@@ -260,6 +260,16 @@ my $default_guard_result = Praxo::Agent::run_agent(
 is($default_guard_result->{output}, 'done', 'agent guards default off');
 
 my $captured;
+require Praxo::Adapters::HttpBudget;
+my $bounded_client = Praxo::Adapters::HttpBudget->client(
+    5, Praxo::Adapters::HttpBudget::RESPONSE_LIMIT);
+ok($bounded_client->max_size == 16 * 1024 * 1024, 'http response budget configured');
+my $stream_client = Praxo::Adapters::HttpBudget->client(
+    5, Praxo::Adapters::HttpBudget::STREAM_LIMIT);
+ok($stream_client->max_size == 64 * 1024 * 1024, 'http stream budget configured');
+ok(length(Praxo::Adapters::HttpBudget::bounded('x' x 600)) == 512,
+    'http diagnostic bounded');
+
 my $adapter = Praxo::Adapters::OpenAICompatible->new(
     base_url => 'http://example.test/v1',
     model => 'test-model',

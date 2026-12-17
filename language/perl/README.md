@@ -30,7 +30,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Checkpoints are recovery hints, not transactions. Core does not provide
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
-  application-owned.
+  application-owned. Provider HTTP responses are limited to 16 MiB, streams to
+  64 MiB, and error diagnostics to 512 characters.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
