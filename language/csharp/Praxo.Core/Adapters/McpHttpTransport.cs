@@ -204,9 +204,12 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
                 {
                     return ReadEventStream(response, linked.Token);
                 }
-                using var reader = new StreamReader(
-                    response.Content.ReadAsStream(linked.Token), Encoding.UTF8);
-                var text = reader.ReadToEndAsync(linked.Token).GetAwaiter().GetResult();
+                var text = HttpResponseLimits.ReadBody(
+                    response.Content,
+                    HttpResponseLimits.DefaultBytes,
+                    linked.Token,
+                    "mcp",
+                    "MCP_TRANSPORT");
                 return ParseObject(text);
             }
         }
@@ -231,6 +234,7 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var data = new List<string>();
         var total = 0;
+        long received = 0;
         while (true)
         {
             var line = BoundedLineReader.ReadLineAsync(
@@ -240,6 +244,8 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
             {
                 break;
             }
+            HttpResponseLimits.AddStreamLine(
+                ref received, line.Length, "mcp", "MCP_TRANSPORT");
             if (line.Length == 0)
             {
                 if (data.Count > 0)
@@ -348,7 +354,12 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
     {
         try
         {
-            var text = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            var text = HttpResponseLimits.ReadBody(
+                response.Content,
+                HttpResponseLimits.ErrorBytes,
+                CancellationToken.None,
+                "mcp",
+                "MCP_TRANSPORT");
             return text.Length > 512 ? text[..512] : text;
         }
         catch

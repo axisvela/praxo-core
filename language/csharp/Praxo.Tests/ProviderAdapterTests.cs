@@ -90,6 +90,35 @@ internal static class ProviderAdapterTests
             bounded = error.Message.Contains("exceeds size limit", StringComparison.Ordinal);
         }
         Check(bounded, "provider rejects oversized response");
+        using var exact = new ByteArrayContent(Encoding.UTF8.GetBytes("abcd"));
+        Check(HttpResponseLimits.ReadBody(
+            exact, 4, CancellationToken.None, "test") == "abcd",
+            "response limit exact body");
+        using var oversizedBody = new ByteArrayContent(Encoding.UTF8.GetBytes("abcde"));
+        var customCode = false;
+        try
+        {
+            HttpResponseLimits.ReadBody(
+                oversizedBody, 4, CancellationToken.None, "mcp", "MCP_TRANSPORT");
+        }
+        catch (PraxoException error) when (error.Code == "MCP_TRANSPORT")
+        {
+            customCode = true;
+        }
+        Check(customCode, "response limit preserves transport code");
+        long total = HttpResponseLimits.StreamBytes - 1;
+        HttpResponseLimits.AddStreamLine(ref total, 1, "mcp", "MCP_TRANSPORT");
+        var streamCode = false;
+        try
+        {
+            HttpResponseLimits.AddStreamLine(
+                ref total, 2, "mcp", "MCP_TRANSPORT");
+        }
+        catch (PraxoException error) when (error.Code == "MCP_TRANSPORT")
+        {
+            streamCode = true;
+        }
+        Check(streamCode, "stream limit preserves transport code");
     }
 
     private static void TestAnthropicGenerate()

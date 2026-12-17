@@ -210,7 +210,9 @@ var agent = new Agent(options);
 Pass a `HarmovelaTransport` to inject a fake for tests. Limits: the sink adds no
 authentication, retries, buffering, acknowledgements, ordering, or exactly-once
 delivery. Filter sensitive event data at the caller, and use HTTPS for remote
-endpoints.
+endpoints. Provider and event-sink HTTP responses are limited to 16 MiB, error
+diagnostics to 64 KiB, and SSE lines/messages to 8 MiB with 64 MiB cumulative
+MCP stream input.
 
 ## MCP stdio client
 
