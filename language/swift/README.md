@@ -16,7 +16,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - XCTest coverage, an API snapshot, and a conformance runner.
 - Provider HTTP responses are incrementally bounded to 16 MiB (64 MiB for
   streaming requests); non-2xx bodies are capped at 64 KiB and URLSession
-  redirection is refused.
+  redirection is refused. The concrete MCP HTTP transport uses the same bounded
+  delegate with 64 MiB responses, 64 KiB errors and MCP_TRANSPORT failures.
 - MIT-licensed and dependency-free.
 
 ## Package

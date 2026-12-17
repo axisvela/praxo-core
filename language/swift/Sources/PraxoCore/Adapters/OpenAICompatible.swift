@@ -306,18 +306,53 @@ public final class OpenAICompatibleModel: StreamingModel {
     }
 }
 
-private final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate {
+typealias PXRProviderSessionResult = (
+    statusCode: Int,
+    headers: [AnyHashable: Any],
+    body: String
+)
+
+final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate {
     let successLimit: Int
     let errorLimit: Int
+    let errorCode: String
     let semaphore = DispatchSemaphore(value: 0)
-    var result: Result<ProviderHTTPResponse, Error>?
+    var result: Result<PXRProviderSessionResult, Error>?
     private var body = Data()
     private var limit = 0
     private var failure: Error?
 
-    init(successLimit: Int, errorLimit: Int) {
+    init(successLimit: Int, errorLimit: Int, errorCode: String) {
         self.successLimit = successLimit
         self.errorLimit = errorLimit
+        self.errorCode = errorCode
+    }
+
+    static func perform(
+        _ request: URLRequest,
+        successLimit: Int,
+        errorLimit: Int,
+        errorCode: String
+    ) throws -> PXRProviderSessionResult {
+        let delegate = PXRProviderSessionDelegate(
+            successLimit: successLimit,
+            errorLimit: errorLimit,
+            errorCode: errorCode
+        )
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let task = session.dataTask(with: request)
+        task.resume()
+        delegate.semaphore.wait()
+        guard let result = delegate.result else {
+            throw PraxoError(errorCode, "provider request failed")
+        }
+        switch result {
+        case .success(let value):
+            return value
+        case .failure(let error):
+            throw error
+        }
     }
 
     func urlSession(_ session: URLSession,
@@ -333,14 +368,14 @@ private final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate
                     didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
         guard let http = response as? HTTPURLResponse else {
-            failure = PraxoError("PROVIDER_HTTP", "provider response is not HTTP")
+            failure = PraxoError(errorCode, "provider response is not HTTP")
             result = .failure(failure!)
             completionHandler(.cancel)
             return
         }
         limit = (200..<300).contains(http.statusCode) ? successLimit : errorLimit
         if http.expectedContentLength > Int64(limit) {
-            failure = PraxoError("PROVIDER_HTTP", "provider response exceeds size limit")
+            failure = PraxoError(errorCode, "provider response exceeds size limit")
             result = .failure(failure!)
             completionHandler(.cancel)
             return
@@ -351,7 +386,7 @@ private final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         if failure != nil { return }
         if data.count > limit - body.count {
-            failure = PraxoError("PROVIDER_HTTP", "provider response exceeds size limit")
+            failure = PraxoError(errorCode, "provider response exceeds size limit")
             dataTask.cancel()
             return
         }
@@ -369,11 +404,15 @@ private final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate
             return
         }
         guard let http = task.response as? HTTPURLResponse else {
-            result = .failure(PraxoError("PROVIDER_HTTP", "provider response is not HTTP"))
+            result = .failure(PraxoError(errorCode, "provider response is not HTTP"))
             return
         }
         let body = String(data: body, encoding: .utf8) ?? ""
-        result = .success(ProviderHTTPResponse(statusCode: http.statusCode, body: body))
+        result = .success((
+            statusCode: http.statusCode,
+            headers: http.allHeaderFields,
+            body: body
+        ))
     }
 }
 
@@ -394,23 +433,12 @@ public final class URLSessionTransport: ProviderTransport {
         let streaming = request.headers.contains { name, value in
             name.lowercased() == "accept" && value.lowercased().contains("text/event-stream")
         }
-        let delegate = PXRProviderSessionDelegate(
+        let result = try PXRProviderSessionDelegate.perform(
+            urlRequest,
             successLimit: streaming ? 64 << 20 : 16 << 20,
-            errorLimit: 64 << 10
+            errorLimit: 64 << 10,
+            errorCode: "PROVIDER_HTTP"
         )
-        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        let task = session.dataTask(with: urlRequest)
-        task.resume()
-        delegate.semaphore.wait()
-        guard let result = delegate.result else {
-            throw PraxoError("PROVIDER_HTTP", "provider request failed")
-        }
-        switch result {
-        case .success(let response):
-            return response
-        case .failure(let error):
-            throw error
-        }
+        return ProviderHTTPResponse(statusCode: result.statusCode, body: result.body)
     }
 }

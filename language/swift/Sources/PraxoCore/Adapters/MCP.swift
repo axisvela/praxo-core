@@ -8,16 +8,6 @@ import Glibc
 import FoundationNetworking
 #endif
 
-final class PXRNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession,
-                    task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest,
-                    completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(nil)
-    }
-}
-
 public protocol McpTransport: AnyObject {
     func request(_ method: String, _ params: [String: Any],
                  timeout: TimeInterval) throws -> [String: Any]
@@ -394,32 +384,13 @@ public final class HttpMcpTransport: McpTransport {
     }
 
     private func send(_ request: URLRequest) throws -> (Int, [AnyHashable: Any], String) {
-        let semaphore = DispatchSemaphore(value: 0)
-        var result: Result<(Int, [AnyHashable: Any], String), Error>?
-        let delegate = PXRNoRedirectDelegate()
-        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        session.dataTask(with: request) { data, response, error in
-            defer { semaphore.signal() }
-            if let error {
-                result = .failure(error)
-                return
-            }
-            guard let http = response as? HTTPURLResponse else {
-                result = .failure(PraxoError("MCP_TRANSPORT", "mcp: invalid HTTP response"))
-                return
-            }
-            result = .success((http.statusCode, http.allHeaderFields,
-                               data.map { String(decoding: $0, as: UTF8.self) } ?? ""))
-        }.resume()
-        semaphore.wait()
-        guard let result else {
-            throw PraxoError("MCP_TRANSPORT", "mcp: HTTP transport failed")
-        }
-        switch result {
-        case let .success(value): return value
-        case let .failure(error): throw error
-        }
+        let result = try PXRProviderSessionDelegate.perform(
+            request,
+            successLimit: 64 << 20,
+            errorLimit: 64 << 10,
+            errorCode: "MCP_TRANSPORT"
+        )
+        return (result.statusCode, result.headers, result.body)
     }
 
     private func parseJson(_ body: String) throws -> [String: Any] {
