@@ -69,6 +69,16 @@ my $checker = Praxo::Runtime::PathChecker->new([
 ok($checker->check(File::Spec->catfile($grant, 'a.txt'), 'read')->{allowed}, 'policy allow');
 ok(!$checker->check(File::Spec->catfile($root, 'root-evil', 'x.txt'), 'read')->{allowed},
     'policy sibling');
+for my $invalid (
+    [{ root => '', access => 'read' }, 'policy empty root'],
+    [{ root => $grant, access => 'execute' }, 'policy invalid access'],
+) {
+    my $failed = !eval {
+        Praxo::Runtime::PathChecker->new([$invalid->[0]]);
+        1;
+    };
+    ok($failed, $invalid->[1]);
+}
 
 my @messages = (
     Praxo::Models::message_text('system', 'sys'),
