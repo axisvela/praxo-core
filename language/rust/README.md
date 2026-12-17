@@ -143,7 +143,9 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 | `mcp` | Native stdio MCP client, tool adapters, and registry helper |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
-`plugin_id`.
+`plugin_id`. PII middleware covers model content, content-block text,
+historical tool-call arguments, and tool results; content-block `image_url`/
+`data` fields and event-sink payloads remain application-owned.
 
 ## Adapters and integrations
 
