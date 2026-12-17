@@ -259,7 +259,7 @@ post(Adapter, Path, Payload) ->
     Url = binary_to_list(<<(maps:get(base_url, Adapter))/binary, Path/binary>>),
     Headers = request_headers(maps:get(api_key, Adapter)),
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}],
+    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
     Options = [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}],
     case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}
@@ -280,7 +280,7 @@ post_stream(Adapter, Path, Payload) ->
     Headers = request_headers(maps:get(api_key, Adapter)) ++
         [{"Accept", "text/event-stream"}],
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}],
+    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
     Options = [{body_format, binary}, {max_body_size, 64 * 1024 * 1024}],
     case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}

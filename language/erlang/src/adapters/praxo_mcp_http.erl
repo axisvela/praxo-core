@@ -121,7 +121,7 @@ post(Endpoint, Table, Headers, Timeout, Message) ->
     case httpc:request(post,
         {binary_to_list(Endpoint), RequestHeaders, "application/json",
             binary_to_list(Body)},
-        [{timeout, Timeout}, {connect_timeout, Timeout}],
+        [{timeout, Timeout}, {connect_timeout, Timeout}, {autoredirect, false}],
         [{body_format, binary}, {max_body_size, 64 * 1024 * 1024}]) of
         {ok, {{_, Status, _}, ResponseHeaders, ResponseBody}} ->
             BodyOut = iolist_to_binary(ResponseBody),
@@ -143,7 +143,7 @@ delete(Endpoint, Table, Headers, Timeout, Session, _Message) ->
     ],
     httpc:request(delete,
         {binary_to_list(Endpoint), RequestHeaders, "application/json", ""},
-        [{timeout, Timeout}, {connect_timeout, Timeout}],
+        [{timeout, Timeout}, {connect_timeout, Timeout}, {autoredirect, false}],
         [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}]).
 
 ensure_inets() ->
