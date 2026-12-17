@@ -24,5 +24,6 @@ fn http_budget_fetch(mut config http.FetchConfig, limit i64) !http.Response {
 	}
 	config.user_ptr = voidptr(&ctx)
 	config.on_progress_body = http_budget_progress
+	config.allow_redirect = false
 	return http.fetch(config)
 }
