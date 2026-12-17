@@ -1,6 +1,7 @@
 import std/[httpclient, json, strformat, strutils, times]
 
 import ../errors
+import ./http_budget
 import ../jsonutil
 import ../models
 import ../runtime
@@ -47,7 +48,10 @@ proc post(config: HarmovelaConfig, path: string, body: string,
     httpHeaders[key] = value
   client.headers = httpHeaders
   let response = client.request(config.baseUrl & path, httpMethod = HttpPost, body = body)
-  result = HarmovelaResponse(status: response.code.int, body: response.body)
+  let payload = response.body
+  requireResponseBudget(payload, httpResponseLimit, "HARMOVELA_HTTP",
+    "harmovela: response body exceeds size limit")
+  result = HarmovelaResponse(status: response.code.int, body: payload)
 
 proc send(config: HarmovelaConfig, event: Event) =
   if config.baseUrl.len == 0:

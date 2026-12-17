@@ -1,6 +1,7 @@
 import std/[httpclient, json, strutils, times]
 
 import ../errors
+import ./http_budget
 import ../jsonutil
 import ../models
 import ../runtime
@@ -110,7 +111,10 @@ proc post(config: OtelConfig, body: string,
     httpHeaders[key] = value
   client.headers = httpHeaders
   let response = client.request(config.endpoint, httpMethod = HttpPost, body = body)
-  result = OtelResponse(status: response.code.int, body: response.body)
+  let payload = response.body
+  requireResponseBudget(payload, httpResponseLimit, "OTEL_HTTP",
+    "otel: response body exceeds size limit")
+  result = OtelResponse(status: response.code.int, body: payload)
 
 proc send(config: OtelConfig, event: Event) =
   if config.endpoint.len == 0:

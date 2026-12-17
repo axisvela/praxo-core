@@ -1,5 +1,6 @@
 import std/[algorithm, httpclient, json, sequtils, strutils, tables]
 import ../errors, ../jsonutil, ../models, ../agent
+import ./http_budget
 
 type
   Transport* = proc(path: string, payload: JsonNode): JsonNode {.closure.}
@@ -116,10 +117,12 @@ proc post(adapter: OpenAICompatible, path: string, body: JsonNode): JsonNode =
     client.headers["Authorization"] = "Bearer " & adapter.apiKey
   let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
                                 body = encodeJson(body))
+  let payload = response.body
+  requireResponseBudget(payload, httpResponseLimit, "PROVIDER_HTTP")
   if response.code.int < 200 or response.code.int >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & response.body)
-  return parseJsonText(response.body)
+      "provider returned HTTP " & $response.code.int & ": " & boundedDetail(payload))
+  return parseJsonText(payload)
 
 proc postStream(adapter: OpenAICompatible, path: string, body: JsonNode): string =
   if adapter.baseUrl.len == 0:
@@ -134,10 +137,12 @@ proc postStream(adapter: OpenAICompatible, path: string, body: JsonNode): string
     client.headers["Authorization"] = "Bearer " & adapter.apiKey
   let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
                                 body = encodeJson(body))
+  let payload = response.body
+  requireResponseBudget(payload, httpStreamLimit, "PROVIDER_HTTP")
   if response.code.int < 200 or response.code.int >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & response.body)
-  return response.body
+      "provider returned HTTP " & $response.code.int & ": " & boundedDetail(payload))
+  return payload
 
 proc parseSseResponse(text: string,
                       onDelta: proc(delta: string)): models.Response =

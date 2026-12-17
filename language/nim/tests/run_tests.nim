@@ -6,6 +6,7 @@ import std/times
 import praxo
 import praxo/adapters/anthropic
 import praxo/adapters/gemini
+import praxo/adapters/http_budget
 import praxo/adapters/otel_sink
 import praxo/candidate
 import praxo/retriever
@@ -945,6 +946,18 @@ proc testOtelSink() =
     assert error.msg.len < 600
   assert longCaught == "OTEL_HTTP"
 
+proc testHttpBudget() =
+  let exact = "x".repeat(1024)
+  requireResponseBudget(exact, 1024, "PROVIDER_HTTP")
+  var caught = ""
+  try:
+    requireResponseBudget("x".repeat(1025), 1024, "PROVIDER_HTTP")
+  except PraxoError as error:
+    caught = errorCode(error)
+    assert error.msg.contains("exceeds size limit")
+  assert caught == "PROVIDER_HTTP"
+  assert boundedDetail("x".repeat(2000)) == "x".repeat(512)
+
 proc testRetriever() =
   let retriever = newFuncRetriever(
     proc(query: string, limit: int): seq[Document] =
@@ -1856,4 +1869,5 @@ testErr03EffectCertainty()
 testObs01BoundedMetricLabels()
 testPortableConfig()
 testPortableSharedConfig()
+testHttpBudget()
 echo "nim tests passed"
