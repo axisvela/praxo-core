@@ -13,7 +13,8 @@ from praxo.adapters._http import (
     add_stream_bytes,
     read_bounded,
 )
-from praxo.errors import PraxoError
+from praxo.adapters.mcp_http import _read_response
+from praxo.errors import MCPTransportError, PraxoError
 
 
 class HttpBudgetTest(unittest.TestCase):
@@ -27,6 +28,13 @@ class HttpBudgetTest(unittest.TestCase):
     def test_error_limit_is_bounded(self) -> None:
         with self.assertRaisesRegex(PraxoError, "response exceeds size limit"):
             read_bounded(io.BytesIO(b"x" * (ERROR_LIMIT + 1)), "test", ERROR_LIMIT)
+
+    def test_mcp_reader_preserves_transport_error(self) -> None:
+        self.assertEqual(_read_response(io.BytesIO(b"abcd"), 4), b"abcd")
+        with self.assertRaisesRegex(
+            MCPTransportError, "response exceeds size limit"
+        ):
+            _read_response(io.BytesIO(b"abcde"), 4)
 
     def test_stream_budget_rejects_overflow_without_allocating(self) -> None:
         self.assertEqual(

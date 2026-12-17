@@ -15,8 +15,14 @@ from urllib import error as urlerror
 from urllib import request as urlrequest
 from urllib.parse import urlsplit
 
-from ..errors import MCPProtocolError, MCPTransportError
-from ._http import origin_bound_opener
+from ..errors import MCPProtocolError, MCPTransportError, PraxoError
+from ._http import (
+    ERROR_LIMIT,
+    RESPONSE_LIMIT,
+    STREAM_LIMIT,
+    origin_bound_opener,
+    read_bounded,
+)
 from .mcp import DEFAULT_PROTOCOL_VERSION
 
 HTTP_PROTOCOL_VERSION = "2025-03-26"
@@ -130,9 +136,18 @@ class StreamableHTTPTransport:
                 request,
                 timeout=self.config.timeout,
             ) as response:
-                return response.status, dict(response.headers), response.read()
+                headers = dict(response.headers)
+                content_type = _header(headers, "Content-Type")
+                limit = (
+                    STREAM_LIMIT
+                    if "text/event-stream" in content_type.lower()
+                    else RESPONSE_LIMIT
+                )
+                return response.status, headers, _read_response(response, limit)
         except urlerror.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:512]
+            detail = _read_response(exc, ERROR_LIMIT).decode(
+                "utf-8", errors="replace"
+            )[:512]
             raise MCPTransportError(
                 f"mcp: HTTP {exc.code}: {detail}"
             ) from exc
@@ -159,6 +174,13 @@ class StreamableHTTPTransport:
                 pass
         except (urlerror.HTTPError, urlerror.URLError):
             pass
+
+
+def _read_response(source: Any, limit: int) -> bytes:
+    try:
+        return read_bounded(source, "mcp", limit)
+    except PraxoError as exc:
+        raise MCPTransportError(str(exc)) from exc
 
 
 def _parse_messages(content_type: str, payload: bytes) -> list[Any]:
