@@ -125,7 +125,10 @@ function default_stream_transport(adapter::AnthropicModel, path::String,
                    "Accept" => "text/event-stream",
                    "x-api-key" => something(adapter.api_key, ""),
                    "anthropic-version" => version)
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.STREAM_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&
@@ -281,7 +284,10 @@ function default_transport(adapter::AnthropicModel, path::String,
     headers = Dict("Content-Type" => "application/json",
                    "x-api-key" => something(adapter.api_key, ""),
                    "anthropic-version" => adapter.version)
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.RESPONSE_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&

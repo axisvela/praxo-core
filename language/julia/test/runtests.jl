@@ -28,6 +28,13 @@ include("portable_config.jl")
         @test isempty(JsonSchema.validate(schema, Dict("name" => "ok")))
     end
 
+    @testset "http response budget" begin
+        output = PraxoCore.PraxoHttp.BoundedOutput(4)
+        write(output, UInt8['a', 'b', 'c', 'd'])
+        @test String(take!(output.buffer)) == "abcd"
+        @test_throws ErrorException write(output, UInt8['e'])
+    end
+
     @testset "path authorization" begin
         @test_throws PraxoError PathChecker([PathGrant("", "read")])
         @test_throws PraxoError PathChecker([PathGrant("allowed", "execute")])

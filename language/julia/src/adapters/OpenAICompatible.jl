@@ -146,7 +146,10 @@ function default_transport(adapter::OpenAICompatibleModel, path::String,
     if adapter.api_key !== nothing && !isempty(adapter.api_key)
         headers["Authorization"] = "Bearer $(adapter.api_key)"
     end
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.RESPONSE_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     status = response.status
@@ -185,7 +188,10 @@ function default_stream_transport(adapter::OpenAICompatibleModel, path::String,
     if adapter.api_key !== nothing && !isempty(adapter.api_key)
         headers["Authorization"] = "Bearer $(adapter.api_key)"
     end
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.STREAM_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&

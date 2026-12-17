@@ -55,6 +55,8 @@ Each example README states its prerequisites and verification.
 | Review a JuMP/HiGHS allocation | [jump-optimization-agent](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/jump-optimization-agent) |
 | Use the optional KELIVELA adapter | [kelivela](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples/kelivela) |
 
+Provider HTTP responses are limited to 16 MiB and streams to 64 MiB.
+
 ## Requirements
 
 - Julia 1.13 or newer.
