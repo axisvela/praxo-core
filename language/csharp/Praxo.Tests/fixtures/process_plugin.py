@@ -28,6 +28,9 @@ for raw in sys.stdin.buffer:
     method = request.get("method", "")
     if method in ("health", "cancel"):
         respond({"id": request.get("id", ""), "version": 1, "ok": True, "payload": ""})
+        if method == "health" and "--stall-write" in sys.argv[1:]:
+            time.sleep(30)
+            raise SystemExit(0)
     elif method == "echo":
         respond({
             "id": request.get("id", ""),

@@ -190,9 +190,25 @@ public sealed class PluginProcessHost : IDisposable
             throw new PluginProcessException(
                 "INVALID_REQUEST", "plugin: request frame too large");
         }
-        await process.StandardInput.WriteAsync(encoded);
-        await process.StandardInput.FlushAsync();
         using var cancellation = new CancellationTokenSource(timeout);
+        var bytes = Encoding.UTF8.GetBytes(encoded);
+        try
+        {
+            await process.StandardInput.BaseStream.WriteAsync(bytes, cancellation.Token)
+                .AsTask().WaitAsync(cancellation.Token);
+            await process.StandardInput.BaseStream.FlushAsync(cancellation.Token)
+                .WaitAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Terminate();
+            throw new PluginProcessException("TIMEOUT", "plugin: invocation timed out");
+        }
+        catch (IOException)
+        {
+            Terminate();
+            throw new PluginProcessException("INTERNAL", "plugin: request write failed");
+        }
         while (true)
         {
             string? line;
@@ -294,10 +310,15 @@ public sealed class PluginProcessHost : IDisposable
             ["method"] = CancelMethod,
             ["token"] = _token,
         };
+        using var cancellation = new CancellationTokenSource(
+            TimeSpan.FromMilliseconds(100));
         try
         {
-            process.StandardInput.Write(frame.ToJsonString() + "\n");
-            process.StandardInput.Flush();
+            var bytes = Encoding.UTF8.GetBytes(frame.ToJsonString() + "\n");
+            process.StandardInput.BaseStream.WriteAsync(bytes, cancellation.Token)
+                .AsTask().WaitAsync(cancellation.Token).GetAwaiter().GetResult();
+            process.StandardInput.BaseStream.FlushAsync(cancellation.Token)
+                .WaitAsync(cancellation.Token).GetAwaiter().GetResult();
         }
         catch
         {

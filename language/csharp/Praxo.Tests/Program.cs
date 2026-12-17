@@ -323,6 +323,28 @@ internal static class Program
         {
             Check(error.Code == "TIMEOUT", "plugin process timeout");
         }
+        var stalled = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = new List<string>(config.Args) { "--stall-write" },
+            StartTimeout = TimeSpan.FromSeconds(2),
+            InvokeTimeout = TimeSpan.FromMilliseconds(200),
+            MaxFrameBytes = 16 << 20,
+        };
+        using var stalledHost = new PluginProcessHost(stalled);
+        stalledHost.Start();
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            stalledHost.Invoke("tool.provider", "echo", new byte[8 << 20]);
+            throw new InvalidOperationException("expected write timeout");
+        }
+        catch (PluginProcessException error)
+        {
+            Check(error.Code == "TIMEOUT", "plugin process write timeout");
+            Check(started.Elapsed < TimeSpan.FromSeconds(2), "plugin write timeout bounded");
+        }
     }
     private static void TestPolicy()
     {
