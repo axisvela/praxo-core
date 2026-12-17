@@ -80,6 +80,10 @@ public final class PathChecker {
         Path raw;
         try {
             Path path = Paths.get(value);
+            if (!path.isAbsolute() && path.getRoot() != null) {
+                throw PraxoException.policy(
+                        "policy: drive-relative path is not allowed");
+            }
             raw = path.isAbsolute()
                     ? path
                     : Paths.get(System.getProperty("user.dir")).resolve(value);
@@ -150,8 +154,11 @@ public final class PathChecker {
     private static boolean within(String root, String target) {
         String rootValue = normalize(root);
         String targetValue = normalize(target);
+        String prefix = rootValue.endsWith(File.separator)
+                ? rootValue : rootValue + File.separator;
         return rootValue.equals(targetValue)
-                || targetValue.startsWith(rootValue + File.separator);
+                || (targetValue.length() > rootValue.length()
+                    && targetValue.startsWith(prefix));
     }
 
     private static String normalize(String value) {

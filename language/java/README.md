@@ -232,6 +232,10 @@ stopped. The included tests use deterministic fakes, not a live service.
 | `com.axisvela.praxo.plugin` | Manifest v1 parsing, validation, and process host |
 | `com.axisvela.praxo.adapters` | OpenAI-compatible adapter and Harmovela event sink |
 
+PII middleware covers model content, content-block text, historical tool-call
+arguments, and tool results; content-block `imageUrl`/`data` fields and
+event-sink payloads remain application-owned.
+
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. The Java Core uses a dependency-free JSON utility (`util/Json.java`)
 with no runtime dependencies. Model and tool calls run on virtual threads with
