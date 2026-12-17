@@ -114,7 +114,7 @@ post(Sink, Path, Body, Headers) ->
     Url = binary_to_list(<<(maps:get(base_url, Sink))/binary, Path/binary>>),
     Request = {Url, Headers, "application/json", binary_to_list(Body)},
     HttpOptions = [{timeout, maps:get(timeout, Sink)}],
-    Options = [{body_format, binary}],
+    Options = [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}],
     case httpc:request(post, Request, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}} ->
             {ok, Status, ResponseBody};

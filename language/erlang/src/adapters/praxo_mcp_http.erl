@@ -121,9 +121,14 @@ post(Endpoint, Table, Headers, Timeout, Message) ->
     case httpc:request(post,
         {binary_to_list(Endpoint), RequestHeaders, "application/json",
             binary_to_list(Body)},
-        [{timeout, Timeout}, {connect_timeout, Timeout}], []) of
+        [{timeout, Timeout}, {connect_timeout, Timeout}],
+        [{body_format, binary}, {max_body_size, 64 * 1024 * 1024}]) of
         {ok, {{_, Status, _}, ResponseHeaders, ResponseBody}} ->
-            {ok, Status, ResponseHeaders, iolist_to_binary(ResponseBody)};
+            BodyOut = iolist_to_binary(ResponseBody),
+            case byte_size(BodyOut) =< 64 * 1024 * 1024 of
+                true -> {ok, Status, ResponseHeaders, BodyOut};
+                false -> {error, <<"MCP_TRANSPORT">>}
+            end;
         _ ->
             {error, <<"MCP_TRANSPORT">>}
     end.
@@ -138,7 +143,8 @@ delete(Endpoint, Table, Headers, Timeout, Session, _Message) ->
     ],
     httpc:request(delete,
         {binary_to_list(Endpoint), RequestHeaders, "application/json", ""},
-        [{timeout, Timeout}, {connect_timeout, Timeout}], []).
+        [{timeout, Timeout}, {connect_timeout, Timeout}],
+        [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}]).
 
 ensure_inets() ->
     _ = application:ensure_all_started(inets),
