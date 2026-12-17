@@ -12,6 +12,7 @@
 #endif
 
 #import "PraxoCore.h"
+#import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
 @implementation PXRMcpClient {
@@ -517,11 +518,8 @@
     request.HTTPMethod = @"DELETE";
     request.timeoutInterval = _timeout;
     [self applyHeaders:request];
-    NSHTTPURLResponse *response = nil;
-    NSError *error = nil;
-    (void)[NSURLConnection sendSynchronousRequest:request
-                                 returningResponse:&response
-                                             error:&error];
+    (void)PXRHTTPFetch(request, 64UL * 1024UL, 64UL * 1024UL,
+        @"MCP_TRANSPORT", @"mcp", NULL, NULL);
 }
 
 - (NSDictionary<NSString *, id> *)post:(NSDictionary<NSString *, id> *)message
@@ -541,9 +539,8 @@
     request.HTTPBody = [text dataUsingEncoding:NSUTF8StringEncoding];
     NSHTTPURLResponse *response = nil;
     NSError *sendError = nil;
-    NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                         returningResponse:&response
-                                                     error:&sendError];
+    NSData *data = PXRHTTPFetch(request, 64UL * 1024UL * 1024UL,
+        64UL * 1024UL, @"MCP_TRANSPORT", @"mcp", &response, &sendError);
     if (sendError != nil) {
         if (error) {
             *error = PXRCoreError(@"MCP_TRANSPORT",

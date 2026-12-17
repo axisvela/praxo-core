@@ -1,5 +1,6 @@
 #import "PraxoAnthropic.h"
 
+#import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
 static NSArray *PXRArray(id value) {
@@ -164,25 +165,18 @@ static BOOL PXRAnthropicDefaultTransport(
     [request setValue:apiKey ?: @"" forHTTPHeaderField:@"x-api-key"];
     [request setValue:version ?: @"2023-06-01" forHTTPHeaderField:@"anthropic-version"];
     request.HTTPBody = [raw dataUsingEncoding:NSUTF8StringEncoding];
-    NSURLResponse *urlResponse = nil;
+    BOOL streaming = [payload[@"stream"] respondsToSelector:@selector(boolValue)]
+        && [payload[@"stream"] boolValue];
+    NSUInteger limit = streaming ? 64UL * 1024UL * 1024UL : 16UL * 1024UL * 1024UL;
+    NSHTTPURLResponse *urlResponse = nil;
     NSError *connectionError = nil;
-    NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                         returningResponse:&urlResponse
-                                                     error:&connectionError];
+    NSData *data = PXRHTTPFetch(request, limit, limit, @"PROVIDER_HTTP",
+        @"anthropic", &urlResponse, &connectionError);
     if (data == nil) {
         if (error) *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP", @"request failed");
         return NO;
     }
-    BOOL streaming = [payload[@"stream"] respondsToSelector:@selector(boolValue)]
-        && [payload[@"stream"] boolValue];
-    NSUInteger limit = streaming ? 64UL * 1024UL * 1024UL : 16UL * 1024UL * 1024UL;
-    if (data.length > limit) {
-        if (error) *error = PXRCoreError(@"PROVIDER_HTTP",
-                                        @"anthropic: response exceeds size limit");
-        return NO;
-    }
-    *statusCode = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
-        ? [(NSHTTPURLResponse *)urlResponse statusCode] : 0;
+    *statusCode = urlResponse != nil ? urlResponse.statusCode : 0;
     *responseBody = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
     return YES;
 }

@@ -6,7 +6,7 @@ client.
 ```bash
 clang -fobjc-arc -Ilanguage/objc/src \
   language/objc/examples/mcp/mcp.m language/objc/src/PraxoMCP.m \
-  language/objc/src/PraxoCore.m language/objc/src/PraxoJSON.m \
+  language/objc/src/PraxoHTTP.m language/objc/src/PraxoCore.m language/objc/src/PraxoJSON.m \
   -framework Foundation -o build/objc-mcp
 ./build/objc-mcp
 ```

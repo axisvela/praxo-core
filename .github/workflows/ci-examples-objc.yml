@@ -101,7 +101,7 @@ jobs:
       - run: ./build/objc-identity-policy
       - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-service language/objc/examples/service/service.m -framework Foundation
       - run: ./build/objc-service
-      - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-mcp language/objc/examples/mcp/mcp.m language/objc/src/PraxoMCP.m language/objc/src/PraxoCore.m language/objc/src/PraxoJSON.m -framework Foundation
+      - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-mcp language/objc/examples/mcp/mcp.m language/objc/src/PraxoMCP.m language/objc/src/PraxoHTTP.m language/objc/src/PraxoCore.m language/objc/src/PraxoJSON.m -framework Foundation
       - run: ./build/objc-mcp
       - run: clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-session-checkpoint language/objc/examples/session-checkpoint/session_checkpoint.m language/objc/src/PraxoJSON.m language/objc/src/PraxoJsonSchema.m language/objc/src/PraxoCore.m language/objc/src/PraxoAgent.m language/objc/src/PraxoHitl.m -framework Foundation
       - run: ./build/objc-session-checkpoint

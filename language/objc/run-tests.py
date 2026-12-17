@@ -19,6 +19,7 @@ SOURCES = [
     "src/PraxoPlugin.m",
     "src/PraxoWire.m",
     "src/PraxoCore.m",
+    "src/PraxoHTTP.m",
     "src/PraxoAgent.m",
     "src/PraxoCandidateErrors.m",
     "src/PraxoCandidateExecution.m",
