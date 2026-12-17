@@ -236,7 +236,8 @@ PII middleware covers model content, content-block text, historical tool-call
 arguments, and tool results; content-block `imageUrl`/`data` fields and
 event-sink payloads remain application-owned. Provider HTTP responses are
 limited to 16 MiB, error bodies to 64 KiB, SSE lines to 8 MiB and cumulative
-stream input to 64 MiB.
+stream input to 64 MiB. Event-sink responses use the same 16 MiB/64 KiB budgets;
+HTTP MCP responses are limited to 16 MiB.
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. The Java Core uses a dependency-free JSON utility (`util/Json.java`)

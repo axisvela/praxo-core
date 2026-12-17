@@ -27,6 +27,12 @@ final class HttpResponseBudget {
 
     static String readString(InputStream input, int limit, String provider)
             throws IOException {
+        return readString(input, limit, provider, "MODEL_HTTP");
+    }
+
+    static String readString(
+            InputStream input, int limit, String provider, String errorCode)
+            throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int total = 0;
@@ -38,7 +44,7 @@ final class HttpResponseBudget {
             total += count;
             if (total > limit) {
                 throw new PraxoException(
-                        "MODEL_HTTP",
+                        errorCode,
                         provider + ": response exceeds size limit");
             }
             output.write(buffer, 0, count);

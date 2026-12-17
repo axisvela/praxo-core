@@ -36,6 +36,16 @@ public final class HttpResponseBudgetSelfTest {
             streamOversized = error.code.equals("MODEL_STREAM");
         }
         require(streamOversized, "oversized stream rejected");
+        boolean customCode = false;
+        try {
+            HttpResponseBudget.readString(
+                    new ByteArrayInputStream("abcde".getBytes(StandardCharsets.UTF_8)),
+                    4, "mcp", "MCP_TRANSPORT");
+        } catch (PraxoException error) {
+            customCode = error.code.equals("MCP_TRANSPORT")
+                    && error.getMessage().contains("exceeds size limit");
+        }
+        require(customCode, "custom response limit code");
         List<String> lines;
         try (var stream = HttpResponseBudget.boundedLines(
                 new ByteArrayInputStream("a\r\nb\n".getBytes(StandardCharsets.UTF_8)),
