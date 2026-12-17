@@ -55,6 +55,18 @@ fn process_host_rejects_before_start() {
 }
 
 #[test]
+fn process_host_cleans_up_failed_health_handshake() {
+    let mut config = config();
+    config.args.push("--health-error".to_string());
+    let mut host = ProcessHost::new(config).unwrap();
+    let first = host.start().unwrap_err();
+    assert_eq!(first.code, "CAPABILITY_DENIED");
+    assert!(!host.is_active());
+    let second = host.start().unwrap_err();
+    assert_eq!(second.code, "CAPABILITY_DENIED");
+}
+
+#[test]
 fn process_host_times_out() {
     let mut config = config();
     config.invoke_timeout = Duration::from_millis(200);

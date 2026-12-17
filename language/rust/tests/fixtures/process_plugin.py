@@ -27,7 +27,15 @@ for raw in sys.stdin.buffer:
         })
         continue
     method = request.get("method", "")
-    if method in ("health", "cancel"):
+    if method == "health" and "--health-error" in sys.argv[1:]:
+        respond({
+            "id": request.get("id", ""),
+            "version": 1,
+            "ok": False,
+            "code": "CAPABILITY_DENIED",
+            "message": "health rejected",
+        })
+    elif method in ("health", "cancel"):
         if method == "health" and "inherited-stdin" in sys.argv[1:]:
             subprocess.Popen(
                 [sys.executable, "-c", "import time; time.sleep(3)"],
