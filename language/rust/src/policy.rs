@@ -162,8 +162,13 @@ fn within(root: &str, target: &str) -> bool {
     };
     let root_value = normalize(root);
     let target_value = normalize(target);
-    let prefix = format!("{root_value}{}", std::path::MAIN_SEPARATOR);
-    target_value == root_value || target_value.starts_with(&prefix)
+    let prefix = if root_value.ends_with(std::path::MAIN_SEPARATOR) {
+        root_value.clone()
+    } else {
+        format!("{root_value}{}", std::path::MAIN_SEPARATOR)
+    };
+    target_value == root_value
+        || (target_value.len() > root_value.len() && target_value.starts_with(&prefix))
 }
 
 fn allows(grant: &str, need: &str) -> bool {
@@ -171,5 +176,29 @@ fn allows(grant: &str, need: &str) -> bool {
         "read" => grant == "read" || grant == "readwrite",
         "write" => grant == "write" || grant == "readwrite",
         _ => grant == "readwrite",
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_grant_permits_descendants() {
+        let checker = PathChecker::new(vec![PathGrant {
+            root: "/".to_string(),
+            access: "read".to_string(),
+        }])
+        .unwrap();
+        assert!(checker.allowed("/tmp/outside", "read"));
+    }
+
+    #[test]
+    fn empty_root_is_rejected() {
+        assert!(PathChecker::new(vec![PathGrant {
+            root: String::new(),
+            access: "read".to_string(),
+        }])
+        .is_err());
     }
 }
