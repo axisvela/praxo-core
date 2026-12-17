@@ -16,7 +16,12 @@ from ..model import (
     ToolCall,
     Usage,
 )
-from ._http import origin_bound_opener
+from ._http import (
+    ERROR_LIMIT as _ERROR_LIMIT,
+    add_stream_bytes,
+    origin_bound_opener,
+    read_bounded,
+)
 
 
 PROVIDER_BASE_URLS = {
@@ -116,9 +121,12 @@ class OpenAICompatibleModel:
         )
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
+                body = read_bounded(response, "openaicompat").decode("utf-8")
+                return json.loads(body)
         except HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
+            body = read_bounded(exc, "openaicompat", _ERROR_LIMIT).decode(
+                "utf-8", errors="replace"
+            )
             raise PraxoError(
                 f"openaicompat: HTTP {exc.code}: {body[:512]}"
             ) from exc
@@ -144,9 +152,13 @@ class OpenAICompatibleModel:
         done = False
         content_size = 0
         tool_bytes = 0
+        received_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
+                    received_bytes = add_stream_bytes(
+                        received_bytes, len(raw_line), "openaicompat"
+                    )
                     if len(raw_line) > 8 << 20:
                         raise PraxoError("openaicompat: stream line exceeds limit")
                     line = raw_line.decode("utf-8").strip()
@@ -194,7 +206,9 @@ class OpenAICompatibleModel:
                             if tool_bytes > 8 << 20:
                                 raise PraxoError("openaicompat: stream metadata exceeds limit")
         except HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
+            body = read_bounded(exc, "openaicompat", _ERROR_LIMIT).decode(
+                "utf-8", errors="replace"
+            )
             raise PraxoError(
                 f"openaicompat: HTTP {exc.code}: {body[:512]}"
             ) from exc

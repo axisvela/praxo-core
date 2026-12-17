@@ -21,7 +21,12 @@ from ..model import (
     ToolCall,
     Usage,
 )
-from ._http import origin_bound_opener
+from ._http import (
+    ERROR_LIMIT as _ERROR_LIMIT,
+    add_stream_bytes,
+    origin_bound_opener,
+    read_bounded,
+)
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_VERSION = "2023-06-01"
@@ -101,9 +106,12 @@ class AnthropicModel:
         )
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
+                body = read_bounded(response, "anthropic").decode("utf-8")
+                return json.loads(body)
         except HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
+            body = read_bounded(exc, "anthropic", _ERROR_LIMIT).decode(
+                "utf-8", errors="replace"
+            )
             raise PraxoError(
                 f"anthropic: HTTP {exc.code}: {body[:512]}"
             ) from exc
@@ -131,9 +139,13 @@ class AnthropicModel:
         stopped = False
         content_size = 0
         tool_bytes = 0
+        received_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
                 for raw_line in response:
+                    received_bytes = add_stream_bytes(
+                        received_bytes, len(raw_line), "anthropic"
+                    )
                     if len(raw_line) > 8 << 20:
                         raise PraxoError("anthropic: stream line exceeds limit")
                     line = raw_line.decode("utf-8").strip()
@@ -221,7 +233,9 @@ class AnthropicModel:
                             f"anthropic: {error.get('message', 'stream error')}"
                         )
         except HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
+            body = read_bounded(exc, "anthropic", _ERROR_LIMIT).decode(
+                "utf-8", errors="replace"
+            )
             raise PraxoError(
                 f"anthropic: HTTP {exc.code}: {body[:512]}"
             ) from exc

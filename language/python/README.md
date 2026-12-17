@@ -300,7 +300,8 @@ VFS is not yet implemented; see the support policy for current scope.
 PII middleware redacts model-bound content strings, content-block text,
 historical tool-call arguments, and tool results; it does not redact
 content-block `image_url`/`data` fields or event-sink payloads, which remain
-application-owned.
+application-owned. Provider HTTP responses are limited to 16 MiB, error bodies
+to 64 KiB, and cumulative SSE input to 64 MiB.
 
 ## Requirements
 
