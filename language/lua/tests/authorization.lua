@@ -123,4 +123,23 @@ for _, case in ipairs({
   assert(runtime.path_allowed(checker, case[2], "read") == case[3], case[1] .. " -> " .. case[2])
 end
 
+do
+  local function rejects(grants)
+    local ok = pcall(runtime.path_checker, grants)
+    assert(not ok, "invalid path grant must be rejected")
+  end
+  rejects({ { root = "", access = "read" } })
+  rejects({ { root = "safe", access = "execute" } })
+  local cwd = runtime.path_checker({ { root = ".", access = "read" } })
+  assert(runtime.path_allowed(cwd, "inside/file", "read"))
+  assert(not runtime.path_allowed(cwd, "../outside", "read"))
+  assert(not runtime.path_allowed(cwd, "/outside", "read"))
+  local root = runtime.path_checker({ { root = "/", access = "read" } })
+  assert(runtime.path_allowed(root, "/outside", "read"))
+  local drive = runtime.path_checker({ { root = "C:/safe", access = "read" } })
+  assert(runtime.path_allowed(drive, "C:/safe/file", "read"))
+  assert(not runtime.path_allowed(drive, "C:safe/file", "read"))
+  assert(not runtime.path_allowed(drive, "C:/outside", "read"))
+end
+
 print("lua authorization regressions passed")

@@ -89,21 +89,32 @@ function M.checkpoint_unmarshal(allow, data)
   return envelope.data == json.null and nil or envelope.data
 end
 
+local function is_windows()
+  return package.config:sub(1, 1) == "\\"
+end
+
 local function normalize(path)
   path = tostring(path):gsub("\\", "/")
+  if #path == 0 or #path > 4096 or path:find("\0", 1, true)
+      or path:sub(1, 2) == "//" then
+    return nil
+  end
   local prefix = ""
   if path:match("^%a:/") then
-    prefix = path:sub(1, 2)
-    path = path:sub(3)
+    prefix = path:sub(1, 2) .. "/"
+    path = path:sub(4)
+  elseif path:match("^%a:") then
+    return nil
   elseif path:sub(1, 1) == "/" then
     prefix = "/"
+    path = path:sub(2)
   end
   local parts = {}
   for part in path:gmatch("[^/]+") do
     if part == ".." then
       if #parts > 0 and parts[#parts] ~= ".." then
         table.remove(parts)
-      else
+      elseif prefix == "" then
         parts[#parts + 1] = part
       end
     elseif part ~= "." and part ~= "" then
@@ -111,15 +122,25 @@ local function normalize(path)
     end
   end
   local result = prefix .. table.concat(parts, "/")
-  if os.getenv("OS") == "Windows_NT" then result = result:lower() end
+  if result == "" then result = "." end
+  if is_windows() then result = result:lower() end
   return result
 end
 
 local function within(root, target)
-  local normalized_root = normalize(root)
-  local normalized_target = normalize(target)
-  if normalized_target == normalized_root then return true end
-  return normalized_target:sub(1, #normalized_root + 1) == normalized_root .. "/"
+  if target == root then return true end
+  if root == "." then
+    if target == ".." or target:sub(1, 3) == "../"
+        or target:sub(1, 1) == "/"
+        or (is_windows() and target:find(":", 1, true)) then
+      return false
+    end
+    return true
+  end
+  if root:sub(-1) == "/" then
+    return target:sub(1, #root) == root
+  end
+  return target:sub(1, #root + 1) == root .. "/"
 end
 
 local function allows(grant, need)
@@ -131,10 +152,15 @@ end
 function M.path_checker(grants)
   local normalized = {}
   for _, grant in ipairs(grants) do
-    normalized[#normalized + 1] = {
-      root = normalize(grant.root),
-      access = grant.access or "read",
-    }
+    local root = normalize(grant.root)
+    local access = grant.access or "read"
+    if root == nil or root == "" then
+      errors.raise("POLICY_ERROR", "policy: path grant root is required")
+    end
+    if access ~= "read" and access ~= "write" and access ~= "readwrite" then
+      errors.raise("POLICY_ERROR", "policy: invalid grant access")
+    end
+    normalized[#normalized + 1] = { root = root, access = access }
   end
   return { grants = normalized }
 end
@@ -147,6 +173,9 @@ function M.path_check(checker, target, need)
     return { allowed = false, reason = "no allowed roots" }
   end
   local resolved = normalize(target)
+  if resolved == nil then
+    errors.raise("POLICY_ERROR", "policy: invalid path")
+  end
   local matched = nil
   for _, grant in ipairs(checker.grants) do
     if within(grant.root, resolved) then
