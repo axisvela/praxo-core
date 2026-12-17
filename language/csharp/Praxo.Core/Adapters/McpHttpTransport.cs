@@ -311,10 +311,14 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
             new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.Accept.Add(
             new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        HttpHeaderValidation.RequireHeader(
+            "mcp-protocol-version", _protocolVersion, "MCP_TRANSPORT");
         request.Headers.TryAddWithoutValidation(
             "mcp-protocol-version", _protocolVersion);
         if (!string.IsNullOrEmpty(_sessionId))
         {
+            HttpHeaderValidation.RequireHeader(
+                "mcp-session-id", _sessionId, "MCP_TRANSPORT");
             request.Headers.TryAddWithoutValidation(
                 "mcp-session-id", _sessionId);
         }
@@ -322,6 +326,7 @@ public sealed class McpStreamableHttpTransport : IMcpTransport
         {
             foreach (var (key, value) in _options.Headers)
             {
+                HttpHeaderValidation.RequireHeader(key, value, "MCP_TRANSPORT");
                 request.Headers.TryAddWithoutValidation(key, value);
             }
         }

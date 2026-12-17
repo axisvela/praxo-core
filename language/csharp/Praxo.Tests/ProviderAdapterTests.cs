@@ -16,7 +16,62 @@ internal static class ProviderAdapterTests
         TestGeminiGenerate();
         TestGeminiStream();
         TestMissingCredentials();
+        TestProviderTimeoutsAndHeaders();
         return _passed;
+    }
+
+    private static void TestProviderTimeoutsAndHeaders()
+    {
+        var anthropic = new AnthropicModel(
+            new HttpClient(new StallHandler()),
+            new AnthropicOptions
+            {
+                ApiKey = "ak",
+                Model = "m",
+                BaseUrl = "http://localhost",
+                Timeout = TimeSpan.FromMilliseconds(50),
+            });
+        var anthropicTimedOut = false;
+        try
+        {
+            anthropic.Generate(Request());
+        }
+        catch (OperationCanceledException)
+        {
+            anthropicTimedOut = true;
+        }
+        Check(anthropicTimedOut, "anthropic timeout applied");
+        var gemini = new GeminiModel(
+            new HttpClient(new StallHandler()),
+            new GeminiOptions
+            {
+                ApiKey = "gk",
+                Model = "m",
+                BaseUrl = "http://localhost",
+                Timeout = TimeSpan.FromMilliseconds(50),
+            });
+        var geminiTimedOut = false;
+        try
+        {
+            gemini.Generate(Request());
+        }
+        catch (OperationCanceledException)
+        {
+            geminiTimedOut = true;
+        }
+        Check(geminiTimedOut, "gemini timeout applied");
+        var rejected = false;
+        try
+        {
+            new GeminiModel(
+                new HttpClient(new CaptureHandler("{}")),
+                new GeminiOptions { ApiKey = "gk\r\nX-Test: bad", Model = "m" });
+        }
+        catch (PraxoException error) when (error.Code == "MODEL_CONFIG")
+        {
+            rejected = true;
+        }
+        Check(rejected, "provider rejects header line breaks");
     }
 
     private static void TestAnthropicGenerate()
@@ -200,6 +255,22 @@ internal static class ProviderAdapterTests
             throw new InvalidOperationException(message);
         }
         _passed++;
+    }
+
+    private sealed class StallHandler : HttpMessageHandler
+    {
+        protected override HttpResponseMessage Send(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => SendAsync(request, cancellationToken).GetAwaiter().GetResult();
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("unreachable");
+        }
     }
 
     private sealed class CaptureHandler : HttpMessageHandler

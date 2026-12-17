@@ -22,6 +22,7 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
 
     public OpenAiCompatibleModel(HttpClient client, OpenAiCompatibleOptions options)
     {
+        HttpHeaderValidation.RequireValue(options.ApiKey, "MODEL_CONFIG");
         _client = client;
         _options = options;
     }
