@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/Errors.php';
 require_once __DIR__ . '/HeaderValue.php';
+require_once __DIR__ . '/HttpResponseReader.php';
 require_once __DIR__ . '/Json.php';
 require_once __DIR__ . '/Models.php';
 require_once __DIR__ . '/Wire.php';

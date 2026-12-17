@@ -146,6 +146,8 @@ PII middleware redacts model content strings, content-block text, historical
 tool-call arguments, and tool results. It does not redact content-block
 `imageUrl`/`data` fields or event-sink payloads, which remain application-owned.
 Provider and HTTP MCP header values reject line breaks and invalid header names.
+Provider HTTP responses are limited to 16 MiB for regular responses and 64 MiB
+for streams, including error bodies.
 
 ## Adapters and integrations
 

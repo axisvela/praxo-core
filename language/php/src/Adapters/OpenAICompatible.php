@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Praxo\Core\Adapters;
 
 use Praxo\Internal\HeaderValue;
+use Praxo\Internal\HttpResponseReader;
 use Praxo\Core\Json;
 use Praxo\Core\Message;
 use Praxo\Core\Model;
@@ -175,10 +176,7 @@ final class OpenAICompatible implements StreamingModel
                 'ignore_errors' => true,
             ],
         ]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) {
-            throw new PraxoException('PROVIDER_HTTP', 'provider request failed');
-        }
+        $body = HttpResponseReader::read($url, $context, HttpResponseReader::STREAM_LIMIT);
         $status = $http_response_header[0] ?? '';
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");
@@ -203,10 +201,7 @@ final class OpenAICompatible implements StreamingModel
                 'ignore_errors' => true,
             ],
         ]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) {
-            throw new PraxoException('PROVIDER_HTTP', 'provider request failed');
-        }
+        $body = HttpResponseReader::read($url, $context, HttpResponseReader::DEFAULT_LIMIT);
         $status = $http_response_header[0] ?? '';
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");

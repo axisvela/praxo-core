@@ -393,6 +393,32 @@ foreach ([
     }
     check($rejected, 'provider rejects header line breaks');
 }
+$responsePath = tempnam(sys_get_temp_dir(), 'praxo-response-');
+file_put_contents($responsePath, 'abcd');
+try {
+    $responseContext = stream_context_create();
+    check(
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            4,
+        ) === 'abcd',
+        'response reader accepts exact limit',
+    );
+    $oversized = false;
+    try {
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            3,
+        );
+    } catch (PraxoException $error) {
+        $oversized = $error->praxoCode === 'PROVIDER_HTTP';
+    }
+    check($oversized, 'response reader rejects oversized body');
+} finally {
+    @unlink($responsePath);
+}
 $manifest = Plugin::parseManifest('{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}');
 check($manifest->id === 'com.example.echo', 'plugin manifest');
 
