@@ -191,6 +191,21 @@ defmodule Praxo.Tests do
     parent = Runtime.path_checker([Models.path_grant("../allowed", "read")])
     check(Runtime.path_allowed(parent, "../allowed/secret", "read"), "relative parent grant")
     check(not Runtime.path_allowed(parent, "allowed/secret", "read"), "relative parent grant isolation")
+    empty_rejected =
+      try do
+        Runtime.path_checker([Models.path_grant("", "read")])
+        false
+      rescue
+        Praxo.Error -> true
+      end
+    check(empty_rejected, "empty path grant rejected")
+    current = Runtime.path_checker([Models.path_grant(".", "read")])
+    check(Runtime.path_allowed(current, "inside/file", "read"), "current directory descendant")
+    check(not Runtime.path_allowed(current, "/outside", "read"), "current directory absolute target")
+    if elem(:os.type(), 0) != :win32 do
+      root = Runtime.path_checker([Models.path_grant("/", "read")])
+      check(Runtime.path_allowed(root, "/outside", "read"), "filesystem root descendant")
+    end
   end
 
   defp test_agent do

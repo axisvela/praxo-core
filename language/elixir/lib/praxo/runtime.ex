@@ -316,7 +316,9 @@ defmodule Praxo.Runtime do
   end
 
   defp path_within?(root, target) do
-    root == target or String.starts_with?(target, root <> "/")
+    prefix = if String.ends_with?(root, "/"), do: root, else: root <> "/"
+    root == target or (String.length(target) > String.length(root)
+      and String.starts_with?(target, prefix))
   end
 
   defp access_allows?("readwrite", _), do: true
