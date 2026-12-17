@@ -23,12 +23,13 @@ pub fn harmovela_default_transport(base_url string, path string, body string, he
 		return praxo_error('HARMOVELA_URL', 'harmovela: base URL is required')
 	}
 	mut header := http.new_header(key: .content_type, value: headers['content-type'])
-	response := http.fetch(
+	mut config := http.FetchConfig{
 		url: base_url + path
 		method: .post
 		data: body
 		header: header
-	) or {
+	}
+	response := http_budget_fetch(mut config, http_response_limit) or {
 		return praxo_error('HARMOVELA_HTTP', 'harmovela request failed: ${err.msg()}')
 	}
 	return HarmovelaResponse{status: response.status_code, body: response.body}

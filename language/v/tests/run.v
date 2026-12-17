@@ -2,10 +2,12 @@
 module main
 
 import candidate
+import net.http
 import os
 import praxo
 import praxo.experimental
 import praxo.experimental.portableshared
+import time
 import x.json2
 
 __global (
@@ -480,6 +482,42 @@ fn test_agent_call_limits() {
 	options.model_call_limit = 0
 	result2 := praxo.run_agent(options, praxo.session('s1', []praxo.Message{}), 'use') or { panic(err) }
 	assert result2.output == 'done'
+}
+
+struct OversizedHttpHandler {}
+
+fn (mut handler OversizedHttpHandler) handle(req http.Request) http.Response {
+	_ = req
+	mut response := http.Response{
+		body: 'x'.repeat(16 * 1024 * 1024 + 1)
+	}
+	response.set_status(.ok)
+	return response
+}
+
+fn test_http_response_budget() {
+	mut server := &http.Server{
+		addr: '127.0.0.1:0'
+		accept_timeout: 500 * time.millisecond
+		handler: OversizedHttpHandler{}
+		show_startup_message: false
+	}
+	serve_thread := spawn server.listen_and_serve()
+	server.wait_till_running() or { panic(err) }
+	defer {
+		server.stop()
+		serve_thread.wait()
+	}
+	adapter := praxo.openai_compatible_with_options('http://${server.addr}', 'test-model', praxo.OpenAIOptions{})
+	request := praxo.Request{
+		messages: [praxo.message(praxo.role_user, 'hi')]
+	}
+	mut code := ''
+	adapter.generate(request) or {
+		code = praxo.error_code(err)
+		praxo.Response{}
+	}
+	assert code == 'PROVIDER_HTTP'
 }
 
 fn test_openai_compatible() {
@@ -2613,6 +2651,7 @@ fn main() {
 	obs01_metric_labels()
 	test_portable_config()
 	test_portable_shared_config()
+	test_http_response_budget()
 	test_openai_compatible()
 	test_anthropic_compatible()
 	test_gemini_compatible()

@@ -14,12 +14,13 @@ fn openai_default_transport(base_url string, api_key string, path string, payloa
 	if api_key != '' {
 		headers.add(.authorization, 'Bearer ${api_key}')
 	}
-	response := http.fetch(
+	mut config := http.FetchConfig{
 		url: base_url + path
 		method: .post
 		data: encode_json(json2.Any(payload))
 		header: headers
-	) or {
+	}
+	response := http_budget_fetch(mut config, http_response_limit) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {
@@ -41,12 +42,13 @@ fn openai_default_stream_transport(base_url string, api_key string, path string,
 	if api_key != '' {
 		headers.add(.authorization, 'Bearer ${api_key}')
 	}
-	response := http.fetch(
+	mut config := http.FetchConfig{
 		url: base_url + path
 		method: .post
 		data: encode_json(json2.Any(payload))
 		header: headers
-	) or {
+	}
+	response := http_budget_fetch(mut config, http_stream_limit) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {
