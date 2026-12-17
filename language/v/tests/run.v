@@ -134,6 +134,13 @@ fn test_checkpoint() {
 	assert code == 'CHECKPOINT_TYPE_NOT_ALLOWED'
 }
 
+fn rejects_empty_path_grant() bool {
+	_ := praxo.path_checker([praxo.PathGrant{root: '', access: 'read'}]) or {
+		return true
+	}
+	return false
+}
+
 fn test_path_normalization() {
 	assert praxo.normalize_path('../allowed/secret') == '../allowed/secret'
 	assert praxo.normalize_path('../../allowed/secret') == '../../allowed/secret'
@@ -147,6 +154,19 @@ fn test_path_normalization() {
 	assert !praxo.path_allowed(checker, '../../allowed/secret', 'read')
 	assert !praxo.path_allowed(checker, '../dir/../../allowed/secret', 'read')
 	assert praxo.path_allowed(checker, 'dir/../allowed/secret', 'read')
+	assert rejects_empty_path_grant()
+	current := praxo.path_checker([praxo.PathGrant{root: '.', access: 'read'}]) or {
+		panic(err)
+	}
+	assert praxo.path_allowed(current, 'inside/file', 'read')
+	assert !praxo.path_allowed(current, '/outside', 'read')
+	assert !praxo.path_allowed(current, '../outside', 'read')
+	$if !windows {
+		root_checker := praxo.path_checker([praxo.PathGrant{root: '/', access: 'read'}]) or {
+			panic(err)
+		}
+		assert praxo.path_allowed(root_checker, '/outside', 'read')
+	}
 }
 
 fn test_context() {

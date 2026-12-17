@@ -271,10 +271,14 @@ fn resolve_path(value string) !string {
 }
 
 fn path_within(root string, target string) bool {
+	if root.len == 0 {
+		return false
+	}
 	if root == target {
 		return true
 	}
-	return target.starts_with(root + '/')
+	prefix := if root.ends_with('/') { root } else { root + '/' }
+	return target.len > root.len && target.starts_with(prefix)
 }
 
 fn access_allows(grant string, need string) bool {
