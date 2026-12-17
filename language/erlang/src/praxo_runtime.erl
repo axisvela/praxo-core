@@ -186,9 +186,18 @@ path_allowed(Checker, Target, Need) ->
     end.
 
 path_within(Root, Target) ->
-    Root == Target orelse
-        (starts_with(Target, <<Root/binary, "/">>) andalso
-            byte_size(Target) > byte_size(Root)).
+    Prefix = case Root of
+        <<>> -> <<"/">>;
+        _ ->
+            case binary:last(Root) of
+                $/ -> Root;
+                _ -> <<Root/binary, "/">>
+            end
+    end,
+    byte_size(Root) > 0 andalso
+        (Root == Target orelse
+            (starts_with(Target, Prefix) andalso
+                byte_size(Target) > byte_size(Root))).
 
 access_allows(<<"readwrite">>, _) -> true;
 access_allows(<<"read">>, <<"read">>) -> true;

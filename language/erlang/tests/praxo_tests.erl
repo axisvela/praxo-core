@@ -1380,7 +1380,37 @@ test_paths() ->
     check(
         not praxo_runtime:path_allowed(Parent, <<"allowed/secret">>, <<"read">>),
         <<"relative parent grant isolation">>
-    ).
+    ),
+    EmptyRejected =
+        try
+            praxo_runtime:path_checker([praxo_models:path_grant(<<>>, <<"read">>)]),
+            false
+        catch
+            error:{policy_error, _} -> true
+        end,
+    check(EmptyRejected, <<"empty path grant rejected">>),
+    Current = praxo_runtime:path_checker(
+        [praxo_models:path_grant(<<".">>, <<"read">>)]
+    ),
+    check(
+        praxo_runtime:path_allowed(Current, <<"inside/file">>, <<"read">>),
+        <<"current directory descendant">>
+    ),
+    check(
+        not praxo_runtime:path_allowed(Current, <<"/outside">>, <<"read">>),
+        <<"current directory absolute target">>
+    ),
+    case os:type() of
+        {win32, _} -> ok;
+        _ ->
+            Root = praxo_runtime:path_checker(
+                [praxo_models:path_grant(<<"/">>, <<"read">>)]
+            ),
+            check(
+                praxo_runtime:path_allowed(Root, <<"/outside">>, <<"read">>),
+                <<"filesystem root descendant">>
+            )
+    end.
 
 test_stream() ->
     check(
