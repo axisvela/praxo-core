@@ -3,6 +3,20 @@
 **状态：** 评估草案，2026-10-24。本页不是 API 承诺。它记录问题、候选形态、
 提供商问题，以及把契约提升到 `pkg/` 的验收标准。
 
+## 运行工作区检查
+
+从仓库根目录分别运行两个 Go 模块的测试：
+
+```sh
+(cd adapters/workspace && GOWORK=off go test -v ./example)
+(cd adapters/kelivela && GOWORK=off go test -v ./...)
+```
+
+[工作区示例](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example)使用内存提供商检查命令结果、文件传输、会话重连和关闭。
+[KELIVELA 客户端适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/kelivela)通过本地 HTTP 测试服务验证这些操作。`CleanupDestroy` 请求销毁沙箱并等待确认，`CleanupDetach` 则在关闭会话后保留沙箱。
+
+两项测试均无需提供商凭据。[议题 #10](https://github.com/axisvela/praxo-core/issues/10) 中的 E2B 直连测试可参考[历史适配器及其测试说明](https://github.com/axisvela/praxo-core/tree/524278e0dd51748c8477b5bf5d756dfa66d8d83c/adapters/workspace/e2b)，该链接指向[迁移到 KELIVELA](https://github.com/axisvela/praxo-core/commit/23fc768ff359a1b67592631085d2d0081ad74e41) 前的最后一个版本。目前，实网提供商验证由 KELIVELA 服务负责。
+
 ## 为什么评估
 
 PRAXO-CORE 目前有两个独立接缝：
@@ -109,7 +123,7 @@ Profile 应显式暴露能力和信任元数据，不能从 backend 类型推断
 
 不要把 state、本地文件系统和 sandbox 合并成单一 Core `Backend` 接口。它们的授权、生命周期、失败和隔离语义不同。
 
-离线 profile 测试现已覆盖 E2B、Daytona、OpenSandbox 和 CubeSandbox 的 fake provider。它们不验证 live provider、产品接线或隔离强度。
+本仓库保留共享契约、内存提供商、profile 组合和 Agent 集成测试。E2B、Daytona、OpenSandbox 和 CubeSandbox 的提供商适配器已迁移到 KELIVELA。此处的测试只验证离线行为。
 
 ## 提供商评估
 
@@ -218,12 +232,8 @@ CubeSandbox profile。
 
 在此之前，契约只存在于适配器或评估模块中。当前 spike 位于
 [`adapters/workspace`](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)，
-包含候选契约、内存 fake、一致性检查，以及 E2B 和 Daytona 的离线适配器。
-当前环境尚未对任一实网提供商进行验证。
-
-实网检查按需运行：缺少凭据时自动跳过。E2B 需要 `E2B_API_KEY`；Daytona 需要
-`DAYTONA_API_KEY` 和 `DAYTONA_IMAGE`。在各自模块中运行
-`go test -run TestLiveConformance`。
+包含候选契约、内存 fake、一致性检查和 profile 组合。四个远程提供商的适配器均由 KELIVELA 维护。
+实网检查需要显式提供凭据、预算和清理授权。
 
 ## 非目标
 
