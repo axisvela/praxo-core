@@ -330,37 +330,167 @@ id PXRCheckpointUnmarshal(NSMutableSet<NSString *> *allowlist,
     return value ?: [NSNull null];
 }
 
+static NSString *PXRPathParent(NSString *path) {
+    if ([path isEqualToString:@"/"]) {
+        return @"/";
+    }
+    if (path.length == 3 && [path characterAtIndex:1] == ':'
+        && [path characterAtIndex:2] == '/') {
+        return path;
+    }
+    NSRange slash = [path rangeOfString:@"/" options:NSBackwardsSearch];
+    if (slash.location == NSNotFound) {
+        return path;
+    }
+    if (slash.location == 0) {
+        return @"/";
+    }
+    if (slash.location == 2 && path.length >= 3
+        && [path characterAtIndex:1] == ':') {
+        return [path substringToIndex:3];
+    }
+    return [path substringToIndex:slash.location];
+}
+
+static NSString *PXRPathJoin(NSString *parent, NSString *part) {
+    if (parent.length == 0) {
+        return part;
+    }
+    if ([parent hasSuffix:@"/"]) {
+        return [parent stringByAppendingString:part];
+    }
+    return [NSString stringWithFormat:@"%@/%@", parent, part];
+}
+
+static BOOL PXRPathIsAbsolute(NSString *path) {
+    if (PXRStringHasPrefix(path, @"/")) {
+        return YES;
+    }
+    return path.length >= 3 && [path characterAtIndex:1] == ':'
+        && [path characterAtIndex:2] == '/';
+}
+
+static NSString *PXRResolvePathParts(NSString *current,
+                                     NSArray<NSString *> *parts,
+                                     NSUInteger index,
+                                     NSUInteger depth,
+                                     NSError **error) {
+    if (depth > 256) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"POLICY_ERROR", @"policy: too many path links");
+        }
+        return nil;
+    }
+    while (index < parts.count) {
+        NSString *part = parts[index++];
+        if ([part isEqualToString:@".."]) {
+            current = PXRPathParent(current);
+            continue;
+        }
+        NSString *candidate = PXRPathJoin(current, part);
+        NSString *target = [[NSFileManager defaultManager]
+            pathContentOfSymbolicLinkAtPath:candidate];
+        if (target != nil) {
+            NSString *slashed = [target stringByReplacingOccurrencesOfString:@"\\"
+                                                                  withString:@"/"];
+            NSString *combined = PXRPathIsAbsolute(slashed)
+                ? slashed : PXRPathJoin(PXRPathParent(candidate), slashed);
+            if (PXRStringHasPrefix(combined, @"//")) {
+                if (error != NULL) {
+                    *error = PXRCoreError(@"POLICY_ERROR", @"policy: invalid link target");
+                }
+                return nil;
+            }
+            NSMutableArray<NSString *> *rest = [NSMutableArray array];
+            for (NSUInteger tail = index; tail < parts.count; tail++) {
+                [rest addObject:parts[tail]];
+            }
+            NSString *targetPrefix = @"";
+            NSString *targetRest = combined;
+            if (PXRPathIsAbsolute(combined)) {
+                if (combined.length >= 3 && [combined characterAtIndex:1] == ':') {
+                    targetPrefix = [combined substringToIndex:3];
+                    targetRest = [combined substringFromIndex:3];
+                } else {
+                    targetPrefix = @"/";
+                    targetRest = [combined substringFromIndex:1];
+                }
+            }
+            NSMutableArray<NSString *> *targetParts = [NSMutableArray array];
+            for (NSString *item in [targetRest componentsSeparatedByString:@"/"]) {
+                if (item.length > 0 && ![item isEqualToString:@"."]) {
+                    [targetParts addObject:item];
+                }
+            }
+            [targetParts addObjectsFromArray:rest];
+            return PXRResolvePathParts(targetPrefix, targetParts, 0, depth + 1, error);
+        }
+        if ([[NSFileManager defaultManager] fileExistsAtPath:candidate]) {
+            NSString *resolved = [candidate stringByResolvingSymlinksInPath];
+            if (resolved.length == 0) {
+                if (error != NULL) {
+                    *error = PXRCoreError(@"POLICY_ERROR", @"policy: path resolution failed");
+                }
+                return nil;
+            }
+            current = [resolved stringByReplacingOccurrencesOfString:@"\\"
+                                                         withString:@"/"];
+            continue;
+        }
+        NSError *attributeError = nil;
+        NSDictionary *attributes = [[NSFileManager defaultManager]
+            attributesOfItemAtPath:candidate error:&attributeError];
+        if (attributes != nil && [attributes[NSFileType] isEqual:NSFileTypeSymbolicLink]) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"POLICY_ERROR", @"policy: unreadable symbolic link");
+            }
+            return nil;
+        }
+        if (attributes == nil && attributeError != nil
+            && !(([attributeError.domain isEqualToString:NSCocoaErrorDomain])
+                 && (attributeError.code == NSFileNoSuchFileError
+                     || attributeError.code == NSFileReadNoSuchFileError))) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"POLICY_ERROR", @"policy: path resolution failed");
+            }
+            return nil;
+        }
+        current = candidate;
+    }
+    return current;
+}
+
 static NSString *PXRNormalizePath(NSString *value) {
     NSString *path = [value stringByReplacingOccurrencesOfString:@"\\" withString:@"/"];
-    NSString *prefix = @"";
+    if (path.length == 0 || PXRStringHasPrefix(path, @"//")) {
+        return nil;
+    }
+    NSString *current = @"";
+    NSString *rest = path;
     if (path.length >= 2 && [path characterAtIndex:1] == ':') {
-        prefix = [path substringToIndex:2];
-        path = [path substringFromIndex:2];
+        if (path.length < 3 || [path characterAtIndex:2] != '/') {
+            return nil;
+        }
+        current = [path substringToIndex:3];
+        rest = [path substringFromIndex:3];
     } else if (PXRStringHasPrefix(path, @"/")) {
-        prefix = @"/";
+        current = @"/";
+        rest = [path substringFromIndex:1];
+    } else {
+        current = [[[NSFileManager defaultManager] currentDirectoryPath]
+            stringByReplacingOccurrencesOfString:@"\\" withString:@"/"];
     }
-    BOOL absolute = PXRStringHasPrefix(path, @"/");
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
-    for (NSString *part in [path componentsSeparatedByString:@"/"]) {
-        if (part.length == 0 || [part isEqualToString:@"."]) {
-            continue;
+    for (NSString *part in [rest componentsSeparatedByString:@"/"]) {
+        if (part.length > 0 && ![part isEqualToString:@"."]) {
+            [parts addObject:part];
         }
-        if ([part isEqualToString:@".."]) {
-            if (parts.count > 0 && ![[parts lastObject] isEqualToString:@".."]) {
-                [parts removeLastObject];
-            } else if (!absolute) {
-                [parts addObject:part];
-            }
-            continue;
-        }
-        [parts addObject:part];
     }
-    NSString *result = [prefix stringByAppendingString:[parts componentsJoinedByString:@"/"]];
-    NSString *resolved = [result stringByResolvingSymlinksInPath];
-    if (resolved != nil) {
-        result = [resolved stringByReplacingOccurrencesOfString:@"\\" withString:@"/"];
+    NSError *error = nil;
+    NSString *result = PXRResolvePathParts(current, parts, 0, 0, &error);
+    if (result == nil) {
+        return nil;
     }
-
 #if defined(_WIN32)
     result = [result lowercaseString];
 #endif
@@ -368,10 +498,18 @@ static NSString *PXRNormalizePath(NSString *value) {
 }
 
 static BOOL PXRPathWithin(NSString *root, NSString *target) {
+    if (root.length == 0) {
+        return NO;
+    }
     if ([root isEqualToString:target]) {
         return YES;
     }
-    return PXRStringHasPrefix(target, [root stringByAppendingString:@"/"]);
+    if ([root isEqualToString:@"."]) {
+        return ![target hasPrefix:@"/"] && ![target isEqualToString:@".."]
+            && ![target hasPrefix:@"../"] && [target rangeOfString:@":"].location == NSNotFound;
+    }
+    NSString *prefix = [root hasSuffix:@"/"] ? root : [root stringByAppendingString:@"/"];
+    return [target hasPrefix:prefix] && target.length > root.length;
 }
 
 static BOOL PXRAccessAllows(NSString *grant, NSString *need) {
@@ -402,7 +540,14 @@ NSArray<NSDictionary<NSString *, id> *> *PXRPathCheckerCreate(
             }
             return nil;
         }
-        [normalized addObject:PXRPathGrantCreate(PXRNormalizePath(root), access)];
+        NSString *resolved = PXRNormalizePath(root);
+        if (resolved.length == 0) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"POLICY_ERROR", @"policy: path resolution failed");
+            }
+            return nil;
+        }
+        [normalized addObject:PXRPathGrantCreate(resolved, access)];
     }
     return normalized;
 }
@@ -422,6 +567,12 @@ NSDictionary<NSString *, id> *PXRPathCheck(
         return PXRDecisionCreate(NO, @"no allowed roots");
     }
     NSString *resolved = PXRNormalizePath(target);
+    if (resolved.length == 0) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"POLICY_ERROR", @"policy: path resolution failed");
+        }
+        return nil;
+    }
     BOOL matched = NO;
     for (NSDictionary *grant in checker) {
         NSString *root = PXRString(grant[@"root"]);
