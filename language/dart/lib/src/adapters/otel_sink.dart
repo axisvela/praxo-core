@@ -5,6 +5,7 @@ import '../errors.dart';
 import '../json.dart';
 import '../models.dart';
 import '../runtime.dart';
+import 'provider_http.dart';
 
 /// Signature for OtelClock.
 typedef OtelClock = int Function();
@@ -176,6 +177,10 @@ class OtelSink implements EventSink {
         final chunk = socket.readSync(65536);
         if (chunk == null || chunk.isEmpty) break;
         bytes.addAll(chunk);
+        if (bytes.length > responseByteLimit) {
+          throw const PraxoError(
+              'OTEL_HTTP', 'otel: HTTP response exceeds size limit');
+        }
       }
       return _decodeHttp(bytes);
     } finally {

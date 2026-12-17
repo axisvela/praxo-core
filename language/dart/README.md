@@ -145,7 +145,8 @@ final response = await model.generateAsync(const Request(messages: [
 `transport` or use an `http` endpoint. `generateAsync` uses `dart:io`'s HTTP
 client and supports `https`. Pass `transport` or `asyncTransport` in tests to
 avoid network calls. Async provider responses are limited to 16 MiB and error
-bodies to 64 KiB; synchronous regular and stream reads are limited to 32 MiB.
+bodies to 64 KiB; synchronous provider and event-sink reads are limited to
+32 MiB and 16 MiB respectively; HTTP MCP responses are limited to 8 MiB.
 
 ## Anthropic and Gemini Adapters
 
