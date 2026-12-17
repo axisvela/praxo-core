@@ -86,8 +86,9 @@ kelivela_curl_transport <- function(method, url, headers, body) {
   output <- tempfile()
   on.exit(unlink(c(input, output)), add = TRUE)
   if (!is.null(body)) writeChar(body, input, eos = NULL, useBytes = TRUE)
-  args <- c("-sS", "-X", method, "-H", headers, "-o", output,
-            "-w", "%{http_code}")
+  args <- c("-sS", "-X", method, "-H", headers,
+            "--max-filesize", as.character(16 * 1024 * 1024),
+            "-o", output, "-w", "%{http_code}")
   if (!is.null(body)) args <- c(args, "--data-binary", paste0("@", input))
   args <- c(args, url)
   status_text <- tryCatch(

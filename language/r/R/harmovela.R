@@ -78,6 +78,7 @@ harmovela_post <- function(sink, envelope) {
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(json_encode(envelope), input, useBytes = TRUE)
   args <- c("-sS", "-X", "POST", "-H", "content-type: application/json",
+            "--max-filesize", as.character(16 * 1024 * 1024),
             "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(sink$baseUrl, "/events"))
   status_text <- tryCatch(

@@ -299,6 +299,7 @@ anthropic_post_stream <- function(adapter, path, payload) {
     "-H", "Accept: text/event-stream",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
     "-H", paste0("anthropic-version: ", adapter$version),
+    "--max-filesize", as.character(64 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)
@@ -335,6 +336,7 @@ anthropic_post <- function(adapter, path, payload) {
     "-H", "Content-Type: application/json",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
     "-H", paste0("anthropic-version: ", adapter$version),
+    "--max-filesize", as.character(16 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)
