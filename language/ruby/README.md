@@ -130,8 +130,9 @@ public API snapshot and a dependency-free test runner.
 - Checkpoints are recovery hints, not transactions. Core does not provide
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, rate limits, and durable state
-  remain application-owned. Provider HTTP responses are limited to 16 MiB,
-  streams to 64 MiB, and error bodies to 64 KiB.
+  remain application-owned. Provider and event-sink HTTP responses are limited
+  to 16 MiB, streams and HTTP MCP responses to 64 MiB, and error bodies to
+  64 KiB.
 - The process plugin host uses JSON-Lines over stdio; it is not WASM, container,
   or OS-level isolation.
 - Go remains the reference implementation; full Go feature parity is not

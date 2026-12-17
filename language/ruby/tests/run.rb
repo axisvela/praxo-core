@@ -769,6 +769,14 @@ rescue Praxo::Error => budget_error
   budget_rejected = budget_error.code == 'PROVIDER_HTTP'
 end
 check(budget_rejected, 'ruby oversized response rejected')
+budget_code_rejected = false
+begin
+  budget.append_chunk(+'', 'abcde', 4, 'MCP_TRANSPORT', 'mcp: too large')
+rescue Praxo::Error => budget_error
+  budget_code_rejected = budget_error.code == 'MCP_TRANSPORT' &&
+                         budget_error.message.include?('too large')
+end
+check(budget_code_rejected, 'ruby response budget preserves error code')
 
 adapter_payload = nil
 adapter = Praxo::Adapters::OpenAICompatible.new(
