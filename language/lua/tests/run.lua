@@ -587,6 +587,21 @@ check(not hitl_ok and errors.code(hitl_error) == "AGENT_INTERRUPT_UNHANDLED",
       "lua hitl unhandled")
 
 
+local http_adapter = require("praxo.adapters.http")
+local http_ok, http_error = pcall(function()
+  http_adapter.request({
+    url = "http://example.test/",
+    headers = { { "X-Test", "safe\r\nInjected: yes" } },
+  })
+end)
+check(not http_ok and tostring(http_error):find("control character", 1, true) ~= nil,
+      "lua http rejects header control characters")
+http_ok, http_error = pcall(function()
+  http_adapter.request({ url = "http://example.test/", max_bytes = 0 })
+end)
+check(not http_ok and tostring(http_error):find("size limit", 1, true) ~= nil,
+      "lua http rejects invalid response limit")
+
 local captured = nil
 local adapter = openai_compat.new({
   base_url = "http://example.test/v1",

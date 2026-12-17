@@ -1,11 +1,16 @@
 local M = {}
 
+local DEFAULT_RESPONSE_LIMIT = 16 * 1024 * 1024
+local STREAM_RESPONSE_LIMIT = 64 * 1024 * 1024
+
 local function escape_config_value(value)
-  return (tostring(value)
+  local text = tostring(value)
+  if text:find("%c") then
+    error("http: invalid control character")
+  end
+  return (text
     :gsub("\\", "\\\\")
-    :gsub('"', '\\"')
-    :gsub("\r", "\\r")
-    :gsub("\n", "\\n"))
+    :gsub('"', '\\"'))
 end
 
 local function shell_quote(value)
@@ -32,6 +37,14 @@ function M.request(opts)
   local method = opts.method or "POST"
   if type(method) ~= "string" or not method:match("^[A-Za-z]+$") then
     error("http: invalid request method")
+  end
+  local max_bytes = opts.max_bytes
+  if max_bytes == nil then
+    max_bytes = opts.stream and STREAM_RESPONSE_LIMIT or DEFAULT_RESPONSE_LIMIT
+  end
+  if type(max_bytes) ~= "number" or max_bytes < 1
+      or max_bytes ~= math.floor(max_bytes) then
+    error("http: invalid response size limit")
   end
   local config_lines = {}
   for _, header in ipairs(opts.headers or {}) do
@@ -62,15 +75,20 @@ function M.request(opts)
   local config_path = os.tmpname()
   write_file(config_path, table.concat(config_lines, "\n"))
 
-  local args = { "curl", "-sS" }
+  local args = { "curl", "-sS", "--max-filesize", tostring(max_bytes) }
   if opts.stream then args[#args + 1] = "-N" end
   if opts.fail then args[#args + 1] = "-f" end
   args[#args + 1] = "-K"
   args[#args + 1] = shell_quote(config_path)
 
   local pipe = io.popen(table.concat(args, " "), "r")
-  local output = pipe:read("*a")
+  local output = pipe:read(max_bytes + 1) or ""
+  local oversized = #output > max_bytes
   local ok = pipe:close()
+  if oversized then
+    ok = false
+    output = ""
+  end
 
   local body = output or ""
   local status
@@ -79,8 +97,12 @@ function M.request(opts)
     body = ""
     local out = io.open(out_path, "rb")
     if out then
-      body = out:read("*a") or ""
+      body = out:read(max_bytes + 1) or ""
       out:close()
+      if #body > max_bytes then
+        body = ""
+        ok = false
+      end
     end
   end
 
