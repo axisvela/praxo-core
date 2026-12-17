@@ -416,6 +416,19 @@ try {
         $oversized = $error->praxoCode === 'PROVIDER_HTTP';
     }
     check($oversized, 'response reader rejects oversized body');
+    $customCode = false;
+    try {
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            3,
+            'MCP_TRANSPORT',
+            'mcp: HTTP transport failed',
+        );
+    } catch (PraxoException $error) {
+        $customCode = $error->praxoCode === 'MCP_TRANSPORT';
+    }
+    check($customCode, 'response reader preserves error code');
 } finally {
     @unlink($responsePath);
 }
