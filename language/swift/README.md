@@ -14,6 +14,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
   delegation seams.
 - XCTest coverage, an API snapshot, and a conformance runner.
+- Provider HTTP responses are incrementally bounded to 16 MiB (64 MiB for
+  streaming requests); non-2xx bodies are capped at 64 KiB and URLSession
+  redirection is refused.
 - MIT-licensed and dependency-free.
 
 ## Package
