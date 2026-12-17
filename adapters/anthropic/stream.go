@@ -51,7 +51,7 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	argBytes := 0
 	metaBytes := 0
 
-	scanner := bufio.NewScanner(resp.Body)
+	scanner := bufio.NewScanner(newStreamBudgetReader(resp.Body))
 	scanner.Buffer(make([]byte, 64*1024), 1<<20)
 streamLoop:
 	for scanner.Scan() {

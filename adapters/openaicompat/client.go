@@ -176,7 +176,7 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 	finishReason := ""
 	argBytes := 0
 	done := false
-	scanner := bufio.NewScanner(resp.Body)
+	scanner := bufio.NewScanner(newStreamBudgetReader(resp.Body))
 	scanner.Buffer(make([]byte, 64*1024), 1<<20)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
