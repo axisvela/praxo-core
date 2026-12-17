@@ -177,7 +177,9 @@ pathCheck (PathChecker grants) target need
         | otherwise = Right (Decision False "outside roots")
       where
         matches grant = within (grantRoot grant) resolved && allows (grantAccess grant) need
-        within root value = root == value || (root ++ "/") `isPrefixOf` value
+        within root value =
+            let prefix = if not (null root) && last root == '/' then root else root ++ "/"
+            in root == value || (length value > length root && prefix `isPrefixOf` value)
 
 allows :: String -> String -> Bool
 allows "readwrite" _ = True

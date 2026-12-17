@@ -861,6 +861,25 @@ runtimeTests = do
     assert "policy traversal" (not traversal)
     assert "policy inside" inside
     assert "policy parent segments" (normalizePath "../../a/../b" == "../../b")
+    emptyChecker <- pathChecker [PathGrant "" "read"]
+    assert "policy empty root" (case emptyChecker of Left "POLICY_ERROR" -> True; _ -> False)
+    currentResult <- pathChecker [PathGrant "." "read"]
+    case currentResult of
+        Left code -> fail ("policy current checker: " ++ code)
+        Right currentChecker -> do
+            currentInside <- pathAllowed currentChecker "inside/file" "read"
+            currentOutside <- pathAllowed currentChecker "/outside" "read"
+            assert "policy current inside" currentInside
+            assert "policy current absolute outside" (not currentOutside)
+    if os /= "mingw32"
+        then do
+            rootResult <- pathChecker [PathGrant "/" "read"]
+            case rootResult of
+                Left code -> fail ("policy root checker: " ++ code)
+                Right rootChecker -> do
+                    rootChild <- pathAllowed rootChecker "/outside" "read"
+                    assert "policy root descendant" rootChild
+        else pure ()
     let messages = [ContextMessage "system" "sys" [] [] Nothing, ContextMessage "user" "message 0" [] [] Nothing, ContextMessage "user" "message 1" [] [] Nothing]
     assert "context estimate" (estimateTokens messages == 16)
     assert "context disabled" (let (output, ok) = compactContext (ContextBudget 0 0) messages in ok && length output == 3)
