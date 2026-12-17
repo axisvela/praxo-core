@@ -71,6 +71,7 @@ class AnthropicModel implements StreamingModel {
             payload: payload,
             headers: _headers(),
             timeout: timeout,
+            provider: 'anthropic',
           );
     return parseResponse(data);
   }

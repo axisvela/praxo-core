@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../lib/candidate.dart';
 import '../lib/praxo_core.dart';
+import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'kelivela_adapter.dart' as kelivela_adapter;
@@ -13,6 +14,15 @@ void check(bool condition, String message) {
 }
 
 Future<void> main() async {
+  check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
+      'abcd', 'http exact response limit');
+  var responseRejected = false;
+  try {
+    await readBoundedUtf8(Stream.value(utf8.encode('abcde')), 4, 'test');
+  } on PraxoError catch (error) {
+    responseRejected = error.message.contains('exceeds size limit');
+  }
+  check(responseRejected, 'http oversized response rejected');
   authorization.authorizationTests();
   authorization.sinkMutationTests();
   candidate.candidateTests();
