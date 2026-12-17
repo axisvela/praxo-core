@@ -1,4 +1,9 @@
 import { Event, Sink } from "../event";
+import {
+  HTTP_ERROR_LIMIT,
+  HTTP_RESPONSE_LIMIT,
+  readBoundedBody,
+} from "./httpBudget";
 
 export interface HarmovelaHttpRequest {
   method: "POST";
@@ -82,7 +87,12 @@ export class HarmovelaSink implements Sink {
         signal: controller.signal,
         redirect: "manual",
       });
-      return { status: response.status, body: await response.text() };
+      const body = await readBoundedBody(
+        response,
+        "harmovela",
+        response.ok ? HTTP_RESPONSE_LIMIT : HTTP_ERROR_LIMIT
+      );
+      return { status: response.status, body };
     } finally {
       clearTimeout(timer);
     }

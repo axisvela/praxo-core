@@ -23,6 +23,19 @@ test("HTTP budget rejects oversized response", async () => {
   );
 });
 
+test("HTTP budget preserves transport error types", async () => {
+  class TransportError extends Error {}
+  const factory = (message) => new TransportError(message);
+  await assert.rejects(
+    readBoundedBody(response("abcde"), "test", 4, factory),
+    (error) => error instanceof TransportError
+  );
+  assert.throws(
+    () => addStreamBytes(HTTP_STREAM_LIMIT - 1, 2, "test", factory),
+    (error) => error instanceof TransportError
+  );
+});
+
 test("HTTP budget bounds error and stream bodies", async () => {
   await assert.rejects(
     readBoundedBody(
