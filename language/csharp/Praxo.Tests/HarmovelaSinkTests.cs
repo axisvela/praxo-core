@@ -87,6 +87,25 @@ internal static class HarmovelaSinkTests
             Check(error.Message.Contains("service down"), "harmovela error body");
             Check(error.Message.Length <= 600, "harmovela bounded error");
         }
+
+        using var server = new RedirectTestServer();
+        var redirectSink = new HarmovelaSink(new HarmovelaSinkOptions
+        {
+            BaseUrl = server.RedirectUrl[..server.RedirectUrl.LastIndexOf('/')],
+            Timeout = TimeSpan.FromSeconds(5),
+        });
+        var redirectRejected = false;
+        try
+        {
+            redirectSink.Emit(Event());
+        }
+        catch (PraxoException error) when (error.Code == "HARMOVELA_HTTP")
+        {
+            redirectRejected = error.Message.Contains("302", StringComparison.Ordinal);
+        }
+        Check(redirectRejected, "harmovela rejects redirect");
+        Check(server.RedirectHits == 1, "harmovela redirect hit");
+        Check(server.TargetHits == 0, "harmovela redirect target not called");
     }
 
     private static Event Event()

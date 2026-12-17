@@ -85,7 +85,26 @@ internal static class OtelSinkTests
         {
             Check(error.Message.Contains("503"), "otel error status");
         }
-        return 1;
+
+        using var server = new RedirectTestServer();
+        var redirectSink = new OtelSink(new OtelSinkOptions
+        {
+            Endpoint = server.RedirectUrl,
+            Timeout = TimeSpan.FromSeconds(5),
+        });
+        var redirectRejected = false;
+        try
+        {
+            redirectSink.Emit(Event());
+        }
+        catch (PraxoException error)
+        {
+            redirectRejected = error.Message.Contains("302", StringComparison.Ordinal);
+        }
+        Check(redirectRejected, "otel rejects redirect");
+        Check(server.RedirectHits == 1, "otel redirect hit");
+        Check(server.TargetHits == 0, "otel redirect target not called");
+        return 2;
     }
 
     private static Event Event()

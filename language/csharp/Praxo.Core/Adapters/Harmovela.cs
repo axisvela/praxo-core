@@ -50,7 +50,10 @@ public sealed class HarmovelaSink : IEventSink
     public HarmovelaSink(HarmovelaSinkOptions options, HarmovelaTransport? transport)
     {
         _options = options;
-        _client = new HttpClient { Timeout = options.Timeout };
+        _client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
+        {
+            Timeout = options.Timeout,
+        };
         _transport = transport ?? Send;
     }
 

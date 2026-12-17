@@ -15,6 +15,7 @@ internal static class McpHttpTests
         TestHandshakeListCallAndDelete();
         TestSseResponse();
         TestRejectsRemotePlainHttp();
+        TestDefaultClientRejectsRedirect();
         return _passed;
     }
 
@@ -65,6 +66,32 @@ internal static class McpHttpTests
         client.Connect();
         var result = client.CallTool("echo", new JsonObject { ["text"] = "hi" });
         Check(result?.GetValue<string>() == "sse-ok", "http sse result");
+    }
+
+    private static void TestDefaultClientRejectsRedirect()
+    {
+        using var server = new RedirectTestServer();
+        using var client = new McpClient(
+            new McpStreamableHttpTransport(new McpStreamableHttpOptions
+            {
+                Endpoint = server.RedirectUrl,
+            }),
+            null,
+            "praxo-core",
+            "0.6.0",
+            "2025-03-26");
+        var rejected = false;
+        try
+        {
+            client.Connect();
+        }
+        catch (PraxoException error) when (error.Code == "MCP_TRANSPORT")
+        {
+            rejected = true;
+        }
+        Check(rejected, "http redirect rejected");
+        Check(server.RedirectHits == 1, "http redirect hit");
+        Check(server.TargetHits == 0, "http redirect target not called");
     }
 
     private static void TestRejectsRemotePlainHttp()

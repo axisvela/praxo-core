@@ -187,6 +187,11 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - `GeminiModel` for the Gemini generateContent API.
 
 Each adapter accepts an injected `HttpClient` so tests can use a fake transport.
+Caller-supplied clients own redirect policy; disable automatic redirects
+(`SocketsHttpHandler { AllowAutoRedirect = false }`) because .NET forwards
+custom credential headers such as `x-api-key` and `x-goog-api-key` on
+cross-origin redirects. Framework-created sink and MCP HTTP clients reject
+redirects.
 
 ## Harmovela event sink
 

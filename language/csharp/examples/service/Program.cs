@@ -38,7 +38,9 @@ public static class Program
         }
 
         var tenant = EnvOr("PRAXO_TENANT", "local");
-        var model = new OpenAiCompatibleModel(new HttpClient(), new OpenAiCompatibleOptions
+        var model = new OpenAiCompatibleModel(
+            new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }),
+            new OpenAiCompatibleOptions
         {
             BaseUrl = EnvOr("PRAXO_BASE_URL", "http://localhost:11434/v1"),
             ApiKey = Environment.GetEnvironmentVariable("PRAXO_API_KEY") ?? "",

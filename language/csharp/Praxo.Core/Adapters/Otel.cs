@@ -50,7 +50,10 @@ public sealed class OtelSink : IEventSink
     public OtelSink(OtelSinkOptions options, OtelTransport? transport)
     {
         _options = options;
-        _client = new HttpClient { Timeout = options.Timeout };
+        _client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
+        {
+            Timeout = options.Timeout,
+        };
         _transport = transport ?? Send;
     }
 
