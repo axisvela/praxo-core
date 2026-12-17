@@ -37,8 +37,10 @@ public sealed class AnthropicModel : IModel, IStreamingModel
         using var timeout = new CancellationTokenSource(_options.Timeout);
         using var message = RequestMessage(request, false);
         using var response = _client.Send(
-            message, HttpCompletionOption.ResponseContentRead, timeout.Token);
-        var raw = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+            message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        var raw = HttpResponseLimits.ReadBody(
+            response.Content, HttpResponseLimits.DefaultBytes,
+            timeout.Token, "anthropic");
         if (!response.IsSuccessStatusCode)
         {
             throw new PraxoException(
@@ -59,7 +61,9 @@ public sealed class AnthropicModel : IModel, IStreamingModel
             timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+            var error = HttpResponseLimits.ReadBody(
+                response.Content, HttpResponseLimits.DefaultBytes,
+                timeout.Token, "anthropic");
             throw new PraxoException(
                 "MODEL_HTTP",
                 $"anthropic: {(int)response.StatusCode}: {error}");
@@ -73,6 +77,7 @@ public sealed class AnthropicModel : IModel, IStreamingModel
         long cachedTokens = 0;
         string? stopReason = null;
         var stopped = false;
+        long received = 0;
         while (true)
         {
             string? line;
@@ -92,6 +97,8 @@ public sealed class AnthropicModel : IModel, IStreamingModel
             {
                 break;
             }
+            HttpResponseLimits.AddStreamLine(
+                ref received, line.Length, "anthropic");
             if (!line.StartsWith("data:", StringComparison.Ordinal))
             {
                 continue;

@@ -72,6 +72,24 @@ internal static class ProviderAdapterTests
             rejected = true;
         }
         Check(rejected, "provider rejects header line breaks");
+        var oversized = new AnthropicModel(
+            new HttpClient(new OversizedHandler()),
+            new AnthropicOptions
+            {
+                ApiKey = "ak",
+                Model = "m",
+                BaseUrl = "http://localhost",
+            });
+        var bounded = false;
+        try
+        {
+            oversized.Generate(Request());
+        }
+        catch (PraxoException error) when (error.Code == "MODEL_HTTP")
+        {
+            bounded = error.Message.Contains("exceeds size limit", StringComparison.Ordinal);
+        }
+        Check(bounded, "provider rejects oversized response");
     }
 
     private static void TestAnthropicGenerate()
@@ -255,6 +273,22 @@ internal static class ProviderAdapterTests
             throw new InvalidOperationException(message);
         }
         _passed++;
+    }
+
+    private sealed class OversizedHandler : HttpMessageHandler
+    {
+        protected override HttpResponseMessage Send(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => SendAsync(request, cancellationToken).GetAwaiter().GetResult();
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(new byte[(16 << 20) + 1]),
+            });
     }
 
     private sealed class StallHandler : HttpMessageHandler

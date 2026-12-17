@@ -34,8 +34,10 @@ public sealed class GeminiModel : IModel, IStreamingModel
         using var timeout = new CancellationTokenSource(_options.Timeout);
         using var message = RequestMessage(request, false);
         using var response = _client.Send(
-            message, HttpCompletionOption.ResponseContentRead, timeout.Token);
-        var raw = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+            message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        var raw = HttpResponseLimits.ReadBody(
+            response.Content, HttpResponseLimits.DefaultBytes,
+            timeout.Token, "gemini");
         if (!response.IsSuccessStatusCode)
         {
             throw new PraxoException(
@@ -56,7 +58,9 @@ public sealed class GeminiModel : IModel, IStreamingModel
             timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+            var error = HttpResponseLimits.ReadBody(
+                response.Content, HttpResponseLimits.DefaultBytes,
+                timeout.Token, "gemini");
             throw new PraxoException(
                 "MODEL_HTTP",
                 $"gemini: {(int)response.StatusCode}: {error}");
@@ -69,6 +73,7 @@ public sealed class GeminiModel : IModel, IStreamingModel
         long outputTokens = 0;
         long cachedTokens = 0;
         string? finishReason = null;
+        long received = 0;
         while (true)
         {
             string? line;
@@ -88,6 +93,7 @@ public sealed class GeminiModel : IModel, IStreamingModel
             {
                 break;
             }
+            HttpResponseLimits.AddStreamLine(ref received, line.Length, "gemini");
             if (!line.StartsWith("data:", StringComparison.Ordinal))
             {
                 continue;

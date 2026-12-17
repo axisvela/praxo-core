@@ -38,8 +38,10 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         }
         message.Content = new StringContent(Json.Stringify(body), Encoding.UTF8, "application/json");
         using var timeout = new CancellationTokenSource(_options.Timeout);
-        using var response = _client.Send(message, HttpCompletionOption.ResponseContentRead, timeout.Token);
-        var raw = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+        using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        var raw = HttpResponseLimits.ReadBody(
+            response.Content, HttpResponseLimits.DefaultBytes,
+            timeout.Token, "openai-compatible");
         if (!response.IsSuccessStatusCode)
         {
             throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {raw}");
@@ -61,7 +63,9 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            var error = HttpResponseLimits.ReadBody(
+                response.Content, HttpResponseLimits.DefaultBytes,
+                timeout.Token, "openai-compatible");
             throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {error}");
         }
         using var stream = response.Content.ReadAsStream(timeout.Token);
@@ -70,6 +74,7 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         var pendingCalls = new SortedDictionary<int, (string? Id, string? Name, StringBuilder Args)>();
         string? finishReason = null;
         var done = false;
+        long received = 0;
         while (true)
         {
             string? line;
@@ -89,6 +94,8 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             {
                 break;
             }
+            HttpResponseLimits.AddStreamLine(
+                ref received, line.Length, "openai-compatible");
             if (!line.StartsWith("data: ", StringComparison.Ordinal))
             {
                 continue;
