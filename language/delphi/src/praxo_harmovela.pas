@@ -173,18 +173,45 @@ begin
       Copy(Trim(Response.Body), 1, 512), Response.StatusCode);
 end;
 
+type
+  TPraxoHarmovelaResponseLimit = class
+  private
+    FLimit: Int64;
+  public
+    constructor Create(ALimit: Int64);
+    procedure Check(Sender: TObject; const ContentLength: Int64;
+      const TotalBytes: Int64);
+  end;
+
+constructor TPraxoHarmovelaResponseLimit.Create(ALimit: Int64);
+begin
+  inherited Create;
+  FLimit := ALimit;
+end;
+
+procedure TPraxoHarmovelaResponseLimit.Check(Sender: TObject;
+  const ContentLength: Int64; const TotalBytes: Int64);
+begin
+  if ((ContentLength > 0) and (ContentLength > FLimit)) or
+    (TotalBytes > FLimit) then
+    raise Exception.Create('response exceeds size limit');
+end;
+
 function TPraxoHarmovelaSink.Send(const Request: TPraxoHarmovelaRequest):
   TPraxoHarmovelaResponse;
 var
   Client: TFPHTTPClient;
   RequestStream, ResponseStream: TStringStream;
+  Guard: TPraxoHarmovelaResponseLimit;
 begin
   Result.StatusCode := 0;
   Result.Body := '';
   Client := TFPHTTPClient.Create(nil);
   RequestStream := TStringStream.Create(Request.Body);
   ResponseStream := TStringStream.Create('');
+  Guard := TPraxoHarmovelaResponseLimit.Create(16 * 1024 * 1024);
   try
+    Client.OnDataReceived := @Guard.Check;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try
@@ -205,6 +232,7 @@ begin
     Client.Free;
     RequestStream.Free;
     ResponseStream.Free;
+    Guard.Free;
   end;
 end;
 
