@@ -77,7 +77,7 @@ defmodule Praxo.HarmovelaSink do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", request.body},
-           [timeout: 30_000],
+           [timeout: 30_000, max_body_size: 16 * 1024 * 1024],
            body_format: :binary
          ) do
       {:ok, {{_, status, _}, _, response_body}} -> {:ok, status, response_body}

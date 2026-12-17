@@ -20,7 +20,9 @@ are included; plugin hosts remain outside the declared Core scope.
 `generate_stream` sets `stream: true`, parses SSE through
 `Praxo.SSE.parse_response/2`, reassembles content, fragmented tool calls, usage,
 and `finish_reason`, and invokes the delta callback. Inject `stream_transport`
-to return raw SSE text. Set `on_delta` in `AgentOptions` to use it.
+to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
+`:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
+responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
 The latest Hex package is `praxo_core@0.16.3`. HexDocs:
 <https://praxo-core.hexdocs.pm/0.16.3/>.

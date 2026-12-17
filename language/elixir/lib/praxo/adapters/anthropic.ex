@@ -86,11 +86,15 @@ defmodule Praxo.Anthropic do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", Json.encode(payload)},
-           [timeout: config.timeout],
+           [timeout: config.timeout, max_body_size: 64 * 1024 * 1024],
            body_format: :binary
          ) do
       {:ok, {{_, status, _}, _, body}} when status >= 200 and status < 300 ->
-        {:ok, body}
+        if byte_size(body) <= 64 * 1024 * 1024 do
+          {:ok, body}
+        else
+          {:error, "PROVIDER_HTTP"}
+        end
 
       {:ok, {{_, status, _}, _, _}} ->
         {:error, "PROVIDER_HTTP_#{status}"}
@@ -386,7 +390,7 @@ defmodule Praxo.Anthropic do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", body},
-           [timeout: config.timeout],
+           [timeout: config.timeout, max_body_size: 16 * 1024 * 1024],
            body_format: :binary
          ) do
       {:ok, {{_, status, _}, _, response_body}} when status >= 200 and status < 300 ->

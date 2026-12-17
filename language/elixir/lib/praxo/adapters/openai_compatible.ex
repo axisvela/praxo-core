@@ -127,7 +127,7 @@ defmodule Praxo.OpenAICompatible do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", body},
-           [timeout: config.timeout],
+           [timeout: config.timeout, max_body_size: 16 * 1024 * 1024],
            body_format: :binary
          ) do
       {:ok, {{_, status, _}, _, response_body}} when status >= 200 and status < 300 ->
@@ -163,11 +163,15 @@ defmodule Praxo.OpenAICompatible do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", body},
-           [timeout: config.timeout],
+           [timeout: config.timeout, max_body_size: 64 * 1024 * 1024],
            body_format: :binary
          ) do
       {:ok, {{_, status, _}, _, response_body}} when status >= 200 and status < 300 ->
-        {:ok, response_body}
+        if byte_size(response_body) <= 64 * 1024 * 1024 do
+          {:ok, response_body}
+        else
+          {:error, "PROVIDER_HTTP"}
+        end
 
       {:ok, {{_, status, _}, _, _}} ->
         {:error, "PROVIDER_HTTP_#{status}"}
