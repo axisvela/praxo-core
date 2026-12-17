@@ -45,6 +45,7 @@ defmodule Praxo.Tests do
     test_agent_hitl()
     test_sse()
     test_openai_adapter()
+    test_httpc_chunked_limit()
     test_anthropic_adapter()
     test_gemini_adapter()
     test_harmovela_sink()
@@ -1033,6 +1034,70 @@ defmodule Praxo.Tests do
       {:agent_delta, "ok"} -> :ok
     after
       1000 -> raise "adapter agent delta missing"
+    end
+  end
+
+  defp start_chunked_server do
+    {:ok, listener} =
+      :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}, reuseaddr: true])
+
+    {:ok, port} = :inet.port(listener)
+
+    pid =
+      spawn_link(fn ->
+        case :gen_tcp.accept(listener) do
+          {:ok, socket} ->
+            _ = :gen_tcp.recv(socket, 0, 5_000)
+            head =
+              "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" <>
+                "Transfer-Encoding: chunked\r\n\r\n"
+
+            case :gen_tcp.send(socket, head) do
+              :ok ->
+                send_chunks(socket, :binary.copy("x", 1_048_576), 17)
+                _ = :gen_tcp.send(socket, "0\r\n\r\n")
+
+              _ ->
+                :ok
+            end
+
+            :gen_tcp.close(socket)
+
+          _ ->
+            :ok
+        end
+      end)
+
+    {port, listener, pid}
+  end
+
+  defp send_chunks(_socket, _chunk, 0), do: :ok
+
+  defp send_chunks(socket, chunk, remaining) do
+    frame = [Integer.to_string(byte_size(chunk), 16), "\r\n", chunk, "\r\n"]
+
+    case :gen_tcp.send(socket, frame) do
+      :ok -> send_chunks(socket, chunk, remaining - 1)
+      _ -> :ok
+    end
+  end
+
+  defp test_httpc_chunked_limit do
+    {port, listener, server} = start_chunked_server()
+
+    try do
+      adapter =
+        Praxo.OpenAICompatible.new(
+          base_url: "http://127.0.0.1:#{port}",
+          model: "test-model",
+          timeout: 5_000
+        )
+
+      request = Models.request([%Praxo.Message{role: "user", content: "hi"}], [])
+      check(adapter.(request) == {:error, "PROVIDER_HTTP"}, "chunked response budget")
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
     end
   end
 
