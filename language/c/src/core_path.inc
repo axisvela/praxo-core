@@ -1,27 +1,45 @@
 static bool within(const char *root, const char *target) {
+    if (root[0] == '\0') {
+        return false;
+    }
+    if (strcmp(root, target) == 0) {
+        return true;
+    }
+    if (strcmp(root, ".") == 0) {
+        return target[0] != '/' && strcmp(target, "..") != 0
+            && strncmp(target, "../", 3) != 0 && strchr(target, ':') == NULL;
+    }
     size_t size = strlen(root);
-    return strcmp(root, target) == 0
-        || (strncmp(target, root, size) == 0 && target[size] == '/');
+    if (root[size - 1] == '/') {
+        return strncmp(target, root, size) == 0 && target[size] != '\0';
+    }
+    return strncmp(target, root, size) == 0 && target[size] == '/';
 }
 
 const char *px_normalize_path(PxArena *arena, const char *value, char **out) {
+    if (value == NULL) {
+        return "POLICY_ERROR";
+    }
     size_t size = strlen(value);
     char *raw = px_arena_alloc(arena, size + 1);
     for (size_t index = 0; index <= size; index++) {
         raw[index] = value[index] == '\\' ? '/' : value[index];
     }
+    if (size >= 2 && raw[0] == '/' && raw[1] == '/') {
+        return "POLICY_ERROR";
+    }
     bool absolute = false;
     char prefix[4] = {0};
     char *cursor = raw;
-    if (isalpha((unsigned char)raw[0]) && raw[1] == ':') {
+    if (size >= 2 && isalpha((unsigned char)raw[0]) && raw[1] == ':') {
+        if (size < 3 || raw[2] != '/') {
+            return "POLICY_ERROR";
+        }
         prefix[0] = raw[0];
         prefix[1] = ':';
-        cursor = raw + 2;
-        if (*cursor == '/') {
-            absolute = true;
-            prefix[2] = '/';
-            cursor++;
-        }
+        absolute = true;
+        prefix[2] = '/';
+        cursor = raw + 3;
     } else if (*cursor == '/') {
         absolute = true;
         prefix[0] = '/';
@@ -50,12 +68,15 @@ const char *px_normalize_path(PxArena *arena, const char *value, char **out) {
                 count--;
             } else if (!absolute && count < 128) {
                 parts[count++] = start;
+            } else if (!absolute) {
+                return "POLICY_ERROR";
             }
             continue;
         }
-        if (count < 128) {
-            parts[count++] = start;
+        if (count >= 128) {
+            return "POLICY_ERROR";
         }
+        parts[count++] = start;
     }
     char *output = px_arena_alloc(arena, size + 4);
     size_t written = 0;
@@ -69,6 +90,9 @@ const char *px_normalize_path(PxArena *arena, const char *value, char **out) {
         size_t part_size = strlen(parts[index]);
         memcpy(output + written, parts[index], part_size);
         written += part_size;
+    }
+    if (written == 0) {
+        output[written++] = '.';
     }
     output[written] = '\0';
     *out = output;
@@ -87,7 +111,11 @@ bool px_path_checker(PxArena *arena, const PxPathGrant *grants, size_t count,
             return false;
         }
         char *root = NULL;
-        px_normalize_path(arena, grants[index].root, &root);
+        const char *error = px_normalize_path(arena, grants[index].root, &root);
+        if (error != NULL) {
+            *code = error;
+            return false;
+        }
         normalized[index].root = root;
         normalized[index].access = grants[index].access;
     }
@@ -113,7 +141,11 @@ bool px_path_check(PxArena *arena, const PxPathChecker *checker,
         return true;
     }
     char *resolved = NULL;
-    px_normalize_path(arena, target, &resolved);
+    const char *error = px_normalize_path(arena, target, &resolved);
+    if (error != NULL) {
+        *code = error;
+        return false;
+    }
     for (size_t index = 0; index < checker->len; index++) {
         const PxPathGrant *grant = &checker->grants[index];
         bool access = strcmp(grant->access, "readwrite") == 0
