@@ -24,7 +24,20 @@ decision = struct('allowed', false, 'reason', 'outside roots');
 end
 
 function result = path_within(root, target)
-result = strcmp(root, target) || (numel(target) > numel(root) && strncmp(target, [root '/'], numel(root) + 1));
+if isempty(root)
+    result = false;
+    return;
+end
+if strcmp(root, target)
+    result = true;
+    return;
+end
+if root(end) == '/'
+    prefix = root;
+else
+    prefix = [root '/'];
+end
+result = numel(target) > numel(root) && strncmp(target, prefix, numel(prefix));
 end
 
 function result = access_allows(granted, need)
