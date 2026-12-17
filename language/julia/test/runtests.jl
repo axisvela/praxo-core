@@ -28,6 +28,17 @@ include("portable_config.jl")
         @test isempty(JsonSchema.validate(schema, Dict("name" => "ok")))
     end
 
+    @testset "path authorization" begin
+        @test_throws PraxoError PathChecker([PathGrant("", "read")])
+        @test_throws PraxoError PathChecker([PathGrant("allowed", "execute")])
+        root = PathChecker([PathGrant("/", "read")])
+        @test check(root, "/outside", "read").allowed
+        cwd = PathChecker([PathGrant(".", "read")])
+        @test check(cwd, "inside", "read").allowed
+        @test !check(cwd, "/outside", "read").allowed
+        @test !check(cwd, "../outside", "read").allowed
+    end
+
     @testset "plugin" begin
         manifest = Plugin.parse_manifest(
             "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}"
