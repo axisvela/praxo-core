@@ -72,7 +72,7 @@ defmodule Praxo.McpHttp do
       :httpc.request(
         :delete,
         {String.to_charlist(endpoint), request_headers, ~c"application/json", ~c""},
-        [timeout: timeout, connect_timeout: timeout],
+        [timeout: timeout, connect_timeout: timeout, autoredirect: false],
         [body_format: :binary, max_body_size: 16 * 1024 * 1024]
       )
     end
@@ -131,7 +131,7 @@ defmodule Praxo.McpHttp do
            :post,
            {String.to_charlist(endpoint), request_headers, ~c"application/json",
             String.to_charlist(body)},
-           [timeout: timeout, connect_timeout: timeout],
+           [timeout: timeout, connect_timeout: timeout, autoredirect: false],
            [body_format: :binary, max_body_size: 64 * 1024 * 1024]
          ) do
       {:ok, {{_, status, _}, response_headers, response_body}} ->
