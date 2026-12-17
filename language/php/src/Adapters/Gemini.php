@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Praxo\Core\Adapters;
 
+use Praxo\Internal\HeaderValue;
 use Praxo\Core\Json;
 use Praxo\Core\Message;
 use Praxo\Core\Model;
@@ -27,6 +28,9 @@ final class Gemini implements StreamingModel
         private $streamTransport = null,
         private readonly int $timeout = 60,
     ) {
+        if ($this->apiKey !== null) {
+            HeaderValue::require('x-goog-api-key', $this->apiKey);
+        }
     }
 
     public function generate(Request $request): Response

@@ -142,6 +142,11 @@ parallel tool dispatch. The Core prepares and authorizes each call, then the
 batch invoker owns execution and returns results in call order. The native test
 uses PHP Fibers; the Core itself does not create threads.
 
+PII middleware redacts model content strings, content-block text, historical
+tool-call arguments, and tool results. It does not redact content-block
+`imageUrl`/`data` fields or event-sink payloads, which remain application-owned.
+Provider and HTTP MCP header values reject line breaks and invalid header names.
+
 ## Adapters and integrations
 
 <details>

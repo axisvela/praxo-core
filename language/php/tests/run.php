@@ -380,6 +380,19 @@ $piiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
 check($piiArguments['email'] === '[REDACTED:email]', 'pii middleware tool-call email');
 check($piiArguments['nested']['ssn'] === '[REDACTED:ssn]', 'pii middleware nested tool-call ssn');
 check($originalPiiArguments['email'] === 'a@b.com', 'pii middleware original call unchanged');
+foreach ([
+    static fn () => new \Praxo\Core\Adapters\Anthropic('m', "key\r\nX-Test: bad"),
+    static fn () => new \Praxo\Core\Adapters\Gemini('m', "key\nX-Test: bad"),
+    static fn () => new \Praxo\Core\Adapters\OpenAICompatible('https://example.test', 'm', "key\r\nX-Test: bad"),
+] as $invalidHeader) {
+    $rejected = false;
+    try {
+        $invalidHeader();
+    } catch (PraxoException $error) {
+        $rejected = $error->praxoCode === 'MODEL_CONFIG';
+    }
+    check($rejected, 'provider rejects header line breaks');
+}
 $manifest = Plugin::parseManifest('{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}');
 check($manifest->id === 'com.example.echo', 'plugin manifest');
 

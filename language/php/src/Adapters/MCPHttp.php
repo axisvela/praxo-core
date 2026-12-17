@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Praxo\Core\Adapters;
 
+use Praxo\Internal\HeaderValue;
 use Praxo\Core\PraxoException;
 
 class HttpMCPTransport implements MCPTransport
@@ -29,6 +30,10 @@ class HttpMCPTransport implements MCPTransport
         }
         if ($scheme === 'http' && !self::isLoopback($host)) {
             throw new PraxoException('MCP_TRANSPORT', 'mcp: HTTP endpoint must use HTTPS');
+        }
+        HeaderValue::require('MCP-Protocol-Version', $protocolVersion, 'MCP_TRANSPORT');
+        foreach ($headers as $name => $value) {
+            HeaderValue::require((string) $name, (string) $value, 'MCP_TRANSPORT');
         }
         $this->protocolVersion = $protocolVersion;
     }
@@ -152,6 +157,7 @@ class HttpMCPTransport implements MCPTransport
     ): array {
         $lines = [];
         foreach ($headers as $key => $value) {
+            HeaderValue::require((string) $key, (string) $value, 'MCP_TRANSPORT');
             $lines[] = "{$key}: {$value}";
         }
         $context = stream_context_create([

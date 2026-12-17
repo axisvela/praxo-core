@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Praxo\Core\Adapters;
 
+use Praxo\Internal\HeaderValue;
 use Praxo\Core\Json;
 use Praxo\Core\Message;
 use Praxo\Core\Model;
@@ -28,6 +29,10 @@ final class Anthropic implements StreamingModel
         private readonly int $timeout = 60,
         private $streamTransport = null,
     ) {
+        if ($this->apiKey !== null) {
+            HeaderValue::require('x-api-key', $this->apiKey);
+        }
+        HeaderValue::require('anthropic-version', $this->version);
     }
 
     public function generate(Request $request): Response
