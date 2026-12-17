@@ -135,6 +135,21 @@ test("PII middleware redacts tool-call history", () => {
   assert.equal(args.nested.ssn, "[REDACTED:ssn]");
 });
 
+test("PII redaction preserves __proto__ as an own JSON key", () => {
+  const redactor = new praxo.PIIRedactor(praxo.defaultPiiRules());
+  const input = JSON.parse(
+    '{"__proto__":{"email":"a@b.com","trusted":true}}'
+  );
+  const output = praxo.redactValue(redactor, input);
+  assert.equal(Object.getPrototypeOf(output), Object.prototype);
+  assert.equal(Object.hasOwn(output, "__proto__"), true);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(output)),
+    JSON.parse('{"__proto__":{"email":"[REDACTED:email]","trusted":true}}')
+  );
+  assert.equal(Object.prototype.trusted, undefined);
+});
+
 test("plugin manifest rejects unknown fields", () => {
   const valid = {
     schemaVersion: 1,

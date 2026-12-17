@@ -71,7 +71,12 @@ export function redactValue(
     for (const [key, item] of Object.entries(
       value as Record<string, unknown>
     )) {
-      out[key] = redactValue(redactor, item);
+      Object.defineProperty(out, key, {
+        value: redactValue(redactor, item),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return out;
   }
