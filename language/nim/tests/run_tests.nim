@@ -91,6 +91,19 @@ proc testPaths() =
   assert not checker.pathAllowed("../allowed/secret", "read")
   assert not checker.pathAllowed("../../allowed/secret", "read")
   assert not checker.pathAllowed("a/../../../allowed/secret", "read")
+  var emptyRejected = false
+  try:
+    discard newPathChecker(@[PathGrant(root: "", access: "read")])
+  except PraxoError as error:
+    emptyRejected = errorCode(error) == "POLICY_ERROR"
+  assert emptyRejected
+  let current = newPathChecker(@[PathGrant(root: ".", access: "read")])
+  assert current.pathAllowed("inside/file", "read")
+  assert not current.pathAllowed("/outside", "read")
+  assert not current.pathAllowed("../outside", "read")
+  when not defined(windows):
+    let rootChecker = newPathChecker(@[PathGrant(root: "/", access: "read")])
+    assert rootChecker.pathAllowed("/outside", "read")
 
 proc testContext() =
   let messages = @[

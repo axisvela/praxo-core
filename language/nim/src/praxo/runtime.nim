@@ -214,9 +214,12 @@ proc resolvePath(value: string): string =
   return resolveCombined(path, 0)
 
 proc pathWithin(root: string, target: string): bool =
+  if root.len == 0:
+    return false
   if root == target:
     return true
-  return target.startsWith(root & "/")
+  let prefix = if root.endsWith("/"): root else: root & "/"
+  return target.len > root.len and target.startsWith(prefix)
 
 proc accessAllows(grant: string, need: string): bool =
   if need == "read":
