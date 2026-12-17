@@ -125,7 +125,7 @@ proc parseResponse(data: JsonNode): models.Response =
 proc post(adapter: AnthropicCompatible, path: string, body: JsonNode): JsonNode =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(timeout = adapter.timeoutMs)
+  let client = newHttpClient(maxRedirects = 0, timeout = adapter.timeoutMs)
   defer: client.close()
   client.headers = newHttpHeaders({
     "Content-Type": "application/json",
@@ -145,7 +145,7 @@ proc postStream(adapter: AnthropicCompatible, path: string,
                 body: JsonNode): string =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(timeout = adapter.timeoutMs)
+  let client = newHttpClient(maxRedirects = 0, timeout = adapter.timeoutMs)
   defer: client.close()
   client.headers = newHttpHeaders({
     "Content-Type": "application/json",

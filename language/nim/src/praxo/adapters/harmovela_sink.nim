@@ -41,7 +41,7 @@ proc bounded(body: string): string =
 
 proc post(config: HarmovelaConfig, path: string, body: string,
           headers: seq[(string, string)]): HarmovelaResponse =
-  let client = newHttpClient(timeout = config.timeoutMs)
+  let client = newHttpClient(maxRedirects = 0, timeout = config.timeoutMs)
   defer: client.close()
   var httpHeaders = newHttpHeaders()
   for (key, value) in headers:
