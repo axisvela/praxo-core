@@ -338,6 +338,21 @@ internal static class Program
             Check(checker.Check(Path.Combine(allowedRoot, "a.txt"), "read").Allowed, "policy allows inside");
             Check(!checker.Check(Path.Combine(root, "root-evil", "x.txt"), "read").Allowed, "policy denies sibling");
             Check(!checker.Check(Path.Combine(outside, "x.txt"), "read").Allowed, "policy denies outside");
+            var emptyRejected = false;
+            try
+            {
+                new PathChecker(new[] { new PathGrant { Root = "", Access = "read" } });
+            }
+            catch (PraxoException error) when (error.Code == "POLICY_ERROR")
+            {
+                emptyRejected = true;
+            }
+            Check(emptyRejected, "policy rejects empty root");
+            if (!OperatingSystem.IsWindows())
+            {
+                var rootChecker = new PathChecker(new[] { new PathGrant { Root = "/", Access = "read" } });
+                Check(rootChecker.Check("/outside", "read").Allowed, "policy permits root descendants");
+            }
             var link = Path.Combine(allowedRoot, "link");
             var linked = false;
             try

@@ -92,6 +92,11 @@ public sealed class PathChecker
         {
             throw PraxoException.Policy("policy: resolve: too many links");
         }
+        if (OperatingSystem.IsWindows() && value.Length >= 2 && value[1] == ':'
+            && (value.Length < 3 || (value[2] != '\\' && value[2] != '/')))
+        {
+            throw PraxoException.Policy("policy: resolve: drive-relative path");
+        }
         var absolute = Path.IsPathRooted(value)
             ? value
             : Path.Combine(Directory.GetCurrentDirectory(), value);
@@ -167,8 +172,10 @@ public sealed class PathChecker
         {
             return true;
         }
-        var prefix = normalizedRoot + Path.DirectorySeparatorChar;
-        return normalizedTarget.StartsWith(prefix, comparison);
+        var prefix = normalizedRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? normalizedRoot : normalizedRoot + Path.DirectorySeparatorChar;
+        return normalizedTarget.Length > normalizedRoot.Length
+            && normalizedTarget.StartsWith(prefix, comparison);
     }
 
     private static bool Allows(string grant, string need)
