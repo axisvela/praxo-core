@@ -1,4 +1,5 @@
 const std = @import("std");
+const http_budget = @import("http_budget.zig");
 const json = @import("json.zig");
 
 const Allocator = std.mem.Allocator;
@@ -401,14 +402,18 @@ pub const HttpTransport = struct {
         }
         for (self.headers) |header| try argv.appendSlice(&.{ "-H", header });
         try argv.appendSlice(&.{
+            "--max-filesize", "67108864",
             "--data-binary", body, "-D", "-", self.endpoint,
         });
         const result = std.process.run(allocator, std.Io.Threaded.global_single_threaded.io(), .{
             .argv = argv.items,
+            .stdout_limit = .limited(http_budget.stream_limit + 64 * 1024),
+            .stderr_limit = .limited(16 * 1024),
             .timeout = .{ .duration = .{ .nanoseconds = timeout_ms * std.time.ns_per_ms } },
         }) catch return McpError.McpTransport;
         defer allocator.free(result.stdout);
         defer allocator.free(result.stderr);
+        if (!result.term.success()) return McpError.McpTransport;
         return self.parseResponse(allocator, result.stdout);
     }
 
@@ -436,11 +441,19 @@ pub const HttpTransport = struct {
             }
             if (std.ascii.eqlIgnoreCase(key, "content-type")) content_type = value;
         }
+        const body_limit: usize = if (status >= 200 and status < 300)
+            (if (std.ascii.findIgnoreCase(content_type, "text/event-stream") != null)
+                http_budget.stream_limit
+            else
+                http_budget.response_limit)
+        else
+            64 * 1024;
+        if (body.len > body_limit) return McpError.McpTransport;
         if (status == 202 or status == 204 or std.mem.trim(u8, body, " \r\n").len == 0) {
             return .{ .object = .empty };
         }
         if (status < 200 or status >= 300) return McpError.McpTransport;
-        const decoded = if (std.ascii.indexOfIgnoreCase(content_type, "text/event-stream") != null)
+        const decoded = if (std.ascii.findIgnoreCase(content_type, "text/event-stream") != null)
             try parseSse(allocator, body)
         else
             json.parse(allocator, body) catch return McpError.McpProtocol;
@@ -467,7 +480,12 @@ pub const HttpTransport = struct {
         const result = std.process.run(
             self.allocator,
             std.Io.Threaded.global_single_threaded.io(),
-            .{ .argv = argv.items },
+            .{
+                .argv = argv.items,
+                .stdout_limit = .limited(64 * 1024),
+                .stderr_limit = .limited(16 * 1024),
+                .timeout = .{ .duration = .{ .nanoseconds = 5000 * std.time.ns_per_ms } },
+            },
         ) catch return;
         self.allocator.free(result.stdout);
         self.allocator.free(result.stderr);
@@ -495,7 +513,7 @@ fn parseSse(allocator: Allocator, body: []const u8) !json.Json {
         while (lines.next()) |line| {
             if (std.mem.startsWith(u8, line, "data:")) {
                 if (data.items.len > 0) try data.append('\n');
-                try data.appendSlice(std.mem.trimLeft(u8, line[5..], " "));
+                try data.appendSlice(std.mem.trimStart(u8, line[5..], " "));
             }
         }
         if (data.items.len == 0) continue;
@@ -504,4 +522,41 @@ fn parseSse(allocator: Allocator, body: []const u8) !json.Json {
         if (fallback == null) fallback = decoded;
     }
     return fallback orelse McpError.McpProtocol;
+}
+
+test "http mcp validates response body budgets" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var transport = try HttpTransport.init(allocator, "http://127.0.0.1:1/mcp");
+
+    const ok =
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n" ++
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}";
+    const parsed = try transport.parseResponse(allocator, ok);
+    try std.testing.expect(parsed == .object);
+
+    const error_head =
+        "HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json\r\n\r\n";
+    var error_output = std.array_list.Managed(u8).init(allocator);
+    try error_output.appendSlice(error_head);
+    const error_body = try allocator.alloc(u8, 64 * 1024 + 1);
+    @memset(error_body, 'x');
+    try error_output.appendSlice(error_body);
+    try std.testing.expectError(
+        McpError.McpTransport,
+        transport.parseResponse(allocator, error_output.items),
+    );
+
+    const success_head =
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n";
+    var success_output = std.array_list.Managed(u8).init(allocator);
+    try success_output.appendSlice(success_head);
+    const success_body = try allocator.alloc(u8, http_budget.response_limit + 1);
+    @memset(success_body, 'x');
+    try success_output.appendSlice(success_body);
+    try std.testing.expectError(
+        McpError.McpTransport,
+        transport.parseResponse(allocator, success_output.items),
+    );
 }

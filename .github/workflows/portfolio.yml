@@ -685,6 +685,7 @@ jobs:
       - run: zig test src/jsonschema.zig
       - run: zig test src/plugin.zig
       - run: zig test src/http_budget.zig
+      - run: zig test src/mcp.zig
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
       - run: zig test src/portable_config_test.zig
