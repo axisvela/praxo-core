@@ -109,9 +109,13 @@ check-prefix.
     end-if
     if target-length > root-length
         if target-path(1:root-length) = root-path(1:root-length)
-            compute first-index = root-length + 1
-            if target-path(first-index:1) = "/"
+            if root-path(root-length:1) = "/"
                 move 1 to px-pol-allowed
+            else
+                compute first-index = root-length + 1
+                if target-path(first-index:1) = "/"
+                    move 1 to px-pol-allowed
+                end-if
             end-if
         end-if
     end-if.
