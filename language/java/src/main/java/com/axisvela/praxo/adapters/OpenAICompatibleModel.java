@@ -14,6 +14,7 @@ import com.axisvela.praxo.toolcall.ToolCalls;
 import com.axisvela.praxo.util.Json;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -41,21 +42,40 @@ public final class OpenAICompatibleModel implements StreamingModel {
 
     @Override
     public Response generate(Request request) throws Exception {
-        HttpResponse<String> response = client.send(
+        HttpResponse<InputStream> response = client.send(
                 httpRequest(request, false),
-                HttpResponse.BodyHandlers.ofString());
-        checkStatus(response.statusCode(), response.body());
-        return parseResponse(Json.object(response.body()));
+                HttpResponse.BodyHandlers.ofInputStream());
+        String body;
+        try (InputStream stream = response.body()) {
+            int limit = response.statusCode() >= 200 && response.statusCode() < 300
+                    ? HttpResponseBudget.DEFAULT_LIMIT
+                    : HttpResponseBudget.ERROR_LIMIT;
+            body = HttpResponseBudget.readString(
+                    stream, limit, "openai-compatible");
+        }
+        checkStatus(response.statusCode(), body);
+        return parseResponse(Json.object(body));
     }
 
     @Override
     public Response generateStream(Request request, Consumer<String> onDelta)
             throws Exception {
-        HttpResponse<Stream<String>> response = client.send(
+        HttpResponse<InputStream> response = client.send(
                 httpRequest(request, true),
-                HttpResponse.BodyHandlers.ofLines());
-        checkStatus(response.statusCode(), "");
-        return parseStream(response.body(), onDelta);
+                HttpResponse.BodyHandlers.ofInputStream());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            String error;
+            try (InputStream stream = response.body()) {
+                error = HttpResponseBudget.readString(
+                        stream, HttpResponseBudget.ERROR_LIMIT,
+                        "openai-compatible");
+            }
+            checkStatus(response.statusCode(), error);
+        }
+        return parseStream(
+                HttpResponseBudget.boundedLines(
+                        response.body(), "openai-compatible"),
+                onDelta);
     }
 
     private HttpRequest httpRequest(Request request, boolean stream) {

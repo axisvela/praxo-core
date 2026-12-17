@@ -171,6 +171,7 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.ProviderAdaptersSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.HttpResponseBudgetSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OtelSinkSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.KelivelaSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
