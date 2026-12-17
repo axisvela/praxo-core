@@ -104,6 +104,12 @@ class PathChecker {
 
     this(PathGrant[] grants) {
         foreach (grant; grants) {
+            if (grant.root.length == 0) {
+                throw new PraxoError("POLICY_ERROR", "policy: path grant root is required");
+            }
+            if (!["read", "write", "readwrite"].canFind(grant.access)) {
+                throw new PraxoError("POLICY_ERROR", "policy: invalid grant access");
+            }
             this.grants ~= PathGrant(resolvePolicyPath(grant.root), grant.access);
         }
     }
@@ -283,7 +289,10 @@ private string resolvePolicyPath(string value) {
 }
 
 private bool within(string root, string target) {
-    return target == root || (target.length > root.length && target.startsWith(root ~ "/"));
+    if (root.length == 0) return false;
+    if (target == root) return true;
+    auto prefix = root[$ - 1] == '/' ? root : root ~ "/";
+    return target.length > root.length && target.startsWith(prefix);
 }
 
 private bool allows(string grant, string need) {

@@ -583,6 +583,25 @@ void main() {
     auto checker = new PathChecker([PathGrant("root", "readwrite")]);
     check(checker.check("root/a.txt", "read").allowed, "policy allow");
     check(!checker.check("root-evil/x.txt", "read").allowed, "policy sibling");
+    bool emptyRejected = false;
+    try {
+        new PathChecker([PathGrant("", "read")]);
+    } catch (PraxoError error) {
+        emptyRejected = error.code == "POLICY_ERROR";
+    }
+    check(emptyRejected, "policy empty root");
+    auto currentChecker = new PathChecker([PathGrant(".", "readwrite")]);
+    check(currentChecker.check("inside-nonexistent", "read").allowed,
+        "policy current directory descendant");
+    check(!currentChecker.check("/outside", "read").allowed,
+        "policy current directory absolute target");
+    check(!currentChecker.check("../outside", "read").allowed,
+        "policy current directory parent target");
+    version (Posix) {
+        auto rootChecker = new PathChecker([PathGrant("/", "read")]);
+        check(rootChecker.check("/outside", "read").allowed,
+            "policy root descendant");
+    }
     runPolicyLinkTests();
 
     Message[] messages = [Message.text(SYSTEM, "sys")];
