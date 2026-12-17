@@ -5,6 +5,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 
 use crate::errors::{PraxoError, Result};
+use crate::http_budget::{ERROR_LIMIT, RESPONSE_LIMIT, STREAM_LIMIT};
 
 use super::session::{request_message, rpc_error, text_content, text_contents};
 use super::McpBackend;
@@ -86,13 +87,14 @@ impl HttpInner {
     }
 
     fn response_message(&self, response: &McpHttpResponse, id: Option<u64>) -> Result<Value> {
+        validate_response_body(response)?;
         let status = response.status;
         let body = response.body.trim();
         if status == 202 || status == 204 || body.is_empty() {
             return Ok(json!({}));
         }
         if !(200..300).contains(&status) {
-            let detail = if body.len() > 512 { &body[..512] } else { body };
+            let detail: String = body.chars().take(512).collect();
             return Err(PraxoError::mcp_transport(format!(
                 "mcp: HTTP {status}: {detail}"
             )));
@@ -115,6 +117,26 @@ impl HttpInner {
         }
         Ok(message)
     }
+}
+
+fn validate_response_body(response: &McpHttpResponse) -> Result<()> {
+    let sse = response
+        .content_type
+        .to_ascii_lowercase()
+        .contains("text/event-stream");
+    let limit = if !(200..300).contains(&response.status) {
+        ERROR_LIMIT
+    } else if sse {
+        STREAM_LIMIT
+    } else {
+        RESPONSE_LIMIT
+    };
+    if response.body.len() as u64 > limit {
+        return Err(PraxoError::mcp_transport(
+            "mcp: HTTP response exceeds size limit",
+        ));
+    }
+    Ok(())
 }
 
 impl McpBackend for HttpInner {
@@ -248,6 +270,37 @@ impl McpBackend for HttpInner {
                 .clone();
             let _ = self.transport.delete(&session, &protocol);
         }
+    }
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::*;
+
+    fn response(status: u16, content_type: &str, length: usize) -> McpHttpResponse {
+        McpHttpResponse {
+            status,
+            content_type: content_type.to_string(),
+            body: "x".repeat(length),
+            session_id: None,
+        }
+    }
+
+    #[test]
+    fn rejects_oversized_error_body() {
+        let result = validate_response_body(&response(500, "application/json", 64 * 1024 + 1));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn accepts_exact_error_limit() {
+        assert!(validate_response_body(&response(500, "application/json", 64 * 1024)).is_ok());
+    }
+
+    #[test]
+    fn sse_uses_stream_limit() {
+        let response = response(200, "text/event-stream", 16 * 1024 * 1024 + 1);
+        assert!(validate_response_body(&response).is_ok());
     }
 }
 

@@ -147,7 +147,9 @@ Wire codecs preserve the Go names, including `image_url`, `runId`, and
 historical tool-call arguments, and tool results; content-block `image_url`/
 `data` fields and event-sink payloads remain application-owned. HTTP provider
 responses are limited to 16 MiB, error bodies to 64 KiB and SSE input to
-64 MiB; the default Harmovela transport bounds responses to 16 MiB.
+64 MiB; the default Harmovela transport bounds responses to 16 MiB. Caller-supplied
+MCP HTTP transports own network reads; returned JSON, SSE and error bodies are
+validated against 16 MiB, 64 MiB and 64 KiB limits respectively.
 
 ## Adapters and integrations
 
