@@ -1,5 +1,11 @@
 import { AbortError, PraxoError } from "../errors";
 import {
+  HTTP_ERROR_LIMIT,
+  HTTP_RESPONSE_LIMIT,
+  addStreamBytes,
+  readBoundedBody,
+} from "./httpBudget";
+import {
   Message,
   Request,
   Response as ModelResponse,
@@ -43,7 +49,12 @@ export class AnthropicModel implements StreamingModel {
     this.validate();
     return this.withSignal(request.signal, async (signal) => {
       const response = await this.post(request, false, signal);
-      const data = (await response.json()) as Record<string, unknown>;
+      const body = await readBoundedBody(
+        response,
+        "anthropic",
+        HTTP_RESPONSE_LIMIT
+      );
+      const data = JSON.parse(body) as Record<string, unknown>;
       return this.parseResponse(data);
     });
   }
@@ -106,7 +117,11 @@ export class AnthropicModel implements StreamingModel {
       redirect: "manual",
     });
     if (!response.ok) {
-      const body = await response.text();
+      const body = await readBoundedBody(
+        response,
+        "anthropic",
+        HTTP_ERROR_LIMIT
+      );
       throw new PraxoError(
         `anthropic: HTTP ${response.status}: ${body.slice(0, 512)}`
       );
@@ -155,10 +170,16 @@ export class AnthropicModel implements StreamingModel {
     let stopped = false;
     let contentLength = 0;
     let toolBytes = 0;
+    let receivedBytes = 0;
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      receivedBytes = addStreamBytes(
+        receivedBytes,
+        value.byteLength,
+        "anthropic"
+      );
       buffer += decoder.decode(value, { stream: true });
       if (buffer.length > MAX_STREAM_BUFFER) {
         throw new PraxoError("anthropic: stream line exceeds limit");

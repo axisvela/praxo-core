@@ -85,7 +85,9 @@ missing policy or omitted tool scope.
 - PII middleware, path checks and call limits are available; they are not a
   complete security sandbox. PII redaction covers model content strings,
   content-block text, historical tool-call arguments, and tool results, not
-  content-block `imageUrl`/`data` fields or event-sink payloads.
+  content-block `imageUrl`/`data` fields or event-sink payloads. Provider HTTP
+  responses are limited to 16 MiB, error bodies to 64 KiB and cumulative SSE
+  input to 64 MiB.
 
 These APIs are the integration boundary. Your host still owns authentication,
 tenant isolation, durable approvals, effect reconciliation and audit storage.
