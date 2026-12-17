@@ -134,7 +134,8 @@ Each adapter accepts a `ProviderTransport` delegate for deterministic tests.
 Default `curl` transports add `--max-filesize` and bounded process output:
 regular provider and Harmovela/OTel/Kelivela responses are capped at 16 MiB,
 provider streams at 64 MiB, MCP JSON/SSE success at 16/64 MiB and MCP error
-bodies at 64 KiB. Caller-supplied transports own their response limits.
+bodies at 64 KiB. The default `curl` invocation does not follow redirects.
+Caller-supplied transports own their response limits and redirect policy.
 
 ## KELIVELA Sandbox Adapter
 
