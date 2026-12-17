@@ -758,6 +758,18 @@ Praxo::Agent.run_agent(hitl_options, M.session(id: 's1'), 'go')
 check(hitl_sink.types.count('tool.interrupt') == 1, 'ruby hitl event')
 
 
+budget = Praxo::Adapters::HttpBudget
+budget_body = +''
+budget.append_chunk(budget_body, 'abcd', 4)
+check(budget_body == 'abcd', 'ruby exact response limit')
+budget_rejected = false
+begin
+  budget.append_chunk(budget_body, 'e', 4)
+rescue Praxo::Error => budget_error
+  budget_rejected = budget_error.code == 'PROVIDER_HTTP'
+end
+check(budget_rejected, 'ruby oversized response rejected')
+
 adapter_payload = nil
 adapter = Praxo::Adapters::OpenAICompatible.new(
   base_url: 'http://example.test/v1',
