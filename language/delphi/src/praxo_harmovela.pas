@@ -212,6 +212,7 @@ begin
   Guard := TPraxoHarmovelaResponseLimit.Create(16 * 1024 * 1024);
   try
     Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try

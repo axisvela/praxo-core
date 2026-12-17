@@ -279,6 +279,7 @@ begin
   Guard := TPraxoKelivelaResponseLimit.Create(16 * 1024 * 1024);
   try
     Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     if Request.Body <> '' then
       Client.RequestBody := RequestStream;
     Client.AddHeader('Authorization', Request.Authorization);

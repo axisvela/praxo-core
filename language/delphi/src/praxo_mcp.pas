@@ -596,6 +596,7 @@ begin
   Guard := TPraxoMcpResponseLimit.Create(64 * 1024 * 1024);
   try
     Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.ConnectTimeout := TimeoutMs;
     Client.IOTimeout := TimeoutMs;
     ApplyHeaders(Client);
@@ -721,6 +722,7 @@ begin
   try
     try
       Client.OnDataReceived := @Guard.Check;
+      Client.AllowRedirect := False;
       ApplyHeaders(Client);
       Client.Delete(FEndpoint);
     except

@@ -532,6 +532,7 @@ begin
     Guard := TPraxoOpenAIResponseLimit.Create(16 * 1024 * 1024);
   try
     Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.RequestBody := Request;
     Client.AddHeader('Content-Type', 'application/json');
     if APIKey <> '' then
