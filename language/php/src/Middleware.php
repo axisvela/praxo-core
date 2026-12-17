@@ -155,11 +155,19 @@ final class PiiMiddleware extends BaseMiddleware
                     $block->data,
                 );
             }
+            $toolCalls = [];
+            foreach ($message->toolCalls as $toolCall) {
+                $toolCalls[] = new ToolCall(
+                    $toolCall->id,
+                    $toolCall->name,
+                    $this->redactor->redactValue($toolCall->arguments),
+                );
+            }
             $messages[] = new Message(
                 role: $message->role,
                 content: $this->redactor->redact($message->content ?? ''),
                 contentBlocks: $blocks,
-                toolCalls: $message->toolCalls,
+                toolCalls: $toolCalls,
                 toolId: $message->toolId,
             );
         }

@@ -32,6 +32,7 @@ use Praxo\Core\Model;
 use Praxo\Core\ModelCall;
 use Praxo\Core\PathChecker;
 use Praxo\Core\PathGrant;
+use Praxo\Core\PiiMiddleware;
 use Praxo\Core\PiiRedactor;
 use Praxo\Core\Plugin;
 use Praxo\Core\PraxoException;
@@ -365,6 +366,20 @@ check(
     'pii nested tool-call ssn',
 );
 check($piiHistory['messages'][0]['toolCalls'][0]['arguments']['email'] === 'a@b.com', 'pii caller arguments unchanged');
+$piiCall = new ModelCall(request: new Request(messages: [
+    Message::assistant('email a@b.com', [
+        new ToolCall('call-1', 'lookup', [
+            'email' => 'a@b.com',
+            'nested' => ['ssn' => '123-45-6789'],
+        ]),
+    ]),
+]));
+$originalPiiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
+(new PiiMiddleware(PiiRedactor::defaults()))->beforeModel($piiCall);
+$piiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
+check($piiArguments['email'] === '[REDACTED:email]', 'pii middleware tool-call email');
+check($piiArguments['nested']['ssn'] === '[REDACTED:ssn]', 'pii middleware nested tool-call ssn');
+check($originalPiiArguments['email'] === 'a@b.com', 'pii middleware original call unchanged');
 $manifest = Plugin::parseManifest('{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}');
 check($manifest->id === 'com.example.echo', 'plugin manifest');
 
