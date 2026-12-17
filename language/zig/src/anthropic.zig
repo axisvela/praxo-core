@@ -3,6 +3,7 @@ const agent = @import("agent.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const compat = @import("openaicompat.zig");
+const http_budget = @import("http_budget.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -290,8 +291,6 @@ pub const Adapter = struct {
         defer self.allocator.free(url);
         const body = try json.stringify(self.allocator, request_payload);
         defer self.allocator.free(body);
-        var output = std.Io.Writer.Allocating.init(self.allocator);
-        defer output.deinit();
         var client = std.http.Client{
             .allocator = self.allocator,
             .io = std.Io.Threaded.global_single_threaded.io(),
@@ -305,14 +304,17 @@ pub const Adapter = struct {
             .{ .name = "x-api-key", .value = key_header },
             .{ .name = "anthropic-version", .value = self.version },
         };
-        const response = try client.fetch(.{
+        const limit = if (stream) http_budget.stream_limit else http_budget.response_limit;
+        const result = http_budget.fetch(self.allocator, &client, .{
             .location = .{ .url = url },
             .method = .POST,
             .payload = body,
             .extra_headers = &headers,
-            .response_writer = &output.writer,
-        });
-        return .{ .status = @intFromEnum(response.status), .body = try output.toOwnedSlice() };
+        }, limit) catch |err| switch (err) {
+            error.ResponseTooLarge => return compat.ProviderError.ProviderHttp,
+            else => return err,
+        };
+        return .{ .status = result.status, .body = result.body };
     }
 };
 

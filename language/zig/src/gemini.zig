@@ -3,6 +3,7 @@ const agent = @import("agent.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const compat = @import("openaicompat.zig");
+const http_budget = @import("http_budget.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -160,7 +161,7 @@ pub const Adapter = struct {
         const result = if (self.transport) |transport|
             try transport.send(self.allocator, path, request_payload)
         else
-            try self.post(path, request_payload);
+            try self.post(path, request_payload, false);
         if (result.status < 200 or result.status >= 300) return compat.ProviderError.ProviderHttp;
         const data = json.parse(self.allocator, result.body) catch return compat.ProviderError.ProviderJson;
         return self.parseResponse(data);
@@ -173,7 +174,7 @@ pub const Adapter = struct {
         const result = if (self.transport) |transport|
             try transport.send(self.allocator, path, request_payload)
         else
-            try self.post(path, request_payload);
+            try self.post(path, request_payload, true);
         if (result.status < 200 or result.status >= 300) return compat.ProviderError.ProviderHttp;
         return self.parseSse(result.body, on_delta);
     }
@@ -261,31 +262,34 @@ pub const Adapter = struct {
         return self.generate(request);
     }
 
-    fn post(self: *Adapter, path: []const u8, request_payload: json.Json) !compat.TransportResult {
+    fn post(self: *Adapter, path: []const u8, request_payload: json.Json, stream: bool) !compat.TransportResult {
         const base = std.mem.trimEnd(u8, self.base_url, "/");
         const url = try std.fmt.allocPrint(self.allocator, "{s}{s}", .{ base, path });
         defer self.allocator.free(url);
         const body = try json.stringify(self.allocator, request_payload);
         defer self.allocator.free(body);
-        var output = std.Io.Writer.Allocating.init(self.allocator);
-        defer output.deinit();
         var client = std.http.Client{
             .allocator = self.allocator,
             .io = std.Io.Threaded.global_single_threaded.io(),
         };
         defer client.deinit();
+        var key_buffer: [512]u8 = undefined;
+        const key_header = try std.fmt.bufPrint(&key_buffer, "{s}", .{self.api_key});
         const headers = [_]std.http.Header{
             .{ .name = "content-type", .value = "application/json" },
-            .{ .name = "x-goog-api-key", .value = self.api_key },
+            .{ .name = "x-goog-api-key", .value = key_header },
         };
-        const response = try client.fetch(.{
+        const limit = if (stream) http_budget.stream_limit else http_budget.response_limit;
+        const result = http_budget.fetch(self.allocator, &client, .{
             .location = .{ .url = url },
             .method = .POST,
             .payload = body,
             .extra_headers = &headers,
-            .response_writer = &output.writer,
-        });
-        return .{ .status = @intFromEnum(response.status), .body = try output.toOwnedSlice() };
+        }, limit) catch |err| switch (err) {
+            error.ResponseTooLarge => return compat.ProviderError.ProviderHttp,
+            else => return err,
+        };
+        return .{ .status = result.status, .body = result.body };
     }
 };
 
