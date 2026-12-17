@@ -78,6 +78,7 @@ func ConnectStreamableHTTP(ctx context.Context, endpoint string, httpClient *htt
 // A caller-supplied CheckRedirect still runs first.
 func withRedirectPolicy(base *http.Client) *http.Client {
 	clone := *base
+	clone.Transport = newBoundedTransport(base.Transport)
 	previous := base.CheckRedirect
 	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if previous != nil {
