@@ -217,6 +217,16 @@ static BOOL PXROpenAIDefaultTransport(
         }
         return NO;
     }
+    BOOL streaming = [payload[@"stream"] respondsToSelector:@selector(boolValue)]
+        && [payload[@"stream"] boolValue];
+    NSUInteger limit = streaming ? 64UL * 1024UL * 1024UL : 16UL * 1024UL * 1024UL;
+    if (data.length > limit) {
+        if (error) {
+            *error = PXRCoreError(@"PROVIDER_HTTP",
+                                  @"openai-compatible: response exceeds size limit");
+        }
+        return NO;
+    }
     *statusCode = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
         ? [(NSHTTPURLResponse *)urlResponse statusCode] : 200;
     *responseBody = [[NSString alloc] initWithData:data

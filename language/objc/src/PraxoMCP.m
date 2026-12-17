@@ -552,9 +552,18 @@
         }
         return nil;
     }
+    NSInteger status = response.statusCode;
+    NSUInteger limit = (status >= 200 && status < 300)
+        ? 64UL * 1024UL * 1024UL : 64UL * 1024UL;
+    if (data.length > limit) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT",
+                                  @"mcp: HTTP response exceeds size limit");
+        }
+        return nil;
+    }
     NSString *session = [self header:response name:@"mcp-session-id"];
     if (session.length > 0) _sessionId = session;
-    NSInteger status = response.statusCode;
     NSString *body = data != nil
         ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
         : @"";

@@ -256,7 +256,10 @@ queue, or cross-process worker.
   protect against filesystem races and aliases.
 - Manifest checks validate declarations only. They do not verify signatures,
   establish trust, execute plugins, or enforce OS sandboxing.
-- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported. Streaming wire encodings and\n  plugin hosts are not part of this Core.
+- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported. Streaming wire encodings and\n  plugin hosts are not part of this Core. Default synchronous HTTP
+  transports reject decoded responses over 16 MiB (64 MiB provider streams,
+  64 MiB MCP success / 64 KiB MCP error); NSURLConnection still allocates the
+  complete NSData before this post-read check.
 
 The source is MIT; see [LICENSE](LICENSE). Clang, GNUstep, and other toolchain
 components are separate projects, not vendored code.

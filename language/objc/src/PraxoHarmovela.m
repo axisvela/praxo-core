@@ -131,6 +131,13 @@ static NSDictionary<NSString *, id> *PXRHarmovelaDefaultTransport(
         }
         return nil;
     }
+    if (data.length > 16UL * 1024UL * 1024UL) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"HARMOVELA_HTTP",
+                                  @"harmovela: response exceeds size limit");
+        }
+        return nil;
+    }
     NSInteger status = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
         ? [(NSHTTPURLResponse *)urlResponse statusCode] : 200;
     NSString *text = [[NSString alloc] initWithData:data

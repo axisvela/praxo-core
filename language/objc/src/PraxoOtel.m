@@ -160,6 +160,13 @@ static NSDictionary<NSString *, id> *PXROtelDefaultTransport(
         }
         return nil;
     }
+    if (data.length > 16UL * 1024UL * 1024UL) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"OTEL_HTTP",
+                                  @"otel: response exceeds size limit");
+        }
+        return nil;
+    }
     NSInteger status = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
         ? [(NSHTTPURLResponse *)urlResponse statusCode] : 200;
     NSString *text = [[NSString alloc] initWithData:data
