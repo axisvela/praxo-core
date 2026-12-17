@@ -160,6 +160,11 @@ pub const PathChecker = struct {
     grants: []models.PathGrant,
 
     pub fn init(allocator: Allocator, grants: []const models.PathGrant) !PathChecker {
+        for (grants) |grant| {
+            if (grant.root.len == 0 or (!std.mem.eql(u8, grant.access, "read") and !std.mem.eql(u8, grant.access, "write") and !std.mem.eql(u8, grant.access, "readwrite"))) {
+                return RuntimeError.PolicyError;
+            }
+        }
         const normalized = try allocator.alloc(models.PathGrant, grants.len);
         for (grants, 0..) |grant, index| {
             normalized[index] = .{ .root = try resolvePath(allocator, grant.root), .access = grant.access };
@@ -270,6 +275,9 @@ fn resolvePath(allocator: Allocator, value: []const u8) ![]u8 {
     defer arena_state.deinit();
     const temp = arena_state.allocator();
     var path = try slashify(temp, value);
+    if (@import("builtin").os.tag == .windows and path.len >= 2 and std.ascii.isAlphabetic(path[0]) and path[1] == ':' and !(path.len >= 3 and path[2] == '/')) {
+        return RuntimeError.PolicyError;
+    }
     if (splitAbsolutePrefix(path).prefix.len == 0) {
         const io = std.Io.Threaded.global_single_threaded.io();
         const cwd = try std.process.currentPathAlloc(io, temp);
@@ -284,8 +292,8 @@ fn normalize(allocator: Allocator, value: []const u8) ![]u8 {
     var path = value;
     var prefix: []const u8 = "";
     if (path.len >= 3 and std.ascii.isAlphabetic(path[0]) and path[1] == ':' and (path[2] == '/' or path[2] == '\\')) {
-        prefix = path[0..2];
-        path = path[2..];
+        prefix = path[0..3];
+        path = path[3..];
     } else if (path.len > 0 and (path[0] == '/' or path[0] == '\\')) {
         prefix = "/";
     }
@@ -306,8 +314,8 @@ fn normalize(allocator: Allocator, value: []const u8) ![]u8 {
     }
     var out = std.array_list.Managed(u8).init(allocator);
     try out.appendSlice(prefix);
-    for (parts.items, 0..) |part, index| {
-        if (index > 0 or (prefix.len > 0 and !std.mem.eql(u8, prefix, "/"))) try out.append('/');
+    for (parts.items) |part| {
+        if (out.items.len > 0 and out.items[out.items.len - 1] != '/') try out.append('/');
         try out.appendSlice(part);
     }
     if (out.items.len == 0) try out.append('.');
@@ -319,6 +327,10 @@ fn normalize(allocator: Allocator, value: []const u8) ![]u8 {
 
 fn within(root: []const u8, target: []const u8) bool {
     if (std.mem.eql(u8, root, target)) return true;
+    if (root.len == 0) return false;
+    if (root[root.len - 1] == '/') {
+        return target.len > root.len and std.mem.eql(u8, target[0..root.len], root);
+    }
     if (target.len <= root.len) return false;
     if (!std.mem.eql(u8, target[0..root.len], root)) return false;
     return target[root.len] == '/';
@@ -417,4 +429,31 @@ pub fn compact(allocator: Allocator, budget: ContextBudget, messages: []const mo
         for (kept.items) |message| try output.append(message);
     }
     return .{ .messages = try output.toOwnedSlice(), .ok = estimateTokens(output.items) <= budget.max_tokens };
+}
+
+test "path checker rejects empty roots and invalid access" {
+    const empty = [_]models.PathGrant{.{ .root = "", .access = "read" }};
+    try std.testing.expectError(
+        RuntimeError.PolicyError,
+        PathChecker.init(std.testing.allocator, &empty),
+    );
+    const invalid = [_]models.PathGrant{.{ .root = ".", .access = "execute" }};
+    try std.testing.expectError(
+        RuntimeError.PolicyError,
+        PathChecker.init(std.testing.allocator, &invalid),
+    );
+}
+
+test "path checker handles root and current directory grants" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const root_grants = [_]models.PathGrant{.{ .root = "/", .access = "read" }};
+    var root = try PathChecker.init(allocator, &root_grants);
+    try std.testing.expect((try root.check("/outside", "read")).allowed);
+    const cwd_grants = [_]models.PathGrant{.{ .root = ".", .access = "read" }};
+    var cwd = try PathChecker.init(allocator, &cwd_grants);
+    try std.testing.expect((try cwd.check("inside", "read")).allowed);
+    try std.testing.expect(!(try cwd.check("/outside", "read")).allowed);
+    try std.testing.expect(!(try cwd.check("../outside", "read")).allowed);
 }
