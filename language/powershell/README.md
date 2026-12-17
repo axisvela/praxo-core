@@ -168,8 +168,9 @@ Event data stays excluded from OpenTelemetry spans unless listed in
 The KELIVELA adapter (`New-PraxoKelivelaConfig`, `Open-PraxoKelivelaSession`,
 `Connect-PraxoKelivelaSession`, `Get-PraxoKelivelaTools`,
 `Close-PraxoKelivelaSession`) wraps a remote sandbox as C# `FuncTool` objects
-over a caller-supplied transport; the default transport uses
-`Invoke-RestMethod`.
+over a caller-supplied transport; the default transport uses .NET `HttpClient`
+with automatic redirects disabled and bounds regular responses at 16 MiB and
+error bodies at 64 KiB.
 
 ```powershell
 $config = New-PraxoKelivelaConfig -Endpoint 'https://kelivela.example.com' `

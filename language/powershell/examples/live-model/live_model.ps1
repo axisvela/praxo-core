@@ -67,7 +67,9 @@ $baseUrl = Get-EnvOr 'PRAXO_BASE_URL' 'http://localhost:11434/v1'
 $modelName = Get-EnvOr 'PRAXO_MODEL' 'qwen3.5:4b'
 $prompt = Get-EnvOr 'PRAXO_PROMPT' 'What time is it? Use get_time with zone set to utc and reply with the time.'
 
-$client = [System.Net.Http.HttpClient]::new()
+$handler = [System.Net.Http.SocketsHttpHandler]::new()
+$handler.AllowAutoRedirect = $false
+$client = [System.Net.Http.HttpClient]::new($handler)
 $client.Timeout = [TimeSpan]::FromSeconds(120)
 $adapterOptions = [Praxo.Core.OpenAiCompatibleOptions]::new()
 $adapterOptions.BaseUrl = $baseUrl
