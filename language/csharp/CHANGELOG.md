@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-18
+
+Source tag `csharp/v0.18.0`.
+
+- Harden path link resolution, JSON numbers, redirects, provider/MCP/event-sink response bounds, plugin deadlines, and request headers.
+- Add optional PII block policy and redacted event sink aligned with shared rules.
+
 ## 0.17.0 - 2026-12-13
 
 Source tag `csharp/v0.17.0`.

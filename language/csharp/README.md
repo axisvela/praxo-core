@@ -6,11 +6,11 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.3.0` for current source `0.16.0` and published `0.16.0`
-- Source version: `0.17.0` (latest source tag `csharp/v0.17.0`)
+- `SPEC_VERSION`: `0.3.0` for current version `0.18.0`
+- Source version: `0.18.0` (latest source tag `csharp/v0.18.0`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
-- The latest NuGet package is `Praxo.Core@0.16.0`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
+- The NuGet package is `Praxo.Core`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
@@ -19,7 +19,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 0.15.x requires a Policy unless `AllowNoPolicy` is set and an explicit
 `ToolScope`. A caller that previously used only `AllowedTools` must add
 `Scope = ToolScope.Named(...)` or use `AgentOptions.Legacy` during migration.
-Published `0.16.0` carries the `0.3.0` contract.
+Current `0.18.0` carries the `0.3.0` contract.
 
 ## Get started
 
@@ -67,7 +67,7 @@ Runnable examples live under [`language/csharp/examples`](https://github.com/axi
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/csharp/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0)
+- Registry: [NuGet](https://www.nuget.org/packages/Praxo.Core)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-csharp) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
@@ -270,6 +270,6 @@ invocation timeout, cooperative cancel, and typed call errors.
 
 ## Release
 
-Latest source tag: `csharp/v0.17.0`. It targets `SPEC_VERSION` `0.3.0`. See
+Latest source tag: `csharp/v0.18.0`. It targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
