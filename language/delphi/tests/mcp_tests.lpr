@@ -1,7 +1,7 @@
 program mcp_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_mcp;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_mcp;
 
 type
   TFakeTransport = class(TPraxoMcpTransport)
@@ -132,6 +132,14 @@ begin
     end;
     Check(Code = 'MCP_TIMEOUT', 'mcp stdio timeout code');
     Check(GetTickCount64 - Started < 5000, 'mcp stdio timeout bounded');
+    Code := '';
+    try
+      Dummy := Transport.Request('initialize', Params, 200);
+      Dummy.Free;
+    except
+      on Error: EPraxoMcp do Code := Error.Code;
+    end;
+    Check(Code = 'MCP_CLOSED', 'mcp timeout prevents reopening');
   finally
     Params.Free;
     Transport.Free;

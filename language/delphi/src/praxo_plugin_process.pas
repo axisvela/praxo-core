@@ -47,66 +47,7 @@ type
 
 implementation
 
-type
-  TPraxoPluginExchange = class(TThread)
-  private
-    FProcess: TProcess;
-    FRequest: RawByteString;
-    FMaxFrame: SizeInt;
-  public
-    ResponseLine: UTF8String;
-    ErrorMessage: string;
-    Failed: Boolean;
-    constructor Create(AProcess: TProcess; const ARequest: RawByteString;
-      AMaxFrame: SizeInt);
-  protected
-    procedure Execute; override;
-  end;
-
-constructor TPraxoPluginExchange.Create(AProcess: TProcess;
-  const ARequest: RawByteString; AMaxFrame: SizeInt);
-begin
-  inherited Create(True);
-  FProcess := AProcess;
-  FRequest := ARequest;
-  FMaxFrame := AMaxFrame;
-end;
-
-procedure TPraxoPluginExchange.Execute;
-var
-  B: Byte;
-  Buffer: UTF8String;
-begin
-  Failed := True;
-  ErrorMessage := '';
-  try
-    if Length(FRequest) > 0 then
-      FProcess.Input.Write(FRequest[1], Length(FRequest));
-    Buffer := '';
-    while True do
-    begin
-      B := 0;
-      if FProcess.Output.Read(B, 1) <> 1 then
-      begin
-        ErrorMessage := 'plugin: process closed the stream';
-        Exit;
-      end;
-      if B = 10 then Break;
-      if Length(Buffer) >= FMaxFrame then
-      begin
-        ErrorMessage := 'plugin: response exceeds maximum frame size';
-        Exit;
-      end;
-      SetLength(Buffer, Length(Buffer) + 1);
-      Buffer[Length(Buffer)] := AnsiChar(B);
-    end;
-    ResponseLine := Buffer;
-    Failed := False;
-  except
-    on Error: Exception do
-      ErrorMessage := Error.Message;
-  end;
-end;
+uses praxo_process_io;
 
 procedure TerminateProcessTree(AProcess: TProcess);
 begin
@@ -195,9 +136,10 @@ var
   Data: TJSONData;
   Response: TJSONObject;
   Encoded: string;
-  Worker: TPraxoPluginExchange;
   Deadline: QWord;
   TimeoutMs: Cardinal;
+  Accepted: Boolean;
+  Failure: string;
 begin
   Inc(FSeq);
   RequestId := 'req-' + IntToStr(FSeq);
@@ -216,31 +158,28 @@ begin
   end;
   TimeoutMs := FTimeoutMs;
   if TimeoutMs = 0 then TimeoutMs := 30000;
-  Worker := TPraxoPluginExchange.Create(FProcess, Line, 8 * 1024 * 1024);
+  Deadline := GetTickCount64 + TimeoutMs;
   try
-    Worker.Start;
-    Deadline := GetTickCount64 + TimeoutMs;
-    while (not Worker.Finished) and (GetTickCount64 < Deadline) do
-      Sleep(5);
-    if not Worker.Finished then
+    PraxoWriteProcess(FProcess, Line, Deadline);
+    Line := PraxoReadProcessLine(FProcess, Deadline, 8 * 1024 * 1024);
+  except
+    on Error: EPraxoProcessTimeout do
     begin
       FActive := False;
       TerminateProcessTree(FProcess);
-      Worker.WaitFor;
       raise EPraxoPluginProcess.Create('plugin: invocation timed out');
     end;
-    if Worker.Failed then
+    on Error: Exception do
     begin
       FActive := False;
       TerminateProcessTree(FProcess);
-      raise EPraxoPluginProcess.Create(Worker.ErrorMessage);
+      raise EPraxoPluginProcess.Create(Error.Message);
     end;
-    Line := Worker.ResponseLine;
-  finally
-    Worker.Free;
   end;
-  Data := GetJSON(Line);
+  Data := nil;
   try
+    try
+    Data := GetJSON(Line);
     Response := Data as TJSONObject;
     if Response.Strings['id'] <> RequestId then
     begin
@@ -254,16 +193,30 @@ begin
       TerminateProcessTree(FProcess);
       raise EPraxoPluginProcess.Create('plugin: invalid response version');
     end;
-    if not Response.Booleans['ok'] then
-      raise EPraxoPluginProcess.Create(Response.Strings['message']);
-    Encoded := Response.Strings['payload'];
-    if Encoded = '' then
-      Result := ''
+    Accepted := Response.Booleans['ok'];
+    if not Accepted then
+      Failure := Response.Strings['message']
     else
-      Result := DecodeStringBase64(Encoded);
+    begin
+      Encoded := Response.Strings['payload'];
+      if Encoded = '' then
+        Result := ''
+      else
+        Result := DecodeStringBase64(Encoded);
+    end;
+    except
+      on Error: Exception do
+      begin
+        FActive := False;
+        TerminateProcessTree(FProcess);
+        raise EPraxoPluginProcess.Create(Error.Message);
+      end;
+    end;
   finally
     Data.Free;
   end;
+  if not Accepted then
+    raise EPraxoPluginProcess.Create(Failure);
 end;
 
 function TPraxoPluginProcess.Invoke(const Service, Method: string;

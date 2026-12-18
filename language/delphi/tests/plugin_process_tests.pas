@@ -3,6 +3,7 @@ program plugin_process_tests;
 {$mode objfpc}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, praxo_plugin_process;
 
 var

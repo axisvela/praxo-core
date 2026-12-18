@@ -2,7 +2,7 @@ program representative_chain;
 
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, fpjson, praxo, praxo_core, praxo_agent, praxo_mcp,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, Classes, fpjson, praxo, praxo_core, praxo_agent, praxo_mcp,
   praxo_otel, praxo_harmovela, praxo_delegation;
 
 type

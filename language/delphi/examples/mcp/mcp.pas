@@ -2,7 +2,7 @@ program mcp_example;
 
 {$mode objfpc}{$H+}
 
-uses fpjson, praxo_mcp;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} fpjson, praxo_mcp;
 
 type
   TFakeTransport = class(TPraxoMcpTransport)

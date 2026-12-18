@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Replace plugin/MCP exchange worker threads and unbounded joins with
+  nonblocking pipe writes and deadline-polled, bounded response reads.
+- Keep failed transports inactive, prevent reopening a timed-out MCP
+  transport, and include the shared I/O unit in the Lazarus/OPM package.
+
 ## 0.15.0 - 2026-12-18
 
 Source tag `delphi/v0.15.0`.
