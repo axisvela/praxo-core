@@ -4,9 +4,9 @@
 
 PRAXO-CORE (also written praxocore) is a native R agent framework for governed agent execution, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the R-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.18.0 on r-universe; source tag r/v0.18.0; portable configuration; CRAN not published. Source version `0.18.0`, source
-tag `r/v0.18.0`. Published registry version: `0.18.0`. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** published on r-universe. Current version `0.19.0`, source
+tag `r/v0.19.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
@@ -14,11 +14,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxocore` |
 | Registry | [r-universe](https://axisvela.r-universe.dev/praxocore) |
-| Source version | `0.18.0` |
-| Published registry version | `0.18.0` |
-| Install (published) | `install.packages("praxocore", repos = "https://axisvela.r-universe.dev")` |
+| Version | `0.19.0` |
+| Install | `install.packages("praxocore", repos = "https://axisvela.r-universe.dev")` |
 | Install (source/release prepared) | `R CMD INSTALL language/r` |
-| Source tag | `r/v0.18.0` |
+| Source tag | `r/v0.19.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/r/ |
@@ -82,8 +81,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 

@@ -14,9 +14,8 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
-Current source is `0.17.0`, bound to `SPEC_VERSION` `0.3.0` with governed
-defaults. The published `0.14.0` installation pin below retains its `0.2.0`
-contract. Local candidate checks do not establish PyPI publication or `1.0`
+Current source is `0.19.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+defaults. Local candidate checks do not establish PyPI publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
 and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
 
@@ -69,7 +68,7 @@ Runnable examples live under [`language/python/examples`](https://github.com/axi
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/python/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/python/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/python/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [PyPI](https://pypi.org/project/praxo-core/0.17.0/)
+- Registry: [PyPI](https://pypi.org/project/praxo-core/)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-python) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
@@ -105,9 +104,8 @@ virtual-environment package checks, use the
 [independent Python consumer](../../docs/getting-started/consumer-python.md).
 
 The assembly below uses named `allowed_tools` and a `FuncHook` policy supported
-by both the published `0.14.0` pin and current `0.17.0` source. The deterministic
-model returns text without invoking the registered tool; this is not an
-allow/deny test.
+by the current `0.19.0` source. The deterministic model returns text without
+invoking the registered tool; this is not an allow/deny test.
 
 ```python
 import asyncio
@@ -267,7 +265,7 @@ and only the intended `tool.invoke` actions. Keep the client open for the run.
 The agent applies scope and policy before invoking the registered adapter;
 discovery is not authorization.
 
-Both the `0.14.0` pin and current source also provide
+Current source also provides
 `praxo.adapters.mcp_http.StreamableHTTPConfig` and `StreamableHTTPTransport`,
 passed as `MCPClient(transport=StreamableHTTPTransport(config))`. This supports
 JSON or SSE POST responses, caller-supplied headers, session IDs, and best-effort
@@ -288,10 +286,9 @@ itself validate arguments or authorize execution.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current `0.17.0` source binds to `SPEC_VERSION`
-`0.3.0` with governed defaults; the published `praxo-core==0.14.0` pin retains
-`0.2.0`. Run the version-matched conformance and parity checks below for the
-checkout being evaluated. Local source checks do not establish publication,
+reference implementation. Current `0.19.0` source binds to `SPEC_VERSION`
+`0.3.0` with governed defaults. Run the version-matched conformance and parity
+checks below for the checkout being evaluated. Local source checks do not establish publication,
 external-production acceptance, or SDK `1.0` acceptance. See
 [CHANGELOG.md](CHANGELOG.md) and the
 [governance migration](../../docs/project/release/migration-governance.md) for
@@ -361,7 +358,7 @@ smoke tests. The conformance runner defaults to the SDK's `SPEC_VERSION` and
 selects its vector directory through `../../spec/contract-versions.json`:
 current source uses `0.3.0` vectors in `../../spec/vectors/`; the `0.2.0`
 contract is retained in `../../spec/vectors-0.2.0/`. Do not evaluate
-the `0.14.0` pin against `0.3.0` vectors or treat a manually selected older
+an older contract pin against `0.3.0` vectors or treat a manually selected older
 contract as current-source acceptance. The unit suite covers runtime behavior
 as well as conformance selection; `conformance/run.py` also checks Python parity.
 A released Core implementation must pass every vector for its bound contract

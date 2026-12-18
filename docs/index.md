@@ -48,7 +48,7 @@ and the [dedicated repository index](languages/repositories.md).
 ## Go Reference Quickstart
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core/v2
 ```
 
 Follow the [quickstart](getting-started/quickstart.md) to run an agent against
@@ -70,12 +70,11 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.16.0` is the current source release; see the
-[2.16.0 release notes](releases/2.16.0.md) for changes and limitations. The
-published module pin is
-`go get github.com/axisvela/praxo-core/v2@v2.16.0`; the Go module proxy
-carries v2.16.0. See the [2.14.0 notes](releases/2.14.0.md) or the
-[release overview](releases/index.md) for older versions.
+Go `v2.18.0` is the prepared source version; see the
+[2.18.0 release notes](releases/2.18.0.md) for changes and limitations. Install
+without a version pin with
+`go get github.com/axisvela/praxo-core/v2` (the registry may lag the source).
+See the [release overview](releases/index.md) for older versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.
 [AxisVela integrations](integrations/ecosystem.md) are optional.

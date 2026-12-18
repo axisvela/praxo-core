@@ -19,8 +19,8 @@ class GoUpgradeTests(unittest.TestCase):
         historical = (ROOT / 'tests/consumer/go.mod').read_text(encoding='utf-8')
         baseline = re.search(r'^\s*' + re.escape(MODULE) + r' (v\d+\.\d+\.\d+)\s*$',
                              historical, re.MULTILINE).group(1)
-        packages = json.loads((ROOT / 'docs/getting-started/agent-integration.json').read_text(encoding='utf-8'))
-        current = 'v' + next(item['version'] for item in packages['languages'] if item['language'] == 'Go')
+        metadata = json.loads((ROOT / 'language/registry-metadata.json').read_text(encoding='utf-8'))
+        current = 'v' + str(metadata['Go']['published_version']).removeprefix('v')
         self.assertNotEqual(baseline, current, 'Upgrade evidence needs two distinct published versions')
         env = dict(os.environ, GOWORK='off')
         with tempfile.TemporaryDirectory(prefix='praxo-upgrade-') as directory:

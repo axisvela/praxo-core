@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-18
+
+Source tag `dart/v0.14.0`.
+
+- Harden MCP streams and plugin lifecycle/process groups; bound provider and event-sink reads.
+- Fail closed on unbounded synchronous provider HTTP transport; add optional PII redacted event sink.
+
 ## 0.13.0 - 2026-12-13
 
 Source tag `dart/v0.13.0`.

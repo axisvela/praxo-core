@@ -56,7 +56,7 @@ def _registry_versions(root: Path) -> dict[str, str]:
     except (OSError, json.JSONDecodeError):
         return {}
     return {
-        name: entry.get("published_version", "")
+        name: entry.get("published_version", "").removeprefix("v")
         for name, entry in data.items()
         if isinstance(entry, dict)
     }
@@ -72,14 +72,15 @@ def recommended(root: Path) -> dict[str, str]:
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
     try:
-        expected = recommended(root)
+        entry_points = recommended(root)
     except (OSError, KeyError, json.JSONDecodeError) as error:
         return [f"agent-integration.json: {error}"]
+    registry = _registry_versions(root)
+    expected = {name: registry.get(name) or version for name, version in entry_points.items()}
 
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    published = _registry_versions(root).get("Go", "").lstrip("v") or version
-    if expected.get("Go") != published:
-        errors.append(f"Go map {expected.get('Go')!r} != published {published!r}")
+    if entry_points.get("Go") != version:
+        errors.append(f"Go map {entry_points.get('Go')!r} != source {version!r}")
 
     go_mod = (root / "language/go/examples/consumer-go/go.mod").read_text(encoding="utf-8")
     match = GO_MOD.search(go_mod)
@@ -223,8 +224,7 @@ def validate(root: Path) -> list[str]:
             errors,
         )
 
-    registry = _registry_versions(root)
-    csharp_version = registry.get("C#")
+    csharp_version = expected.get("C#")
     if csharp_version:
         for path in sorted((root / "language/csharp/examples").glob("*/*.csproj")):
             text = path.read_text(encoding="utf-8")
@@ -238,7 +238,7 @@ def validate(root: Path) -> list[str]:
                 path, CS_README, csharp_version, path.relative_to(root).as_posix(), errors
             )
 
-    rust_version = registry.get("Rust")
+    rust_version = expected.get("Rust")
     if rust_version:
         for path in sorted((root / "language/rust/examples").glob("*/Cargo.toml")):
             if path.parent.name == "live-model":

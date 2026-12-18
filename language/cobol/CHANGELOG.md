@@ -1,5 +1,13 @@
 # COBOL Core Release Notes
 
+## Unreleased
+
+## 0.13.0 - 2026-12-18
+
+Source tag `cobol/v0.13.0`.
+
+- Harden path-policy grants, MCP/plugin manifest bounds, JSON/SSE handling, and HTTP response limits.
+
 ## 0.12.0 - 2026-12-12
 
 Source release prepared as `cobol/v0.12.0`. The released contract binding is

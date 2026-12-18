@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-18
+
+Source tag `perl/v0.14.0`.
+
+- Validate path policy grants, bound provider HTTP responses, encode JSON booleans correctly, and include the HTTP budget module in distribution manifests.
+
 ## 0.13.0 - 2026-12-13
 
 Source tag `perl/v0.13.0`.

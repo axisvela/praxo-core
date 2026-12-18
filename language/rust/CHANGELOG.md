@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `rust/v0.19.0`.
+
+- Harden MCP streams/redirects/JSON schema, path descendants, process cleanup, and bounded provider/sink reads.
+- Align provider usage/Gemini completion, enforce portable schema patterns, and add optional PII block policy/redacted event sink.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `rust/v0.18.0`.

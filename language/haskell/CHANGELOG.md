@@ -1,5 +1,13 @@
 # Haskell Core Release Notes
 
+## Unreleased
+
+## 0.16.0 - 2026-12-18
+
+Source tag `haskell/v0.16.0`.
+
+- Harden path-policy link resolution, plugin process-group cleanup, HTTP/MCP bounds, JSON Schema validation, and PII redaction boundaries.
+
 ## 0.15.2 - 2026-12-14
 
 Source tag `haskell/v0.15.2`.

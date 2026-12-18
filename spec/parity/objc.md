@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `objc/v0.13.0` releases the `0.3.0` execution contract.
+Released source tag `objc/v0.14.0` releases the `0.3.0` execution contract.
 Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 on Windows and the
 macOS CI job runs the same suite. Both cover all eleven vector groups, native
 and execution tests, the public declaration snapshot, and an isolated packaged
@@ -140,5 +140,5 @@ tools as a bounded batch observer. It does not implement an exporter-specific
 metrics pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain documented gaps rather than
-accepted. `objc/v0.13.0` is source-prepared; CocoaPods publication is a separate
+accepted. `objc/v0.14.0` is source-prepared; CocoaPods publication is a separate
 step.

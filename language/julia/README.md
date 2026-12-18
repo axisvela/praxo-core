@@ -3,8 +3,8 @@
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
 - Released contract target: `0.3.0`; the opt-in execution API is separate from legacy `AgentOptions` defaults.
-- Framework version: `0.15.0`; source tag `julia/v0.15.0`
-- Standalone split package: `0.14.0` (tag `0.14.0`; Julia General Registry pending)
+- Framework version: `0.16.0`; source tag `julia/v0.16.0`
+- Standalone split package: Julia General Registry pending; see [PUBLISHING.md](PUBLISHING.md)
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
@@ -15,8 +15,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Get started
 
 General registration is pending; no registry package is published. The standalone
-repository currently has a separate pending `0.11.0` registration; it is not this
-monorepo's `0.14.0` source. For development from the package directory:
+repository has a separate pending registration; it is not this monorepo checkout.
+For development from the package directory:
 
 ```julia
 using Pkg
@@ -26,7 +26,7 @@ Pkg.develop(path=".")
 For an isolated standalone package, see the [package builder](../../scripts/languages/julia/README.md)
 and `python -m scripts.languages.julia.build_julia_package --help`. Package generation
 does not publish or overwrite the independent repository. Install that repository
-by a verified tag or commit using `Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="0.14.0")`;
+by a verified tag or commit using `Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="<verified-tag>")`;
 do not assume its version or contents match this checkout.
 
 ## Examples
@@ -109,7 +109,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 ## Scope
 
-`0.14.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+Current source implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, and the agent loop.
 OpenAI-compatible and Anthropic and Gemini streaming model
@@ -293,7 +293,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ### Release
 
-Monorepo source tag: `julia/v0.15.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
+Monorepo source tag: `julia/v0.16.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
 JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
 
 </details>

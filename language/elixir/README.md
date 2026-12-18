@@ -1,7 +1,7 @@
 # PRAXO-CORE Elixir Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Elixir Core with source tag `elixir/v0.17.0`. It passes all eleven shared
+native Elixir Core with source tag `elixir/v0.18.0`. It passes all eleven shared
 vector groups with `Elixir 1.20.4` on `Erlang/OTP 29` and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint allowlist,
 tool-call parsing, and opt-in tool selection, PII redaction, structured output
@@ -24,15 +24,15 @@ to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
 `:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
 responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
-The latest Hex package is `praxo_core@0.16.3`. HexDocs:
-<https://praxo-core.hexdocs.pm/0.16.3/>.
+Current version is `0.18.0`. Hex package: `praxo_core`; HexDocs:
+<https://praxo-core.hexdocs.pm/>.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Elixir, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Install
 
 ```elixir
-{:praxo_core, "~> 0.16.3"}
+{:praxo_core, "~> 0.18.0"}
 ```
 
 ## Get started
@@ -40,7 +40,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{:praxo_core, "~> 0.16.3"}
+{:praxo_core, "~> 0.18.0"}
 ```
 
 Then run the smallest deterministic example:
@@ -304,7 +304,7 @@ See [language policy](../../docs/contributing/language-policy.md),
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/elixir/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/elixir/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/elixir/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Hex](https://hex.pm/packages/praxo_core/0.16.3)
+- Registry: [Hex](https://hex.pm/packages/praxo_core)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-elixir) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community

@@ -1,7 +1,7 @@
 # Publishing the Delphi/Free Pascal Core
 
-The current source version is `0.14.0`; its local descriptor is
-`praxo_runtime.lpk` version `0.14.0.0` with 21 dependency-ordered units. The archive
+The current source version is `0.15.0`; its local descriptor is
+`praxo_runtime.lpk` version `0.15.0.0` with 21 dependency-ordered units. The archive
 includes `examples/opm-sample/opm_sample.lpi`, a console project with
 deterministic allow and deny checks.
 This is the Lazarus Online Package Manager (OPM), not Delphi OPM

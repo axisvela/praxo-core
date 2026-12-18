@@ -4,21 +4,20 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.16.0 on NuGet; source tag csharp/v0.17.0; portable configuration; Praxo.Core.Kelivela 0.1.0 published. Source version `0.17.0`, source
-tag `csharp/v0.17.0`. Published registry version: `0.16.0`. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** published on NuGet. Current version `0.18.0`, source
+tag `csharp/v0.18.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
 | Field | Value |
 | --- | --- |
 | Package | `Praxo.Core` |
-| Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0) |
-| Source version | `0.17.0` |
-| Published registry version | `0.16.0` |
-| Install (published) | `dotnet add package Praxo.Core` |
+| Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core) |
+| Version | `0.18.0` |
+| Install | `dotnet add package Praxo.Core` |
 | Install (source/release prepared) | `ProjectReference to language/csharp/Praxo.Core` |
-| Source tag | `csharp/v0.17.0` |
+| Source tag | `csharp/v0.18.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/csharp/ |
@@ -88,8 +87,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 

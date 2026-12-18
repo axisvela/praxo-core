@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-18
+
+Source tag `ocaml/v0.17.0`.
+
+- Resolve path links, bound MCP pagination, terminate plugin process groups, and split runtime text helpers below the source guardrail.
+
 ## 0.16.0 - 2026-12-13
 
 Source tag `ocaml/v0.16.0`.

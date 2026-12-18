@@ -1,5 +1,13 @@
 # PowerShell Core Release Notes
 
+## Unreleased
+
+## 0.14.0 - 2026-12-18
+
+Source tag `powershell/v0.14.0`.
+
+- Bound and restrict the default Kelivela HTTP transport and align shared-runtime redaction helpers with the C# Core.
+
 ## 0.13.0 - 2026-12-14
 
 Source tag `powershell/v0.13.0`; published to PowerShell Gallery after approval.

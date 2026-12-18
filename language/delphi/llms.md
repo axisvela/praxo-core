@@ -7,12 +7,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `PRAXO-CORE`
-- registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2)
-- source_version: `0.14.0`
-- published_version: `0.12.2`
-- install_published: `Download Delphi assets from https://github.com/axisvela/praxo-core/releases`
+- registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases)
+- version: `0.15.0`
+- install: `Download Delphi assets from https://github.com/axisvela/praxo-core/releases`
 - install_source: `Source checkout: language/delphi (see README)`
-- source_tag: `delphi/v0.14.0`
+- source_tag: `delphi/v0.15.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/delphi/
@@ -61,8 +60,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
   identity provider, or safety controller.
 - No exactly-once, sandbox-isolation, production-security, real-time, or
   physical-safety claim.
-- Registry pages are release snapshots. Verify the published version and read the
-  canonical documentation for behavior and limits.
+- Registry pages are release snapshots. Verify the installed package version and
+  read the canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
 ## Community

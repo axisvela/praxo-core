@@ -7,6 +7,15 @@ Source tag `v2.16.0`. Adds the internal portable-configuration loader under
 
 ## Unreleased
 
+## [2.18.0] - 2026-12-18
+
+Prepared source version `2.18.0`; source tag not created. Hardens the Go
+reference Core and language implementations after the 2026-12-15 security audit
+and 2026-12-18 code-quality re-audit: bounded provider/HTTP/MCP/plugin reads,
+portable regex structural checks, provider usage/completion alignment, process
+host lifecycle cleanup, and registry/version metadata updates. No wire contract
+change. See the bilingual release notes for compatibility notes.
+
 ## [2.17.0] - 2026-12-13
 
 Source tag `v2.17.0`.

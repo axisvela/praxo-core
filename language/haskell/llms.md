@@ -8,11 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [Hackage](https://hackage.haskell.org/package/praxo-core)
-- source_version: `0.15.2`
-- published_version: `0.15.2`
-- install_published: `cabal install --lib praxo-core`
+- version: `0.16.0`
+- install: `cabal install --lib praxo-core`
 - install_source: `cabal build --project-dir=language/haskell`
-- source_tag: `haskell/v0.15.2`
+- source_tag: `haskell/v0.16.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/haskell/
@@ -61,8 +60,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
   identity provider, or safety controller.
 - No exactly-once, sandbox-isolation, production-security, real-time, or
   physical-safety claim.
-- Registry pages are release snapshots. Verify the published version and read the
-  canonical documentation for behavior and limits.
+- Registry pages are release snapshots. Verify the installed package version and
+  read the canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
 ## Community

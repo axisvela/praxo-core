@@ -318,10 +318,8 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
         f"| Package | `{entry['package']}` |",
         f"| Registry | {registry} |",
         f"| {install_label} | {install_value} |",
-        f"| Source version | `{entry['source_version']}` |",
-        f"| {'Archive version' if archive_only else 'Published version'} | `{entry['published_version']}` |"
-        if published
-        else "| Published version | not published |",
+        f"| Current version | `{entry['source_version']}` |",
+        f"| Registry publication | {'published' if published else 'not published'} |",
     ]
     if entry.get("status"):
         lines.append(f"| Publication status | {_cell(entry['status'])} |")
@@ -346,7 +344,7 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
         )
     elif published:
         lines.extend([
-            "Install the published package:", "",
+            "Install the package:", "",
             f"```{INSTALL_FENCES.get(key, 'text')}", entry["install"], "```",
         ])
     else:

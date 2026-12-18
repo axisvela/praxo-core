@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-18
+
+Source tag `swift/v0.16.0`.
+
+- Reject redirects, synchronize plugin reads, run plugin/MCP process groups, and bound URLSession/MCP HTTP responses.
+- Add PII redacted event sink and align default redaction rules.
+
 ## 0.15.0 - 2026-12-13
 
 Source tag `swift/v0.15.0`.

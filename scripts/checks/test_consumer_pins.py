@@ -50,6 +50,8 @@ class ConsumerPinTests(unittest.TestCase):
                         {"language": "PHP", "version": php},
                         {"language": "Elixir", "version": elixir},
                         {"language": "Lua", "version": lua},
+                        {"language": "C#", "version": csharp},
+                        {"language": "Rust", "version": rust},
                     ]
                 }
             ),
@@ -138,15 +140,6 @@ class ConsumerPinTests(unittest.TestCase):
         )
         (root / "language/rust/examples/foo/README.md").write_text(
             "Uses published crates.io `praxo-core@0.8.0`.\n", encoding="utf-8"
-        )
-        (root / "language/registry-metadata.json").write_text(
-            json.dumps(
-                {
-                    "C#": {"published_version": csharp},
-                    "Rust": {"published_version": rust},
-                }
-            ),
-            encoding="utf-8",
         )
         self.root = root
 

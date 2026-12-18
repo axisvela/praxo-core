@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `matlab/v0.15.0`.
+
+- Add bounded default HTTP transport and shared hardening aligned with GNU Octave; MATLAB runtime remains unverified.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `matlab/v0.14.0`.

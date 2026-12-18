@@ -11,20 +11,15 @@ crawler, hosted agent service, or model provider. It includes native
 OpenAI-compatible, Anthropic, and Gemini model adapters, including Anthropic and Gemini
 SSE streaming, and a JSON-Lines process plugin host.
 
-Current source version is `0.12.1` (packaging patch prepared, not yet tagged or
-published). It passes all eleven vector groups.
+Current source version is `0.15.0` (source tag `delphi/v0.15.0`). It passes all eleven
+vector groups.
 
-Local validation uses Free Pascal 3.2.2 on Windows i386. It does not establish
-commercial Delphi compiler compatibility, Linux/macOS support, production
-readiness, or a delivery date. Lazarus IDE/OPM installation, widgetsets and FPC
-3.2.0 remain unverified. The published `0.12.0` [GitHub release assets](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.0)
-contain all sources, but their descriptor reports `0.11.0` and omits eight units.
-Raw-source consumption passes; declared compiled-unit consumption fails. The
-`0.12.1` packaging correction is a separate patch, not a replacement for those
-immutable assets; see [patch notes](CHANGELOG.md) and [package verification](PUBLISHING.md).
+Local validation uses Free Pascal 3.2.2 on Windows i386; Linux CI exercises
+`lazbuild` against the package descriptor. It does not establish commercial
+Delphi compiler compatibility, Linux/macOS production readiness, or a delivery
+date. Lazarus IDE/OPM installation, widgetsets and FPC 3.2.0 remain unverified.
 An OPM listing is not verified; GitHub assets do not establish OPM publication.
-The `0.11.0.0` submission was posted to the Lazarus OPM forum on 2026-12-01;
-the listing is pending. The CI recipe targets Free Pascal on Ubuntu.
+See [CHANGELOG.md](CHANGELOG.md) and [package verification](PUBLISHING.md).
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
@@ -374,7 +369,7 @@ See [language policy](../../docs/contributing/language-policy.md),
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/delphi/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/delphi/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/delphi/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2)
+- Registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-delphi) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `nim/v0.15.0`.
+
+- Resolve path links, bound HTTP/MCP reads and TLS identity checks, reject redirects, and initialize connection handles before cleanup.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `nim/v0.14.0`.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-18
+
+Source tag `elixir/v0.18.0`.
+
+- Resolve path links, bound MCP/plugin deadlines and httpc chunked responses, reject automatic redirects, and terminate plugin process groups.
+
 ## 0.17.0 - 2026-12-13
 
 Source tag `elixir/v0.17.0`.

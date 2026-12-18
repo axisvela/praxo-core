@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.13.0'
+    ModuleVersion     = '0.14.0'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -161,6 +161,9 @@ Source and license (MIT):
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'
+0.14.0
+- Bound and restrict the default Kelivela HTTP transport and align shared-runtime redaction helpers with the C# Core.
+
 0.13.0
 - Move the shared C# Core binding to SPEC_VERSION 0.3.0 with governed AgentOptions, explicit tool scopes, and execution error classification helpers.
 - Add named acceptance tests for GOV-01..05, EXEC-01..06, ERR-03, and OBS-01 delegated through the C# Core.

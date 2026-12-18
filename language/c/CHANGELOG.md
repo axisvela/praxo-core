@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-18
+
+Source version `0.21.0`.
+
+- Harden JSON/schema bounds, PII/provider streams, lexical path authorization, plugin quoting/timeouts, and Android API 28 clock handling.
+
 ## 0.20.1 - 2026-12-15
 
 Source version `0.20.1`; released contract `SPEC_VERSION` `0.3.0`.

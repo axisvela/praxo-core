@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `java/v0.19.0`.
+
+- Harden path policy, JSON Schema/portable patterns, provider usage/Gemini completion, cancellation and process lifecycle.
+- Add optional PII block policy/redacted event sink and split portable regex complexity checks.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `java/v0.18.0`.

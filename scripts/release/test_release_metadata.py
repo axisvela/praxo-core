@@ -69,6 +69,13 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.build(version="2.13.0")
         self.write("VERSION", "2.14.0\n")
         self.write("api/2.14.0.txt", "declaration\n")
+        self.write(
+            "docs/getting-started/agent-integration.json",
+            json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.14.0"}]}),
+        )
+        for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
+            path = self.root / relative
+            self.write(relative, path.read_text(encoding="utf-8").replace("2.13.0", "2.14.0"))
         self.write("CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n## [2.14.0] - Prepared\n")
         for directory in ("docs/releases", "docs/zh-CN/releases"):
             self.write(f"{directory}/2.14.0.md", "# PRAXO-CORE 2.14.0\n\n**Status:** prepared\n")
@@ -131,18 +138,24 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.write("docs/releases/index.md", path.read_text(encoding="utf-8") + "\nCore `2.14.0` is the current framework release.\n")
         self.assertTrue(any("must not be represented as published" in error for error in self.errors()))
 
-    def test_prepared_entry_points_cannot_replace_or_supplement_published_pins(self):
+    def test_public_entry_points_reject_stale_pins_and_allow_current_or_unpinned(self):
+        self.prepare()
         for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
-            for claim in ("@v2.14.0",):
+            path = self.root / relative
+            original = path.read_text(encoding="utf-8")
+            for claim in ("@v2.13.0",):
                 with self.subTest(relative=relative, claim=claim):
                     self.prepare()
-                    text = (self.root / relative).read_text(encoding="utf-8")
-                    self.write(relative, text + "\n" + claim)
-                    self.assertTrue(any("must not replace the published install pin" in error for error in self.errors()))
+                    self.write(relative, original + "\ngo get github.com/axisvela/praxo-core/v2" + claim + "\n")
+                    self.assertTrue(any("stale Go install pin" in error for error in self.errors()))
+            with self.subTest(relative=relative, current=True):
+                self.prepare()
+                self.write(relative, original + "\ngo get github.com/axisvela/praxo-core/v2@v2.14.0\n")
+                self.assertEqual(self.errors(), [])
 
-    def test_prepared_agent_map_cannot_use_source_version(self):
+    def test_agent_map_must_use_current_source_version(self):
         self.prepare()
-        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.14.0"}]}))
+        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.13.0"}]}))
         self.assertTrue(any("Go version" in error for error in self.errors()))
 
     def test_prepared_version_cannot_be_canonical_published_version(self):

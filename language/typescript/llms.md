@@ -7,12 +7,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `@axisvela/praxo-core`
-- registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0)
-- source_version: `0.18.0`
-- published_version: `0.17.0`
-- install_published: `npm install @axisvela/praxo-core`
+- registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core)
+- version: `0.19.0`
+- install: `npm install @axisvela/praxo-core`
 - install_source: `npm install ./language/typescript`
-- source_tag: `typescript/v0.18.0`
+- source_tag: `typescript/v0.19.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/typescript/
@@ -72,8 +71,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
   identity provider, or safety controller.
 - No exactly-once, sandbox-isolation, production-security, real-time, or
   physical-safety claim.
-- Registry pages are release snapshots. Verify the published version and read the
-  canonical documentation for behavior and limits.
+- Registry pages are release snapshots. Verify the installed package version and
+  read the canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
 ## Community

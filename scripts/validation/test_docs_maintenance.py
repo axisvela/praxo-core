@@ -283,6 +283,9 @@ class MaintenanceDocumentationTests(unittest.TestCase):
             f"Source module: `github.com/axisvela/praxo-core/v2@v{version}`", readme
         )
         self.assertIn(
+            "Registry module: `github.com/axisvela/praxo-core/v2`", readme
+        )
+        self.assertNotIn(
             f"Published module: `github.com/axisvela/praxo-core/v2@v{published}`", readme
         )
         self.assertIn("go get github.com/axisvela/praxo-core/v2", readme)

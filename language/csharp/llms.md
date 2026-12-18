@@ -7,12 +7,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `Praxo.Core`
-- registry: [NuGet](https://www.nuget.org/packages/Praxo.Core/0.16.0)
-- source_version: `0.17.0`
-- published_version: `0.16.0`
-- install_published: `dotnet add package Praxo.Core`
+- registry: [NuGet](https://www.nuget.org/packages/Praxo.Core)
+- version: `0.18.0`
+- install: `dotnet add package Praxo.Core`
 - install_source: `ProjectReference to language/csharp/Praxo.Core`
-- source_tag: `csharp/v0.17.0`
+- source_tag: `csharp/v0.18.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/csharp/
@@ -74,8 +73,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
   identity provider, or safety controller.
 - No exactly-once, sandbox-isolation, production-security, real-time, or
   physical-safety claim.
-- Registry pages are release snapshots. Verify the published version and read the
-  canonical documentation for behavior and limits.
+- Registry pages are release snapshots. Verify the installed package version and
+  read the canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
 ## Community

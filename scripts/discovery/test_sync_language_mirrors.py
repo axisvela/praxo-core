@@ -107,7 +107,8 @@ class MirrorSyncTests(unittest.TestCase):
         self.assertIn("PRAXO-CORE for Go", readme)
         self.assertIn("go get github.com/axisvela/praxo-core/v2", readme)
         self.assertNotIn(f"go get github.com/axisvela/praxo-core/v2@{entry['published_version']}", readme)
-        self.assertIn(f"| Source version | `{entry['source_version']}` |", readme)
+        self.assertIn(f"| Current version | `{entry['source_version']}` |", readme)
+        self.assertIn("| Registry publication | published |", readme)
         self.assertIn("language/go/examples/consumer-go", readme)
         self.assertIn("language/go/examples/live-model", readme)
         self.assertIn("language/go/Tutorial", readme)
@@ -194,8 +195,8 @@ class MirrorSyncTests(unittest.TestCase):
         for version, status in (("", "published"), ("1.0.0", "pending registry merge")):
             with self.subTest(version=version, status=status):
                 readme = sync.mirror_readme(dict(entry, published_version=version, status=status))
-                self.assertIn("| Published version | not published |", readme)
-                self.assertNotIn("Install the published package:", readme)
+                self.assertIn("| Registry publication | not published |", readme)
+                self.assertNotIn("Install the package:", readme)
                 self.assertIn("No published package is available.", readme)
 
     def test_pending_registry_archive_readme_uses_download_not_registry_install(self):
@@ -204,10 +205,10 @@ class MirrorSyncTests(unittest.TestCase):
                      status="release tarball published; package index PR pending",
                      url="https://github.com/axisvela/praxo-core/releases/download/octave/v1.0.0/core.tar.gz")
         readme = sync.mirror_readme(entry)
-        self.assertIn("| Archive version | `1.0.0` |", readme)
+        self.assertIn(f"| Current version | `{entry['source_version']}` |", readme)
         self.assertIn("| Download | [Release assets]", readme)
         self.assertIn("The registry listing is still pending", readme)
-        self.assertNotIn("Install the published package:", readme)
+        self.assertNotIn("Install the package:", readme)
         self.assertNotIn("pkg install -forge praxo-core", readme)
 
     def test_workflow_triggers_cover_all_mirror_inputs(self):

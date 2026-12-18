@@ -4,9 +4,9 @@
 
 PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed agent framework. This is shared MATLAB/Octave implementation source, not a standalone package.
 
-**Status:** shared implementation released through matlab/v0.10.0 and octave/v0.10.0; use MATLAB or Octave package. Source version `0.10.0`, source
-tag `not tagged`. Published registry version: not published. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** shared source; not a standalone package. Current version `0.10.0`, source
+tag `not tagged`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
@@ -14,9 +14,8 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `shared implementation` |
 | Registry | shared source |
-| Source version | `0.10.0` |
-| Published registry version | not published |
-| Install (published) | not published |
+| Version | `0.10.0` |
+| Install | not published |
 | Install (source/release prepared) | `Not a standalone package` |
 | Source tag | `not tagged` |
 | Tier | Shared |
@@ -58,8 +57,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 
