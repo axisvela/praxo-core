@@ -72,6 +72,55 @@ class ProcessHostTests(unittest.TestCase):
         finally:
             host.stop()
 
+    def test_concurrent_invokes_keep_responses_matched(self) -> None:
+        import threading
+
+        host = praxo.ProcessHost(self.config(invoke_timeout=5.0))
+        host.start()
+        results: dict[int, bytes | BaseException] = {}
+
+        def call(index: int) -> None:
+            payload = f'{{"text":"worker-{index}"}}'.encode()
+            try:
+                results[index] = host.invoke("tool.provider", "echo", payload)
+            except BaseException as exc:
+                results[index] = exc
+
+        try:
+            threads = [threading.Thread(target=call, args=(i,)) for i in range(6)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            for index in range(6):
+                self.assertEqual(
+                    results[index], f'{{"text":"worker-{index}"}}'.encode()
+                )
+            self.assertTrue(host.active)
+        finally:
+            host.stop()
+
+    def test_reader_queue_overflow_terminates_host(self) -> None:
+        import io
+        import time
+        from unittest import mock
+
+        host = praxo.ProcessHost(self.config())
+        host._process = type(
+            "FakeProcess",
+            (),
+            {
+                "stdin": None,
+                "stdout": io.BytesIO(b"noise\n" * 100),
+                "stderr": io.BytesIO(b""),
+                "wait": lambda self, timeout=None: 0,
+            },
+        )()  # type: ignore[assignment]
+        with mock.patch.object(host, "_terminate", wraps=host._terminate) as terminate:
+            host._read_stdout()
+            self.assertTrue(terminate.called)
+        self.assertFalse(host.active)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -70,6 +70,7 @@ class ProcessHost:
         self._responses: queue.Queue[bytes | None] = queue.Queue(maxsize=64)
         self._stderr = bytearray()
         self._lock = threading.Lock()
+        self._exchange_lock = threading.RLock()
         self._seq = 0
         self._active = False
         self._reader: threading.Thread | None = None
@@ -117,6 +118,7 @@ class ProcessHost:
                 METHOD_HEALTH,
                 b"",
                 self.config.start_timeout,
+                require_active=False,
             )
         except Exception:
             self._terminate()
@@ -140,30 +142,42 @@ class ProcessHost:
         )
 
     def stop(self) -> None:
+        was_active = self._active
+        self._active = False
         if self._process is None:
             return
+        acquired = self._exchange_lock.acquire(timeout=self.config.grace_period)
+        if not acquired:
+            self._terminate()
+            self._exchange_lock.acquire()
         try:
-            if self._active:
-                self._call(
-                    CONTROL_SERVICE,
-                    METHOD_SHUTDOWN,
-                    b"",
-                    self.config.grace_period,
-                )
-        except Exception:
-            pass
-        self._active = False
-        process = self._process
-        try:
-            process.wait(timeout=self.config.grace_period)
-        except subprocess.TimeoutExpired:
-            self._signal_process(process, signal.SIGTERM)
-            try:
-                process.wait(timeout=self.config.grace_period)
-            except subprocess.TimeoutExpired:
-                self._signal_process(process, getattr(signal, "SIGKILL", signal.SIGTERM))
-                process.wait()
-        self._close_pipes()
+            if was_active and self._process is not None:
+                try:
+                    self._call(
+                        CONTROL_SERVICE,
+                        METHOD_SHUTDOWN,
+                        b"",
+                        self.config.grace_period,
+                        require_active=False,
+                    )
+                except Exception:
+                    pass
+            process = self._process
+            if process is not None:
+                try:
+                    process.wait(timeout=self.config.grace_period)
+                except subprocess.TimeoutExpired:
+                    self._signal_process(process, signal.SIGTERM)
+                    try:
+                        process.wait(timeout=self.config.grace_period)
+                    except subprocess.TimeoutExpired:
+                        self._signal_process(
+                            process, getattr(signal, "SIGKILL", signal.SIGTERM)
+                        )
+                        process.wait()
+                self._close_pipes()
+        finally:
+            self._exchange_lock.release()
 
     def stderr_text(self) -> str:
         return self._stderr.decode("utf-8", errors="replace")
@@ -174,10 +188,21 @@ class ProcessHost:
         method: str,
         payload: bytes,
         timeout: float,
+        *,
+        require_active: bool = True,
     ) -> bytes:
-        with self._lock:
-            self._seq += 1
-            request_id = f"req-{self._seq}"
+        deadline = time.monotonic() + timeout
+        if not self._exchange_lock.acquire(
+            timeout=max(0.0, deadline - time.monotonic())
+        ):
+            raise PluginCallError("TIMEOUT", "plugin: invocation timed out")
+        try:
+            if require_active and not self._active:
+                raise PluginCallError("NOT_ACTIVE", "plugin: host is not active")
+            process = self._process
+            if process is None or process.stdin is None:
+                raise PluginCallError("INTERNAL", "plugin: process is closed")
+            request_id = f"req-{self._seq + 1}"
             frame = {
                 "id": request_id,
                 "version": PROTOCOL_VERSION,
@@ -192,50 +217,49 @@ class ProcessHost:
                 raise PluginCallError(
                     "INVALID_REQUEST", "plugin: request frame too large"
                 )
-        process = self._process
-        if process is None or process.stdin is None:
-            raise PluginCallError("INTERNAL", "plugin: process is closed")
-        deadline = time.monotonic() + timeout
-        # Bound the request write: a plugin that stops reading must not block
-        # the caller past the invocation timeout.
-        self._write(process, encoded + b"\n", deadline)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            self._terminate()
-            raise PluginCallError("TIMEOUT", "plugin: invocation timed out")
-        try:
-            raw = self._responses.get(timeout=remaining)
-        except queue.Empty:
-            # A timed-out call is terminal: tearing down the host prevents a
-            # late reply from being consumed as a later invocation's result.
-            self._terminate()
-            raise PluginCallError(
-                "TIMEOUT", "plugin: invocation timed out"
-            ) from None
-        if raw is None:
-            raise PluginCallError("INTERNAL", self.stderr_text()[:512])
-        if len(raw) > self.config.max_frame:
-            raise PluginCallError("INTERNAL", "plugin: response frame too large")
-        try:
-            response = json.loads(raw)
-        except ValueError as exc:
-            raise PluginCallError("INTERNAL", f"plugin: invalid response: {exc}") from exc
-        if not isinstance(response, dict):
-            raise PluginCallError("INTERNAL", "plugin: response is not an object")
-        if response.get("id") != request_id:
-            raise PluginCallError("INTERNAL", "plugin: mismatched response id")
-        if not response.get("ok", False):
-            raise PluginCallError(
-                str(response.get("code", "INTERNAL")),
-                str(response.get("message", "")),
-            )
-        payload_text = response.get("payload", "")
-        if not isinstance(payload_text, str):
-            raise PluginCallError("INTERNAL", "plugin: invalid payload")
-        try:
-            return base64.b64decode(payload_text.encode("ascii"))
-        except Exception as exc:
-            raise PluginCallError("INTERNAL", "plugin: invalid payload") from exc
+            self._seq += 1
+            # Bound the request write: a plugin that stops reading must not block
+            # the caller past the invocation timeout.
+            self._write(process, encoded + b"\n", deadline)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self._terminate()
+                raise PluginCallError("TIMEOUT", "plugin: invocation timed out")
+            try:
+                raw = self._responses.get(timeout=remaining)
+            except queue.Empty:
+                # A timed-out call is terminal: tearing down the host prevents a
+                # late reply from being consumed as a later invocation's result.
+                self._terminate()
+                raise PluginCallError(
+                    "TIMEOUT", "plugin: invocation timed out"
+                ) from None
+            if raw is None:
+                raise PluginCallError("INTERNAL", self.stderr_text()[:512])
+            if len(raw) > self.config.max_frame:
+                raise PluginCallError("INTERNAL", "plugin: response frame too large")
+            try:
+                response = json.loads(raw)
+            except ValueError as exc:
+                raise PluginCallError("INTERNAL", f"plugin: invalid response: {exc}") from exc
+            if not isinstance(response, dict):
+                raise PluginCallError("INTERNAL", "plugin: response is not an object")
+            if response.get("id") != request_id:
+                raise PluginCallError("INTERNAL", "plugin: mismatched response id")
+            if not response.get("ok", False):
+                raise PluginCallError(
+                    str(response.get("code", "INTERNAL")),
+                    str(response.get("message", "")),
+                )
+            payload_text = response.get("payload", "")
+            if not isinstance(payload_text, str):
+                raise PluginCallError("INTERNAL", "plugin: invalid payload")
+            try:
+                return base64.b64decode(payload_text.encode("ascii"))
+            except Exception as exc:
+                raise PluginCallError("INTERNAL", "plugin: invalid payload") from exc
+        finally:
+            self._exchange_lock.release()
 
     def _write(self, process: subprocess.Popen[bytes], data: bytes, deadline: float) -> None:
         done = threading.Event()
@@ -286,15 +310,19 @@ class ProcessHost:
         process = self._process
         assert process is not None and process.stdout is not None
         while True:
-            line = process.stdout.readline(self.config.max_frame + 2)
+            try:
+                line = process.stdout.readline(self.config.max_frame + 2)
+            except (OSError, ValueError):
+                break
             if not line:
                 break
-            if len(line) > self.config.max_frame + 1:
+            if len(line) > self.config.max_frame + 1 or not self._push_response(
+                line.strip()
+            ):
                 self._terminate()
-                self._responses.put(None)
+                self._signal_end()
                 return
-            self._responses.put(line.strip())
-        self._responses.put(None)
+        self._signal_end()
 
     def _push_response(self, value: bytes | None) -> bool:
         try:
