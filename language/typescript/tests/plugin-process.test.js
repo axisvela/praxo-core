@@ -91,13 +91,24 @@ test("process host stop waits for forced process exit", { timeout: 10_000 }, asy
   await host.start();
   const child = host.process;
   const kill = child.kill.bind(child);
+  const originalProcessKill = process.kill;
   const signals = [];
   let exited = false;
   child.once("exit", () => { exited = true; });
-  child.kill = (signal) => {
-    signals.push(signal);
-    return signal === "SIGTERM" ? true : kill(signal);
-  };
+  if (process.platform === "win32") {
+    child.kill = (signal) => {
+      signals.push(signal);
+      return signal === "SIGTERM" ? true : kill(signal);
+    };
+  } else {
+    process.kill = (pid, signal) => {
+      if (pid === -child.pid) {
+        signals.push(signal);
+        if (signal === "SIGTERM") return true;
+      }
+      return originalProcessKill(pid, signal);
+    };
+  }
   try {
     await host.stop();
     assert.equal(exited, true);
@@ -105,6 +116,7 @@ test("process host stop waits for forced process exit", { timeout: 10_000 }, asy
     assert.deepEqual(signals, ["SIGTERM", "SIGKILL"]);
     assert.equal(host.isActive, false);
   } finally {
+    if (process.platform !== "win32") process.kill = originalProcessKill;
     if (!exited) kill("SIGKILL");
     await host.stop();
   }
