@@ -958,6 +958,28 @@ proc testHttpBudget() =
   assert caught == "PROVIDER_HTTP"
   assert boundedDetail("x".repeat(2000)) == "x".repeat(512)
 
+  for (url, headers) in @[
+    ("http://127.0.0.1:1/v1\r\nX-Injected: 1", @[("Content-Type", "application/json")]),
+    ("http://127.0.0.1:1/v1", @[("Content-Type", "application/json\r\nX-Injected: 1")]),
+    ("http://127.0.0.1:1/v1", @[("Bad Header", "value")]),
+    ("file:///tmp/test", @[("Content-Type", "application/json")]),
+  ]:
+    caught = ""
+    try:
+      discard boundedRequest(url, "POST", headers, "", 1024, 100,
+        "PROVIDER_HTTP", "provider")
+    except PraxoError as error:
+      caught = errorCode(error)
+    assert caught == "PROVIDER_HTTP"
+
+  caught = ""
+  try:
+    discard boundedRequest("http://127.0.0.1:1/v1", "POST GET", @[],
+      "", 1024, 100, "PROVIDER_HTTP", "provider")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "PROVIDER_HTTP"
+
 proc testRetriever() =
   let retriever = newFuncRetriever(
     proc(query: string, limit: int): seq[Document] =

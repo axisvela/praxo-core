@@ -1,4 +1,4 @@
-import std/[algorithm, httpclient, json, sequtils, strutils, tables]
+import std/[algorithm, json, sequtils, strutils, tables]
 import ../errors, ../jsonutil, ../models, ../agent
 import ./http_budget
 
@@ -125,41 +125,37 @@ proc parseResponse(data: JsonNode): models.Response =
 proc post(adapter: AnthropicCompatible, path: string, body: JsonNode): JsonNode =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(maxRedirects = 0, timeout = adapter.timeoutMs)
-  defer: client.close()
-  client.headers = newHttpHeaders({
-    "Content-Type": "application/json",
-    "x-api-key": adapter.apiKey,
-    "anthropic-version": adapter.version,
-  })
-  let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
-                                body = encodeJson(body))
+  let headers = @[
+    ("Content-Type", "application/json"),
+    ("x-api-key", adapter.apiKey),
+    ("anthropic-version", adapter.version),
+  ]
+  let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
+    encodeJson(body), httpResponseLimit, adapter.timeoutMs, "PROVIDER_HTTP",
+    "provider")
   let payload = response.body
-  requireResponseBudget(payload, httpResponseLimit, "PROVIDER_HTTP")
-  if response.code.int < 200 or response.code.int >= 300:
+  if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & boundedDetail(payload))
+      "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
   parseJsonText(payload)
 
 proc postStream(adapter: AnthropicCompatible, path: string,
                 body: JsonNode): string =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(maxRedirects = 0, timeout = adapter.timeoutMs)
-  defer: client.close()
-  client.headers = newHttpHeaders({
-    "Content-Type": "application/json",
-    "Accept": "text/event-stream",
-    "x-api-key": adapter.apiKey,
-    "anthropic-version": adapter.version,
-  })
-  let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
-                                body = encodeJson(body))
+  let headers = @[
+    ("Content-Type", "application/json"),
+    ("Accept", "text/event-stream"),
+    ("x-api-key", adapter.apiKey),
+    ("anthropic-version", adapter.version),
+  ]
+  let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
+    encodeJson(body), httpStreamLimit, adapter.timeoutMs, "PROVIDER_HTTP",
+    "provider")
   let payload = response.body
-  requireResponseBudget(payload, httpStreamLimit, "PROVIDER_HTTP")
-  if response.code.int < 200 or response.code.int >= 300:
+  if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & boundedDetail(payload))
+      "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
   return payload
 
 proc parseSseResponse(text: string,
