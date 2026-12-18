@@ -53,7 +53,9 @@ static int px_write_frame(PxPluginProcess *host, const char *frame,
     size_t length, int timeout_ms) {
     long long deadline = px_now_ms() + timeout_ms;
     while (length > 0) {
-        if (px_wait_fd(host->input, POLLOUT, deadline) <= 0) return 0;
+        int ready = px_wait_fd(host->input, POLLOUT, deadline);
+        if (ready < 0) return -1;
+        if (ready == 0) return 0;
         int flags = 0;
 #ifdef MSG_NOSIGNAL
         flags = MSG_NOSIGNAL;
@@ -88,6 +90,13 @@ static void px_terminate(PxPluginProcess *host) {
 
 static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) {
     int input[2] = {-1, -1}, output[2] = {-1, -1};
+    if (config == NULL || config->path == NULL || config->arg_count < 0 ||
+        (config->arg_count > 0 && config->args == NULL)) return 0;
+    if ((size_t)config->arg_count > ((size_t)-1) / sizeof(char *) - 2)
+        return 0;
+    for (int index = 0; index < config->arg_count; index++) {
+        if (config->args[index] == NULL) return 0;
+    }
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, input) != 0) return 0;
     if (pipe(output) != 0) {
         close(input[0]); close(input[1]);
@@ -121,6 +130,7 @@ static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) 
     environment[target] = token;
     args[0] = (char *)config->path;
     for (int i = 0; i < config->arg_count; i++) args[i + 1] = (char *)config->args[i];
+    args[config->arg_count + 1] = NULL;
     posix_spawn_file_actions_t actions;
     if (posix_spawn_file_actions_init(&actions) == 0) {
         posix_spawnattr_t attributes;

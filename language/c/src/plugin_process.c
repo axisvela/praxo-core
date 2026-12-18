@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "praxo.h"
+#include "plugin_process_internal.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -189,20 +190,52 @@ static char *px_environment(const char *token) {
     return block;
 }
 
-static int px_quote(char **cursor, const char *end, const char *value) {
-    if (*cursor + 2 >= end) return 0;
-    *(*cursor)++ = '"';
-    for (const char *p = value; *p; p++) {
-        if (*p == '"' || *p == '\\') {
-            if (*cursor + 2 >= end) return 0;
-            *(*cursor)++ = '\\';
-        }
-        if (*cursor + 1 >= end) return 0;
-        *(*cursor)++ = *p;
-    }
-    if (*cursor + 2 >= end) return 0;
-    *(*cursor)++ = '"';
+static int px_test_fail_stage = 0;
+
+void px_plugin_process_windows_set_fail_stage(int stage) {
+    px_test_fail_stage = stage;
+}
+
+static int px_quote_append(char **cursor, const char *limit, char value) {
+    if (*cursor >= limit) return 0;
+    *(*cursor)++ = value;
     return 1;
+}
+
+static int px_quote_repeat(char **cursor, const char *limit, char value,
+        size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (!px_quote_append(cursor, limit, value)) return 0;
+    }
+    return 1;
+}
+
+static int px_quote(char **cursor, const char *limit, const char *value) {
+    if (value == NULL) value = "";
+    if (!px_quote_append(cursor, limit, '"')) return 0;
+    const char *p = value;
+    while (*p != '\0') {
+        size_t backslashes = 0;
+        while (*p == '\\') {
+            backslashes++;
+            p++;
+        }
+        if (*p == '"') {
+            if (!px_quote_repeat(cursor, limit, '\\', backslashes * 2 + 1))
+                return 0;
+            if (!px_quote_append(cursor, limit, '"')) return 0;
+            p++;
+        } else if (*p == '\0') {
+            if (!px_quote_repeat(cursor, limit, '\\', backslashes * 2))
+                return 0;
+            break;
+        } else {
+            if (!px_quote_repeat(cursor, limit, '\\', backslashes)) return 0;
+            if (!px_quote_append(cursor, limit, *p)) return 0;
+            p++;
+        }
+    }
+    return px_quote_append(cursor, limit, '"');
 }
 
 static int px_read_line(PxPluginProcess *host, int timeout_ms,
@@ -382,7 +415,13 @@ static int px_call(PxPluginProcess *host, const char *service,
         return 0;
     }
 #else
-    if (!px_write_frame(host, frame, strlen(frame), timeout_ms)) {
+    int write_result = px_write_frame(host, frame, strlen(frame), timeout_ms);
+    if (write_result < 0) {
+        px_terminate(host);
+        px_error(error, "TIMEOUT");
+        return 0;
+    }
+    if (write_result == 0) {
         px_terminate(host);
         px_error(error, "INTERNAL");
         return 0;
@@ -441,9 +480,21 @@ invalid:
 PxPluginProcess *px_plugin_process_start(const PxPluginProcessConfig *config,
     const char **error) {
     px_error(error, NULL);
-    if (config == NULL || config->plugin_id == NULL || config->path == NULL) {
+    if (config == NULL || config->plugin_id == NULL || config->path == NULL ||
+        config->arg_count < 0 ||
+        (config->arg_count > 0 && config->args == NULL)) {
         px_error(error, "INVALID_REQUEST");
         return NULL;
+    }
+    if ((size_t)config->arg_count > ((size_t)-1) / sizeof(char *) - 2) {
+        px_error(error, "INVALID_REQUEST");
+        return NULL;
+    }
+    for (int index = 0; index < config->arg_count; index++) {
+        if (config->args[index] == NULL) {
+            px_error(error, "INVALID_REQUEST");
+            return NULL;
+        }
     }
     PxPluginProcess *host = calloc(1, sizeof(*host));
     if (host == NULL) {
@@ -467,77 +518,118 @@ PxPluginProcess *px_plugin_process_start(const PxPluginProcessConfig *config,
     if (host->plugin_id == NULL || host->buffer == NULL || host->token == NULL)
         goto fail;
 #ifdef _WIN32
-    char command[32768];
-    char *cursor = command;
-    char *end = command + sizeof(command);
-    if (!px_quote(&cursor, end, config->path)) goto fail;
-    for (int index = 0; index < config->arg_count; index++) {
-        if (cursor + 1 >= end) goto fail;
-        *cursor++ = ' ';
-        if (!px_quote(&cursor, end, config->args[index])) goto fail;
-    }
-    *cursor = '\0';
-    char *environment = px_environment(host->token);
-    if (environment == NULL) goto fail;
-    SECURITY_ATTRIBUTES attributes = { sizeof(attributes), NULL, TRUE };
-    HANDLE stdin_read = NULL, stdin_write = NULL;
-    HANDLE stdout_read = NULL, stdout_write = NULL;
-    HANDLE stderr_write = CreateFileA("NUL", GENERIC_WRITE,
-        FILE_SHARE_READ | FILE_SHARE_WRITE, &attributes, OPEN_EXISTING, 0, 0);
-    if (!CreatePipe(&stdin_read, &stdin_write, &attributes, 0) ||
-        !CreatePipe(&stdout_read, &stdout_write, &attributes, 0) ||
-        stderr_write == INVALID_HANDLE_VALUE) {
-        free(environment);
-        goto fail;
-    }
-    SetHandleInformation(stdin_write, HANDLE_FLAG_INHERIT, 0);
-    SetHandleInformation(stdout_read, HANDLE_FLAG_INHERIT, 0);
-    STARTUPINFOA startup;
-    PROCESS_INFORMATION process;
-    memset(&startup, 0, sizeof(startup));
-    memset(&process, 0, sizeof(process));
-    startup.cb = sizeof(startup);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = stdin_read;
-    startup.hStdOutput = stdout_write;
-    startup.hStdError = stderr_write;
-    HANDLE job = CreateJobObjectA(NULL, NULL);
-    if (job != NULL) {
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
-        memset(&limits, 0, sizeof(limits));
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation,
-                &limits, sizeof(limits))) {
+    {
+        char command[32768];
+        char *cursor = command;
+        char *limit = command + sizeof(command) - 1;
+        if (!px_quote(&cursor, limit, config->path)) goto fail;
+        for (int index = 0; index < config->arg_count; index++) {
+            if (!px_quote_append(&cursor, limit, ' ')) goto fail;
+            if (!px_quote(&cursor, limit, config->args[index])) goto fail;
+        }
+        *cursor = '\0';
+        char *environment = px_environment(host->token);
+        if (environment == NULL) goto fail;
+        SECURITY_ATTRIBUTES attributes = { sizeof(attributes), NULL, TRUE };
+        HANDLE stdin_read = NULL, stdin_write = NULL;
+        HANDLE stdout_read = NULL, stdout_write = NULL;
+        HANDLE stderr_write = INVALID_HANDLE_VALUE;
+        HANDLE job = NULL;
+        STARTUPINFOA startup;
+        PROCESS_INFORMATION process;
+        memset(&startup, 0, sizeof(startup));
+        memset(&process, 0, sizeof(process));
+        BOOL process_created = FALSE;
+        if (px_test_fail_stage != 1) {
+            stderr_write = CreateFileA("NUL", GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE, &attributes, OPEN_EXISTING,
+                0, 0);
+        }
+        if (px_test_fail_stage != 2 &&
+            !CreatePipe(&stdin_read, &stdin_write, &attributes, 0)) {
+            goto spawn_fail;
+        }
+        if (px_test_fail_stage != 3 &&
+            !CreatePipe(&stdout_read, &stdout_write, &attributes, 0)) {
+            goto spawn_fail;
+        }
+        if (stderr_write == INVALID_HANDLE_VALUE ||
+            stderr_write == NULL || stdin_read == NULL ||
+            stdin_write == NULL || stdout_read == NULL ||
+            stdout_write == NULL) {
+            goto spawn_fail;
+        }
+        SetHandleInformation(stdin_write, HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(stdout_read, HANDLE_FLAG_INHERIT, 0);
+        startup.cb = sizeof(startup);
+        startup.dwFlags = STARTF_USESTDHANDLES;
+        startup.hStdInput = stdin_read;
+        startup.hStdOutput = stdout_write;
+        startup.hStdError = stderr_write;
+        job = CreateJobObjectA(NULL, NULL);
+        if (job != NULL) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+            memset(&limits, 0, sizeof(limits));
+            limits.BasicLimitInformation.LimitFlags =
+                JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation,
+                    &limits, sizeof(limits))) {
+                CloseHandle(job);
+                job = NULL;
+            }
+        }
+        BOOL suspended = job != NULL;
+        DWORD create_flags = CREATE_NO_WINDOW |
+            (suspended ? CREATE_SUSPENDED : 0);
+        BOOL created = CreateProcessA(NULL, command, NULL, NULL, TRUE,
+            create_flags, environment, NULL, &startup, &process);
+        if (!created) goto spawn_fail;
+        process_created = TRUE;
+        CloseHandle(stdin_read);
+        stdin_read = NULL;
+        CloseHandle(stdout_write);
+        stdout_write = NULL;
+        CloseHandle(stderr_write);
+        stderr_write = INVALID_HANDLE_VALUE;
+        if (job != NULL && !AssignProcessToJobObject(job, process.hProcess)) {
             CloseHandle(job);
             job = NULL;
         }
-    }
-    BOOL suspended = job != NULL;
-    DWORD create_flags = CREATE_NO_WINDOW | (suspended ? CREATE_SUSPENDED : 0);
-    BOOL created = CreateProcessA(NULL, command, NULL, NULL, TRUE,
-        create_flags, environment, NULL, &startup, &process);
-    free(environment);
-    CloseHandle(stdin_read);
-    CloseHandle(stdout_write);
-    CloseHandle(stderr_write);
-    if (!created) {
-        if (job != NULL) CloseHandle(job);
-        CloseHandle(stdin_write);
-        CloseHandle(stdout_read);
-        goto fail;
-    }
-    if (job != NULL && !AssignProcessToJobObject(job, process.hProcess)) {
-        CloseHandle(job);
+        if (suspended && ResumeThread(process.hThread) == (DWORD)-1) {
+            goto spawn_fail;
+        }
+        host->job = job;
         job = NULL;
+        host->process = process.hProcess;
+        process.hProcess = NULL;
+        host->input = stdin_write;
+        stdin_write = NULL;
+        host->output = stdout_read;
+        stdout_read = NULL;
+        CloseHandle(process.hThread);
+        process.hThread = NULL;
+        free(environment);
+        environment = NULL;
+        goto spawn_done;
+    spawn_fail:
+        if (process_created) {
+            TerminateProcess(process.hProcess, 1);
+            WaitForSingleObject(process.hProcess, 1000);
+        }
+        if (process.hThread != NULL) CloseHandle(process.hThread);
+        if (process.hProcess != NULL) CloseHandle(process.hProcess);
+        if (job != NULL) CloseHandle(job);
+        if (stdin_read != NULL) CloseHandle(stdin_read);
+        if (stdin_write != NULL) CloseHandle(stdin_write);
+        if (stdout_read != NULL) CloseHandle(stdout_read);
+        if (stdout_write != NULL) CloseHandle(stdout_write);
+        if (stderr_write != INVALID_HANDLE_VALUE && stderr_write != NULL)
+            CloseHandle(stderr_write);
+        free(environment);
+        goto fail;
+    spawn_done:
+        (void)0;
     }
-    if (suspended) {
-        ResumeThread(process.hThread);
-    }
-    host->job = job;
-    CloseHandle(process.hThread);
-    host->process = process.hProcess;
-    host->input = stdin_write;
-    host->output = stdout_read;
 #else
     if (!px_spawn(host, config)) goto fail;
 #endif
@@ -565,12 +657,27 @@ fail:
 int px_plugin_process_invoke(PxPluginProcess *host, const char *service,
     const char *method, const unsigned char *payload, size_t payload_length,
     unsigned char **response, size_t *response_length, const char **error) {
+    if (response == NULL || response_length == NULL) {
+        px_error(error, "INVALID_REQUEST");
+        return 0;
+    }
+    *response = NULL;
+    *response_length = 0;
     if (host == NULL || !host->active) {
         px_error(error, "NOT_ACTIVE");
         return 0;
     }
+    if (service == NULL || method == NULL ||
+        (payload == NULL && payload_length > 0)) {
+        px_error(error, "INVALID_REQUEST");
+        return 0;
+    }
     return px_call(host, service, method, payload, payload_length, response,
         response_length, error, host->invoke_timeout_ms);
+}
+
+int px_plugin_process_is_active(const PxPluginProcess *host) {
+    return host != NULL && host->active;
 }
 
 void px_plugin_process_stop(PxPluginProcess *host) {
@@ -610,7 +717,11 @@ int px_plugin_process_start_simple(const char *plugin_id, const char *path,
     const char *args[1];
     PxPluginProcessConfig config;
     const char *detail = NULL;
-    if (handle == NULL) return 0;
+    if (error != NULL && error_size > 0) error[0] = '\0';
+    if (handle == NULL) {
+        px_copy_text(error, error_size, "INVALID_REQUEST");
+        return 0;
+    }
     *handle = NULL;
     args[0] = arg;
     config.plugin_id = plugin_id;
@@ -635,7 +746,12 @@ int px_plugin_process_invoke_simple(void *handle, const char *service,
     unsigned char *result = NULL;
     size_t result_length = 0;
     const char *detail = NULL;
-    if (response != NULL && response_size > 0) response[0] = '\0';
+    if (error != NULL && error_size > 0) error[0] = '\0';
+    if (response == NULL || response_size == 0) {
+        px_copy_text(error, error_size, "INVALID_REQUEST");
+        return 0;
+    }
+    response[0] = '\0';
     int ok = px_plugin_process_invoke(handle, service, method,
         (const unsigned char *)(payload == NULL ? "" : payload),
         payload == NULL ? 0 : strlen(payload), &result, &result_length,
@@ -644,16 +760,14 @@ int px_plugin_process_invoke_simple(void *handle, const char *service,
         px_copy_text(error, error_size, detail);
         return 0;
     }
-    if (response != NULL && response_size > 0) {
-        if (result_length >= response_size) {
-            // Do not report success with a silently truncated payload.
-            free(result);
-            px_copy_text(error, error_size, "plugin: response exceeds buffer");
-            return 0;
-        }
-        if (result_length > 0) memcpy(response, result, result_length);
-        response[result_length] = '\0';
+    if (result_length >= response_size) {
+        // Do not report success with a silently truncated payload.
+        free(result);
+        px_copy_text(error, error_size, "plugin: response exceeds buffer");
+        return 0;
     }
+    if (result_length > 0) memcpy(response, result, result_length);
+    response[result_length] = '\0';
     free(result);
     return 1;
 }
