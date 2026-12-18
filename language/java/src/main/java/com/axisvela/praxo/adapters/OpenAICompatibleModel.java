@@ -42,44 +42,67 @@ public final class OpenAICompatibleModel implements StreamingModel {
 
     @Override
     public Response generate(Request request) throws Exception {
-        HttpResponse<InputStream> response = client.send(
-                httpRequest(request, false),
-                HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> response = post(request, false);
         String body;
         try (InputStream stream = response.body()) {
-            int limit = response.statusCode() >= 200 && response.statusCode() < 300
-                    ? HttpResponseBudget.DEFAULT_LIMIT
-                    : HttpResponseBudget.ERROR_LIMIT;
             body = HttpResponseBudget.readString(
-                    stream, limit, "openai-compatible");
+                    stream, HttpResponseBudget.DEFAULT_LIMIT,
+                    "openai-compatible");
         }
-        checkStatus(response.statusCode(), body);
         return parseResponse(Json.object(body));
     }
 
     @Override
     public Response generateStream(Request request, Consumer<String> onDelta)
             throws Exception {
-        HttpResponse<InputStream> response = client.send(
-                httpRequest(request, true),
-                HttpResponse.BodyHandlers.ofInputStream());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            String error;
-            try (InputStream stream = response.body()) {
-                error = HttpResponseBudget.readString(
-                        stream, HttpResponseBudget.ERROR_LIMIT,
-                        "openai-compatible");
-            }
-            checkStatus(response.statusCode(), error);
-        }
+        HttpResponse<InputStream> response = post(request, true);
         return parseStream(
                 HttpResponseBudget.boundedLines(
                         response.body(), "openai-compatible"),
                 onDelta);
     }
 
-    private HttpRequest httpRequest(Request request, boolean stream) {
-        String body = Json.stringify(payload(request, stream));
+    private HttpResponse<InputStream> post(Request request, boolean stream)
+            throws Exception {
+        HttpResponse<InputStream> response = send(request, stream, stream);
+        if (response.statusCode() >= 200 && response.statusCode() < 300) {
+            return response;
+        }
+        String error;
+        try (InputStream body = response.body()) {
+            error = HttpResponseBudget.readString(
+                    body, HttpResponseBudget.ERROR_LIMIT,
+                    "openai-compatible");
+        }
+        if (stream && (response.statusCode() == 400
+                || response.statusCode() == 422)) {
+            HttpResponse<InputStream> retry = send(request, stream, false);
+            if (retry.statusCode() >= 200 && retry.statusCode() < 300) {
+                return retry;
+            }
+            String retryError;
+            try (InputStream body = retry.body()) {
+                retryError = HttpResponseBudget.readString(
+                        body, HttpResponseBudget.ERROR_LIMIT,
+                        "openai-compatible");
+            }
+            checkStatus(retry.statusCode(), retryError);
+            return retry;
+        }
+        checkStatus(response.statusCode(), error);
+        return response;
+    }
+
+    private HttpResponse<InputStream> send(Request request, boolean stream,
+            boolean includeUsage) throws Exception {
+        return client.send(
+                httpRequest(request, stream, includeUsage),
+                HttpResponse.BodyHandlers.ofInputStream());
+    }
+
+    private HttpRequest httpRequest(Request request, boolean stream,
+            boolean includeUsage) {
+        String body = Json.stringify(payload(request, stream, includeUsage));
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(endpoint()))
                 .timeout(Duration.ofSeconds(config.timeoutSeconds()))
                 .header("Content-Type", "application/json")
@@ -94,7 +117,8 @@ public final class OpenAICompatibleModel implements StreamingModel {
         return builder.build();
     }
 
-    private Map<String, Object> payload(Request request, boolean stream) {
+    private Map<String, Object> payload(Request request, boolean stream,
+            boolean includeUsage) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", request.model() == null
                 ? config.model() : request.model());
@@ -104,6 +128,11 @@ public final class OpenAICompatibleModel implements StreamingModel {
         }
         payload.put("messages", messages);
         payload.put("stream", stream);
+        if (stream && includeUsage) {
+            Map<String, Object> options = new LinkedHashMap<>();
+            options.put("include_usage", true);
+            payload.put("stream_options", options);
+        }
         if (!request.tools().isEmpty()) {
             List<Object> tools = new ArrayList<>();
             for (com.axisvela.praxo.model.ToolSpec spec : request.tools()) {
@@ -248,7 +277,7 @@ public final class OpenAICompatibleModel implements StreamingModel {
     private Response parseStream(Stream<String> lines, Consumer<String> onDelta) {
         StringBuilder content = new StringBuilder();
         Map<Integer, String[]> calls = new LinkedHashMap<>();
-        Usage usage = Usage.zero();
+        Usage usage = null;
         String finishReason = null;
         boolean done = false;
         try (lines) {
@@ -266,8 +295,11 @@ public final class OpenAICompatibleModel implements StreamingModel {
                 break;
             }
             Map<String, Object> event = Json.object(chunk);
-            if (event.get("usage") != null) {
-                usage = parseUsage(event.get("usage"));
+            if (event.containsKey("usage")) {
+                Usage parsed = parseUsage(event.get("usage"));
+                if (parsed != null) {
+                    usage = parsed;
+                }
             }
             if (event.get("choices") == null) {
                 continue;
@@ -348,21 +380,38 @@ public final class OpenAICompatibleModel implements StreamingModel {
     }
 
     private static Usage parseUsage(Object raw) {
-        if (raw == null) {
-            return Usage.zero();
+        if (!(raw instanceof Map<?, ?>)) {
+            return null;
         }
         Map<String, Object> usage = Json.asObject(raw);
-        long input = usage.get("prompt_tokens") == null
-                ? 0 : Json.integer(usage.get("prompt_tokens"));
-        long output = usage.get("completion_tokens") == null
-                ? 0 : Json.integer(usage.get("completion_tokens"));
+        Long input = tokenCount(usage.get("prompt_tokens"));
+        Long output = tokenCount(usage.get("completion_tokens"));
+        if (input == null && output == null) {
+            return null;
+        }
         long cached = 0;
         if (usage.get("prompt_tokens_details") instanceof Map<?, ?> details) {
             Map<String, Object> value = Json.asObject(details);
-            cached = value.get("cached_tokens") == null
-                    ? 0 : Json.integer(value.get("cached_tokens"));
+            Long valueCached = tokenCount(value.get("cached_tokens"));
+            if (valueCached != null) {
+                cached = valueCached;
+            }
         }
-        return new Usage(input, output, cached);
+        return new Usage(
+                input == null ? 0 : input,
+                output == null ? 0 : output,
+                cached);
+    }
+
+    private static Long tokenCount(Object raw) {
+        if (!(raw instanceof Number number)) {
+            return null;
+        }
+        double value = number.doubleValue();
+        if (!Double.isFinite(value) || value < 0) {
+            return null;
+        }
+        return number.longValue();
     }
 
     private static void checkStatus(int status, String body) {

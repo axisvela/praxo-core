@@ -7,6 +7,7 @@ import com.axisvela.praxo.model.ToolCall;
 import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.tool.Tool;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -26,6 +27,7 @@ public final class AgentCancellationSelfTest {
         failureCancelsSibling();
         cleanupIsBounded();
         callerInterruptionIsPreserved();
+        preservesCompletedLaterResultAndObservesUnknownOnce();
         System.out.println("agent cancellation ok");
     }
 
@@ -144,6 +146,109 @@ public final class AgentCancellationSelfTest {
         caller.interrupt();
         check(run.get(3, TimeUnit.SECONDS), "caller interrupt cleared");
         await(cleaned, "interrupted caller did not cancel siblings");
+    }
+
+    private static void preservesCompletedLaterResultAndObservesUnknownOnce()
+            throws Exception {
+        CountDownLatch completed = new CountDownLatch(1);
+        CountDownLatch releaseFirst = new CountDownLatch(1);
+        CountDownLatch firstCleaned = new CountDownLatch(1);
+        List<String> observed = new ArrayList<>();
+        AgentOptions options = options(arguments -> {
+            int index = ((Number) arguments.get("index")).intValue();
+            if (index == 0) {
+                try {
+                    while (releaseFirst.getCount() != 0) {
+                        try {
+                            releaseFirst.await();
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+                    return null;
+                } finally {
+                    firstCleaned.countDown();
+                }
+            }
+            completed.countDown();
+            return "real-result-" + index;
+        }, 2);
+        options.maxParallelTools = 2;
+        options.middleware.add(new com.axisvela.praxo.middleware.Middleware() {
+            @Override
+            public void afterTool(
+                    com.axisvela.praxo.middleware.MiddlewareToolCall call,
+                    com.axisvela.praxo.middleware.ToolResult result) {
+                observed.add(call.call.id() + "," + result.value + ","
+                        + (result.error == null ? "none"
+                                : result.error.getMessage()));
+            }
+        });
+        FutureTask<Throwable> run = start(options);
+        try {
+            await(completed, "later tool did not complete");
+            Thread.sleep(50);
+            options.cancellation.cancel();
+            Throwable error = run.get(3, TimeUnit.SECONDS);
+            aborted(error);
+            check(observed.size() == 2,
+                    "each started result should be observed once: " + observed);
+            check(observed.contains("c1,real-result-1,none"),
+                    "completed result was lost: " + observed);
+            check(observed.stream().anyMatch(item ->
+                            item.startsWith("c0,") && item.contains("outcome unknown")),
+                    "in-flight result was not unknown: " + observed);
+        } finally {
+            releaseFirst.countDown();
+            await(firstCleaned, "in-flight fixture did not finish");
+        }
+
+        CountDownLatch started = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch cleaned = new CountDownLatch(2);
+        List<String> unknownObserved = new ArrayList<>();
+        AgentOptions inFlight = options(arguments -> {
+            started.countDown();
+            try {
+                while (release.getCount() != 0) {
+                    try {
+                        release.await();
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                return null;
+            } finally {
+                cleaned.countDown();
+            }
+        }, 2);
+        inFlight.cancellation = new CancellationToken();
+        inFlight.middleware.add(new com.axisvela.praxo.middleware.Middleware() {
+            @Override
+            public void afterTool(
+                    com.axisvela.praxo.middleware.MiddlewareToolCall call,
+                    com.axisvela.praxo.middleware.ToolResult result) {
+                unknownObserved.add(call.call.id() + ":"
+                        + (result.error == null ? "none"
+                                : result.error.getMessage()));
+            }
+        });
+        FutureTask<Throwable> inFlightRun = start(inFlight);
+        try {
+            await(started, "in-flight tools did not start");
+            inFlight.cancellation.cancel();
+            aborted(inFlightRun.get(2, TimeUnit.SECONDS));
+            check(unknownObserved.size() == 2,
+                    "started in-flight results observed once: " + unknownObserved);
+            for (String item : unknownObserved) {
+                check(item.contains("outcome unknown"),
+                        "unfinished execution presented as certain: " + item);
+            }
+        } finally {
+            release.countDown();
+            await(cleaned, "in-flight fixtures did not finish");
+        }
+        Thread.sleep(50);
+        check(unknownObserved.size() == 2,
+                "observation repeated after cleanup: " + unknownObserved);
     }
 
     private static AgentOptions options(Body body, int count) {

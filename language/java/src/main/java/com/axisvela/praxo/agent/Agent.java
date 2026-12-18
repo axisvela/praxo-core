@@ -141,6 +141,7 @@ public final class Agent {
         }
         messages.add(Message.of(Message.USER, prompt));
         Usage usage = Usage.zero();
+        boolean usageKnown = true;
 
         List<Middleware> entered = new ArrayList<>();
         try {
@@ -175,15 +176,26 @@ public final class Agent {
                             call.request, executor, options, modelMiddleware);
                 }
                 afterModel(call, response);
-                usage = usage.plus(response.usage());
-                if (options.maxTokens > 0
-                        && usage.inputTokens() + usage.outputTokens() > options.maxTokens) {
-                    throw PraxoException.maxTokens();
+                if (response.usage() == null) {
+                    usageKnown = false;
+                } else {
+                    usage = usage.plus(response.usage());
+                }
+                if (options.maxTokens > 0) {
+                    if (!usageKnown) {
+                        throw new PraxoException(
+                                "AGENT_MAX_TOKENS",
+                                "agent: max tokens exceeded: usage unavailable");
+                    }
+                    if (usage.inputTokens() + usage.outputTokens() > options.maxTokens) {
+                        throw PraxoException.maxTokens();
+                    }
                 }
                 if (response.message().toolCalls().isEmpty()) {
                     messages.add(response.message());
                     Result result = new Result(
-                            runId, response.message().content(), step, usage);
+                            runId, response.message().content(), step,
+                            usageKnown ? usage : null);
                     afterRunInvoked = true;
                     Throwable cleanupError = afterRun(entered, result, null);
                     if (cleanupError instanceof Exception exception) {
@@ -393,10 +405,10 @@ public final class Agent {
             ToolCall call, String runId, String sessionId,
             ExecutorService executor) throws Exception {
         PreparedTool prepared = prepareTool(call, runId, sessionId);
-        ToolResult result = AgentTasks.await(executor.submit(
-                () -> executePrepared(prepared)), options.cancellation);
-        Message message = finishTool(prepared, result);
-        return new ToolOutcome(message, prepared.active);
+        return AgentTasks.single(prepared, executor, options.cancellation,
+                this::executePrepared,
+                (item, result) -> new ToolOutcome(
+                        finishTool(item, result), item.active));
     }
 
     private PreparedTool prepareTool(
@@ -518,10 +530,42 @@ public final class Agent {
 
     private Message finishTool(PreparedTool prepared, ToolResult result)
             throws Exception {
-        afterTool(prepared.toolCall, result);
+        Throwable primaryError = result.error;
+        Throwable observerError = null;
+        try {
+            afterTool(prepared.toolCall, result);
+        } catch (Throwable caught) {
+            observerError = caught;
+        }
+        if (observerError != null) {
+            Throwable chosen = primaryError != null
+                    ? primaryError : result.error;
+            if (chosen != null) {
+                if (observerError != chosen) {
+                    chosen.addSuppressed(observerError);
+                }
+                if (chosen instanceof RuntimeException runtime) {
+                    throw runtime;
+                }
+                if (chosen instanceof Error error) {
+                    throw error;
+                }
+                throw new RuntimeException(chosen);
+            }
+            if (observerError instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (observerError instanceof Error error) {
+                throw error;
+            }
+            throw new RuntimeException(observerError);
+        }
         if (result.error != null) {
             if (result.error instanceof RuntimeException runtime) {
                 throw runtime;
+            }
+            if (result.error instanceof Error error) {
+                throw error;
             }
             throw new RuntimeException(result.error);
         }
