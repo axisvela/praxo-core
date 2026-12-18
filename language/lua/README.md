@@ -53,17 +53,17 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.14.0-1`
+- Core version: `0.15.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
-- LuaRocks page: `praxo-core@0.13.0-1` is the published release.
+- LuaRocks package: `praxo-core`.
   Releases are built and published
   by `.github/workflows/release-lua.yml`
 
 ## Get started
 
-Install the current published `0.13.0-1` release:
+Install the package:
 
 ```bash
 luarocks install praxo-core
@@ -227,7 +227,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.14.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `lua/v0.15.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 
@@ -240,7 +240,7 @@ Tag shape: `lua/v0.14.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/lua/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/lua/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/lua/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1)
+- Registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/praxo-core-lua) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community

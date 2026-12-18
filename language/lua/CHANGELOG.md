@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `lua/v0.15.0`.
+
+- Harden HTTP invocation, MCP pagination, JSON handling, path roots/Windows drives, and curl cleanup/timeouts.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `lua/v0.14.0`.
