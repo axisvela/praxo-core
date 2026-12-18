@@ -31,6 +31,48 @@ test("process host health and invoke", async () => {
   assert.equal(host.isActive, false);
 });
 
+test("process host isolates environment by default and uses explicit env", async () => {
+  const marker = "PRAXO_TEST_PARENT_ONLY";
+  const previous = process.env[marker];
+  process.env[marker] = "parent";
+  try {
+    const isolated = new ProcessHost(config());
+    await isolated.start();
+    try {
+      assert.deepEqual(
+        await isolated.invoke("tool.provider", "env", Buffer.from(marker)),
+        Buffer.alloc(0),
+      );
+      assert.ok(
+        (await isolated.invoke(
+          "tool.provider",
+          "env",
+          Buffer.from("PRAXOVELA_PLUGIN_TOKEN"),
+        )).length > 0,
+      );
+    } finally {
+      await isolated.stop();
+    }
+    const explicit = new ProcessHost(config({ env: { PRAXO_TEST_ENV: "replaced" } }));
+    await explicit.start();
+    try {
+      assert.deepEqual(
+        await explicit.invoke("tool.provider", "env", Buffer.from("PRAXO_TEST_ENV")),
+        Buffer.from("replaced"),
+      );
+      assert.deepEqual(
+        await explicit.invoke("tool.provider", "env", Buffer.from(marker)),
+        Buffer.alloc(0),
+      );
+    } finally {
+      await explicit.stop();
+    }
+  } finally {
+    if (previous === undefined) delete process.env[marker];
+    else process.env[marker] = previous;
+  }
+});
+
 test("process host maps plugin errors", async () => {
   const host = new ProcessHost(config());
   await host.start();

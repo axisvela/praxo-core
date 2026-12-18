@@ -41,6 +41,17 @@ rl.on("line", (line) => {
     case "empty":
       respond({ id: request.id, version: 1, ok: true });
       break;
+    case "env": {
+      const key = Buffer.from(request.payload || "", "base64").toString("utf8");
+      const value = process.env[key] || "";
+      respond({
+        id: request.id,
+        version: 1,
+        ok: true,
+        payload: Buffer.from(value, "utf8").toString("base64"),
+      });
+      break;
+    }
     case "denied":
       respond({
         id: request.id,
