@@ -130,9 +130,10 @@ including messages, tools, tool choice, assistant tool calls, token usage, and
 provider HTTP errors (`PROVIDER_HTTP`). `generateStream` sets `stream: true`,
 parses SSE, reassembles content, fragmented tool calls, usage, and
 `finish_reason`, and invokes the delta callback. Inject `streamTransport`
-returning SSE text, or use the synchronous http transport. HTTPS streaming
-requires a caller-supplied transport; `generateStreamAsync` is not part of the
-synchronous Agent seam.
+returning SSE text. The built-in synchronous HTTP transport fails closed with
+`PROVIDER_HTTP` because `RawSynchronousSocket` cannot enforce `timeout`;
+use `generateAsync` or inject a bounded transport. `generateStreamAsync` is not
+part of the synchronous Agent seam.
 
 ```dart
 final model = OpenAICompatibleModel(
@@ -146,11 +147,13 @@ final response = await model.generateAsync(const Request(messages: [
 ```
 
 `generate` is synchronous for the existing `Model` seam; inject a synchronous
-`transport` or use an `http` endpoint. `generateAsync` uses `dart:io`'s HTTP
-client and supports `https`. Pass `transport` or `asyncTransport` in tests to
-avoid network calls. Async provider responses are limited to 16 MiB and error
-bodies to 64 KiB; synchronous provider and event-sink reads are limited to
-32 MiB and 16 MiB respectively; HTTP MCP responses are limited to 8 MiB.
+`transport` for local or deterministic calls. Without an injected transport,
+`generate` rejects with `PROVIDER_HTTP` rather than blocking indefinitely on an
+unbounded synchronous socket. `generateAsync` uses `dart:io`'s HTTP client,
+enforces `timeout`, and supports `https`. Pass `transport` or `asyncTransport`
+in tests to avoid network calls. Async provider responses are limited to 16 MiB
+and error bodies to 64 KiB; synchronous event-sink reads are limited to 16 MiB;
+HTTP MCP responses are limited to 8 MiB.
 
 ## Anthropic and Gemini Adapters
 
