@@ -307,6 +307,13 @@ rules are not a complete DLP system. Provider and HTTP MCP JSON responses are
 limited to 16 MiB, error bodies to 64 KiB, and cumulative provider/MCP SSE
 input to 64 MiB.
 
+OpenAI-compatible streaming requests `stream_options.include_usage` by default
+(`OpenAIConfig.include_usage`). Omitted or invalid usage is reported as
+`Usage.measured == False`, while measured zero keeps `measured == True`; with a
+configured `max_tokens` budget, unknown usage fails closed. JSON Schema
+`pattern` uses the documented `praxo-re2-portable-v1` subset and `enum` applies
+even without `type` with JSON-aware composite equality.
+
 ## Requirements
 
 - Python 3.11 or newer

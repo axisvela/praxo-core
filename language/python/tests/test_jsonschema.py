@@ -20,6 +20,76 @@ class JsonSchemaTest(unittest.TestCase):
         self.assertEqual(schema.validate("你好"), [])
         self.assertEqual(len(schema.validate("你")), 1)
 
+    def test_enum_without_type_enforces_membership(self) -> None:
+        schema = Schema.from_dict({"enum": ["a", "b"]})
+        self.assertEqual(schema.validate("a"), [])
+        self.assertEqual(len(schema.validate("c")), 1)
+        self.assertEqual(len(schema.validate(1)), 1)
+
+    def test_enum_handles_null_and_composite_values(self) -> None:
+        allowed = Schema.from_dict({"enum": [None, {"x": 1}, [True, 2]]})
+        self.assertEqual(allowed.validate(None), [])
+        self.assertEqual(allowed.validate({"x": 1}), [])
+        self.assertEqual(allowed.validate([True, 2]), [])
+        self.assertEqual(len(allowed.validate({"x": True})), 1)
+        self.assertEqual(len(allowed.validate([1, 2])), 1)
+        typed = Schema.from_dict({"type": "string", "enum": ["a", None]})
+        self.assertEqual(len(typed.validate(None)), 1)
+
+    def test_enum_distinguishes_booleans_from_numbers(self) -> None:
+        schema = Schema.from_dict({"enum": [1]})
+        self.assertEqual(schema.validate(1), [])
+        self.assertEqual(schema.validate(1.0), [])
+        self.assertEqual(len(schema.validate(True)), 1)
+        number = Schema.from_dict({"type": "number", "enum": [1]})
+        self.assertEqual(len(number.validate(True)), 1)
+
+    def test_pattern_character_classes_are_ascii(self) -> None:
+        word = Schema.from_dict({"type": "string", "pattern": r"^\w+$"})
+        self.assertEqual(word.validate("abc_1"), [])
+        self.assertEqual(len(word.validate("café")), 1)
+        digit = Schema.from_dict({"type": "string", "pattern": r"^\d+$"})
+        self.assertEqual(digit.validate("123"), [])
+        self.assertEqual(len(digit.validate("١٢٣")), 1)
+        literal = Schema.from_dict({"type": "string", "pattern": r"^é$"})
+        self.assertEqual(literal.validate("é"), [])
+        self.assertEqual(len(literal.validate("e")), 1)
+        nonword = Schema.from_dict({"type": "string", "pattern": r"^\W+$"})
+        self.assertEqual(nonword.validate("é你"), [])
+        self.assertEqual(len(nonword.validate("a")), 1)
+        boundary = Schema.from_dict({"type": "string", "pattern": r"^\bfoo\b$"})
+        self.assertEqual(boundary.validate("foo"), [])
+        self.assertEqual(len(boundary.validate("éfoo")), 1)
+
+    def test_pattern_anchors_match_whole_text(self) -> None:
+        schema = Schema.from_dict({"type": "string", "pattern": r"^a$"})
+        self.assertEqual(schema.validate("a"), [])
+        self.assertEqual(len(schema.validate("a\n")), 1)
+        self.assertEqual(len(schema.validate("ba")), 1)
+        suffix = Schema.from_dict({"type": "string", "pattern": r"a$"})
+        self.assertEqual(suffix.validate("ba"), [])
+        self.assertEqual(len(suffix.validate("a\n")), 1)
+        prefix = Schema.from_dict({"type": "string", "pattern": r"^a"})
+        self.assertEqual(prefix.validate("ab"), [])
+        self.assertEqual(len(prefix.validate("ba")), 1)
+
+    def test_pattern_rejects_unsupported_syntax(self) -> None:
+        for pattern in (
+            r"a(?=b)",
+            r"(?<=a)b",
+            r"(a)\1",
+            r"a*+",
+            r"(?i)a",
+            r"\p{L}",
+            r"(?P<name>a)",
+        ):
+            schema = Schema.from_dict(
+                {"type": "string", "pattern": pattern}
+            )
+            errors = schema.validate("abc")
+            self.assertEqual(len(errors), 1, pattern)
+            self.assertIn("invalid pattern", errors[0].message)
+
 
 if __name__ == "__main__":
     unittest.main()
