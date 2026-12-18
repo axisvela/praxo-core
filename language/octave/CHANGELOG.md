@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `octave/v0.15.0`.
+
+- Add bounded default HTTP transport, bound MCP pagination and redact candidate history; runtime tested under GNU Octave only.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `octave/v0.14.0`.

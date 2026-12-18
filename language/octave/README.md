@@ -1,9 +1,9 @@
 # PRAXO-CORE GNU Octave Framework Implementation
 
 Native Octave Core for the PRAXO-CORE agent framework. This is the independent
-Octave package root at source version `0.14.0`; the source release is
-`octave/v0.14.0`, Octave Packages publishes `0.12.0`, and the `0.14.0` package PR #907 is open.
-See [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. It shares the implementation
+Octave package root at current source version `0.15.0` (`octave/v0.15.0`).
+Registry publication follows the Octave Packages release workflow and may lag
+source. See [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. It shares the implementation
 in `language/matlab-octave-core/+praxo` with the MATLAB package. It passes all
 eleven shared vector groups under GNU Octave 11.3.0 and includes the native agent
 loop, memory store, checkpoint allowlist, lexical path policy, context
