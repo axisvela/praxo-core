@@ -4,21 +4,20 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Ruby, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.16.0; source tag ruby/v0.17.0. Source version `0.17.0`, source
-tag `ruby/v0.17.0`. Published registry version: `0.16.0`. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** published on RubyGems. Current version `0.18.0`, source
+tag `ruby/v0.18.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
 | Field | Value |
 | --- | --- |
 | Package | `praxo-core` |
-| Registry | [RubyGems](https://rubygems.org/gems/praxo-core/versions/0.16.0) |
-| Source version | `0.17.0` |
-| Published registry version | `0.16.0` |
-| Install (published) | `gem install praxo-core` |
-| Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.17.0.gem` |
-| Source tag | `ruby/v0.17.0` |
+| Registry | [RubyGems](https://rubygems.org/gems/praxo-core) |
+| Version | `0.18.0` |
+| Install | `gem install praxo-core` |
+| Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.18.0.gem` |
+| Source tag | `ruby/v0.18.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/ruby/ |
@@ -80,8 +79,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-18
+
+Source tag `ruby/v0.18.0`.
+
+- Isolate plugin environments/process groups, stream and bound provider/MCP/event-sink responses, and align PII redaction helpers.
+
 ## 0.17.0 - 2026-12-13
 
 Source tag `ruby/v0.17.0`.
