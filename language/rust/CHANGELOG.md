@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Resolve an absolute Python interpreter for plugin regression fixtures before
+  clearing the child environment; retain inherited-pipe and backpressure checks.
+- Plugin child environments default to token-only and Unix cleanup targets the
+  process group. Supply required runtime variables explicitly in `ProcessConfig.env`.
+
 ## 0.19.0 - 2026-12-18
 
 Source tag `rust/v0.19.0`.

@@ -20,7 +20,24 @@ fn config() -> ProcessConfig {
 }
 
 fn python() -> String {
-    std::env::var("PYTHON").unwrap_or_else(|_| "python".to_string())
+    static EXECUTABLE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    EXECUTABLE
+        .get_or_init(|| {
+            let command = std::env::var("PYTHON").unwrap_or_else(|_| "python".to_string());
+            let output = Command::new(command)
+                .args(["-c", "import sys; print(sys.executable)"])
+                .stdin(std::process::Stdio::null())
+                .output()
+                .expect("resolve test Python executable");
+            assert!(output.status.success(), "test Python lookup failed");
+            let path = String::from_utf8(output.stdout)
+                .expect("test Python path must be UTF-8")
+                .trim()
+                .to_string();
+            assert!(PathBuf::from(&path).is_absolute(), "test Python path must be absolute");
+            path
+        })
+        .clone()
 }
 
 #[test]
