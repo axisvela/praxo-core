@@ -81,7 +81,7 @@ class JsonSchemaTest(unittest.TestCase):
             (r"^[a-z0-9][a-z0-9.-]*$", "example.com"),
             (r"^https?://", "https://example.com"),
             (r"^(foo|bar)+$", "foobar"),
-            (r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", "a.b+tag@example.co"),
+            (r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", "a.b+tag@example.com"),
             (r"^\d{4}-\d{2}-\d{2}$", "2026-12-18"),
             (r"^(ab+c)+$", "abbcabc"),
             (r"^[a-z]+([0-9]+)?$", "abc123"),

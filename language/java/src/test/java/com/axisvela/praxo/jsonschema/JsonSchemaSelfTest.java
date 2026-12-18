@@ -91,7 +91,7 @@ public final class JsonSchemaSelfTest {
         accepted.put("^https?://", "https://example.com");
         accepted.put("^(foo|bar)+$", "foobar");
         accepted.put("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
-                "a.b+tag@example.co");
+                "a.b+tag@example.com");
         accepted.put("^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18");
         accepted.put("^(ab+c)+$", "abbcabc");
         accepted.put("^[a-z]+([0-9]+)?$", "abc123");
