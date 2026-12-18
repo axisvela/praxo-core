@@ -225,3 +225,92 @@ fn gemini_reassembles_stream() {
     let seen = adapter.transport().seen.lock().unwrap();
     assert!(seen.0.contains(":streamGenerateContent?alt=sse"));
 }
+
+struct StaticGeminiStream(String);
+
+impl GeminiTransport for StaticGeminiStream {
+    fn send(&self, _path: &str, _payload: &Value) -> Result<Value> {
+        panic!("send should not be called")
+    }
+
+    fn send_stream(&self, _path: &str, _payload: &Value) -> Result<Box<dyn BufRead + Send>> {
+        Ok(Box::new(Cursor::new(self.0.as_bytes().to_vec())))
+    }
+}
+
+struct StaticAnthropicStream(String);
+
+impl AnthropicTransport for StaticAnthropicStream {
+    fn send(&self, _path: &str, _payload: &Value) -> Result<Value> {
+        panic!("send should not be called")
+    }
+
+    fn send_stream(&self, _path: &str, _payload: &Value) -> Result<Box<dyn BufRead + Send>> {
+        Ok(Box::new(Cursor::new(self.0.as_bytes().to_vec())))
+    }
+}
+
+#[test]
+fn gemini_stream_requires_completion_and_tracks_known_usage() {
+    let request = Request::of(vec![Message::text("user", "hi")]);
+    let make = |body: &str| {
+        Gemini::new(
+            GeminiConfig {
+                api_key: "gk".to_string(),
+                model: "gemini-test".to_string(),
+                ..GeminiConfig::default()
+            },
+            StaticGeminiStream(body.to_string()),
+        )
+    };
+    let mut none = |_delta: &str| Ok(());
+    assert!(make(
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n"
+    )
+    .generate_stream(&request, &mut none)
+    .is_err());
+    assert!(make("data: {\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}\n\n")
+        .generate_stream(&request, &mut none)
+        .is_err());
+
+    let response = make(concat!(
+        "data: {\"usageMetadata\":{\"promptTokenCount\":3,\"candidatesTokenCount\":1}}\n\n",
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n",
+        "data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n"
+    ))
+    .generate_stream(&request, &mut none)
+    .unwrap();
+    assert!(response.usage.measured);
+    assert_eq!(response.usage.input_tokens, 3);
+    assert_eq!(response.usage.output_tokens, 1);
+
+    let partial = make(concat!(
+        "data: {\"usageMetadata\":{\"promptTokenCount\":3}}\n\n",
+        "data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n"
+    ))
+    .generate_stream(&request, &mut none)
+    .unwrap();
+    assert!(!partial.usage.measured);
+}
+
+#[test]
+fn anthropic_stream_and_non_stream_distinguish_unknown_usage() {
+    let request = Request::of(vec![Message::text("user", "hi")]);
+    let adapter = Anthropic::new(
+        AnthropicConfig {
+            api_key: "ak".to_string(),
+            model: "claude-test".to_string(),
+            ..AnthropicConfig::default()
+        },
+        StaticAnthropicStream(concat!(
+            "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":3}}}\n\n",
+            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n",
+            "data: {\"type\":\"message_stop\"}\n\n"
+        ).to_string()),
+    );
+    let response = adapter
+        .generate_stream(&request, &mut |_delta| Ok(()))
+        .unwrap();
+    assert!(!response.usage.measured);
+    assert_eq!(response.usage.input_tokens, 3);
+}

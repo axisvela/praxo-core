@@ -240,8 +240,8 @@ fn parse_stream<R: BufRead>(
 ) -> Result<Response> {
     let mut content = String::new();
     let mut blocks: BTreeMap<usize, (String, String, String)> = BTreeMap::new();
-    let mut input_tokens = 0_i64;
-    let mut output_tokens = 0_i64;
+    let mut input_tokens: Option<i64> = None;
+    let mut output_tokens: Option<i64> = None;
     let mut cached_tokens = 0_i64;
     let mut stop_reason = None;
     let mut stopped = false;
@@ -259,8 +259,12 @@ fn parse_stream<R: BufRead>(
         match event["type"].as_str().unwrap_or("") {
             "message_start" => {
                 let usage = &event["message"]["usage"];
-                input_tokens = usage["input_tokens"].as_i64().unwrap_or(0);
-                cached_tokens = usage["cache_read_input_tokens"].as_i64().unwrap_or(0);
+                if let Some(value) = token_count(&usage["input_tokens"]) {
+                    input_tokens = Some(value);
+                }
+                if let Some(value) = token_count(&usage["cache_read_input_tokens"]) {
+                    cached_tokens = value;
+                }
             }
             "content_block_start" => {
                 let index = event["index"].as_u64().unwrap_or(0) as usize;
@@ -305,9 +309,12 @@ fn parse_stream<R: BufRead>(
                 if let Some(reason) = event["delta"]["stop_reason"].as_str() {
                     stop_reason = Some(reason.to_string());
                 }
-                output_tokens = event["usage"]["output_tokens"]
-                    .as_i64()
-                    .unwrap_or(output_tokens);
+                if let Some(value) = token_count(&event["usage"]["output_tokens"]) {
+                    output_tokens = Some(value);
+                }
+                if let Some(value) = token_count(&event["usage"]["input_tokens"]) {
+                    input_tokens = Some(value);
+                }
             }
             "message_stop" => {
                 stopped = true;
@@ -352,10 +359,10 @@ fn parse_stream<R: BufRead>(
     Ok(Response {
         message: Message::assistant(content, calls),
         usage: Usage {
-            input_tokens,
-            output_tokens,
+            input_tokens: input_tokens.unwrap_or(0),
+            output_tokens: output_tokens.unwrap_or(0),
             cached_tokens,
-            measured: true,
+            measured: input_tokens.is_some() && output_tokens.is_some(),
         },
         finish_reason: stop_reason,
     })
@@ -387,14 +394,21 @@ fn parse_response(data: &Value) -> Result<Response> {
         }
     }
     let usage = &data["usage"];
+    let input = token_count(&usage["input_tokens"]);
+    let output = token_count(&usage["output_tokens"]);
     Ok(Response {
         message: Message::assistant(text, calls),
         usage: Usage {
-            input_tokens: usage["input_tokens"].as_i64().unwrap_or(0),
-            output_tokens: usage["output_tokens"].as_i64().unwrap_or(0),
-            cached_tokens: usage["cache_read_input_tokens"].as_i64().unwrap_or(0),
-            measured: true,
+            input_tokens: input.unwrap_or(0),
+            output_tokens: output.unwrap_or(0),
+            cached_tokens: token_count(&usage["cache_read_input_tokens"]).unwrap_or(0),
+            measured: input.is_some() && output.is_some(),
         },
         finish_reason: data["stop_reason"].as_str().map(str::to_string),
     })
+}
+
+fn token_count(value: &Value) -> Option<i64> {
+    let count = value.as_i64()?;
+    (count >= 0).then_some(count)
 }
