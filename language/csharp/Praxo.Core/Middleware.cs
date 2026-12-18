@@ -149,13 +149,76 @@ public sealed class PiiRedactor
         };
 }
 
+public enum PiiFieldPolicy
+{
+    Keep,
+    Drop,
+    Reject,
+}
+
+public sealed class PiiBlockPolicy
+{
+    public PiiFieldPolicy ImageUrl { get; }
+
+    public PiiFieldPolicy Data { get; }
+
+    public PiiBlockPolicy(
+        PiiFieldPolicy imageUrl = PiiFieldPolicy.Keep,
+        PiiFieldPolicy data = PiiFieldPolicy.Keep)
+    {
+        ImageUrl = imageUrl;
+        Data = data;
+    }
+
+    public static PiiBlockPolicy Defaults() => new();
+}
+
 public sealed class PiiMiddleware : IMiddleware
 {
     private readonly PiiRedactor _redactor;
+    private readonly PiiBlockPolicy _blockPolicy;
 
     public PiiMiddleware(PiiRedactor redactor)
+        : this(redactor, PiiBlockPolicy.Defaults())
+    {
+    }
+
+    public PiiMiddleware(PiiRedactor redactor, PiiBlockPolicy blockPolicy)
     {
         _redactor = redactor;
+        _blockPolicy = blockPolicy ?? PiiBlockPolicy.Defaults();
+        ValidateBlockPolicy(_blockPolicy);
+    }
+
+    private static void ValidateBlockPolicy(PiiBlockPolicy policy)
+    {
+        ValidateBlockPolicyField("image_url", policy.ImageUrl);
+        ValidateBlockPolicyField("data", policy.Data);
+    }
+
+    private static void ValidateBlockPolicyField(string field, PiiFieldPolicy policy)
+    {
+        if (!Enum.IsDefined(policy))
+        {
+            throw PraxoException.Policy($"pii: invalid {field} block policy {policy}");
+        }
+    }
+
+    private static string? ApplyBlockField(string? value, string field, PiiFieldPolicy policy)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return value;
+        }
+        return policy switch
+        {
+            PiiFieldPolicy.Keep => value,
+            PiiFieldPolicy.Drop => null,
+            PiiFieldPolicy.Reject => throw PraxoException.Policy(
+                $"pii: {field} content block rejected"),
+            _ => throw PraxoException.Policy(
+                $"pii: invalid {field} block policy {policy}"),
+        };
     }
 
     public string Name => "pii";
@@ -170,8 +233,8 @@ public sealed class PiiMiddleware : IMiddleware
             {
                 Type = block.Type,
                 Text = _redactor.Redact(block.Text ?? ""),
-                ImageUrl = block.ImageUrl,
-                Data = block.Data,
+                ImageUrl = ApplyBlockField(block.ImageUrl, "image_url", _blockPolicy.ImageUrl),
+                Data = ApplyBlockField(block.Data, "data", _blockPolicy.Data),
             }).ToList(),
             ToolCalls = message.ToolCalls.Select(toolCall => new ToolCall
             {

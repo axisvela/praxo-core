@@ -454,11 +454,25 @@ System.Boolean Allowed(System.String target, System.String need)
 PathGrant()
 System.String Access { get; set; }
 System.String Root { get; set; }
+### Praxo.Core.PiiBlockPolicy
+PiiBlockPolicy(Praxo.Core.PiiFieldPolicy imageUrl, Praxo.Core.PiiFieldPolicy data)
+Praxo.Core.PiiBlockPolicy Defaults()
+Praxo.Core.PiiFieldPolicy Data { get; }
+Praxo.Core.PiiFieldPolicy ImageUrl { get; }
+### Praxo.Core.PiiFieldPolicy
+Praxo.Core.PiiFieldPolicy Drop
+Praxo.Core.PiiFieldPolicy Keep
+Praxo.Core.PiiFieldPolicy Reject
+System.Int32 value__
 ### Praxo.Core.PiiMiddleware
 PiiMiddleware(Praxo.Core.PiiRedactor redactor)
+PiiMiddleware(Praxo.Core.PiiRedactor redactor, Praxo.Core.PiiBlockPolicy blockPolicy)
 System.String Name { get; }
 System.Void AfterTool(Praxo.Core.MiddlewareToolCall call, Praxo.Core.ToolResult result)
 System.Void BeforeModel(Praxo.Core.ModelCall call)
+### Praxo.Core.PiiRedactedSink
+PiiRedactedSink(Praxo.Core.IEventSink sink, Praxo.Core.PiiRedactor redactor)
+System.Void Emit(Praxo.Core.Event event)
 ### Praxo.Core.PiiRedactor
 PiiRedactor(System.Collections.Generic.IEnumerable`1[Praxo.Core.PiiRule] rules)
 Praxo.Core.PiiRedactor Defaults()

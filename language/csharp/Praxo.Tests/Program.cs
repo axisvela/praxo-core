@@ -174,6 +174,91 @@ internal static class Program
             (redacted["nested"] as JsonObject)?["ssn"]?.GetValue<string>() == "[REDACTED:ssn]",
             "pii nested tool-call ssn");
         Check(original["email"]?.GetValue<string>() == "a@b.com", "pii caller arguments unchanged");
+
+        var imageBlock = new ContentBlock
+        {
+            Type = "image",
+            Text = "email a@b.com",
+            ImageUrl = "https://example.com/a.png?sig=secret",
+            Data = "base64data",
+        };
+        var blockCall = new ModelCall
+        {
+            RunId = "r1",
+            SessionId = "s1",
+            Request = Request.Of(new[]
+            {
+                new Message
+                {
+                    Role = "user",
+                    Content = "email a@b.com",
+                    ContentBlocks = new List<ContentBlock> { imageBlock },
+                },
+            }),
+        };
+        new PiiMiddleware(
+            PiiRedactor.Defaults(),
+            new PiiBlockPolicy(PiiFieldPolicy.Drop, PiiFieldPolicy.Keep)).BeforeModel(blockCall);
+        var dropped = blockCall.Request.Messages[0].ContentBlocks[0];
+        Check(dropped.ImageUrl == null, "pii block image_url dropped");
+        Check(dropped.Data == "base64data", "pii block data kept");
+        Check(dropped.Text == "email [REDACTED:email]", "pii block text redacted");
+        Check(
+            imageBlock.ImageUrl == "https://example.com/a.png?sig=secret",
+            "pii block caller unchanged");
+
+        var rejectCall = new ModelCall
+        {
+            RunId = "r1",
+            SessionId = "s1",
+            Request = Request.Of(new[]
+            {
+                new Message
+                {
+                    Role = "user",
+                    Content = "email a@b.com",
+                    ContentBlocks = new List<ContentBlock> { imageBlock },
+                },
+            }),
+        };
+        var rejectedBlock = false;
+        try
+        {
+            new PiiMiddleware(
+                PiiRedactor.Defaults(),
+                new PiiBlockPolicy(PiiFieldPolicy.Keep, PiiFieldPolicy.Reject))
+                .BeforeModel(rejectCall);
+        }
+        catch (PraxoException ex) when (ex.Code == "POLICY_ERROR")
+        {
+            rejectedBlock = true;
+        }
+        Check(rejectedBlock, "pii block data rejected");
+
+        Event? delivered = null;
+        var sink = new PiiRedactedSink(
+            new DelegateSink(ev => delivered = ev),
+            PiiRedactor.Defaults());
+        var piiEvent = new Event("tool", "s1")
+        {
+            RunId = "r1",
+            Data = new JsonObject
+            {
+                ["email"] = "a@b.com",
+                ["nested"] = new JsonObject { ["note"] = "ssn 123-45-6789" },
+            },
+        };
+        sink.Emit(piiEvent);
+        Check(piiEvent.Data?["email"]?.GetValue<string>() == "a@b.com", "pii sink original unchanged");
+        Check(
+            delivered?.Data?["email"]?.GetValue<string>() == "[REDACTED:email]",
+            "pii sink email redacted");
+        Check(
+            (delivered?.Data?["nested"] as JsonObject)?["note"]?.GetValue<string>()
+                == "ssn [REDACTED:ssn]",
+            "pii sink nested redacted");
+        Check(delivered?.Type == "tool" && delivered?.SessionId == "s1"
+            && delivered?.RunId == "r1", "pii sink metadata preserved");
     }
 
     private static void TestCallLimit()
