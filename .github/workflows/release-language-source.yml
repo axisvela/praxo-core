@@ -22,6 +22,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       SOURCE_TAG: ${{ inputs.tag }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validate existing language source tag
         shell: bash
         run: |
@@ -29,4 +30,7 @@ jobs:
           [[ "$SOURCE_TAG" != spec/* ]]
           gh api "repos/$GH_REPO/git/ref/tags/$SOURCE_TAG" > /dev/null
       - name: Publish source notes without changing Core Latest
-        run: gh release create "$SOURCE_TAG" --verify-tag --generate-notes --latest=false
+        shell: bash
+        run: |
+          python3 -m scripts.release.release_notes --tag "$SOURCE_TAG" --format canonical --output "$RUNNER_TEMP/notes.md"
+          gh release create "$SOURCE_TAG" --verify-tag --notes-file "$RUNNER_TEMP/notes.md" --latest=false

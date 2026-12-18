@@ -51,7 +51,14 @@ class ReleasePresentationTests(unittest.TestCase):
         config = yaml.safe_load(path.read_text(encoding='utf-8'))
         job = config['jobs']['publish']
         self.assertEqual(job['if'], "github.ref == 'refs/heads/main'")
-        validation, publication = job['steps']
+        validation = next(
+            step for step in job['steps']
+            if step.get('name') == 'Validate existing language source tag'
+        )
+        publication = next(
+            step for step in job['steps']
+            if step.get('name') == 'Publish source notes without changing Core Latest'
+        )
         script = validation['run']
         pattern = re.search(r'\[\[ "\$SOURCE_TAG" =~ (.*?) \]\]', script).group(1)
         for tag in ('octave/v0.2.1', 'python/v0.3.0', 'csharp/v1.2.3'):
