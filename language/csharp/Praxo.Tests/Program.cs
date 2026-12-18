@@ -381,6 +381,59 @@ internal static class Program
             }
         }
 
+        var isolated = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = config.Args,
+            InvokeTimeout = TimeSpan.FromSeconds(2),
+            GracePeriod = TimeSpan.FromSeconds(2),
+        };
+        using (var host = new PluginProcessHost(isolated))
+        {
+            host.Start();
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PATH")).Length == 0,
+                "plugin default environment isolated");
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PRAXOVELA_PLUGIN_TOKEN")).Length > 0,
+                "plugin token environment present");
+        }
+        var explicitConfig = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = config.Args,
+            Env = new Dictionary<string, string> { ["PRAXO_TEST_ENV"] = "replaced" },
+            InvokeTimeout = TimeSpan.FromSeconds(2),
+            GracePeriod = TimeSpan.FromSeconds(2),
+        };
+        using (var host = new PluginProcessHost(explicitConfig))
+        {
+            host.Start();
+            Check(Encoding.UTF8.GetString(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PRAXO_TEST_ENV"))) == "replaced",
+                "plugin explicit environment present");
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PATH")).Length == 0,
+                "plugin parent environment excluded");
+        }
+        using (var host = new PluginProcessHost(isolated))
+        {
+            host.Start();
+            var tasks = Enumerable.Range(0, 8).Select(index => Task.Run(() =>
+            {
+                var payload = Encoding.UTF8.GetBytes($"{{\"text\":\"worker-{index}\"}}");
+                return (index, payload: host.Invoke("tool.provider", "echo", payload));
+            })).ToArray();
+            Check(Task.WaitAll(tasks, TimeSpan.FromSeconds(10)), "plugin concurrent calls bounded");
+            foreach (var task in tasks)
+            {
+                var expected = Encoding.UTF8.GetBytes($"{{\"text\":\"worker-{task.Result.index}\"}}");
+                Check(task.Result.payload.SequenceEqual(expected), "plugin concurrent response matched");
+            }
+        }
+
         var idle = new PluginProcessHost(config);
         try
         {
