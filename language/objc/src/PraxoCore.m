@@ -1,4 +1,5 @@
 #import "PraxoCore.h"
+#import <errno.h>
 
 NSString *const PXRCoreErrorDomain = @"io.axisvela.praxo.core";
 NSString *const PXRCodeKey = @"io.axisvela.praxo.code";
@@ -356,7 +357,7 @@ static NSString *PXRPathJoin(NSString *parent, NSString *part) {
     if (parent.length == 0) {
         return part;
     }
-    if ([parent hasSuffix:@"/"]) {
+    if (PXRStringHasSuffix(parent, @"/")) {
         return [parent stringByAppendingString:part];
     }
     return [NSString stringWithFormat:@"%@/%@", parent, part];
@@ -446,10 +447,18 @@ static NSString *PXRResolvePathParts(NSString *current,
             }
             return nil;
         }
-        if (attributes == nil && attributeError != nil
-            && !(([attributeError.domain isEqualToString:NSCocoaErrorDomain])
-                 && (attributeError.code == NSFileNoSuchFileError
-                     || attributeError.code == NSFileReadNoSuchFileError))) {
+        BOOL missing = NO;
+        if (attributeError != nil) {
+            if ([attributeError.domain isEqualToString:NSCocoaErrorDomain]) {
+                missing = attributeError.code == NSFileNoSuchFileError
+                    || attributeError.code == NSFileReadNoSuchFileError;
+            } else if ([attributeError.domain isEqualToString:NSPOSIXErrorDomain]
+                       || [attributeError.domain isEqualToString:NSOSStatusErrorDomain]) {
+                missing = attributeError.code == ENOENT
+                    || attributeError.code == ENOTDIR;
+            }
+        }
+        if (attributes == nil && attributeError != nil && !missing) {
             if (error != NULL) {
                 *error = PXRCoreError(@"POLICY_ERROR", @"policy: path resolution failed");
             }
@@ -505,11 +514,11 @@ static BOOL PXRPathWithin(NSString *root, NSString *target) {
         return YES;
     }
     if ([root isEqualToString:@"."]) {
-        return ![target hasPrefix:@"/"] && ![target isEqualToString:@".."]
-            && ![target hasPrefix:@"../"] && [target rangeOfString:@":"].location == NSNotFound;
+        return !PXRStringHasPrefix(target, @"/") && ![target isEqualToString:@".."]
+            && !PXRStringHasPrefix(target, @"../") && [target rangeOfString:@":"].location == NSNotFound;
     }
-    NSString *prefix = [root hasSuffix:@"/"] ? root : [root stringByAppendingString:@"/"];
-    return [target hasPrefix:prefix] && target.length > root.length;
+    NSString *prefix = PXRStringHasSuffix(root, @"/") ? root : [root stringByAppendingString:@"/"];
+    return PXRStringHasPrefix(target, prefix) && target.length > root.length;
 }
 
 static BOOL PXRAccessAllows(NSString *grant, NSString *need) {

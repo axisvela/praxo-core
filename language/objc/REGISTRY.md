@@ -59,7 +59,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native | `PXROpenAIGenerate` with injectable transport; SSE streaming reassembly |
+| OpenAI-compatible model | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects and bounds reads incrementally (16 MiB regular, 64 MiB streams) but fully buffers SSE before delta callbacks |
 | Anthropic model | native | `PXRAnthropicGenerate` with injectable transport; `PXRAnthropicGenerateStream` reassembles Anthropic SSE |
 | Gemini model | native | `PXRGeminiGenerate` with injectable transport; `PXRGeminiGenerateStream` reassembles Gemini SSE |
 | MCP client | native | `PXRMcpClient`; stdio and `PXRHttpMcpTransport` for Streamable HTTP 2025-03-26 |

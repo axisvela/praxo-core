@@ -39,6 +39,7 @@ SOURCES = [
     "src/PraxoDelegation.m",
     "src/PraxoPluginProcess.m",
     "tests/main.m",
+    "tests/http_fixture.m",
     "tests/json_results.m",
     "tests/portable_config.m",
     "tests/portable_shared.m",

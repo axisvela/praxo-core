@@ -82,7 +82,7 @@ void runHarmovelaTests(void (*check)(BOOL, NSString *)) {
     NSDictionary *mergedEnvelope = PXRDecodeEnvelope(calls.firstObject[@"body"]);
     check([mergedEnvelope[@"source"] isEqualToString:@"custom"], @"harmovela custom source");
     check([mergedEnvelope[@"spec_version"] isEqualToString:@"0.3"], @"harmovela custom spec");
-    check([mergedEnvelope[@"id"] hasPrefix:@"s1-"], @"harmovela session id");
+    check(PXRStringHasPrefix(mergedEnvelope[@"id"], @"s1-"), @"harmovela session id");
     NSDictionary *mergedPayload = mergedEnvelope[@"payload"];
     check([mergedPayload[@"session_id"] isEqualToString:@"s1"], @"harmovela session override");
     check([mergedPayload[@"run_id"] isEqualToString:@"old"], @"harmovela data run retained");

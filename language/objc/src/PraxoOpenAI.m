@@ -240,7 +240,7 @@ static NSDictionary<NSString *, id> *PXROpenAIParseStream(
     NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     for (NSString *raw in [body componentsSeparatedByString:@"\n"]) {
         NSString *line = [raw stringByTrimmingCharactersInSet:spaces];
-        if (line.length < 5 || ![line hasPrefix:@"data:"]) {
+        if (line.length < 5 || !PXRStringHasPrefix(line, @"data:")) {
             continue;
         }
         NSString *chunk = [[line substringFromIndex:5]
