@@ -48,6 +48,8 @@ PiiRedactor::PiiRedactor() {
     rules_.push_back({std::regex(R"(\b\d{3}-\d{2}-\d{4}\b)"), "[REDACTED:ssn]"});
     rules_.push_back({std::regex(R"(\b(?:\d{4}[ -]?){3}\d{4}\b)"),
                       "[REDACTED:credit_card]"});
+    rules_.push_back({std::regex(R"(\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b)"),
+                      "[REDACTED:phone]"});
 }
 
 std::string PiiRedactor::redact(const std::string& text) const {
