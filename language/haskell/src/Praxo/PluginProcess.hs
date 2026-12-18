@@ -11,7 +11,7 @@ module Praxo.PluginProcess
     ) where
 
 import Control.Concurrent (forkIO)
-import Control.Exception (SomeException, try)
+import Control.Exception (SomeAsyncException, SomeException, fromException, try, tryJust)
 import Control.Monad (when)
 import qualified Data.ByteString as BS
 import Data.Char (chr, digitToInt, intToDigit, isSpace)
@@ -100,7 +100,7 @@ startPluginProcess config
     | null (pluginId config) = pure (Left (err "INVALID_REQUEST" "plugin: PluginID is required"))
     | null (pluginPath config) = pure (Left (err "INVALID_REQUEST" "plugin: path is required"))
     | otherwise = do
-        env0 <- maybe getEnvironment pure (pluginEnv config)
+        env0 <- maybe (pure []) pure (pluginEnv config)
         token <- if null (pluginToken config) then randomToken else pure (pluginToken config)
         let tokenEnv = if null (pluginTokenEnvVar config) then "PRAXOVELA_PLUGIN_TOKEN" else pluginTokenEnvVar config
             env = (tokenEnv, token) : filter ((/= tokenEnv) . fst) env0
@@ -178,18 +178,35 @@ callHost config host service method payload timeoutMs = do
                 readResponse (hostOutput host) requestId
             case outcome of
                 Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: request write failed"))
-                Right Nothing -> pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
+                Right Nothing -> do
+                    writeIORef (hostActive host) False
+                    terminateTree (hostProcess host)
+                    pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
                 Right (Just result) -> pure result
+
+readBoundedLine :: Handle -> IO String
+readBoundedLine output = loop 0 []
+  where
+    limit :: Int
+    limit = 8 * 1024 * 1024
+    loop count acc = do
+        ch <- hGetChar output
+        if ch == '\n'
+            then pure (reverse acc)
+            else if count >= limit
+                then ioError (userError "plugin: response exceeds maximum frame size")
+                else loop (count + 1) (ch : acc)
 
 readResponse :: Handle -> String -> IO (Either PluginProcessError String)
 readResponse output requestId = do
-    line <- try (hGetLine output)
+    line <- tryJust nonAsync (readBoundedLine output)
     case line of
         Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: response read failed"))
         Right raw -> case parseJson raw of
             Left detail -> pure (Left (err "INTERNAL" ("plugin: invalid response: " ++ detail)))
             Right value
-                | asString (field "id" value) /= requestId -> readResponse output requestId
+                | asString (field "id" value) /= requestId || field "version" value /= JNumber 1 ->
+                    readResponse output requestId
                 | field "ok" value /= JBool True ->
                     pure (Left (PluginProcessError
                         (normalizeCode (asString (field "code" value)))
@@ -197,6 +214,11 @@ readResponse output requestId = do
                 | otherwise -> pure $ case base64Decode (asString (field "payload" value)) of
                     Nothing -> Left (err "INTERNAL" "plugin: invalid payload")
                     Just decoded -> Right decoded
+  where
+    nonAsync exception =
+        case fromException exception :: Maybe SomeAsyncException of
+            Just _ -> Nothing
+            Nothing -> Just exception
 
 -- A plugin that logs heavily to stderr must not block on a full pipe, so a
 -- dedicated thread drains and discards stderr for the process lifetime.

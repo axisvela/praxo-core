@@ -1496,7 +1496,35 @@ pluginProcessTests = do
                 Right host -> do
                     slow <- PP.invokePluginProcess config host "tool.provider" "slow" ""
                     assert "plugin slow completes within millisecond timeout" (isRight slow)
+                    isolated <- PP.invokePluginProcess config host "tool.provider" "env" "PATH"
+                    assert "plugin default environment isolated" (isolated == Right "")
+                    token <- PP.invokePluginProcess config host "tool.provider" "env" "PRAXOVELA_PLUGIN_TOKEN"
+                    assert "plugin token environment present" (isRight token && token /= Right "")
                     PP.stopPluginProcess config host
+            let explicitConfig = config { PP.pluginEnv = Just [("PRAXO_TEST_ENV", "replaced")] }
+            explicit <- PP.startPluginProcess explicitConfig
+            case explicit of
+                Left err -> fail ("plugin explicit environment start: " ++ PP.processMessage err)
+                Right host -> do
+                    value <- PP.invokePluginProcess explicitConfig host "tool.provider" "env" "PRAXO_TEST_ENV"
+                    assert "plugin explicit environment present" (value == Right "replaced")
+                    parent <- PP.invokePluginProcess explicitConfig host "tool.provider" "env" "PATH"
+                    assert "plugin parent environment excluded" (parent == Right "")
+                    PP.stopPluginProcess explicitConfig host
+            let timeoutConfig = config { PP.pluginInvokeTimeout = 100 }
+            timed <- PP.startPluginProcess timeoutConfig
+            case timed of
+                Left err -> fail ("plugin timeout environment start: " ++ PP.processMessage err)
+                Right host -> do
+                    result <- PP.invokePluginProcess timeoutConfig host "tool.provider" "block" ""
+                    assert "plugin timeout returns TIMEOUT" (case result of
+                        Left errorValue -> PP.processCode errorValue == "TIMEOUT"
+                        Right _ -> False)
+                    after <- PP.invokePluginProcess timeoutConfig host "tool.provider" "echo" "{}"
+                    assert "plugin timeout clears active state" (case after of
+                        Left errorValue -> PP.processCode errorValue == "NOT_ACTIVE"
+                        Right _ -> False)
+                    PP.stopPluginProcess timeoutConfig host
 
 json :: String -> Json
 json = either error id . parseJson
