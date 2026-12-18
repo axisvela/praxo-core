@@ -71,14 +71,9 @@ final class PluginProcessHost
             1 => ['pipe', 'w'],
             2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'a'],
         ];
-        $environment = [];
-        foreach (['PATH', 'Path', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP'] as $key) {
-            $value = getenv($key);
-            if ($value !== false) {
-                $environment[$key] = $value;
-            }
-        }
-        $environment[$this->config->tokenEnvVar] = $this->token;
+        $environment = [
+            $this->config->tokenEnvVar => $this->token,
+        ];
         $process = proc_open($command, $descriptors, $pipes, null, $environment);
         if (!is_resource($process)) {
             throw new PraxoException('PLUGIN_START', 'plugin: start failed');
