@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-18
+
+Source tag `julia/v0.16.0`.
+
+- Validate path grants, bound MCP pagination/UTF-8 truncation and provider response buffers; add PII block policy and redacted event sink.
+
 ## 0.15.0 - 2026-12-13
 
 Source tag `julia/v0.15.0`.
