@@ -4,7 +4,8 @@
 Go `2.12.0`. The acceptance criteria below are not a guarantee or security
 sign-off for capabilities a given implementation has not released. Remaining
 gaps found after the release are recorded in the
-[SDK boundary audit](../project/planning/sdk-boundary-audit-2026-11.md).
+[SDK boundary audit](../project/planning/sdk-boundary-audit-2026-11.md) and the
+[current plugin boundary remediation plan](../project/planning/sdk-boundary-audit-2026-12.md).
 
 PRAXO-CORE (praxo-core, praxocore) is an embeddable agent framework. This design
 complements the [threat model](index.md) and
@@ -53,6 +54,23 @@ APIs, but any exposed struct layout change requires ABI review.
 Use small bounded malformed-input tests, sanitizer runs where supported, and
 fuzz seeds for truncation, nesting, escape boundaries, and many small values.
 Valid Unicode and ordinary documents must continue to work.
+
+## Plugin Environment and Exchange Baseline
+
+A process plugin is started with no ambient parent environment unless the
+caller explicitly supplies one. The host adds only its authentication token
+variable to either base. Inheriting `PATH`, proxy settings, credential
+variables, or temporary-directory variables by default is not part of the
+contract; callers that need them pass them explicitly.
+
+One deadline covers the complete request exchange, including write/flush and
+waiting for the matching response. Frames are bounded before retention, and a
+response must match the request ID and envelope version. A process host
+serializes exchanges on its shared pipes or uses a single dedicated reader
+dispatcher; concurrent callers must not consume another call's response. A
+timeout, EOF, malformed terminal transport, or shutdown clears active state and
+initiates bounded cleanup. Default tokens use the operating system CSPRNG and
+fail closed when entropy is unavailable.
 
 ## Plugin Lifecycle
 

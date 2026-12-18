@@ -10,3 +10,4 @@ schedules or evidence records.
 | [Embodied Pilot Plan](embodied-pilot.md) | Embodied integration pilot design |
 | [Execution Correctness Model](execution-correctness-model.md) | Correctness model and requirements |
 | [SDK Boundary Audit Findings](sdk-boundary-audit-2026-11.md) | Recorded boundary defects and the remediation plan |
+| [SDK Plugin Boundary Audit and Remediation](sdk-boundary-audit-2026-12.md) | Current process plugin environment, protocol, and lifecycle remediation |
