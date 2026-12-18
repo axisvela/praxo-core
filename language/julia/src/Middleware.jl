@@ -4,10 +4,17 @@ using ..Json
 using ..Models
 using ..JsonSchema
 using ..Errors
+using ..Runtime: AbstractSink
+import ..Runtime: emit
+
+const PII_FIELD_KEEP = "keep"
+const PII_FIELD_DROP = "drop"
+const PII_FIELD_REJECT = "reject"
 
 export ModelCall, ToolCallContext, ToolResult, AbstractMiddleware
 export before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!
-export PiiRule, PiiRedactor, PiiMiddleware
+export PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT
+export PiiBlockPolicy, PiiRule, PiiRedactor, PiiMiddleware, PiiRedactedSink
 export StructuredOutput, CallLimitMiddleware
 export ToolSelector, ToolSelectionMiddleware, fallback_model, select
 export redact, redact_value, apply!, before_run!, before_model!, after_model!
@@ -89,8 +96,31 @@ function redact_value(redactor::PiiRedactor, value)
     value
 end
 
+struct PiiBlockPolicy
+    image_url::String
+    data::String
+end
+
+PiiBlockPolicy() = PiiBlockPolicy(PII_FIELD_KEEP, PII_FIELD_KEEP)
+
+function apply_block_field(value::Union{Nothing,String}, field::String, policy::String)
+    policy in (PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT) ||
+        throw(PraxoError("POLICY_ERROR", "pii: invalid $(field) block policy $(policy)"))
+    (value === nothing || isempty(value)) && return value
+    policy == PII_FIELD_KEEP && return value
+    policy == PII_FIELD_DROP && return nothing
+    throw(PraxoError("POLICY_ERROR", "pii: $(field) content block rejected"))
+end
+
 struct PiiMiddleware <: AbstractMiddleware
     redactor::PiiRedactor
+    block_policy::PiiBlockPolicy
+
+    function PiiMiddleware(redactor::PiiRedactor, block_policy::PiiBlockPolicy=PiiBlockPolicy())
+        apply_block_field(nothing, "image_url", block_policy.image_url)
+        apply_block_field(nothing, "data", block_policy.data)
+        new(redactor, block_policy)
+    end
 end
 
 middleware_name(::PiiMiddleware) = "pii"
@@ -98,8 +128,13 @@ middleware_name(::PiiMiddleware) = "pii"
 function before_model!(middleware::PiiMiddleware, call::ModelCall)
     messages = Message[]
     for message in call.request.messages
-        blocks = [ContentBlock(block.type, redact(middleware.redactor, something(block.text, "")),
-                               block.image_url, block.data) for block in message.content_blocks]
+        blocks = [ContentBlock(
+            block.type,
+            redact(middleware.redactor, something(block.text, "")),
+            apply_block_field(block.image_url, "image_url",
+                              middleware.block_policy.image_url),
+            apply_block_field(block.data, "data", middleware.block_policy.data),
+        ) for block in message.content_blocks]
         calls = ToolCall[]
         for tool_call in message.tool_calls
             arguments = Dict{String,Any}()
@@ -117,6 +152,18 @@ end
 
 function after_tool!(middleware::PiiMiddleware, call::ToolCallContext, result::ToolResult)
     result.value = redact_value(middleware.redactor, result.value)
+end
+
+struct PiiRedactedSink <: AbstractSink
+    sink::AbstractSink
+    redactor::PiiRedactor
+end
+
+function emit(wrapper::PiiRedactedSink, event::Event)
+    data = event.data === nothing ? nothing :
+        Dict{String,Any}(String(key) => value
+                         for (key, value) in redact_value(wrapper.redactor, event.data))
+    emit(wrapper.sink, Event(event.type, event.session_id, event.run_id, data, event.at))
 end
 
 mutable struct StructuredOutput <: AbstractMiddleware

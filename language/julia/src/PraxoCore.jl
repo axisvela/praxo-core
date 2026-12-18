@@ -64,7 +64,8 @@ export run_agent
 export put!, search, register!, marshal, unmarshal, check, allowed
 export estimate_tokens, truncate_to_tokens, compact, emit, RunState
 export ToolSelector, StructuredOutput, CallLimitMiddleware, ToolSelectionMiddleware
-export PiiMiddleware, ModelCall, ToolCallContext, ToolResult
+export PiiBlockPolicy, PiiMiddleware, PiiRedactedSink, ModelCall, ToolCallContext, ToolResult
+export PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT
 export redact, redact_value, apply!, before_run!, before_model!, after_model!
 export before_tool!, after_tool!, after_run!, fallback_model, generate, select
 
