@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `typescript/v0.19.0`.
+
+- Bound streams/MCP/provider/event-sink reads, harden cancellation/JSON/PII preservation, and guard portable regex complexity.
+- Align provider usage/Gemini completion, release readers in finally, and add optional PII block policy/redacted event sink.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `typescript/v0.18.0`.
