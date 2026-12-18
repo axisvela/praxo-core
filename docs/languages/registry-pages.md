@@ -160,10 +160,13 @@ them through their existing process; Maven Central continues to render POM
 metadata rather than the README. A source file or source tag is not proof that a
 registry page has been updated.
 
-The generated entries distinguish `source_version` from `published_version`. A
-source release can be prepared before its registry page updates; consumers must
-install the published version until the new tag is published, and a prepared
-source tag is not registry availability evidence.
+The generated registry-facing entries use the current `source_version` with
+versionless registry links and unpinned or current-version installation commands;
+they do not repeat the historical `published_version`. Recorded publication
+availability remains in `language/registry-metadata.json` and the release index.
+A source release can be prepared before its registry page updates; consumers
+should check the installed/published version before relying on a feature, and a
+prepared source tag is not registry availability evidence.
 
 ## For Coding Agents
 

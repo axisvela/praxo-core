@@ -166,19 +166,22 @@ def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
     elif go_entry.get("version") != version:
         errors.append(
             "docs/getting-started/agent-integration.json: Go version "
-            f"{go_entry.get('version')!r} does not match published {version!r}"
+            f"{go_entry.get('version')!r} does not match source {version!r}"
         )
 
 
-def _check_public_entry_points(root: Path, version: str, source: str, errors: list[str]) -> None:
+def _check_public_entry_points(root: Path, version: str, errors: list[str]) -> None:
     for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
         text = _read(root / relative, errors)
-        if f"@v{version}" not in text:
-            errors.append(f"{relative}: missing install reference @v{version}")
+        if "go get github.com/axisvela/praxo-core/v2" not in text:
+            errors.append(f"{relative}: missing Go install command")
         if f"releases/{version}.md" not in text:
             errors.append(f"{relative}: missing release-note link for {version}")
-        if source != version and f"@v{source}" in text:
-            errors.append(f"{relative}: prepared version must not replace the published install pin")
+        for pin in re.findall(r"github\.com/axisvela/praxo-core/v2@(v\d+\.\d+\.\d+)", text):
+            if pin != f"v{version}":
+                errors.append(
+                    f"{relative}: stale Go install pin {pin}; use current v{version} or omit the version"
+                )
 
 
 def _check_evidence_labels(root: Path, errors: list[str]) -> None:
@@ -203,8 +206,8 @@ def validate(root: Path) -> list[str]:
             if SEMVER.fullmatch(version) and tuple(map(int, version.split("."))) < tuple(map(int, published.split("."))):
                 errors.append("VERSION: source version must not precede published_version")
             _check_release_indexes(root, version, published, errors)
-            _check_agent_map(root, published, errors)
-            _check_public_entry_points(root, published, version, errors)
+            _check_agent_map(root, version, errors)
+            _check_public_entry_points(root, version, errors)
     _check_module(root, major, errors)
     _check_evidence_labels(root, errors)
     return errors

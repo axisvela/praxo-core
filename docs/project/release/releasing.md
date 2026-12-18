@@ -52,10 +52,12 @@ structural; it does not replace the same-commit CI requirement.
 `VERSION` may describe a prepared source version ahead of publication. In that
 case both release-note pages must contain `**Status:** prepared`, and both indexes
 must mark its row `**prepared**` while keeping the current-release marker on the
-canonical Go `published_version` in `language/registry-metadata.json`. README,
-installation entry points, and the coding-agent package map must still point to
-that published version. Prepared notes must not carry release-date, publication,
-or source-tag evidence. Registry metadata retains recorded availability and source
+canonical Go `published_version` in `language/registry-metadata.json`.
+Registry-facing README, installation entry points, and coding-agent package maps
+use the current source version or an unpinned install command instead of the
+recorded published version; historical publication remains in metadata and the
+release index. Prepared notes must not carry release-date, publication, or
+source-tag evidence. Registry metadata retains recorded availability and source
 tags until evidence changes; a prepared version is not a new source tag.
 Passing this structural check authorizes neither tagging nor publication.
 
