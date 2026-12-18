@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `php/v0.19.0`.
+
+- Isolate plugin environments and process groups, bound provider/MCP/event-sink responses, validate headers and PII redaction.
+- Add optional PII block policy and redacted event sink.
+
 ## 0.18.1 - 2026-12-14
 
 Source tag `php/v0.18.1`. Replacement release after the Packagist `v0.18.0` version was deleted and could not be re-indexed. No public API or wire contract change.
