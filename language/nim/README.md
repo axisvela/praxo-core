@@ -33,8 +33,12 @@ nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe langua
 ./build/praxo-nim-tests.exe
 ```
 
-On Linux omit the `.exe` suffix. The complete local environment procedure,
-including manual Nim and MinGW installation, is in [SETUP.md](SETUP.md).
+On Linux omit the `.exe` suffix. Add `-d:ssl` to build and run the HTTPS/TLS
+identity tests; the test binary skips those cases without SSL support. HTTPS
+requires a loadable OpenSSL library at runtime and a CA trust store (`cacert.pem`
+or `SSL_CERT_FILE`; `SSL_CERT_DIR` is also supported). See [SETUP.md](SETUP.md)
+for the complete local environment procedure, including manual Nim and MinGW
+installation.
 
 ## Tutorials and Reference Applications
 
@@ -101,10 +105,21 @@ let result = runAgent(newAgentOptions(model), newSession("s1"), "Hi")
 ```
 
 The adapter maps tool calls, usage, and `tool_choice`. It accepts an injected
-`Transport` for deterministic tests. `generateStream` sets `stream: true`,
-parses SSE, reassembles content, fragmented tool calls, usage, and
-`finish_reason`, and calls the delta callback. Inject `streamTransport` returning
-raw SSE text; set `options.onDelta` to use it through the agent.
+`Transport` for deterministic tests. The default transport is built on Nim
+standard library sockets (`std/nativesockets`), not `std/httpclient`: it sends
+HTTP/1.1 with a monotonic total deadline, rejects redirects and unsupported
+upgrades, bounds informational responses, headers, trailers, and response bytes
+(16 MiB normal, 64 MiB streams), and handles chunked, fixed-length, and
+close-delimited bodies. HTTPS requires building with `-d:ssl`, a loadable
+OpenSSL library, and a trusted CA store (`cacert.pem` or `SSL_CERT_FILE`/`SSL_CERT_DIR`).
+The standard library resolver is still synchronous, so the deadline is checked
+before and after name resolution rather than interrupting a stalled resolver.
+`generateStream` sets `stream: true`, parses SSE, reassembles content,
+fragmented tool calls, usage, and `finish_reason`, and calls the delta callback.
+The default transport buffers the complete SSE response (up to 64 MiB) before
+parsing and callbacks, so it is not incremental network delivery; inject
+`streamTransport` returning raw SSE text, and set `options.onDelta` to use it
+through the agent.
 
 Set `options.toolSelection = some(toolSelection(@["echo"]))` (import
 `std/options`) to advertise only selected tools and reject calls to other
@@ -241,7 +256,10 @@ let task = subagentRun(proc(request: SubagentRequest): SubagentResult =
   are not cross-process unique.
 - Path checks are lexical and confined by separator boundaries. They do not
   resolve symlinks or replace operating-system sandboxing.
-- Provider adapters and streaming wire encodings are not part of this Core.
+- Optional in-tree OpenAI-compatible, Anthropic, and Gemini adapters and SSE
+  reassembly are available; the default HTTP transport is described above.
+  HTTPS is unavailable without `-d:ssl` and runtime OpenSSL, and the default
+  transport buffers complete stream bodies before delta callbacks.
 
 The source is MIT; see [LICENSE](LICENSE). Nim, MinGW, and other toolchain
 components are separate projects, not vendored code.

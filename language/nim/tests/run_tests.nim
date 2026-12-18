@@ -13,6 +13,10 @@ import praxo/retriever
 import praxo/delegation
 import praxo/experimental/portable_config
 import ./portable_shared_config_tests
+import ./http_budget_fixture_tests
+
+if handleHttpFixtureCommandLine():
+  quit(0)
 
 proc testJson() =
   let value = parseJsonText("""{"name":"echo","input":{"text":"hi"}}""")
@@ -1892,4 +1896,5 @@ testObs01BoundedMetricLabels()
 testPortableConfig()
 testPortableSharedConfig()
 testHttpBudget()
+runHttpBudgetFixtureTests()
 echo "nim tests passed"
