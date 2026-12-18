@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `delphi/v0.15.0`.
+
 - Rename the Lazarus runtime package and descriptor to `praxo_runtime.lpk` so
   its generated entry no longer shadows the public `praxo_core` source unit.
   Declare `src` in the package compiler search paths and isolate compiled units

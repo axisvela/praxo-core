@@ -4,21 +4,20 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.12.2 GitHub OPM assets in src layout; source tag delphi/v0.14.0; portable configuration; 0.13.0 publication pending; OPM listing unverified; FPC 3.2.2 Windows i386 evidence only, Lazarus IDE/widgetsets unverified. Source version `0.14.0`, source
-tag `delphi/v0.14.0`. Published registry version: `0.12.2`. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** published on GitHub release (OPM listing unverified). Current version `0.15.0`, source
+tag `delphi/v0.15.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` |
-| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2) |
-| Source version | `0.14.0` |
-| Published registry version | `0.12.2` |
-| Install (published) | `Download Delphi assets from https://github.com/axisvela/praxo-core/releases` |
+| Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases) |
+| Version | `0.15.0` |
+| Install | `Download Delphi assets from https://github.com/axisvela/praxo-core/releases` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
-| Source tag | `delphi/v0.14.0` |
+| Source tag | `delphi/v0.15.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/delphi/ |
@@ -75,8 +74,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 
