@@ -34,7 +34,10 @@ fn python() -> String {
                 .expect("test Python path must be UTF-8")
                 .trim()
                 .to_string();
-            assert!(PathBuf::from(&path).is_absolute(), "test Python path must be absolute");
+            assert!(
+                PathBuf::from(&path).is_absolute(),
+                "test Python path must be absolute"
+            );
             path
         })
         .clone()
@@ -68,7 +71,10 @@ fn process_host_maps_errors() {
 fn process_host_isolates_environment() {
     let mut host = ProcessHost::new(config()).unwrap();
     host.start().unwrap();
-    assert!(host.invoke("tool.provider", "env", b"PATH").unwrap().is_empty());
+    assert!(host
+        .invoke("tool.provider", "env", b"PATH")
+        .unwrap()
+        .is_empty());
     assert!(!host
         .invoke("tool.provider", "env", b"PRAXOVELA_PLUGIN_TOKEN")
         .unwrap()
@@ -80,10 +86,14 @@ fn process_host_isolates_environment() {
     let mut host = ProcessHost::new(explicit).unwrap();
     host.start().unwrap();
     assert_eq!(
-        host.invoke("tool.provider", "env", b"PRAXO_TEST_ENV").unwrap(),
+        host.invoke("tool.provider", "env", b"PRAXO_TEST_ENV")
+            .unwrap(),
         b"replaced"
     );
-    assert!(host.invoke("tool.provider", "env", b"PATH").unwrap().is_empty());
+    assert!(host
+        .invoke("tool.provider", "env", b"PATH")
+        .unwrap()
+        .is_empty());
     host.stop();
 }
 
