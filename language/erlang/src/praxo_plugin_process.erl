@@ -25,11 +25,17 @@ start(Config) ->
         Value -> Value
     end,
     TokenEnv = maps:get(token_env_var, Config, ?DEFAULT_TOKEN_ENV),
+    TokenEnvList = binary_to_list(TokenEnv),
+    TokenKey = string:uppercase(TokenEnvList),
+    ClearEnv = [{Name, false} ||
+        Entry <- os:getenv(),
+        [Name | _] <- [string:split(Entry, "=", leading)],
+        string:uppercase(Name) =/= TokenKey],
     Port = open_port({spawn_executable, Executable}, [
         binary,
         {line, 8 * 1024 * 1024},
         {args, Args},
-        {env, [{binary_to_list(TokenEnv), binary_to_list(Token)}]}
+        {env, [{TokenEnvList, binary_to_list(Token)} | ClearEnv]}
     ]),
     OsPid = case erlang:port_info(Port, os_pid) of
         {os_pid, Pid} -> Pid;
