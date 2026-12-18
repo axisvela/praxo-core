@@ -13,7 +13,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from build_opm import validate_package
+from build_opm import DESCRIPTOR, validate_package
 
 
 class PackageTests(unittest.TestCase):
@@ -26,16 +26,55 @@ class PackageTests(unittest.TestCase):
         self.src.mkdir()
         for source in (ROOT / "src").glob("praxo*.pas"):
             shutil.copy2(source, self.src / source.name)
-        for source in (ROOT / "VERSION", ROOT / "praxo_core.lpk"):
+        for source in (ROOT / "VERSION", ROOT / DESCRIPTOR):
             shutil.copy2(source, self.root / source.name)
-        self.tree = ET.parse(self.root / "praxo_core.lpk")
+        self.tree = ET.parse(self.root / DESCRIPTOR)
         self.files = self.tree.getroot().find("Package/Files")
 
     def save(self):
-        self.tree.write(self.root / "praxo_core.lpk", encoding="utf-8")
+        self.tree.write(self.root / DESCRIPTOR, encoding="utf-8")
 
     def test_current_inventory(self):
         self.assertEqual(len(validate_package(self.root)), 21)
+
+    def test_package_name_matches_descriptor(self):
+        self.tree.getroot().find("Package/Name").set("Value", "wrong")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "package name/filename"):
+            validate_package(self.root)
+
+    def test_package_name_cannot_shadow_unit(self):
+        unit = self.files[1].find("UnitName")
+        unit.set("Value", "praxo_runtime")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "collides"):
+            validate_package(self.root)
+
+    def test_source_search_path_required(self):
+        paths = self.tree.getroot().find("Package/CompilerOptions/SearchPaths")
+        for value in ("", "lib", "$(PkgOutDir)"):
+            with self.subTest(value=value):
+                paths.find("OtherUnitFiles").set("Value", value)
+                self.save()
+                with self.assertRaisesRegex(ValueError, "source search path"):
+                    validate_package(self.root)
+
+    def test_missing_search_paths(self):
+        options = self.tree.getroot().find("Package/CompilerOptions")
+        options.remove(options.find("SearchPaths"))
+        self.save()
+        with self.assertRaisesRegex(ValueError, "source search path"):
+            validate_package(self.root)
+
+    @unittest.skipUnless(shutil.which(os.environ.get("FPC", "fpc")), "FPC required")
+    def test_missing_lazbuild_fails_explicitly(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tests" / "packaged_consumer.py"),
+             "--mode", "lazarus", "--lazbuild", str(self.root / "missing-lazbuild")],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Lazarus lazbuild not found", result.stderr)
 
     def test_patch_api_matches_previous_release(self):
         previous = (ROOT / "api" / "0.12.2.txt").read_text(encoding="utf-8").splitlines()
@@ -113,7 +152,7 @@ class PackageTests(unittest.TestCase):
     def test_json_version(self):
         with self.assertRaisesRegex(ValueError, "JSON version"):
             validate_package(self.root, {"PackageFiles0": [
-                {"Name": "praxo_core.lpk", "VersionAsString": "0.12.0.0"}]})
+                {"Name": DESCRIPTOR, "VersionAsString": "0.12.0.0"}]})
 
     def test_descriptor_patch_version(self):
         self.tree.getroot().find("Package/Version").set("Release", "1")
@@ -137,7 +176,7 @@ class PackageTests(unittest.TestCase):
             "PackageData0": {"RepositoryFileName": artifact.name,
                              "RepositoryFileSize": len(content),
                              "RepositoryFileHash": hashlib.md5(content).hexdigest()},
-            "PackageFiles0": [{"Name": "praxo_core.lpk", "VersionAsString": "0.14.0.0"}],
+            "PackageFiles0": [{"Name": DESCRIPTOR, "VersionAsString": "0.14.0.0"}],
         }
         for failure in (None, "JSON version", "ZIP name/size/hash"):
             with self.subTest(failure=failure):
@@ -154,6 +193,7 @@ class PackageTests(unittest.TestCase):
                 )
                 self.assertIn("raw: allow passed\ndeny passed", result.stdout)
                 self.assertIn("declared: allow passed\ndeny passed", result.stdout)
+                self.assertIn("package: allow passed\ndeny passed", result.stdout)
                 self.assertNotIn("version=", result.stdout)
                 if failure is None:
                     self.assertEqual(result.returncode, 0, result.stderr)

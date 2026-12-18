@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Rename the Lazarus runtime package and descriptor to `praxo_runtime.lpk` so
+  its generated entry no longer shadows the public `praxo_core` source unit.
+  Declare `src` in the package compiler search paths and isolate compiled units
+  under `lib/$(TargetCPU)-$(TargetOS)`. Pascal unit names and APIs are unchanged;
+  Lazarus project package dependencies must use `praxo_runtime`.
+- Validate package-name collisions and source search paths, and compile a
+  package-style entry from a freshly extracted OPM archive in consumer tests.
+  Add a separate actual `lazbuild` and compiled-consumer CI gate. The local FPC
+  check does not establish Lazarus IDE installation acceptance.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `delphi/v0.14.0`.

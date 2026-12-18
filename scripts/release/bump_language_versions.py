@@ -231,7 +231,7 @@ def version_ops(entry: ReleaseEntry) -> list[Op]:
         return [
             Op("language/delphi/VERSION", old, new, "exact"),
             Op("language/delphi/src/praxo.pas", f"PraxoSdkVersion = '{old}'", f"PraxoSdkVersion = '{new}'"),
-            Op("language/delphi/praxo_core.lpk", 'Minor="13"', 'Minor="14"'),
+            Op("language/delphi/praxo_runtime.lpk", 'Minor="13"', 'Minor="14"'),
         ]
     if name == "V":
         return [

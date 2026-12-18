@@ -51,9 +51,20 @@ programs and implementation run under Free Pascal. The runner covers all eleven
 shared vector groups and verifies the contract version before running them.
 See [SETUP.md](SETUP.md) for prerequisites and individual test commands.
 
-The OPM descriptor is `praxo_core.lpk`. Build the submission archive and OPM
+The OPM descriptor is `praxo_runtime.lpk`. Its Lazarus package name is
+`praxo_runtime`, distinct from the public `praxo_core` unit. The descriptor
+includes the `src` search path; no manual package search-path edit is needed.
+Build the submission archive and OPM
 metadata with `python language/delphi/build_opm.py`; the outputs are written to
 `language/delphi/build/opm/`.
+
+Open `praxo_runtime.lpk` in Lazarus and compile the runtime package. Do not use
+the old `praxo_core.lpk`: Lazarus generates a same-named package entry unit,
+which shadows `src/praxo_core.pas` and causes circular unit references.
+Existing Pascal `uses praxo_core` clauses are unchanged; projects declaring
+the old Lazarus package dependency must select `praxo_runtime` instead.
+Use a fresh extraction or clone for verification so an old Lazarus-generated
+root-level `praxo_core.pas` cannot shadow `src/praxo_core.pas`.
 
 To build manually from `language/delphi/`:
 
