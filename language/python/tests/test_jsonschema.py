@@ -73,6 +73,42 @@ class JsonSchemaTest(unittest.TestCase):
         self.assertEqual(prefix.validate("ab"), [])
         self.assertEqual(len(prefix.validate("ba")), 1)
 
+    def test_pattern_accepts_unambiguous_real_world_patterns(self) -> None:
+        cases = [
+            (r"^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$", "com.example.echo.v1"),
+            (r"^[0-9]+\.[0-9]+\.[0-9]+$", "1.2.3"),
+            (r"^[A-Za-z_][A-Za-z0-9_]*$", "API_KEY_1"),
+            (r"^[a-z0-9][a-z0-9.-]*$", "example.com"),
+            (r"^https?://", "https://example.com"),
+            (r"^(foo|bar)+$", "foobar"),
+            (r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", "a.b+tag@example.co"),
+            (r"^\d{4}-\d{2}-\d{2}$", "2026-12-18"),
+            (r"^(ab+c)+$", "abbcabc"),
+            (r"^[a-z]+([0-9]+)?$", "abc123"),
+        ]
+        for pattern, value in cases:
+            with self.subTest(pattern=pattern):
+                schema = Schema.from_dict({"type": "string", "pattern": pattern})
+                self.assertEqual(schema.validate(value), [])
+
+    def test_pattern_rejects_pathological_backtracking_structures(self) -> None:
+        for pattern in (
+            r"(a+)+$",
+            r"(a*)*",
+            r"(a|a)+$",
+            r"(a|aa)+$",
+            r"(a?)+",
+            r"(\w+|\d+)+$",
+            r"a+a+a+a+b",
+            r"(a{2,3})+",
+            "(" * 40 + "a" + ")" * 40,
+        ):
+            with self.subTest(pattern=pattern):
+                schema = Schema.from_dict({"type": "string", "pattern": pattern})
+                errors = schema.validate("aaaa")
+                self.assertEqual(len(errors), 1)
+                self.assertIn("invalid pattern", errors[0].message)
+
     def test_pattern_rejects_unsupported_syntax(self) -> None:
         for pattern in (
             r"a(?=b)",
