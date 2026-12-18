@@ -43,6 +43,8 @@ praxo.ModelToolSelector
 praxo.MultiSink
 praxo.OffloadFunc
 praxo.Offloader
+praxo.PIIBlockPolicy
+praxo.PIIRedactedSink
 praxo.PIIRedactor
 praxo.PathChecker
 praxo.PathGrant
@@ -81,7 +83,7 @@ praxo.estimate_tokens(messages: 'list[Message]') -> 'int'
 praxo.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
 praxo.load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
 praxo.parse_tool_call(content: 'str') -> 'ToolCall | None'
-praxo.pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+praxo.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 praxo.strip_tool_call_markup(content: 'str') -> 'str'
 praxo.tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
 
@@ -227,8 +229,13 @@ praxo.middleware.ModelCall
 praxo.middleware.ModelHandler
 praxo.middleware.ModelMiddleware
 praxo.middleware.ModelToolSelector
+praxo.middleware.PIIBlockPolicy
+praxo.middleware.PIIRedactedSink
 praxo.middleware.PIIRedactor
 praxo.middleware.PIIRule
+praxo.middleware.PII_FIELD_DROP
+praxo.middleware.PII_FIELD_KEEP
+praxo.middleware.PII_FIELD_REJECT
 praxo.middleware.RunState
 praxo.middleware.STRATEGY_AUTO
 praxo.middleware.STRATEGY_PROVIDER
@@ -245,7 +252,7 @@ praxo.middleware.last_user_message(messages: 'list[Message]') -> 'str'
 praxo.middleware.maybe_await(value: 'Any') -> 'Any'
 praxo.middleware.merge_middleware(items: 'list[Middleware]') -> 'list[Middleware]'
 praxo.middleware.new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
-praxo.middleware.pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+praxo.middleware.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 praxo.middleware.tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
 
 ## praxo.middleware.base
@@ -272,11 +279,16 @@ praxo.middleware.calllimit.call_limit_middleware(model_limit: 'int', tool_limit:
 praxo.middleware.fallback.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
 
 ## praxo.middleware.pii
+praxo.middleware.pii.PIIBlockPolicy
+praxo.middleware.pii.PIIRedactedSink
 praxo.middleware.pii.PIIRedactor
 praxo.middleware.pii.PIIRule
+praxo.middleware.pii.PII_FIELD_DROP
+praxo.middleware.pii.PII_FIELD_KEEP
+praxo.middleware.pii.PII_FIELD_REJECT
 praxo.middleware.pii.default_pii_rules() -> 'list[PIIRule]'
 praxo.middleware.pii.new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
-praxo.middleware.pii.pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+praxo.middleware.pii.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 praxo.middleware.pii.redact_value(redactor: 'PIIRedactor', value: 'Any') -> 'Any'
 
 ## praxo.middleware.structured
