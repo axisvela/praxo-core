@@ -15,6 +15,7 @@ BUILD = ROOT / "build" / "opm"
 STAGE = BUILD / "PRAXO-CORE"
 ZIP_NAME = "PRAXO-CORE.zip"
 PACKAGE_NAME = "PRAXO-CORE"
+DESCRIPTOR = "praxo_runtime.lpk"
 
 
 def package_version(root: Path = ROOT) -> str:
@@ -31,7 +32,7 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
         raise ValueError("invalid source version")
     if (root / "VERSION").read_text(encoding="utf-8").strip() != version:
         raise ValueError("source/VERSION mismatch")
-    package = ET.parse(root / "praxo_core.lpk").getroot().find("Package")
+    package = ET.parse(root / DESCRIPTOR).getroot().find("Package")
     descriptor_version = package.find("Version")
     full_version = ".".join(descriptor_version.get(key, "0")
                             for key in ("Major", "Minor", "Release", "Build"))
@@ -44,6 +45,17 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
     ]:
         raise ValueError("lpk file count/numbering mismatch")
     names = [item.find("Filename").get("Value") for item in items]
+    package_name = package.find("Name").get("Value")
+    if package_name.lower() != Path(DESCRIPTOR).stem.lower():
+        raise ValueError("lpk package name/filename mismatch")
+    unit_names = [item.find("UnitName").get("Value").lower() for item in items]
+    if package_name.lower() in unit_names:
+        raise ValueError("lpk package name collides with a source unit")
+    search_paths = package.find("CompilerOptions/SearchPaths")
+    if (search_paths is None or
+            search_paths.find("OtherUnitFiles") is None or
+            "src" not in search_paths.find("OtherUnitFiles").get("Value", "").split(";")):
+        raise ValueError("lpk source search path must include src")
     sources = {f"src/{path.name}" for path in (root / "src").glob("praxo*.pas")}
     if len(names) != len(set(names)) or set(names) != sources:
         raise ValueError(f"lpk unit inventory mismatch: {sorted(set(names) ^ sources)}")
@@ -61,7 +73,7 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
         seen.add(unit.group(1))
     if metadata is not None:
         entries = metadata["PackageFiles0"]
-        if len(entries) != 1 or entries[0]["Name"] != "praxo_core.lpk":
+        if len(entries) != 1 or entries[0]["Name"] != DESCRIPTOR:
             raise ValueError("JSON package file inventory mismatch")
         if entries[0]["VersionAsString"] != full_version:
             raise ValueError("source/lpk/JSON version mismatch")
@@ -79,7 +91,7 @@ def main() -> None:
     (STAGE / "src").mkdir(parents=True, exist_ok=True)
     for source in sorted((ROOT / "src").glob("praxo*.pas")):
         shutil.copy2(source, STAGE / "src" / source.name)
-    shutil.copy2(ROOT / "praxo_core.lpk", STAGE / "praxo_core.lpk")
+    shutil.copy2(ROOT / DESCRIPTOR, STAGE / DESCRIPTOR)
     shutil.copy2(ROOT / "README.md", STAGE / "README.md")
     shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")
     shutil.copy2(ROOT / "VERSION", STAGE / "VERSION")
@@ -127,7 +139,7 @@ def main() -> None:
         },
         "PackageFiles0": [
             {
-                "Name": "praxo_core.lpk",
+                "Name": DESCRIPTOR,
                 "Description": (
                     "PRAXO-CORE native Free Pascal/Delphi Core with JSON, tool "
                     "calls, JSON Schema subset, plugin manifests, policy, memory, "

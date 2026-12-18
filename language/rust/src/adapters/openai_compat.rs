@@ -31,25 +31,24 @@ struct CallState {
 
 fn measured_usage(parsed: &serde_json::Value, previous: Usage) -> Option<Usage> {
     let object = parsed.as_object()?;
-    if !object.contains_key("prompt_tokens") && !object.contains_key("completion_tokens") {
-        return None;
-    }
+    let input = object.get("prompt_tokens").and_then(token_count)?;
+    let output = object.get("completion_tokens").and_then(token_count)?;
+    let cached = object
+        .get("prompt_tokens_details")
+        .and_then(|details| details.get("cached_tokens"))
+        .and_then(token_count)
+        .unwrap_or(previous.cached_tokens);
     Some(Usage {
-        input_tokens: object
-            .get("prompt_tokens")
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(previous.input_tokens),
-        output_tokens: object
-            .get("completion_tokens")
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(previous.output_tokens),
-        cached_tokens: object
-            .get("prompt_tokens_details")
-            .and_then(|details| details.get("cached_tokens"))
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(previous.cached_tokens),
+        input_tokens: input,
+        output_tokens: output,
+        cached_tokens: cached,
         measured: true,
     })
+}
+
+fn token_count(value: &serde_json::Value) -> Option<i64> {
+    let count = value.as_i64()?;
+    (count >= 0).then_some(count)
 }
 
 fn add_tool_bytes(total: &mut usize, amount: usize, limit: usize) -> Result<()> {

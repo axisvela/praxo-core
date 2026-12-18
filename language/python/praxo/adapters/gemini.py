@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
@@ -23,8 +24,8 @@ from ..model import (
 )
 from ._http import (
     ERROR_LIMIT as _ERROR_LIMIT,
-    add_stream_bytes,
     origin_bound_opener,
+    iter_bounded_lines,
     read_bounded,
 )
 
@@ -131,19 +132,14 @@ class GeminiModel:
         )
         content: list[str] = []
         calls: list[ToolCall] = []
-        usage = Usage()
+        usage = Usage(measured=False)
         finish_reason: str | None = None
+        completed = False
         content_size = 0
         tool_bytes = 0
-        received_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
-                for raw_line in response:
-                    received_bytes = add_stream_bytes(
-                        received_bytes, len(raw_line), "gemini"
-                    )
-                    if len(raw_line) > 8 << 20:
-                        raise PraxoError("gemini: stream line exceeds limit")
+                for raw_line in iter_bounded_lines(response, "gemini"):
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
                         continue
@@ -156,14 +152,20 @@ class GeminiModel:
                         raise PraxoError(
                             f"gemini: {error.get('message', error)}"
                         )
-                    usage = _parse_usage(chunk.get("usageMetadata") or {}, usage)
+                    feedback = chunk.get("promptFeedback")
+                    if isinstance(feedback, dict) and feedback.get("blockReason"):
+                        raise PraxoError(
+                            f"gemini: prompt blocked: {feedback['blockReason']}"
+                        )
+                    usage = _parse_usage(chunk.get("usageMetadata"), usage)
                     candidates = chunk.get("candidates") or []
                     if not candidates:
                         continue
                     candidate = candidates[0]
-                    finish_reason = (
-                        candidate.get("finishReason") or finish_reason
-                    )
+                    reason = candidate.get("finishReason")
+                    if reason:
+                        finish_reason = reason
+                        completed = True
                     parts = (candidate.get("content") or {}).get("parts") or []
                     for part in parts:
                         text = part.get("text")
@@ -198,6 +200,8 @@ class GeminiModel:
             ) from exc
         except URLError as exc:
             raise PraxoError(f"gemini: {exc.reason}") from exc
+        if not completed:
+            raise PraxoError("gemini: stream ended before completion")
         return Response(
             message=Message(
                 role=ROLE_ASSISTANT,
@@ -240,7 +244,7 @@ class GeminiModel:
                 content=content,
                 tool_calls=calls,
             ),
-            usage=_parse_usage(data.get("usageMetadata") or {}, Usage()),
+            usage=_parse_usage(data.get("usageMetadata")),
             finish_reason=candidate.get("finishReason"),
         )
 
@@ -341,11 +345,35 @@ def _parse_parts(
     return "".join(text), calls
 
 
-def _parse_usage(raw: dict[str, Any], fallback: Usage) -> Usage:
-    if not raw:
-        return fallback
+def _token_count(raw: Any) -> int | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    if not math.isfinite(raw):
+        return None
+    value = int(raw)
+    return value if value >= 0 and value == raw else None
+
+
+def _parse_usage(raw: Any, fallback: Usage | None = None) -> Usage:
+    previous = fallback or Usage(measured=False)
+    if not isinstance(raw, dict):
+        return previous
+    input_tokens = _token_count(raw.get("promptTokenCount"))
+    output_tokens = _token_count(raw.get("candidatesTokenCount"))
+    cached_tokens = _token_count(raw.get("cachedContentTokenCount"))
+    has_input = previous.measured or input_tokens is not None
+    has_output = previous.measured or output_tokens is not None
+    if input_tokens is None and output_tokens is None and cached_tokens is None:
+        return previous
     return Usage(
-        input_tokens=int(raw.get("promptTokenCount", 0)),
-        output_tokens=int(raw.get("candidatesTokenCount", 0)),
-        cached_tokens=int(raw.get("cachedContentTokenCount", 0)),
+        input_tokens=(
+            input_tokens if input_tokens is not None else previous.input_tokens
+        ),
+        output_tokens=(
+            output_tokens if output_tokens is not None else previous.output_tokens
+        ),
+        cached_tokens=(
+            cached_tokens if cached_tokens is not None else previous.cached_tokens
+        ),
+        measured=has_input and has_output,
     )

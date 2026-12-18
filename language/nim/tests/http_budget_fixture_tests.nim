@@ -2,8 +2,12 @@ import std/[monotimes, nativesockets, os, osproc, strutils, times]
 
 import praxo/errors
 import praxo/adapters/http_budget
+import praxo/adapters/http_transport
 import ./http_fixture_server
 import ./http_tls_fixtures
+
+when defined(posix):
+  import std/posix
 
 type
   FixtureCase = object
@@ -122,10 +126,11 @@ proc runHttpFixtureClient(caseName, url, fixtureDir: string) =
 
 proc ipv6LoopbackAvailable(): bool =
   try:
-    let addresses = getAddrInfo("::1", Port(0), AF_INET6, SOCK_STREAM,
-                                IPPROTO_TCP)
+    let addresses = getAddrInfo("::1", Port(0), Domain.AF_INET6,
+                                SockType.SOCK_STREAM, Protocol.IPPROTO_TCP)
     defer: freeAddrInfo(addresses)
-    let fd = createNativeSocket(AF_INET6, SOCK_STREAM, IPPROTO_TCP)
+    let fd = createNativeSocket(Domain.AF_INET6, SockType.SOCK_STREAM,
+                                Protocol.IPPROTO_TCP)
     if fd == osInvalidSocket:
       return false
     try:
@@ -266,7 +271,28 @@ proc runFixtureCase(item: FixtureCase, index: int, tempDir,
     except OSError:
       discard
 
+proc testConnectionCleanup() =
+  var empty = newHttpConnection()
+  assert not empty.isOpen
+  empty.closeHttp()
+  empty.closeHttp()
+
+  when defined(posix):
+    let stdinFlags = fcntl(0, F_GETFD)
+    assert stdinFlags >= 0
+
+  expectFailure("http://127.0.0.1:1/", "", 1024, 500)
+
+  when defined(posix):
+    assert fcntl(0, F_GETFD) == stdinFlags
+
+  let probe = createNativeSocket(Domain.AF_INET, SockType.SOCK_STREAM,
+                                 Protocol.IPPROTO_TCP)
+  assert probe != osInvalidSocket
+  close(probe)
+
 proc runHttpBudgetFixtureTests*() =
+  testConnectionCleanup()
   let tempDir = getTempDir() / ("praxo-nim-http-" & $getCurrentProcessId())
   let fixtureDir = tempDir / "tls"
   createDir(tempDir)

@@ -16,6 +16,12 @@ type
       sslHandle: pointer
       sslContext: pointer
 
+proc newHttpConnection*(): HttpConnection =
+  HttpConnection(fd: osInvalidSocket)
+
+proc isOpen*(connection: HttpConnection): bool =
+  connection.fd != osInvalidSocket
+
 proc closeHttp*(connection: var HttpConnection) =
   when defined(ssl):
     if connection.sslHandle != nil:

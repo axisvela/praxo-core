@@ -386,7 +386,7 @@ public final class OpenAICompatibleModel implements StreamingModel {
         Map<String, Object> usage = Json.asObject(raw);
         Long input = tokenCount(usage.get("prompt_tokens"));
         Long output = tokenCount(usage.get("completion_tokens"));
-        if (input == null && output == null) {
+        if (input == null || output == null) {
             return null;
         }
         long cached = 0;
@@ -397,10 +397,7 @@ public final class OpenAICompatibleModel implements StreamingModel {
                 cached = valueCached;
             }
         }
-        return new Usage(
-                input == null ? 0 : input,
-                output == null ? 0 : output,
-                cached);
+        return new Usage(input, output, cached);
     }
 
     private static Long tokenCount(Object raw) {
@@ -408,7 +405,7 @@ public final class OpenAICompatibleModel implements StreamingModel {
             return null;
         }
         double value = number.doubleValue();
-        if (!Double.isFinite(value) || value < 0) {
+        if (!Double.isFinite(value) || value < 0 || Math.rint(value) != value) {
             return null;
         }
         return number.longValue();

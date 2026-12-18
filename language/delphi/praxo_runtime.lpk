@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
   <Package Version="5">
-    <PathDelim Value="\"/>
-    <Name Value="praxo_core"/>
+    <PathDelim Value="/"/>
+    <Name Value="praxo_runtime"/>
     <Type Value="RunTimeOnly"/>
     <AddToProjectUsesSection Value="True"/>
     <Author Value="AxisVela"/>
     <Description Value="PRAXO-CORE native Free Pascal/Delphi Core: JSON, tool calls, JSON Schema subset, plugin manifests, policy, memory, checkpoints, context, middleware, events, and an agent loop."/>
     <License Value="MIT"/>
     <Version Major="0" Minor="14" Release="0"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="src"/>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+    </CompilerOptions>
     <Files Count="21">
       <Item1>
         <Filename Value="src/praxo.pas"/>

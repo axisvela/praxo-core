@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import '../agent.dart';
@@ -224,80 +223,13 @@ class OpenAICompatibleModel implements StreamingModel {
   }
 
   dynamic _postSync(String path, Map<String, dynamic> payload) {
-    final uri = Uri.parse(_endpoint(path));
-    if (uri.scheme != 'http') {
-      throw const PraxoError('PROVIDER_HTTP',
-          'synchronous transport supports http only; use generateAsync or inject a transport for https');
-    }
-    final bodyBytes = utf8.encode(Json.stringify(payload));
-    final socket = RawSynchronousSocket.connectSync(
-        uri.host, uri.port == 0 ? 80 : uri.port);
-    try {
-      final target = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
-      final headers = <String>[
-        'POST $target HTTP/1.1',
-        'Host: ${uri.host}',
-        'Content-Type: application/json',
-        'Accept: application/json',
-        'Content-Length: ${bodyBytes.length}',
-        'Connection: close',
-        if (apiKey != null) 'Authorization: Bearer $apiKey',
-      ];
-      socket.writeFromSync(utf8.encode('${headers.join('\r\n')}\r\n\r\n'));
-      socket.writeFromSync(bodyBytes);
-      final bytes = <int>[];
-      while (true) {
-        final chunk = socket.readSync(65536);
-        if (chunk == null || chunk.isEmpty) break;
-        bytes.addAll(chunk);
-        if (bytes.length > 32 << 20) {
-          throw const PraxoError(
-              'PROVIDER_RESPONSE', 'provider response too large');
-        }
-      }
-      return _decodeHttp(bytes);
-    } finally {
-      socket.closeSync();
-    }
+    throw const PraxoError('PROVIDER_HTTP',
+        'synchronous HTTP transport cannot enforce timeout; use generateAsync or inject a bounded transport');
   }
 
   String _postStreamSync(String path, Map<String, dynamic> payload) {
-    final uri = Uri.parse(_endpoint(path));
-    if (uri.scheme != 'http') {
-      throw const PraxoError('PROVIDER_HTTP',
-          'synchronous streaming supports http only; inject a streamTransport for https');
-    }
-    final bodyBytes = utf8.encode(Json.stringify(payload));
-    final socket = RawSynchronousSocket.connectSync(
-        uri.host, uri.port == 0 ? 80 : uri.port);
-    try {
-      final target = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
-      final headers = <String>[
-        'POST $target HTTP/1.1',
-        'Host: ${uri.host}',
-        'Content-Type: application/json',
-        'Accept: text/event-stream',
-        'Content-Length: ${bodyBytes.length}',
-        'Connection: close',
-        if (apiKey != null) 'Authorization: Bearer $apiKey',
-      ];
-      socket.writeFromSync(utf8.encode('${headers.join('\r\n')}\r\n\r\n'));
-      socket.writeFromSync(bodyBytes);
-      final bytes = <int>[];
-      while (true) {
-        final chunk = socket.readSync(65536);
-        if (chunk == null || chunk.isEmpty) break;
-        bytes.addAll(chunk);
-        if (bytes.length > 32 << 20) {
-          throw const PraxoError(
-              'PROVIDER_RESPONSE', 'provider response too large');
-        }
-      }
-      final (_, body) = _decodeHttpBody(bytes);
-      return body;
-    } finally {
-      socket.closeSync();
-    }
+    throw const PraxoError('PROVIDER_HTTP',
+        'synchronous HTTP transport cannot enforce timeout; use generateAsync or inject a bounded streamTransport');
   }
 
   Future<dynamic> _postAsync(String path, Map<String, dynamic> payload) async {
@@ -322,61 +254,6 @@ class OpenAICompatibleModel implements StreamingModel {
     } finally {
       client.close(force: true);
     }
-  }
-
-  dynamic _decodeHttp(List<int> bytes) {
-    final (status, body) = _decodeHttpBody(bytes);
-    return decodeHttpResponse(status, body);
-  }
-
-  (int, String) _decodeHttpBody(List<int> bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true);
-    final headerEnd = text.indexOf('\r\n\r\n');
-    if (headerEnd < 0) {
-      throw const PraxoError(
-          'PROVIDER_HTTP', 'provider returned an invalid HTTP response');
-    }
-    final lines = text.substring(0, headerEnd).split('\r\n');
-    final statusParts = lines.first.split(' ');
-    final status =
-        statusParts.length > 1 ? int.tryParse(statusParts[1]) ?? 0 : 0;
-    var body = text.substring(headerEnd + 4);
-    final headers = <String, String>{};
-    for (final line in lines.skip(1)) {
-      final index = line.indexOf(':');
-      if (index > 0) {
-        headers[line.substring(0, index).toLowerCase()] =
-            line.substring(index + 1).trim();
-      }
-    }
-    if ((headers['transfer-encoding'] ?? '')
-        .toLowerCase()
-        .contains('chunked')) {
-      body = _decodeChunked(body);
-    }
-    if (status < 200 || status >= 300) {
-      throw PraxoError(
-          'PROVIDER_HTTP', 'provider returned HTTP $status: ${_bounded(body)}');
-    }
-    return (status, body);
-  }
-
-  String _decodeChunked(String body) {
-    final output = StringBuffer();
-    var index = 0;
-    while (index < body.length) {
-      final lineEnd = body.indexOf('\r\n', index);
-      if (lineEnd < 0) break;
-      final size = int.tryParse(
-              body.substring(index, lineEnd).split(';').first.trim(),
-              radix: 16) ??
-          0;
-      if (size == 0) break;
-      final start = lineEnd + 2;
-      output.write(body.substring(start, start + size));
-      index = start + size + 2;
-    }
-    return output.toString();
   }
 
   static String _bounded(String body) =>

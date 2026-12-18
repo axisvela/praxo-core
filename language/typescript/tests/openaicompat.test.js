@@ -297,7 +297,11 @@ function startUsageServer() {
             },
           ],
         };
-        if (prompt !== "nonstream_missing") {
+        if (prompt === "nonstream_partial") {
+          out.usage = { prompt_tokens: 2 };
+        } else if (prompt === "nonstream_invalid") {
+          out.usage = { prompt_tokens: true, completion_tokens: -1 };
+        } else if (prompt !== "nonstream_missing") {
           out.usage =
             prompt === "nonstream_zero"
               ? { prompt_tokens: 0, completion_tokens: 0 }
@@ -418,6 +422,12 @@ test("OpenAI-compatible streaming requests usage and distinguishes measured zero
     outputTokens: 0,
     cachedTokens: 0,
   });
+  for (const prompt of ["nonstream_partial", "nonstream_invalid"]) {
+    const response = await model.generate({
+      messages: [{ role: "user", content: prompt }],
+    });
+    assert.equal(response.usage, undefined, prompt);
+  }
 });
 
 test("OpenAI-compatible stream releases reader and closes unfinished connection after DONE", async (t) => {

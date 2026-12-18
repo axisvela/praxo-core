@@ -49,7 +49,7 @@ Status words:
 | Erlang | native | `praxo_openai_compatible`; `streaming_model/1` and `generate_stream/3` reassemble SSE content, tool calls, usage, and finish reason |
 | Julia | native | `OpenAICompatibleModel`; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
 | V | native | `praxo.openaicompat`; verified with V 0.5.2 and `x.json2`; SSE streaming reassembly |
-| Dart | native | `OpenAiCompatibleModel` with sync and async transport paths; `generateStream` reassembles SSE content, tool calls, usage, and finish reason |
+| Dart | native | `OpenAiCompatibleModel` with injected synchronous transport and timeout-enforcing async transport; default synchronous HTTP fails closed with `PROVIDER_HTTP`; `generateStream` reassembles SSE content, tool calls, usage, and finish reason |
 | Haskell | native (transport seam) | Caller supplies `Transport`; no bundled HTTP client; SSE streaming reassembly |
 | Swift | native | `OpenAICompatibleModel` with URLSession transport; SSE streaming reassembly |
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |

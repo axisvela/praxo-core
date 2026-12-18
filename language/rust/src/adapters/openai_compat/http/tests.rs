@@ -256,6 +256,28 @@ fn non_stream_usage_distinguishes_missing_and_zero() {
     .expect("generate");
     assert!(zero.usage.measured);
     assert_eq!(zero.usage.output_tokens, 0);
+    for usage in [
+        json!({"prompt_tokens": 3}),
+        json!({"completion_tokens": 3}),
+        json!({"prompt_tokens": -1, "completion_tokens": 2}),
+        json!({"prompt_tokens": true, "completion_tokens": 2}),
+        json!({"prompt_tokens": 3.5, "completion_tokens": 2}),
+    ] {
+        let response = OpenAICompatible::new(
+            config(),
+            FakeTransport {
+                response: json!({
+                    "choices": [{"message": {"content": "hi"}}],
+                    "usage": usage
+                }),
+                payloads: Arc::new(Mutex::new(Vec::new())),
+                stream: None,
+            },
+        )
+        .generate(&Request::default())
+        .expect("generate");
+        assert!(!response.usage.measured, "partial/invalid usage: {usage}");
+    }
 }
 
 #[test]

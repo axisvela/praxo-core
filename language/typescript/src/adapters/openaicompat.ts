@@ -453,7 +453,7 @@ function parseUsage(raw: unknown): Usage | undefined {
   const value = raw as Record<string, unknown>;
   const prompt = tokenCount(value.prompt_tokens);
   const completion = tokenCount(value.completion_tokens);
-  if (prompt === undefined && completion === undefined) return undefined;
+  if (prompt === undefined || completion === undefined) return undefined;
   const details =
     value.prompt_tokens_details &&
     typeof value.prompt_tokens_details === "object" &&
@@ -461,12 +461,12 @@ function parseUsage(raw: unknown): Usage | undefined {
       ? (value.prompt_tokens_details as Record<string, unknown>)
       : {};
   const cached = tokenCount(details.cached_tokens);
-  return usage(prompt ?? 0, completion ?? 0, cached ?? 0);
+  return usage(prompt, completion, cached ?? 0);
 }
 
 function tokenCount(raw: unknown): number | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return undefined;
-  return value;
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0) {
+    return undefined;
+  }
+  return raw;
 }

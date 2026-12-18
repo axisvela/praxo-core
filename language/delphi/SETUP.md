@@ -19,6 +19,18 @@ with `-Mobjfpc -Scghi -O2 -Fu.`, and runs them against the repository `spec`
 directory. The tests cover JSON, all eleven shared vector groups, and agent error
 cases. Build output goes to `language/delphi/build/`.
 
+For Lazarus, open `praxo_runtime.lpk` or run from `language/delphi/`:
+
+```powershell
+lazbuild --build-all praxo_runtime.lpk
+```
+
+The descriptor supplies `src` as its unit search path. The package is named
+`praxo_runtime` to avoid shadowing the public `praxo_core` unit with Lazarus's
+generated package source. Pascal `uses` clauses do not change. When moving
+from the old package, update Lazarus project dependencies and verify in a fresh
+directory without old generated package sources or compiled units.
+
 The reported local run with FPC 3.2.2 on Windows i386 passed all eleven vector
 groups and the native tests. The compiler emitted existing managed result
 warnings. Commercial Delphi and other operating systems remain unverified;

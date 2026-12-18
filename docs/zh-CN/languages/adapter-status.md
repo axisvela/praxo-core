@@ -44,7 +44,7 @@
 | Erlang | native | `praxo_openai_compatible` |
 | Julia | native | `OpenAICompatibleModel` |
 | V | native | `praxo.openaicompat`；已用 V 0.5.2 与 `x.json2` 验证 |
-| Dart | native | `OpenAiCompatibleModel`，同步与异步 transport |
+| Dart | native | `OpenAiCompatibleModel`，支持注入同步 transport 与强制超时的异步 transport；默认同步 HTTP 以 `PROVIDER_HTTP` 失败关闭 |
 | Haskell | native (transport seam) | 调用方提供 `Transport`，不内置 HTTP client |
 | Swift | native | `OpenAICompatibleModel`，使用 URLSession transport |
 | OCaml | native (transport seam) | 调用方提供 `transport`，不内置 HTTP client |

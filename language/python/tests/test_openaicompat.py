@@ -300,6 +300,24 @@ class OpenAICompatTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(zero.usage.input_tokens, 0)
         self.assertEqual(zero.usage.output_tokens, 0)
 
+    def test_usage_partial_and_invalid_values_are_unknown(self) -> None:
+        for raw in (
+            {"prompt_tokens": 3},
+            {"completion_tokens": 3},
+            {"prompt_tokens": -1, "completion_tokens": 2},
+            {"prompt_tokens": True, "completion_tokens": 2},
+            {"prompt_tokens": "3", "completion_tokens": 2},
+            {"prompt_tokens": float("inf"), "completion_tokens": 2},
+            {"prompt_tokens": 3.5, "completion_tokens": 2},
+        ):
+            with self.subTest(raw=raw):
+                self.assertFalse(openaicompat._parse_usage(raw).measured)
+        self.assertTrue(
+            openaicompat._parse_usage(
+                {"prompt_tokens": 0, "completion_tokens": 0}
+            ).measured
+        )
+
     async def test_stream_tool_metadata_budget_is_cumulative(self) -> None:
         with mock.patch.object(openaicompat, "_MAX_TOOL_BYTES", 16):
             with self.assertRaisesRegex(
@@ -337,6 +355,39 @@ class OpenAICompatTest(unittest.IsolatedAsyncioTestCase):
                 lambda delta: None,
             )
 
+    async def test_stream_bounds_reads_before_line_limit(self) -> None:
+        class OversizedSource:
+            def __init__(self) -> None:
+                self.requests: list[int] = []
+                self.remaining = 1 << 20
+                self.closed = False
+
+            def read(self, size: int) -> bytes:
+                self.requests.append(size)
+                if self.closed:
+                    return b""
+                count = min(size, self.remaining)
+                self.remaining -= count
+                return b"x" * count
+
+            def close(self) -> None:
+                self.closed = True
+
+        source = OversizedSource()
+        model = OpenAICompatibleModel(
+            OpenAIConfig(base_url="http://127.0.0.1:1/v1", model="test")
+        )
+        model._opener = BlockingOpener(source)
+        with mock.patch.object(openaicompat, "_MAX_STREAM_LINE", 64):
+            with self.assertRaisesRegex(PraxoError, "stream line exceeds limit"):
+                await model.generate_stream(
+                    Request(messages=[Message(role="user", content="hi")]),
+                    lambda delta: None,
+                )
+        self.assertLessEqual((1 << 20) - source.remaining, 65)
+        self.assertLessEqual(max(source.requests), 65)
+        self.assertTrue(source.closed)
+
     async def test_agent_budget_fails_closed_on_unknown_usage(self) -> None:
         class Model:
             async def generate(self, request: Request) -> Response:
@@ -373,6 +424,8 @@ class BlockingStreamResponse:
         self.closed = closed
         self.is_closed = False
         self._unblock = unblock
+        self._buffer = bytearray()
+        self._stage = 0
 
     def __enter__(self) -> "BlockingStreamResponse":
         return self
@@ -385,12 +438,27 @@ class BlockingStreamResponse:
         self.closed.set()
         self._unblock.set()
 
-    def __iter__(self):
-        yield b'data: {"choices":[{"delta":{"content":"first"}}]}\n\n'
-        self.entered.set()
-        self._unblock.wait(5)
-        yield b'data: {"choices":[{"delta":{"content":"second"}}]}\n\n'
-        yield b"data: [DONE]\n\n"
+    def _feed(self, data: bytes) -> None:
+        self._buffer.extend(data)
+
+    def read(self, size: int) -> bytes:
+        if not self._buffer and self._stage == 0:
+            self._stage = 1
+            self._feed(b'data: {"choices":[{"delta":{"content":"first"}}]}\n\n')
+        elif not self._buffer and self._stage == 1 and not self.is_closed:
+            self._stage = 2
+            self.entered.set()
+            self._unblock.wait(5)
+            if not self.is_closed:
+                self._feed(
+                    b'data: {"choices":[{"delta":{"content":"second"}}]}\n\n'
+                    b"data: [DONE]\n\n"
+                )
+        if not self._buffer:
+            return b""
+        chunk = bytes(self._buffer[:size])
+        del self._buffer[:size]
+        return chunk
 
 
 class BlockingOpener:

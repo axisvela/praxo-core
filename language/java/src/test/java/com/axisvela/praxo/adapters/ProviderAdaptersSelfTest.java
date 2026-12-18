@@ -116,10 +116,95 @@ public final class ProviderAdaptersSelfTest {
             check(deltas.equals(List.of("he", "llo")), "gemini deltas");
             check("hi".equals(streamed.message().toolCalls().get(0)
                     .arguments().get("text")), "gemini stream arguments");
+            check(streamed.usage() != null
+                    && streamed.usage().outputTokens() == 4,
+                    "gemini stream usage");
+            checkUsageAndCompletion(request);
         } finally {
             server.stop(0);
         }
         System.out.println("provider adapters ok");
+    }
+
+    private static void checkUsageAndCompletion(Request request) throws Exception {
+        HttpServer dynamic = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        String[] next = new String[1];
+        dynamic.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            boolean sse = exchange.getRequestURI().getPath()
+                    .contains(":streamGenerateContent")
+                    || next[0].startsWith("data:");
+            String payload = next[0];
+            exchange.getResponseHeaders().add("Content-Type",
+                    sse ? "text/event-stream" : "application/json");
+            exchange.sendResponseHeaders(200, 0);
+            try (OutputStream out = exchange.getResponseBody()) {
+                if (sse && !payload.startsWith("data:")) {
+                    payload = "data: " + payload + "\n\n";
+                }
+                out.write(payload.getBytes(StandardCharsets.UTF_8));
+            }
+        });
+        dynamic.start();
+        try {
+            int port = dynamic.getAddress().getPort();
+            GeminiModel gemini = new GeminiModel(new GeminiConfig(
+                    "http://127.0.0.1:" + port, "gk", "gemini-test", 0, 5, Map.of()));
+            AnthropicModel anthropic = new AnthropicModel(new AnthropicConfig(
+                    "http://127.0.0.1:" + port, "ak", "claude-test",
+                    "2023-06-01", 1024, 5, Map.of()));
+
+            next[0] = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}]}";
+            check(gemini.generate(request).usage() == null,
+                    "gemini non-stream missing usage");
+            next[0] = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":0,\"candidatesTokenCount\":0}}";
+            check(gemini.generate(request).usage() != null,
+                    "gemini non-stream zero usage");
+            next[0] = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":3}}";
+            check(gemini.generate(request).usage() == null,
+                    "gemini non-stream partial usage");
+
+            next[0] = "data: {\"usageMetadata\":{\"promptTokenCount\":3,\"candidatesTokenCount\":1}}\n\n"
+                    + "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n"
+                    + "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"llo\"}]},\"finishReason\":\"STOP\"}]}\n\n";
+            check(gemini.generateStream(request, ignored -> { }).usage() != null,
+                    "gemini stream preserved usage");
+
+            next[0] = "data: {\"usageMetadata\":{\"promptTokenCount\":3}}\n\n"
+                    + "data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n";
+            check(gemini.generateStream(request, ignored -> { }).usage() == null,
+                    "gemini stream partial usage");
+
+            next[0] = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n";
+            try {
+                gemini.generateStream(request, ignored -> { });
+                throw new AssertionError("gemini truncated stream accepted");
+            } catch (com.axisvela.praxo.PraxoException error) {
+                check(error.getMessage().contains("stream ended before completion"),
+                        "gemini truncation message");
+            }
+
+            next[0] = "data: {\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}\n\n";
+            try {
+                gemini.generateStream(request, ignored -> { });
+                throw new AssertionError("gemini blocked prompt accepted");
+            } catch (com.axisvela.praxo.PraxoException error) {
+                check(error.getMessage().contains("SAFETY"),
+                        "gemini block reason surfaced");
+            }
+
+            next[0] = "{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\"}";
+            check(anthropic.generate(request).usage() == null,
+                    "anthropic non-stream missing usage");
+            next[0] = "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":3}}}\n\n"
+                    + "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n"
+                    + "data: {\"type\":\"message_stop\"}\n\n";
+            check(anthropic.generateStream(request, ignored -> { }).usage() == null,
+                    "anthropic stream missing output usage");
+        } finally {
+            dynamic.stop(0);
+        }
     }
 
     private static void capture(

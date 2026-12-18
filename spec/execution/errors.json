@@ -12,7 +12,7 @@
     "python": ["language/python/praxo/errors.py", "language/python/praxo/adapters/openaicompat.py"],
     "typescript": ["language/typescript/src/errors.ts"],
     "java": ["language/java/src/main/java/com/axisvela/praxo/PraxoException.java", "language/java/src/main/java/com/axisvela/praxo/agent/Agent.java"],
-    "rust": ["language/rust/src/errors.rs", "language/rust/src/agent/mod.rs", "language/rust/src/agent/types.rs", "language/rust/src/agent/run.rs", "language/rust/src/agent/tools.rs", "language/rust/src/agent/interrupt.rs", "language/rust/src/agent/governance.rs", "language/rust/src/agent/middleware.rs", "language/rust/src/agent/model.rs", "language/rust/src/adapters/openai_compat.rs"]
+    "rust": ["language/rust/src/errors.rs", "language/rust/src/agent/mod.rs", "language/rust/src/agent/types.rs", "language/rust/src/agent/run.rs", "language/rust/src/agent/tools.rs", "language/rust/src/agent/interrupt.rs", "language/rust/src/agent/governance.rs", "language/rust/src/agent/middleware.rs", "language/rust/src/agent/model.rs", "language/rust/src/adapters/openai_compat.rs", "language/rust/src/adapters/openai_compat/http.rs"]
   },
   "codes": [
     {"code": "AGENT_MAX_STEPS", "category": "resource", "operations": ["run.execute"], "origin": "active-sentinel", "meaning": "Agent step budget exhausted."},

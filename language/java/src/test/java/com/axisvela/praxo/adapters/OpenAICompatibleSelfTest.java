@@ -187,7 +187,16 @@ public final class OpenAICompatibleSelfTest {
                 choice.put("finish_reason", "stop");
                 Map<String, Object> responseBody = new LinkedHashMap<>();
                 responseBody.put("choices", List.of(choice));
-                if (!"nonstream_missing".equals(prompt)) {
+                if ("nonstream_partial".equals(prompt)) {
+                    Map<String, Object> usage = new LinkedHashMap<>();
+                    usage.put("prompt_tokens", 2);
+                    responseBody.put("usage", usage);
+                } else if ("nonstream_invalid".equals(prompt)) {
+                    Map<String, Object> usage = new LinkedHashMap<>();
+                    usage.put("prompt_tokens", true);
+                    usage.put("completion_tokens", -1);
+                    responseBody.put("usage", usage);
+                } else if (!"nonstream_missing".equals(prompt)) {
                     Map<String, Object> usage = new LinkedHashMap<>();
                     usage.put("prompt_tokens",
                             "nonstream_zero".equals(prompt) ? 0 : 2);
@@ -303,6 +312,10 @@ public final class OpenAICompatibleSelfTest {
                             && nonstreamZero.usage().inputTokens() == 0
                             && nonstreamZero.usage().outputTokens() == 0,
                     "nonstream zero usage was lost");
+            check(model.generate(requestFor("nonstream_partial")).usage() == null,
+                    "nonstream partial usage was reported as measured");
+            check(model.generate(requestFor("nonstream_invalid")).usage() == null,
+                    "nonstream invalid usage was reported as measured");
         } finally {
             server.stop(0);
         }

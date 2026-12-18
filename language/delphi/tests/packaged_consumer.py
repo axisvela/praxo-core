@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ZIP = ROOT / "build" / "opm" / "PRAXO-CORE.zip"
 sys.path.insert(0, str(ROOT))
-from build_opm import validate_package
+from build_opm import DESCRIPTOR, validate_package
 
 CONSUMER = r"""
 program consumer;
@@ -144,11 +144,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifact", type=Path, help="existing ZIP to test without rebuilding")
     parser.add_argument("--metadata", type=Path, help="OPM JSON (defaults to ZIP sibling)")
-    parser.add_argument("--mode", choices=("all", "raw", "declared"), default="all")
+    parser.add_argument("--mode", choices=("all", "raw", "declared", "package", "lazarus"), default="all")
+    parser.add_argument("--lazbuild", default=os.environ.get("LAZBUILD", "lazbuild"))
     args = parser.parse_args()
     compiler = os.environ.get("FPC", "fpc")
     if not shutil.which(compiler):
         print("Free Pascal compiler not found; set FPC", file=sys.stderr)
+        return 1
+    if args.mode == "lazarus" and not shutil.which(args.lazbuild):
+        print("Lazarus lazbuild not found; set LAZBUILD or pass --lazbuild", file=sys.stderr)
         return 1
     if args.artifact is None:
         subprocess.run([sys.executable, str(ROOT / "build_opm.py")], check=True)
@@ -164,7 +168,7 @@ def main() -> int:
                     raise ValueError(f"unsafe ZIP path: {name}")
             archive.extractall(workspace)
         package = workspace / "PRAXO-CORE"
-        for mode in ("raw", "declared") if args.mode == "all" else (args.mode,):
+        for mode in ("raw", "declared", "package") if args.mode == "all" else (args.mode,):
             consumer = workspace / mode
             consumer.mkdir()
             output = consumer / "out"
@@ -173,7 +177,7 @@ def main() -> int:
             if mode == "declared":
                 unit_path = workspace / "compiled"
                 unit_path.mkdir()
-                files = ET.parse(package / "praxo_core.lpk").getroot().find("Package/Files")
+                files = ET.parse(package / DESCRIPTOR).getroot().find("Package/Files")
                 for item in files:
                     name = item.find("Filename").get("Value")
                     if (not name.endswith(".pas") or Path(name).is_absolute()
@@ -191,6 +195,45 @@ def main() -> int:
                 expected = {item.find("UnitName").get("Value").lower() for item in files}
                 if {path.stem.lower() for path in unit_path.glob("*.ppu")} != expected:
                     raise ValueError("compiled declared-unit inventory mismatch")
+            if mode == "package":
+                descriptor = ET.parse(package / DESCRIPTOR).getroot().find("Package")
+                name = descriptor.find("Name").get("Value")
+                files = descriptor.find("Files")
+                units = [item.find("UnitName").get("Value") for item in files]
+                if name.lower() in {unit.lower() for unit in units}:
+                    raise ValueError("package entry shadows a source unit")
+                entry = package / f"{name}.pas"
+                entry.write_text(
+                    f"unit {name};\n{{$mode objfpc}}{{$H+}}\ninterface\nuses\n  " +
+                    ",\n  ".join(units) + ";\nimplementation\nend.\n",
+                    encoding="utf-8", newline="\n",
+                )
+                paths = descriptor.find("CompilerOptions/SearchPaths/OtherUnitFiles")
+                search = paths.get("Value", "").split(";") if paths is not None else []
+                unit_path = workspace / "package-units"
+                unit_path.mkdir()
+                subprocess.run(
+                    [compiler, "-B", "-Mobjfpc", "-Scghi", "-O2",
+                     *(f"-Fu{path}" for path in search if path),
+                     f"-FU{unit_path}", str(entry)],
+                    cwd=package, check=True, stdin=subprocess.DEVNULL, timeout=120,
+                )
+                if not (unit_path / f"{name.lower()}.ppu").is_file():
+                    raise ValueError("package entry was not compiled")
+            if mode == "lazarus":
+                subprocess.run(
+                    [args.lazbuild, f"--pcp={workspace / 'lazarus-config'}",
+                     "--build-all", str(package / DESCRIPTOR)],
+                    cwd=package, check=True, stdin=subprocess.DEVNULL, timeout=180,
+                )
+                entries = list((package / "lib").rglob("praxo_runtime.ppu"))
+                if len(entries) != 1:
+                    raise ValueError("Lazarus package output is missing or ambiguous")
+                unit_path = entries[0].parent
+                files = ET.parse(package / DESCRIPTOR).getroot().find("Package/Files")
+                expected = {item.find("UnitName").get("Value").lower() for item in files}
+                if not expected <= {path.stem.lower() for path in unit_path.glob("*.ppu")}:
+                    raise ValueError("Lazarus compiled-unit inventory mismatch")
             (consumer / "consumer.lpr").write_text(CONSUMER, encoding="utf-8", newline="\n")
             subprocess.run(
                 [compiler, "-Mobjfpc", "-Scghi", "-O2", f"-Fu{unit_path}",

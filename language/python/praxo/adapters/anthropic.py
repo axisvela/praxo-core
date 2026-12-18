@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
@@ -23,8 +24,8 @@ from ..model import (
 )
 from ._http import (
     ERROR_LIMIT as _ERROR_LIMIT,
-    add_stream_bytes,
     origin_bound_opener,
+    iter_bounded_lines,
     read_bounded,
 )
 
@@ -132,22 +133,16 @@ class AnthropicModel:
         )
         content: list[str] = []
         blocks: dict[int, dict[str, Any]] = {}
-        input_tokens = 0
-        output_tokens = 0
+        input_tokens: int | None = None
+        output_tokens: int | None = None
         cached_tokens = 0
         stop_reason: str | None = None
         stopped = False
         content_size = 0
         tool_bytes = 0
-        received_bytes = 0
         try:
             with self._opener.open(request, timeout=self.config.timeout) as response:
-                for raw_line in response:
-                    received_bytes = add_stream_bytes(
-                        received_bytes, len(raw_line), "anthropic"
-                    )
-                    if len(raw_line) > 8 << 20:
-                        raise PraxoError("anthropic: stream line exceeds limit")
+                for raw_line in iter_bounded_lines(response, "anthropic"):
                     line = raw_line.decode("utf-8").strip()
                     if not line.startswith("data:"):
                         continue
@@ -157,11 +152,21 @@ class AnthropicModel:
                     event = json.loads(raw)
                     kind = event.get("type")
                     if kind == "message_start":
-                        usage = (event.get("message") or {}).get("usage") or {}
-                        input_tokens = int(usage.get("input_tokens", 0))
-                        cached_tokens = int(
-                            usage.get("cache_read_input_tokens", 0)
+                        usage = (event.get("message") or {}).get("usage")
+                        parsed_input = _token_count(
+                            usage.get("input_tokens")
+                            if isinstance(usage, dict)
+                            else None
                         )
+                        if parsed_input is not None:
+                            input_tokens = parsed_input
+                        parsed_cached = _token_count(
+                            usage.get("cache_read_input_tokens")
+                            if isinstance(usage, dict)
+                            else None
+                        )
+                        if parsed_cached is not None:
+                            cached_tokens = parsed_cached
                     elif kind == "content_block_start":
                         index = int(event.get("index", 0))
                         if index not in blocks and len(blocks) >= 1024:
@@ -220,10 +225,14 @@ class AnthropicModel:
                     elif kind == "message_delta":
                         delta = event.get("delta") or {}
                         stop_reason = delta.get("stop_reason") or stop_reason
-                        usage = event.get("usage") or {}
-                        output_tokens = int(usage.get("output_tokens", 0))
-                        if usage.get("input_tokens"):
-                            input_tokens = int(usage["input_tokens"])
+                        usage = event.get("usage")
+                        if isinstance(usage, dict):
+                            parsed_output = _token_count(usage.get("output_tokens"))
+                            if parsed_output is not None:
+                                output_tokens = parsed_output
+                            parsed_input = _token_count(usage.get("input_tokens"))
+                            if parsed_input is not None:
+                                input_tokens = parsed_input
                     elif kind == "message_stop":
                         stopped = True
                         break
@@ -272,9 +281,10 @@ class AnthropicModel:
                 tool_calls=calls,
             ),
             usage=Usage(
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
+                input_tokens=input_tokens or 0,
+                output_tokens=output_tokens or 0,
                 cached_tokens=cached_tokens,
+                measured=input_tokens is not None and output_tokens is not None,
             ),
             finish_reason=stop_reason,
         )
@@ -297,18 +307,13 @@ class AnthropicModel:
         if error:
             raise PraxoError(f"anthropic: {error.get('message', error)}")
         content, calls = _parse_content(data.get("content") or [])
-        usage = data.get("usage") or {}
         return Response(
             message=Message(
                 role=ROLE_ASSISTANT,
                 content=content,
                 tool_calls=calls,
             ),
-            usage=Usage(
-                input_tokens=int(usage.get("input_tokens", 0)),
-                output_tokens=int(usage.get("output_tokens", 0)),
-                cached_tokens=int(usage.get("cache_read_input_tokens", 0)),
-            ),
+            usage=_parse_usage(data.get("usage")),
             finish_reason=data.get("stop_reason"),
         )
 
@@ -372,6 +377,31 @@ def _tool_choice(choice: str | None) -> dict[str, str] | None:
     if choice == TOOL_CHOICE_NONE:
         return {"type": "none"}
     return None
+
+
+def _token_count(raw: Any) -> int | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    if not math.isfinite(raw):
+        return None
+    value = int(raw)
+    return value if value >= 0 and value == raw else None
+
+
+def _parse_usage(raw: Any) -> Usage:
+    if not isinstance(raw, dict):
+        return Usage(measured=False)
+    input_tokens = _token_count(raw.get("input_tokens"))
+    output_tokens = _token_count(raw.get("output_tokens"))
+    cached_tokens = _token_count(raw.get("cache_read_input_tokens"))
+    if input_tokens is None or output_tokens is None:
+        return Usage(measured=False)
+    return Usage(
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cached_tokens=cached_tokens or 0,
+        measured=True,
+    )
 
 
 def _parse_content(

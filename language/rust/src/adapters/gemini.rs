@@ -165,7 +165,7 @@ fn parse_stream(
 ) -> Result<Response> {
     let mut content = String::new();
     let mut calls = Vec::new();
-    let mut usage = Usage::default();
+    let mut usage = Usage::unmeasured();
     let mut finish_reason = None;
     for line in reader.lines() {
         let line = line.map_err(|error| PraxoError::new("MODEL_STREAM", error.to_string()))?;
@@ -190,21 +190,32 @@ fn parse_stream(
                 .unwrap_or("gemini: stream error");
             return Err(PraxoError::new("MODEL_STREAM", message));
         }
+        if let Some(feedback) = chunk.get("promptFeedback").and_then(Value::as_object) {
+            if let Some(reason) = feedback.get("blockReason").and_then(Value::as_str) {
+                return Err(PraxoError::new(
+                    "MODEL_HTTP",
+                    format!("gemini: prompt blocked: {reason}"),
+                ));
+            }
+        }
         if let Some(metadata) = chunk.get("usageMetadata").and_then(Value::as_object) {
+            let input = metadata
+                .get("promptTokenCount")
+                .and_then(token_count)
+                .or_else(|| usage.measured.then_some(usage.input_tokens));
+            let output = metadata
+                .get("candidatesTokenCount")
+                .and_then(token_count)
+                .or_else(|| usage.measured.then_some(usage.output_tokens));
+            let cached = metadata
+                .get("cachedContentTokenCount")
+                .and_then(token_count)
+                .unwrap_or(usage.cached_tokens);
             usage = Usage {
-                input_tokens: metadata
-                    .get("promptTokenCount")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(usage.input_tokens),
-                output_tokens: metadata
-                    .get("candidatesTokenCount")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(usage.output_tokens),
-                cached_tokens: metadata
-                    .get("cachedContentTokenCount")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(usage.cached_tokens),
-                measured: true,
+                input_tokens: input.unwrap_or(0),
+                output_tokens: output.unwrap_or(0),
+                cached_tokens: cached,
+                measured: input.is_some() && output.is_some(),
             };
         }
         if let Some(candidate) = chunk
@@ -245,6 +256,15 @@ fn parse_stream(
                 }
             }
         }
+        if finish_reason.is_some() {
+            break;
+        }
+    }
+    if finish_reason.is_none() {
+        return Err(PraxoError::new(
+            "MODEL_STREAM",
+            "gemini: stream ended before completion",
+        ));
     }
     Ok(Response {
         message: Message {
@@ -376,16 +396,23 @@ fn parse_response(data: &Value) -> Result<Response> {
         }
     }
     let usage = &data["usageMetadata"];
+    let input = token_count(&usage["promptTokenCount"]);
+    let output = token_count(&usage["candidatesTokenCount"]);
     Ok(Response {
         message: Message::assistant(text, calls),
         usage: Usage {
-            input_tokens: usage["promptTokenCount"].as_i64().unwrap_or(0),
-            output_tokens: usage["candidatesTokenCount"].as_i64().unwrap_or(0),
-            cached_tokens: usage["cachedContentTokenCount"].as_i64().unwrap_or(0),
-            measured: true,
+            input_tokens: input.unwrap_or(0),
+            output_tokens: output.unwrap_or(0),
+            cached_tokens: token_count(&usage["cachedContentTokenCount"]).unwrap_or(0),
+            measured: input.is_some() && output.is_some(),
         },
         finish_reason: candidate["finishReason"].as_str().map(str::to_string),
     })
+}
+
+fn token_count(value: &Value) -> Option<i64> {
+    let count = value.as_i64()?;
+    (count >= 0).then_some(count)
 }
 
 fn urlencoding(value: &str) -> String {

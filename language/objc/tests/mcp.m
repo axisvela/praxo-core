@@ -78,6 +78,19 @@ static NSString *PXRTestPython(void) {
     }
     return @"python";
 #else
+    const char *rawPath = getenv("PATH");
+    if (rawPath != NULL) {
+        NSString *path = [NSString stringWithUTF8String:rawPath];
+        for (NSString *directory in [path componentsSeparatedByString:@":"]) {
+            if (directory.length == 0) continue;
+            for (NSString *name in @[@"python3", @"python"]) {
+                NSString *candidate = [directory stringByAppendingPathComponent:name];
+                if ([[NSFileManager defaultManager] isExecutableFileAtPath:candidate]) {
+                    return candidate;
+                }
+            }
+        }
+    }
     return @"python3";
 #endif
 }

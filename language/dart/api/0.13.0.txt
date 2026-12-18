@@ -113,11 +113,9 @@ function _buildContents
 function _buildMessages
 function _clean
 function _createdAt
-function _dechunk
 function _decode
 function _decodeChunked
 function _decodeHttp
-function _decodeText
 function _endpoint
 function _ensureConnected
 function _errorCode

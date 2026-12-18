@@ -253,6 +253,222 @@ test("Gemini SSE streaming", async (t) => {
   assert.equal(response.finishReason, "STOP");
 });
 
+function startGeminiStreamServer(payload, end = false) {
+  let closedResolve;
+  const closed = new Promise((resolve) => {
+    closedResolve = resolve;
+  });
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.on("close", () => closedResolve());
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      if (end) res.end(payload);
+      else res.write(payload);
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve({ server, closed }));
+  });
+}
+
+function geminiEvents(events) {
+  return events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+}
+
+function geminiModel(port) {
+  return new GeminiModel({
+    apiKey: "gk",
+    model: "gemini-test",
+    baseUrl: `http://127.0.0.1:${port}`,
+  });
+}
+
+test("Gemini usage distinguishes missing, zero, partial and cumulative frames", async (t) => {
+  const nonstream = [
+    [
+      { candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }] },
+      undefined,
+    ],
+    [
+      {
+        candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }],
+        usageMetadata: { promptTokenCount: 0, candidatesTokenCount: 0 },
+      },
+      { inputTokens: 0, outputTokens: 0, cachedTokens: 0 },
+    ],
+    [
+      {
+        candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }],
+        usageMetadata: { promptTokenCount: 3 },
+      },
+      undefined,
+    ],
+  ];
+  for (const [payload, expected] of nonstream) {
+    const server = http.createServer((req, res) => {
+      req.resume();
+      req.on("end", () => json(res, payload));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const response = await geminiModel(server.address().port).generate(request());
+    assert.deepEqual(response.usage, expected);
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  const preserved = await startGeminiStreamServer(
+    geminiEvents([
+      { usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 1 } },
+      { candidates: [{ content: { parts: [{ text: "he" }] } }] },
+      { candidates: [{ content: { parts: [{ text: "llo" }] }, finishReason: "STOP" }] },
+    ])
+  );
+  t.after(() => preserved.server.close());
+  const preservedResponse = await geminiModel(preserved.server.address().port)
+    .generateStream(request(), () => {});
+  assert.deepEqual(preservedResponse.usage, {
+    inputTokens: 3,
+    outputTokens: 1,
+    cachedTokens: 0,
+  });
+
+  const missing = await startGeminiStreamServer(
+    geminiEvents([
+      { candidates: [{ content: { parts: [{ text: "he" }] } }] },
+      { candidates: [{ content: { parts: [{ text: "llo" }] }, finishReason: "STOP" }] },
+    ])
+  );
+  t.after(() => missing.server.close());
+  const missingResponse = await geminiModel(missing.server.address().port)
+    .generateStream(request(), () => {});
+  assert.equal(missingResponse.usage, undefined);
+
+  const partial = await startGeminiStreamServer(
+    geminiEvents([
+      { usageMetadata: { promptTokenCount: 3 } },
+      { candidates: [{ content: { parts: [{ text: "he" }] }, finishReason: "STOP" }] },
+    ])
+  );
+  t.after(() => partial.server.close());
+  const partialResponse = await geminiModel(partial.server.address().port)
+    .generateStream(request(), () => {});
+  assert.equal(partialResponse.usage, undefined);
+});
+
+test("Gemini stream rejects truncation, half packets and prompt blocking", async (t) => {
+  for (const payload of [
+    "",
+    geminiEvents([{ candidates: [{ content: { parts: [{ text: "he" }] } }] }]),
+    'data: {"candidates":',
+  ]) {
+    const { server } = await startGeminiStreamServer(payload, true);
+    await assert.rejects(
+      geminiModel(server.address().port).generateStream(request(), () => {})
+    );
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  const blocked = await startGeminiStreamServer(
+    geminiEvents([{ promptFeedback: { blockReason: "SAFETY" } }])
+  );
+  t.after(() => blocked.server.close());
+  await assert.rejects(
+    geminiModel(blocked.server.address().port).generateStream(request(), () => {}),
+    /SAFETY/
+  );
+
+  const terminal = await startGeminiStreamServer(
+    geminiEvents([
+      {
+        candidates: [{ finishReason: "SAFETY" }],
+        usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 0 },
+      },
+    ])
+  );
+  t.after(() => terminal.server.close());
+  const response = await geminiModel(terminal.server.address().port)
+    .generateStream(request(), () => {});
+  assert.equal(response.finishReason, "SAFETY");
+  assert.deepEqual(response.usage, { inputTokens: 2, outputTokens: 0, cachedTokens: 0 });
+});
+
+test("Gemini stream releases reader and closes connection on completion and errors", async (t) => {
+  const completed = await startGeminiStreamServer(
+    geminiEvents([
+      { candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }] },
+    ])
+  );
+  t.after(() => {
+    completed.server.closeAllConnections?.();
+    completed.server.close();
+  });
+  await geminiModel(completed.server.address().port).generateStream(request(), () => {});
+  await bounded(completed.closed, "Gemini connection stayed open after completion");
+
+  const callback = await startGeminiStreamServer(
+    geminiEvents([{ candidates: [{ content: { parts: [{ text: "he" }] } }] }])
+  );
+  t.after(() => {
+    callback.server.closeAllConnections?.();
+    callback.server.close();
+  });
+  const callbackError = new Error("gemini callback failed");
+  await assert.rejects(
+    geminiModel(callback.server.address().port).generateStream(request(), () => {
+      throw callbackError;
+    }),
+    (error) => error === callbackError
+  );
+  await bounded(callback.closed, "Gemini connection stayed open after callback error");
+
+  const parse = await startGeminiStreamServer("data: not-json\n\n");
+  t.after(() => {
+    parse.server.closeAllConnections?.();
+    parse.server.close();
+  });
+  await assert.rejects(
+    geminiModel(parse.server.address().port).generateStream(request(), () => {}),
+    SyntaxError
+  );
+  await bounded(parse.closed, "Gemini connection stayed open after parse error");
+});
+
+test("Anthropic usage is unknown when counts are omitted", async (t) => {
+  const server = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
+    req.on("end", () => {
+      if (JSON.parse(body || "{}").stream) {
+        res.writeHead(200, { "Content-Type": "text/event-stream" });
+        res.end(
+          'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}\n\n' +
+            'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}\n\n' +
+            'data: {"type":"message_stop"}\n\n'
+        );
+      } else {
+        json(res, {
+          content: [{ type: "text", text: "ok" }],
+          stop_reason: "end_turn",
+        });
+      }
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const model = new AnthropicModel({
+    apiKey: "ak",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${server.address().port}`,
+  });
+  const nonstream = await model.generate(request());
+  assert.equal(nonstream.usage, undefined);
+  const streamed = await model.generateStream(request(), () => {});
+  assert.equal(streamed.usage, undefined);
+});
+
 test("provider presets cover OpenAI-compatible providers", () => {
   assert.equal(
     openAICompatibleConfig("deepseek", "deepseek-chat").baseUrl,

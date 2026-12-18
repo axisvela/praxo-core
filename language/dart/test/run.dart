@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -572,6 +573,58 @@ Future<void> main() async {
     missingCode = error.code;
   }
   check(missingCode == 'PROVIDER_HTTP', 'adapter missing base url');
+
+  final stalled = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  final stalledSubscriptions = <StreamSubscription<dynamic>>[];
+  stalled.listen((socket) {
+    stalledSubscriptions.add(socket.listen((_) {}));
+  });
+  try {
+    final stalledBase = 'http://127.0.0.1:${stalled.port}/v1';
+    final syncCalls = <String, dynamic Function()>{
+      'openai generate': () => OpenAICompatibleModel(
+              baseUrl: stalledBase, model: 'm')
+            .generate(const Request()),
+      'openai stream': () => OpenAICompatibleModel(
+              baseUrl: stalledBase, model: 'm')
+            .generateStream(const Request(), (_) {}),
+      'provider postSync': () => postSync(
+          uri: Uri.parse('$stalledBase/chat/completions'),
+          payload: const <String, dynamic>{},
+          headers: const <String, String>{},
+          timeout: const Duration(milliseconds: 50)),
+      'provider postTextSync': () => postTextSync(
+          uri: Uri.parse('$stalledBase/chat/completions'),
+          payload: const <String, dynamic>{},
+          headers: const <String, String>{},
+          timeout: const Duration(milliseconds: 50)),
+      'anthropic generate': () => AnthropicModel(
+              baseUrl: stalledBase, model: 'm', apiKey: 'k')
+            .generate(const Request()),
+      'gemini generate': () => GeminiModel(
+              baseUrl: stalledBase, model: 'm', apiKey: 'k')
+            .generate(const Request()),
+    };
+    for (final entry in syncCalls.entries) {
+      final watch = Stopwatch()..start();
+      Object? error;
+      try {
+        entry.value();
+      } catch (caught) {
+        error = caught;
+      }
+      watch.stop();
+      check(error is PraxoError && error.code == 'PROVIDER_HTTP',
+          '${entry.key} fails closed without bounded sync transport: $error');
+      check(watch.elapsedMilliseconds < 1000,
+          '${entry.key} did not block on stalled server');
+    }
+  } finally {
+    for (final subscription in stalledSubscriptions) {
+      await subscription.cancel();
+    }
+    await stalled.close();
+  }
 
   final asyncResponse = await OpenAICompatibleModel(
     baseUrl: 'https://api.example.com',
