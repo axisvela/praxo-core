@@ -33,8 +33,8 @@ type
     FProcess: TProcess;
     FSeq: Integer;
     FActive: Boolean;
-    function Call(const Service, Method: string;
-      const Payload: RawByteString; TimeoutMs: Cardinal): RawByteString;
+    FTimeoutMs: Cardinal;
+    function Call(const Service, Method: string; const Payload: RawByteString): RawByteString;
   public
     constructor Create(const Config: TPraxoPluginProcessConfig);
     destructor Destroy; override;
@@ -159,10 +159,10 @@ begin
   FProcess.Execute;
   try
     if FConfig.StartTimeoutMs = 0 then
-      Call(PraxoPluginControlService, PraxoPluginHealth, '', 10000)
+      FTimeoutMs := 10000
     else
-      Call(PraxoPluginControlService, PraxoPluginHealth, '',
-        FConfig.StartTimeoutMs);
+      FTimeoutMs := FConfig.StartTimeoutMs;
+    Call(PraxoPluginControlService, PraxoPluginHealth, '');
   except
     Stop;
     raise;
@@ -177,7 +177,8 @@ begin
   if FActive then
   begin
     try
-      Call(PraxoPluginControlService, PraxoPluginShutdown, '', 5000);
+      FTimeoutMs := 5000;
+      Call(PraxoPluginControlService, PraxoPluginShutdown, '');
     except
     end;
   end;
@@ -187,7 +188,7 @@ begin
 end;
 
 function TPraxoPluginProcess.Call(const Service, Method: string;
-  const Payload: RawByteString; TimeoutMs: Cardinal): RawByteString;
+  const Payload: RawByteString): RawByteString;
 var
   Frame: TJSONObject;
   RequestId, Line: UTF8String;
@@ -196,6 +197,7 @@ var
   Encoded: string;
   Worker: TPraxoPluginExchange;
   Deadline: QWord;
+  TimeoutMs: Cardinal;
 begin
   Inc(FSeq);
   RequestId := 'req-' + IntToStr(FSeq);
@@ -212,6 +214,8 @@ begin
   finally
     Frame.Free;
   end;
+  TimeoutMs := FTimeoutMs;
+  if TimeoutMs = 0 then TimeoutMs := 30000;
   Worker := TPraxoPluginExchange.Create(FProcess, Line, 8 * 1024 * 1024);
   try
     Worker.Start;
@@ -264,14 +268,12 @@ end;
 
 function TPraxoPluginProcess.Invoke(const Service, Method: string;
   const Payload: RawByteString): RawByteString;
-var
-  TimeoutMs: Cardinal;
 begin
   if not FActive then
     raise EPraxoPluginProcess.Create('plugin: host is not active');
-  TimeoutMs := FConfig.InvokeTimeoutMs;
-  if TimeoutMs = 0 then TimeoutMs := 30000;
-  Result := Call(Service, Method, Payload, TimeoutMs);
+  FTimeoutMs := FConfig.InvokeTimeoutMs;
+  if FTimeoutMs = 0 then FTimeoutMs := 30000;
+  Result := Call(Service, Method, Payload);
 end;
 
 end.
