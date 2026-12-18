@@ -178,13 +178,19 @@ let model = OpenAICompatible::with_ureq(OpenAICompatConfig {
     api_key: String::new(),
     model: "qwen3.5:4b".to_string(),
     timeout_secs: 120,
+    include_usage: true,
 });
 let agent = Agent::new(AgentOptions::new(Arc::new(model)))?;
 ```
 
 The adapter maps `tool_calls`, `tool_call_id`, tool parameters, usage, and
 streaming content. Hosted HTTPS endpoints use the `native-tls` path enabled by
-`http-ureq`.
+`http-ureq`. Streaming requests `stream_options.include_usage` when
+`include_usage` is true. Missing usage sets `Usage.measured = false` while
+measured zero keeps `measured = true`; with a configured `max_tokens` budget,
+unknown usage fails closed. JSON Schema `pattern` uses the documented
+`praxo-re2-portable-v1` subset and `enum` applies even without `type` with
+JSON-aware composite equality.
 
 ### Harmovela event sink
 

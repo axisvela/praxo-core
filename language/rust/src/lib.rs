@@ -17,6 +17,7 @@ pub mod plugin_process;
 pub mod policy;
 #[allow(dead_code)]
 pub(crate) mod portableconfig;
+mod regex_profile;
 pub mod retriever;
 pub(crate) mod http_budget;
 pub mod stream;

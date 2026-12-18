@@ -560,6 +560,87 @@ fn schema_counts_unicode_and_rejects_fractional_integers() {
     assert_eq!(text.validate(&json!("你")).len(), 1);
 }
 
+#[test]
+fn schema_enum_without_type_and_composite_values() {
+    let schema = Schema::from_json(r#"{"enum":["a","b"]}"#).expect("enum");
+    assert!(schema.validate(&json!("a")).is_empty());
+    assert_eq!(schema.validate(&json!("c")).len(), 1);
+    assert_eq!(schema.validate(&json!(1)).len(), 1);
+    let allowed = Schema::from_json(r#"{"enum":[null,{"x":1},[true,2]]}"#)
+        .expect("enum");
+    assert!(allowed.validate(&json!(null)).is_empty());
+    assert!(allowed.validate(&json!({"x": 1})).is_empty());
+    assert!(allowed.validate(&json!([true, 2])).is_empty());
+    assert_eq!(allowed.validate(&json!({"x": true})).len(), 1);
+    assert_eq!(allowed.validate(&json!([1, 2])).len(), 1);
+    let typed = Schema::from_json(r#"{"type":"string","enum":["a",null]}"#)
+        .expect("typed");
+    assert_eq!(typed.validate(&json!(null)).len(), 1);
+    let numbers = Schema::from_json(r#"{"enum":[1]}"#).expect("numbers");
+    assert!(numbers.validate(&json!(1)).is_empty());
+    assert!(numbers.validate(&json!(1.0)).is_empty());
+    assert_eq!(numbers.validate(&json!(true)).len(), 1);
+    let number_type = Schema::from_json(r#"{"type":"number","enum":[1]}"#)
+        .expect("number type");
+    assert_eq!(number_type.validate(&json!(true)).len(), 1);
+}
+
+#[test]
+fn schema_pattern_ascii_classes_and_anchors() {
+    let word = Schema::from_json(r#"{"type":"string","pattern":"^\\w+$"}"#)
+        .expect("word");
+    assert!(word.validate(&json!("abc_1")).is_empty());
+    assert_eq!(word.validate(&json!("café")).len(), 1);
+    let digit = Schema::from_json(r#"{"type":"string","pattern":"^\\d+$"}"#)
+        .expect("digit");
+    assert!(digit.validate(&json!("123")).is_empty());
+    assert_eq!(digit.validate(&json!("١٢٣")).len(), 1);
+    let literal = Schema::from_json(r#"{"type":"string","pattern":"^é$"}"#)
+        .expect("literal");
+    assert!(literal.validate(&json!("é")).is_empty());
+    assert_eq!(literal.validate(&json!("e")).len(), 1);
+    let nonword = Schema::from_json(r#"{"type":"string","pattern":"^\\W+$"}"#)
+        .expect("nonword");
+    assert!(nonword.validate(&json!("é你")).is_empty());
+    assert_eq!(nonword.validate(&json!("a")).len(), 1);
+    let exact = Schema::from_json(r#"{"type":"string","pattern":"^a$"}"#)
+        .expect("exact");
+    assert!(exact.validate(&json!("a")).is_empty());
+    assert_eq!(exact.validate(&json!("a\n")).len(), 1);
+    assert_eq!(exact.validate(&json!("ba")).len(), 1);
+    let suffix = Schema::from_json(r#"{"type":"string","pattern":"a$"}"#)
+        .expect("suffix");
+    assert!(suffix.validate(&json!("ba")).is_empty());
+    assert_eq!(suffix.validate(&json!("a\n")).len(), 1);
+    let prefix = Schema::from_json(r#"{"type":"string","pattern":"^a"}"#)
+        .expect("prefix");
+    assert!(prefix.validate(&json!("ab")).is_empty());
+    assert_eq!(prefix.validate(&json!("ba")).len(), 1);
+    let boundary = Schema::from_json(r#"{"type":"string","pattern":"^\\bfoo\\b$"}"#)
+        .expect("boundary");
+    assert!(boundary.validate(&json!("foo")).is_empty());
+    assert_eq!(boundary.validate(&json!("éfoo")).len(), 1);
+}
+
+#[test]
+fn schema_pattern_rejects_unsupported_syntax() {
+    for pattern in [
+        r"a(?=b)",
+        r"(?<=a)b",
+        r"(a)\1",
+        r"a*+",
+        r"(?i)a",
+        r"\p{L}",
+        r"(?P<name>a)",
+    ] {
+        let raw = json!({"type": "string", "pattern": pattern}).to_string();
+        let schema = Schema::from_json(&raw).expect("schema");
+        let errors = schema.validate(&json!("abc"));
+        assert_eq!(errors.len(), 1, "{pattern}");
+        assert!(errors[0].message.contains("invalid pattern"), "{pattern}");
+    }
+}
+
 
 struct RecordingPolicy {
     actions: Mutex<Vec<Action>>,
