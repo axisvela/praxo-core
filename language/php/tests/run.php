@@ -16,6 +16,7 @@ use Praxo\Core\Event;
 use Praxo\Core\EventSink;
 use Praxo\Core\PolicyHook;
 use Praxo\Core\CheckpointAllowlist;
+use Praxo\Core\ContentBlock;
 use Praxo\Core\ContextBudget;
 use Praxo\Core\ContextEstimator;
 use Praxo\Core\FuncTool;
@@ -32,7 +33,9 @@ use Praxo\Core\Model;
 use Praxo\Core\ModelCall;
 use Praxo\Core\PathChecker;
 use Praxo\Core\PathGrant;
+use Praxo\Core\PiiBlockPolicy;
 use Praxo\Core\PiiMiddleware;
+use Praxo\Core\PiiRedactedSink;
 use Praxo\Core\PiiRedactor;
 use Praxo\Core\Plugin;
 use Praxo\Core\PraxoException;
@@ -380,6 +383,59 @@ $piiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
 check($piiArguments['email'] === '[REDACTED:email]', 'pii middleware tool-call email');
 check($piiArguments['nested']['ssn'] === '[REDACTED:ssn]', 'pii middleware nested tool-call ssn');
 check($originalPiiArguments['email'] === 'a@b.com', 'pii middleware original call unchanged');
+$piiBlock = new ContentBlock(
+    'image',
+    'email a@b.com',
+    'https://example.com/a.png?sig=secret',
+    'base64data',
+);
+$piiBlockCall = new ModelCall(request: new Request(messages: [
+    new Message('user', 'email a@b.com', [$piiBlock]),
+]));
+(new PiiMiddleware(
+    PiiRedactor::defaults(),
+    new PiiBlockPolicy(PiiBlockPolicy::DROP, PiiBlockPolicy::KEEP),
+))->beforeModel($piiBlockCall);
+$droppedBlock = $piiBlockCall->request->messages[0]->contentBlocks[0];
+check($droppedBlock->imageUrl === null, 'pii block image_url dropped');
+check($droppedBlock->data === 'base64data', 'pii block data kept');
+check($droppedBlock->text === 'email [REDACTED:email]', 'pii block text redacted');
+check($piiBlock->imageUrl === 'https://example.com/a.png?sig=secret', 'pii block caller unchanged');
+$rejectedBlockCall = new ModelCall(request: new Request(messages: [
+    new Message('user', 'email a@b.com', [$piiBlock]),
+]));
+$rejectedBlock = false;
+try {
+    (new PiiMiddleware(
+        PiiRedactor::defaults(),
+        new PiiBlockPolicy(PiiBlockPolicy::KEEP, PiiBlockPolicy::REJECT),
+    ))->beforeModel($rejectedBlockCall);
+} catch (PraxoException $error) {
+    $rejectedBlock = $error->praxoCode === 'POLICY_ERROR';
+}
+check($rejectedBlock, 'pii block data rejected');
+$deliveredEvent = null;
+$piiSink = new PiiRedactedSink(
+    new class ($deliveredEvent) implements EventSink {
+        public function __construct(private ?Event &$delivered)
+        {
+        }
+
+        public function emit(Event $event): void
+        {
+            $this->delivered = $event;
+        }
+    },
+    PiiRedactor::defaults(),
+);
+$piiEvent = new Event('tool', 's1', 'r1', [
+    'email' => 'a@b.com',
+    'nested' => ['note' => 'ssn 123-45-6789'],
+]);
+$piiSink->emit($piiEvent);
+check($piiEvent->data['email'] === 'a@b.com', 'pii sink original unchanged');
+check($deliveredEvent !== null && $deliveredEvent->data['email'] === '[REDACTED:email]', 'pii sink email');
+check($deliveredEvent->data['nested']['note'] === 'ssn [REDACTED:ssn]', 'pii sink nested');
 foreach ([
     static fn () => new \Praxo\Core\Adapters\Anthropic('m', "key\r\nX-Test: bad"),
     static fn () => new \Praxo\Core\Adapters\Gemini('m', "key\nX-Test: bad"),

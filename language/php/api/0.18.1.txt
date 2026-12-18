@@ -283,11 +283,19 @@ bool allowed(string $target, string $need)
 PathGrant(string $root, string $access)
 string $access
 string $root
+### Praxo\Core\PiiBlockPolicy
+PiiBlockPolicy(string $imageUrl, string $data)
+Praxo\Core\PiiBlockPolicy defaults()
+string $data
+string $imageUrl
 ### Praxo\Core\PiiMiddleware
-PiiMiddleware(Praxo\Core\PiiRedactor $redactor)
+PiiMiddleware(Praxo\Core\PiiRedactor $redactor, ?Praxo\Core\PiiBlockPolicy $blockPolicy)
 string name()
 void afterTool(Praxo\Core\MiddlewareToolCall $call, Praxo\Core\ToolResult $result)
 void beforeModel(Praxo\Core\ModelCall $call)
+### Praxo\Core\PiiRedactedSink
+PiiRedactedSink(Praxo\Core\EventSink $sink, Praxo\Core\PiiRedactor $redactor)
+void emit(Praxo\Core\Event $event)
 ### Praxo\Core\PiiRedactor
 PiiRedactor(array $rules)
 Praxo\Core\PiiRedactor defaults()
