@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `r/v0.19.0`.
+
+- Reject non-finite JSON, bound tool indices/MCP pagination and curl responses, and apply configured curl timeouts.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `r/v0.18.0`.
