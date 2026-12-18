@@ -56,7 +56,8 @@ public final class PiiMiddlewareSelfTest {
                 .contentBlocks().get(0);
         require(dropped.imageUrl() == null, "image_url was not dropped");
         require("base64data".equals(dropped.data()), "data was changed");
-        require("a@b.com".equals(image.imageUrl()), "caller block mutated");
+        require("https://example.com/a.png?sig=secret".equals(image.imageUrl()),
+                "caller block mutated");
         require("[REDACTED:email]".equals(dropped.text()),
                 "block text was not redacted");
 
