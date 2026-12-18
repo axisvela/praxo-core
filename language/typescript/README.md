@@ -110,6 +110,16 @@ tenant isolation, durable approvals, effect reconciliation and audit storage.
 
 Adapter details and limits are in the [TypeScript documentation](https://axisvela.github.io/praxo-core/languages/typescript/)
 and the [examples](https://github.com/axisvela/praxo-core/tree/main/language/typescript/examples).
+OpenAI-compatible streaming requests `stream_options.include_usage`; a server
+that rejects that option with HTTP 400/422 is retried once without it.
+`Response.usage` is omitted when usage was not measured and is present with
+zero values for measured zero. With `maxTokens`, unknown usage fails closed;
+without a budget, the optional `Result.usage` is `undefined` when any step had
+unknown usage.
+JSON Schema `pattern` uses portable RE2 subset v1: full-text anchors, ASCII
+shorthand classes and word boundaries, literal/range Unicode characters, and
+explicit rejection of lookaround, backreferences, inline flags, Unicode
+property classes, POSIX classes and Unicode scripts.
 MCP registration still goes through normal Agent policy and authorization; MCP
 authentication belongs to the transport or server session. Harmovela adds no
 authentication, retries, buffering, ordering or exactly-once delivery.

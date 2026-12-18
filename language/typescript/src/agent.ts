@@ -86,7 +86,7 @@ export interface Result {
   runId: string;
   output: string;
   steps: number;
-  usage: Usage;
+  usage?: Usage;
 }
 
 export type ToolScopeMode = "none" | "named" | "all-registered";
@@ -187,6 +187,11 @@ interface PreparedTool {
   error?: unknown;
 }
 
+interface ExecutedTool {
+  result: ToolResult;
+  started: boolean;
+}
+
 export class Agent {
   private readonly systemPrompt: string;
   private readonly middleware: Middleware[];
@@ -275,6 +280,7 @@ export class Agent {
     }
     messages.push({ role: ROLE_USER, content: prompt });
     let total = usage();
+    let usageKnown = true;
 
     const entered: Middleware[] = [];
     try {
@@ -329,17 +335,27 @@ export class Agent {
           response = await this.generate(modelCall.request);
         }
         await this.afterModel(modelCall, response);
-        total = usage(
-          total.inputTokens + (response.usage?.inputTokens ?? 0),
-          total.outputTokens + (response.usage?.outputTokens ?? 0),
-          (total.cachedTokens ?? 0) + (response.usage?.cachedTokens ?? 0)
-        );
-        if (
-          (this.executionOptions.maxTokens ?? 0) > 0 &&
-          total.inputTokens + total.outputTokens >
+        if (response.usage) {
+          total = usage(
+            total.inputTokens + response.usage.inputTokens,
+            total.outputTokens + response.usage.outputTokens,
+            (total.cachedTokens ?? 0) + (response.usage.cachedTokens ?? 0)
+          );
+        } else {
+          usageKnown = false;
+        }
+        if ((this.executionOptions.maxTokens ?? 0) > 0) {
+          if (!usageKnown) {
+            throw new MaxTokensError(
+              "agent: max tokens exceeded: usage unavailable"
+            );
+          }
+          if (
+            total.inputTokens + total.outputTokens >
             (this.executionOptions.maxTokens ?? 0)
-        ) {
-          throw new MaxTokensError();
+          ) {
+            throw new MaxTokensError();
+          }
         }
         if (!response.message.toolCalls?.length) {
           messages.push(response.message);
@@ -347,7 +363,7 @@ export class Agent {
             runId,
             output: response.message.content ?? "",
             steps: step,
-            usage: total,
+            usage: usageKnown ? total : undefined,
           };
           afterRunInvoked = true;
           const cleanupError = await this.afterRun(entered, result, null);
@@ -471,25 +487,35 @@ export class Agent {
     for (const call of calls) {
       prepared.push(await this.prepareTool(call, runId, sessionId));
     }
-    const results = new Array<ToolResult>(prepared.length);
+    const outcomes = new Array<ExecutedTool | undefined>(prepared.length);
     let next = 0;
     const workers = Math.min(limit, prepared.length);
     await Promise.all(
       Array.from({ length: workers }, async () => {
         while (true) {
+          if (this.isAborted()) return;
           const index = next;
           next += 1;
           if (index >= prepared.length) return;
-          results[index] = await this.executePrepared(prepared[index]);
+          try {
+            outcomes[index] = await this.executePrepared(prepared[index]);
+          } catch (error) {
+            outcomes[index] = {
+              result: { value: undefined, error },
+              started: true,
+            };
+          }
         }
       })
     );
-    const out: Message[] = [];
+    const out = new Array<Message | undefined>(prepared.length);
     let firstError: unknown;
     let failed = false;
     for (let index = 0; index < prepared.length; index += 1) {
+      const outcome = outcomes[index];
+      if (!outcome || !outcome.started) continue;
       try {
-        out.push(await this.finishTool(prepared[index], results[index]));
+        out[index] = await this.finishTool(prepared[index], outcome.result);
       } catch (error) {
         if (!failed) {
           failed = true;
@@ -498,7 +524,11 @@ export class Agent {
       }
     }
     if (failed) throw firstError;
-    return { messages: out, calls: prepared.map((item) => item.active) };
+    this.throwIfAborted();
+    return {
+      messages: out.filter((message): message is Message => message !== undefined),
+      calls: prepared.map((item) => item.active),
+    };
   }
 
   private async invokeTool(
@@ -507,8 +537,11 @@ export class Agent {
     sessionId: string
   ): Promise<{ message: Message; call: ToolCall }> {
     const prepared = await this.prepareTool(call, runId, sessionId);
-    const result = await this.executePrepared(prepared);
-    const message = await this.finishTool(prepared, result);
+    const executed = await this.executePrepared(prepared);
+    if (!executed.started) {
+      throw executed.result.error ?? new AbortError();
+    }
+    const message = await this.finishTool(prepared, executed.result);
     return { message, call: prepared.active };
   }
 
@@ -660,18 +693,26 @@ export class Agent {
 
   private async executePrepared(
     prepared: PreparedTool
-  ): Promise<ToolResult> {
+  ): Promise<ExecutedTool> {
     if (prepared.skip) {
-      return { value: prepared.value, error: prepared.error };
+      return {
+        result: { value: prepared.value, error: prepared.error },
+        started: true,
+      };
     }
-    this.throwIfAborted();
+    if (this.isAborted()) {
+      return {
+        result: { value: undefined, error: new AbortError() },
+        started: false,
+      };
+    }
     try {
       const value = await prepared.tool!.invoke(
         structuredClone(prepared.execution.arguments)
       );
-      return { value };
+      return { result: { value }, started: true };
     } catch (caught) {
-      return { value: undefined, error: caught };
+      return { result: { value: undefined, error: caught }, started: true };
     }
   }
 
@@ -679,7 +720,26 @@ export class Agent {
     prepared: PreparedTool,
     result: ToolResult
   ): Promise<Message> {
-    await this.afterTool(prepared.toolCall, result);
+    const primaryError = result.error;
+    let observerError: unknown;
+    let observerFailed = false;
+    try {
+      await this.afterTool(prepared.toolCall, result);
+    } catch (caught) {
+      observerFailed = true;
+      observerError = caught;
+    }
+    if (observerFailed) {
+      const chosen =
+        primaryError !== undefined && primaryError !== null
+          ? primaryError
+          : result.error;
+      if (chosen !== undefined && chosen !== null) {
+        attachSecondary(chosen, observerError);
+        throw chosen;
+      }
+      throw observerError;
+    }
     if (result.error !== undefined && result.error !== null) {
       throw result.error;
     }
@@ -787,8 +847,12 @@ export class Agent {
     return firstError;
   }
 
+  private isAborted(): boolean {
+    return Boolean(this.executionOptions.signal?.aborted);
+  }
+
   private throwIfAborted(): void {
-    if (this.executionOptions.signal?.aborted) {
+    if (this.isAborted()) {
       throw new AbortError();
     }
   }
@@ -810,6 +874,30 @@ export class Agent {
     await this.executionOptions.events.emit({
       ...event,
       at: event.at ?? new Date().toISOString(),
+    });
+  }
+}
+
+function attachSecondary(primary: unknown, secondary: unknown): void {
+  if (!(primary instanceof Error) || primary === secondary) return;
+  if (primary.cause === undefined) {
+    Object.defineProperty(primary, "cause", {
+      value: secondary,
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
+    return;
+  }
+  const existing = (primary as Error & { suppressed?: unknown[] }).suppressed;
+  if (Array.isArray(existing)) {
+    existing.push(secondary);
+  } else {
+    Object.defineProperty(primary, "suppressed", {
+      value: [secondary],
+      configurable: true,
+      writable: true,
+      enumerable: false,
     });
   }
 }

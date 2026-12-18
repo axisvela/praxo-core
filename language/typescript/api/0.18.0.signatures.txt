@@ -953,7 +953,7 @@ interface Result
 runId: string
 output: string
 steps: number
-usage: Usage
+usage?: Usage | undefined
 
 ## Retriever
 interface Retriever

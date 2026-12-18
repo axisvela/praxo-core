@@ -171,140 +171,158 @@ export class AnthropicModel implements StreamingModel {
     let contentLength = 0;
     let toolBytes = 0;
     let receivedBytes = 0;
+    let failed = false;
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      receivedBytes = addStreamBytes(
-        receivedBytes,
-        value.byteLength,
-        "anthropic"
-      );
-      buffer += decoder.decode(value, { stream: true });
-      if (buffer.length > MAX_STREAM_BUFFER) {
-        throw new PraxoError("anthropic: stream line exceeds limit");
-      }
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const raw of lines) {
-        const line = raw.trim();
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload) continue;
-        const event = JSON.parse(payload) as Record<string, unknown>;
-        const type = String(event.type ?? "");
-        if (type === "message_start") {
-          const message = event.message as Record<string, unknown> | undefined;
-          const stats = (message?.usage ?? {}) as Record<string, unknown>;
-          inputTokens = Number(stats.input_tokens ?? 0);
-          cachedTokens = Number(stats.cache_read_input_tokens ?? 0);
-        } else if (type === "content_block_start") {
-          const index = Number(event.index ?? 0);
-          if (!blocks.has(index) && blocks.size >= MAX_STREAM_CALLS) {
-            throw new PraxoError("anthropic: stream exceeds block limit");
-          }
-          const block = (event.content_block ?? {}) as Record<string, unknown>;
-          const blockType = String(block.type ?? "");
-          const blockId = String(block.id ?? "");
-          const blockName = String(block.name ?? "");
-          toolBytes += blockType.length + blockId.length + blockName.length;
-          if (toolBytes > MAX_STREAM_TOOL) {
-            throw new PraxoError("anthropic: stream metadata exceeds limit");
-          }
-          blocks.set(index, {
-            type: blockType,
-            id: blockId,
-            name: blockName,
-            input: block.input ?? {},
-            arguments: "",
-          });
-          if (typeof block.text === "string" && block.text) {
-            contentLength += block.text.length;
-            if (contentLength > MAX_STREAM_TEXT) {
-              throw new PraxoError("anthropic: stream text exceeds limit");
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        receivedBytes = addStreamBytes(
+          receivedBytes,
+          value.byteLength,
+          "anthropic"
+        );
+        buffer += decoder.decode(value, { stream: true });
+        if (buffer.length > MAX_STREAM_BUFFER) {
+          throw new PraxoError("anthropic: stream line exceeds limit");
+        }
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload) continue;
+          const event = JSON.parse(payload) as Record<string, unknown>;
+          const type = String(event.type ?? "");
+          if (type === "message_start") {
+            const message = event.message as Record<string, unknown> | undefined;
+            const stats = (message?.usage ?? {}) as Record<string, unknown>;
+            inputTokens = Number(stats.input_tokens ?? 0);
+            cachedTokens = Number(stats.cache_read_input_tokens ?? 0);
+          } else if (type === "content_block_start") {
+            const index = Number(event.index ?? 0);
+            if (!blocks.has(index) && blocks.size >= MAX_STREAM_CALLS) {
+              throw new PraxoError("anthropic: stream exceeds block limit");
             }
-            content.push(block.text);
-            onDelta(block.text);
-          }
-        } else if (type === "content_block_delta") {
-          const index = Number(event.index ?? 0);
-          if (!blocks.has(index) && blocks.size >= MAX_STREAM_CALLS) {
-            throw new PraxoError("anthropic: stream exceeds block limit");
-          }
-          const block =
-            blocks.get(index) ??
-            { type: "", id: "", name: "", input: {}, arguments: "" };
-          blocks.set(index, block);
-          const delta = (event.delta ?? {}) as Record<string, unknown>;
-          if (delta.type === "text_delta") {
-            const text = String(delta.text ?? "");
-            if (text) {
-              contentLength += text.length;
-              if (contentLength > MAX_STREAM_TEXT) {
-                throw new PraxoError("anthropic: stream text exceeds limit");
-              }
-              content.push(text);
-              onDelta(text);
-            }
-          } else if (delta.type === "input_json_delta") {
-            const value = String(delta.partial_json ?? "");
-            toolBytes += value.length;
+            const block = (event.content_block ?? {}) as Record<string, unknown>;
+            const blockType = String(block.type ?? "");
+            const blockId = String(block.id ?? "");
+            const blockName = String(block.name ?? "");
+            toolBytes += blockType.length + blockId.length + blockName.length;
             if (toolBytes > MAX_STREAM_TOOL) {
               throw new PraxoError("anthropic: stream metadata exceeds limit");
             }
-            block.arguments = String(block.arguments ?? "") + value;
+            blocks.set(index, {
+              type: blockType,
+              id: blockId,
+              name: blockName,
+              input: block.input ?? {},
+              arguments: "",
+            });
+            if (typeof block.text === "string" && block.text) {
+              contentLength += block.text.length;
+              if (contentLength > MAX_STREAM_TEXT) {
+                throw new PraxoError("anthropic: stream text exceeds limit");
+              }
+              content.push(block.text);
+              onDelta(block.text);
+            }
+          } else if (type === "content_block_delta") {
+            const index = Number(event.index ?? 0);
+            if (!blocks.has(index) && blocks.size >= MAX_STREAM_CALLS) {
+              throw new PraxoError("anthropic: stream exceeds block limit");
+            }
+            const block =
+              blocks.get(index) ??
+              { type: "", id: "", name: "", input: {}, arguments: "" };
+            blocks.set(index, block);
+            const delta = (event.delta ?? {}) as Record<string, unknown>;
+            if (delta.type === "text_delta") {
+              const text = String(delta.text ?? "");
+              if (text) {
+                contentLength += text.length;
+                if (contentLength > MAX_STREAM_TEXT) {
+                  throw new PraxoError("anthropic: stream text exceeds limit");
+                }
+                content.push(text);
+                onDelta(text);
+              }
+            } else if (delta.type === "input_json_delta") {
+              const value = String(delta.partial_json ?? "");
+              toolBytes += value.length;
+              if (toolBytes > MAX_STREAM_TOOL) {
+                throw new PraxoError("anthropic: stream metadata exceeds limit");
+              }
+              block.arguments = String(block.arguments ?? "") + value;
+            }
+          } else if (type === "message_delta") {
+            const delta = (event.delta ?? {}) as Record<string, unknown>;
+            stopReason = (delta.stop_reason as string | undefined) ?? stopReason;
+            const stats = (event.usage ?? {}) as Record<string, unknown>;
+            outputTokens = Number(stats.output_tokens ?? 0);
+            if (stats.input_tokens) inputTokens = Number(stats.input_tokens);
+          } else if (type === "message_stop") {
+            stopped = true;
+            break;
+          } else if (type === "error") {
+            const error = (event.error ?? {}) as Record<string, unknown>;
+            throw new PraxoError(
+              `anthropic: ${String(error.message ?? "stream error")}`
+            );
           }
-        } else if (type === "message_delta") {
-          const delta = (event.delta ?? {}) as Record<string, unknown>;
-          stopReason = (delta.stop_reason as string | undefined) ?? stopReason;
-          const stats = (event.usage ?? {}) as Record<string, unknown>;
-          outputTokens = Number(stats.output_tokens ?? 0);
-          if (stats.input_tokens) inputTokens = Number(stats.input_tokens);
-        } else if (type === "message_stop") {
-          stopped = true;
-          break;
-        } else if (type === "error") {
-          const error = (event.error ?? {}) as Record<string, unknown>;
-          throw new PraxoError(
-            `anthropic: ${String(error.message ?? "stream error")}`
-          );
         }
+        if (stopped) break;
       }
-      if (stopped) break;
-    }
-    if (!stopped) {
-      throw new PraxoError("anthropic: stream ended before completion");
-    }
-    const calls: ToolCall[] = [];
-    for (const index of [...blocks.keys()].sort((a, b) => a - b)) {
-      const block = blocks.get(index)!;
-      if (block.type !== "tool_use") continue;
-      let args = block.input as Record<string, unknown>;
-      const raw = String(block.arguments ?? "");
-      if (raw) {
+      if (!stopped) {
+        throw new PraxoError("anthropic: stream ended before completion");
+      }
+      const calls: ToolCall[] = [];
+      for (const index of [...blocks.keys()].sort((a, b) => a - b)) {
+        const block = blocks.get(index)!;
+        if (block.type !== "tool_use") continue;
+        let args = block.input as Record<string, unknown>;
+        const raw = String(block.arguments ?? "");
+        if (raw) {
+          try {
+            args = JSON.parse(raw) as Record<string, unknown>;
+          } catch (error) {
+            throw new PraxoError(
+              `anthropic: tool ${String(block.name)} arguments: ${String(error)}`
+            );
+          }
+        }
+        calls.push({
+          id: String(block.id || `call-${calls.length + 1}`),
+          name: String(block.name ?? ""),
+          arguments: args ?? {},
+        });
+      }
+      return {
+        message: {
+          role: ROLE_ASSISTANT,
+          content: content.join(""),
+          toolCalls: calls,
+        },
+        usage: usage(inputTokens, outputTokens, cachedTokens),
+        finishReason: stopReason,
+      };
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      try {
+        await reader.cancel();
+      } catch (error) {
+        if (!failed) throw error;
+      } finally {
         try {
-          args = JSON.parse(raw) as Record<string, unknown>;
+          reader.releaseLock();
         } catch (error) {
-          throw new PraxoError(
-            `anthropic: tool ${String(block.name)} arguments: ${String(error)}`
-          );
+          if (!failed) throw error;
         }
       }
-      calls.push({
-        id: String(block.id || `call-${calls.length + 1}`),
-        name: String(block.name ?? ""),
-        arguments: args ?? {},
-      });
     }
-    return {
-      message: {
-        role: ROLE_ASSISTANT,
-        content: content.join(""),
-        toolCalls: calls,
-      },
-      usage: usage(inputTokens, outputTokens, cachedTokens),
-      finishReason: stopReason,
-    };
   }
 
   private endpoint(): string {
