@@ -241,16 +241,16 @@ public final class GeminiModel implements StreamingModel {
             throw new PraxoException("MODEL_HTTP", "gemini: empty response");
         }
         Map<String, Object> candidate = Json.asObject(candidates.get(0));
-        Map<String, Object> content = Json.asObject(candidate.get("content"));
-        Object[] parsed = parseParts(Json.asArray(content.get("parts")));
-        Map<String, Object> usage = Json.asObject(data.get("usageMetadata"));
+        Map<String, Object> content = candidate.get("content") instanceof Map<?, ?> rawContent
+                ? Json.asObject(rawContent)
+                : Map.of();
+        Object[] parsed = parseParts(content.get("parts") instanceof List<?> rawParts
+                ? Json.asArray(rawParts)
+                : List.of());
         return new Response(
                 new Message(Message.ASSISTANT, (String) parsed[0],
                         List.of(), castCalls(parsed[1]), null),
-                new Usage(
-                        num(usage.get("promptTokenCount")),
-                        num(usage.get("candidatesTokenCount")),
-                        num(usage.get("cachedContentTokenCount"))),
+                mergeUsage(data.get("usageMetadata"), null),
                 str(candidate.get("finishReason")));
     }
 
@@ -262,9 +262,7 @@ public final class GeminiModel implements StreamingModel {
     private Response parseStream(Stream<String> lines, Consumer<String> onDelta) {
         StringBuilder content = new StringBuilder();
         List<ToolCall> calls = new ArrayList<>();
-        long inputTokens = 0;
-        long outputTokens = 0;
-        long cachedTokens = 0;
+        Usage usage = null;
         String finishReason = null;
         try (lines) {
             for (String raw : (Iterable<String>) lines::iterator) {
@@ -282,54 +280,102 @@ public final class GeminiModel implements StreamingModel {
                             "MODEL_HTTP", "gemini: " + Json.stringify(
                                     chunk.get("error")));
                 }
-                Object rawUsage = chunk.get("usageMetadata");
-                Map<String, Object> usage = rawUsage instanceof Map<?, ?>
-                        ? Json.asObject(rawUsage)
-                        : new LinkedHashMap<>();
-                inputTokens = num(usage.get("promptTokenCount"));
-                outputTokens = num(
-                        usage.get("candidatesTokenCount"));
-                cachedTokens = num(
-                        usage.get("cachedContentTokenCount"));
+                if (chunk.get("promptFeedback") instanceof Map<?, ?> rawFeedback) {
+                    Map<String, Object> feedback = Json.asObject(rawFeedback);
+                    String blockReason = str(feedback.get("blockReason"));
+                    if (!blockReason.isEmpty()) {
+                        throw new PraxoException(
+                                "MODEL_HTTP",
+                                "gemini: prompt blocked: " + blockReason);
+                    }
+                }
+                usage = mergeUsage(chunk.get("usageMetadata"), usage);
                 Object rawCandidates = chunk.get("candidates");
                 List<Object> candidates = rawCandidates instanceof List<?>
                         ? Json.asArray(rawCandidates)
                         : List.of();
-                if (candidates.isEmpty()) {
-                    continue;
-                }
-                Map<String, Object> candidate =
-                        Json.asObject(candidates.get(0));
-                String reason = str(candidate.get("finishReason"));
-                if (!reason.isEmpty()) {
-                    finishReason = reason;
-                }
-                Map<String, Object> candidateContent =
-                        Json.asObject(candidate.get("content"));
-                for (Object rawPart : Json.asArray(
-                        candidateContent.get("parts"))) {
-                    Map<String, Object> part = Json.asObject(rawPart);
-                    String text = str(part.get("text"));
-                    if (!text.isEmpty()) {
-                        content.append(text);
-                        onDelta.accept(text);
+                for (Object rawCandidate : candidates) {
+                    Map<String, Object> candidate =
+                            Json.asObject(rawCandidate);
+                    String reason = str(candidate.get("finishReason"));
+                    if (!reason.isEmpty()) {
+                        finishReason = reason;
                     }
-                    if (part.get("functionCall") != null) {
-                        Map<String, Object> call =
-                                Json.asObject(part.get("functionCall"));
-                        calls.add(new ToolCall(
-                                "call-" + (calls.size() + 1),
-                                str(call.get("name")),
-                                Json.asObject(call.get("args"))));
+                    Map<String, Object> candidateContent =
+                            candidate.get("content") instanceof Map<?, ?> rawContent
+                                    ? Json.asObject(rawContent)
+                                    : Map.of();
+                    for (Object rawPart : candidateContent.get("parts") instanceof List<?> rawParts
+                            ? Json.asArray(rawParts)
+                            : List.of()) {
+                        Map<String, Object> part = Json.asObject(rawPart);
+                        String text = str(part.get("text"));
+                        if (!text.isEmpty()) {
+                            content.append(text);
+                            onDelta.accept(text);
+                        }
+                        if (part.get("functionCall") instanceof Map<?, ?> rawCall) {
+                            Map<String, Object> call = Json.asObject(rawCall);
+                            calls.add(new ToolCall(
+                                    "call-" + (calls.size() + 1),
+                                    str(call.get("name")),
+                                    call.get("args") instanceof Map<?, ?> rawArgs
+                                            ? Json.asObject(rawArgs)
+                                            : Map.of()));
+                        }
                     }
+                }
+                if (finishReason != null) {
+                    break;
                 }
             }
+        }
+        if (finishReason == null) {
+            throw new PraxoException(
+                    "MODEL_STREAM", "gemini: stream ended before completion");
         }
         return new Response(
                 new Message(Message.ASSISTANT, content.toString(),
                         List.of(), calls, null),
-                new Usage(inputTokens, outputTokens, cachedTokens),
+                usage,
                 finishReason);
+    }
+
+    private static Usage mergeUsage(Object raw, Usage previous) {
+        if (!(raw instanceof Map<?, ?>)) {
+            return previous;
+        }
+        Map<String, Object> map = Json.asObject(raw);
+        Long input = tokenCount(map.get("promptTokenCount"));
+        Long output = tokenCount(map.get("candidatesTokenCount"));
+        Long cached = tokenCount(map.get("cachedContentTokenCount"));
+        if (previous != null) {
+            if (input == null) {
+                input = previous.inputTokens();
+            }
+            if (output == null) {
+                output = previous.outputTokens();
+            }
+            if (cached == null) {
+                cached = previous.cachedTokens();
+            }
+        }
+        if (input == null || output == null) {
+            return null;
+        }
+        return new Usage(input, output, cached == null ? 0 : cached);
+    }
+
+    private static Long tokenCount(Object value) {
+        if (!(value instanceof Number number)) {
+            return null;
+        }
+        double scalar = number.doubleValue();
+        if (!Double.isFinite(scalar) || scalar < 0
+                || Math.rint(scalar) != scalar) {
+            return null;
+        }
+        return number.longValue();
     }
 
     private static Object[] parseParts(List<Object> parts) {
@@ -338,13 +384,14 @@ public final class GeminiModel implements StreamingModel {
         for (Object raw : parts) {
             Map<String, Object> part = Json.asObject(raw);
             text.append(str(part.get("text")));
-            if (part.get("functionCall") != null) {
-                Map<String, Object> call =
-                        Json.asObject(part.get("functionCall"));
+            if (part.get("functionCall") instanceof Map<?, ?> rawCall) {
+                Map<String, Object> call = Json.asObject(rawCall);
                 calls.add(new ToolCall(
                         "call-" + (calls.size() + 1),
                         str(call.get("name")),
-                        Json.asObject(call.get("args"))));
+                        call.get("args") instanceof Map<?, ?> rawArgs
+                                ? Json.asObject(rawArgs)
+                                : Map.of()));
             }
         }
         return new Object[] {text.toString(), calls};

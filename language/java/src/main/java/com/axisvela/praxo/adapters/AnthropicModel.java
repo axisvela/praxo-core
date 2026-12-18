@@ -235,22 +235,18 @@ public final class AnthropicModel implements StreamingModel {
                         Json.asObject(block.get("input"))));
             }
         }
-        Map<String, Object> usage = Json.asObject(data.get("usage"));
         return new Response(
                 new Message(Message.ASSISTANT, text.toString(),
                         List.of(), calls, null),
-                new Usage(
-                        num(usage.get("input_tokens")),
-                        num(usage.get("output_tokens")),
-                        num(usage.get("cache_read_input_tokens"))),
+                parseUsage(data.get("usage")),
                 str(data.get("stop_reason")));
     }
 
     private Response parseStream(Stream<String> lines, Consumer<String> onDelta) {
         StringBuilder content = new StringBuilder();
         Map<Integer, BlockState> blocks = new LinkedHashMap<>();
-        long inputTokens = 0;
-        long outputTokens = 0;
+        Long inputTokens = null;
+        Long outputTokens = null;
         long cachedTokens = 0;
         String stopReason = null;
         boolean stopped = false;
@@ -269,11 +265,18 @@ public final class AnthropicModel implements StreamingModel {
                 if ("message_start".equals(type)) {
                     Map<String, Object> message =
                             Json.asObject(event.get("message"));
-                    Map<String, Object> usage =
-                            Json.asObject(message.get("usage"));
-                    inputTokens = num(usage.get("input_tokens"));
-                    cachedTokens = num(
-                            usage.get("cache_read_input_tokens"));
+                    if (message.get("usage") instanceof Map<?, ?> rawUsage) {
+                        Map<String, Object> usage = Json.asObject(rawUsage);
+                        Long input = tokenCount(usage.get("input_tokens"));
+                        if (input != null) {
+                            inputTokens = input;
+                        }
+                        Long cached = tokenCount(
+                                usage.get("cache_read_input_tokens"));
+                        if (cached != null) {
+                            cachedTokens = cached;
+                        }
+                    }
                 } else if ("content_block_start".equals(type)) {
                     int index = Json.intValue(event.get("index"));
                     Map<String, Object> block =
@@ -315,12 +318,16 @@ public final class AnthropicModel implements StreamingModel {
                     if (!str(delta.get("stop_reason")).isEmpty()) {
                         stopReason = str(delta.get("stop_reason"));
                     }
-                    Map<String, Object> usage =
-                            Json.asObject(event.get("usage"));
-                    outputTokens = num(usage.get("output_tokens"));
-                    long input = num(usage.get("input_tokens"));
-                    if (input != 0) {
-                        inputTokens = input;
+                    if (event.get("usage") instanceof Map<?, ?> rawUsage) {
+                        Map<String, Object> usage = Json.asObject(rawUsage);
+                        Long output = tokenCount(usage.get("output_tokens"));
+                        if (output != null) {
+                            outputTokens = output;
+                        }
+                        Long input = tokenCount(usage.get("input_tokens"));
+                        if (input != null) {
+                            inputTokens = input;
+                        }
                     }
                 } else if ("message_stop".equals(type)) {
                     stopped = true;
@@ -352,11 +359,40 @@ public final class AnthropicModel implements StreamingModel {
                     block.name,
                     arguments));
         }
+        Usage usage = inputTokens != null && outputTokens != null
+                ? new Usage(inputTokens, outputTokens, cachedTokens)
+                : null;
         return new Response(
                 new Message(Message.ASSISTANT, content.toString(),
                         List.of(), calls, null),
-                new Usage(inputTokens, outputTokens, cachedTokens),
+                usage,
                 stopReason);
+    }
+
+    private static Usage parseUsage(Object raw) {
+        if (!(raw instanceof Map<?, ?>)) {
+            return null;
+        }
+        Map<String, Object> usage = Json.asObject(raw);
+        Long input = tokenCount(usage.get("input_tokens"));
+        Long output = tokenCount(usage.get("output_tokens"));
+        if (input == null || output == null) {
+            return null;
+        }
+        Long cached = tokenCount(usage.get("cache_read_input_tokens"));
+        return new Usage(input, output, cached == null ? 0 : cached);
+    }
+
+    private static Long tokenCount(Object value) {
+        if (!(value instanceof Number number)) {
+            return null;
+        }
+        double scalar = number.doubleValue();
+        if (!Double.isFinite(scalar) || scalar < 0
+                || Math.rint(scalar) != scalar) {
+            return null;
+        }
+        return number.longValue();
     }
 
     private static long num(Object value) {
