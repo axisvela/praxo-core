@@ -1,14 +1,15 @@
 # Release Overview
 
-Core `2.16.0` is the current framework release. Source `2.17.0` is tagged; no matching
-GitHub Release was observed on 2026-12-07. Registry resolution was not re-audited. Review the notes for the version
-you are adopting and follow the [compatibility policy](../project/status/compatibility-policy.md).
+Core `2.16.0` is the current framework release. Source `2.18.0` is prepared for
+the next source release; registry resolution was not re-audited. Review the notes
+for the version you are adopting and follow the
+[compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-Go source `2.16.0` is released. The prepared `2.17.0` source release is not yet tagged. The optional KELIVELA module's standalone
-publication gap and removed-provider migration remain separate from the root
-release.
+The prepared `2.18.0` source release is not yet tagged. The optional KELIVELA
+module's standalone publication gap and removed-provider migration remain
+separate from the root release.
 
 GitHub **Latest Release** is reserved for the Go Reference Core (`vX.Y.Z`).
 Language and adapter releases must not replace that entry. Use the
@@ -18,6 +19,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.18.0 | **prepared** [Security and code-quality hardening](2.18.0.md) |
 | 2.17.0 | **source tagged** [Portable configuration hardening and release automation](2.17.0.md) |
 | 2.16.0 | [Portable configuration loader](2.16.0.md) |
 | 2.15.0 | **source tagged**; [Contract 0.3.0 activation and governed execution](2.15.0.md) |

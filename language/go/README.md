@@ -5,8 +5,8 @@ agent execution kernel with explicit policy controls, checkpoints, events, and
 tool calling. It runs in-process and does not require a hosted service.
 
 - `SPEC_VERSION`: `0.3.0`
-- Source module: `github.com/axisvela/praxo-core/v2@v2.17.0`
-- Published module: `github.com/axisvela/praxo-core/v2@v2.16.0`
+- Source module: `github.com/axisvela/praxo-core/v2@v2.18.0`
+- Registry module: `github.com/axisvela/praxo-core/v2` (install without a version to follow the current release)
 - Tier: Core (reference)
 - License: MIT
 - Go: module declares `1.25.0`; CI and releases use Go `1.26.11`
