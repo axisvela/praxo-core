@@ -302,11 +302,17 @@ let test_gemini_adapter () =
   print_endline "test_gemini_adapter passed"
 
 let test_plugin_process fixture =
+  Unix.putenv "PRAXO_TEST_PARENT_ONLY" "parent";
   let config = Praxo_core.plugin_process_config_make "com.example.echo" fixture
     [] "" in
   let host = Praxo_core.start_plugin_process config in
   check (Praxo_core.invoke_plugin_process host "tool.provider" "echo" "{\"text\":\"hi\"}" =
     "{\"text\":\"hi\"}") "plugin process echo";
+  check (Praxo_core.invoke_plugin_process host "tool.provider" "env_has_parent" "" = "")
+    "plugin process default environment isolated";
+  check (Praxo_core.invoke_plugin_process host "tool.provider" "token_present" "" <> "")
+    "plugin process token environment present";
+  Unix.putenv "PRAXO_TEST_PARENT_ONLY" "";
   (try
      ignore (Praxo_core.invoke_plugin_process host "tool.provider" "denied" "");
      fail "plugin process denied"

@@ -221,7 +221,7 @@ let start_plugin_process config =
   let input_read, input_write = Unix.pipe () in
   let output_read, output_write = Unix.pipe () in
   let error_read, error_write = Unix.pipe () in
-  let env = Array.of_list ((config.process_token_env ^ "=" ^ token) :: Array.to_list (Unix.environment ())) in
+  let env = [| config.process_token_env ^ "=" ^ token |] in
   let argv = Array.of_list (config.process_path :: config.process_args) in
   let close_quietly descriptor = try Unix.close descriptor with Unix.Unix_error _ -> () in
   if not Sys.win32 then
