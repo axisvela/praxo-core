@@ -1,5 +1,13 @@
 # Fortran Core Release Notes
 
+## Unreleased
+
+## 0.17.0 - 2026-12-18
+
+Source tag `fortran/v0.17.0`.
+
+- Harden plugin-host cleanup, MCP input and response bounds, JSON/Schema handling, and path-policy authorization.
+
 ## 0.16.0 - 2026-12-12
 
 Source tag `fortran/v0.16.0`. Declares `SPEC_VERSION` 0.3.0.
