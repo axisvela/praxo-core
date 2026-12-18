@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "praxo/models.hpp"
+#include "praxo/runtime.hpp"
 
 namespace praxo {
 
@@ -24,6 +25,17 @@ public:
 
 private:
     std::vector<std::pair<std::regex, std::string>> rules_;
+};
+
+class PiiRedactedSink : public EventSink {
+public:
+    PiiRedactedSink(EventSink* sink, const PiiRedactor* redactor)
+        : sink_(sink), redactor_(redactor) {}
+    void emit(const Event& event) override;
+
+private:
+    EventSink* sink_;
+    const PiiRedactor* redactor_;
 };
 
 class StructuredOutput {

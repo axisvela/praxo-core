@@ -73,6 +73,13 @@ Json PiiRedactor::redact_value(const Json& value) const {
     return value;
 }
 
+void PiiRedactedSink::emit(const Event& event) {
+    if (!sink_ || !redactor_) return;
+    Event copy = event;
+    copy.data = redactor_->redact_value(event.data);
+    sink_->emit(copy);
+}
+
 StructuredOutput::StructuredOutput(
     Json schema, int max_repairs,
     std::function<std::optional<std::string>(const std::string&)> repairer)

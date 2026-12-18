@@ -96,7 +96,11 @@ public:
 class RecordingSink : public EventSink {
 public:
     std::vector<std::string> types;
-    void emit(const Event& event) override { types.push_back(event.type); }
+    std::vector<Event> events;
+    void emit(const Event& event) override {
+        types.push_back(event.type);
+        events.push_back(event);
+    }
 };
 
 class FailingSink : public EventSink {
@@ -271,6 +275,27 @@ int main() {
               "pii tool history nested ssn");
         check(pii_history.dump().find("a@b.com") != std::string::npos,
               "pii input unchanged");
+        RecordingSink redacted_recording;
+        PiiRedactor redactor;
+        PiiRedactedSink redacted_sink(&redacted_recording, &redactor);
+        Event pii_event;
+        pii_event.type = "tool";
+        pii_event.session_id = "s1";
+        pii_event.run_id = "r1";
+        pii_event.data = Json::parse(
+            R"({"email":"a@b.com","nested":{"note":"ssn 123-45-6789"}})");
+        redacted_sink.emit(pii_event);
+        check(pii_event.data.dump().find("a@b.com") != std::string::npos,
+              "pii sink original unchanged");
+        check(!redacted_recording.events.empty(), "pii sink delivered");
+        const auto& delivered = redacted_recording.events.front();
+        check(delivered.data.dump().find("[REDACTED:email]") != std::string::npos,
+              "pii sink email redacted");
+        check(delivered.data.dump().find("[REDACTED:ssn]") != std::string::npos,
+              "pii sink nested redacted");
+        check(delivered.type == "tool" && delivered.session_id == "s1"
+              && delivered.run_id.value_or("") == "r1",
+              "pii sink metadata preserved");
         Json structured_schema = Json::parse(
             R"({"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]})");
         StructuredOutput structured(structured_schema, 0);
