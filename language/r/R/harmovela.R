@@ -1,10 +1,11 @@
 harmovela_sink <- function(base_url, source = "praxo-core", spec_version = "0.2",
-                           transport = NULL) {
+                           transport = NULL, timeout = 30) {
   sink <- list(
     baseUrl = sub("/+$", "", if (is.null(base_url)) "" else base_url),
     source = if (is.null(source) || !nzchar(source)) "praxo-core" else source,
     specVersion = if (is.null(spec_version) || !nzchar(spec_version)) "0.2" else spec_version,
-    transport = transport
+    transport = transport,
+    timeout = timeout
   )
   sink$emit <- function(event) harmovela_emit(sink, event)
   sink
@@ -78,6 +79,7 @@ harmovela_post <- function(sink, envelope) {
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(json_encode(envelope), input, useBytes = TRUE)
   args <- c("-sS", "-X", "POST", "-H", "content-type: application/json",
+            .curl_timeout_args(list(timeout = sink$timeout)),
             "--max-filesize", as.character(16 * 1024 * 1024),
             "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(sink$baseUrl, "/events"))
