@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-18
+
+Source tag `cpp/v0.17.0`.
+
+- Validate SSE indices, schema bounds and plugin numbers; add optional PII redaction helpers and aligned defaults.
+- Harden HTTP/MCP paths and update CMake package version.
+
 ## 0.16.0 - 2026-12-13
 
 Source tag `cpp/v0.16.0`.

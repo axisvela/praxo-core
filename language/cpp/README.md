@@ -3,8 +3,8 @@
 **Native C++ Framework for PRAXO-CORE.** C++20 implementation of the governed agent contract. The normative contract
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
-- `SPEC_VERSION`: `0.2.0`
-- Framework version: `0.16.0`
+- `SPEC_VERSION`: `0.3.0`
+- Framework version: `0.17.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links

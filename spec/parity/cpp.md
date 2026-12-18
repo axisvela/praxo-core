@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`cpp/v0.16.0` ships the core loop with middleware/lifecycle authorization,
+`cpp/v0.17.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, and the released `0.3.0` execution contract surface.
 The Core passes all eleven vector groups, its core tests, its named execution
@@ -61,7 +61,7 @@ safety.
 
 ## Execution Contract (released, SPEC_VERSION 0.3.0)
 
-Shipped in `cpp/v0.16.0`. These are contract requirement rows, not Go API
+Shipped in `cpp/v0.17.0`. These are contract requirement rows, not Go API
 symbols, so they are listed as bullets. Evidence is the named ctest targets
 under `language/cpp/tests/execution_contract.cpp` and
 `language/cpp/tests/candidate.cpp`.
