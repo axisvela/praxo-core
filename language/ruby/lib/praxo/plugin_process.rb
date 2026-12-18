@@ -74,11 +74,9 @@ module Praxo
     def start
       raise 'plugin: host already started' if @process
 
-      base_environment = config.env || ENV.to_h.select do |key, _|
-        %w[PATH Path SystemRoot WINDIR TEMP TMP].include?(key)
-      end
+      base_environment = config.env || {}
       environment = base_environment.merge(config.token_env_var => @token)
-      options = {}
+      options = { unsetenv_others: true }
       options[:chdir] = config.dir if config.dir
       options[:pgroup] = true unless RUBY_PLATFORM.match?(/mswin|mingw|cygwin/)
       @stdin, @stdout, @stderr_io, @wait = Open3.popen3(
