@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-18
+
+Source tag `python/v0.19.0`.
+
+- Bound SSE/provider/MCP reads, align usage/Gemini completion semantics, serialize process-host exchanges, and harden portable regex/schema validation.
+- Add optional PII block policy/redacted event sink and split agent tool helpers below the source guardrail.
+
 ## 0.18.0 - 2026-12-13
 
 Source tag `python/v0.18.0`.

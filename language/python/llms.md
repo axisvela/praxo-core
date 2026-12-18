@@ -7,12 +7,11 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `praxo-core`
-- registry: [PyPI](https://pypi.org/project/praxo-core/0.17.0/)
-- source_version: `0.18.0`
-- published_version: `0.17.0`
-- install_published: `pip install praxo-core`
+- registry: [PyPI](https://pypi.org/project/praxo-core/)
+- version: `0.19.0`
+- install: `pip install praxo-core`
 - install_source: `pip install ./language/python`
-- source_tag: `python/v0.18.0`
+- source_tag: `python/v0.19.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/python/
@@ -83,8 +82,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
   identity provider, or safety controller.
 - No exactly-once, sandbox-isolation, production-security, real-time, or
   physical-safety claim.
-- Registry pages are release snapshots. Verify the published version and read the
-  canonical documentation for behavior and limits.
+- Registry pages are release snapshots. Verify the installed package version and
+  read the canonical documentation for behavior and limits.
 - Reference application sources are not end-to-end portfolio acceptance.
 
 ## Community
