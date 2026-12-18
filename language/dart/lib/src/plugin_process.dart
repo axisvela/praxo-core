@@ -121,6 +121,7 @@ class PluginProcessHost {
   Process? _process;
   StreamIterator<String>? _lines;
   Future<void> _exchangeQueue = Future<void>.value();
+  int _pendingExchanges = 0;
   final StringBuffer _stderr = StringBuffer();
   int _sequence = 0;
   int _processId = 0;
@@ -255,21 +256,43 @@ class PluginProcessHost {
     process.kill(signal);
   }
 
-  Future<T> _serialized<T>(Future<T> Function() action) {
+  Future<T> _serialized<T>(Future<T> Function(Duration) action, Duration timeout) {
+    if (_pendingExchanges >= 64) {
+      return Future<T>.error(
+          PluginCallException('INVALID_REQUEST', 'plugin: exchange queue is full'));
+    }
+    if (timeout <= Duration.zero) {
+      return Future<T>.error(
+          PluginCallException('TIMEOUT', 'plugin: invocation timed out'));
+    }
+    _pendingExchanges++;
+    final elapsed = Stopwatch()..start();
     final completer = Completer<T>();
+    final timer = Timer(timeout, () {
+      if (!completer.isCompleted) {
+        completer.completeError(
+            PluginCallException('TIMEOUT', 'plugin: queue wait timed out'));
+      }
+    });
     final previous = _exchangeQueue;
     final gate = Completer<void>();
     _exchangeQueue = gate.future;
     previous.whenComplete(() async {
+      timer.cancel();
       try {
         if (!completer.isCompleted) {
-          completer.complete(await action());
+          final remaining = timeout - elapsed.elapsed;
+          if (remaining <= Duration.zero) {
+            throw PluginCallException('TIMEOUT', 'plugin: queue wait timed out');
+          }
+          completer.complete(await action(remaining));
         }
       } catch (error, stackTrace) {
         if (!completer.isCompleted) {
           completer.completeError(error, stackTrace);
         }
       } finally {
+        _pendingExchanges--;
         if (!gate.isCompleted) {
           gate.complete();
         }
@@ -284,7 +307,12 @@ class PluginProcessHost {
     List<int> payload,
     Duration timeout,
   ) {
-    return _serialized(() => _performCall(service, method, payload, timeout));
+    if (payload.length > config.maxFrameBytes) {
+      return Future<List<int>>.error(PluginCallException(
+          'INVALID_REQUEST', 'plugin: request frame too large'));
+    }
+    return _serialized(
+        (remaining) => _performCall(service, method, payload, remaining), timeout);
   }
 
   Future<List<int>> _performCall(
@@ -293,6 +321,7 @@ class PluginProcessHost {
     List<int> payload,
     Duration timeout,
   ) async {
+    final elapsed = Stopwatch()..start();
     final process = _process;
     final lines = _lines;
     if (process == null || lines == null) {
@@ -313,9 +342,8 @@ class PluginProcessHost {
       throw PluginCallException(
           'INVALID_REQUEST', 'plugin: request frame too large');
     }
-    final deadline = DateTime.now().add(timeout);
     Future<T> bounded<T>(Future<T> operation) {
-      final remaining = deadline.difference(DateTime.now());
+      final remaining = timeout - elapsed.elapsed;
       if (remaining <= Duration.zero) {
         _sendCancel(id);
         _terminate();
@@ -352,6 +380,10 @@ class PluginProcessHost {
         continue;
       }
       if (response['id'] != id) continue;
+      if (response['version'] != pluginProtocolVersion) {
+        _terminate();
+        throw PluginCallException('INTERNAL', 'plugin: invalid response version');
+      }
       if (response['ok'] != true) {
         throw PluginCallException(
           response['code'] is String ? response['code'] as String : 'INTERNAL',

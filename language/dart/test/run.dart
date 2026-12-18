@@ -9,6 +9,7 @@ import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
+import 'plugin_queue.dart' as plugin_queue;
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -31,6 +32,7 @@ String _pythonExecutable() {
 }
 
 Future<void> main() async {
+  await plugin_queue.main();
   check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
       'abcd', 'http exact response limit');
   var responseRejected = false;
