@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-18
+
+Source tag `erlang/v0.17.0`.
+
+- Resolve path links, bound MCP/plugin deadlines and httpc chunked responses, reject automatic redirects, and terminate plugin process groups.
+
 ## 0.16.0 - 2026-12-13
 
 Source tag `erlang/v0.16.0`.
