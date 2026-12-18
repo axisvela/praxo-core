@@ -126,10 +126,11 @@ proc runHttpFixtureClient(caseName, url, fixtureDir: string) =
 
 proc ipv6LoopbackAvailable(): bool =
   try:
-    let addresses = getAddrInfo("::1", Port(0), AF_INET6, SOCK_STREAM,
-                                IPPROTO_TCP)
+    let addresses = getAddrInfo("::1", Port(0), Domain.AF_INET6,
+                                SockType.SOCK_STREAM, Protocol.IPPROTO_TCP)
     defer: freeAddrInfo(addresses)
-    let fd = createNativeSocket(AF_INET6, SOCK_STREAM, IPPROTO_TCP)
+    let fd = createNativeSocket(Domain.AF_INET6, SockType.SOCK_STREAM,
+                                Protocol.IPPROTO_TCP)
     if fd == osInvalidSocket:
       return false
     try:
@@ -285,7 +286,8 @@ proc testConnectionCleanup() =
   when defined(posix):
     assert fcntl(0, F_GETFD) == stdinFlags
 
-  let probe = createNativeSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+  let probe = createNativeSocket(Domain.AF_INET, SockType.SOCK_STREAM,
+                                 Protocol.IPPROTO_TCP)
   assert probe != osInvalidSocket
   close(probe)
 
