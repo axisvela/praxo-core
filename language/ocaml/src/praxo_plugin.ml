@@ -70,12 +70,25 @@ let plugin_process_decode input =
       end) input;
   Buffer.contents out
 
-let plugin_process_write host text =
+let plugin_process_write host text deadline =
   let data = Bytes.of_string text in
+  if not Sys.win32 then Unix.set_nonblock host.process_input;
   let rec loop offset =
-    if offset < Bytes.length data then
-      let written = Unix.write host.process_input data offset (Bytes.length data - offset) in
+    if offset < Bytes.length data then begin
+      let remaining = deadline -. Unix.gettimeofday () in
+      if remaining <= 0.0 then
+        raise_core "TIMEOUT" "plugin: invocation timed out";
+      if not Sys.win32 then begin
+        let _, ready, _ = Unix.select [] [host.process_input] [] remaining in
+        if ready = [] then raise_core "TIMEOUT" "plugin: invocation timed out"
+      end;
+      let written =
+        try Unix.write host.process_input data offset (min 4096 (Bytes.length data - offset))
+        with Unix.Unix_error ((Unix.EAGAIN | Unix.EWOULDBLOCK | Unix.EINTR), _, _) -> 0
+      in
+      if written = 0 then ignore (Unix.select [] [] [] (min 0.002 remaining));
       loop (offset + written)
+    end
   in
   loop 0
 
@@ -141,8 +154,11 @@ let plugin_process_call host service method_name payload timeout =
     ("token", String host.process_token_value);
     ("payload", String (plugin_process_encode payload));
   ] in
-  plugin_process_write host (encode_json frame ^ "\n");
   let deadline = Unix.gettimeofday () +. timeout in
+  let encoded = encode_json frame ^ "\n" in
+  if String.length encoded > 8 * 1024 * 1024 then
+    raise_core "INVALID_REQUEST" "plugin: request frame too large";
+  plugin_process_write host encoded deadline;
   let rec await () =
     let remaining = deadline -. Unix.gettimeofday () in
     if remaining <= 0.0 then raise_core "TIMEOUT" "plugin: invocation timed out";
@@ -260,10 +276,20 @@ let start_plugin_process config =
 
 let invoke_plugin_process host service method_name payload =
   if not host.process_active then raise_core "NOT_ACTIVE" "plugin: host is not active";
-  plugin_process_call host service method_name payload host.process_config.process_invoke_timeout
+  try plugin_process_call host service method_name payload host.process_config.process_invoke_timeout
+  with
+  | Core_error (("TIMEOUT" | "INTERNAL"), _) as error ->
+      host.process_active <- false;
+      kill_process_tree host.process_pid;
+      raise error
+  | Unix.Unix_error _ as error ->
+      host.process_active <- false;
+      kill_process_tree host.process_pid;
+      raise error
 
 let stop_plugin_process host =
-  (try ignore (plugin_process_call host "host.control" "shutdown" "" 5.0) with _ -> ());
+  if host.process_active then
+    (try ignore (plugin_process_call host "host.control" "shutdown" "" 5.0) with _ -> ());
   host.process_active <- false;
   kill_process_tree host.process_pid;
   (try ignore (Unix.waitpid [] host.process_pid) with _ -> ());

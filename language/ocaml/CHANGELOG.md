@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Include POSIX plugin writes in the exchange deadline using nonblocking I/O.
+  Reject oversized requests and clear active state after transport failures.
+  Windows pipe writes remain synchronous and are not fully deadline-bounded.
+- Plugin environments no longer inherit parent variables; use an absolute
+  executable path rather than relying on the parent `PATH`.
+
 ## 0.17.0 - 2026-12-18
 
 Source tag `ocaml/v0.17.0`.

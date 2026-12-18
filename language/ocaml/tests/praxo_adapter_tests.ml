@@ -322,7 +322,12 @@ let test_plugin_process fixture =
      ignore (Praxo_core.invoke_plugin_process host "tool.provider" "block" "");
      fail "plugin process timeout"
    with Praxo_core.Core_error (code, _) ->
-     check (code = "TIMEOUT") "plugin process timeout");
+      check (code = "TIMEOUT") "plugin process timeout");
+  (try
+     ignore (Praxo_core.invoke_plugin_process host "tool.provider" "echo" "");
+     fail "plugin process inactive after timeout"
+   with Praxo_core.Core_error (code, _) ->
+     check (code = "NOT_ACTIVE") "plugin process inactive after timeout");
   Praxo_core.stop_plugin_process host;
   print_endline "test_plugin_process passed"
 let test_harmovela () =
