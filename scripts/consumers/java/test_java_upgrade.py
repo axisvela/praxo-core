@@ -22,10 +22,8 @@ def maven_command():
 class JavaUpgradeTests(unittest.TestCase):
     def test_same_consumer_upgrades_without_source_changes(self):
         baseline = (ROOT / "tests/consumer-java/baseline.txt").read_text(encoding="utf-8").strip()
-        packages = json.loads(
-            (ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8"))
-        current = next(item["version"] for item in packages["languages"]
-                       if item["language"] == "Java")
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        current = metadata["Java"]["published_version"]
         self.assertNotEqual(baseline, current,
                             "Upgrade evidence needs two distinct published versions")
 

@@ -25,10 +25,8 @@ class TypeScriptUpgradeTests(unittest.TestCase):
         baseline_package = json.loads(
             (ROOT / "tests/consumer-typescript/package.json").read_text(encoding="utf-8"))
         baseline = baseline_package["dependencies"][PACKAGE]
-        packages = json.loads(
-            (ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8"))
-        current = next(item["version"] for item in packages["languages"]
-                       if item["language"] == "TypeScript")
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        current = metadata["TypeScript"]["published_version"]
         self.assertNotEqual(baseline, current,
                             "Upgrade evidence needs two distinct published versions")
 

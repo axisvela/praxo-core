@@ -19,8 +19,8 @@ class PythonUpgradeTests(unittest.TestCase):
         historical = (ROOT / "tests/consumer-python/requirements.txt").read_text(encoding="utf-8")
         baseline = re.search(r"^" + re.escape(PACKAGE) + r"==(\d+\.\d+\.\d+)\s*$",
                              historical, re.MULTILINE).group(1)
-        packages = json.loads((ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8"))
-        current = next(item["version"] for item in packages["languages"] if item["language"] == "Python")
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        current = metadata["Python"]["published_version"]
         self.assertNotEqual(baseline, current, "Upgrade evidence needs two distinct published versions")
 
         env = {
