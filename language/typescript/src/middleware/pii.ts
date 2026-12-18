@@ -1,9 +1,18 @@
+import { PolicyError } from "../errors";
+import { Event, Sink } from "../event";
 import {
   Middleware,
   MiddlewareToolCall,
   ModelCall,
   ToolResult,
 } from "./base";
+
+export type PIIFieldPolicy = "keep" | "drop" | "reject";
+
+export interface PIIBlockPolicy {
+  imageUrl?: PIIFieldPolicy;
+  data?: PIIFieldPolicy;
+}
 
 export interface PIIRule {
   name: string;
@@ -83,7 +92,27 @@ export function redactValue(
   return value;
 }
 
-export function piiMiddleware(redactor: PIIRedactor): Middleware {
+function applyBlockField(
+  value: string | undefined,
+  field: string,
+  policy: PIIFieldPolicy | undefined
+): string | undefined {
+  const mode = policy ?? "keep";
+  if (mode !== "keep" && mode !== "drop" && mode !== "reject") {
+    throw new PolicyError(`pii: invalid ${field} block policy ${String(policy)}`);
+  }
+  if (value === undefined || value === "") return value;
+  if (mode === "keep") return value;
+  if (mode === "drop") return undefined;
+  throw new PolicyError(`pii: ${field} content block rejected`);
+}
+
+export function piiMiddleware(
+  redactor: PIIRedactor,
+  blockPolicy: PIIBlockPolicy = {}
+): Middleware {
+  applyBlockField(undefined, "image_url", blockPolicy.imageUrl);
+  applyBlockField(undefined, "data", blockPolicy.data);
   return {
     name: "pii",
     beforeModel(call: ModelCall): void {
@@ -92,6 +121,16 @@ export function piiMiddleware(redactor: PIIRedactor): Middleware {
         message.content = redactor.redact(message.content ?? "");
         for (const block of message.contentBlocks ?? []) {
           block.text = redactor.redact(block.text ?? "");
+          block.imageUrl = applyBlockField(
+            block.imageUrl,
+            "image_url",
+            blockPolicy.imageUrl
+          );
+          block.data = applyBlockField(
+            block.data,
+            "data",
+            blockPolicy.data
+          );
         }
         for (const toolCall of message.toolCalls ?? []) {
           toolCall.arguments = redactValue(
@@ -106,4 +145,23 @@ export function piiMiddleware(redactor: PIIRedactor): Middleware {
       result.value = redactValue(redactor, result.value);
     },
   };
+}
+
+export class PIIRedactedSink implements Sink {
+  constructor(
+    private readonly sink: Sink,
+    private readonly redactor: PIIRedactor
+  ) {}
+
+  async emit(event: Event): Promise<void> {
+    if (!this.sink) return;
+    const copy: Event = { ...event };
+    if (event.data !== undefined) {
+      copy.data = redactValue(this.redactor, event.data) as Record<
+        string,
+        unknown
+      >;
+    }
+    await this.sink.emit(copy);
+  }
 }

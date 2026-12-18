@@ -109,6 +109,9 @@ OtelHttpResponse
 OtelSink
 OtelSinkOptions
 OtelTransport
+PIIBlockPolicy
+PIIFieldPolicy
+PIIRedactedSink
 PIIRedactor
 PIIRule
 PLUGIN_CANCEL_METHOD

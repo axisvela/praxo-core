@@ -150,6 +150,77 @@ test("PII redaction preserves __proto__ as an own JSON key", () => {
   assert.equal(Object.prototype.trusted, undefined);
 });
 
+test("PII block policy drops or rejects structured fields", () => {
+  const redactor = new praxo.PIIRedactor(praxo.defaultPiiRules());
+  const buildCall = () => ({
+    runId: "r1",
+    sessionId: "s1",
+    request: {
+      messages: [
+        {
+          role: "user",
+          content: "a@b.com",
+          contentBlocks: [
+            {
+              type: "image",
+              text: "a@b.com",
+              imageUrl: "https://example.com/a.png?sig=secret",
+              data: "base64data",
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const call = buildCall();
+  praxo
+    .piiMiddleware(redactor, { imageUrl: "drop", data: "keep" })
+    .beforeModel(call);
+  const block = call.request.messages[0].contentBlocks[0];
+  assert.equal(block.imageUrl, undefined);
+  assert.equal(block.data, "base64data");
+  assert.equal(block.text, "[REDACTED:email]");
+  assert.equal(
+    buildCall().request.messages[0].contentBlocks[0].imageUrl,
+    "https://example.com/a.png?sig=secret"
+  );
+  assert.throws(
+    () =>
+      praxo
+        .piiMiddleware(redactor, { data: "reject" })
+        .beforeModel(buildCall()),
+    (error) => error.code === "POLICY_ERROR"
+  );
+  assert.throws(
+    () => praxo.piiMiddleware(redactor, { imageUrl: "unknown" }),
+    (error) => error.code === "POLICY_ERROR"
+  );
+});
+
+test("PII redacted sink copies and redacts event data", async () => {
+  const redactor = new praxo.PIIRedactor(praxo.defaultPiiRules());
+  const delivered = [];
+  const sink = new praxo.PIIRedactedSink(
+    { async emit(event) { delivered.push(event); } },
+    redactor
+  );
+  const event = {
+    type: "tool",
+    sessionId: "s1",
+    runId: "r1",
+    data: {
+      email: "a@b.com",
+      nested: { note: "ssn 123-45-6789" },
+    },
+  };
+  await sink.emit(event);
+  assert.equal(event.data.email, "a@b.com");
+  assert.equal(delivered[0].data.email, "[REDACTED:email]");
+  assert.equal(delivered[0].data.nested.note, "ssn [REDACTED:ssn]");
+  assert.equal(delivered[0].type, "tool");
+  assert.notEqual(delivered[0], event);
+});
+
 test("plugin manifest rejects unknown fields", () => {
   const valid = {
     schemaVersion: 1,
