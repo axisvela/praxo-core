@@ -14,6 +14,8 @@ class PiiRedactor {
     (RegExp(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'), '[REDACTED:email]'),
     (RegExp(r'\b\d{3}-\d{2}-\d{4}\b'), '[REDACTED:ssn]'),
     (RegExp(r'\b(?:\d{4}[ -]?){3}\d{4}\b'), '[REDACTED:credit_card]'),
+    (RegExp(r'\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b'),
+        '[REDACTED:phone]'),
   ];
 
   /// Handles redact().
