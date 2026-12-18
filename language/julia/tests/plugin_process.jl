@@ -1,6 +1,4 @@
-include(joinpath(@__DIR__, "..", "src", "PraxoCore.jl"))
-
-using .PraxoCore
+using PraxoCore
 
 python = Sys.iswindows() ? raw"C:\Python314\python.exe" : "python3"
 fixture = joinpath(@__DIR__, "fixtures", "process_plugin.py")
