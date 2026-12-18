@@ -13,9 +13,12 @@ module Praxo.PluginProcess
 import Control.Concurrent (forkIO)
 import Control.Exception (SomeException, try)
 import Control.Monad (when)
+import qualified Data.ByteString as BS
 import Data.Char (chr, digitToInt, intToDigit, isSpace)
 import Data.IORef
 import Data.List (dropWhileEnd)
+import qualified Data.Text as Text
+import qualified Data.Text.Encoding as TextEncoding
 import Data.Word (Word8)
 import Foreign.C.Types (CInt(..))
 import Foreign.Marshal.Alloc (allocaBytes)
@@ -107,6 +110,7 @@ startPluginProcess config
             , std_in = CreatePipe
             , std_out = CreatePipe
             , std_err = CreatePipe
+            , create_group = True
             }
         case result of
             Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: spawn failed"))
@@ -118,7 +122,7 @@ startPluginProcess config
                 health <- callHost config host "host.control" "health" "" (pluginStartTimeout config)
                 case health of
                     Left errorValue -> do
-                        terminateProcess process
+                        terminateTree process
                         pure (Left errorValue)
                     Right _ -> do
                         writeIORef activeRef True
@@ -136,8 +140,21 @@ stopPluginProcess :: PluginProcessConfig -> PluginProcessHost -> IO ()
 stopPluginProcess config host = do
     _ <- callHost config host "host.control" "shutdown" "" (pluginGracePeriod config)
     writeIORef (hostActive host) False
-    _ <- try (terminateProcess (hostProcess host)) :: IO (Either SomeException ())
+    terminateTree (hostProcess host)
+
+terminateTree :: ProcessHandle -> IO ()
+#ifdef mingw32_HOST_OS
+terminateTree process = do
+    _ <- try (terminateProcess process) :: IO (Either SomeException ())
+    _ <- timeout 2000000 (waitForProcess process)
     pure ()
+#else
+terminateTree process = do
+    _ <- try (interruptProcessGroupOf process) :: IO (Either SomeException ())
+    _ <- try (terminateProcess process) :: IO (Either SomeException ())
+    _ <- timeout 2000000 (waitForProcess process)
+    pure ()
+#endif
 
 callHost :: PluginProcessConfig -> PluginProcessHost -> String -> String -> String -> Int -> IO (Either PluginProcessError String)
 callHost config host service method payload timeoutMs = do
@@ -155,22 +172,24 @@ callHost config host service method payload timeoutMs = do
     case encodeJson frame of
         Left detail -> pure (Left (err "INVALID_REQUEST" detail))
         Right encoded -> do
-            writeResult <- try $ do
+            outcome <- try $ timeout (timeoutMs * 1000) $ do
                 hPutStrLn (hostInput host) encoded
                 hFlush (hostInput host)
-            case writeResult of
+                readResponse (hostOutput host) requestId
+            case outcome of
                 Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: request write failed"))
-                Right () -> readResponse (hostOutput host) requestId timeoutMs
+                Right Nothing -> pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
+                Right (Just result) -> pure result
 
-readResponse :: Handle -> String -> Int -> IO (Either PluginProcessError String)
-readResponse output requestId timeoutMs = do
-    line <- timeout (timeoutMs * 1000) (hGetLine output)
+readResponse :: Handle -> String -> IO (Either PluginProcessError String)
+readResponse output requestId = do
+    line <- try (hGetLine output)
     case line of
-        Nothing -> pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
-        Just raw -> case parseJson raw of
+        Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: response read failed"))
+        Right raw -> case parseJson raw of
             Left detail -> pure (Left (err "INTERNAL" ("plugin: invalid response: " ++ detail)))
             Right value
-                | asString (field "id" value) /= requestId -> readResponse output requestId timeoutMs
+                | asString (field "id" value) /= requestId -> readResponse output requestId
                 | field "ok" value /= JBool True ->
                     pure (Left (PluginProcessError
                         (normalizeCode (asString (field "code" value)))
@@ -203,23 +222,24 @@ err :: String -> String -> PluginProcessError
 err code message = PluginProcessError code message
 
 base64Encode :: String -> String
-base64Encode = concatMap encodeChunk . chunksOf3
+base64Encode text = concatMap encodeChunk . chunksOf3 . BS.unpack $ TextEncoding.encodeUtf8 (Text.pack text)
   where
     alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    at index = alphabet !! index
     encodeChunk [a] =
-        [ alphabet !! (fromEnum a `div` 4)
-        , alphabet !! ((fromEnum a `mod` 4) * 16)
+        [ at (fromIntegral a `div` 4)
+        , at ((fromIntegral a `mod` 4) * 16)
         , '=', '=']
     encodeChunk [a, b] =
-        [ alphabet !! (fromEnum a `div` 4)
-        , alphabet !! (((fromEnum a `mod` 4) * 16) + (fromEnum b `div` 16))
-        , alphabet !! ((fromEnum b `mod` 16) * 4)
+        [ at (fromIntegral a `div` 4)
+        , at (((fromIntegral a `mod` 4) * 16) + (fromIntegral b `div` 16))
+        , at ((fromIntegral b `mod` 16) * 4)
         , '=']
     encodeChunk (a:b:c:_) =
-        [ alphabet !! (fromEnum a `div` 4)
-        , alphabet !! (((fromEnum a `mod` 4) * 16) + (fromEnum b `div` 16))
-        , alphabet !! (((fromEnum b `mod` 16) * 4) + (fromEnum c `div` 64))
-        , alphabet !! (fromEnum c `mod` 64)]
+        [ at (fromIntegral a `div` 4)
+        , at (((fromIntegral a `mod` 4) * 16) + (fromIntegral b `div` 16))
+        , at (((fromIntegral b `mod` 16) * 4) + (fromIntegral c `div` 64))
+        , at (fromIntegral c `mod` 64)]
     encodeChunk [] = []
     chunksOf3 [] = []
     chunksOf3 value = take 3 value : chunksOf3 (drop 3 value)
@@ -227,7 +247,11 @@ base64Encode = concatMap encodeChunk . chunksOf3
 base64Decode :: String -> Maybe String
 base64Decode text
     | any (not . valid) filtered = Nothing
-    | otherwise = Just (go filtered)
+    | otherwise =
+        let bytes = BS.pack (go filtered)
+        in case TextEncoding.decodeUtf8' bytes of
+            Left _ -> Just (map (chr . fromIntegral) (BS.unpack bytes))
+            Right value -> Just (Text.unpack value)
   where
     filtered = takeWhile (/= '=') (filter (not . isSpace) text)
     valid c = c `elem` alphabet
@@ -242,5 +266,5 @@ base64Decode text
             bits2 = bits + 6
         in if bits2 >= 8
             then let output = (next `div` (2 ^ (bits2 - 8))) `mod` 256
-                 in goBits next (bits2 - 8) (chr output : acc) rest
+                 in goBits next (bits2 - 8) (fromIntegral output : acc) rest
             else goBits next bits2 acc rest

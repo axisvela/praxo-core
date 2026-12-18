@@ -87,6 +87,33 @@ class ContextTest(unittest.TestCase):
         )
         self.assertLessEqual(estimate_tokens(out), 30)
 
+    def test_summarizer_carries_prior_summary(self) -> None:
+        captured = []
+
+        class CapturingModel:
+            async def generate(self, request):
+                captured.extend(request.messages)
+                return Response(
+                    message=Message(role="assistant", content="new summary")
+                )
+
+        messages = [
+            Message(role="system", content="[context summary: ORIGINAL_FACT]"),
+            Message(role="user", content="u" * 800),
+            Message(role="assistant", content="a" * 800),
+            Message(role="user", content="latest"),
+        ]
+        budget = ContextBudget(max_tokens=250, keep_recent=1)
+        out = asyncio.run(
+            ModelSummarizer(CapturingModel()).compact(messages, budget)
+        )
+        self.assertTrue(
+            any("ORIGINAL_FACT" in message.content for message in captured)
+        )
+        self.assertTrue(
+            any("new summary" in message.content for message in out)
+        )
+
     def test_load_agents_md(self) -> None:
         with tempfile.TemporaryDirectory() as base:
             first = Path(base) / "a.md"

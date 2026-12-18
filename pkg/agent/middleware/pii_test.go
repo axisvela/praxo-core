@@ -82,6 +82,56 @@ func TestPIIMiddlewareRedactsToolResult(t *testing.T) {
 	}
 }
 
+func TestPIIMiddlewareBlockPolicy(t *testing.T) {
+	redactor := NewPIIRedactor(DefaultPIIRules()...)
+	req := &model.Request{Messages: []model.Message{{
+		Role: model.RoleUser,
+		ContentBlocks: []model.ContentBlock{{
+			Type:     "image",
+			Text:     "email a@b.com",
+			ImageURL: "https://example.com/a.png?sig=secret",
+			Data:     "base64data",
+		}},
+	}}}
+	mw := PIIMiddlewareWithBlockPolicy(redactor, PIIBlockPolicy{
+		ImageURL: PIIFieldDrop,
+		Data:     PIIFieldReject,
+	})
+	if err := mw.BeforeModel(context.Background(), &types.ModelCall{RunID: "r", Request: req}); err == nil {
+		t.Fatal("expected rejected data block")
+	}
+	if req.Messages[0].ContentBlocks[0].ImageURL != "https://example.com/a.png?sig=secret" {
+		t.Fatal("rejected request mutated caller content block")
+	}
+
+	keepReq := &model.Request{Messages: []model.Message{{
+		Role: model.RoleUser,
+		ContentBlocks: []model.ContentBlock{{
+			Type:     "image",
+			Text:     "email a@b.com",
+			ImageURL: "https://example.com/a.png?sig=secret",
+			Data:     "base64data",
+		}},
+	}}}
+	drop := PIIMiddlewareWithBlockPolicy(redactor, PIIBlockPolicy{
+		ImageURL: PIIFieldDrop,
+		Data:     PIIFieldKeep,
+	})
+	if err := drop.BeforeModel(context.Background(), &types.ModelCall{RunID: "r", Request: keepReq}); err != nil {
+		t.Fatal(err)
+	}
+	block := keepReq.Messages[0].ContentBlocks[0]
+	if block.ImageURL != "" {
+		t.Fatalf("image_url was not dropped: %+v", block)
+	}
+	if block.Data != "base64data" {
+		t.Fatalf("data was changed: %+v", block)
+	}
+	if block.Text != "email [REDACTED:email]" {
+		t.Fatalf("text was not redacted: %+v", block)
+	}
+}
+
 func TestPIIMiddlewareRedactsTypedToolResult(t *testing.T) {
 	mw := PIIMiddleware(NewPIIRedactor(DefaultPIIRules()...))
 	result := &types.ToolResult{Value: map[string]any{

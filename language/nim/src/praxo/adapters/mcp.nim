@@ -40,7 +40,11 @@ proc listTools*(client: McpClient): seq[JsonNode] =
   var names = initTable[string, bool]()
   var cursors = initTable[string, bool]()
   var cursor = ""
+  var pages = 0
   while true:
+    if pages >= 256:
+      raisePraxo("MCP_PAGINATION", "mcp: tool pagination page limit exceeded")
+    pages += 1
     var params = newJObject()
     if cursor.len > 0:
       params["cursor"] = %cursor
@@ -60,6 +64,8 @@ proc listTools*(client: McpClient): seq[JsonNode] =
         raisePraxo("MCP_DUPLICATE_TOOL", "mcp: duplicate tool " & name)
       names[name] = true
       result.add(item)
+      if result.len > 10000:
+        raisePraxo("MCP_PAGINATION", "mcp: tool pagination item limit exceeded")
     cursor = if data.hasKey("nextCursor") and data["nextCursor"].kind == JString:
       data["nextCursor"].getStr
     else:

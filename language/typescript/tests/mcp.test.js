@@ -77,6 +77,16 @@ test("MCP client rejects repeated tool pagination cursors", async (t) => {
   });
 });
 
+test("MCP client caps unbounded tool pagination", async (t) => {
+  const { client, dir } = await start("endless-cursor");
+  cleanup(t, client, dir);
+  await assert.rejects(client.listTools(), (error) => {
+    assert.ok(error instanceof McpProtocolError);
+    assert.match(error.message, /pagination page limit/);
+    return true;
+  });
+});
+
 test("MCP client rejects duplicate tool names", async (t) => {
   const { client, dir } = await start("duplicate");
   cleanup(t, client, dir);

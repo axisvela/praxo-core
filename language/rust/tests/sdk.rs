@@ -8,7 +8,8 @@ use praxo_core::context::{estimate_tokens, ContextBudget};
 use praxo_core::event::{Event, Sink};
 use praxo_core::jsonschema::Schema;
 use praxo_core::middleware::{
-    CallLimitMiddleware, Middleware, MiddlewareToolCall, ModelCall, PiiMiddleware, PiiRedactor,
+    CallLimitMiddleware, Middleware, MiddlewareToolCall, ModelCall, PiiBlockPolicy, PiiFieldPolicy,
+    PiiMiddleware, PiiRedactedSink, PiiRedactor,
     RunState, StructuredOutput,
 };
 use praxo_core::model::{Message, Model, Request, Response, StreamingModel, ToolCall, Usage};
@@ -311,6 +312,96 @@ fn pii_redacts_tool_call_history() {
 }
 
 #[test]
+fn pii_block_policy_and_redacted_sink() {
+    let message = Message {
+        role: "user".into(),
+        content: Some("a@b.com".into()),
+        content_blocks: vec![praxo_core::model::ContentBlock {
+            kind: "image".into(),
+            text: Some("a@b.com".into()),
+            image_url: Some("https://example.com/a.png?sig=secret".into()),
+            data: Some("base64data".into()),
+        }],
+        tool_calls: vec![],
+        tool_id: None,
+    };
+    let mut call = ModelCall {
+        run_id: "r1".into(),
+        session_id: "s1".into(),
+        request: Request::of(vec![message]),
+        skip: false,
+        response: None,
+    };
+    let rejecting = PiiMiddleware::with_block_policy(
+        PiiRedactor::defaults(),
+        PiiBlockPolicy::new(PiiFieldPolicy::Drop, PiiFieldPolicy::Reject),
+    );
+    let error = rejecting.before_model(&mut call).unwrap_err();
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(
+        call.request.messages[0].content_blocks[0].image_url.as_deref(),
+        Some("https://example.com/a.png?sig=secret")
+    );
+
+    let message = Message {
+        role: "user".into(),
+        content: Some("a@b.com".into()),
+        content_blocks: vec![praxo_core::model::ContentBlock {
+            kind: "image".into(),
+            text: Some("a@b.com".into()),
+            image_url: Some("https://example.com/a.png?sig=secret".into()),
+            data: Some("base64data".into()),
+        }],
+        tool_calls: vec![],
+        tool_id: None,
+    };
+    let mut drop_call = ModelCall {
+        run_id: "r1".into(),
+        session_id: "s1".into(),
+        request: Request::of(vec![message]),
+        skip: false,
+        response: None,
+    };
+    PiiMiddleware::with_block_policy(
+        PiiRedactor::defaults(),
+        PiiBlockPolicy::new(PiiFieldPolicy::Drop, PiiFieldPolicy::Keep),
+    )
+    .before_model(&mut drop_call)
+    .unwrap();
+    let block = &drop_call.request.messages[0].content_blocks[0];
+    assert!(block.image_url.is_none());
+    assert_eq!(block.data.as_deref(), Some("base64data"));
+    assert_eq!(block.text.as_deref(), Some("[REDACTED:email]"));
+
+    struct CaptureSink {
+        event: Mutex<Option<Event>>,
+    }
+    impl Sink for CaptureSink {
+        fn emit(&self, event: &Event) -> praxo_core::errors::Result<()> {
+            *self.event.lock().expect("sink") = Some(event.clone());
+            Ok(())
+        }
+    }
+    let capture = Arc::new(CaptureSink {
+        event: Mutex::new(None),
+    });
+    let sink = PiiRedactedSink::new(capture.clone(), PiiRedactor::defaults());
+    let mut data = Map::new();
+    data.insert("email".into(), json!("a@b.com"));
+    let event = Event::new("tool", "s1").run("r1").data(data);
+    sink.emit(&event).unwrap();
+    assert_eq!(
+        event.data.as_ref().unwrap()["email"],
+        json!("a@b.com")
+    );
+    let delivered = capture.event.lock().unwrap().clone().unwrap();
+    assert_eq!(
+        delivered.data.as_ref().unwrap()["email"],
+        json!("[REDACTED:email]")
+    );
+}
+
+#[test]
 fn structured_output_validates_and_repairs() {
     let output = StructuredOutput::new(
         json!({
@@ -467,6 +558,87 @@ fn schema_counts_unicode_and_rejects_fractional_integers() {
         .expect("string");
     assert!(text.validate(&json!("你好")).is_empty());
     assert_eq!(text.validate(&json!("你")).len(), 1);
+}
+
+#[test]
+fn schema_enum_without_type_and_composite_values() {
+    let schema = Schema::from_json(r#"{"enum":["a","b"]}"#).expect("enum");
+    assert!(schema.validate(&json!("a")).is_empty());
+    assert_eq!(schema.validate(&json!("c")).len(), 1);
+    assert_eq!(schema.validate(&json!(1)).len(), 1);
+    let allowed = Schema::from_json(r#"{"enum":[null,{"x":1},[true,2]]}"#)
+        .expect("enum");
+    assert!(allowed.validate(&json!(null)).is_empty());
+    assert!(allowed.validate(&json!({"x": 1})).is_empty());
+    assert!(allowed.validate(&json!([true, 2])).is_empty());
+    assert_eq!(allowed.validate(&json!({"x": true})).len(), 1);
+    assert_eq!(allowed.validate(&json!([1, 2])).len(), 1);
+    let typed = Schema::from_json(r#"{"type":"string","enum":["a",null]}"#)
+        .expect("typed");
+    assert_eq!(typed.validate(&json!(null)).len(), 1);
+    let numbers = Schema::from_json(r#"{"enum":[1]}"#).expect("numbers");
+    assert!(numbers.validate(&json!(1)).is_empty());
+    assert!(numbers.validate(&json!(1.0)).is_empty());
+    assert_eq!(numbers.validate(&json!(true)).len(), 1);
+    let number_type = Schema::from_json(r#"{"type":"number","enum":[1]}"#)
+        .expect("number type");
+    assert_eq!(number_type.validate(&json!(true)).len(), 1);
+}
+
+#[test]
+fn schema_pattern_ascii_classes_and_anchors() {
+    let word = Schema::from_json(r#"{"type":"string","pattern":"^\\w+$"}"#)
+        .expect("word");
+    assert!(word.validate(&json!("abc_1")).is_empty());
+    assert_eq!(word.validate(&json!("café")).len(), 1);
+    let digit = Schema::from_json(r#"{"type":"string","pattern":"^\\d+$"}"#)
+        .expect("digit");
+    assert!(digit.validate(&json!("123")).is_empty());
+    assert_eq!(digit.validate(&json!("١٢٣")).len(), 1);
+    let literal = Schema::from_json(r#"{"type":"string","pattern":"^é$"}"#)
+        .expect("literal");
+    assert!(literal.validate(&json!("é")).is_empty());
+    assert_eq!(literal.validate(&json!("e")).len(), 1);
+    let nonword = Schema::from_json(r#"{"type":"string","pattern":"^\\W+$"}"#)
+        .expect("nonword");
+    assert!(nonword.validate(&json!("é你")).is_empty());
+    assert_eq!(nonword.validate(&json!("a")).len(), 1);
+    let exact = Schema::from_json(r#"{"type":"string","pattern":"^a$"}"#)
+        .expect("exact");
+    assert!(exact.validate(&json!("a")).is_empty());
+    assert_eq!(exact.validate(&json!("a\n")).len(), 1);
+    assert_eq!(exact.validate(&json!("ba")).len(), 1);
+    let suffix = Schema::from_json(r#"{"type":"string","pattern":"a$"}"#)
+        .expect("suffix");
+    assert!(suffix.validate(&json!("ba")).is_empty());
+    assert_eq!(suffix.validate(&json!("a\n")).len(), 1);
+    let prefix = Schema::from_json(r#"{"type":"string","pattern":"^a"}"#)
+        .expect("prefix");
+    assert!(prefix.validate(&json!("ab")).is_empty());
+    assert_eq!(prefix.validate(&json!("ba")).len(), 1);
+    let boundary = Schema::from_json(r#"{"type":"string","pattern":"^\\bfoo\\b$"}"#)
+        .expect("boundary");
+    assert!(boundary.validate(&json!("foo")).is_empty());
+    assert_eq!(boundary.validate(&json!("éfoo")).len(), 1);
+}
+
+#[test]
+fn schema_pattern_rejects_unsupported_syntax() {
+    for pattern in [
+        r"a(?=b)",
+        r"(?<=a)b",
+        r"(a)\1",
+        r"a*+",
+        r"(?i)a",
+        r"\p{L}",
+        r"(?P<name>a)",
+    ] {
+        let raw = json!({"type": "string", "pattern": pattern}).to_string();
+        let schema = Schema::from_json(&raw).expect("schema");
+        let errors = schema.validate(&json!("abc"));
+        assert_eq!(errors.len(), 1, "{pattern}");
+        assert!(errors[0].message.contains("invalid pattern"), "{pattern}");
+    }
 }
 
 

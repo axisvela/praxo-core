@@ -8,6 +8,7 @@ public final class PiiRedactor {
             ("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}", "[REDACTED:email]"),
             ("\\b\\d{3}-\\d{2}-\\d{4}\\b", "[REDACTED:ssn]"),
             ("\\b(?:\\d{4}[ -]?){3}\\d{4}\\b", "[REDACTED:credit_card]"),
+            ("\\b(?:\\+?1[-. ]?)?\\(?\\d{3}\\)?[-. ]?\\d{3}[-. ]?\\d{4}\\b", "[REDACTED:phone]"),
         ]
         rules = patterns.compactMap {
             guard let regex = try? NSRegularExpression(pattern: $0.0) else { return nil }
@@ -31,6 +32,26 @@ public final class PiiRedactor {
         }
         if let array = value as? [Any] { return array.map { redactValue($0) } }
         return value
+    }
+}
+
+public final class PiiRedactedSink: EventSink {
+    private let sink: EventSink
+    private let redactor: PiiRedactor
+
+    public init(_ sink: EventSink, _ redactor: PiiRedactor) {
+        self.sink = sink
+        self.redactor = redactor
+    }
+
+    public func emit(_ event: Event) {
+        let data = event.data == nil ? nil : redactor.redactValue(event.data) as? [String: Any]
+        sink.emit(Event(
+            type: event.type,
+            sessionID: event.sessionID,
+            runID: event.runID,
+            data: data
+        ))
     }
 }
 

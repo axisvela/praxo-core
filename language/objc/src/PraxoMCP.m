@@ -1,5 +1,21 @@
 ﻿#import "PraxoMCP.h"
+#import <errno.h>
+#import <signal.h>
 #import <stdio.h>
+#import <stdlib.h>
+#import <string.h>
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#import <windows.h>
+#import <io.h>
+#else
+#import <fcntl.h>
+#import <sys/select.h>
+#import <sys/time.h>
+#import <unistd.h>
+#endif
 #if defined(__APPLE__)
 #import <TargetConditionals.h>
 #endif
@@ -8,6 +24,7 @@
 #endif
 
 #import "PraxoCore.h"
+#import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
 @implementation PXRMcpClient {
@@ -76,7 +93,16 @@
     NSMutableSet<NSString *> *names = [NSMutableSet set];
     NSMutableSet<NSString *> *cursors = [NSMutableSet set];
     NSString *cursor = nil;
+    NSUInteger pages = 0;
     while (YES) {
+        if (pages >= 256) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_PAGINATION",
+                    @"mcp: tool pagination page limit exceeded");
+            }
+            return nil;
+        }
+        pages += 1;
         NSMutableDictionary *params = [NSMutableDictionary dictionary];
         if (cursor != nil) params[@"cursor"] = cursor;
         NSDictionary *result = [_transport requestMethod:@"tools/list"
@@ -117,6 +143,13 @@
             }
             [names addObject:name];
             [tools addObject:item];
+            if (tools.count > 10000) {
+                if (error) {
+                    *error = PXRCoreError(@"MCP_PAGINATION",
+                        @"mcp: tool pagination item limit exceeded");
+                }
+                return nil;
+            }
         }
         id next = result[@"nextCursor"];
         if (![next isKindOfClass:[NSString class]] || [next length] == 0) break;
@@ -180,12 +213,56 @@
 
 #if !TARGET_OS_IPHONE
 
+@interface PXRMcpStderrDrain : NSObject
+@property (nonatomic, strong) NSFileHandle *handle;
+@property (nonatomic, assign) BOOL stopped;
+- (void)drainThread:(id)unused;
+@end
+
+@implementation PXRMcpStderrDrain
+
+- (void)drainThread:(id)unused {
+    @autoreleasepool {
+        while (!self.stopped) {
+            NSData *chunk = nil;
+            @try {
+                chunk = [self.handle readDataOfLength:4096];
+            } @catch (NSException *exception) {
+                break;
+            }
+            if (chunk == nil || chunk.length == 0) break;
+        }
+    }
+}
+
+@end
+
+#ifdef _WIN32
+typedef struct {
+    HANDLE pipe;
+    const void *data;
+    DWORD length;
+    DWORD written;
+    BOOL ok;
+    HANDLE done;
+} PXRMcpWriteJob;
+
+static DWORD WINAPI PXRMcpWriteThread(LPVOID argument) {
+    PXRMcpWriteJob *job = (PXRMcpWriteJob *)argument;
+    job->ok = WriteFile(job->pipe, job->data, job->length, &job->written, NULL);
+    SetEvent(job->done);
+    return 0;
+}
+#endif
+
 @implementation PXRStdioMcpTransport {
     NSString *_command;
     NSArray<NSString *> *_args;
     NSTask *_task;
     NSFileHandle *_input;
     NSFileHandle *_output;
+    NSFileHandle *_errorOutput;
+    PXRMcpStderrDrain *_drain;
     NSInteger _nextId;
     BOOL _closed;
 }
@@ -201,7 +278,62 @@
     return self;
 }
 
+- (void)shutdownProcess {
+    NSTask *task = _task;
+    NSFileHandle *input = _input;
+    NSFileHandle *output = _output;
+    NSFileHandle *errorOutput = _errorOutput;
+    PXRMcpStderrDrain *drain = _drain;
+    _task = nil;
+    _input = nil;
+    _output = nil;
+    _errorOutput = nil;
+    _drain = nil;
+    drain.stopped = YES;
+    @try {
+        if (input != nil) [input closeFile];
+    } @catch (NSException *exception) {
+    }
+    @try {
+        if (output != nil) [output closeFile];
+    } @catch (NSException *exception) {
+    }
+    if (task != nil) {
+        @try {
+#if !defined(_WIN32)
+            pid_t pid = task.processIdentifier;
+            if (pid > 0) {
+                if (kill(-pid, SIGKILL) != 0) {
+                    kill(pid, SIGKILL);
+                }
+            }
+#endif
+            [task terminate];
+        } @catch (NSException *exception) {
+        }
+        @try {
+            if (task.isRunning) [task waitUntilExit];
+        } @catch (NSException *exception) {
+        }
+    }
+    @try {
+        if (errorOutput != nil) [errorOutput closeFile];
+    } @catch (NSException *exception) {
+    }
+}
+
+- (void)failClose {
+    _closed = YES;
+    [self shutdownProcess];
+}
+
 - (BOOL)ensureStarted:(NSError **)error {
+    if (_closed) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_CLOSED", @"mcp: transport is closed");
+        }
+        return NO;
+    }
     if (_task != nil) return YES;
     NSTask *task = [[NSTask alloc] init];
     task.launchPath = _command;
@@ -215,6 +347,15 @@
     @try {
         [task launch];
     } @catch (NSException *exception) {
+        @try {
+            [inputPipe.fileHandleForWriting closeFile];
+            [inputPipe.fileHandleForReading closeFile];
+            [outputPipe.fileHandleForWriting closeFile];
+            [outputPipe.fileHandleForReading closeFile];
+            [errorPipe.fileHandleForWriting closeFile];
+            [errorPipe.fileHandleForReading closeFile];
+        } @catch (NSException *closeException) {
+        }
         if (error) {
             *error = PXRCoreError(@"MCP_TRANSPORT",
                 [NSString stringWithFormat:@"mcp: failed to start server: %@",
@@ -222,33 +363,263 @@
         }
         return NO;
     }
+    NSFileHandle *input = inputPipe.fileHandleForWriting;
+    NSFileHandle *output = outputPipe.fileHandleForReading;
+    NSFileHandle *errorOutput = errorPipe.fileHandleForReading;
+    @try {
+        [inputPipe.fileHandleForReading closeFile];
+        [outputPipe.fileHandleForWriting closeFile];
+        [errorPipe.fileHandleForWriting closeFile];
+    } @catch (NSException *closeException) {
+    }
+#if !defined(_WIN32)
+    static BOOL ignoredPipe = NO;
+    if (!ignoredPipe) {
+        signal(SIGPIPE, SIG_IGN);
+        ignoredPipe = YES;
+    }
+    int flags = fcntl(input.fileDescriptor, F_GETFL, 0);
+    if (flags >= 0) {
+        fcntl(input.fileDescriptor, F_SETFL, flags | O_NONBLOCK);
+    }
+#endif
     _task = task;
-    _input = inputPipe.fileHandleForWriting;
-    _output = outputPipe.fileHandleForReading;
+    _input = input;
+    _output = output;
+    _errorOutput = errorOutput;
+    PXRMcpStderrDrain *drain = [[PXRMcpStderrDrain alloc] init];
+    drain.handle = errorOutput;
+    _drain = drain;
+    [NSThread detachNewThreadSelector:@selector(drainThread:)
+                             toTarget:drain
+                           withObject:nil];
     return YES;
 }
 
-- (BOOL)sendMessage:(NSDictionary<NSString *, id> *)message error:(NSError **)error {
-    if (![self ensureStarted:error]) return NO;
-    NSString *text = PXRJSONText(message, error);
-    if (text == nil) return NO;
-    NSData *data = [[text stringByAppendingString:@"\n"]
-        dataUsingEncoding:NSUTF8StringEncoding];
-    @try {
-        [_input writeData:data];
-    } @catch (NSException *exception) {
+- (BOOL)waitReadableWithDescriptor:(int)descriptor
+                          deadline:(NSTimeInterval)deadline
+                             error:(NSError **)error {
+    for (;;) {
+        NSTimeInterval remaining =
+            deadline - [NSDate timeIntervalSinceReferenceDate];
+        if (remaining <= 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return NO;
+        }
+#if defined(_WIN32)
+        HANDLE pipe = (HANDLE)_get_osfhandle(descriptor);
+        if (pipe == INVALID_HANDLE_VALUE) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: read failed");
+            }
+            return NO;
+        }
+        DWORD available = 0;
+        if (PeekNamedPipe(pipe, NULL, 0, NULL, &available, NULL)) {
+            if (available > 0) return YES;
+            DWORD sleepMs = remaining > 0.003 ? 2 : 1;
+            Sleep(sleepMs);
+        } else {
+            DWORD code = GetLastError();
+            if (code == ERROR_BROKEN_PIPE || code == ERROR_PIPE_NOT_CONNECTED) {
+                return YES;
+            }
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: read failed");
+            }
+            return NO;
+        }
+#else
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(descriptor, &readable);
+        struct timeval wait;
+        wait.tv_sec = (long)remaining;
+        wait.tv_usec = (int)((remaining - wait.tv_sec) * 1000000);
+        int ready = select(descriptor + 1, &readable, NULL, NULL, &wait);
+        if (ready < 0) {
+            if (errno == EINTR) continue;
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: read failed");
+            }
+            return NO;
+        }
+        if (ready == 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return NO;
+        }
+        return YES;
+#endif
+    }
+}
+
+- (BOOL)writeData:(NSData *)data
+          deadline:(NSTimeInterval)deadline
+             error:(NSError **)error {
+    const uint8_t *bytes = data.bytes;
+    NSUInteger remaining = data.length;
+    if (remaining == 0) return YES;
+    NSTimeInterval left = deadline - [NSDate timeIntervalSinceReferenceDate];
+    if (left <= 0) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+        }
+        return NO;
+    }
+#if defined(_WIN32)
+    HANDLE pipe = (HANDLE)_get_osfhandle(_input.fileDescriptor);
+    if (pipe == INVALID_HANDLE_VALUE) {
         if (error) {
             *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
         }
         return NO;
     }
+    PXRMcpWriteJob job;
+    job.pipe = pipe;
+    job.data = bytes;
+    job.length = (DWORD)remaining;
+    job.written = 0;
+    job.ok = FALSE;
+    job.done = CreateEvent(NULL, TRUE, FALSE, NULL);
+    if (job.done == NULL) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+        }
+        return NO;
+    }
+    HANDLE thread = CreateThread(NULL, 0, PXRMcpWriteThread, &job, 0, NULL);
+    if (thread == NULL) {
+        CloseHandle(job.done);
+        if (error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+        }
+        return NO;
+    }
+    double milliseconds = left * 1000.0;
+    DWORD waitMs = milliseconds >= (double)(INFINITE - 1)
+        ? INFINITE - 1 : (DWORD)milliseconds;
+    if (waitMs == 0) waitMs = 1;
+    DWORD wait = WaitForSingleObject(job.done, waitMs);
+    if (wait == WAIT_OBJECT_0) {
+        BOOL ok = job.ok && job.written == job.length;
+        CloseHandle(thread);
+        CloseHandle(job.done);
+        if (!ok && error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+        }
+        return ok;
+    }
+    @try {
+        if (_task != nil) [_task terminate];
+    } @catch (NSException *exception) {
+    }
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    CloseHandle(job.done);
+    if (error) {
+        *error = wait == WAIT_TIMEOUT
+            ? PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out")
+            : PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+    }
+    return NO;
+#else
+    int descriptor = _input.fileDescriptor;
+    while (remaining > 0) {
+        left = deadline - [NSDate timeIntervalSinceReferenceDate];
+        if (left <= 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return NO;
+        }
+        fd_set writable;
+        FD_ZERO(&writable);
+        FD_SET(descriptor, &writable);
+        struct timeval wait;
+        wait.tv_sec = (long)left;
+        wait.tv_usec = (int)((left - wait.tv_sec) * 1000000);
+        int ready = select(descriptor + 1, NULL, &writable, NULL, &wait);
+        if (ready < 0) {
+            if (errno == EINTR) continue;
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+            }
+            return NO;
+        }
+        if (ready == 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TIMEOUT", @"mcp: request timed out");
+            }
+            return NO;
+        }
+        NSUInteger chunk = remaining > 4096 ? 4096 : remaining;
+        ssize_t written = write(descriptor, bytes, chunk);
+        if (written < 0) {
+            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) {
+                continue;
+            }
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+            }
+            return NO;
+        }
+        if (written == 0) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+            }
+            return NO;
+        }
+        bytes += written;
+        remaining -= (NSUInteger)written;
+    }
+    return YES;
+#endif
+}
+
+- (BOOL)sendMessage:(NSDictionary<NSString *, id> *)message
+           deadline:(NSTimeInterval)deadline
+              error:(NSError **)error {
+    if (![self ensureStarted:error]) return NO;
+    NSString *text = PXRJSONText(message, error);
+    if (text == nil) return NO;
+    NSData *data = [[text stringByAppendingString:@"\n"]
+        dataUsingEncoding:NSUTF8StringEncoding];
+    if (data == nil) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: write failed");
+        }
+        return NO;
+    }
+    if (![self writeData:data deadline:deadline error:error]) {
+        [self failClose];
+        return NO;
+    }
     return YES;
 }
 
-- (nullable NSString *)readLine:(NSError **)error {
+- (nullable NSString *)readLineWithDeadline:(NSTimeInterval)deadline
+                                      error:(NSError **)error {
     NSMutableData *buffer = [NSMutableData data];
+    int descriptor = _output.fileDescriptor;
     while (YES) {
-        NSData *byte = [_output readDataOfLength:1];
+        if (![self waitReadableWithDescriptor:descriptor
+                                     deadline:deadline
+                                        error:error]) {
+            return nil;
+        }
+        NSData *byte = nil;
+        @try {
+            byte = [_output readDataOfLength:1];
+        } @catch (NSException *exception) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_TRANSPORT", @"mcp: read failed");
+            }
+            return nil;
+        }
         if (byte.length == 0) {
             if (error) {
                 *error = PXRCoreError(@"MCP_CLOSED", @"mcp: connection closed");
@@ -257,6 +628,12 @@
         }
         uint8_t value = ((const uint8_t *)byte.bytes)[0];
         if (value == '\n') break;
+        if (buffer.length >= 8 * 1024 * 1024) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_PROTOCOL", @"mcp: response line too large");
+            }
+            return nil;
+        }
         if (value != '\r') [buffer appendBytes:&value length:1];
     }
     return [[NSString alloc] initWithData:buffer encoding:NSUTF8StringEncoding];
@@ -266,7 +643,8 @@
                                          params:(NSDictionary<NSString *, id> *)params
                                         timeout:(NSTimeInterval)timeout
                                           error:(NSError **)error {
-    (void)timeout;
+    NSTimeInterval deadline = [NSDate timeIntervalSinceReferenceDate]
+        + (timeout > 0 ? timeout : 30.0);
     _nextId++;
     NSInteger identifier = _nextId;
     NSDictionary *message = @{
@@ -275,17 +653,24 @@
         @"method": method,
         @"params": params ?: @{},
     };
-    if (![self sendMessage:message error:error]) return nil;
+    if (![self sendMessage:message deadline:deadline error:error]) return nil;
     while (YES) {
-        NSString *line = [self readLine:error];
-        if (line == nil) return nil;
+        NSString *line = [self readLineWithDeadline:deadline error:error];
+        if (line == nil) {
+            [self failClose];
+            return nil;
+        }
         id parsed = nil;
-        if (!PXRParseJSONText(line, &parsed, error)) return nil;
+        if (!PXRParseJSONText(line, &parsed, error)) {
+            [self failClose];
+            return nil;
+        }
         if (![parsed isKindOfClass:[NSDictionary class]]) {
             if (error) {
                 *error = PXRCoreError(@"MCP_PROTOCOL",
                     @"mcp: invalid JSON-RPC message");
             }
+            [self failClose];
             return nil;
         }
         if (![parsed[@"id"] isEqual:@(identifier)]) continue;
@@ -309,19 +694,14 @@
         @"method": method,
         @"params": params ?: @{},
     };
-    return [self sendMessage:message error:error];
+    NSTimeInterval deadline = [NSDate timeIntervalSinceReferenceDate] + 30.0;
+    return [self sendMessage:message deadline:deadline error:error];
 }
 
 - (void)close {
     if (_closed) return;
     _closed = YES;
-    @try {
-        [_input closeFile];
-        [_output closeFile];
-        [_task terminate];
-    } @catch (NSException *exception) {
-    }
-    _task = nil;
+    [self shutdownProcess];
 }
 
 @end
@@ -443,8 +823,7 @@
         @"method": method,
         @"params": params ?: @{},
     };
-    [self post:message timeout:_timeout error:error];
-    return YES;
+    return [self post:message timeout:_timeout error:error] != nil;
 }
 
 - (void)close {
@@ -456,11 +835,8 @@
     request.HTTPMethod = @"DELETE";
     request.timeoutInterval = _timeout;
     [self applyHeaders:request];
-    NSHTTPURLResponse *response = nil;
-    NSError *error = nil;
-    (void)[NSURLConnection sendSynchronousRequest:request
-                                 returningResponse:&response
-                                             error:&error];
+    (void)PXRHTTPFetch(request, 64UL * 1024UL, 64UL * 1024UL,
+        @"MCP_TRANSPORT", @"mcp", NULL, NULL);
 }
 
 - (NSDictionary<NSString *, id> *)post:(NSDictionary<NSString *, id> *)message
@@ -480,9 +856,8 @@
     request.HTTPBody = [text dataUsingEncoding:NSUTF8StringEncoding];
     NSHTTPURLResponse *response = nil;
     NSError *sendError = nil;
-    NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                         returningResponse:&response
-                                                     error:&sendError];
+    NSData *data = PXRHTTPFetch(request, 64UL * 1024UL * 1024UL,
+        64UL * 1024UL, @"MCP_TRANSPORT", @"mcp", &response, &sendError);
     if (sendError != nil) {
         if (error) {
             *error = PXRCoreError(@"MCP_TRANSPORT",
@@ -491,13 +866,18 @@
         }
         return nil;
     }
+    NSInteger status = response.statusCode;
+    NSUInteger limit = (status >= 200 && status < 300)
+        ? 64UL * 1024UL * 1024UL : 64UL * 1024UL;
+    if (data.length > limit) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_TRANSPORT",
+                                  @"mcp: HTTP response exceeds size limit");
+        }
+        return nil;
+    }
     NSString *session = [self header:response name:@"mcp-session-id"];
     if (session.length > 0) _sessionId = session;
-    NSInteger status = response.statusCode;
-    NSString *body = data != nil
-        ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
-        : @"";
-    if (status == 202 || status == 204 || body.length == 0) return @{};
     if (status < 200 || status >= 300) {
         if (error) {
             *error = PXRCoreError(@"MCP_TRANSPORT",
@@ -505,17 +885,46 @@
         }
         return nil;
     }
+    NSString *body = data != nil
+        ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
+        : @"";
+    NSNumber *identifier = [message[@"id"] isKindOfClass:[NSNumber class]]
+        ? message[@"id"] : nil;
+    if (status == 202 || status == 204 || body.length == 0) {
+        if (identifier != nil) {
+            if (error) {
+                *error = PXRCoreError(@"MCP_PROTOCOL",
+                    @"mcp: response missing for request");
+            }
+            return nil;
+        }
+        return @{};
+    }
+    if (identifier == nil) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_PROTOCOL",
+                @"mcp: unexpected response for notification");
+        }
+        return nil;
+    }
     NSString *contentType = [self header:response name:@"content-type"];
     id decoded = nil;
-    if ([contentType.lowercaseString containsString:@"text/event-stream"]) {
-        decoded = [self parseSSE:body identifier:message[@"id"] error:error];
+    if ([contentType.lowercaseString rangeOfString:@"text/event-stream"].location != NSNotFound) {
+        decoded = [self parseSSE:body identifier:identifier error:error];
     } else {
         if (!PXRParseJSONText(body, &decoded, error)) return nil;
     }
     if (![decoded isKindOfClass:[NSDictionary class]]) {
-        if (error) {
+        if (error && *error == nil) {
             *error = PXRCoreError(@"MCP_PROTOCOL",
                 @"mcp: invalid JSON-RPC response");
+        }
+        return nil;
+    }
+    if (![decoded[@"id"] isEqual:identifier]) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_PROTOCOL",
+                @"mcp: response id did not match request");
         }
         return nil;
     }
@@ -555,15 +964,21 @@
 - (nullable id)parseSSE:(NSString *)body
              identifier:(nullable NSNumber *)identifier
                   error:(NSError **)error {
+    if (identifier == nil) {
+        if (error) {
+            *error = PXRCoreError(@"MCP_PROTOCOL",
+                @"mcp: response id is required");
+        }
+        return nil;
+    }
     NSString *normalized = [body stringByReplacingOccurrencesOfString:@"\r\n"
                                                             withString:@"\n"];
     NSArray<NSString *> *events = [normalized componentsSeparatedByString:@"\n\n"];
-    id fallback = nil;
     for (NSString *event in events) {
         NSMutableArray<NSString *> *data = [NSMutableArray array];
         for (NSString *line in [event componentsSeparatedByString:@"\n"]) {
-            if ([line hasPrefix:@":"]) continue;
-            if ([line hasPrefix:@"data:"]) {
+            if (PXRStringHasPrefix(line, @":")) continue;
+            if (PXRStringHasPrefix(line, @"data:")) {
                 NSString *value = [line substringFromIndex:5];
                 [data addObject:[value stringByTrimmingCharactersInSet:
                     [NSCharacterSet whitespaceCharacterSet]]];
@@ -574,17 +989,16 @@
         if (!PXRParseJSONText([data componentsJoinedByString:@"\n"], &decoded, error)) {
             return nil;
         }
-        if (identifier != nil && [decoded isKindOfClass:[NSDictionary class]] &&
+        if ([decoded isKindOfClass:[NSDictionary class]] &&
             [decoded[@"id"] isEqual:identifier]) {
             return decoded;
         }
-        if (fallback == nil) fallback = decoded;
     }
-    if (fallback == nil && error) {
+    if (error) {
         *error = PXRCoreError(@"MCP_PROTOCOL",
-            @"mcp: response contained no message");
+            @"mcp: SSE response id did not match request");
     }
-    return fallback;
+    return nil;
 }
 
 + (BOOL)isLoopback:(nullable NSString *)host {

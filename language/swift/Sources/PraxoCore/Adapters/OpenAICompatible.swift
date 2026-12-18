@@ -306,6 +306,116 @@ public final class OpenAICompatibleModel: StreamingModel {
     }
 }
 
+typealias PXRProviderSessionResult = (
+    statusCode: Int,
+    headers: [AnyHashable: Any],
+    body: String
+)
+
+final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate {
+    let successLimit: Int
+    let errorLimit: Int
+    let errorCode: String
+    let semaphore = DispatchSemaphore(value: 0)
+    var result: Result<PXRProviderSessionResult, Error>?
+    private var body = Data()
+    private var limit = 0
+    private var failure: Error?
+
+    init(successLimit: Int, errorLimit: Int, errorCode: String) {
+        self.successLimit = successLimit
+        self.errorLimit = errorLimit
+        self.errorCode = errorCode
+    }
+
+    static func perform(
+        _ request: URLRequest,
+        successLimit: Int,
+        errorLimit: Int,
+        errorCode: String
+    ) throws -> PXRProviderSessionResult {
+        let delegate = PXRProviderSessionDelegate(
+            successLimit: successLimit,
+            errorLimit: errorLimit,
+            errorCode: errorCode
+        )
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let task = session.dataTask(with: request)
+        task.resume()
+        delegate.semaphore.wait()
+        guard let result = delegate.result else {
+            throw PraxoError(errorCode, "provider request failed")
+        }
+        switch result {
+        case .success(let value):
+            return value
+        case .failure(let error):
+            throw error
+        }
+    }
+
+    func urlSession(_ session: URLSession,
+                    task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
+    func urlSession(_ session: URLSession,
+                    dataTask: URLSessionDataTask,
+                    didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let http = response as? HTTPURLResponse else {
+            failure = PraxoError(errorCode, "provider response is not HTTP")
+            result = .failure(failure!)
+            completionHandler(.cancel)
+            return
+        }
+        limit = (200..<300).contains(http.statusCode) ? successLimit : errorLimit
+        if http.expectedContentLength > Int64(limit) {
+            failure = PraxoError(errorCode, "provider response exceeds size limit")
+            result = .failure(failure!)
+            completionHandler(.cancel)
+            return
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        if failure != nil { return }
+        if data.count > limit - body.count {
+            failure = PraxoError(errorCode, "provider response exceeds size limit")
+            dataTask.cancel()
+            return
+        }
+        body.append(data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        defer { semaphore.signal() }
+        if let failure = failure {
+            result = .failure(failure)
+            return
+        }
+        if let error = error {
+            result = .failure(error)
+            return
+        }
+        guard let http = task.response as? HTTPURLResponse else {
+            result = .failure(PraxoError(errorCode, "provider response is not HTTP"))
+            return
+        }
+        let body = String(data: body, encoding: .utf8) ?? ""
+        result = .success((
+            statusCode: http.statusCode,
+            headers: http.allHeaderFields,
+            body: body
+        ))
+    }
+}
+
 public final class URLSessionTransport: ProviderTransport {
     public init() {}
 
@@ -320,31 +430,15 @@ public final class URLSessionTransport: ProviderTransport {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
         urlRequest.httpBody = request.body.data(using: .utf8)
-
-        let semaphore = DispatchSemaphore(value: 0)
-        var result: Result<ProviderHTTPResponse, Error>?
-        let task = URLSession.shared.dataTask(with: urlRequest) { data, response, error in
-            defer { semaphore.signal() }
-            if let error = error {
-                result = .failure(error)
-                return
-            }
-            guard let http = response as? HTTPURLResponse else {
-                result = .failure(PraxoError("PROVIDER_HTTP", "provider response is not HTTP"))
-                return
-            }
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            result = .success(ProviderHTTPResponse(statusCode: http.statusCode, body: body))
+        let streaming = request.headers.contains { name, value in
+            name.lowercased() == "accept" && value.lowercased().contains("text/event-stream")
         }
-        task.resume()
-        semaphore.wait()
-        switch result {
-        case .success(let response):
-            return response
-        case .failure(let error):
-            throw error
-        case nil:
-            throw PraxoError("PROVIDER_HTTP", "provider request failed")
-        }
+        let result = try PXRProviderSessionDelegate.perform(
+            urlRequest,
+            successLimit: streaming ? 64 << 20 : 16 << 20,
+            errorLimit: 64 << 10,
+            errorCode: "PROVIDER_HTTP"
+        )
+        return ProviderHTTPResponse(statusCode: result.statusCode, body: result.body)
     }
 }

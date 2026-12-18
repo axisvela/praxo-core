@@ -1,4 +1,5 @@
 const std = @import("std");
+const http_budget = @import("http_budget.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const runtime = @import("runtime.zig");
@@ -136,8 +137,6 @@ pub const Sink = struct {
     }
 
     fn post(self: *Sink, request: HttpRequest) !TransportResult {
-        var output = std.Io.Writer.Allocating.init(self.allocator);
-        defer output.deinit();
         var client = std.http.Client{
             .allocator = self.allocator,
             .io = std.Io.Threaded.global_single_threaded.io(),
@@ -146,17 +145,16 @@ pub const Sink = struct {
         const headers = [_]std.http.Header{
             .{ .name = "content-type", .value = request.content_type },
         };
-        const response = try client.fetch(.{
+        const result = http_budget.fetch(self.allocator, &client, .{
             .location = .{ .url = request.url },
             .method = .POST,
             .payload = request.body,
             .extra_headers = &headers,
-            .response_writer = &output.writer,
-        });
-        return .{
-            .status = @intFromEnum(response.status),
-            .body = try output.toOwnedSlice(),
+        }, http_budget.response_limit) catch |err| switch (err) {
+            error.ResponseTooLarge => return SinkError.HarmovelaHttp,
+            else => return err,
         };
+        return .{ .status = result.status, .body = result.body };
     }
 };
 

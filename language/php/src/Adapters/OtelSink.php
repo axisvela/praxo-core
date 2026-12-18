@@ -8,6 +8,7 @@ use Praxo\Core\Event;
 use Praxo\Core\EventSink;
 use Praxo\Core\Json;
 use Praxo\Core\PraxoException;
+use Praxo\Internal\HttpResponseReader;
 
 final class OtelSink implements EventSink
 {
@@ -132,10 +133,13 @@ final class OtelSink implements EventSink
                 'max_redirects' => 0,
             ],
         ]);
-        $responseBody = @file_get_contents($this->endpoint, false, $context);
-        if ($responseBody === false) {
-            throw new PraxoException('OTEL_HTTP', 'otel: request failed');
-        }
+        $responseBody = HttpResponseReader::read(
+            $this->endpoint,
+            $context,
+            HttpResponseReader::DEFAULT_LIMIT,
+            'OTEL_HTTP',
+            'otel: request failed',
+        );
         $statusLine = $http_response_header[0] ?? '';
         $status = preg_match('/\s(\d{3})\s/', $statusLine, $matches) === 1
             ? (int) $matches[1] : 0;

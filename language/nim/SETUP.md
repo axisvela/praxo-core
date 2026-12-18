@@ -85,9 +85,27 @@ metadata and parity checks, run `python -m scripts.validation.test_layout` and
 
 The tests cover the synchronous `callbackModel` adapter across agent steps,
 errors, and fallback. Opt-in tool selection, PII redaction, structured output,
-and per-run call limits are exercised in agent runs. Built-in provider
-integrations, streaming wire encodings, and plugin hosts are not provided; see
-the README for the callback contract and other limits.
+and per-run call limits are exercised in agent runs. In-tree provider adapters
+(OpenAI-compatible, Anthropic, Gemini), SSE reassembly, and the process plugin
+binding are also present. The default provider transport uses Nim standard
+library sockets and enforces a monotonic total deadline plus 16 MiB normal /
+64 MiB buffered-stream response limits.
+
+To exercise HTTPS identity verification, rebuild the test binary with `-d:ssl`:
+
+```powershell
+nim c -d:ssl --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
+.\build\praxo-nim-tests.exe
+```
+
+HTTPS requires a loadable OpenSSL library (for example MSYS2 `libssl` /
+`libcrypto` DLLs on `PATH` on Windows, or the system OpenSSL libraries on
+Linux/macOS) and CA certificates. The transport uses `cacert.pem`, `SSL_CERT_FILE`,
+or `SSL_CERT_DIR` through Nim `std/ssl_certs`; local TLS fixtures use an explicit
+fictional CA file and do not prove system trust-store discovery. The no-SSL run
+explicitly skips the five TLS identity fixtures. The synchronous standard
+library resolver cannot be interrupted mid-call, so the request deadline is
+checked around name resolution rather than cancelling a stalled resolver.
 
 ## Results
 

@@ -558,6 +558,41 @@ int main(int argc, const char *argv[]) {
         NSArray *absoluteChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(@"/allowed", @"read")], nil);
         check(PXRPathAllowed(absoluteChecker, @"/../../allowed/secret", @"read"),
               @"absolute target clamps parents at root");
+        NSError *emptyGrantError = nil;
+        check(PXRPathCheckerCreate(@[PXRPathGrantCreate(@"", @"read")], &emptyGrantError) == nil
+              && emptyGrantError != nil, @"empty path grant rejected");
+        NSArray *currentChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(@".", @"read")], nil);
+        check(PXRPathAllowed(currentChecker, @"inside/file", @"read"),
+              @"current directory permits relative descendant");
+        check(!PXRPathAllowed(currentChecker, @"/outside", @"read"),
+              @"current directory rejects absolute target");
+        check(!PXRPathAllowed(currentChecker, @"../outside", @"read"),
+              @"current directory rejects parent target");
+#if !defined(_WIN32)
+        NSArray *rootChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(@"/", @"read")], nil);
+        check(PXRPathAllowed(rootChecker, @"/outside", @"read"),
+              @"filesystem root permits descendants");
+#endif
+        NSFileManager *manager = [NSFileManager defaultManager];
+        NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"praxo-path-%@", [NSUUID UUID].UUIDString]];
+        NSString *allowed = [base stringByAppendingPathComponent:@"allowed"];
+        NSString *outside = [base stringByAppendingPathComponent:@"outside/subdir"];
+        [manager createDirectoryAtPath:allowed withIntermediateDirectories:YES attributes:nil error:nil];
+        [manager createDirectoryAtPath:outside withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *linkPath = [allowed stringByAppendingPathComponent:@"link"];
+        NSError *linkError = nil;
+        BOOL linked = [manager createSymbolicLinkAtPath:linkPath
+                                   withDestinationPath:outside error:&linkError];
+        if (linked) {
+            NSArray *linkChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(allowed, @"readwrite")], nil);
+            check(PXRPathAllowed(linkChecker, [allowed stringByAppendingPathComponent:@"file"], @"read"),
+                  @"path inside granted link root");
+            NSString *escaping = [NSString stringWithFormat:@"%@/link/../file", allowed];
+            check(!PXRPathAllowed(linkChecker, escaping, @"read"),
+                  @"symlink followed before parent component");
+        }
+        [manager removeItemAtPath:base error:nil];
         id value = nil;
         NSError *error = nil;
         check(!PXRParseJSONText(@"{\"a\":1}\n{}", &value, &error),

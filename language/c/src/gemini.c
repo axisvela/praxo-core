@@ -244,6 +244,30 @@ static int gemini_append_text(char **buffer, size_t *length, size_t *capacity,
     return 1;
 }
 
+static char *gemini_next_line(char **cursor) {
+    char *start = *cursor;
+    if (start == NULL || *start == '\0') {
+        *cursor = NULL;
+        return NULL;
+    }
+    char *newline = strchr(start, '\n');
+    if (newline != NULL) {
+        *newline = '\0';
+        *cursor = newline + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
+static void gemini_free_stream_calls(PxGeminiStreamCall *calls, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        free(calls[index].id);
+        free(calls[index].name);
+        free(calls[index].arguments);
+    }
+}
+
 static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
         const char *(*on_delta)(const char *delta, void *ctx), void *ctx,
         const char **error) {
@@ -259,8 +283,9 @@ static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
     double cached_tokens = 0;
     const char *finish_reason = NULL;
     const char *stream_error = NULL;
-    for (char *line = strtok(copy, "\n"); line != NULL;
-            line = strtok(NULL, "\n")) {
+    char *line_cursor = copy;
+    char *line;
+    while ((line = gemini_next_line(&line_cursor)) != NULL) {
         size_t length = strlen(line);
         if (length > 0 && line[length - 1] == '\r') line[length - 1] = '\0';
         if (strncmp(line, "data:", 5) != 0) continue;
@@ -319,6 +344,7 @@ static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
             if (call != NULL && call->type == PX_OBJ && call_count < 8) {
                 PxValue *args = px_obj_get(call, "args");
                 PxGeminiStreamCall *slot = &calls[call_count];
+                call_count++;
                 const char *name = px_get_str(call, "name");
                 if (!gemini_append_text(&slot->name, &slot->name_length,
                         &slot->name_capacity, name)) {
@@ -341,12 +367,13 @@ static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
                         break;
                     }
                 }
-                call_count++;
             }
         }
         if (stream_error != NULL) break;
     }
     if (stream_error != NULL) {
+        gemini_free_stream_calls(calls, call_count);
+        free(content);
         if (error != NULL) *error = stream_error;
         return NULL;
     }
@@ -363,6 +390,8 @@ static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
         PxValue *arguments = calls[index].arguments == NULL
             ? px_obj(arena) : px_parse(arena, calls[index].arguments);
         if (arguments == NULL || arguments->type != PX_OBJ) {
+            gemini_free_stream_calls(calls, call_count);
+            free(content);
             if (error != NULL) *error = "PROVIDER_JSON";
             return NULL;
         }
@@ -376,11 +405,7 @@ static PxValue *gemini_parse_stream(PxArena *arena, const char *text,
     if (finish_reason != NULL) {
         px_obj_set(arena, out, "finishReason", px_str(arena, finish_reason));
     }
-    for (size_t index = 0; index < call_count; index++) {
-        free(calls[index].id);
-        free(calls[index].name);
-        free(calls[index].arguments);
-    }
+    gemini_free_stream_calls(calls, call_count);
     free(content);
     return out;
 }

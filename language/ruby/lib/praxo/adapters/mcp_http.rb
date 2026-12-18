@@ -2,6 +2,7 @@ require 'json'
 require 'ipaddr'
 require 'net/http'
 require 'uri'
+require_relative 'http_budget'
 
 module Praxo
   module Adapters
@@ -66,7 +67,12 @@ module Praxo
             @uri.port,
             use_ssl: @uri.scheme == 'https',
             read_timeout: @timeout
-          ) { |http| http.request(request) }
+          ) do |http|
+            HttpBudget.perform(
+              http, request, HttpBudget::DEFAULT_LIMIT,
+              'MCP_TRANSPORT', 'mcp: HTTP response exceeds size limit'
+            )
+          end
         rescue StandardError
           nil
         end
@@ -92,16 +98,21 @@ module Praxo
         request = Net::HTTP::Post.new(@uri)
         request.body = JSON.generate(message)
         apply_headers(request)
-        response = Net::HTTP.start(
+        response, body = Net::HTTP.start(
           @uri.host,
           @uri.port,
           use_ssl: @uri.scheme == 'https',
           read_timeout: timeout
-        ) { |http| http.request(request) }
+        ) do |http|
+          HttpBudget.perform(
+            http, request, HttpBudget::STREAM_LIMIT,
+            'MCP_TRANSPORT', 'mcp: HTTP response exceeds size limit'
+          )
+        end
         session = response['mcp-session-id']
         @session_id = session unless session.nil? || session.empty?
         status = response.code.to_i
-        body = response.body.to_s
+        body = body.to_s
         return {} if [202, 204].include?(status) || body.strip.empty?
         if status < 200 || status >= 300
           raise Praxo::Error.new('MCP_TRANSPORT', "mcp: HTTP #{status}: #{body[0, 512]}")

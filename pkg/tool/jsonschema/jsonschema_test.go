@@ -1,6 +1,9 @@
 package jsonschema
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestSchemaValidation(t *testing.T) {
 	s := &Schema{
@@ -62,6 +65,40 @@ func TestEnumUsesTypedEquality(t *testing.T) {
 	}
 	if errs := boolean.Validate(false); len(errs) != 1 {
 		t.Fatalf("illegal boolean errors = %+v", errs)
+	}
+	if errs := number.Validate(json.Number("2")); len(errs) != 0 {
+		t.Fatalf("legal json.Number errors = %+v", errs)
+	}
+	if errs := number.Validate(json.Number("3")); len(errs) != 1 {
+		t.Fatalf("illegal json.Number errors = %+v", errs)
+	}
+}
+
+func TestEnumAppliesWithoutTypeAndComparesComposites(t *testing.T) {
+	untyped := &Schema{Enum: []any{"a", nil, map[string]any{"x": float64(1)}, []any{"y", float64(2)}}}
+	if errs := untyped.Validate("a"); len(errs) != 0 {
+		t.Fatalf("allowed string errors = %+v", errs)
+	}
+	if errs := untyped.Validate(nil); len(errs) != 0 {
+		t.Fatalf("allowed null errors = %+v", errs)
+	}
+	if errs := untyped.Validate("b"); len(errs) != 1 {
+		t.Fatalf("disallowed string errors = %+v", errs)
+	}
+	if errs := (&Schema{Enum: []any{"a"}}).Validate(nil); len(errs) != 1 {
+		t.Fatalf("disallowed null errors = %+v", errs)
+	}
+	if errs := untyped.Validate(map[string]any{"x": float64(1)}); len(errs) != 0 {
+		t.Fatalf("allowed object errors = %+v", errs)
+	}
+	if errs := untyped.Validate([]any{"y", float64(2)}); len(errs) != 0 {
+		t.Fatalf("allowed array errors = %+v", errs)
+	}
+	if errs := untyped.Validate(map[string]any{"x": float64(2)}); len(errs) != 1 {
+		t.Fatalf("disallowed object errors = %+v", errs)
+	}
+	if errs := (&Schema{Type: "string", Enum: []any{"a", nil}}).Validate(nil); len(errs) != 1 {
+		t.Fatalf("typed null errors = %+v", errs)
 	}
 }
 

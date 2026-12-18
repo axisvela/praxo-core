@@ -8,27 +8,39 @@
 start(Config) ->
     PluginId = maps:get(plugin_id, Config),
     Path0 = maps:get(path, Config),
-    Path = case os:find_executable(binary_to_list(Path0)) of
+    Resolved = case os:find_executable(binary_to_list(Path0)) of
         false -> binary_to_list(Path0);
         Found -> Found
     end,
-    Args = [binary_to_list(Arg) || Arg <- maps:get(args, Config, [])],
+    Args0 = [binary_to_list(Arg) || Arg <- maps:get(args, Config, [])],
+    {Executable, Args, ProcessGroup} = case {element(1, os:type()),
+                                              os:find_executable("setsid")} of
+        {unix, Setsid} when is_list(Setsid) ->
+            {Setsid, [Resolved | Args0], true};
+        _ ->
+            {Resolved, Args0, false}
+    end,
     Token = case maps:get(token, Config, <<>>) of
         <<>> -> hex(32);
         Value -> Value
     end,
     TokenEnv = maps:get(token_env_var, Config, ?DEFAULT_TOKEN_ENV),
-    Port = open_port({spawn_executable, Path}, [
+    Port = open_port({spawn_executable, Executable}, [
         binary,
         {line, 8 * 1024 * 1024},
         {args, Args},
         {env, [{binary_to_list(TokenEnv), binary_to_list(Token)}]}
     ]),
-    State = #{port => Port, plugin_id => PluginId, token => Token, seq => 0},
+    OsPid = case erlang:port_info(Port, os_pid) of
+        {os_pid, Pid} -> Pid;
+        undefined -> undefined
+    end,
+    State = #{port => Port, plugin_id => PluginId, token => Token, seq => 0,
+              process_group => ProcessGroup, os_pid => OsPid},
     case call(State, ?CONTROL_SERVICE, <<"health">>, <<>>,
               maps:get(start_timeout, Config, 10000)) of
         {ok, _Payload} -> {ok, State#{active => true}};
-        {error, Error} -> catch port_close(Port), {error, Error}
+        {error, Error} -> terminate_port(State), {error, Error}
     end.
 
 invoke(#{active := true} = State, Service, Method, Payload) ->
@@ -46,8 +58,30 @@ stop(State) ->
         true -> call(State, ?CONTROL_SERVICE, <<"shutdown">>, <<>>, 5000);
         false -> ok
     end,
-    catch port_close(maps:get(port, State)),
+    terminate_port(State),
     ok.
+
+terminate_port(State) ->
+    OsPid = maps:get(os_pid, State, undefined),
+    catch port_close(maps:get(port, State)),
+    kill_tree(OsPid, maps:get(process_group, State, false)),
+    ok.
+
+kill_tree(undefined, _) -> ok;
+kill_tree(Pid, ProcessGroup) when is_integer(Pid), Pid > 0 ->
+    case os:type() of
+        {unix, _} when ProcessGroup ->
+            case os:find_executable("kill") of
+                false -> ok;
+                Kill -> _ = os:cmd(Kill ++ " -9 -" ++ integer_to_list(Pid)), ok
+            end;
+        {win32, _} ->
+            _ = os:cmd("taskkill /PID " ++ integer_to_list(Pid) ++
+                       " /T /F >NUL 2>&1"),
+            ok;
+        _ -> ok
+    end;
+kill_tree(_, _) -> ok.
 
 call(State, Service, Method, Payload, Timeout) ->
     Port = maps:get(port, State),
@@ -63,37 +97,48 @@ call(State, Service, Method, Payload, Timeout) ->
         <<"payload">> => base64:encode(to_bin(Payload))
     },
     Port ! {self(), {command, [praxo_json:encode(Frame), <<"\n">>]}},
-    await(Port, Id, Timeout).
+    Deadline = erlang:monotonic_time(millisecond) + Timeout,
+    await(State, Id, Deadline).
 
-await(Port, Id, Timeout) ->
-    receive
-        {Port, {data, {eol, Line}}} ->
-            case praxo_json:parse(Line) of
-                {ok, Response} when is_map(Response) ->
-                    case maps:get(<<"id">>, Response, undefined) of
-                        Id ->
-                            case maps:get(<<"ok">>, Response, false) of
-                                true ->
-                                    case base64:decode(maps:get(<<"payload">>, Response, <<>>)) of
-                                        Payload -> {ok, Payload}
+await(State, Id, Deadline) ->
+    Port = maps:get(port, State),
+    Remaining = Deadline - erlang:monotonic_time(millisecond),
+    case Remaining =< 0 of
+        true ->
+            await_timeout(State, Id);
+        false ->
+            receive
+                {Port, {data, {eol, Line}}} ->
+                    case praxo_json:parse(Line) of
+                        {ok, Response} when is_map(Response) ->
+                            case maps:get(<<"id">>, Response, undefined) of
+                                Id ->
+                                    case maps:get(<<"ok">>, Response, false) of
+                                        true ->
+                                            case base64:decode(maps:get(<<"payload">>, Response, <<>>)) of
+                                                Payload -> {ok, Payload}
+                                            end;
+                                        _ ->
+                                            Code = normalize(maps:get(<<"code">>, Response, <<"INTERNAL">>)),
+                                            Message = maps:get(<<"message">>, Response, <<>>),
+                                            {error, {call_error, Code, Message}}
                                     end;
-                                _ ->
-                                    Code = normalize(maps:get(<<"code">>, Response, <<"INTERNAL">>)),
-                                    Message = maps:get(<<"message">>, Response, <<>>),
-                                    {error, {call_error, Code, Message}}
+                                _ -> await(State, Id, Deadline)
                             end;
-                        _ -> await(Port, Id, Timeout)
+                        _ -> await(State, Id, Deadline)
                     end;
-                _ -> await(Port, Id, Timeout)
-            end;
-        {Port, {exit_status, Status}} ->
-            {error, {call_error, <<"INTERNAL">>,
-                iolist_to_binary(io_lib:format("plugin: process exited ~p", [Status]))}}
-    after Timeout ->
-        cancel(#{port => Port}, Id),
-        catch port_close(Port),
-        {error, {call_error, <<"TIMEOUT">>, <<"plugin: invocation timed out">>}}
+                {Port, {exit_status, Status}} ->
+                    {error, {call_error, <<"INTERNAL">>,
+                        iolist_to_binary(io_lib:format("plugin: process exited ~p", [Status]))}}
+            after Remaining ->
+                await_timeout(State, Id)
+            end
     end.
+
+await_timeout(State, Id) ->
+    cancel(State, Id),
+    terminate_port(State),
+    {error, {call_error, <<"TIMEOUT">>, <<"plugin: invocation timed out">>}}.
 
 cancel(#{port := Port}, Id) ->
     Frame = #{

@@ -83,7 +83,15 @@ missing policy or omitted tool scope.
   reauthorized.
 - Calls outside policy or scope fail closed with zero tool effects.
 - PII middleware, path checks and call limits are available; they are not a
-  complete security sandbox.
+  complete security sandbox. PII redaction covers model content strings,
+  content-block text, historical tool-call arguments, and tool results. By
+  default, content-block `imageUrl`/`data` fields and event-sink payloads remain
+  unchanged; `PIIBlockPolicy` applies explicit `keep`/`drop`/`reject` decisions
+  to structured fields, and `PIIRedactedSink` redacts copies of emitted event
+  data without mutating original events or execution arguments. Regex rules are
+  not a complete DLP system. Provider and event-sink HTTP responses are limited
+  to 16 MiB, error bodies and bounded diagnostics to 64 KiB, and cumulative
+  provider/MCP SSE input to 64 MiB.
 
 These APIs are the integration boundary. Your host still owns authentication,
 tenant isolation, durable approvals, effect reconciliation and audit storage.
@@ -102,6 +110,16 @@ tenant isolation, durable approvals, effect reconciliation and audit storage.
 
 Adapter details and limits are in the [TypeScript documentation](https://axisvela.github.io/praxo-core/languages/typescript/)
 and the [examples](https://github.com/axisvela/praxo-core/tree/main/language/typescript/examples).
+OpenAI-compatible streaming requests `stream_options.include_usage`; a server
+that rejects that option with HTTP 400/422 is retried once without it.
+`Response.usage` is omitted when usage was not measured and is present with
+zero values for measured zero. With `maxTokens`, unknown usage fails closed;
+without a budget, the optional `Result.usage` is `undefined` when any step had
+unknown usage.
+JSON Schema `pattern` uses portable RE2 subset v1: full-text anchors, ASCII
+shorthand classes and word boundaries, literal/range Unicode characters, and
+explicit rejection of lookaround, backreferences, inline flags, Unicode
+property classes, POSIX classes and Unicode scripts.
 MCP registration still goes through normal Agent policy and authorization; MCP
 authentication belongs to the transport or server session. Harmovela adds no
 authentication, retries, buffering, ordering or exactly-once delivery.

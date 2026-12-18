@@ -2,6 +2,7 @@ require 'net/http'
 require 'uri'
 require_relative '../errors'
 require_relative '../json'
+require_relative 'http_budget'
 
 module Praxo
   module Adapters
@@ -60,13 +61,18 @@ module Praxo
         request = Net::HTTP::Post.new(uri)
         headers.each { |key, value| request[key] = value }
         request.body = body
-        response = Net::HTTP.start(
+        response, response_body = Net::HTTP.start(
           uri.host,
           uri.port,
           use_ssl: uri.scheme == 'https',
           read_timeout: @timeout
-        ) { |http| http.request(request) }
-        [response.code.to_i, response.body.to_s]
+        ) do |http|
+          HttpBudget.perform(
+            http, request, HttpBudget::DEFAULT_LIMIT,
+            'HARMOVELA_HTTP', 'harmovela: HTTP response exceeds size limit'
+          )
+        end
+        [response.code.to_i, response_body.to_s]
       end
     end
   end

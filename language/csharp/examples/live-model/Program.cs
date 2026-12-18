@@ -74,7 +74,7 @@ public static class Program
             "PRAXO_PROMPT",
             "What time is it? Use get_time with zone set to utc and reply with the time.");
 
-        var handler = new HttpClientHandler();
+        var handler = new HttpClientHandler { AllowAutoRedirect = false };
         if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) && baseUri.IsLoopback)
         {
             handler.UseProxy = false;

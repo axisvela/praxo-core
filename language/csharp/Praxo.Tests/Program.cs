@@ -45,6 +45,7 @@ internal static class Program
         TestOpenAiStreamTruncated();
         TestOpenAiStreamHalfPacket();
         _passed += ProviderAdapterTests.Run();
+        _passed += ProviderErrorBodyTests.Run();
         HarmovelaSinkTests.Run();
         _passed += OtelSinkTests.Run();
         _passed += DelegationTests.Run();
@@ -56,6 +57,7 @@ internal static class Program
         TestStreamCallbackFailure();
         _passed += McpTests.Run();
         _passed += McpHttpTests.Run();
+        _passed += RedirectBehaviorTests.Run();
         _passed += GovernanceCandidateTests.Run();
         _passed += AgentGovernanceContractTests.Run();
         _passed += PortableConfigTests.Run();
@@ -174,6 +176,91 @@ internal static class Program
             (redacted["nested"] as JsonObject)?["ssn"]?.GetValue<string>() == "[REDACTED:ssn]",
             "pii nested tool-call ssn");
         Check(original["email"]?.GetValue<string>() == "a@b.com", "pii caller arguments unchanged");
+
+        var imageBlock = new ContentBlock
+        {
+            Type = "image",
+            Text = "email a@b.com",
+            ImageUrl = "https://example.com/a.png?sig=secret",
+            Data = "base64data",
+        };
+        var blockCall = new ModelCall
+        {
+            RunId = "r1",
+            SessionId = "s1",
+            Request = Request.Of(new[]
+            {
+                new Message
+                {
+                    Role = "user",
+                    Content = "email a@b.com",
+                    ContentBlocks = new List<ContentBlock> { imageBlock },
+                },
+            }),
+        };
+        new PiiMiddleware(
+            PiiRedactor.Defaults(),
+            new PiiBlockPolicy(PiiFieldPolicy.Drop, PiiFieldPolicy.Keep)).BeforeModel(blockCall);
+        var dropped = blockCall.Request.Messages[0].ContentBlocks[0];
+        Check(dropped.ImageUrl == null, "pii block image_url dropped");
+        Check(dropped.Data == "base64data", "pii block data kept");
+        Check(dropped.Text == "email [REDACTED:email]", "pii block text redacted");
+        Check(
+            imageBlock.ImageUrl == "https://example.com/a.png?sig=secret",
+            "pii block caller unchanged");
+
+        var rejectCall = new ModelCall
+        {
+            RunId = "r1",
+            SessionId = "s1",
+            Request = Request.Of(new[]
+            {
+                new Message
+                {
+                    Role = "user",
+                    Content = "email a@b.com",
+                    ContentBlocks = new List<ContentBlock> { imageBlock },
+                },
+            }),
+        };
+        var rejectedBlock = false;
+        try
+        {
+            new PiiMiddleware(
+                PiiRedactor.Defaults(),
+                new PiiBlockPolicy(PiiFieldPolicy.Keep, PiiFieldPolicy.Reject))
+                .BeforeModel(rejectCall);
+        }
+        catch (PraxoException ex) when (ex.Code == "POLICY_ERROR")
+        {
+            rejectedBlock = true;
+        }
+        Check(rejectedBlock, "pii block data rejected");
+
+        Event? delivered = null;
+        var sink = new PiiRedactedSink(
+            new DelegateSink(ev => delivered = ev),
+            PiiRedactor.Defaults());
+        var piiEvent = new Event("tool", "s1")
+        {
+            RunId = "r1",
+            Data = new JsonObject
+            {
+                ["email"] = "a@b.com",
+                ["nested"] = new JsonObject { ["note"] = "ssn 123-45-6789" },
+            },
+        };
+        sink.Emit(piiEvent);
+        Check(piiEvent.Data?["email"]?.GetValue<string>() == "a@b.com", "pii sink original unchanged");
+        Check(
+            delivered?.Data?["email"]?.GetValue<string>() == "[REDACTED:email]",
+            "pii sink email redacted");
+        Check(
+            (delivered?.Data?["nested"] as JsonObject)?["note"]?.GetValue<string>()
+                == "ssn [REDACTED:ssn]",
+            "pii sink nested redacted");
+        Check(delivered?.Type == "tool" && delivered?.SessionId == "s1"
+            && delivered?.RunId == "r1", "pii sink metadata preserved");
     }
 
     private static void TestCallLimit()
@@ -323,6 +410,28 @@ internal static class Program
         {
             Check(error.Code == "TIMEOUT", "plugin process timeout");
         }
+        var stalled = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = new List<string>(config.Args) { "--stall-write" },
+            StartTimeout = TimeSpan.FromSeconds(2),
+            InvokeTimeout = TimeSpan.FromMilliseconds(200),
+            MaxFrameBytes = 16 << 20,
+        };
+        using var stalledHost = new PluginProcessHost(stalled);
+        stalledHost.Start();
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            stalledHost.Invoke("tool.provider", "echo", new byte[8 << 20]);
+            throw new InvalidOperationException("expected write timeout");
+        }
+        catch (PluginProcessException error)
+        {
+            Check(error.Code == "TIMEOUT", "plugin process write timeout");
+            Check(started.Elapsed < TimeSpan.FromSeconds(2), "plugin write timeout bounded");
+        }
     }
     private static void TestPolicy()
     {
@@ -338,6 +447,44 @@ internal static class Program
             Check(checker.Check(Path.Combine(allowedRoot, "a.txt"), "read").Allowed, "policy allows inside");
             Check(!checker.Check(Path.Combine(root, "root-evil", "x.txt"), "read").Allowed, "policy denies sibling");
             Check(!checker.Check(Path.Combine(outside, "x.txt"), "read").Allowed, "policy denies outside");
+            var emptyRejected = false;
+            try
+            {
+                new PathChecker(new[] { new PathGrant { Root = "", Access = "read" } });
+            }
+            catch (PraxoException error) when (error.Code == "POLICY_ERROR")
+            {
+                emptyRejected = true;
+            }
+            Check(emptyRejected, "policy rejects empty root");
+            if (!OperatingSystem.IsWindows())
+            {
+                var rootChecker = new PathChecker(new[] { new PathGrant { Root = "/", Access = "read" } });
+                Check(rootChecker.Check("/outside", "read").Allowed, "policy permits root descendants");
+            }
+            var link = Path.Combine(allowedRoot, "link");
+            var linked = false;
+            try
+            {
+                Directory.CreateSymbolicLink(link, outside);
+                linked = true;
+            }
+            catch (Exception)
+            {
+                try
+                {
+                    File.CreateSymbolicLink(link, outside);
+                    linked = true;
+                }
+                catch (Exception)
+                {
+                    linked = false;
+                }
+            }
+            if (linked)
+            {
+                Check(!checker.Check(Path.Combine(link, "x.txt"), "read").Allowed, "policy denies symlink escape");
+            }
         }
         finally
         {

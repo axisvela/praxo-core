@@ -259,8 +259,8 @@ post(Adapter, Path, Payload) ->
     Url = binary_to_list(<<(maps:get(base_url, Adapter))/binary, Path/binary>>),
     Headers = request_headers(maps:get(api_key, Adapter)),
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}],
-    Options = [{body_format, binary}],
+    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
+    Options = [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}],
     case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}
                 when Status >= 200, Status < 300 ->
@@ -280,12 +280,15 @@ post_stream(Adapter, Path, Payload) ->
     Headers = request_headers(maps:get(api_key, Adapter)) ++
         [{"Accept", "text/event-stream"}],
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}],
-    Options = [{body_format, binary}],
+    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
+    Options = [{body_format, binary}, {max_body_size, 64 * 1024 * 1024}],
     case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}
                 when Status >= 200, Status < 300 ->
-            {ok, ResponseBody};
+            case byte_size(ResponseBody) =< 64 * 1024 * 1024 of
+                true -> {ok, ResponseBody};
+                false -> {error, <<"PROVIDER_HTTP">>}
+            end;
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}} ->
             {error, <<"PROVIDER_HTTP">>, #{status => Status, body => bounded(ResponseBody)}};
         {error, _Reason} ->

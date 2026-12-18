@@ -5,7 +5,19 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..errors import PolicyError
+from ..event import Event, Sink
 from .base import Middleware, ModelCall, ToolCall, ToolResult
+
+PII_FIELD_KEEP = "keep"
+PII_FIELD_DROP = "drop"
+PII_FIELD_REJECT = "reject"
+
+
+@dataclass
+class PIIBlockPolicy:
+    image_url: str = PII_FIELD_KEEP
+    data: str = PII_FIELD_KEEP
 
 
 @dataclass
@@ -65,7 +77,30 @@ def redact_value(redactor: PIIRedactor, value: Any) -> Any:
     return value
 
 
-def pii_middleware(redactor: PIIRedactor) -> Middleware:
+def _apply_block_field(
+    value: str | None,
+    field: str,
+    policy: str,
+) -> str | None:
+    if policy not in (PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT):
+        raise PolicyError(f"pii: invalid {field} block policy {policy!r}")
+    if value is None or value == "":
+        return value
+    if policy == PII_FIELD_KEEP:
+        return value
+    if policy == PII_FIELD_DROP:
+        return None
+    raise PolicyError(f"pii: {field} content block rejected")
+
+
+def pii_middleware(
+    redactor: PIIRedactor,
+    block_policy: PIIBlockPolicy | None = None,
+) -> Middleware:
+    policy = block_policy or PIIBlockPolicy()
+    _apply_block_field(None, "image_url", policy.image_url)
+    _apply_block_field(None, "data", policy.data)
+
     async def before_model(call: ModelCall) -> None:
         if call.request is None:
             return
@@ -74,6 +109,12 @@ def pii_middleware(redactor: PIIRedactor) -> Middleware:
             message.content = redactor.redact(message.content)
             for block in message.content_blocks:
                 block.text = redactor.redact(block.text or "")
+                block.image_url = _apply_block_field(
+                    block.image_url, "image_url", policy.image_url
+                )
+                block.data = _apply_block_field(
+                    block.data, "data", policy.data
+                )
             for tool_call in message.tool_calls:
                 tool_call.arguments = redact_value(
                     redactor, tool_call.arguments
@@ -88,3 +129,24 @@ def pii_middleware(redactor: PIIRedactor) -> Middleware:
         before_model=before_model,
         after_tool=after_tool,
     )
+
+
+class PIIRedactedSink:
+    def __init__(self, sink: Sink, redactor: PIIRedactor) -> None:
+        self.sink = sink
+        self.redactor = redactor
+
+    async def emit(self, event: Event) -> None:
+        if self.sink is None:
+            return
+        data = event.data
+        if data is not None:
+            data = redact_value(self.redactor, data)
+        copy_event = Event(
+            type=event.type,
+            session_id=event.session_id,
+            run_id=event.run_id,
+            data=data,
+            at=event.at,
+        )
+        await self.sink.emit(copy_event)

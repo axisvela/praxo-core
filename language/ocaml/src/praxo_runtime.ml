@@ -220,6 +220,75 @@ let normalize_path value =
   let result = prefix ^ String.concat "/" (List.rev !parts) in
   if Sys.win32 then String.lowercase_ascii result else result
 
+let split_absolute_prefix path =
+  if String.length path >= 3 && path.[1] = ':' && path.[2] = '/' then
+    (String.sub path 0 3, String.sub path 3 (String.length path - 3))
+  else if starts_with "/" path then
+    ("/", String.sub path 1 (String.length path - 1))
+  else ("", path)
+
+let join_path current part =
+  if current = "" then part
+  else if current = "/" then "/" ^ part
+  else if current.[String.length current - 1] = '/' then current ^ part
+  else current ^ "/" ^ part
+
+let parent_of path =
+  let prefix, rest = split_absolute_prefix path in
+  let parts = List.filter (fun part -> part <> "")
+      (String.split_on_char '/' rest) in
+  let remaining =
+    match List.rev parts with
+    | [] -> []
+    | _ :: tail -> List.rev tail
+  in
+  List.fold_left join_path prefix remaining
+
+let resolve_path value =
+  let slashify text =
+    String.map (fun character -> if character = '\\' then '/' else character) text
+  in
+  let rec resolve_combined path depth =
+    if depth > 256 then raise_core "POLICY_ERROR" "policy: resolve too many links";
+    let prefix, rest = split_absolute_prefix path in
+    if prefix = "" then raise_core "POLICY_ERROR" "policy: path is not absolute";
+    let parts =
+      List.filter (fun part -> part <> "" && part <> ".")
+        (String.split_on_char '/' rest)
+    in
+    walk prefix parts depth
+  and walk current parts depth =
+    match parts with
+    | [] -> normalize_path current
+    | ".." :: tail -> walk (parent_of current) tail depth
+    | part :: tail ->
+        let candidate = join_path current part in
+        let target =
+          try
+            let status = Unix.lstat candidate in
+            if status.Unix.st_kind = Unix.S_LNK then Some (slashify (Unix.readlink candidate))
+            else None
+          with Unix.Unix_error _ -> None
+        in
+        (match target with
+         | Some target_path ->
+             let base =
+               let prefix, _ = split_absolute_prefix target_path in
+               if prefix = "" then join_path (parent_of candidate) target_path
+               else target_path
+             in
+             let combined = List.fold_left join_path base tail in
+             resolve_combined combined (depth + 1)
+         | None -> walk candidate tail depth)
+  in
+  let path = slashify value in
+  let absolute =
+    let prefix, _ = split_absolute_prefix path in
+    prefix <> ""
+  in
+  let path = if absolute then path else join_path (slashify (Sys.getcwd ())) path in
+  resolve_combined path 0
+
 let path_within root target =
   root = target ||
   if root = "/" then starts_with "/" target
@@ -237,14 +306,14 @@ let path_checker grants =
     if grant.grant_root = "" then raise_core "POLICY_ERROR" "policy: path grant root is required";
     if not (List.mem grant.grant_access ["read"; "write"; "readwrite"]) then
       raise_core "POLICY_ERROR" "policy: invalid grant access";
-    { grant with grant_root = normalize_path grant.grant_root }) grants
+    { grant with grant_root = resolve_path grant.grant_root }) grants
 
 let path_check checker target need =
   if not (List.mem need ["read"; "write"; "readwrite"]) then
     raise_core "POLICY_ERROR" "policy: invalid requested access";
   if checker = [] then decision_make false "no allowed roots"
   else
-    let resolved = normalize_path target in
+    let resolved = resolve_path target in
     let matched = ref false in
     let allowed = List.exists (fun grant ->
       if path_within grant.grant_root resolved then begin

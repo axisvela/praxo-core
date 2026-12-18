@@ -188,7 +188,9 @@ cancel, and typed call errors.
   module are not supported.
 - No HTTP streaming runtime, plugin host, or persistent session store is
   provided. The loop is synchronous; tool batches can execute in spawned
-  processes when `max_parallel_tools` is greater than one.
+  processes when `max_parallel_tools` is greater than one. Default `httpc`
+  provider responses are limited to 16 MiB, streams/HTTP MCP to 64 MiB, and
+  Harmovela/OTel to 16 MiB.
 - Optional `cancellation`, `on_stream`, and `max_parallel_tools` agent options
   add cooperative cancellation, stream parts, and bounded parallel tool
   execution. `praxo_sse:parse/1` rejects truncated and half-packet streams.

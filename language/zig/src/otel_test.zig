@@ -108,7 +108,7 @@ test "otel reports status and bounded body on non-2xx" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
-    var long_body = try allocator.alloc(u8, 600);
+    const long_body = try allocator.alloc(u8, 600);
     @memset(long_body, 'x');
     var fake = Fake{ .status = 503, .body = long_body };
     var sink = otel.Sink.init(allocator, "https://otel.test/v1/traces");

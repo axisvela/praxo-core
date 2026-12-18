@@ -236,7 +236,10 @@ impl ProcessHost {
         self.writer = Some(ProcessWriter::new(stdin));
         self.responses = Some(receiver);
         let timeout = self.config.start_timeout;
-        self.call(CONTROL_SERVICE, HEALTH_METHOD, &[], timeout)?;
+        if let Err(error) = self.call(CONTROL_SERVICE, HEALTH_METHOD, &[], timeout) {
+            self.terminate_child();
+            return Err(error);
+        }
         self.active = true;
         Ok(())
     }
@@ -402,7 +405,7 @@ impl ProcessHost {
             let _ = child.wait();
         }
         if let Some(writer) = self.writer.as_mut() {
-            writer.close();
+            writer.shutdown(self.config.grace_period);
         }
         self.responses = None;
     }

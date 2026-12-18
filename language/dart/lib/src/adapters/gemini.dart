@@ -69,6 +69,7 @@ class GeminiModel implements StreamingModel {
             payload: payload,
             headers: _headers(),
             timeout: timeout,
+            provider: 'gemini',
           );
     return parseResponse(data);
   }

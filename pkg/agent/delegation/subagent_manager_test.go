@@ -396,3 +396,97 @@ func TestSubagentManagerWaitAllWaitersSeeTerminalSnapshotAfterPrune(t *testing.T
 		t.Fatal("completed task was not pruned")
 	}
 }
+
+type taskIDRunner struct {
+	started chan struct{}
+	release chan struct{}
+	got     chan string
+}
+
+func (r *taskIDRunner) Run(_ context.Context, req SubagentRequest) (SubagentResult, error) {
+	r.got <- req.TaskID
+	close(r.started)
+	<-r.release
+	return SubagentResult{TaskID: req.TaskID, AgentID: req.AgentID, Output: "ok"}, nil
+}
+
+func (r *taskIDRunner) Update(context.Context, string, string) error { return nil }
+
+func TestSubagentManagerPassesTaskIDToRunner(t *testing.T) {
+	r := &taskIDRunner{
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+		got:     make(chan string, 1),
+	}
+	m := NewSubagentManager(r)
+	task, err := m.Launch(context.Background(), SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.started
+	if got := <-r.got; got != task.ID {
+		t.Fatalf("runner task id = %q, want %q", got, task.ID)
+	}
+	close(r.release)
+	waitStatus(t, m, task.ID, SubagentCompleted)
+}
+
+func TestSubagentManagerAlreadyCanceledParentNeverRuns(t *testing.T) {
+	r := newStubbornSubRunner()
+	m := NewSubagentManager(r)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	task, err := m.Launch(ctx, SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.wg.Wait()
+	if r.calls.Load() != 0 {
+		t.Fatalf("runner calls = %d, want 0", r.calls.Load())
+	}
+	done, err := m.Wait(context.Background(), task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done.Status != SubagentCanceled {
+		t.Fatalf("status = %s, want canceled", done.Status)
+	}
+}
+
+type captureCtxRunner struct {
+	started chan struct{}
+	release chan struct{}
+	ctx     chan context.Context
+}
+
+func (r *captureCtxRunner) Run(ctx context.Context, _ SubagentRequest) (SubagentResult, error) {
+	r.ctx <- ctx
+	close(r.started)
+	<-r.release
+	return SubagentResult{Output: "done"}, nil
+}
+
+func (r *captureCtxRunner) Update(context.Context, string, string) error { return nil }
+
+func TestSubagentManagerReleasesRunnerContext(t *testing.T) {
+	r := &captureCtxRunner{
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+		ctx:     make(chan context.Context, 1),
+	}
+	m := NewSubagentManager(r)
+	task, err := m.Launch(context.Background(), SubagentRequest{ParentSessionID: "p", AgentID: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.started
+	runCtx := <-r.ctx
+	close(r.release)
+	waitStatus(t, m, task.ID, SubagentCompleted)
+	m.wg.Wait()
+	select {
+	case <-runCtx.Done():
+	default:
+		t.Fatal("runner context was not canceled after completion")
+	}
+}

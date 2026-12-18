@@ -39,6 +39,7 @@ run() ->
     test_agent_hitl(),
     test_sse(),
     test_openai_compatible(),
+    test_httpc_chunked_limit(),
     test_anthropic(),
     test_gemini(),
     test_mcp(),
@@ -1380,7 +1381,37 @@ test_paths() ->
     check(
         not praxo_runtime:path_allowed(Parent, <<"allowed/secret">>, <<"read">>),
         <<"relative parent grant isolation">>
-    ).
+    ),
+    EmptyRejected =
+        try
+            praxo_runtime:path_checker([praxo_models:path_grant(<<>>, <<"read">>)]),
+            false
+        catch
+            error:{policy_error, _} -> true
+        end,
+    check(EmptyRejected, <<"empty path grant rejected">>),
+    Current = praxo_runtime:path_checker(
+        [praxo_models:path_grant(<<".">>, <<"read">>)]
+    ),
+    check(
+        praxo_runtime:path_allowed(Current, <<"inside/file">>, <<"read">>),
+        <<"current directory descendant">>
+    ),
+    check(
+        not praxo_runtime:path_allowed(Current, <<"/outside">>, <<"read">>),
+        <<"current directory absolute target">>
+    ),
+    case os:type() of
+        {win32, _} -> ok;
+        _ ->
+            Root = praxo_runtime:path_checker(
+                [praxo_models:path_grant(<<"/">>, <<"read">>)]
+            ),
+            check(
+                praxo_runtime:path_allowed(Root, <<"/outside">>, <<"read">>),
+                <<"filesystem root descendant">>
+            )
+    end.
 
 test_stream() ->
     check(
@@ -1904,3 +1935,68 @@ test_agent_model_authorization() ->
         <<"go">>
     ),
     check(get(model_called) =:= undefined, <<"denied model is not called">>).
+
+test_httpc_chunked_limit() ->
+    {Port, Listener} = start_chunked_server(),
+    try
+        BaseUrl = list_to_binary("http://127.0.0.1:" ++ integer_to_list(Port)),
+        Adapter = praxo_openai_compatible:new(
+            BaseUrl,
+            <<"test-model">>,
+            #{timeout => 5000}
+        ),
+        Request = praxo_models:request(
+            [praxo_models:message(<<"user">>, <<"hi">>)],
+            []
+        ),
+        case praxo_openai_compatible:generate(Adapter, Request) of
+            {error, <<"PROVIDER_HTTP">>, _} ->
+                check(true, <<"erlang chunked response budget">>);
+            Other ->
+                check(false, io_lib:format("chunked response budget: ~p", [Other]))
+        end
+    after
+        gen_tcp:close(Listener)
+    end.
+
+start_chunked_server() ->
+    {ok, Listener} = gen_tcp:listen(0, [
+        binary,
+        {active, false},
+        {ip, {127, 0, 0, 1}},
+        {reuseaddr, true}
+    ]),
+    {ok, Port} = inet:port(Listener),
+    spawn_link(fun() -> serve_chunked(Listener) end),
+    {Port, Listener}.
+
+serve_chunked(Listener) ->
+    case gen_tcp:accept(Listener) of
+        {ok, Socket} ->
+            _ = gen_tcp:recv(Socket, 0, 5000),
+            Head = <<
+                "HTTP/1.1 200 OK\r\n"
+                "Content-Type: application/json\r\n"
+                "Transfer-Encoding: chunked\r\n\r\n"
+            >>,
+            case gen_tcp:send(Socket, Head) of
+                ok ->
+                    Chunk = binary:copy(<<"x">>, 1048576),
+                    send_chunks(Socket, Chunk, 17),
+                    _ = gen_tcp:send(Socket, <<"0\r\n\r\n">>);
+                _ ->
+                    ok
+            end,
+            gen_tcp:close(Socket);
+        _ ->
+            ok
+    end.
+
+send_chunks(_Socket, _Chunk, 0) ->
+    ok;
+send_chunks(Socket, Chunk, Remaining) ->
+    Size = integer_to_binary(byte_size(Chunk), 16),
+    case gen_tcp:send(Socket, [Size, <<"\r\n">>, Chunk, <<"\r\n">>]) of
+        ok -> send_chunks(Socket, Chunk, Remaining - 1);
+        _ -> ok
+    end.

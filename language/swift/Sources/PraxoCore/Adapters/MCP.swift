@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -175,8 +180,13 @@ public final class StdioMcpTransport: McpTransport {
             process.arguments = args
         }
         #else
-        process.executableURL = URL(fileURLWithPath: command)
-        process.arguments = args
+        if FileManager.default.isExecutableFile(atPath: "/usr/bin/setsid") {
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/setsid")
+            process.arguments = [command] + args
+        } else {
+            process.executableURL = URL(fileURLWithPath: command)
+            process.arguments = args
+        }
         #endif
         if let environment {
             var merged = ProcessInfo.processInfo.environment
@@ -233,7 +243,17 @@ public final class StdioMcpTransport: McpTransport {
         closed = true
         try? input?.close()
         try? output?.close()
-        process?.terminate()
+        if let process, process.isRunning {
+            #if os(Windows)
+            process.terminate()
+            #else
+            let pid = process.processIdentifier
+            if pid > 0 {
+                _ = kill(-pid, SIGKILL)
+            }
+            process.terminate()
+            #endif
+        }
     }
 
     private func send(_ message: [String: Any]) throws {
@@ -364,29 +384,13 @@ public final class HttpMcpTransport: McpTransport {
     }
 
     private func send(_ request: URLRequest) throws -> (Int, [AnyHashable: Any], String) {
-        let semaphore = DispatchSemaphore(value: 0)
-        var result: Result<(Int, [AnyHashable: Any], String), Error>?
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            defer { semaphore.signal() }
-            if let error {
-                result = .failure(error)
-                return
-            }
-            guard let http = response as? HTTPURLResponse else {
-                result = .failure(PraxoError("MCP_TRANSPORT", "mcp: invalid HTTP response"))
-                return
-            }
-            result = .success((http.statusCode, http.allHeaderFields,
-                               data.map { String(decoding: $0, as: UTF8.self) } ?? ""))
-        }.resume()
-        semaphore.wait()
-        guard let result else {
-            throw PraxoError("MCP_TRANSPORT", "mcp: HTTP transport failed")
-        }
-        switch result {
-        case let .success(value): return value
-        case let .failure(error): throw error
-        }
+        let result = try PXRProviderSessionDelegate.perform(
+            request,
+            successLimit: 64 << 20,
+            errorLimit: 64 << 10,
+            errorCode: "MCP_TRANSPORT"
+        )
+        return (result.statusCode, result.headers, result.body)
     }
 
     private func parseJson(_ body: String) throws -> [String: Any] {

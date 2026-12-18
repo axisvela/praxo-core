@@ -90,6 +90,10 @@ Runnable examples live under [`language/csharp/examples`](https://github.com/axi
 dotnet add package Praxo.Core
 ```
 
+## PII and event redaction
+
+`PiiMiddleware` covers model content, content-block text, historical tool-call arguments, and tool results. By default content-block `ImageUrl`/`Data` fields and event-sink payloads remain unchanged; `PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured fields, and `PiiRedactedSink` redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system.
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, jsonschema, plugin,
@@ -187,6 +191,12 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - `GeminiModel` for the Gemini generateContent API.
 
 Each adapter accepts an injected `HttpClient` so tests can use a fake transport.
+The supplied client and its handler are used unchanged. Caller-supplied clients
+own redirect policy; disable automatic redirects
+(`SocketsHttpHandler { AllowAutoRedirect = false }`) because .NET forwards
+custom credential headers such as `x-api-key` and `x-goog-api-key` on
+cross-origin redirects. Framework-created sink and MCP HTTP clients reject
+redirects.
 
 ## Harmovela event sink
 
@@ -210,7 +220,10 @@ var agent = new Agent(options);
 Pass a `HarmovelaTransport` to inject a fake for tests. Limits: the sink adds no
 authentication, retries, buffering, acknowledgements, ordering, or exactly-once
 delivery. Filter sensitive event data at the caller, and use HTTPS for remote
-endpoints.
+endpoints. Provider and event-sink HTTP responses are limited to 16 MiB, error
+diagnostics to 64 KiB, and SSE lines/messages to 8 MiB with 64 MiB cumulative
+MCP stream input. Provider error bodies over the 64 KiB diagnostic limit are
+replaced by a bounded size-limit diagnostic instead of being inlined.
 
 ## MCP stdio client
 

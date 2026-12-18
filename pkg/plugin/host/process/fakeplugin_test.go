@@ -141,6 +141,9 @@ func runFakePlugin() {
 		case req.Method == "echo":
 			resp.Payload = req.Payload
 			write(resp)
+		case req.Method == "env":
+			resp.Payload = []byte(os.Getenv(string(req.Payload)))
+			write(resp)
 		case req.Method == "block":
 			go func(r Response) {
 				time.Sleep(30 * time.Second)

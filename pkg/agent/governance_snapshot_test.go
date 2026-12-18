@@ -142,6 +142,44 @@ func TestRunSnapshotOwnsMutableConfig(t *testing.T) {
 	}
 }
 
+func TestRunSnapshotStructuredMiddlewareUsesOwnedSchema(t *testing.T) {
+	schema := func() map[string]any {
+		return map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"answer": map[string]any{"type": "string"},
+			},
+			"required": []any{"answer"},
+		}
+	}
+	ag, err := NewLegacy(Options{
+		Model:            simpleModel{},
+		StructuredOutput: &StructuredOutput{Schema: schema()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := ag.snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ag.StructuredOutput.Schema["required"] = []any{"other"}
+	var structured Middleware
+	for _, mw := range run.Middleware {
+		if mw.Name == "structured-output" {
+			structured = mw
+			break
+		}
+	}
+	if structured.AfterRun == nil {
+		t.Fatal("structured-output middleware missing")
+	}
+	result := &Result{Output: `{"answer":"ok"}`}
+	if err := structured.AfterRun(context.Background(), result, nil); err != nil {
+		t.Fatalf("run middleware used mutated schema: %v", err)
+	}
+}
+
 func TestGovernedConfigChangesApplyBetweenRuns(t *testing.T) {
 	ag, err := New(Options{Model: simpleModel{}, Policy: allowPolicy{}, Scope: &ToolScope{Mode: ToolScopeNone}})
 	if err != nil {

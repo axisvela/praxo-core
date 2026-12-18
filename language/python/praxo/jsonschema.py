@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from ._regex import compile_pattern
 
 
 @dataclass
@@ -58,6 +59,12 @@ class Schema:
         if data is None:
             if self.type:
                 errors.append(ValidationError(path, f"expected {self.type}, got null"))
+            else:
+                self._validate_enum(data, path, errors)
+            return
+
+        if not self.type:
+            self._validate_enum(data, path, errors)
             return
 
         if self.type == "object":
@@ -72,6 +79,7 @@ class Schema:
             for key, schema in self.properties.items():
                 if key in data:
                     schema._validate(data[key], f"{path}.{key}", errors)
+            self._validate_enum(data, path, errors)
             return
 
         if self.type == "array":
@@ -81,6 +89,7 @@ class Schema:
             if self.items is not None:
                 for index, item in enumerate(data):
                     self.items._validate(item, f"{path}[{index}]", errors)
+            self._validate_enum(data, path, errors)
             return
 
         if self.type == "string":
@@ -104,8 +113,8 @@ class Schema:
                 )
             if self.pattern:
                 try:
-                    matched = re.search(self.pattern, data) is not None
-                except re.error as exc:
+                    matched = compile_pattern(self.pattern).search(data) is not None
+                except ValueError as exc:
                     errors.append(
                         ValidationError(
                             path, f"invalid pattern '{self.pattern}': {exc}"
@@ -118,10 +127,7 @@ class Schema:
                                 path, f"pattern '{self.pattern}' not matched"
                             )
                         )
-            if self.enum and data not in self.enum:
-                errors.append(
-                    ValidationError(path, f"value not in enum: {self.enum}")
-                )
+            self._validate_enum(data, path, errors)
             return
 
         if self.type in ("number", "integer"):
@@ -131,10 +137,7 @@ class Schema:
             if self.type == "integer" and isinstance(data, float) and not data.is_integer():
                 errors.append(ValidationError(path, f"expected integer, got {data}"))
                 return
-            if self.enum and data not in self.enum:
-                errors.append(
-                    ValidationError(path, f"value not in enum: {self.enum}")
-                )
+            self._validate_enum(data, path, errors)
             if self.minimum != 0 and data < self.minimum:
                 errors.append(
                     ValidationError(
@@ -153,10 +156,48 @@ class Schema:
             if not isinstance(data, bool):
                 errors.append(ValidationError(path, "expected boolean"))
                 return
-            if self.enum and data not in self.enum:
-                errors.append(
-                    ValidationError(path, f"value not in enum: {self.enum}")
-                )
+            self._validate_enum(data, path, errors)
+            return
+
+    def _validate_enum(
+        self, data: Any, path: str, errors: list[ValidationError]
+    ) -> None:
+        if self.enum and not any(
+            _json_value_equal(item, data) for item in self.enum
+        ):
+            errors.append(
+                ValidationError(path, f"value not in enum: {self.enum}")
+            )
+
+
+def _json_value_equal(left: Any, right: Any) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool):
+        return (
+            isinstance(left, bool)
+            and isinstance(right, bool)
+            and left == right
+        )
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    if left is None or right is None:
+        return left is None and right is None
+    if isinstance(left, str) or isinstance(right, str):
+        return isinstance(left, str) and isinstance(right, str) and left == right
+    if isinstance(left, dict) or isinstance(right, dict):
+        if not (isinstance(left, dict) and isinstance(right, dict)):
+            return False
+        if left.keys() != right.keys():
+            return False
+        return all(
+            _json_value_equal(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list) or isinstance(right, list):
+        if not (isinstance(left, list) and isinstance(right, list)):
+            return False
+        return len(left) == len(right) and all(
+            _json_value_equal(a, b) for a, b in zip(left, right)
+        )
+    return type(left) is type(right) and left == right
 
 
 def from_json(raw: str | bytes) -> Schema:

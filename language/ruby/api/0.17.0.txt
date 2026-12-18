@@ -15,6 +15,7 @@ class ModelBoundary
 class MultiSink
 class Options
 class PathChecker
+class PiiRedactedSink
 class PiiRedactor
 class PluginCallError
 class PluginProcessConfig

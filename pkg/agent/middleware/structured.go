@@ -193,12 +193,15 @@ func extractJSON(output string) ([]byte, error) {
 		}
 		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(text), "```"))
 	}
+	var raw json.RawMessage
+	if err := json.Unmarshal([]byte(text), &raw); err == nil {
+		return raw, nil
+	}
 	start := strings.IndexAny(text, "{[")
 	if start < 0 {
 		return nil, errors.New("output does not contain JSON")
 	}
 	text = text[start:]
-	var raw json.RawMessage
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
 		return nil, fmt.Errorf("decode JSON: %w", err)
 	}

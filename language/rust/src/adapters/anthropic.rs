@@ -355,6 +355,7 @@ fn parse_stream<R: BufRead>(
             input_tokens,
             output_tokens,
             cached_tokens,
+            measured: true,
         },
         finish_reason: stop_reason,
     })
@@ -392,6 +393,7 @@ fn parse_response(data: &Value) -> Result<Response> {
             input_tokens: usage["input_tokens"].as_i64().unwrap_or(0),
             output_tokens: usage["output_tokens"].as_i64().unwrap_or(0),
             cached_tokens: usage["cache_read_input_tokens"].as_i64().unwrap_or(0),
+            measured: true,
         },
         finish_reason: data["stop_reason"].as_str().map(str::to_string),
     })

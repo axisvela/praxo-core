@@ -90,20 +90,62 @@ function Invoke-PraxoKelivelaRequest {
             ConvertFrom-Json -InputObject $content -Depth 20
         }
     } else {
-        $params = @{
-            Method = $Method
-            Uri = $url
-            Headers = $headers
-            SkipHttpErrorCheck = $true
-            StatusCodeVariable = 'status'
-            TimeoutSec = $Config.TimeoutSeconds
+        $handler = [System.Net.Http.SocketsHttpHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $client = [System.Net.Http.HttpClient]::new($handler)
+        $client.Timeout = [TimeSpan]::FromSeconds([double]$Config.TimeoutSeconds)
+        $request = [System.Net.Http.HttpRequestMessage]::new(
+            [System.Net.Http.HttpMethod]::new($Method), $url)
+        try {
+            foreach ($name in $headers.Keys) {
+                [void]$request.Headers.TryAddWithoutValidation($name, [string]$headers[$name])
+            }
+            if ($null -ne $Body) {
+                $request.Content = [System.Net.Http.StringContent]::new(
+                    $payload, [System.Text.Encoding]::UTF8, 'application/json')
+            }
+            $response = $client.Send(
+                $request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead)
+            try {
+                $status = [int]$response.StatusCode
+                $limit = if ($status -ge 200 -and $status -lt 300) {
+                    16 * 1024 * 1024
+                } else {
+                    64 * 1024
+                }
+                $stream = $response.Content.ReadAsStream()
+                try {
+                    $memory = [System.IO.MemoryStream]::new()
+                    try {
+                        $buffer = [byte[]]::new(8192)
+                        $total = 0
+                        while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                            $total += $read
+                            if ($total -gt $limit) {
+                                Throw-PraxoKelivelaError 'KELIVELA_HTTP' `
+                                    'kelivela: response exceeds size limit'
+                            }
+                            $memory.Write($buffer, 0, $read)
+                        }
+                        $content = [System.Text.Encoding]::UTF8.GetString($memory.ToArray())
+                    } finally {
+                        $memory.Dispose()
+                    }
+                } finally {
+                    $stream.Dispose()
+                }
+            } finally {
+                $response.Dispose()
+            }
+        } finally {
+            $request.Dispose()
+            $client.Dispose()
         }
-        if ($null -ne $Body) {
-            $params['ContentType'] = 'application/json'
-            $params['Body'] = $payload
+        $value = if ([string]::IsNullOrWhiteSpace($content)) {
+            $null
+        } else {
+            ConvertFrom-Json -InputObject $content -Depth 20
         }
-        $value = Invoke-RestMethod @params
-        $status = [int]$status
     }
     if ($status -lt 200 -or $status -ge 300) {
         $errorNode = Get-PraxoKelivelaValue -Object $value -Name 'error'

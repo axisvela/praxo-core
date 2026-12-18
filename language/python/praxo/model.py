@@ -140,6 +140,7 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cached_tokens: int = 0
+    measured: bool = True
 
     def to_wire(self) -> dict[str, Any]:
         out: dict[str, Any] = {

@@ -5,6 +5,7 @@ import json
 import os
 import queue
 import secrets
+import signal
 import subprocess
 import threading
 import time
@@ -87,6 +88,13 @@ class ProcessHost:
             raise PraxoError("plugin: host already started")
         env = dict(os.environ if self.config.env is None else self.config.env)
         env[self.config.token_env_var] = self._token
+        spawn_options: dict[str, object] = {}
+        if os.name == "posix":
+            spawn_options["start_new_session"] = True
+        elif os.name == "nt":
+            spawn_options["creationflags"] = getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+            )
         self._process = subprocess.Popen(
             [self.config.path, *self.config.args],
             cwd=self.config.dir,
@@ -95,6 +103,7 @@ class ProcessHost:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             bufsize=0,
+            **spawn_options,
         )
         self._reader = threading.Thread(target=self._read_stdout, daemon=True)
         self._stderr_reader = threading.Thread(
@@ -148,11 +157,11 @@ class ProcessHost:
         try:
             process.wait(timeout=self.config.grace_period)
         except subprocess.TimeoutExpired:
-            process.terminate()
+            self._signal_process(process, signal.SIGTERM)
             try:
                 process.wait(timeout=self.config.grace_period)
             except subprocess.TimeoutExpired:
-                process.kill()
+                self._signal_process(process, getattr(signal, "SIGKILL", signal.SIGTERM))
                 process.wait()
         self._close_pipes()
 
@@ -315,16 +324,30 @@ class ProcessHost:
             if len(self._stderr) < 16 << 10:
                 self._stderr.extend(chunk[: (16 << 10) - len(self._stderr)])
 
+    @staticmethod
+    def _signal_process(process: subprocess.Popen, sig: int) -> None:
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, sig)
+            elif sig == getattr(signal, "SIGKILL", None):
+                process.kill()
+            else:
+                process.terminate()
+        except Exception:
+            pass
+
     def _terminate(self) -> None:
         self._active = False
         process = self._process
         if process is not None:
             try:
-                process.terminate()
+                self._signal_process(process, signal.SIGTERM)
                 process.wait(timeout=1.0)
             except Exception:
                 try:
-                    process.kill()
+                    self._signal_process(
+                        process, getattr(signal, "SIGKILL", signal.SIGTERM)
+                    )
                     process.wait()
                 except Exception:
                     pass

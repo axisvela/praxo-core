@@ -6,6 +6,7 @@ import com.axisvela.praxo.util.Json;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.io.InputStream;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -176,9 +177,20 @@ public final class OtelSink implements Sink {
         for (Map.Entry<String, String> header : request.headers().entrySet()) {
             builder.header(header.getKey(), header.getValue());
         }
-        java.net.http.HttpResponse<String> response =
-                CLIENT.send(builder.build(), BodyHandlers.ofString());
-        return new HttpResponse(response.statusCode(), response.body());
+        java.net.http.HttpResponse<InputStream> response =
+                CLIENT.send(builder.build(), BodyHandlers.ofInputStream());
+        try (InputStream stream = response.body()) {
+            boolean success = response.statusCode() >= 200
+                    && response.statusCode() < 300;
+            String body = HttpResponseBudget.readString(
+                    stream,
+                    success
+                            ? HttpResponseBudget.DEFAULT_LIMIT
+                            : HttpResponseBudget.ERROR_LIMIT,
+                    "otel",
+                    "OTEL_HTTP");
+            return new HttpResponse(response.statusCode(), body);
+        }
     }
 
     public interface Transport {

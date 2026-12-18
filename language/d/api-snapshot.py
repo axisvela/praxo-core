@@ -29,7 +29,8 @@ def snapshot() -> str:
             if match:
                 entries.add(match.group(1))
                 continue
-            if line.startswith("private ") or line.startswith("@"):
+            if (line.startswith("private ") or line.startswith("package ")
+                    or line.startswith("@")):
                 continue
             match = FUNC_RE.match(line)
             if match and line.endswith("{"):

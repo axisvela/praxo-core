@@ -1,4 +1,3 @@
-use regex::Regex;
 use serde_json::{Map, Value};
 
 use crate::errors::{PraxoError, Result};
@@ -47,7 +46,13 @@ fn visit(schema: &Map<String, Value>, data: &Value, path: &str, errors: &mut Vec
                 path: path.to_string(),
                 message: format!("expected {kind}, got null"),
             });
+        } else {
+            check_enum(schema, data, path, errors);
         }
+        return;
+    }
+    if kind.is_empty() {
+        check_enum(schema, data, path, errors);
         return;
     }
     match kind {
@@ -96,6 +101,7 @@ fn visit_object(
             }
         }
     }
+    check_enum(schema, data, path, errors);
 }
 
 fn visit_array(
@@ -116,6 +122,7 @@ fn visit_array(
             visit(items, item, &format!("{path}[{index}]"), errors);
         }
     }
+    check_enum(schema, data, path, errors);
 }
 
 fn visit_string(
@@ -147,7 +154,7 @@ fn visit_string(
         });
     }
     if let Some(pattern) = schema.get("pattern").and_then(Value::as_str) {
-        match Regex::new(pattern) {
+        match crate::regex_profile::compile(pattern) {
             Ok(regex) => {
                 if !regex.is_match(text) {
                     errors.push(ValidationError {
@@ -219,6 +226,32 @@ fn visit_boolean(
     check_enum(schema, data, path, errors);
 }
 
+fn enum_value_equal(left: &Value, right: &Value) -> bool {
+    if left.is_number() && right.is_number() {
+        if let (Some(a), Some(b)) = (left.as_f64(), right.as_f64()) {
+            return a == b;
+        }
+    }
+    match (left, right) {
+        (Value::Array(left), Value::Array(right)) => {
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .zip(right.iter())
+                    .all(|(a, b)| enum_value_equal(a, b))
+        }
+        (Value::Object(left), Value::Object(right)) => {
+            left.len() == right.len()
+                && left.iter().all(|(key, value)| {
+                    right
+                        .get(key)
+                        .is_some_and(|other| enum_value_equal(value, other))
+                })
+        }
+        _ => left == right,
+    }
+}
+
 fn check_enum(
     schema: &Map<String, Value>,
     data: &Value,
@@ -228,7 +261,9 @@ fn check_enum(
     let Some(values) = schema.get("enum").and_then(Value::as_array) else {
         return;
     };
-    if !values.is_empty() && !values.contains(data) {
+    if !values.is_empty()
+        && !values.iter().any(|value| enum_value_equal(value, data))
+    {
         errors.push(ValidationError {
             path: path.to_string(),
             message: format!("value not in enum: {values:?}"),

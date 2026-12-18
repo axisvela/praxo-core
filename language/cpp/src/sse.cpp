@@ -1,6 +1,7 @@
 #include "praxo/sse.hpp"
 
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <sstream>
 
@@ -89,7 +90,12 @@ Response parse_sse_response(
                 if (!item.is_object()) continue;
                 std::size_t index = call_count;
                 if (item.contains("index") && item.at("index").is_number()) {
-                    index = static_cast<std::size_t>(item.at("index").as_number());
+                    double raw_index = item.at("index").as_number();
+                    if (!std::isfinite(raw_index) || raw_index < 0 || raw_index >= 64 ||
+                        std::floor(raw_index) != raw_index) {
+                        throw PraxoError("PROVIDER_JSON", "invalid tool call index");
+                    }
+                    index = static_cast<std::size_t>(raw_index);
                 }
                 if (index + 1 > call_count) call_count = index + 1;
                 ToolCall& call = calls[index];

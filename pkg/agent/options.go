@@ -163,11 +163,32 @@ func newLegacy(opts Options) (*Agent, error) {
 	if opts.StructuredOutput != nil {
 		middleware = append(middleware, opts.StructuredOutput.Middleware())
 	}
+	if opts.PIIRedactor != nil {
+		middleware = append(middleware, PIIMiddleware(*opts.PIIRedactor))
+	}
 	if opts.ToolSelector != nil {
 		middleware = append(middleware, ToolSelectionMiddleware(opts.ToolSelector))
 	}
-	if opts.PIIRedactor != nil {
-		middleware = append(middleware, PIIMiddleware(*opts.PIIRedactor))
+	if opts.PIIRedactor != nil && opts.Compactor != nil {
+		switch compactor := opts.Compactor.(type) {
+		case ModelSummarizer:
+			if compactor.Model != nil {
+				compactor.Model = redactingModel{
+					base:       compactor.Model,
+					middleware: PIIMiddleware(*opts.PIIRedactor),
+				}
+				opts.Compactor = compactor
+			}
+		case *ModelSummarizer:
+			if compactor != nil && compactor.Model != nil {
+				copied := *compactor
+				copied.Model = redactingModel{
+					base:       copied.Model,
+					middleware: PIIMiddleware(*opts.PIIRedactor),
+				}
+				opts.Compactor = &copied
+			}
+		}
 	}
 	if opts.ModelCallLimit > 0 || opts.ToolCallLimit > 0 {
 		middleware = append(middleware, CallLimitMiddleware(opts.ModelCallLimit, opts.ToolCallLimit))

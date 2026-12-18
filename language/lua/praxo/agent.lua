@@ -111,7 +111,13 @@ local function allowed(options, name)
 end
 
 local function deep_copy(value)
+  if value == json.null then return json.null end
   if type(value) ~= "table" then return value end
+  if json.is_array(value) then
+    local out = json.array()
+    for index = 1, #value do out[index] = deep_copy(value[index]) end
+    return out
+  end
   local out = {}
   for key, item in pairs(value) do out[key] = deep_copy(item) end
   return out

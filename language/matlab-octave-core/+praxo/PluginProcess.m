@@ -115,6 +115,21 @@ classdef PluginProcess < handle
             if ~isempty(process)
                 try
                     if process.isAlive()
+                        try
+                            handle = process.toHandle();
+                            descendants = handle.descendants();
+                            iterator = descendants.iterator();
+                            while iterator.hasNext()
+                                child = iterator.next();
+                                try
+                                    if child.isAlive()
+                                        child.destroyForcibly();
+                                    end
+                                catch
+                                end
+                            end
+                        catch
+                        end
                         process.destroyForcibly();
                     end
                     unit = javaMethod('valueOf', 'java.util.concurrent.TimeUnit', 'MILLISECONDS');

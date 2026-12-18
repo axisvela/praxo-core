@@ -112,7 +112,11 @@ fn check_parallel_outcomes(fail_hook: bool) {
         .unwrap()
         .run(&Session::new("test"), "go")
         .unwrap_err();
-    assert_eq!(error.code, if fail_hook { "HOOK_a" } else { "TOOL_a" });
+    assert_eq!(error.code, "TOOL_a");
+    if fail_hook {
+        assert!(error.message.contains("HOOK_a"), "{error:?}");
+        assert!(error.message.contains("after_tool observer failed"));
+    }
     assert_eq!(
         *seen.lock().unwrap(),
         vec![
@@ -127,4 +131,109 @@ fn check_parallel_outcomes(fail_hook: bool) {
             ),
         ]
     );
+}
+
+struct OneToolModel {
+    step: Mutex<usize>,
+}
+
+impl Model for OneToolModel {
+    fn generate(&self, _: &Request) -> Result<Response> {
+        let mut step = self.step.lock().unwrap();
+        if *step == 0 {
+            *step = 1;
+            return Ok(Response {
+                message: Message::assistant(
+                    "",
+                    vec![ToolCall {
+                        id: "c1".to_string(),
+                        name: "a".to_string(),
+                        arguments: Map::new(),
+                    }],
+                ),
+                ..Response::default()
+            });
+        }
+        Ok(Response {
+            message: Message::assistant("done", Vec::new()),
+            ..Response::default()
+        })
+    }
+}
+
+struct SingleObserver {
+    count: std::sync::atomic::AtomicUsize,
+    raise: bool,
+    convert: bool,
+}
+
+impl Middleware for SingleObserver {
+    fn after_tool(&self, _: &MiddlewareToolCall, result: &mut ToolResult) -> Result<()> {
+        self.count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if self.raise {
+            return Err(PraxoError::new("HOOK", "observer raised"));
+        }
+        if self.convert {
+            result.error = None;
+            result.value = json!({"converted": true});
+        }
+        Ok(())
+    }
+}
+
+fn failing_tool_registry() -> Registry {
+    let mut tools = Registry::new();
+    tools.register(Arc::new(FuncTool::new("a", "test", |_| {
+        Err(PraxoError::new("TOOL", "tool failed"))
+    })));
+    tools
+}
+
+#[test]
+fn observer_raising_is_distinct_from_intentional_conversion() {
+    let observer = Arc::new(SingleObserver {
+        count: std::sync::atomic::AtomicUsize::new(0),
+        raise: false,
+        convert: true,
+    });
+    struct SharedObserver(Arc<SingleObserver>);
+    impl Middleware for SharedObserver {
+        fn after_tool(
+            &self,
+            call: &MiddlewareToolCall,
+            result: &mut ToolResult,
+        ) -> Result<()> {
+            self.0.after_tool(call, result)
+        }
+    }
+    let mut options = AgentOptions::legacy(Arc::new(OneToolModel {
+        step: Mutex::new(0),
+    }));
+    options.tools = Some(Arc::new(failing_tool_registry()));
+    options.middleware.push(Box::new(SharedObserver(observer.clone())));
+    let result = Agent::new(options)
+        .unwrap()
+        .run(&Session::new("test"), "go")
+        .expect("converted result");
+    assert_eq!(result.output, "done");
+    assert_eq!(observer.count.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+    let observer = Arc::new(SingleObserver {
+        count: std::sync::atomic::AtomicUsize::new(0),
+        raise: true,
+        convert: false,
+    });
+    let mut options = AgentOptions::legacy(Arc::new(OneToolModel {
+        step: Mutex::new(0),
+    }));
+    options.tools = Some(Arc::new(failing_tool_registry()));
+    options.middleware.push(Box::new(SharedObserver(observer.clone())));
+    let error = Agent::new(options)
+        .unwrap()
+        .run(&Session::new("test"), "go")
+        .unwrap_err();
+    assert_eq!(error.code, "TOOL");
+    assert!(error.message.contains("observer raised"), "{error:?}");
+    assert_eq!(observer.count.load(std::sync::atomic::Ordering::SeqCst), 1);
 }

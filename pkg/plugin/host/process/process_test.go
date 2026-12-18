@@ -30,6 +30,32 @@ func TestStartHealthInvokeRoundtrip(t *testing.T) {
 	}
 }
 
+func TestNilEnvInheritsParentAndExplicitEnvReplaces(t *testing.T) {
+	t.Setenv("PRAXOVELA_FAKE_PLUGIN", "1")
+	t.Setenv("PRAXO_TEST_ENV", "inherited")
+	t.Setenv("PRAXO_TEST_PARENT_ONLY", "parent")
+
+	inherited := fakeConfig(t)
+	inherited.Env = nil
+	host := startFakeConfig(t, inherited)
+	got, err := host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_ENV"))
+	if err != nil || string(got) != "inherited" {
+		t.Fatalf("inherited env = %q err=%v, want inherited", got, err)
+	}
+
+	replaced := fakeConfig(t)
+	replaced.Env = []string{"PRAXOVELA_FAKE_PLUGIN=1", "PRAXO_TEST_ENV=replaced"}
+	host = startFakeConfig(t, replaced)
+	got, err = host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_ENV"))
+	if err != nil || string(got) != "replaced" {
+		t.Fatalf("replaced env = %q err=%v, want replaced", got, err)
+	}
+	got, err = host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_PARENT_ONLY"))
+	if err != nil || string(got) != "" {
+		t.Fatalf("parent-only env leaked into replacement = %q err=%v", got, err)
+	}
+}
+
 func TestInvokeTimeout(t *testing.T) {
 	cfg := fakeConfig(t)
 	cfg.InvokeTimeout = 150 * time.Millisecond

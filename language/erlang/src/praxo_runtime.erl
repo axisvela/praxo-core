@@ -43,6 +43,95 @@ reduce_parts([<<"..">> | Tail], [<<"..">> | _] = Acc, Absolute) ->
 reduce_parts([<<"..">> | Tail], [_ | Rest], Absolute) -> reduce_parts(Tail, Rest, Absolute);
 reduce_parts([Part | Tail], Acc, Absolute) -> reduce_parts(Tail, [Part | Acc], Absolute).
 
+resolve_path(Value) ->
+    Bin0 = unicode:characters_to_binary(Value),
+    Abs0 = unicode:characters_to_binary(
+        filename:absname(unicode:characters_to_list(Bin0))),
+    Abs = binary:replace(Abs0, <<"\\">>, <<"/">>, [global]),
+    resolve_combined(Abs, 0).
+
+resolve_combined(_Path, Steps) when Steps > 256 ->
+    erlang:error({policy_error, <<"POLICY_ERROR">>});
+resolve_combined(Path, Steps) ->
+    {Prefix, Rest} = split_absolute_prefix(Path),
+    case Prefix of
+        <<>> ->
+            erlang:error({policy_error, <<"POLICY_ERROR">>});
+        _ ->
+            Parts = [Part || Part <- binary:split(Rest, <<"/">>, [global]),
+                Part =/= <<>>, Part =/= <<".">>],
+            walk_path(Prefix, Parts, Steps)
+    end.
+
+walk_path(Current, [], _Steps) ->
+    normalize_path(Current);
+walk_path(Current, [<<"..">> | Tail], Steps) ->
+    walk_path(parent_of(Current), Tail, Steps);
+walk_path(Current, [Part | Tail], Steps) ->
+    Candidate = join_path(Current, Part),
+    case file:read_link_all(unicode:characters_to_list(Candidate)) of
+        {ok, Target0} ->
+            Target = binary:replace(unicode:characters_to_binary(Target0),
+                <<"\\">>, <<"/">>, [global]),
+            Base = case split_absolute_prefix(Target) of
+                {<<>>, _} -> join_path(parent_of(Candidate), Target);
+                _ -> Target
+            end,
+            Combined = lists:foldl(fun(Item, Acc) -> join_path(Acc, Item) end,
+                Base, Tail),
+            resolve_combined(Combined, Steps + 1);
+        _ ->
+            walk_path(Candidate, Tail, Steps)
+    end.
+
+split_absolute_prefix(Path) ->
+    case os:type() of
+        {win32, _} -> split_windows_prefix(Path);
+        _ -> split_unix_prefix(Path)
+    end.
+
+split_unix_prefix(<<"/", Rest/binary>>) -> {<<"/">>, Rest};
+split_unix_prefix(Path) -> {<<>>, Path}.
+
+split_windows_prefix(<<Drive, $:, $/, Rest/binary>>)
+        when (Drive >= $A andalso Drive =< $Z) orelse
+            (Drive >= $a andalso Drive =< $z) ->
+    {<<Drive, $:, $/>>, Rest};
+split_windows_prefix(<<"//", Rest/binary>>) ->
+    case binary:split(Rest, <<"/">>) of
+        [Server, Tail] when Server =/= <<>> ->
+            case binary:split(Tail, <<"/">>) of
+                [Share, More] when Share =/= <<>> ->
+                    {<<"//", Server/binary, "/", Share/binary>>, More};
+                _ ->
+                    {<<>>, <<"//", Rest/binary>>}
+            end;
+        _ ->
+            {<<>>, <<"//", Rest/binary>>}
+    end;
+split_windows_prefix(Path) -> {<<>>, Path}.
+
+join_path(Current, Part) ->
+    case Current of
+        <<>> -> Part;
+        <<"/">> -> <<"/", Part/binary>>;
+        _ ->
+            case binary:last(Current) of
+                $/ -> <<Current/binary, Part/binary>>;
+                _ -> <<Current/binary, "/", Part/binary>>
+            end
+    end.
+
+parent_of(Path) ->
+    {Prefix, Rest} = split_absolute_prefix(Path),
+    Parts = [Part || Part <- binary:split(Rest, <<"/">>, [global]),
+        Part =/= <<>>],
+    Remaining = case Parts of
+        [] -> [];
+        _ -> lists:droplast(Parts)
+    end,
+    lists:foldl(fun(Part, Acc) -> join_path(Acc, Part) end, Prefix, Remaining).
+
 path_checker(Grants) ->
     #{grants => [normalize_grant(Grant) || Grant <- Grants]}.
 
@@ -55,7 +144,7 @@ normalize_grant(#{root := Root, access := Access}) ->
         true -> ok;
         false -> erlang:error({policy_error, <<"POLICY_ERROR">>})
     end,
-    #{root => normalize_path(Root), access => Access}.
+    #{root => resolve_path(Root), access => Access}.
 
 check(#{grants := Grants}, Target, Need) ->
     case lists:member(Need, [<<"read">>, <<"write">>, <<"readwrite">>]) of
@@ -66,7 +155,7 @@ check(#{grants := Grants}, Target, Need) ->
         [] ->
             praxo_models:decision(false, <<"no allowed roots">>);
         _ ->
-            Resolved = normalize_path(Target),
+            Resolved = resolve_path(Target),
             case find_grant(Grants, Resolved, Need) of
                 {ok, _} ->
                     praxo_models:decision(true, <<"allowed">>);
@@ -97,9 +186,18 @@ path_allowed(Checker, Target, Need) ->
     end.
 
 path_within(Root, Target) ->
-    Root == Target orelse
-        (starts_with(Target, <<Root/binary, "/">>) andalso
-            byte_size(Target) > byte_size(Root)).
+    Prefix = case Root of
+        <<>> -> <<"/">>;
+        _ ->
+            case binary:last(Root) of
+                $/ -> Root;
+                _ -> <<Root/binary, "/">>
+            end
+    end,
+    byte_size(Root) > 0 andalso
+        (Root == Target orelse
+            (starts_with(Target, Prefix) andalso
+                byte_size(Target) > byte_size(Root))).
 
 access_allows(<<"readwrite">>, _) -> true;
 access_allows(<<"read">>, <<"read">>) -> true;

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <future>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -95,7 +96,11 @@ public:
 class RecordingSink : public EventSink {
 public:
     std::vector<std::string> types;
-    void emit(const Event& event) override { types.push_back(event.type); }
+    std::vector<Event> events;
+    void emit(const Event& event) override {
+        types.push_back(event.type);
+        events.push_back(event);
+    }
 };
 
 class FailingSink : public EventSink {
@@ -179,6 +184,28 @@ int main() {
         Json integer_schema = Json::parse(R"({"type":"integer"})");
         check(validate(integer_schema, Json(2)).empty(), "schema integer");
         check(validate(integer_schema, Json(2.5)).size() == 1, "schema integer fraction");
+        Json huge_length_schema = Json::parse(R"({"type":"string","minLength":1e100})");
+        check(validate(huge_length_schema, Json("abc")).size() == 1,
+              "schema huge min length");
+
+        bool bad_index_threw = false;
+        try {
+            parse_sse_response(
+                "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":-1,"
+                "\"function\":{\"name\":\"echo\",\"arguments\":\"{}\"}}]}}]}\n\n"
+                "data: [DONE]\n\n", {});
+        } catch (const PraxoError&) {
+            bad_index_threw = true;
+        }
+        check(bad_index_threw, "sse rejects negative tool index");
+
+        bool nonfinite_threw = false;
+        try {
+            Json(std::numeric_limits<double>::infinity()).dump();
+        } catch (const std::invalid_argument&) {
+            nonfinite_threw = true;
+        }
+        check(nonfinite_threw, "json dump rejects non-finite number");
 
         auto manifest = parse_manifest(
             R"({"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",)"
@@ -186,6 +213,18 @@ int main() {
             R"("protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},)"
             R"("health":{},"isolation":"process"})");
         check(manifest.id == "com.example.echo", "plugin manifest");
+        bool bad_manifest_threw = false;
+        try {
+            parse_manifest(
+                R"({"schemaVersion":1e100,"id":"com.example.echo",)"
+                R"("version":"1.0.0","kind":"tool.provider.v1",)"
+                R"("entrypoint":{"type":"process","command":"echo"},)"
+                R"("protocol":"jsonrpc-2","capabilities":[],"permissions":{},)"
+                R"("limits":{},"health":{},"isolation":"process"})");
+        } catch (const PraxoError&) {
+            bad_manifest_threw = true;
+        }
+        check(bad_manifest_threw, "plugin manifest rejects out-of-range integer");
 
         MemoryStore store;
         store.put("s1", {"m1", "event", "Alpha", "2026-01-01T00:00:00Z"});
@@ -236,6 +275,27 @@ int main() {
               "pii tool history nested ssn");
         check(pii_history.dump().find("a@b.com") != std::string::npos,
               "pii input unchanged");
+        RecordingSink redacted_recording;
+        PiiRedactor redactor;
+        PiiRedactedSink redacted_sink(&redacted_recording, &redactor);
+        Event pii_event;
+        pii_event.type = "tool";
+        pii_event.session_id = "s1";
+        pii_event.run_id = "r1";
+        pii_event.data = Json::parse(
+            R"({"email":"a@b.com","nested":{"note":"ssn 123-45-6789"}})");
+        redacted_sink.emit(pii_event);
+        check(pii_event.data.dump().find("a@b.com") != std::string::npos,
+              "pii sink original unchanged");
+        check(!redacted_recording.events.empty(), "pii sink delivered");
+        const auto& delivered = redacted_recording.events.front();
+        check(delivered.data.dump().find("[REDACTED:email]") != std::string::npos,
+              "pii sink email redacted");
+        check(delivered.data.dump().find("[REDACTED:ssn]") != std::string::npos,
+              "pii sink nested redacted");
+        check(delivered.type == "tool" && delivered.session_id == "s1"
+              && delivered.run_id.value_or("") == "r1",
+              "pii sink metadata preserved");
         Json structured_schema = Json::parse(
             R"({"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]})");
         StructuredOutput structured(structured_schema, 0);

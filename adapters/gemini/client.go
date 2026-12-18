@@ -24,6 +24,7 @@ const (
 	// exhaust host memory.
 	maxStreamTextBytes = 32 << 20
 	maxStreamArgBytes  = 8 << 20
+	maxStreamMetaBytes = 8 << 20
 	maxStreamToolCalls = 1024
 )
 
@@ -121,12 +122,13 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 
 	var content strings.Builder
 	var calls []model.ToolCall
+	var usage apiUsage
+	argBytes := 0
+	metaBytes := 0
 	finishReason := ""
 	finished := false
-	argBytes := 0
-	var usage apiUsage
 
-	scanner := bufio.NewScanner(resp.Body)
+	scanner := bufio.NewScanner(newStreamBudgetReader(resp.Body))
 	scanner.Buffer(make([]byte, 64*1024), 1<<20)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
@@ -179,6 +181,11 @@ func (a Adapter) GenerateStream(ctx context.Context, req model.Request, onDelta 
 					return model.Response{}, fmt.Errorf("gemini: tool arguments exceed %d bytes", maxStreamArgBytes)
 				}
 				argBytes += len(raw)
+				metaSize := len(part.FunctionCall.Name)
+				if metaBytes+metaSize > maxStreamMetaBytes {
+					return model.Response{}, fmt.Errorf("gemini: stream metadata exceeds %d bytes", maxStreamMetaBytes)
+				}
+				metaBytes += metaSize
 				calls = append(calls, model.ToolCall{
 					ID:        fmt.Sprintf("call-%d", len(calls)+1),
 					Name:      part.FunctionCall.Name,

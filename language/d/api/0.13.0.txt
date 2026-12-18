@@ -58,6 +58,7 @@ ParsedToolCall
 PartialCall
 PathChecker
 PathGrant
+PiiRedactedSink
 PiiRedactor
 PluginManifest
 PraxoError
@@ -178,7 +179,6 @@ run
 runAgent
 runSubagent
 search
-secureTempPath
 seriesCount
 specs
 start

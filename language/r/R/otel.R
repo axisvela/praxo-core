@@ -1,6 +1,6 @@
 otel_sink <- function(endpoint = "http://127.0.0.1:4318/v1/traces",
                       service_name = "praxo-core", transport = NULL,
-                      allowed_data_keys = character()) {
+                      allowed_data_keys = character(), timeout = 30) {
   sink <- list(
     endpoint = if (is.null(endpoint) || !nzchar(endpoint)) {
       "http://127.0.0.1:4318/v1/traces"
@@ -13,7 +13,8 @@ otel_sink <- function(endpoint = "http://127.0.0.1:4318/v1/traces",
       service_name
     },
     allowedDataKeys = as.character(allowed_data_keys),
-    transport = transport
+    transport = transport,
+    timeout = timeout
   )
   sink$emit <- function(event) otel_emit(sink, event)
   sink
@@ -128,6 +129,8 @@ otel_post <- function(sink, body) {
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(body, input, useBytes = TRUE)
   args <- c("-sS", "-X", "POST", "-H", "content-type: application/json",
+            .curl_timeout_args(list(timeout = sink$timeout)),
+            "--max-filesize", as.character(16 * 1024 * 1024),
             "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", sink$endpoint)
   status_text <- tryCatch(

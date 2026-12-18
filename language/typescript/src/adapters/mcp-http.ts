@@ -1,6 +1,12 @@
 import { isIP } from "node:net";
 
 import { McpProtocolError, McpTransportError } from "../errors";
+import {
+  HTTP_ERROR_LIMIT,
+  HTTP_RESPONSE_LIMIT,
+  addStreamBytes,
+  readBoundedBody,
+} from "./httpBudget";
 import type { McpTransport } from "./mcp-transport";
 
 const DEFAULT_PROTOCOL_VERSION = "2025-03-26";
@@ -104,8 +110,11 @@ export class McpStreamableHTTPTransport implements McpTransport {
     if (response.status === 202 || response.status === 204) {
       return;
     }
+    const mcpError = (message: string): Error => new McpTransportError(message);
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 512);
+      const detail = (
+        await readBoundedBody(response, "mcp", HTTP_ERROR_LIMIT, mcpError)
+      ).slice(0, 512);
       throw new McpTransportError(
         `mcp: HTTP ${response.status}${detail ? `: ${detail}` : ""}`
       );
@@ -115,7 +124,12 @@ export class McpStreamableHTTPTransport implements McpTransport {
       await this.readSSE(response);
       return;
     }
-    const text = await response.text();
+    const text = await readBoundedBody(
+      response,
+      "mcp",
+      HTTP_RESPONSE_LIMIT,
+      mcpError
+    );
     if (!text.trim()) return;
     let parsed: unknown;
     try {
@@ -135,9 +149,12 @@ export class McpStreamableHTTPTransport implements McpTransport {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let received = 0;
+    const mcpError = (message: string): Error => new McpTransportError(message);
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      received = addStreamBytes(received, value.byteLength, "mcp", mcpError);
       buffer += decoder.decode(value, { stream: true });
       buffer = buffer.replace(/\r\n/g, "\n");
       let index = buffer.indexOf("\n\n");

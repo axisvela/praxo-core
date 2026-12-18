@@ -70,7 +70,8 @@ included.
 - Checkpoints are recovery hints, not transactions. It does not provide
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
-  application-owned.
+  application-owned. Default `curl` provider/sink responses are limited to
+  16 MiB, with 64 MiB for provider streams.
 - Base R lacks persistent bidirectional stdio in some environments; the MCP
   client accepts a caller-supplied transport.
 - Go remains the reference implementation; full Go feature parity is not

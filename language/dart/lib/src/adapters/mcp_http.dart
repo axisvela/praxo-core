@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../errors.dart';
 import 'mcp.dart';
+
+const int _maxResponseBytes = 8 << 20;
 
 /// The McpStreamableHttpTransport API.
 class McpStreamableHttpTransport implements McpTransport {
@@ -83,9 +86,13 @@ class McpStreamableHttpTransport implements McpTransport {
     _closed = true;
     if (_sessionId.isNotEmpty) {
       try {
-        final request = await _client.deleteUrl(Uri.parse(endpoint));
+        final request = await _client
+            .deleteUrl(Uri.parse(endpoint))
+            .timeout(const Duration(seconds: 5));
         _applyHeaders(request);
-        await (await request.close()).drain<void>();
+        final response =
+            await request.close().timeout(const Duration(seconds: 5));
+        await response.drain<void>().timeout(const Duration(seconds: 5));
       } catch (_) {
         // Session termination is best-effort.
       }
@@ -97,15 +104,24 @@ class McpStreamableHttpTransport implements McpTransport {
     Map<String, dynamic> message,
     Duration timeout,
   ) async {
-    final httpRequest = await _client.postUrl(Uri.parse(endpoint));
+    final deadline = DateTime.now().add(timeout);
+    final httpRequest = await _client.postUrl(Uri.parse(endpoint)).timeout(
+          _remaining(deadline),
+          onTimeout: () => throw const PraxoError(
+              'MCP_TIMEOUT', 'mcp: HTTP request timed out'),
+        );
     _applyHeaders(httpRequest);
     httpRequest.write(jsonEncode(message));
-    final response = await httpRequest.close().timeout(timeout);
+    final response = await httpRequest.close().timeout(
+      _remaining(deadline),
+      onTimeout: () => throw const PraxoError(
+          'MCP_TIMEOUT', 'mcp: HTTP request timed out'),
+    );
     final session = response.headers.value('mcp-session-id');
     if (session != null && session.isNotEmpty) {
       _sessionId = session;
     }
-    final body = await response.transform(utf8.decoder).join();
+    final body = await _readBody(response, deadline);
     final status = response.statusCode;
     if (status == 202 || status == 204 || body.trim().isEmpty) {
       return <String, dynamic>{};
@@ -123,6 +139,55 @@ class McpStreamableHttpTransport implements McpTransport {
       // The negotiated version is tracked by the client.
     }
     return decoded;
+  }
+
+  Future<String> _readBody(HttpClientResponse response, DateTime deadline) {
+    final completer = Completer<String>();
+    final bytes = BytesBuilder(copy: false);
+    late final StreamSubscription<List<int>> subscription;
+    Timer? timer;
+    void _fail(Object error) {
+      timer?.cancel();
+      if (!completer.isCompleted) {
+        completer.completeError(error);
+      }
+      unawaited(subscription.cancel());
+    }
+
+    timer = Timer(_remaining(deadline), () {
+      _fail(const PraxoError('MCP_TIMEOUT', 'mcp: HTTP response timed out'));
+    });
+    subscription = response.listen(
+      (chunk) {
+        if (completer.isCompleted) return;
+        bytes.add(chunk);
+        if (bytes.length > _maxResponseBytes) {
+          _fail(const PraxoError(
+              'MCP_TRANSPORT', 'mcp: HTTP response too large'));
+        }
+      },
+      onError: (Object error) {
+        _fail(PraxoError(
+            'MCP_TRANSPORT', 'mcp: HTTP response failed: $error'));
+      },
+      onDone: () {
+        timer?.cancel();
+        if (completer.isCompleted) return;
+        try {
+          completer.complete(utf8.decode(bytes.takeBytes()));
+        } on FormatException {
+          completer.completeError(const PraxoError(
+              'MCP_TRANSPORT', 'mcp: invalid UTF-8 response'));
+        }
+      },
+      cancelOnError: true,
+    );
+    return completer.future;
+  }
+
+  Duration _remaining(DateTime deadline) {
+    final remaining = deadline.difference(DateTime.now());
+    return remaining > Duration.zero ? remaining : Duration.zero;
   }
 
   void _applyHeaders(HttpClientRequest request) {

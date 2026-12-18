@@ -59,10 +59,15 @@ ModelCall
 MultiSink
 OpenAICompatibleModel
 OtelSink
+PII_FIELD_DROP
+PII_FIELD_KEEP
+PII_FIELD_REJECT
 ParsedToolCall
 PathChecker
 PathGrant
+PiiBlockPolicy
 PiiMiddleware
+PiiRedactedSink
 PiiRedactor
 Plugin
 PluginManifest

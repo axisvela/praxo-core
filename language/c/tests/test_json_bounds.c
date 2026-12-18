@@ -1,6 +1,8 @@
 #include "praxo.h"
+#include "praxo_core.h"
 
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -209,6 +211,70 @@ static void test_duplicate_key_and_stringify(void) {
     px_arena_free(&arena);
 }
 
+static void test_strict_numbers_and_nul(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    assert(px_parse(&arena, "NaN") == NULL);
+    assert(px_parse(&arena, "Infinity") == NULL);
+    assert(px_parse(&arena, "-Infinity") == NULL);
+    assert(px_parse(&arena, "01") == NULL);
+    assert(px_parse(&arena, "+1") == NULL);
+    assert(px_parse(&arena, "1.") == NULL);
+    assert(px_parse(&arena, ".5") == NULL);
+    assert(px_parse(&arena, "1e") == NULL);
+    assert(px_parse(&arena, "1e999") == NULL);
+    PxValue *valid = px_parse(&arena, "1.5e3");
+    assert(valid != NULL && valid->type == PX_NUM
+        && valid->as.number == 1500.0);
+    assert(px_parse(&arena, "\"a\\u0000b\"") == NULL);
+    assert(px_parse(&arena, "{\"a\\u0000b\":1}") == NULL);
+    px_arena_free(&arena);
+}
+
+static void test_object_key_escaping(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxValue *value = px_parse(&arena, "{\"a\\\"b\":1}");
+    assert(value != NULL && value->type == PX_OBJ
+        && value->as.object.len == 1);
+    char *text = px_stringify(&arena, value);
+    assert(text != NULL && strcmp(text, "{\"a\\\"b\":1}") == 0);
+    PxValue *roundtrip = px_parse(&arena, text);
+    assert(roundtrip != NULL && roundtrip->type == PX_OBJ
+        && roundtrip->as.object.len == 1);
+    assert(px_get_num(roundtrip, "a\"b", -1) == 1);
+    px_arena_free(&arena);
+}
+
+static void test_pii_redaction_growth(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    const size_t count = 1000;
+    const size_t size = count * 7;
+    const char pattern[7] = {'a', '@', 'b', '.', 'c', 'c', ' '};
+    char *input = (char *)malloc(size + 1);
+    assert(input != NULL);
+    for (size_t index = 0; index < count; index++) {
+        memcpy(input + index * 7, pattern, 7);
+    }
+    input[size] = '\0';
+    char *redacted = px_pii_redact(&arena, input);
+    assert(redacted != NULL);
+    assert(strlen(redacted) >= count * 16);
+    assert(strstr(redacted, "[REDACTED:email]") != NULL);
+    free(input);
+    px_arena_free(&arena);
+}
+
+static void test_arena_overflow(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    assert(px_arena_alloc(&arena, SIZE_MAX) == NULL);
+    assert(px_arena_alloc(&arena, SIZE_MAX - 31) == NULL);
+    assert(px_arena_alloc(NULL, 1) == NULL);
+    px_arena_free(&arena);
+}
+
 int main(void) {
     test_truncated_escape();
     test_control_and_trailing();
@@ -219,6 +285,10 @@ int main(void) {
     test_external_storage();
     test_work_budget();
     test_duplicate_key_and_stringify();
+    test_strict_numbers_and_nul();
+    test_object_key_escaping();
+    test_pii_redaction_growth();
+    test_arena_overflow();
     printf("C JSON bounds tests passed\n");
     return 0;
 }

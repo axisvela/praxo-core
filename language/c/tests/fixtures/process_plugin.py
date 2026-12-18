@@ -1,9 +1,13 @@
+import base64
 import json
 import os
 import sys
 import time
 
 TOKEN = os.environ.get("PRAXOVELA_PLUGIN_TOKEN", "")
+
+if "--slow-start" in sys.argv[1:]:
+    time.sleep(30)
 
 
 def respond(frame):
@@ -34,6 +38,14 @@ for raw in sys.stdin.buffer:
             "version": 1,
             "ok": True,
             "payload": request.get("payload", ""),
+        })
+    elif method == "argv":
+        encoded = json.dumps(sys.argv[1:], separators=(",", ":")).encode()
+        respond({
+            "id": request.get("id", ""),
+            "version": 1,
+            "ok": True,
+            "payload": base64.b64encode(encoded).decode(),
         })
     elif method == "denied":
         respond({

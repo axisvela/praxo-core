@@ -382,6 +382,28 @@ int main(void) {
     assert(px_path_checker(&arena, grants, 1, &checker, &code) && code == NULL);
     assert(px_path_allowed(&arena, &checker, "allowed/sub/file", "read"));
     assert(!px_path_allowed(&arena, &checker, "../allowed/file", "read"));
+    PxPathGrant current[] = {{".", "read"}};
+    assert(px_path_checker(&arena, current, 1, &checker, &code) && code == NULL);
+    assert(px_path_allowed(&arena, &checker, "inside/file", "read"));
+    assert(!px_path_allowed(&arena, &checker, "../outside", "read"));
+    assert(!px_path_allowed(&arena, &checker, "/outside", "read"));
+    PxPathGrant root_grant[] = {{"/", "read"}};
+    assert(px_path_checker(&arena, root_grant, 1, &checker, &code) && code == NULL);
+    assert(px_path_allowed(&arena, &checker, "/outside", "read"));
+    PxPathGrant drive[] = {{"C:/safe", "read"}};
+    assert(px_path_checker(&arena, drive, 1, &checker, &code) && code == NULL);
+    assert(px_path_allowed(&arena, &checker, "C:/safe/file", "read"));
+    assert(!px_path_allowed(&arena, &checker, "C:safe/file", "read"));
+    PxPathGrant empty[] = {{"", "read"}};
+    code = NULL;
+    assert(!px_path_checker(&arena, empty, 1, &checker, &code));
+    assert(code != NULL && strcmp(code, "POLICY_ERROR") == 0);
+    char deep[2048] = "allowed";
+    for (int depth = 0; depth < 129; depth++) {
+        strcat(deep, "/a");
+    }
+    assert(px_path_checker(&arena, grants, 1, &checker, &code) && code == NULL);
+    assert(!px_path_allowed(&arena, &checker, deep, "read"));
 
     PxContextMessage messages[] = {
         {"system", "sys"},

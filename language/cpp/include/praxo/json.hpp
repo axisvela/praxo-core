@@ -332,6 +332,9 @@ inline std::string Json::dump() const {
     if (is_bool()) return as_bool() ? "true" : "false";
     if (is_number()) {
         double value = as_number();
+        if (!std::isfinite(value)) {
+            throw std::invalid_argument("JSON cannot represent non-finite numbers");
+        }
         if (std::floor(value) == value && std::abs(value) < 1e15) {
             std::ostringstream out;
             out << static_cast<long long>(value);

@@ -1,6 +1,7 @@
-import std/[httpclient, json, strutils, times]
+import std/[json, strutils, times]
 
 import ../errors
+import ./http_budget
 import ../jsonutil
 import ../models
 import ../runtime
@@ -103,14 +104,9 @@ proc payload(config: OtelConfig, event: Event, nanos: int64): JsonNode =
 
 proc post(config: OtelConfig, body: string,
           headers: seq[(string, string)]): OtelResponse =
-  let client = newHttpClient(timeout = config.timeoutMs)
-  defer: client.close()
-  var httpHeaders = newHttpHeaders()
-  for (key, value) in headers:
-    httpHeaders[key] = value
-  client.headers = httpHeaders
-  let response = client.request(config.endpoint, httpMethod = HttpPost, body = body)
-  result = OtelResponse(status: response.code.int, body: response.body)
+  let response = boundedRequest(config.endpoint, "POST", headers, body,
+    httpResponseLimit, config.timeoutMs, "OTEL_HTTP", "otel")
+  result = OtelResponse(status: response.status, body: response.body)
 
 proc send(config: OtelConfig, event: Event) =
   if config.endpoint.len == 0:

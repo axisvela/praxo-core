@@ -79,6 +79,24 @@ abstract class BaseMiddleware
     }
 }
 
+final class PiiBlockPolicy
+{
+    public const KEEP = 'keep';
+    public const DROP = 'drop';
+    public const REJECT = 'reject';
+
+    public function __construct(
+        public string $imageUrl = self::KEEP,
+        public string $data = self::KEEP,
+    ) {
+    }
+
+    public static function defaults(): self
+    {
+        return new self();
+    }
+}
+
 final class PiiRule
 {
     public function __construct(
@@ -133,8 +151,39 @@ final class PiiRedactor
 
 final class PiiMiddleware extends BaseMiddleware
 {
-    public function __construct(private PiiRedactor $redactor)
-    {
+    private PiiBlockPolicy $blockPolicy;
+
+    public function __construct(
+        private PiiRedactor $redactor,
+        ?PiiBlockPolicy $blockPolicy = null,
+    ) {
+        $this->blockPolicy = $blockPolicy ?? PiiBlockPolicy::defaults();
+        self::applyBlockField(null, 'image_url', $this->blockPolicy->imageUrl);
+        self::applyBlockField(null, 'data', $this->blockPolicy->data);
+    }
+
+    private static function applyBlockField(
+        ?string $value,
+        string $field,
+        string $policy,
+    ): ?string {
+        if (!in_array($policy, [
+            PiiBlockPolicy::KEEP,
+            PiiBlockPolicy::DROP,
+            PiiBlockPolicy::REJECT,
+        ], true)) {
+            throw PraxoException::policy("pii: invalid {$field} block policy {$policy}");
+        }
+        if ($value === null || $value === '') {
+            return $value;
+        }
+        return match ($policy) {
+            PiiBlockPolicy::KEEP => $value,
+            PiiBlockPolicy::DROP => null,
+            PiiBlockPolicy::REJECT => throw PraxoException::policy(
+                "pii: {$field} content block rejected",
+            ),
+        };
     }
 
     public function name(): string
@@ -151,15 +200,31 @@ final class PiiMiddleware extends BaseMiddleware
                 $blocks[] = new ContentBlock(
                     $block->type,
                     $this->redactor->redact($block->text ?? ''),
-                    $block->imageUrl,
-                    $block->data,
+                    self::applyBlockField(
+                        $block->imageUrl,
+                        'image_url',
+                        $this->blockPolicy->imageUrl,
+                    ),
+                    self::applyBlockField(
+                        $block->data,
+                        'data',
+                        $this->blockPolicy->data,
+                    ),
+                );
+            }
+            $toolCalls = [];
+            foreach ($message->toolCalls as $toolCall) {
+                $toolCalls[] = new ToolCall(
+                    $toolCall->id,
+                    $toolCall->name,
+                    $this->redactor->redactValue($toolCall->arguments),
                 );
             }
             $messages[] = new Message(
                 role: $message->role,
                 content: $this->redactor->redact($message->content ?? ''),
                 contentBlocks: $blocks,
-                toolCalls: $message->toolCalls,
+                toolCalls: $toolCalls,
                 toolId: $message->toolId,
             );
         }
@@ -175,6 +240,31 @@ final class PiiMiddleware extends BaseMiddleware
     public function afterTool(MiddlewareToolCall $call, ToolResult $result): void
     {
         $result->value = $this->redactor->redactValue($result->value);
+    }
+}
+
+final class PiiRedactedSink implements EventSink
+{
+    public function __construct(
+        private EventSink $sink,
+        private PiiRedactor $redactor,
+    ) {
+    }
+
+    public function emit(Event $event): void
+    {
+        $data = $event->data;
+        if ($data !== null) {
+            $redacted = $this->redactor->redactValue($data);
+            $data = is_array($redacted) ? $redacted : $data;
+        }
+        $this->sink->emit(new Event(
+            $event->type,
+            $event->sessionId,
+            $event->runId,
+            $data,
+            $event->at,
+        ));
     }
 }
 

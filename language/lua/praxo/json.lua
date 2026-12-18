@@ -127,6 +127,7 @@ function Parser:parse_string()
     self.pos = self.pos + 1
     if c == '"' then break end
     if c ~= "\\" then
+      if c:byte() < 32 then parse_error("control character") end
       out[#out + 1] = c
     else
       local escape = self:peek()
@@ -140,33 +141,67 @@ function Parser:parse_string()
       elseif escape == "r" then out[#out + 1] = "\r"
       elseif escape == "t" then out[#out + 1] = "\t"
       elseif escape == "u" then
-        local hex = self.text:sub(self.pos, self.pos + 3)
-        if #hex < 4 then parse_error("bad unicode") end
+        local function read_hex(position)
+          local hex = self.text:sub(position, position + 3)
+          if not hex:match("^[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]$") then
+            parse_error("bad unicode")
+          end
+          return tonumber(hex, 16)
+        end
+        local code = read_hex(self.pos)
         self.pos = self.pos + 4
-        out[#out + 1] = utf8.char(tonumber(hex, 16))
+        if code >= 0xD800 and code <= 0xDBFF then
+          if self.text:sub(self.pos, self.pos + 1) ~= "\\u" then
+            parse_error("unpaired surrogate")
+          end
+          local low = read_hex(self.pos + 2)
+          if low < 0xDC00 or low > 0xDFFF then
+            parse_error("unpaired surrogate")
+          end
+          self.pos = self.pos + 6
+          code = 0x10000 + (code - 0xD800) * 1024 + (low - 0xDC00)
+        elseif code >= 0xDC00 and code <= 0xDFFF then
+          parse_error("unpaired surrogate")
+        end
+        out[#out + 1] = utf8.char(code)
       else
         parse_error("unknown escape")
       end
     end
   end
-  return table.concat(out)
+  local result = table.concat(out)
+  if utf8.len(result) == nil then parse_error("invalid utf8") end
+  return result
 end
 
 function Parser:parse_number()
   local start = self.pos
   if self:peek() == "-" then self.pos = self.pos + 1 end
-  while self:peek():match("%d") do self.pos = self.pos + 1 end
+  local first = self:peek()
+  if first == "0" then
+    self.pos = self.pos + 1
+  elseif first:match("[1-9]") then
+    self.pos = self.pos + 1
+    while self:peek():match("%d") do self.pos = self.pos + 1 end
+  else
+    parse_error("invalid number")
+  end
   if self:peek() == "." then
     self.pos = self.pos + 1
+    if not self:peek():match("%d") then parse_error("invalid number") end
     while self:peek():match("%d") do self.pos = self.pos + 1 end
   end
   if self:peek() == "e" or self:peek() == "E" then
     self.pos = self.pos + 1
     if self:peek() == "+" or self:peek() == "-" then self.pos = self.pos + 1 end
+    if not self:peek():match("%d") then parse_error("invalid number") end
     while self:peek():match("%d") do self.pos = self.pos + 1 end
   end
-  if self.pos == start then parse_error("expected value") end
-  return tonumber(self.text:sub(start, self.pos - 1))
+  local value = tonumber(self.text:sub(start, self.pos - 1))
+  if value == nil or value ~= value or value == math.huge or value == -math.huge then
+    parse_error("invalid number")
+  end
+  return value
 end
 
 function M.parse(text)
@@ -193,7 +228,10 @@ function M.encode(value)
   if value == true then return "true" end
   if value == false then return "false" end
   if type(value) == "number" then
-    if math.floor(value) == value then return string.format("%d", value) end
+    if value ~= value or value == math.huge or value == -math.huge then
+      error("cannot encode non-finite number")
+    end
+    if math.type(value) == "integer" then return string.format("%d", value) end
     return string.format("%.17g", value)
   end
   if type(value) == "string" then return escape_string(value) end
@@ -204,7 +242,10 @@ function M.encode(value)
       return "[" .. table.concat(parts, ",") .. "]"
     end
     local keys = {}
-    for key in pairs(value) do keys[#keys + 1] = key end
+    for key in pairs(value) do
+      if type(key) ~= "string" then error("object keys must be strings") end
+      keys[#keys + 1] = key
+    end
     table.sort(keys)
     local parts = {}
     for _, key in ipairs(keys) do

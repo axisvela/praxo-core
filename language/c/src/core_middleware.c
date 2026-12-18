@@ -2,15 +2,15 @@
 #include "jsonschema.h"
 
 #include <ctype.h>
+#include <stdint.h>
 #include <string.h>
 
 static bool pii_char(char ch) {
     return isalnum((unsigned char)ch) || strchr("._%+-", ch) != NULL;
 }
 
-char *px_pii_redact(PxArena *arena, const char *text) {
-    size_t size = strlen(text);
-    char *output = px_arena_alloc(arena, size * 2 + 64);
+static bool pii_redact_pass(const char *text, size_t size, char *output,
+        size_t capacity, size_t *written_out) {
     size_t written = 0;
     size_t cursor = 0;
     while (cursor < size) {
@@ -19,8 +19,14 @@ char *px_pii_redact(PxArena *arena, const char *text) {
             at++;
         }
         if (at >= size) {
-            memcpy(output + written, text + cursor, size - cursor);
-            written += size - cursor;
+            size_t count = size - cursor;
+            if (written > capacity || count > capacity - written) {
+                return false;
+            }
+            if (output != NULL) {
+                memcpy(output + written, text + cursor, count);
+            }
+            written += count;
             break;
         }
         size_t first = at;
@@ -28,7 +34,8 @@ char *px_pii_redact(PxArena *arena, const char *text) {
             first--;
         }
         size_t last = at + 1;
-        while (last < size && (isalnum((unsigned char)text[last]) || text[last] == '.' || text[last] == '-')) {
+        while (last < size && (isalnum((unsigned char)text[last])
+                || text[last] == '.' || text[last] == '-')) {
             last++;
         }
         size_t last_dot = 0;
@@ -42,14 +49,55 @@ char *px_pii_redact(PxArena *arena, const char *text) {
             suffix++;
         }
         if (first < at && last_dot > at + 1 && suffix - last_dot - 1 >= 2) {
-            memcpy(output + written, text + cursor, first - cursor);
-            written += first - cursor;
-            memcpy(output + written, "[REDACTED:email]", 16);
-            written += 16;
+            size_t prefix = first - cursor;
+            if (prefix > SIZE_MAX - written) {
+                return false;
+            }
+            size_t after_prefix = written + prefix;
+            if (after_prefix > capacity || 16 > capacity - after_prefix) {
+                return false;
+            }
+            if (output != NULL) {
+                memcpy(output + written, text + cursor, prefix);
+                memcpy(output + after_prefix, "[REDACTED:email]", 16);
+            }
+            written = after_prefix + 16;
             cursor = suffix;
         } else {
-            output[written++] = text[cursor++];
+            if (written >= capacity) {
+                return false;
+            }
+            if (output != NULL) {
+                output[written] = text[cursor];
+            }
+            written++;
+            cursor++;
         }
+    }
+    *written_out = written;
+    return true;
+}
+
+char *px_pii_redact(PxArena *arena, const char *text) {
+    if (arena == NULL) {
+        return NULL;
+    }
+    if (text == NULL) {
+        text = "";
+    }
+    size_t size = strlen(text);
+    size_t needed = 0;
+    if (!pii_redact_pass(text, size, NULL, SIZE_MAX, &needed)
+            || needed == SIZE_MAX) {
+        return NULL;
+    }
+    char *output = px_arena_alloc(arena, needed + 1);
+    if (output == NULL) {
+        return NULL;
+    }
+    size_t written = 0;
+    if (!pii_redact_pass(text, size, output, needed + 1, &written)) {
+        return NULL;
     }
     output[written] = '\0';
     return output;
@@ -83,6 +131,13 @@ PxValue *px_redact_value(PxArena *arena, PxValue *value) {
 }
 
 PxValue *px_extract_json(PxArena *arena, const char *text) {
+    if (text == NULL) {
+        return NULL;
+    }
+    PxValue *direct = px_parse(arena, text);
+    if (direct != NULL) {
+        return direct;
+    }
     const char *start = NULL;
     for (const char *cursor = text; *cursor != '\0'; cursor++) {
         if (*cursor == '{' || *cursor == '[') {

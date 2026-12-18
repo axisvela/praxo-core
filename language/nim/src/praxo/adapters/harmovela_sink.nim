@@ -1,6 +1,7 @@
-import std/[httpclient, json, strformat, strutils, times]
+import std/[json, strformat, strutils, times]
 
 import ../errors
+import ./http_budget
 import ../jsonutil
 import ../models
 import ../runtime
@@ -40,14 +41,9 @@ proc bounded(body: string): string =
 
 proc post(config: HarmovelaConfig, path: string, body: string,
           headers: seq[(string, string)]): HarmovelaResponse =
-  let client = newHttpClient(timeout = config.timeoutMs)
-  defer: client.close()
-  var httpHeaders = newHttpHeaders()
-  for (key, value) in headers:
-    httpHeaders[key] = value
-  client.headers = httpHeaders
-  let response = client.request(config.baseUrl & path, httpMethod = HttpPost, body = body)
-  result = HarmovelaResponse(status: response.code.int, body: response.body)
+  let response = boundedRequest(config.baseUrl & path, "POST", headers, body,
+    httpResponseLimit, config.timeoutMs, "HARMOVELA_HTTP", "harmovela")
+  result = HarmovelaResponse(status: response.status, body: response.body)
 
 proc send(config: HarmovelaConfig, event: Event) =
   if config.baseUrl.len == 0:

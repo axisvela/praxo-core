@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from praxo.agent import Agent, AgentOptions, Session
-from praxo.context import ContextBudget, OffloadFunc
+from praxo.context import ContextBudget, ModelSummarizer, OffloadFunc
 from praxo.errors import (
     ContextBudgetError,
     ModelCallLimitError,
@@ -304,6 +304,55 @@ class MiddlewareTest(unittest.IsolatedAsyncioTestCase):
         )
         with self.assertRaises(ContextBudgetError):
             await agent.run(Session(id="s1"), "go")
+
+    async def test_pii_redacts_before_tool_selection(self) -> None:
+        captured = []
+
+        class CapturingSelector:
+            async def select(self, query, tools):
+                captured.append(query)
+                return []
+
+        agent = Agent(
+            AgentOptions(
+                legacy=True,
+                model=ScriptModel([response("done")]),
+                pii_redactor=PIIRedactor(default_pii_rules()),
+                tool_selector=CapturingSelector(),
+            )
+        )
+        await agent.run(Session(id="s1"), "email a@b.com")
+        self.assertEqual(len(captured), 1)
+        self.assertNotIn("a@b.com", captured[0])
+        self.assertIn("[REDACTED:email]", captured[0])
+
+    async def test_pii_redacts_summarizer_history(self) -> None:
+        main = ScriptModel([response("done")])
+        summaries = ScriptModel([response("summary")])
+        agent = Agent(
+            AgentOptions(
+                legacy=True,
+                model=main,
+                pii_redactor=PIIRedactor(default_pii_rules()),
+                context=ContextBudget(max_tokens=250, keep_recent=1),
+                compactor=ModelSummarizer(summaries, max_summary_tokens=64),
+            )
+        )
+        session = Session(
+            id="s1",
+            messages=[
+                Message(role="user", content="email a@b.com " + "x" * 800),
+                Message(role="assistant", content="y" * 800),
+            ],
+        )
+        await agent.run(session, "continue")
+        self.assertEqual(len(summaries.requests), 1)
+        for message in summaries.requests[0].messages:
+            self.assertNotIn("a@b.com", message.content)
+        self.assertTrue(
+            any("[REDACTED:email]" in message.content
+                for message in summaries.requests[0].messages)
+        )
 
 
 if __name__ == "__main__":

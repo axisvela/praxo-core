@@ -12,6 +12,7 @@ from ._agent_options import _copy_options
 from .context import (
     ContextBudget,
     ContextCompactor,
+    ModelSummarizer,
     Offloader,
     estimate_tokens,
     load_agents_md,
@@ -212,9 +213,36 @@ def _resolve_governed(options: AgentOptions) -> set[str]:
     raise ValueError(f"agent: unknown tool scope mode {scope.mode!r}")
 
 
+class _RedactingModel:
+    def __init__(self, model: Model, middleware: Middleware) -> None:
+        self._model = model
+        self._middleware = middleware
+
+    async def generate(self, request: Request) -> Response:
+        call = ModelCall("", "", request)
+        if self._middleware.before_model is not None:
+            await maybe_await(self._middleware.before_model(call))
+        if call.request is None:
+            raise ValueError("agent: redaction replaced request with null")
+        return await self._model.generate(call.request)
+
+
 class Agent:
     def __init__(self, options: AgentOptions) -> None:
         options = _copy_options(options)
+        if (
+            options.pii_redactor is not None
+            and isinstance(options.compactor, ModelSummarizer)
+            and options.compactor.model is not None
+        ):
+            options.compactor = ModelSummarizer(
+                _RedactingModel(
+                    options.compactor.model,
+                    pii_middleware(options.pii_redactor),
+                ),
+                options.compactor.prompt,
+                options.compactor.max_summary_tokens,
+            )
         self._execution_options = options
         if options.governed and not options.legacy:
             self.governed_tools: set[str] | None = _resolve_governed(options)
@@ -236,10 +264,10 @@ class Agent:
         middleware = list(options.middleware)
         if options.structured_output is not None:
             middleware.append(options.structured_output.middleware())
-        if options.tool_selector is not None:
-            middleware.append(tool_selection_middleware(options.tool_selector))
         if options.pii_redactor is not None:
             middleware.append(pii_middleware(options.pii_redactor))
+        if options.tool_selector is not None:
+            middleware.append(tool_selection_middleware(options.tool_selector))
         if options.model_call_limit > 0 or options.tool_call_limit > 0:
             middleware.append(
                 call_limit_middleware(
@@ -311,13 +339,18 @@ class Agent:
                     + response.usage.output_tokens,
                     cached_tokens=usage.cached_tokens
                     + response.usage.cached_tokens,
+                    measured=usage.measured and response.usage.measured,
                 )
-                if (
-                    self._execution_options.max_tokens > 0
-                    and usage.input_tokens + usage.output_tokens
-                    > self._execution_options.max_tokens
-                ):
-                    raise MaxTokensError("agent: max tokens exceeded")
+                if self._execution_options.max_tokens > 0:
+                    if not usage.measured:
+                        raise MaxTokensError(
+                            "agent: max tokens exceeded: usage unavailable"
+                        )
+                    if (
+                        usage.input_tokens + usage.output_tokens
+                        > self._execution_options.max_tokens
+                    ):
+                        raise MaxTokensError("agent: max tokens exceeded")
                 if not response.message.tool_calls:
                     messages.append(response.message)
                     result = Result(
@@ -594,9 +627,21 @@ class Agent:
     async def _finish_tool(
         self, prepared: _PreparedTool, result: ToolResult
     ) -> Message:
-        await self._after_tool(prepared.middleware_call, result)
+        observer_error: BaseException | None = None
+        try:
+            await self._after_tool(prepared.middleware_call, result)
+        except BaseException as exc:
+            observer_error = exc
         if result.error is not None:
+            if observer_error is not None:
+                note = (
+                    "after_tool observer failed: "
+                    f"{type(observer_error).__name__}: {observer_error}"
+                )
+                result.error.add_note(note)
             raise result.error
+        if observer_error is not None:
+            raise observer_error
         active = prepared.call
         try:
             raw = json.dumps(

@@ -1,6 +1,7 @@
 #include "praxo/jsonschema.hpp"
 
 #include <cmath>
+#include <limits>
 #include <regex>
 
 namespace praxo {
@@ -65,15 +66,21 @@ void visit_string(const Json& schema, const Json& data, const std::string& path,
     }
     const std::string& text = data.as_string();
     std::size_t length = utf8_length(text);
-    int min_length = schema.contains("minLength") && schema.at("minLength").is_number()
-        ? static_cast<int>(schema.at("minLength").as_number()) : 0;
-    int max_length = schema.contains("maxLength") && schema.at("maxLength").is_number()
-        ? static_cast<int>(schema.at("maxLength").as_number()) : 0;
-    if (min_length > 0 && length < static_cast<std::size_t>(min_length)) {
+    auto read_length = [&](const char* key) -> std::size_t {
+        if (!schema.contains(key) || !schema.at(key).is_number()) return 0;
+        double raw = schema.at(key).as_number();
+        if (!std::isfinite(raw) || raw <= 0) return 0;
+        double limit = static_cast<double>(std::numeric_limits<std::size_t>::max());
+        if (raw >= limit) return std::numeric_limits<std::size_t>::max();
+        return static_cast<std::size_t>(raw);
+    };
+    std::size_t min_length = read_length("minLength");
+    std::size_t max_length = read_length("maxLength");
+    if (min_length > 0 && length < min_length) {
         errors.push_back({path, "min length " + std::to_string(min_length) +
                                   ", got " + std::to_string(length)});
     }
-    if (max_length > 0 && length > static_cast<std::size_t>(max_length)) {
+    if (max_length > 0 && length > max_length) {
         errors.push_back({path, "max length " + std::to_string(max_length) +
                                   ", got " + std::to_string(length)});
     }

@@ -1,4 +1,4 @@
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -146,6 +146,13 @@ impl Transport for StdTransport {
         stream
             .set_write_timeout(Some(Duration::from_secs(30)))
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
+        reject_newlines(&request.method)?;
+        reject_newlines(path)?;
+        reject_newlines(authority)?;
+        for (name, value) in &request.headers {
+            reject_newlines(name)?;
+            reject_newlines(value)?;
+        }
         let mut raw = format!(
             "{} {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
             request.method, path, authority
@@ -158,12 +165,20 @@ impl Transport for StdTransport {
         stream
             .write_all(raw.as_bytes())
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
-        let mut bytes = Vec::new();
-        stream
-            .read_to_end(&mut bytes)
+        let bytes = crate::http_budget::read_bounded(stream, crate::http_budget::RESPONSE_LIMIT)
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
         parse_response(&bytes)
     }
+}
+
+fn reject_newlines(value: &str) -> Result<()> {
+    if value.chars().any(|ch| ch == '\r' || ch == '\n') {
+        return Err(PraxoError::new(
+            "HARMOVELA_TRANSPORT",
+            "harmovela: CRLF in request metadata",
+        ));
+    }
+    Ok(())
 }
 
 fn split_authority(authority: &str) -> Result<(String, u16)> {

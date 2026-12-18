@@ -297,6 +297,22 @@ external-production acceptance, or SDK `1.0` acceptance. See
 [governance migration](../../docs/project/release/migration-governance.md) for
 upgrade notes.
 VFS is not yet implemented; see the support policy for current scope.
+PII middleware redacts model-bound content strings, content-block text,
+historical tool-call arguments, and tool results. By default, content-block
+`image_url`/`data` fields and event-sink payloads remain unchanged;
+`PIIBlockPolicy` applies explicit `keep`/`drop`/`reject` decisions to those
+structured fields, and `PIIRedactedSink` rejects or redacts copies of emitted
+event data without mutating the original event or execution arguments. Regex
+rules are not a complete DLP system. Provider and HTTP MCP JSON responses are
+limited to 16 MiB, error bodies to 64 KiB, and cumulative provider/MCP SSE
+input to 64 MiB.
+
+OpenAI-compatible streaming requests `stream_options.include_usage` by default
+(`OpenAIConfig.include_usage`). Omitted or invalid usage is reported as
+`Usage.measured == False`, while measured zero keeps `measured == True`; with a
+configured `max_tokens` budget, unknown usage fails closed. JSON Schema
+`pattern` uses the documented `praxo-re2-portable-v1` subset and `enum` applies
+even without `type` with JSON-aware composite equality.
 
 ## Requirements
 

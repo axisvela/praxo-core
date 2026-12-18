@@ -199,6 +199,108 @@ test("context budget fails closed", async () => {
   );
 });
 
+test("anthropic and gemini honor timeoutMs", async () => {
+  const originalFetch = global.fetch;
+  try {
+    global.fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () =>
+          reject(new Error("aborted"))
+        );
+      });
+    const request = { messages: [{ role: "user", content: "hi" }] };
+    for (const Model of [praxo.AnthropicModel, praxo.GeminiModel]) {
+      const model = new Model({ apiKey: "k", model: "m", timeoutMs: 20 });
+      await assert.rejects(
+        model.generate(request),
+        (error) => error instanceof praxo.AbortError
+      );
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("model summarizer carries prior summary", async () => {
+  const captured = [];
+  const summarizer = new praxo.ModelSummarizer(
+    {
+      async generate(request) {
+        captured.push(...request.messages);
+        return { message: { role: "assistant", content: "new summary" } };
+      },
+    },
+    "",
+    64
+  );
+  const messages = [
+    { role: "system", content: "[context summary: ORIGINAL_FACT]" },
+    { role: "user", content: "u".repeat(800) },
+    { role: "assistant", content: "a".repeat(800) },
+    { role: "user", content: "latest" },
+  ];
+  const out = await summarizer.compact(
+    messages,
+    new praxo.ContextBudget(250, 1)
+  );
+  assert.ok(
+    captured.some((message) => message.content.includes("ORIGINAL_FACT"))
+  );
+  assert.ok(out.some((message) => message.content.includes("new summary")));
+});
+
+test("PII redacts summarizer and tool selection inputs", async () => {
+  const summarizerMessages = [];
+  let selectedQuery = "";
+  const agent = new praxo.Agent({
+    legacy: true,
+    model: {
+      async generate() {
+        return { message: { role: "assistant", content: "done" } };
+      },
+    },
+    piiRedactor: new praxo.PIIRedactor(praxo.defaultPiiRules()),
+    toolSelector: {
+      async select(query) {
+        selectedQuery = query;
+        return [];
+      },
+    },
+    context: new praxo.ContextBudget(250, 1),
+    compactor: new praxo.ModelSummarizer(
+      {
+        async generate(request) {
+          summarizerMessages.push(...request.messages);
+          return { message: { role: "assistant", content: "summary" } };
+        },
+      },
+      "",
+      64
+    ),
+  });
+  await agent.run(
+    {
+      id: "s1",
+      messages: [
+        { role: "user", content: "email a@b.com " + "x".repeat(800) },
+        { role: "assistant", content: "y".repeat(800) },
+      ],
+    },
+    "contact a@b.com"
+  );
+  assert.ok(selectedQuery.includes("[REDACTED:email]"));
+  assert.ok(!selectedQuery.includes("a@b.com"));
+  assert.ok(summarizerMessages.length > 0);
+  for (const message of summarizerMessages) {
+    assert.ok(!String(message.content ?? "").includes("a@b.com"));
+  }
+  assert.ok(
+    summarizerMessages.some((message) =>
+      String(message.content ?? "").includes("[REDACTED:email]")
+    )
+  );
+});
+
 test("startup event failure runs afterRun cleanup", async () => {
   const trace = [];
   const agent = new praxo.Agent({ legacy: true,
@@ -285,4 +387,362 @@ test("tool selection releases failed run state", async () => {
     sessionId: "s1",
     call: { id: "c1", name: "other", arguments: {} },
   });
+});
+
+function bounded(promise, message, ms = 3000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function toolCallModel(calls) {
+  let step = 0;
+  return {
+    async generate() {
+      step += 1;
+      if (step === 1) {
+        return {
+          message: { role: "assistant", content: "", toolCalls: calls },
+        };
+      }
+      return { message: { role: "assistant", content: "final" } };
+    },
+  };
+}
+
+test("parallel cancellation waits for started workers and observes real results once", async () => {
+  const controller = new AbortController();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let bothStarted;
+  const started = new Promise((resolve) => {
+    bothStarted = resolve;
+  });
+  let startedCount = 0;
+  const invoked = [];
+  const observed = [];
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "work",
+    description: "work",
+    async invoke(args) {
+      invoked.push(args.index);
+      startedCount += 1;
+      if (startedCount === 2) bothStarted();
+      await gate;
+      return { index: args.index, done: true };
+    },
+  });
+  const agent = new praxo.Agent({
+    legacy: true,
+    signal: controller.signal,
+    maxParallelTools: 2,
+    tools,
+    model: toolCallModel(
+      [0, 1, 2, 3].map((index) => ({
+        id: `c${index}`,
+        name: "work",
+        arguments: { index },
+      }))
+    ),
+    middleware: [
+      {
+        afterTool(call, result) {
+          observed.push({ id: call.call.id, ...result });
+        },
+      },
+    ],
+  });
+  const run = agent.run({ id: "s1" }, "go");
+  await bounded(started, "parallel workers did not start");
+  controller.abort();
+  release();
+  await assert.rejects(run, praxo.AbortError);
+  assert.deepEqual(invoked, [0, 1]);
+  assert.deepEqual(
+    observed.map((item) => item.id),
+    ["c0", "c1"]
+  );
+  for (const item of observed) {
+    assert.equal(item.error, undefined);
+    assert.equal(item.value.done, true);
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(observed.length, 2);
+});
+
+test("cancellation preserves completed sibling result while another worker settles", async () => {
+  const controller = new AbortController();
+  let secondStarted;
+  const started = new Promise((resolve) => {
+    secondStarted = resolve;
+  });
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const observed = [];
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "work",
+    description: "work",
+    async invoke(args) {
+      if (args.index === 0) return { index: 0, real: true };
+      secondStarted();
+      await gate;
+      return { index: 1, settled: true };
+    },
+  });
+  const agent = new praxo.Agent({
+    legacy: true,
+    signal: controller.signal,
+    maxParallelTools: 2,
+    tools,
+    model: toolCallModel([
+      { id: "c0", name: "work", arguments: { index: 0 } },
+      { id: "c1", name: "work", arguments: { index: 1 } },
+    ]),
+    middleware: [
+      {
+        afterTool(call, result) {
+          observed.push({ id: call.call.id, value: result.value });
+        },
+      },
+    ],
+  });
+  const run = agent.run({ id: "s1" }, "go");
+  await bounded(started, "second worker did not start");
+  controller.abort();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  release();
+  await assert.rejects(run, praxo.AbortError);
+  assert.deepEqual(observed, [
+    { id: "c0", value: { index: 0, real: true } },
+    { id: "c1", value: { index: 1, settled: true } },
+  ]);
+});
+
+test("tool primary error survives observer failure once with secondary diagnostic", async () => {
+  const primary = new Error("tool primary");
+  const secondary = new Error("observer secondary");
+  let observations = 0;
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "boom",
+    description: "boom",
+    async invoke() {
+      throw primary;
+    },
+  });
+  const agent = new praxo.Agent({
+    legacy: true,
+    tools,
+    model: toolCallModel([{ id: "c1", name: "boom", arguments: {} }]),
+    middleware: [
+      {
+        afterTool() {
+          observations += 1;
+          throw secondary;
+        },
+      },
+    ],
+  });
+  const error = await agent.run({ id: "s1" }, "go").then(
+    () => {
+      throw new Error("expected failure");
+    },
+    (caught) => caught
+  );
+  assert.equal(error, primary);
+  assert.equal(error.cause, secondary);
+  assert.equal(observations, 1);
+});
+
+test("observer can intentionally convert a tool error result", async () => {
+  let observations = 0;
+  const seen = [];
+  let step = 0;
+  const tools = new praxo.Registry();
+  tools.register({
+    name: "boom",
+    description: "boom",
+    async invoke() {
+      throw new Error("tool boom");
+    },
+  });
+  const agent = new praxo.Agent({
+    legacy: true,
+    tools,
+    model: {
+      async generate(request) {
+        step += 1;
+        if (step === 1) {
+          return {
+            message: {
+              role: "assistant",
+              content: "",
+              toolCalls: [{ id: "c1", name: "boom", arguments: {} }],
+            },
+          };
+        }
+        const tool = request.messages.find((message) => message.role === "tool");
+        seen.push(JSON.parse(tool.content));
+        return { message: { role: "assistant", content: "final" } };
+      },
+    },
+    middleware: [
+      {
+        afterTool(_call, result) {
+          observations += 1;
+          result.error = undefined;
+          result.value = { converted: true };
+        },
+      },
+    ],
+  });
+  const result = await agent.run({ id: "s1" }, "go");
+  assert.equal(result.output, "final");
+  assert.deepEqual(seen, [{ converted: true }]);
+  assert.equal(observations, 1);
+});
+
+test("maxTokens accumulates measured usage and fails closed on unknown usage", async () => {
+  let step = 0;
+  const tools = new praxo.Registry();
+  tools.register(new praxo.FuncTool("echo", "Echo", (args) => args));
+  const measured = new praxo.Agent({
+    legacy: true,
+    tools,
+    maxTokens: 10,
+    model: {
+      async generate() {
+        step += 1;
+        if (step === 1) {
+          return {
+            message: {
+              role: "assistant",
+              content: "",
+              toolCalls: [{ id: "c1", name: "echo", arguments: {} }],
+            },
+            usage: praxo.usage(4, 4),
+          };
+        }
+        return {
+          message: { role: "assistant", content: "done" },
+          usage: praxo.usage(1, 2),
+        };
+      },
+    },
+  });
+  await assert.rejects(
+    measured.run({ id: "s1" }, "go"),
+    (error) => error instanceof praxo.MaxTokensError
+  );
+
+  const unknownBudget = new praxo.Agent({
+    legacy: true,
+    maxTokens: 5,
+    model: {
+      async generate() {
+        return { message: { role: "assistant", content: "done" } };
+      },
+    },
+  });
+  await assert.rejects(
+    unknownBudget.run({ id: "s1" }, "go"),
+    (error) =>
+      error instanceof praxo.MaxTokensError &&
+      /usage unavailable/.test(error.message)
+  );
+
+  const unknownUnbudgeted = new praxo.Agent({
+    legacy: true,
+    model: {
+      async generate() {
+        return { message: { role: "assistant", content: "done" } };
+      },
+    },
+  });
+  const result = await unknownUnbudgeted.run({ id: "s1" }, "go");
+  assert.equal(result.output, "done");
+  assert.equal(result.usage, undefined);
+});
+
+test("schema portable pattern subset matches RE2 anchors and classes", () => {
+  const valid = (pattern, data) =>
+    praxo.validate({ type: "string", pattern }, data).length === 0;
+  assert.equal(valid("^a+$", "aaa"), true);
+  assert.equal(valid("^a+$", "aaa\n"), false);
+  assert.equal(valid("^.$", "é"), true);
+  assert.equal(valid("^.$", "\n"), false);
+  assert.equal(valid("^\\d+$", "123"), true);
+  assert.equal(valid("^\\d+$", "١٢٣"), false);
+  assert.equal(valid("^\\w+$", "abc_1"), true);
+  assert.equal(valid("^\\w+$", "é"), false);
+  assert.equal(valid("^\\s$", " "), true);
+  assert.equal(valid("^\\s$", "\u00a0"), false);
+  assert.equal(valid("^é$", "é"), true);
+  assert.equal(valid("^[é-ê]+$", "éê"), true);
+  assert.equal(valid("^\\bword\\b$", "word"), true);
+  assert.equal(valid("^\\bword\\b$", "xword"), false);
+  assert.equal(valid("(?:ab)+", "abab"), true);
+});
+
+test("schema enum applies without type and compares JSON composites", () => {
+  assert.equal(praxo.validate({ enum: ["a", "b"] }, "a").length, 0);
+  assert.equal(praxo.validate({ enum: ["a", "b"] }, "c").length, 1);
+  assert.equal(praxo.validate({ enum: ["a", null] }, null).length, 0);
+  assert.equal(praxo.validate({ enum: ["a"] }, null).length, 1);
+  assert.equal(
+    praxo.validate({ enum: [{ a: 1 }, ["x", 2]] }, { a: 1 }).length,
+    0
+  );
+  assert.equal(
+    praxo.validate({ enum: [{ a: 1 }, ["x", 2]] }, ["x", 2]).length,
+    0
+  );
+  assert.equal(
+    praxo.validate({ enum: [{ a: 1 }, ["x", 2]] }, { a: 2 }).length,
+    1
+  );
+  assert.equal(
+    praxo.validate({ enum: [{ a: 1 }, ["x", 2]] }, ["x", 3]).length,
+    1
+  );
+  assert.equal(
+    praxo.validate({ type: "string", enum: ["a", null] }, null).length,
+    1
+  );
+});
+
+test("schema rejects unsupported portable pattern syntax", () => {
+  for (const pattern of [
+    "a(?=b)",
+    "(?<!a)b",
+    "(a)\\1",
+    "(?i)a",
+    "[[:alpha:]]",
+    "a++",
+    "\\q",
+    "\\p{L}",
+    "\\P{L}",
+    "\\p{Han}",
+    "\\A",
+    "a\\z",
+    "\\v",
+    "\\a",
+    "\\x{41}",
+    "a{1001}",
+    "a**",
+    "(?:a",
+    "a)",
+  ]) {
+    const errors = praxo.validate({ type: "string", pattern }, "a");
+    assert.equal(errors.length, 1, pattern);
+    assert.match(errors[0].message, /invalid pattern/, pattern);
+  }
 });

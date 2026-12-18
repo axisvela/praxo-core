@@ -204,6 +204,7 @@ fn parse_stream(
                     .get("cachedContentTokenCount")
                     .and_then(Value::as_i64)
                     .unwrap_or(usage.cached_tokens),
+                measured: true,
             };
         }
         if let Some(candidate) = chunk
@@ -381,6 +382,7 @@ fn parse_response(data: &Value) -> Result<Response> {
             input_tokens: usage["promptTokenCount"].as_i64().unwrap_or(0),
             output_tokens: usage["candidatesTokenCount"].as_i64().unwrap_or(0),
             cached_tokens: usage["cachedContentTokenCount"].as_i64().unwrap_or(0),
+            measured: true,
         },
         finish_reason: candidate["finishReason"].as_str().map(str::to_string),
     })

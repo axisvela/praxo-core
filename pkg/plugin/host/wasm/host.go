@@ -142,12 +142,16 @@ type Host struct {
 	// return even while a CPU-bound guest holds it.
 	writeCh chan struct{}
 
-	mu      sync.Mutex
-	pending map[string]chan Response
-	started bool
-	stopped bool
-	done    bool
-	exitErr error
+	mu          sync.Mutex
+	pending     map[string]chan Response
+	started     bool
+	starting    bool
+	startDone   chan struct{}
+	startCancel context.CancelFunc
+	ready       bool
+	stopped     bool
+	done        bool
+	exitErr     error
 
 	sem chan struct{}
 
@@ -215,18 +219,53 @@ func (h *Host) Start(ctx context.Context) error {
 		h.mu.Unlock()
 		return errors.New("pluginrt/wasm: host already started")
 	}
-	h.started = true
+	if h.starting {
+		h.mu.Unlock()
+		return errors.New("pluginrt/wasm: host is already starting")
+	}
+	if h.stopped {
+		h.mu.Unlock()
+		return errors.New("pluginrt/wasm: host is stopped")
+	}
+	h.starting = true
+	h.startDone = make(chan struct{})
+	done := h.startDone
 	h.mu.Unlock()
+	defer func() {
+		h.mu.Lock()
+		h.starting = false
+		h.startDone = nil
+		h.mu.Unlock()
+		close(done)
+	}()
 
 	startCtx, cancel := context.WithTimeout(ctx, h.cfg.StartTimeout)
 	defer cancel()
+	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		return errors.New("pluginrt/wasm: stopped during start")
+	}
+	h.startCancel = cancel
+	h.mu.Unlock()
+	defer func() {
+		h.mu.Lock()
+		h.startCancel = nil
+		h.mu.Unlock()
+	}()
 
 	rt := wazero.NewRuntimeWithConfig(ctx,
 		wazero.NewRuntimeConfig().
 			WithMemoryLimitPages(h.cfg.MaxMemoryPages).
 			WithCloseOnContextDone(true))
 	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		_ = rt.Close(ctx)
+		return errors.New("pluginrt/wasm: stopped during start")
+	}
 	h.runtime = rt
+	h.started = true
 	h.mu.Unlock()
 
 	// Host-provided reply channel; the guest calls back into it.
@@ -248,8 +287,19 @@ func (h *Host) Start(ctx context.Context) error {
 		return fmt.Errorf("pluginrt/wasm: instantiate: %w", err)
 	}
 	h.mu.Lock()
-	h.module = mod
+	stopped := h.stopped
+	if !stopped {
+		h.module = mod
+	}
 	h.mu.Unlock()
+	if stopped || startCtx.Err() != nil {
+		err := errors.New("pluginrt/wasm: stopped during start")
+		if startCtx.Err() != nil {
+			err = startCtx.Err()
+		}
+		h.failStart(err, "start_canceled")
+		return err
+	}
 
 	// Fail closed if the guest does not implement the frame bridge with the
 	// exact ABI. Checking only for exported names is insufficient: a function
@@ -271,6 +321,15 @@ func (h *Host) Start(ctx context.Context) error {
 		h.failStart(err, reason)
 		return fmt.Errorf("pluginrt/wasm: health handshake: %w", err)
 	}
+	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		err := errors.New("pluginrt/wasm: stopped during start")
+		h.failStart(err, "start_canceled")
+		return err
+	}
+	h.ready = true
+	h.mu.Unlock()
 	return nil
 }
 
@@ -410,7 +469,7 @@ func (h *Host) Invoke(ctx context.Context, service, method string, payload []byt
 func (h *Host) active() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.started && !h.stopped && h.exitErr == nil && h.module != nil
+	return h.started && h.ready && !h.stopped && h.exitErr == nil && h.module != nil
 }
 
 func (h *Host) notActive(ctx context.Context, service, method string) error {
@@ -632,10 +691,29 @@ func (h *Host) Stop(ctx context.Context) error {
 		return nil
 	}
 	h.stopped = true
+	starting := h.starting
+	done := h.startDone
+	cancelStart := h.startCancel
+	h.mu.Unlock()
+	if starting && done != nil {
+		if cancelStart != nil {
+			cancelStart()
+		}
+		<-done
+	}
+	h.mu.Lock()
 	started := h.started
+	ready := h.ready
 	h.mu.Unlock()
 	if !started {
 		h.hostCancel()
+		h.markExited(nil)
+		return nil
+	}
+	if !ready {
+		h.hostCancel()
+		h.failPending("plugin stopped")
+		h.closeModule(ctx)
 		h.markExited(nil)
 		return nil
 	}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Praxo\Core\Adapters;
 
+use Praxo\Internal\HeaderValue;
+use Praxo\Internal\HttpResponseReader;
 use Praxo\Core\PraxoException;
 
 class HttpMCPTransport implements MCPTransport
@@ -29,6 +31,10 @@ class HttpMCPTransport implements MCPTransport
         }
         if ($scheme === 'http' && !self::isLoopback($host)) {
             throw new PraxoException('MCP_TRANSPORT', 'mcp: HTTP endpoint must use HTTPS');
+        }
+        HeaderValue::require('MCP-Protocol-Version', $protocolVersion, 'MCP_TRANSPORT');
+        foreach ($headers as $name => $value) {
+            HeaderValue::require((string) $name, (string) $value, 'MCP_TRANSPORT');
         }
         $this->protocolVersion = $protocolVersion;
     }
@@ -152,6 +158,7 @@ class HttpMCPTransport implements MCPTransport
     ): array {
         $lines = [];
         foreach ($headers as $key => $value) {
+            HeaderValue::require((string) $key, (string) $value, 'MCP_TRANSPORT');
             $lines[] = "{$key}: {$value}";
         }
         $context = stream_context_create([
@@ -165,7 +172,13 @@ class HttpMCPTransport implements MCPTransport
                 'max_redirects' => 0,
             ],
         ]);
-        $raw = @file_get_contents($this->endpoint, false, $context);
+        $raw = HttpResponseReader::read(
+            $this->endpoint,
+            $context,
+            HttpResponseReader::STREAM_LIMIT,
+            'MCP_TRANSPORT',
+            'mcp: HTTP transport failed',
+        );
         $responseLines = function_exists('http_get_last_response_headers')
             ? (http_get_last_response_headers() ?? [])
             : ($http_response_header ?? []);
@@ -180,9 +193,6 @@ class HttpMCPTransport implements MCPTransport
             }
             $responseHeaders[strtolower(trim(substr($line, 0, $separator)))] =
                 trim(substr($line, $separator + 1));
-        }
-        if ($raw === false) {
-            throw new PraxoException('MCP_TRANSPORT', 'mcp: HTTP transport failed');
         }
         return [$status, $responseHeaders, $raw];
     }

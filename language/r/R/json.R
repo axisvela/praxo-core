@@ -81,7 +81,7 @@ json_parse <- function(text) {
     }
     text <- paste(chars[start:(i - 1L)], collapse = "")
     value <- suppressWarnings(as.numeric(text))
-    if (is.na(value)) stop("invalid JSON number")
+    if (is.na(value) || !is.finite(value)) stop("invalid JSON number")
     value
   }
 
@@ -153,8 +153,14 @@ json_parse <- function(text) {
 
 json_encode <- function(value) {
   if (is.null(value) || is_json_null(value)) return("null")
-  if (is.logical(value)) return(if (value) "true" else "false")
-  if (is.numeric(value)) return(format(value, scientific = FALSE, trim = TRUE))
+  if (is.logical(value)) {
+    if (length(value) != 1L || is.na(value)) stop("cannot encode value")
+    return(if (value) "true" else "false")
+  }
+  if (is.numeric(value)) {
+    if (length(value) != 1L || !is.finite(value)) stop("cannot encode value")
+    return(format(value, scientific = FALSE, trim = TRUE))
+  }
   if (is.character(value) && length(value) == 1L) {
     chars <- strsplit(value, "", fixed = TRUE)[[1]]
     escaped <- vapply(chars, function(ch) {

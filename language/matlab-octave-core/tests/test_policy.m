@@ -67,6 +67,20 @@ assert(strcmp(praxo.normalize_path('/../../allowed'), '/allowed'));
 parent = praxo.path_checker(struct('root', '../allowed', 'access', 'read'));
 assert(praxo.path_allowed(parent, '../allowed/secret', 'read'));
 assert(~praxo.path_allowed(parent, 'allowed/secret', 'read'));
+empty_rejected = false;
+try
+    praxo.path_checker(struct('root', '', 'access', 'read'));
+catch
+    empty_rejected = true;
+end
+assert(empty_rejected, 'policy empty root was accepted');
+current_checker = praxo.path_checker(struct('root', '.', 'access', 'read'));
+assert(praxo.path_allowed(current_checker, 'inside/file', 'read'));
+assert(~praxo.path_allowed(current_checker, '/outside', 'read'));
+if ~ispc
+    root_checker = praxo.path_checker(struct('root', '/', 'access', 'read'));
+    assert(praxo.path_allowed(root_checker, '/outside', 'read'));
+end
 if ispc
     rejected = false;
     try

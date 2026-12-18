@@ -39,6 +39,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"os/exec"
 	"sync"
 	"sync/atomic"
@@ -302,12 +303,14 @@ func (h *Host) Start(ctx context.Context) error {
 	// needs neither suspension nor a post-start assignment.
 	suspend := h.cfg.RequireLimits && !preLimited
 	configureProcess(cmd, suspend)
-	if h.cfg.Env != nil {
-		cmd.Env = append([]string(nil), h.cfg.Env...)
-	}
 	envVar := h.cfg.TokenEnvVar
 	if envVar == "" {
 		envVar = tokenEnvVar
+	}
+	if h.cfg.Env != nil {
+		cmd.Env = append([]string(nil), h.cfg.Env...)
+	} else {
+		cmd.Env = os.Environ()
 	}
 	cmd.Env = append(cmd.Env, envVar+"="+h.token)
 

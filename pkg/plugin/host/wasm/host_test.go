@@ -590,6 +590,64 @@ func TestHostHealthyReflectsLifecycle(t *testing.T) {
 	}
 }
 
+func TestStopBeforeStartRejectsLaterStart(t *testing.T) {
+	h := newHost(t, echoWasm, Config{})
+	if err := h.Stop(context.Background()); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+	if err := h.Start(context.Background()); err == nil {
+		t.Fatal("Start after Stop succeeded, want rejection")
+	}
+	select {
+	case <-h.Exited():
+	default:
+		t.Fatal("Exited channel must be closed after Stop")
+	}
+}
+
+func TestInvokeIsNotAdmittedDuringHealthStartup(t *testing.T) {
+	h := newHost(t, hangWasm, Config{StartTimeout: 10 * time.Second})
+	startErr := make(chan error, 1)
+	go func() { startErr <- h.Start(context.Background()) }()
+
+	waitFor(t, func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return h.module != nil
+	})
+	_, err := h.Invoke(context.Background(), testService, testMethod, nil)
+	assertNotActive(t, err)
+
+	stopCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	start := time.Now()
+	if err := h.Stop(stopCtx); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("Stop during startup took %v, want prompt cancellation", elapsed)
+	}
+	select {
+	case err := <-startErr:
+		if err == nil {
+			t.Fatal("Start that raced with Stop succeeded, want error")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Start did not return after Stop")
+	}
+	h.mu.Lock()
+	module, runtime := h.module, h.runtime
+	h.mu.Unlock()
+	if module != nil || runtime != nil {
+		t.Fatal("Startup resources survived Stop")
+	}
+	select {
+	case <-h.Exited():
+	case <-time.After(2 * time.Second):
+		t.Fatal("host did not reach terminal state")
+	}
+}
+
 // invalidABIModule builds a syntactically valid module that exports memory,
 // alloc and prax_request, but declares alloc as (i32)->() instead of
 // (i32)->(i32). Before signature validation this made Start panic when the

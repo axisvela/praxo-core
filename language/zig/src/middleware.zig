@@ -6,35 +6,129 @@ const schema = @import("jsonschema.zig");
 const Allocator = std.mem.Allocator;
 
 pub const PiiRedactor = struct {
+    const RuleKind = enum { email, ssn, credit_card, phone };
+
     pub fn redact(allocator: Allocator, text: []const u8) ![]u8 {
+        var output = try allocator.dupe(u8, text);
+        inline for (.{ RuleKind.email, RuleKind.ssn, RuleKind.credit_card, RuleKind.phone }) |kind| {
+            output = try replaceRule(allocator, output, kind);
+        }
+        return output;
+    }
+
+    fn replaceRule(allocator: Allocator, text: []const u8, kind: RuleKind) ![]u8 {
+        const replacement = switch (kind) {
+            .email => "[REDACTED:email]",
+            .ssn => "[REDACTED:ssn]",
+            .credit_card => "[REDACTED:credit_card]",
+            .phone => "[REDACTED:phone]",
+        };
         var out = std.array_list.Managed(u8).init(allocator);
         var index: usize = 0;
         while (index < text.len) {
-            if (text[index] != '@') {
+            const matched = switch (kind) {
+                .email => matchEmail(text, index),
+                .ssn => matchSsn(text, index),
+                .credit_card => matchCreditCard(text, index),
+                .phone => matchPhone(text, index),
+            };
+            if (matched) |length| {
+                try out.appendSlice(replacement);
+                index += length;
+            } else {
                 try out.append(text[index]);
                 index += 1;
-                continue;
             }
-            var left = index;
-            while (left > 0 and isLocalPart(text[left - 1])) left -= 1;
-            var right = index + 1;
-            while (right < text.len and isDomainPart(text[right])) right += 1;
-            if (left < index and right > index + 1) {
-                if (std.mem.indexOfScalar(u8, text[index + 1 .. right], '.')) |dot| {
-                    const tld = text[index + 1 + dot + 1 .. right];
-                    if (tld.len >= 2 and allLetters(tld)) {
-                        const remove = index - left;
-                        out.shrinkRetainingCapacity(out.items.len - remove);
-                        try out.appendSlice("[REDACTED:email]");
-                        index = right;
-                        continue;
-                    }
-                }
-            }
-            try out.append('@');
-            index += 1;
         }
         return out.toOwnedSlice();
+    }
+
+    fn matchEmail(text: []const u8, index: usize) ?usize {
+        var pos = index;
+        while (pos < text.len and isLocalPart(text[pos])) pos += 1;
+        if (pos == index or pos >= text.len or text[pos] != '@') return null;
+        pos += 1;
+        const domain_start = pos;
+        while (pos < text.len and isDomainPart(text[pos])) pos += 1;
+        if (pos == domain_start) return null;
+        const domain = text[domain_start..pos];
+        const dot = std.mem.lastIndexOfScalar(u8, domain, '.') orelse return null;
+        const tld = domain[dot + 1 ..];
+        if (tld.len < 2 or !allLetters(tld)) return null;
+        return pos - index;
+    }
+
+    fn matchSsn(text: []const u8, index: usize) ?usize {
+        if (index + 11 > text.len) return null;
+        if (index > 0 and isWord(text[index - 1])) return null;
+        if (index + 11 < text.len and isWord(text[index + 11])) return null;
+        const offsets = [_]usize{ 0, 1, 2, 4, 5, 7, 8, 9, 10 };
+        for (offsets) |offset| {
+            if (!std.ascii.isDigit(text[index + offset])) return null;
+        }
+        if (text[index + 3] != '-' or text[index + 6] != '-') return null;
+        return 11;
+    }
+
+    fn matchCreditCard(text: []const u8, index: usize) ?usize {
+        if (index > 0 and isWord(text[index - 1])) return null;
+        var pos = index;
+        var group: usize = 0;
+        while (group < 4) : (group += 1) {
+            if (pos + 4 > text.len) return null;
+            for (0..4) |offset| {
+                if (!std.ascii.isDigit(text[pos + offset])) return null;
+            }
+            pos += 4;
+            if (group < 3 and pos < text.len and (text[pos] == ' ' or text[pos] == '-')) pos += 1;
+        }
+        if (pos < text.len and isWord(text[pos])) return null;
+        return pos - index;
+    }
+
+    fn matchPhone(text: []const u8, index: usize) ?usize {
+        if (index > 0 and isWord(text[index - 1])) return null;
+        if (index < text.len and (text[index] == '+' or text[index] == '1')) {
+            var pos = index;
+            if (text[pos] == '+') pos += 1;
+            if (pos < text.len and text[pos] == '1') {
+                pos += 1;
+                if (pos < text.len and (text[pos] == ' ' or text[pos] == '-' or text[pos] == '.')) pos += 1;
+                if (matchPhoneCore(text, pos)) |length| {
+                    const end = pos + length;
+                    if (end == text.len or !isWord(text[end])) return end - index;
+                }
+            }
+        }
+        if (matchPhoneCore(text, index)) |length| {
+            const end = index + length;
+            if (end == text.len or !isWord(text[end])) return length;
+        }
+        return null;
+    }
+
+    fn matchPhoneCore(text: []const u8, index: usize) ?usize {
+        var pos = index;
+        if (pos < text.len and text[pos] == '(') pos += 1;
+        for (0..3) |offset| {
+            if (pos + offset >= text.len or !std.ascii.isDigit(text[pos + offset])) return null;
+        }
+        pos += 3;
+        if (pos < text.len and text[pos] == ')') pos += 1;
+        if (pos < text.len and (text[pos] == ' ' or text[pos] == '-' or text[pos] == '.')) pos += 1;
+        for (0..3) |offset| {
+            if (pos + offset >= text.len or !std.ascii.isDigit(text[pos + offset])) return null;
+        }
+        pos += 3;
+        if (pos < text.len and (text[pos] == ' ' or text[pos] == '-' or text[pos] == '.')) pos += 1;
+        for (0..4) |offset| {
+            if (pos + offset >= text.len or !std.ascii.isDigit(text[pos + offset])) return null;
+        }
+        return pos + 4 - index;
+    }
+
+    fn isWord(byte: u8) bool {
+        return std.ascii.isAlphanumeric(byte) or byte == '_';
     }
 
     fn isLocalPart(byte: u8) bool {
@@ -50,6 +144,27 @@ pub const PiiRedactor = struct {
         return true;
     }
 };
+
+pub fn redactJson(allocator: Allocator, value: json.Json) !json.Json {
+    return switch (value) {
+        .string => |text| .{ .string = try PiiRedactor.redact(allocator, text) },
+        .array => |items| blk: {
+            var out = std.json.Array.init(allocator);
+            for (items.items) |item| try out.append(try redactJson(allocator, item));
+            break :blk .{ .array = out };
+        },
+        .object => |items| blk: {
+            var out = std.json.ObjectMap.empty;
+            var iterator = items.iterator();
+            while (iterator.next()) |entry| {
+                const key = try allocator.dupe(u8, entry.key_ptr.*);
+                try out.put(allocator, key, try redactJson(allocator, entry.value_ptr.*));
+            }
+            break :blk .{ .object = out };
+        },
+        else => json.clone(allocator, value),
+    };
+}
 
 pub const StructuredResult = struct {
     output: ?[]u8 = null,
@@ -91,8 +206,7 @@ fn extractJson(allocator: Allocator, text: []const u8) ?json.Json {
     const object = std.mem.indexOfScalar(u8, value, '{');
     const array = std.mem.indexOfScalar(u8, value, '[');
     var start: ?usize = null;
-    if (object != null and array != null) start = @min(object.?, array.?)
-    else start = object orelse array;
+    if (object != null and array != null) start = @min(object.?, array.?) else start = object orelse array;
     if (start == null) return null;
     return json.parse(allocator, value[start.?..]) catch null;
 }

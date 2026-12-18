@@ -39,6 +39,7 @@ claim.
 | `agent/middleware.CallLimitMiddleware` | `CallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `fallbackModel` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Interrupt` | parity | P2 |

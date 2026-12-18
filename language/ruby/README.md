@@ -116,6 +116,10 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 gem install praxo-core
 ```
 
+## PII and event redaction
+
+`PiiRedactor` provides text and value redaction helpers. `PiiRedactedSink` wraps an event sink and redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system; content-block structured fields remain application-owned in this implementation.
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
@@ -130,7 +134,9 @@ public API snapshot and a dependency-free test runner.
 - Checkpoints are recovery hints, not transactions. Core does not provide
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, rate limits, and durable state
-  remain application-owned.
+  remain application-owned. Provider and event-sink HTTP responses are limited
+  to 16 MiB, streams and HTTP MCP responses to 64 MiB, and error bodies to
+  64 KiB.
 - The process plugin host uses JSON-Lines over stdio; it is not WASM, container,
   or OS-level isolation.
 - Go remains the reference implementation; full Go feature parity is not

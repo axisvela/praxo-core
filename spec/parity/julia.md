@@ -42,6 +42,11 @@ surface with no Julia equivalent claim.
 | `agent/middleware.CallLimitMiddleware` | `CallLimitMiddleware` | parity | P1 |
 | `agent/middleware.FallbackModel` | `fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PiiMiddleware` | parity | P1 |
+| `agent/middleware.PIIFieldPolicy` | `PII_FIELD_KEEP` | parity | P1 |
+| `agent/middleware.PIIBlockPolicy` | `PiiBlockPolicy` | parity | P1 |
+| `agent/middleware.DefaultPIIBlockPolicy` | `PiiBlockPolicy` | parity | P1 |
+| `agent/middleware.PIIMiddlewareWithBlockPolicy` | `PiiMiddleware` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `ToolSelectionMiddleware` | parity | P1 |
 | `agent/hitl.Interrupt` | `Interrupt` | parity | P2 |

@@ -23,12 +23,13 @@ pub fn otel_default_transport(endpoint string, body string, headers map[string]s
 		return praxo_error('OTEL_URL', 'otel: endpoint is required')
 	}
 	header := http.new_header(key: .content_type, value: headers['content-type'])
-	response := http.fetch(
+	mut config := http.FetchConfig{
 		url: endpoint
 		method: .post
 		data: body
 		header: header
-	) or {
+	}
+	response := http_budget_fetch(mut config, http_response_limit) or {
 		return praxo_error('OTEL_HTTP', 'otel request failed: ${err.msg()}')
 	}
 	return OtelResponse{status: response.status_code, body: response.body}

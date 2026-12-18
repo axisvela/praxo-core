@@ -24,9 +24,11 @@ On POSIX use the equivalent `export` commands.
 
 The shared example supplies a caller-owned transport that posts the JSON
 payload with `curl` and returns `struct('status', ..., 'body', ...)` to
-`praxo.openai_compatible`. `curl` must be on `PATH`. This works in Octave, where
-the built-in `webwrite` path does not send a raw JSON body. The example prints
-troubleshooting for the base URL, model, and API key on failure.
+`praxo.openai_compatible`. `curl` must be on `PATH`. This remains useful for
+explicit tuning, while the shared Octave default now uses Java
+`HttpURLConnection` when a JVM is available because Octave's built-in `webwrite`
+does not send a raw JSON body. The example prints troubleshooting for the base
+URL, model, and API key on failure.
 
 See [`../../../matlab/examples/live-model/README.md`](../../../matlab/examples/live-model/README.md)
 for the shared adapter and scope notes.

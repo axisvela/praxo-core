@@ -168,7 +168,10 @@ function default_stream_transport(adapter::GeminiModel, path::String,
     headers = Dict("Content-Type" => "application/json",
                    "Accept" => "text/event-stream",
                    "x-goog-api-key" => something(adapter.api_key, ""))
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.STREAM_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&
@@ -255,7 +258,10 @@ function default_transport(adapter::GeminiModel, path::String,
         throw(PraxoError("PROVIDER_HTTP", "provider base URL is required"))
     headers = Dict("Content-Type" => "application/json",
                    "x-goog-api-key" => something(adapter.api_key, ""))
-    response = PraxoHttp.post(adapter.base_url * path, Json.stringify(body), headers)
+    response = PraxoHttp.post(
+        adapter.base_url * path, Json.stringify(body), headers;
+        limit = PraxoHttp.RESPONSE_LIMIT,
+    )
     response === nothing &&
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&

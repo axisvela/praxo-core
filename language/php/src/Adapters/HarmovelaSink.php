@@ -8,6 +8,7 @@ use Praxo\Core\Event;
 use Praxo\Core\EventSink;
 use Praxo\Core\Json;
 use Praxo\Core\PraxoException;
+use Praxo\Internal\HttpResponseReader;
 
 final class HarmovelaSink implements EventSink
 {
@@ -108,10 +109,13 @@ final class HarmovelaSink implements EventSink
             ],
         ]);
         $url = rtrim($this->baseUrl, '/') . $path;
-        $responseBody = @file_get_contents($url, false, $context);
-        if ($responseBody === false) {
-            throw new PraxoException('HARMOVELA_HTTP', 'harmovela request failed');
-        }
+        $responseBody = HttpResponseReader::read(
+            $url,
+            $context,
+            HttpResponseReader::DEFAULT_LIMIT,
+            'HARMOVELA_HTTP',
+            'harmovela request failed',
+        );
         $statusLine = $http_response_header[0] ?? '';
         $status = preg_match('/\s(\d{3})\s/', $statusLine, $matches) === 1 ? (int) $matches[1] : 0;
         return ['status' => $status, 'body' => $responseBody];

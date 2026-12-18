@@ -674,6 +674,7 @@ type ModelMiddleware = ModelMiddleware
 ## ModelSummarizer
 class ModelSummarizer
 constructor(model: Model | null, prompt?: string, maxSummaryTokens?: number): ModelSummarizer
+withModel(mapper: (model: Model) => Model): ModelSummarizer
 compact(messages: Message[], budget: ContextBudget): Promise<Message[]>
 
 ## ModelToolSelector
@@ -786,9 +787,22 @@ interface PathGrant
 root: string
 access: PathAccess
 
+## PIIBlockPolicy
+interface PIIBlockPolicy
+imageUrl?: PIIFieldPolicy | undefined
+data?: PIIFieldPolicy | undefined
+
+## PIIFieldPolicy
+type PIIFieldPolicy = PIIFieldPolicy
+
 ## piiMiddleware
 function piiMiddleware
-piiMiddleware(redactor: PIIRedactor): Middleware
+piiMiddleware(redactor: PIIRedactor, blockPolicy?: PIIBlockPolicy): Middleware
+
+## PIIRedactedSink
+class PIIRedactedSink
+constructor(sink: Sink, redactor: PIIRedactor): PIIRedactedSink
+emit(event: Event): Promise<void>
 
 ## PIIRedactor
 class PIIRedactor
@@ -939,7 +953,7 @@ interface Result
 runId: string
 output: string
 steps: number
-usage: Usage
+usage?: Usage | undefined
 
 ## Retriever
 interface Retriever

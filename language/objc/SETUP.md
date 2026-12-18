@@ -88,7 +88,11 @@ go test ./internal/spec/...
 ```
 
 `run-tests.py` compiles the native Core, runs all eleven vector groups and the
-native regression checks, and verifies the API snapshot/parity. The broader
+native regression checks, and verifies the API snapshot/parity. Its source list
+includes the HTTP fixtures (`tests/http_fixture.m`) and MCP/plugin process tests;
+the short manual commands above compile only a Core subset. Default provider
+transports bound reads incrementally but buffer complete SSE before delta
+callbacks; `PXRPluginProcess` timeouts terminate the child directly. The broader
 commands cover repository-wide metadata and parity and are not part of the
 test driver. On Windows, the standalone snapshot check passed, the layout check
 passed all 8 tests, and the Go specification tests passed. GNUstep headers,

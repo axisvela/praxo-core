@@ -282,6 +282,8 @@ gemini_post_stream <- function(adapter, path, payload) {
     "-H", "Content-Type: application/json",
     "-H", "Accept: text/event-stream",
     "-H", paste0("x-goog-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
+    .curl_timeout_args(adapter),
+    "--max-filesize", as.character(64 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)
@@ -318,6 +320,8 @@ gemini_post <- function(adapter, path, payload) {
     "-sS", "-X", "POST",
     "-H", "Content-Type: application/json",
     "-H", paste0("x-goog-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
+    .curl_timeout_args(adapter),
+    "--max-filesize", as.character(16 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)

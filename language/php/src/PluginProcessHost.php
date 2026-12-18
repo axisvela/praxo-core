@@ -36,6 +36,8 @@ final class PluginProcessHost
     private mixed $process = null;
     private array $pipes = [];
     private int $seq = 0;
+    private int $processId = 0;
+    private bool $processGroup = false;
     private bool $active = false;
 
     public function __construct(private PluginProcessConfig $config)
@@ -60,16 +62,19 @@ final class PluginProcessHost
             throw new PraxoException('PLUGIN_INVALID', 'plugin: host already started');
         }
         $command = [$this->config->path, ...$this->config->args];
+        if (PHP_OS_FAMILY === 'Linux' && is_executable('/usr/bin/setsid')) {
+            $command = ['/usr/bin/setsid', ...$command];
+            $this->processGroup = true;
+        }
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
             2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'a'],
         ];
-        $environment = getenv();
-        $environment = is_array($environment) ? $environment : [];
-        foreach (['PATH', 'Path', 'SystemRoot'] as $key) {
+        $environment = [];
+        foreach (['PATH', 'Path', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP'] as $key) {
             $value = getenv($key);
-            if ($value !== false && !array_key_exists($key, $environment)) {
+            if ($value !== false) {
                 $environment[$key] = $value;
             }
         }
@@ -80,6 +85,8 @@ final class PluginProcessHost
         }
         $this->process = $process;
         $this->pipes = $pipes;
+        $status = proc_get_status($process);
+        $this->processId = isset($status['pid']) ? (int) $status['pid'] : 0;
         try {
             $this->call(self::CONTROL_SERVICE, 'health', '', $this->config->startTimeout);
         } catch (\Throwable $error) {
@@ -114,10 +121,27 @@ final class PluginProcessHost
                 fclose($pipe);
             }
         }
-        proc_terminate($this->process);
-        proc_close($this->process);
+        $this->terminateProcess();
+    }
+
+    private function terminateProcess(): void
+    {
+        if ($this->process === null) {
+            return;
+        }
+        if ($this->processGroup && $this->processId > 0 && function_exists('posix_kill')) {
+            @posix_kill(-$this->processId, 9);
+        } elseif (PHP_OS_FAMILY === 'Windows' && $this->processId > 0 && function_exists('exec')) {
+            @exec('taskkill /PID ' . $this->processId . ' /T /F >NUL 2>&1');
+        }
+        if (is_resource($this->process)) {
+            proc_terminate($this->process);
+            proc_close($this->process);
+        }
         $this->pipes = [];
         $this->process = null;
+        $this->processId = 0;
+        $this->processGroup = false;
     }
 
     private function abort(): void
@@ -128,12 +152,7 @@ final class PluginProcessHost
                 fclose($pipe);
             }
         }
-        if (is_resource($this->process)) {
-            proc_terminate($this->process);
-            proc_close($this->process);
-        }
-        $this->pipes = [];
-        $this->process = null;
+        $this->terminateProcess();
     }
 
     private function call(string $service, string $method, string $payload, float $timeout): string

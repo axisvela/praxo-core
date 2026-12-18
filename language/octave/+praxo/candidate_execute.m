@@ -73,8 +73,12 @@ try
         if ~isempty(selection)
             advertised = praxo.select_tools(selection, advertised);
         end
+        request_messages = messages;
+        if pii
+            request_messages = redact_messages(messages);
+        end
         [response, input_tokens, output_tokens, calls] = praxo.candidate_model_call( ...
-            options, messages, advertised, onDelta, mw.model);
+            options, request_messages, advertised, onDelta, mw.model);
         result.steps = step;
         result.inputTokens = result.inputTokens + input_tokens;
         result.outputTokens = result.outputTokens + output_tokens;
@@ -495,4 +499,27 @@ end
 
 function invalid()
 praxo.candidate_failure('throw', 'AGENT_INVALID_OPTIONS', 'configuration', 'run.validate', []);
+end
+
+function output = redact_messages(messages)
+output = messages;
+for i = 1:numel(output)
+    if isfield(output{i}, 'content') && ~isempty(output{i}.content)
+        output{i}.content = praxo.pii_redact(output{i}.content);
+    end
+    if isfield(output{i}, 'contentBlocks')
+        for j = 1:numel(output{i}.contentBlocks)
+            if isfield(output{i}.contentBlocks{j}, 'text') && ~isempty(output{i}.contentBlocks{j}.text)
+                output{i}.contentBlocks{j}.text = praxo.pii_redact(output{i}.contentBlocks{j}.text);
+            end
+        end
+    end
+    if isfield(output{i}, 'toolCalls')
+        for j = 1:numel(output{i}.toolCalls)
+            if isfield(output{i}.toolCalls{j}, 'arguments')
+                output{i}.toolCalls{j}.arguments = praxo.redact_value(output{i}.toolCalls{j}.arguments);
+            end
+        end
+    end
+end
 end

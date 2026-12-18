@@ -1,13 +1,14 @@
 module praxo.mcp;
 
-import core.time : Duration, seconds;
+import core.time : Duration, MonoTime, msecs, seconds;
+import core.thread : Thread;
 import std.array : appender;
 import std.conv : to;
 import std.file : exists, readText, remove, tempDir, write;
 import std.format : format;
 import std.json : JSONType, JSONValue;
 import std.path : buildPath;
-import std.process : ProcessPipes, Redirect, execute, kill, pipeProcess;
+import std.process : Config, ProcessPipes, Redirect, execute, kill, pipeProcess, tryWait, wait;
 import std.algorithm.sorting : sort;
 import std.random : uniform;
 import std.stdio : File;
@@ -15,17 +16,24 @@ import std.string : indexOf, join, lastIndexOf, replace, split, startsWith, stri
 
 import praxo.errors : PraxoError;
 import praxo.json : get, getArray, getBool, getInt, getString, hasKey, parse, stringify;
+import praxo.process_io : readByte, waitReadable;
 
-private string readBoundedLine(File source, size_t maxBytes) {
-    ubyte[1] one;
+private string readBoundedLine(File source, size_t maxBytes, Duration timeout) {
+    auto deadline = MonoTime.currTime + timeout;
     auto buffer = appender!(ubyte[])();
     while (true) {
-        auto got = source.rawRead(one);
-        if (got.length == 0) break;
-        if (one[0] == '\n') break;
+        auto left = deadline - MonoTime.currTime;
+        if (left <= Duration.zero || !waitReadable(source, left))
+            throw new PraxoError("MCP_TIMEOUT", "mcp: request timed out");
+        ubyte value;
+        auto got = readByte(source, value);
+        if (got < 0)
+            throw new PraxoError("MCP_TRANSPORT", "mcp: response read failed");
+        if (got == 0) break;
+        if (value == '\n') break;
         if (buffer.data.length >= maxBytes)
             throw new PraxoError("MCP_FRAME", "mcp: response exceeds maximum frame size");
-        buffer.put(one[0]);
+        buffer.put(value);
     }
     auto line = cast(string) buffer.data.idup;
     if (line.length > 0 && line[$ - 1] == '\r')
@@ -106,7 +114,13 @@ class McpClient {
         bool[string] names;
         bool[string] cursors;
         string cursor;
+        int pages;
         while (true) {
+            if (pages >= 256) {
+                throw new PraxoError("MCP_PAGINATION",
+                    "mcp: tool pagination page limit exceeded");
+            }
+            pages++;
             JSONValue[string] params;
             if (cursor.length > 0) params["cursor"] = JSONValue(cursor);
             auto result = transport.request("tools/list", JSONValue(params), timeout);
@@ -118,6 +132,10 @@ class McpClient {
                 }
                 names[tool.name] = true;
                 tools ~= tool;
+                if (tools.length > 10000) {
+                    throw new PraxoError("MCP_PAGINATION",
+                        "mcp: tool pagination item limit exceeded");
+                }
             }
             auto next = getString(result, "nextCursor");
             if (next is null || next.length == 0) break;
@@ -191,10 +209,19 @@ class StdioMcpTransport : McpTransport {
         message["id"] = JSONValue(cast(long) id);
         message["method"] = JSONValue(method);
         message["params"] = params;
+        auto effective = requestTimeout > Duration.zero
+            ? requestTimeout : timeout;
+        if (effective <= Duration.zero) effective = 30.seconds;
+        auto deadline = MonoTime.currTime + effective;
         pipes.stdin.writeln(stringify(JSONValue(message)));
         pipes.stdin.flush();
         while (true) {
-            auto line = readBoundedLine(pipes.stdout, 8 * 1024 * 1024);
+            auto remaining = deadline - MonoTime.currTime;
+            if (remaining <= Duration.zero) {
+                close();
+                throw new PraxoError("MCP_TIMEOUT", "mcp: request timed out");
+            }
+            auto line = readBoundedLine(pipes.stdout, 8 * 1024 * 1024, remaining);
             if (line.length == 0) {
                 throw new PraxoError("MCP_CLOSED", "mcp: connection closed");
             }
@@ -225,8 +252,25 @@ class StdioMcpTransport : McpTransport {
             catch (Exception) {}
             try pipes.stdout.close();
             catch (Exception) {}
-            try kill(pipes.pid);
-            catch (Exception) {}
+            auto deadline = MonoTime.currTime + 2.seconds;
+            bool reaped = false;
+            while (true) {
+                try {
+                    if (tryWait(pipes.pid).terminated) {
+                        reaped = true;
+                        break;
+                    }
+                } catch (Exception) {
+                    reaped = true;
+                    break;
+                }
+                if (MonoTime.currTime >= deadline) break;
+                Thread.sleep(10.msecs);
+            }
+            if (!reaped) {
+                try kill(pipes.pid); catch (Exception) {}
+                try wait(pipes.pid); catch (Exception) {}
+            }
         }
     }
 }
@@ -287,8 +331,8 @@ class HttpMcpTransport : McpTransport {
             string[] command = ["curl", "-sS", "-X", "DELETE"];
             command ~= headerArgs();
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
-            command ~= [endpoint];
-            execute(command);
+            command ~= ["--max-filesize", (64 * 1024).to!string, endpoint];
+            execute(command, null, Config.none, 64 * 1024 + 64);
         } catch (Exception) {}
     }
 
@@ -306,9 +350,10 @@ class HttpMcpTransport : McpTransport {
         if (sessionId.length > 0) {
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
         }
-        command ~= ["--data-binary", "@" ~ bodyFile,
+        command ~= ["--max-filesize", (64 * 1024 * 1024).to!string,
+            "--data-binary", "@" ~ bodyFile,
             "-w", "\n%{http_code}", endpoint];
-        auto result = execute(command);
+        auto result = execute(command, null, Config.none, 64 * 1024 * 1024 + 64);
         auto text = result.output;
         auto index = text.lastIndexOf('\n');
         int status = 0;
@@ -333,8 +378,21 @@ class HttpMcpTransport : McpTransport {
             return emptyObject();
         }
         if (status < 200 || status >= 300) {
+            if (body.length > 64 * 1024) {
+                throw new PraxoError("MCP_TRANSPORT",
+                    "mcp: response exceeds size limit");
+            }
             throw new PraxoError("MCP_TRANSPORT",
                 "mcp: HTTP " ~ status.to!string ~ ": " ~ bounded(body));
+        }
+        if (contentType.toLower.indexOf("text/event-stream") >= 0) {
+            if (body.length > 64 * 1024 * 1024) {
+                throw new PraxoError("MCP_TRANSPORT",
+                    "mcp: response exceeds size limit");
+            }
+        } else if (body.length > 16 * 1024 * 1024) {
+            throw new PraxoError("MCP_TRANSPORT",
+                "mcp: response exceeds size limit");
         }
         JSONValue decoded;
         if (contentType.toLower.indexOf("text/event-stream") >= 0) {

@@ -29,7 +29,8 @@ clang -fobjc-arc -fblocks -Ilanguage/objc/src -o build/objc-privacy \
   language/objc/src/PraxoJSON.m language/objc/src/PraxoJsonSchema.m \
   language/objc/src/PraxoPlugin.m language/objc/src/PraxoWire.m \
   language/objc/src/PraxoCore.m language/objc/src/PraxoAgent.m \
-  language/objc/src/PraxoHitl.m language/objc/src/PraxoOpenAI.m \
+  language/objc/src/PraxoHitl.m language/objc/src/PraxoHTTP.m \
+  language/objc/src/PraxoOpenAI.m \
   language/objc/src/PraxoAnthropic.m language/objc/src/PraxoGemini.m \
   language/objc/src/PraxoHarmovela.m language/objc/src/PraxoMCP.m \
   language/objc/src/PraxoOtel.m language/objc/src/PraxoRetriever.m \

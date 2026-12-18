@@ -56,7 +56,12 @@ func ListResources(ctx context.Context, session *sdk.ClientSession) ([]Resource,
 	resources := []Resource{}
 	cursor := ""
 	seen := map[string]bool{}
+	pages := 0
 	for {
+		if pages >= maxMCPPages {
+			return nil, errors.New("mcp: resource pagination page limit exceeded")
+		}
+		pages++
 		result, err := session.ListResources(ctx, &sdk.ListResourcesParams{Cursor: cursor})
 		if err != nil {
 			return nil, err
@@ -70,6 +75,9 @@ func ListResources(ctx context.Context, session *sdk.ClientSession) ([]Resource,
 				MIMEType:    item.MIMEType,
 				Size:        item.Size,
 			})
+			if len(resources) > maxMCPItems {
+				return nil, errors.New("mcp: resource pagination item limit exceeded")
+			}
 		}
 		if result.NextCursor == "" {
 			return resources, nil
@@ -111,7 +119,12 @@ func ListPrompts(ctx context.Context, session *sdk.ClientSession) ([]Prompt, err
 	prompts := []Prompt{}
 	cursor := ""
 	seen := map[string]bool{}
+	pages := 0
 	for {
+		if pages >= maxMCPPages {
+			return nil, errors.New("mcp: prompt pagination page limit exceeded")
+		}
+		pages++
 		result, err := session.ListPrompts(ctx, &sdk.ListPromptsParams{Cursor: cursor})
 		if err != nil {
 			return nil, err
@@ -132,6 +145,9 @@ func ListPrompts(ctx context.Context, session *sdk.ClientSession) ([]Prompt, err
 				Description: item.Description,
 				Arguments:   arguments,
 			})
+			if len(prompts) > maxMCPItems {
+				return nil, errors.New("mcp: prompt pagination item limit exceeded")
+			}
 		}
 		if result.NextCursor == "" {
 			return prompts, nil

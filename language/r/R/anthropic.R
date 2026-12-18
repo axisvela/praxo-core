@@ -212,7 +212,13 @@ anthropic_parse_sse <- function(text, on_delta) {
       input_tokens <- as.integer(usage_value$input_tokens %||% 0L)
       cached_tokens <- as.integer(usage_value$cache_read_input_tokens %||% 0L)
     } else if (type == "content_block_start") {
-      index <- as.integer(event$index %||% 0L) + 1L
+      raw_index <- event$index %||% 0L
+      if (!is.numeric(raw_index) || length(raw_index) != 1L ||
+          !is.finite(raw_index) || raw_index < 0 || raw_index >= 64 ||
+          raw_index != floor(raw_index)) {
+        praxo_error("MODEL_STREAM", "anthropic: invalid content block index")
+      }
+      index <- as.integer(raw_index) + 1L
       block <- event$content_block %||% list()
       if (identical(block$type, "tool_use")) {
         calls[[index]] <- list(
@@ -222,7 +228,13 @@ anthropic_parse_sse <- function(text, on_delta) {
         )
       }
     } else if (type == "content_block_delta") {
-      index <- as.integer(event$index %||% 0L) + 1L
+      raw_index <- event$index %||% 0L
+      if (!is.numeric(raw_index) || length(raw_index) != 1L ||
+          !is.finite(raw_index) || raw_index < 0 || raw_index >= 64 ||
+          raw_index != floor(raw_index)) {
+        praxo_error("MODEL_STREAM", "anthropic: invalid content block index")
+      }
+      index <- as.integer(raw_index) + 1L
       delta <- event$delta %||% list()
       if (identical(delta$type, "text_delta")) {
         piece <- delta$text %||% ""
@@ -287,6 +299,8 @@ anthropic_post_stream <- function(adapter, path, payload) {
     "-H", "Accept: text/event-stream",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
     "-H", paste0("anthropic-version: ", adapter$version),
+    .curl_timeout_args(adapter),
+    "--max-filesize", as.character(64 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)
@@ -323,6 +337,8 @@ anthropic_post <- function(adapter, path, payload) {
     "-H", "Content-Type: application/json",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
     "-H", paste0("anthropic-version: ", adapter$version),
+    .curl_timeout_args(adapter),
+    "--max-filesize", as.character(16 * 1024 * 1024),
     "--data-binary", paste0("@", input),
     "-o", output, "-w", "%{http_code}",
     paste0(adapter$baseUrl, path)

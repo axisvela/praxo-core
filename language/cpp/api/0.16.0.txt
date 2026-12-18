@@ -51,6 +51,7 @@ OtelSink
 ParsedToolCall
 PathChecker
 PathGrant
+PiiRedactedSink
 PiiRedactor
 PluginManifest
 PraxoError

@@ -3,7 +3,8 @@ unit praxo_mcp;
 
 interface
 
-uses SysUtils, Classes, Process, StrUtils, fpjson;
+uses SysUtils, Classes, Process, StrUtils, fpjson
+  {$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 type
   EPraxoMcp = class(Exception)
@@ -82,6 +83,18 @@ type
 implementation
 
 uses fphttpclient, praxo;
+
+procedure TerminateProcessTree(AProcess: TProcess);
+begin
+  if AProcess = nil then
+    Exit;
+  {$IFDEF UNIX}
+  if AProcess.ProcessID > 0 then
+    fpKill(-AProcess.ProcessID, 9);
+  {$ENDIF}
+  if AProcess.Running then
+    AProcess.Terminate(0);
+end;
 
 constructor EPraxoMcp.CreateCode(const ACode, AMessage: UTF8String);
 begin
@@ -315,7 +328,7 @@ begin
   FProcess := TProcess.Create(nil);
   FProcess.Executable := FCommand;
   FProcess.Parameters.Assign(FArgs);
-  FProcess.Options := [poUsePipes];
+  FProcess.Options := [poUsePipes, poNewProcessGroup];
   FProcess.Execute;
 end;
 
@@ -410,7 +423,7 @@ begin
   FClosed := True;
   if FProcess <> nil then
   begin
-    FProcess.Terminate(0);
+    TerminateProcessTree(FProcess);
     FreeAndNil(FProcess);
   end;
 end;
@@ -436,7 +449,7 @@ begin
     if ColonPos > 0 then Host := Copy(Host, 1, ColonPos - 1);
     Host := LowerCase(Host);
     if (Host <> 'localhost') and (Host <> '127.0.0.1') and
-      (Host <> '::1') and (Copy(Host, 1, 4) <> '127.') then
+      (Host <> '::1') then
       raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
         'mcp: HTTP endpoint must use HTTPS');
   end;
@@ -544,10 +557,35 @@ begin
   end;
 end;
 
+type
+  TPraxoMcpResponseLimit = class
+  private
+    FLimit: Int64;
+  public
+    constructor Create(ALimit: Int64);
+    procedure Check(Sender: TObject; const ContentLength: Int64;
+      const TotalBytes: Int64);
+  end;
+
+constructor TPraxoMcpResponseLimit.Create(ALimit: Int64);
+begin
+  inherited Create;
+  FLimit := ALimit;
+end;
+
+procedure TPraxoMcpResponseLimit.Check(Sender: TObject;
+  const ContentLength: Int64; const TotalBytes: Int64);
+begin
+  if ((ContentLength > 0) and (ContentLength > FLimit)) or
+    (TotalBytes > FLimit) then
+    raise Exception.Create('response exceeds size limit');
+end;
+
 function TPraxoHttpMcpTransport.Post(Message: TJSONObject;
   TimeoutMs: Integer): TJSONObject;
 var
   Client: TFPHTTPClient;
+  Guard: TPraxoMcpResponseLimit;
   Body, Session, ContentType: UTF8String;
   Status: Integer;
   Decoded: TJSONData;
@@ -555,13 +593,22 @@ var
   Id: Int64;
 begin
   Client := TFPHTTPClient.Create(nil);
+  Guard := TPraxoMcpResponseLimit.Create(64 * 1024 * 1024);
   try
+    Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.ConnectTimeout := TimeoutMs;
     Client.IOTimeout := TimeoutMs;
     ApplyHeaders(Client);
     Client.RequestBody := TStringStream.Create(PraxoEncodeJSON(Message));
     try
-      Body := Client.Post(FEndpoint);
+      try
+        Body := Client.Post(FEndpoint);
+      except
+        on E: Exception do
+          raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
+            'mcp: HTTP transport failed: ' + E.Message);
+      end;
     finally
       Client.RequestBody.Free;
     end;
@@ -572,8 +619,22 @@ begin
     if (Status = 202) or (Status = 204) or (Trim(Body) = '') then
       Exit(TJSONObject.Create);
     if (Status < 200) or (Status >= 300) then
+    begin
+      if Length(Body) > 64 * 1024 then
+        raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
+          'mcp: response exceeds size limit');
       raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
         'mcp: HTTP ' + IntToStr(Status));
+    end;
+    if Pos('text/event-stream', LowerCase(ContentType)) > 0 then
+    begin
+      if Length(Body) > 64 * 1024 * 1024 then
+        raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
+          'mcp: response exceeds size limit');
+    end
+    else if Length(Body) > 16 * 1024 * 1024 then
+      raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
+        'mcp: response exceeds size limit');
     Id := Message.Get('id', Int64(-1));
     if Pos('text/event-stream', LowerCase(ContentType)) > 0 then
       Result := ParseSseResponse(Body, Id)
@@ -593,6 +654,7 @@ begin
       FProtocolVersion := TJSONObject(ResultData).Get('protocolVersion', '');
   finally
     Client.Free;
+    Guard.Free;
   end;
 end;
 
@@ -650,19 +712,24 @@ end;
 procedure TPraxoHttpMcpTransport.Close;
 var
   Client: TFPHTTPClient;
+  Guard: TPraxoMcpResponseLimit;
 begin
   if FClosed then Exit;
   FClosed := True;
   if FSessionId = '' then Exit;
   Client := TFPHTTPClient.Create(nil);
+  Guard := TPraxoMcpResponseLimit.Create(64 * 1024);
   try
     try
+      Client.OnDataReceived := @Guard.Check;
+      Client.AllowRedirect := False;
       ApplyHeaders(Client);
       Client.Delete(FEndpoint);
     except
     end;
   finally
     Client.Free;
+    Guard.Free;
   end;
 end;
 

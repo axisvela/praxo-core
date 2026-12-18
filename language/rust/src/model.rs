@@ -90,7 +90,11 @@ pub struct ToolSpec {
     pub risk: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+fn default_measured() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct Usage {
     #[serde(rename = "inputTokens")]
     pub input_tokens: i64,
@@ -98,14 +102,35 @@ pub struct Usage {
     pub output_tokens: i64,
     #[serde(rename = "cachedTokens", default)]
     pub cached_tokens: i64,
+    #[serde(skip, default = "default_measured")]
+    pub measured: bool,
+}
+
+impl Default for Usage {
+    fn default() -> Self {
+        Self {
+            input_tokens: 0,
+            output_tokens: 0,
+            cached_tokens: 0,
+            measured: true,
+        }
+    }
 }
 
 impl Usage {
+    pub(crate) fn unmeasured() -> Usage {
+        Usage {
+            measured: false,
+            ..Usage::default()
+        }
+    }
+
     pub fn plus(self, other: Usage) -> Usage {
         Usage {
             input_tokens: self.input_tokens + other.input_tokens,
             output_tokens: self.output_tokens + other.output_tokens,
             cached_tokens: self.cached_tokens + other.cached_tokens,
+            measured: self.measured && other.measured,
         }
     }
 }

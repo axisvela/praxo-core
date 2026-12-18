@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -165,5 +166,37 @@ func TestStreamableHTTPRejectsPlaintextRedirect(t *testing.T) {
 	_, err := ConnectStreamableHTTP(ctx, server.URL, server.Client(), nil)
 	if err == nil || !errors.Is(err, ErrHTTPSRequired) {
 		t.Fatalf("err = %v, want ErrHTTPSRequired for a plaintext redirect", err)
+	}
+}
+
+func TestStreamableHTTPRejectsSameOriginRedirectLoop(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	start := time.Now()
+	_, err := ConnectStreamableHTTP(ctx, server.URL, server.Client(), nil)
+	if err == nil || !strings.Contains(err.Error(), "redirect") {
+		t.Fatalf("err = %v, want redirect limit error", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("redirect loop took %v, want bounded rejection", elapsed)
+	}
+}
+
+func TestStreamableHTTPRejectsCrossOriginRedirect(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://example.com/mcp", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err := ConnectStreamableHTTP(ctx, server.URL, server.Client(), nil)
+	if err == nil || !strings.Contains(err.Error(), "origin") {
+		t.Fatalf("err = %v, want a cross-origin redirect error", err)
 	}
 }

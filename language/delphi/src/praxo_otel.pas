@@ -235,18 +235,46 @@ begin
       Copy(Trim(Response.Body), 1, MaxOtelBody), Response.StatusCode);
 end;
 
+type
+  TPraxoOtelResponseLimit = class
+  private
+    FLimit: Int64;
+  public
+    constructor Create(ALimit: Int64);
+    procedure Check(Sender: TObject; const ContentLength: Int64;
+      const TotalBytes: Int64);
+  end;
+
+constructor TPraxoOtelResponseLimit.Create(ALimit: Int64);
+begin
+  inherited Create;
+  FLimit := ALimit;
+end;
+
+procedure TPraxoOtelResponseLimit.Check(Sender: TObject;
+  const ContentLength: Int64; const TotalBytes: Int64);
+begin
+  if ((ContentLength > 0) and (ContentLength > FLimit)) or
+    (TotalBytes > FLimit) then
+    raise Exception.Create('response exceeds size limit');
+end;
+
 function TPraxoOtelSink.Send(const Request: TPraxoOtelRequest):
   TPraxoOtelResponse;
 var
   Client: TFPHTTPClient;
   RequestStream, ResponseStream: TStringStream;
+  Guard: TPraxoOtelResponseLimit;
 begin
   Result.StatusCode := 0;
   Result.Body := '';
   Client := TFPHTTPClient.Create(nil);
   RequestStream := TStringStream.Create(Request.Body);
   ResponseStream := TStringStream.Create('');
+  Guard := TPraxoOtelResponseLimit.Create(16 * 1024 * 1024);
   try
+    Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try
@@ -267,6 +295,7 @@ begin
     Client.Free;
     RequestStream.Free;
     ResponseStream.Free;
+    Guard.Free;
   end;
 end;
 

@@ -7,6 +7,7 @@ import '../errors.dart';
 import '../json.dart';
 import '../models.dart';
 import '../sse.dart';
+import 'provider_http.dart';
 
 /// Signature for OpenAISyncTransport.
 typedef OpenAISyncTransport = dynamic Function(
@@ -311,7 +312,12 @@ class OpenAICompatibleModel implements StreamingModel {
       }
       request.write(Json.stringify(payload));
       final response = await request.close().timeout(timeout);
-      final body = await utf8.decoder.bind(response).join().timeout(timeout);
+      final success = response.statusCode >= 200 && response.statusCode < 300;
+      final body = await readBoundedUtf8(
+        response,
+        success ? responseByteLimit : errorByteLimit,
+        'openaicompat',
+      ).timeout(timeout);
       return decodeHttpResponse(response.statusCode, body);
     } finally {
       client.close(force: true);

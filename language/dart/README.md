@@ -74,6 +74,10 @@ repository examples. Fifteen runnable themes live under
 
 These are deterministic local checks, not live-provider or production evidence.
 
+## PII and event redaction
+
+`PiiRedactor` provides text and value redaction helpers. `PiiRedactedSink` wraps an event sink and redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system; content-block structured fields remain application-owned in this implementation.
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
@@ -144,7 +148,9 @@ final response = await model.generateAsync(const Request(messages: [
 `generate` is synchronous for the existing `Model` seam; inject a synchronous
 `transport` or use an `http` endpoint. `generateAsync` uses `dart:io`'s HTTP
 client and supports `https`. Pass `transport` or `asyncTransport` in tests to
-avoid network calls.
+avoid network calls. Async provider responses are limited to 16 MiB and error
+bodies to 64 KiB; synchronous provider and event-sink reads are limited to
+32 MiB and 16 MiB respectively; HTTP MCP responses are limited to 8 MiB.
 
 ## Anthropic and Gemini Adapters
 

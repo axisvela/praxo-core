@@ -53,7 +53,9 @@ static int px_write_frame(PxPluginProcess *host, const char *frame,
     size_t length, int timeout_ms) {
     long long deadline = px_now_ms() + timeout_ms;
     while (length > 0) {
-        if (px_wait_fd(host->input, POLLOUT, deadline) <= 0) return 0;
+        int ready = px_wait_fd(host->input, POLLOUT, deadline);
+        if (ready < 0) return -1;
+        if (ready == 0) return 0;
         int flags = 0;
 #ifdef MSG_NOSIGNAL
         flags = MSG_NOSIGNAL;
@@ -76,19 +78,25 @@ static void px_terminate(PxPluginProcess *host) {
     if (host->pid > 0) {
         int status;
         pid_t result;
-        do {
-            result = waitpid(host->pid, &status, WNOHANG);
-        } while (result < 0 && errno == EINTR);
-        if (result == 0) {
+        if (kill(-host->pid, SIGKILL) != 0 && errno != ESRCH) {
             kill(host->pid, SIGKILL);
-            while (waitpid(host->pid, &status, 0) < 0 && errno == EINTR) {}
         }
+        do {
+            result = waitpid(host->pid, &status, 0);
+        } while (result < 0 && errno == EINTR);
         host->pid = 0;
     }
 }
 
 static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) {
     int input[2] = {-1, -1}, output[2] = {-1, -1};
+    if (config == NULL || config->path == NULL || config->arg_count < 0 ||
+        (config->arg_count > 0 && config->args == NULL)) return 0;
+    if ((size_t)config->arg_count > ((size_t)-1) / sizeof(char *) - 2)
+        return 0;
+    for (int index = 0; index < config->arg_count; index++) {
+        if (config->args[index] == NULL) return 0;
+    }
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, input) != 0) return 0;
     if (pipe(output) != 0) {
         close(input[0]); close(input[1]);
@@ -122,15 +130,25 @@ static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) 
     environment[target] = token;
     args[0] = (char *)config->path;
     for (int i = 0; i < config->arg_count; i++) args[i + 1] = (char *)config->args[i];
+    args[config->arg_count + 1] = NULL;
     posix_spawn_file_actions_t actions;
     if (posix_spawn_file_actions_init(&actions) == 0) {
-        int result = posix_spawn_file_actions_adddup2(&actions, input[1], STDIN_FILENO);
+        posix_spawnattr_t attributes;
+        int attributes_ready = 0;
+        int result = posix_spawnattr_init(&attributes);
+        if (!result) {
+            attributes_ready = 1;
+            result = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
+            if (!result) result = posix_spawnattr_setpgroup(&attributes, 0);
+        }
+        if (!result) result = posix_spawn_file_actions_adddup2(&actions, input[1], STDIN_FILENO);
         if (!result) result = posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
         if (!result) result = posix_spawn_file_actions_addopen(&actions, STDERR_FILENO,
             "/dev/null", O_WRONLY, 0);
         pid_t pid;
         if (!result) result = posix_spawnp(&pid, config->path, &actions,
-            NULL, args, environment);
+            &attributes, args, environment);
+        if (attributes_ready) posix_spawnattr_destroy(&attributes);
         posix_spawn_file_actions_destroy(&actions);
         if (!result) {
             host->pid = pid;

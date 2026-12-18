@@ -3,6 +3,7 @@ const http = require("node:http");
 const test = require("node:test");
 
 const {
+  AbortError,
   AnthropicModel,
   GeminiModel,
   PROVIDER_BASE_URLS,
@@ -288,4 +289,201 @@ test("Anthropic refuses cross-origin redirects", async (t) => {
   });
   await assert.rejects(model.generate(request()));
   assert.equal(hits, 0);
+});
+
+function bounded(promise, message, ms = 3000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function startAnthropicStreamServer(payload) {
+  let closedResolve;
+  const closed = new Promise((resolve) => {
+    closedResolve = resolve;
+  });
+  const server = http.createServer((request, response) => {
+    request.resume();
+    request.on("end", () => {
+      response.on("close", () => closedResolve());
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      response.write(payload);
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve({ server, closed }));
+  });
+}
+
+function anthropicEvents(events, includeStop = true) {
+  const all = [...events];
+  if (includeStop) all.push({ type: "message_stop" });
+  return all
+    .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+    .join("");
+}
+
+test("Anthropic stream releases reader and closes unfinished connection after message_stop", async (t) => {
+  const payload = anthropicEvents([
+    { type: "message_start", message: { usage: { input_tokens: 1 } } },
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "text", text: "ok" },
+    },
+    {
+      type: "message_delta",
+      delta: { stop_reason: "end_turn" },
+      usage: { output_tokens: 2 },
+    },
+  ]);
+  const { server, closed } = await startAnthropicStreamServer(payload);
+  t.after(() => {
+    server.closeAllConnections?.();
+    server.close();
+  });
+  const model = new AnthropicModel({
+    apiKey: "ak",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${server.address().port}`,
+  });
+  const response = await model.generateStream(request(), () => {});
+  assert.equal(response.message.content, "ok");
+  await bounded(closed, "Anthropic connection stayed open after message_stop");
+});
+
+test("Anthropic stream cleans up after callback, parse and cancellation errors", async (t) => {
+  const callbackPayload = anthropicEvents(
+    [
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text: "he" },
+      },
+    ],
+    false
+  );
+  const first = await startAnthropicStreamServer(callbackPayload);
+  const model = new AnthropicModel({
+    apiKey: "ak",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${first.server.address().port}`,
+  });
+  const callbackError = new Error("anthropic callback failed");
+  await assert.rejects(
+    model.generateStream(request(), () => {
+      throw callbackError;
+    }),
+    (error) => error === callbackError
+  );
+  await bounded(first.closed, "Anthropic connection stayed open after callback error");
+  first.server.closeAllConnections?.();
+  first.server.close();
+
+  const second = await startAnthropicStreamServer("data: not-json\n\n");
+  t.after(() => {
+    second.server.closeAllConnections?.();
+    second.server.close();
+  });
+  const secondModel = new AnthropicModel({
+    apiKey: "ak",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${second.server.address().port}`,
+  });
+  await assert.rejects(
+    secondModel.generateStream(request(), () => {}),
+    SyntaxError
+  );
+  await bounded(second.closed, "Anthropic connection stayed open after parse error");
+
+  const third = await startAnthropicStreamServer(
+    anthropicEvents(
+      [
+        {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: "he" },
+        },
+      ],
+      false
+    )
+  );
+  t.after(() => {
+    third.server.closeAllConnections?.();
+    third.server.close();
+  });
+  const controller = new AbortController();
+  const thirdModel = new AnthropicModel({
+    apiKey: "ak",
+    model: "claude-test",
+    baseUrl: `http://127.0.0.1:${third.server.address().port}`,
+  });
+  await assert.rejects(
+    thirdModel.generateStream(
+      { ...request(), signal: controller.signal },
+      () => controller.abort()
+    ),
+    (error) => error instanceof AbortError
+  );
+  await bounded(third.closed, "Anthropic connection stayed open after cancellation");
+});
+
+test("Anthropic cleanup failure does not replace primary stream error", async () => {
+  const originalFetch = global.fetch;
+  try {
+    let released = false;
+    let read = false;
+    global.fetch = async () => ({
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          async read() {
+            if (!read) {
+              read = true;
+              return {
+                done: false,
+                value: new TextEncoder().encode(
+                  anthropicEvents(
+                    [
+                      {
+                        type: "content_block_delta",
+                        index: 0,
+                        delta: { type: "text_delta", text: "he" },
+                      },
+                    ],
+                    false
+                  )
+                ),
+              };
+            }
+            return { done: false, value: new Uint8Array() };
+          },
+          async cancel() {
+            throw new Error("anthropic cancel cleanup failed");
+          },
+          releaseLock() {
+            released = true;
+          },
+        }),
+      },
+    });
+    const model = new AnthropicModel({
+      apiKey: "ak",
+      model: "claude-test",
+      baseUrl: "http://127.0.0.1:1",
+    });
+    const primary = new Error("anthropic primary");
+    await assert.rejects(
+      model.generateStream(request(), () => {
+        throw primary;
+      }),
+      (error) => error === primary
+    );
+    assert.equal(released, true);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });

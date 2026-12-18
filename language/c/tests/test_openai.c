@@ -1,4 +1,5 @@
 #include "openai.h"
+#include "praxo_core.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -14,6 +15,26 @@ static int transport_calls = 0;
 
 static const char *fake_delta(const char *delta, void *ctx) {
     (void)ctx;
+    size_t length = strlen(delta);
+    if (delta_length + length + 1 < sizeof(delta_text)) {
+        memcpy(delta_text + delta_length, delta, length);
+        delta_length += length;
+        delta_text[delta_length] = '\0';
+    }
+    return NULL;
+}
+
+static const char *reentrant_delta(const char *delta, void *ctx) {
+    (void)ctx;
+    PxArena nested;
+    px_arena_init(&nested);
+    PxValue *nested_response = NULL;
+    const char *nested_error = px_parse_sse_stream(&nested,
+        "data: {\"choices\":[{\"delta\":{\"content\":\"x\"},"
+        "\"finish_reason\":\"stop\"}]}\n\n", &nested_response);
+    assert(nested_error == NULL);
+    assert(nested_response != NULL);
+    px_arena_free(&nested);
     size_t length = strlen(delta);
     if (delta_length + length + 1 < sizeof(delta_text)) {
         memcpy(delta_text + delta_length, delta, length);
@@ -155,6 +176,19 @@ int main(void) {
     PxValue *stream_flag = px_obj_get(stream_body, "stream");
     assert(stream_flag != NULL && stream_flag->type == PX_BOOL
         && stream_flag->as.boolean);
+
+    snprintf(response_text, sizeof(response_text),
+        "data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n"
+        "data: {\"choices\":[{\"delta\":{\"content\":\"llo\"}}]}\n\n"
+        "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+        "data: [DONE]\n\n");
+    delta_length = 0;
+    delta_text[0] = '\0';
+    stream_error = NULL;
+    PxValue *reentrant = px_openai_generate_stream(&arena, messages, tools,
+        reentrant_delta, &adapter, &stream_error);
+    assert(reentrant != NULL && stream_error == NULL);
+    assert(strcmp(px_get_str(reentrant, "content"), "hello") == 0);
 
     snprintf(response_text, sizeof(response_text),
         "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\n");

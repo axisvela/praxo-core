@@ -4,7 +4,11 @@ import XCTest
 
 private final class TestSink: EventSink {
     var types: [String] = []
-    func emit(_ event: Event) { types.append(event.type) }
+    var events: [Event] = []
+    func emit(_ event: Event) {
+        types.append(event.type)
+        events.append(event)
+    }
 }
 
 private final class ScriptedTestModel: Model {
@@ -228,6 +232,30 @@ final class CoreTests: XCTestCase {
         filter.emit(Event(type: "run.started", sessionID: "s1"))
         filter.emit(Event(type: "tool.call", sessionID: "s1"))
         XCTAssertEqual(filtered.types, ["run.started"])
+
+        let rawPiiSink = TestSink()
+        let redactedSink = PiiRedactedSink(rawPiiSink, PiiRedactor())
+        let piiEvent = Event(
+            type: "tool",
+            sessionID: "s1",
+            runID: "r1",
+            data: [
+                "email": "a@b.com",
+                "nested": ["note": "ssn 123-45-6789"],
+            ]
+        )
+        redactedSink.emit(piiEvent)
+        XCTAssertEqual(piiEvent.data?["email"] as? String, "a@b.com")
+        XCTAssertEqual(rawPiiSink.events.count, 1)
+        let delivered = rawPiiSink.events[0]
+        XCTAssertEqual(delivered.data?["email"] as? String, "[REDACTED:email]")
+        XCTAssertEqual(
+            (delivered.data?["nested"] as? [String: Any])?["note"] as? String,
+            "ssn [REDACTED:ssn]"
+        )
+        XCTAssertEqual(delivered.type, "tool")
+        XCTAssertEqual(delivered.sessionID, "s1")
+        XCTAssertEqual(delivered.runID, "r1")
     }
 
     func testPathCheckerDeniesRelativeTraversal() throws {

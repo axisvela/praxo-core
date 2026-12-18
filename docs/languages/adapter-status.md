@@ -38,13 +38,13 @@ Status words:
 | TypeScript | native | `src/adapters/openaicompat.ts` |
 | Java | native | `adapters.OpenAICompatibleModel` |
 | Rust | native | `openai_compat::OpenAICompatible` behind optional `http-ureq`; `parse_stream` always available |
-| C# | native | `Praxo.Core.OpenAiCompatible` |
+| C# | native | `Praxo.Core.OpenAiCompatible`; 16 MiB success responses, 64 KiB bounded error diagnostics |
 | Ruby | native | `Praxo::Adapters::OpenAICompatible`; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
 | PHP | native | `Praxo\Core\Adapters\OpenAICompatible`; implements `StreamingModel` and reassembles SSE content, tool calls, usage, and finish reason |
 | Elixir | native | `Praxo.OpenAICompatible`; `streaming_model/1` and SSE reassembly cover content, tool calls, usage, and finish reason |
-| Lua | native | `praxo.openai_compatible`; `stream` reassembles SSE content, tool calls, usage, and finish reason |
+| Lua | native | `praxo.openai_compatible`; default transport invokes external `curl` executable (connect/total timeouts, 16 MiB normal / 64 MiB stream caps) and fully buffers SSE output before delta callbacks |
 | Perl | native | `Praxo::Adapters::OpenAICompatible`; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
-| Nim | native | `praxo/adapters/openai_compatible`; SSE streaming reassembly |
+| Nim | native | `praxo/adapters/openai_compatible`; built-in HTTP/1.1 transport over Nim std sockets with monotonic total deadline and 16 MiB normal / 64 MiB fully buffered SSE limit; HTTPS requires `-d:ssl`, runtime OpenSSL, and a trust store |
 | R | native | `openai_compatible` adapter; `openai_compatible_streaming_model` reassembles SSE content, tool calls, usage, and finish reason |
 | Erlang | native | `praxo_openai_compatible`; `streaming_model/1` and `generate_stream/3` reassemble SSE content, tool calls, usage, and finish reason |
 | Julia | native | `OpenAICompatibleModel`; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
@@ -54,9 +54,9 @@ Status words:
 | Swift | native | `OpenAICompatibleModel` with URLSession transport; SSE streaming reassembly |
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly |
-| Objective-C | native | `PXROpenAIGenerate` with injectable transport; SSE streaming reassembly |
-| MATLAB | native | `praxo.openai_compatible` using `webwrite`; SSE streaming reassembly |
-| GNU Octave | native | Shared `praxo.openai_compatible` implementation; SSE streaming reassembly |
+| Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects and bounds reads incrementally (16 MiB regular, 64 MiB streams) but fully buffers SSE before delta callbacks |
+| MATLAB | native | `praxo.openai_compatible`; default `webwrite` raw JSON/text path cannot abort mid-download or control redirects, requires caller-owned bounded transport for those controls, and fully buffers SSE before `onDelta` |
+| GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` transport requires a JVM, sends raw JSON, rejects redirects, incrementally bounds reads (16 MiB normal, 64 MiB SSE), and fully buffers SSE before `onDelta` |
 | Zig | native | `openaicompat.Adapter` with `std.http`; SSE streaming reassembly |
 | C | native (transport seam) | `PxOpenAICompatible`; caller supplies HTTP transport; `px_openai_generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
 | C++ | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason |
@@ -71,8 +71,7 @@ Status words:
 
 Streaming-capable OpenAI-compatible adapters reassemble SSE content, fragmented
 tool calls, usage, and `finish_reason`: Go, Python, TypeScript, Java, Rust, C#,
-R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. The C, C++, Fortran, R, Erlang, and COBOL transports still return the
-complete SSE body unless the caller supplies an incremental transport. All declared Core OpenAI-compatible adapters now have streaming coverage.
+R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. The C, C++, Fortran, R, Erlang, COBOL, Lua, MATLAB, GNU Octave, Nim, and Objective-C default transports deliver the complete SSE body before delta callbacks unless the caller supplies an incremental transport. All declared Core OpenAI-compatible adapters now have streaming coverage.
 
 The baseline mapping is documented in the
 [OpenAI-compatible model adapter](../reference/openai-compatible-adapter.md).
@@ -190,12 +189,12 @@ adapter listed above.
 | Zig | native (C bindings) | `plugin_process.start`; JSON-Lines, timeout |
 | Julia | native | `ProcessHost`; JSON-Lines, token auth, timeout |
 | D | native | `ProcessHost`; JSON-Lines, token auth |
-| C | native (Windows) | `PxPluginProcess`; JSON-Lines, timeout |
+| C | native (Windows/POSIX) | `PxPluginProcess`; JSON-Lines, configurable start/invoke timeout that terminates the child (no cancel-before-terminate) |
 | Swift | native (parse-only locally) | `PluginProcessHost`; full build blocked by local SDK |
 | Java | native | `plugin.ProcessHost`; JSON-Lines, token auth, timeout, cancel |
 | Delphi | native | `praxo_plugin_process`; JSON-Lines, token auth |
 | PHP | native | `PluginProcessHost`; JSON-Lines, token auth |
-| Objective-C | native (C bindings) | `PXRPluginProcess`; JSON-Lines, token auth |
+| Objective-C | native (C bindings) | `PXRPluginProcess`; JSON-Lines, token auth, configurable start/invoke timeout that terminates the child (no cancel-before-terminate) |
 | Nim | native (C bindings) | `plugin_process.start`; JSON-Lines, token auth |
 | C++ | native (C bindings) | `ProcessPluginHost`; JSON-Lines, token auth |
 

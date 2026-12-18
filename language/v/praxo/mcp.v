@@ -60,7 +60,12 @@ pub fn (client &McpClient) list_tools() ![]map[string]json2.Any {
 	mut names := map[string]bool{}
 	mut cursors := map[string]bool{}
 	mut cursor := ''
+	mut pages := 0
 	for {
+		if pages >= 256 {
+			return praxo_error('MCP_PAGINATION', 'mcp: tool pagination page limit exceeded')
+		}
+		pages++
 		mut params := map[string]json2.Any{}
 		if cursor != '' {
 			params['cursor'] = json2.Any(cursor)
@@ -77,6 +82,9 @@ pub fn (client &McpClient) list_tools() ![]map[string]json2.Any {
 			}
 			names[name] = true
 			tools << tool
+			if tools.len > 10000 {
+				return praxo_error('MCP_PAGINATION', 'mcp: tool pagination item limit exceeded')
+			}
 		}
 		next := as_string(result['nextCursor'] or { json2.Any('') }) or { '' }
 		if next == '' {

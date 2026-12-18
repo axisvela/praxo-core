@@ -35,12 +35,20 @@ func AssembleWithReport(data []byte, binder Binder, hostAllowNoPolicy bool, maxS
 }
 
 func AssembleWithBinder(data []byte, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
-	created, _, diagnostics := AssembleWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
+	created, report, diagnostics := AssembleWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
+	if report.Release != nil {
+		report.Release()
+		return nil, []Diagnostic{diag("binding", "CONFIG_EXTENSION_LIFECYCLE_UNSUPPORTED", []string{"extensions"}, "extension cleanup requires the assembly report API")}
+	}
 	return created, diagnostics
 }
 
 func AssembleConfig(config Config, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, []Diagnostic) {
-	created, _, diagnostics := AssembleConfigWithReport(config, binder, hostAllowNoPolicy, maxStepsCeiling)
+	created, report, diagnostics := AssembleConfigWithReport(config, binder, hostAllowNoPolicy, maxStepsCeiling)
+	if report.Release != nil {
+		report.Release()
+		return nil, []Diagnostic{diag("binding", "CONFIG_EXTENSION_LIFECYCLE_UNSUPPORTED", []string{"extensions"}, "extension cleanup requires the assembly report API")}
+	}
 	return created, diagnostics
 }
 

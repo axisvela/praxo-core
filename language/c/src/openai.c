@@ -300,6 +300,22 @@ static void free_stream_calls(PxOpenAIStreamCall *calls, size_t count) {
     }
 }
 
+static char *openai_next_line(char **cursor) {
+    char *start = *cursor;
+    if (start == NULL || *start == '\0') {
+        *cursor = NULL;
+        return NULL;
+    }
+    char *newline = strchr(start, '\n');
+    if (newline != NULL) {
+        *newline = '\0';
+        *cursor = newline + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
 PxValue *px_openai_generate_stream(PxArena *arena, PxValue *messages,
         PxValue *tools, const char *(*on_delta)(const char *delta, void *ctx),
         void *ctx, const char **error) {
@@ -354,8 +370,9 @@ PxValue *px_openai_generate_stream(PxArena *arena, PxValue *messages,
     const char *stream_error = NULL;
     int done = 0;
 
-    for (char *line = strtok(copy, "\n"); line != NULL;
-            line = strtok(NULL, "\n")) {
+    char *line_cursor = copy;
+    char *line;
+    while ((line = openai_next_line(&line_cursor)) != NULL) {
         size_t length = strlen(line);
         if (length > 0 && line[length - 1] == '\r') {
             line[length - 1] = '\0';

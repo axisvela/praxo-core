@@ -113,6 +113,36 @@ func TestResultLimits(t *testing.T) {
 	}
 }
 
+func TestListRespectsResultCapAndCancellation(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	for _, name := range []string{"a", "b"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	limited, err := NewWithOptions(root, Options{MaxResults: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := limited.List(ctx, "."); err == nil || entries != nil || !strings.Contains(err.Error(), "exceeded") {
+		t.Fatalf("List limit = %v, %v", entries, err)
+	}
+	unlimited, err := NewWithOptions(root, Options{MaxResults: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := unlimited.List(ctx, ".")
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("List = %v, %v", entries, err)
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if entries, err := unlimited.List(cancelled, "."); !errors.Is(err, context.Canceled) || entries != nil {
+		t.Fatalf("cancelled List = %v, %v", entries, err)
+	}
+}
+
 func TestExplicitUnboundedGrepHasNoResultCap(t *testing.T) {
 	b, err := NewWithOptions(t.TempDir(), Options{})
 	if err != nil {

@@ -31,6 +31,7 @@ import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 import praxo.experimental.portable_config;
 import portable_shared_config_tests : runPortableSharedConfigTests;
+import policy_link_tests : runPolicyLinkTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -38,7 +39,11 @@ void check(bool condition, string message) {
 
 class TestSink : EventSink {
     string[] types;
-    void emit(Event event) { types ~= event.type; }
+    Event[] events;
+    void emit(Event event) {
+        types ~= event.type;
+        events ~= event;
+    }
 }
 
 class FailingSink : EventSink {
@@ -582,6 +587,26 @@ void main() {
     auto checker = new PathChecker([PathGrant("root", "readwrite")]);
     check(checker.check("root/a.txt", "read").allowed, "policy allow");
     check(!checker.check("root-evil/x.txt", "read").allowed, "policy sibling");
+    bool emptyRejected = false;
+    try {
+        new PathChecker([PathGrant("", "read")]);
+    } catch (PraxoError error) {
+        emptyRejected = error.code == "POLICY_ERROR";
+    }
+    check(emptyRejected, "policy empty root");
+    auto currentChecker = new PathChecker([PathGrant(".", "readwrite")]);
+    check(currentChecker.check("inside-nonexistent", "read").allowed,
+        "policy current directory descendant");
+    check(!currentChecker.check("/outside", "read").allowed,
+        "policy current directory absolute target");
+    check(!currentChecker.check("../outside", "read").allowed,
+        "policy current directory parent target");
+    version (Posix) {
+        auto rootChecker = new PathChecker([PathGrant("/", "read")]);
+        check(rootChecker.check("/outside", "read").allowed,
+            "policy root descendant");
+    }
+    runPolicyLinkTests();
 
     Message[] messages = [Message.text(SYSTEM, "sys")];
     foreach (index; 0 .. 10) messages ~= Message.text(USER, "message " ~ index.to!string);
@@ -589,7 +614,21 @@ void main() {
     auto result = compact(ContextBudget(30, 2), messages);
     check(result.ok && estimateTokens(result.messages) == 25, "context compact");
 
-    check((new PiiRedactor()).redact("email a@b.com") == "email [REDACTED:email]", "pii");
+    auto piiRedactor = new PiiRedactor();
+    check(piiRedactor.redact("email a@b.com") == "email [REDACTED:email]", "pii");
+    auto piiCapture = new TestSink();
+    auto piiSink = new PiiRedactedSink(piiCapture, piiRedactor);
+    auto piiEvent = Event("tool", "s1", "r1",
+        parse(`{"email":"a@b.com","nested":{"note":"ssn 123-45-6789"}}`));
+    piiSink.emit(piiEvent);
+    check(getString(piiEvent.data, "email") == "a@b.com", "pii sink original unchanged");
+    check(piiCapture.events.length == 1, "pii sink delivered");
+    auto delivered = piiCapture.events[0];
+    check(getString(delivered.data, "email") == "[REDACTED:email]", "pii sink email");
+    check(getString(get(delivered.data, "nested"), "note") == "ssn [REDACTED:ssn]",
+        "pii sink nested");
+    check(delivered.type == "tool" && delivered.sessionId == "s1"
+        && delivered.runId == "r1", "pii sink metadata");
 
     auto registry = new Registry();
     size_t invocations = 0;

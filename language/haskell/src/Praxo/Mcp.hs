@@ -43,25 +43,29 @@ mcpClient transport clientVersion protocolVersion = do
             _ -> pure (Left (AgentError "MCP_PROTOCOL" "mcp: initialize result must be an object"))
 
 mcpListTools :: McpClient -> IO (Either AgentError [Json])
-mcpListTools client = loop "" [] [] []
+mcpListTools client = loop 0 "" [] [] []
   where
-    loop cursor tools names cursors = do
-        let params = if null cursor then JObject [] else JObject [("cursor", JString cursor)]
-        result <- invoke (mcpTransport client) "tools/list" params
-        case result of
-            Left err -> pure (Left err)
-            Right value -> case field "tools" value of
-                JArray items -> case collect items tools names of
-                    Left err -> pure (Left err)
-                    Right (updatedTools, updatedNames) ->
-                        case field "nextCursor" value of
-                            JNull -> pure (Right updatedTools)
-                            JString next
-                                | null next -> pure (Right updatedTools)
-                                | next `elem` cursors -> pure (Left (AgentError "MCP_PAGINATION" "mcp: repeated tool pagination cursor"))
-                                | otherwise -> loop next updatedTools updatedNames (next : cursors)
-                            _ -> pure (Left (AgentError "MCP_PROTOCOL" "mcp: nextCursor must be a string"))
-                _ -> pure (Left (AgentError "MCP_PROTOCOL" "mcp: tools/list tools must be an array"))
+    loop pages cursor tools names cursors
+        | pages >= 256 = pure (Left (AgentError "MCP_PAGINATION" "mcp: tool pagination page limit exceeded"))
+        | otherwise = do
+            let params = if null cursor then JObject [] else JObject [("cursor", JString cursor)]
+            result <- invoke (mcpTransport client) "tools/list" params
+            case result of
+                Left err -> pure (Left err)
+                Right value -> case field "tools" value of
+                    JArray items -> case collect items tools names of
+                        Left err -> pure (Left err)
+                        Right (updatedTools, updatedNames) ->
+                            if length updatedTools > 10000
+                                then pure (Left (AgentError "MCP_PAGINATION" "mcp: tool pagination item limit exceeded"))
+                                else case field "nextCursor" value of
+                                    JNull -> pure (Right updatedTools)
+                                    JString next
+                                        | null next -> pure (Right updatedTools)
+                                        | next `elem` cursors -> pure (Left (AgentError "MCP_PAGINATION" "mcp: repeated tool pagination cursor"))
+                                        | otherwise -> loop (pages + 1) next updatedTools updatedNames (next : cursors)
+                                    _ -> pure (Left (AgentError "MCP_PROTOCOL" "mcp: nextCursor must be a string"))
+                    _ -> pure (Left (AgentError "MCP_PROTOCOL" "mcp: tools/list tools must be an array"))
     collect [] tools names = Right (tools, names)
     collect (item:rest) tools names = case item of
         JObject _ ->

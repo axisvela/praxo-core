@@ -129,7 +129,8 @@ openai_compatible_post <- function(adapter, path, payload) {
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
-  args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
+  args <- c(args, .curl_timeout_args(adapter), "--max-filesize", as.character(16 * 1024 * 1024),
+            "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
   status_text <- tryCatch(
     suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
@@ -161,7 +162,8 @@ openai_compatible_post_stream <- function(adapter, path, payload) {
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
-  args <- c(args, .curl_timeout_args(adapter), "--data-binary", paste0("@", input), "-o", output,
+  args <- c(args, .curl_timeout_args(adapter), "--max-filesize", as.character(64 * 1024 * 1024),
+            "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
   status_text <- tryCatch(
     suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),

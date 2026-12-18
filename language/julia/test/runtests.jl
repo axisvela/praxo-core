@@ -7,6 +7,67 @@ include("candidate.jl")
 include("candidate_errors.jl")
 include("execution.jl")
 include("portable_config.jl")
+mutable struct PiiCaptureSink <: AbstractSink
+    events::Vector{Event}
+end
+
+PraxoCore.emit(sink::PiiCaptureSink, event::Event) = push!(sink.events, event)
+
+@testset "PraxoCore optional PII policy and sink" begin
+    redactor = PiiRedactor()
+    original_block = ContentBlock("image", "email a@b.com",
+                                  "https://example.com/a.png?sig=secret", "base64data")
+    block_call = ModelCall("r1", "s1", Request([
+        Message("user", "email a@b.com", [original_block], ToolCall[], nothing),
+    ]))
+    middleware = PiiMiddleware(redactor,
+        PiiBlockPolicy(PII_FIELD_DROP, PII_FIELD_KEEP))
+    before_model!(middleware, block_call)
+    dropped = block_call.request.messages[1].content_blocks[1]
+    @test dropped.image_url === nothing
+    @test dropped.data == "base64data"
+    @test dropped.text == "email [REDACTED:email]"
+    @test original_block.image_url == "https://example.com/a.png?sig=secret"
+
+    rejected_call = ModelCall("r1", "s1", Request([
+        Message("user", "email a@b.com", [original_block], ToolCall[], nothing),
+    ]))
+    error = try
+        before_model!(PiiMiddleware(redactor,
+            PiiBlockPolicy(PII_FIELD_KEEP, PII_FIELD_REJECT)), rejected_call)
+        nothing
+    catch caught
+        caught
+    end
+    @test error isa PraxoError
+    @test error.code == "POLICY_ERROR"
+    @test rejected_call.request.messages[1].content_blocks[1].data == "base64data"
+
+    invalid_error = try
+        PiiMiddleware(redactor, PiiBlockPolicy("unknown", PII_FIELD_KEEP))
+        nothing
+    catch caught
+        caught
+    end
+    @test invalid_error isa PraxoError
+    @test invalid_error.code == "POLICY_ERROR"
+
+    capture = PiiCaptureSink(Event[])
+    sink = PiiRedactedSink(capture, redactor)
+    event = Event("tool", "s1", "r1", Dict{String,Any}(
+        "email" => "a@b.com",
+        "nested" => Dict{String,Any}("note" => "ssn 123-45-6789"),
+    ), nothing)
+    emit(sink, event)
+    @test event.data["email"] == "a@b.com"
+    delivered = capture.events[1]
+    @test delivered.data["email"] == "[REDACTED:email]"
+    @test delivered.data["nested"]["note"] == "ssn [REDACTED:ssn]"
+    @test delivered.type == "tool"
+    @test delivered.session_id == "s1"
+    @test delivered.run_id == "r1"
+end
+
 @testset "PraxoCore wire" begin
     @testset "toolcall" begin
         call = ToolCallParser.parse_toolcall("{\"name\":\"echo\",\"input\":{\"text\":\"hi\"}}")
@@ -26,6 +87,24 @@ include("portable_config.jl")
         @test length(errors) == 1
         @test errors[1].path == "\$.name"
         @test isempty(JsonSchema.validate(schema, Dict("name" => "ok")))
+    end
+
+    @testset "http response budget" begin
+        output = PraxoCore.PraxoHttp.BoundedOutput(4)
+        write(output, UInt8['a', 'b', 'c', 'd'])
+        @test String(take!(output.buffer)) == "abcd"
+        @test_throws ErrorException write(output, UInt8['e'])
+    end
+
+    @testset "path authorization" begin
+        @test_throws PraxoError PathChecker([PathGrant("", "read")])
+        @test_throws PraxoError PathChecker([PathGrant("allowed", "execute")])
+        root = PathChecker([PathGrant("/", "read")])
+        @test check(root, "/outside", "read").allowed
+        cwd = PathChecker([PathGrant(".", "read")])
+        @test check(cwd, "inside", "read").allowed
+        @test !check(cwd, "/outside", "read").allowed
+        @test !check(cwd, "../outside", "read").allowed
     end
 
     @testset "plugin" begin

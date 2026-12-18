@@ -46,6 +46,7 @@ class OtelSink
 class ParsedToolCall
 class PathChecker
 class PathGrant
+class PiiRedactedSink
 class PiiRedactor
 class PluginCallException
 class PluginManifest
@@ -149,6 +150,8 @@ function _postAsync
 function _postStreamSync
 function _postSync
 function _randomToken
+function _readBody
+function _remaining
 function _resolvePath
 function _snapshot
 function _stableId

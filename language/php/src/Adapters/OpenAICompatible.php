@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Praxo\Core\Adapters;
 
+use Praxo\Internal\HeaderValue;
+use Praxo\Internal\HttpResponseReader;
 use Praxo\Core\Json;
 use Praxo\Core\Message;
 use Praxo\Core\Model;
@@ -31,6 +33,9 @@ final class OpenAICompatible implements StreamingModel
         private readonly int $timeout = 60,
         private $streamTransport = null,
     ) {
+        if ($this->apiKey !== null) {
+            HeaderValue::require('Authorization', 'Bearer ' . $this->apiKey);
+        }
     }
 
     public function generate(Request $request): Response
@@ -159,8 +164,7 @@ final class OpenAICompatible implements StreamingModel
         $url = rtrim($this->baseUrl, '/') . $path;
         $headers = "Content-Type: application/json\r\nAccept: text/event-stream\r\n";
         if ($this->apiKey !== null) {
-            $key = str_replace(["\r", "\n"], '', $this->apiKey);
-            $headers .= "Authorization: Bearer {$key}\r\n";
+            $headers .= "Authorization: Bearer {$this->apiKey}\r\n";
         }
         $context = stream_context_create([
             'http' => [
@@ -172,10 +176,7 @@ final class OpenAICompatible implements StreamingModel
                 'ignore_errors' => true,
             ],
         ]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) {
-            throw new PraxoException('PROVIDER_HTTP', 'provider request failed');
-        }
+        $body = HttpResponseReader::read($url, $context, HttpResponseReader::STREAM_LIMIT);
         $status = $http_response_header[0] ?? '';
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");
@@ -188,8 +189,7 @@ final class OpenAICompatible implements StreamingModel
         $url = rtrim($this->baseUrl, '/') . $path;
         $headers = "Content-Type: application/json\r\n";
         if ($this->apiKey !== null) {
-            $key = str_replace(["\r", "\n"], '', $this->apiKey);
-            $headers .= "Authorization: Bearer {$key}\r\n";
+            $headers .= "Authorization: Bearer {$this->apiKey}\r\n";
         }
         $context = stream_context_create([
             'http' => [
@@ -201,10 +201,7 @@ final class OpenAICompatible implements StreamingModel
                 'ignore_errors' => true,
             ],
         ]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) {
-            throw new PraxoException('PROVIDER_HTTP', 'provider request failed');
-        }
+        $body = HttpResponseReader::read($url, $context, HttpResponseReader::DEFAULT_LIMIT);
         $status = $http_response_header[0] ?? '';
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");

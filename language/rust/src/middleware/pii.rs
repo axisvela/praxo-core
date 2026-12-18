@@ -1,11 +1,60 @@
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use regex::Regex;
 use serde_json::{Map, Value};
 
-use crate::errors::Result;
+use crate::errors::{PraxoError, Result};
+use crate::event::{Event, Sink};
 use crate::middleware::{Middleware, MiddlewareToolCall, ModelCall, ToolResult};
 use crate::model::{ContentBlock, Message, Request, ToolCall};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PiiFieldPolicy {
+    Keep,
+    Drop,
+    Reject,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PiiBlockPolicy {
+    pub image_url: PiiFieldPolicy,
+    pub data: PiiFieldPolicy,
+}
+
+impl Default for PiiBlockPolicy {
+    fn default() -> Self {
+        Self {
+            image_url: PiiFieldPolicy::Keep,
+            data: PiiFieldPolicy::Keep,
+        }
+    }
+}
+
+impl PiiBlockPolicy {
+    pub fn new(image_url: PiiFieldPolicy, data: PiiFieldPolicy) -> Self {
+        Self { image_url, data }
+    }
+}
+
+fn apply_block_field(
+    value: Option<&str>,
+    field: &str,
+    policy: PiiFieldPolicy,
+) -> Result<Option<String>> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    if value.is_empty() {
+        return Ok(Some(value.to_string()));
+    }
+    match policy {
+        PiiFieldPolicy::Keep => Ok(Some(value.to_string())),
+        PiiFieldPolicy::Drop => Ok(None),
+        PiiFieldPolicy::Reject => Err(PraxoError::policy(format!(
+            "pii: {field} content block rejected"
+        ))),
+    }
+}
 
 pub struct PiiRule {
     pub name: String,
@@ -90,11 +139,22 @@ impl PiiRedactor {
 
 pub struct PiiMiddleware {
     redactor: PiiRedactor,
+    block_policy: PiiBlockPolicy,
 }
 
 impl PiiMiddleware {
     pub fn new(redactor: PiiRedactor) -> Self {
-        Self { redactor }
+        Self {
+            redactor,
+            block_policy: PiiBlockPolicy::default(),
+        }
+    }
+
+    pub fn with_block_policy(redactor: PiiRedactor, block_policy: PiiBlockPolicy) -> Self {
+        Self {
+            redactor,
+            block_policy,
+        }
     }
 }
 
@@ -104,42 +164,49 @@ impl Middleware for PiiMiddleware {
     }
 
     fn before_model(&self, call: &mut ModelCall) -> Result<()> {
-        let messages = call
-            .request
-            .messages
-            .iter()
-            .map(|message| Message {
+        let mut messages = Vec::with_capacity(call.request.messages.len());
+        for message in &call.request.messages {
+            let mut blocks = Vec::with_capacity(message.content_blocks.len());
+            for block in &message.content_blocks {
+                blocks.push(ContentBlock {
+                    kind: block.kind.clone(),
+                    text: Some(self.redactor.redact(block.text.as_deref().unwrap_or(""))),
+                    image_url: apply_block_field(
+                        block.image_url.as_deref(),
+                        "image_url",
+                        self.block_policy.image_url,
+                    )?,
+                    data: apply_block_field(
+                        block.data.as_deref(),
+                        "data",
+                        self.block_policy.data,
+                    )?,
+                });
+            }
+            let tool_calls = message
+                .tool_calls
+                .iter()
+                .map(|tool_call| ToolCall {
+                    id: tool_call.id.clone(),
+                    name: tool_call.name.clone(),
+                    arguments: tool_call
+                        .arguments
+                        .iter()
+                        .map(|(key, value)| (key.clone(), self.redactor.redact_value(value)))
+                        .collect(),
+                })
+                .collect();
+            messages.push(Message {
                 role: message.role.clone(),
                 content: Some(
                     self.redactor
                         .redact(message.content.as_deref().unwrap_or("")),
                 ),
-                content_blocks: message
-                    .content_blocks
-                    .iter()
-                    .map(|block| ContentBlock {
-                        kind: block.kind.clone(),
-                        text: Some(self.redactor.redact(block.text.as_deref().unwrap_or(""))),
-                        image_url: block.image_url.clone(),
-                        data: block.data.clone(),
-                    })
-                    .collect(),
-                tool_calls: message
-                    .tool_calls
-                    .iter()
-                    .map(|tool_call| ToolCall {
-                        id: tool_call.id.clone(),
-                        name: tool_call.name.clone(),
-                        arguments: tool_call
-                            .arguments
-                            .iter()
-                            .map(|(key, value)| (key.clone(), self.redactor.redact_value(value)))
-                            .collect(),
-                    })
-                    .collect(),
+                content_blocks: blocks,
+                tool_calls,
                 tool_id: message.tool_id.clone(),
-            })
-            .collect();
+            });
+        }
         call.request = Request {
             messages,
             ..call.request.clone()
@@ -150,6 +217,31 @@ impl Middleware for PiiMiddleware {
     fn after_tool(&self, _call: &MiddlewareToolCall, result: &mut ToolResult) -> Result<()> {
         result.value = self.redactor.redact_value(&result.value);
         Ok(())
+    }
+}
+
+pub struct PiiRedactedSink {
+    sink: Arc<dyn Sink>,
+    redactor: PiiRedactor,
+}
+
+impl PiiRedactedSink {
+    pub fn new(sink: Arc<dyn Sink>, redactor: PiiRedactor) -> Self {
+        Self { sink, redactor }
+    }
+}
+
+impl Sink for PiiRedactedSink {
+    fn emit(&self, event: &Event) -> Result<()> {
+        let mut copy = event.clone();
+        if let Some(data) = &event.data {
+            let mut redacted = Map::new();
+            for (key, value) in data {
+                redacted.insert(key.clone(), self.redactor.redact_value(value));
+            }
+            copy.data = Some(redacted);
+        }
+        self.sink.emit(&copy)
     }
 }
 

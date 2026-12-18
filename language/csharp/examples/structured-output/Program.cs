@@ -20,7 +20,7 @@ public static class Program
     public static string Summarize(string text, IModel? model = null)
     {
         var selected = model ?? new OpenAiCompatibleModel(
-            new HttpClient(),
+            new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }),
             new OpenAiCompatibleOptions
             {
                 BaseUrl = EnvOr("PRAXO_BASE_URL", "http://localhost:11434/v1"),

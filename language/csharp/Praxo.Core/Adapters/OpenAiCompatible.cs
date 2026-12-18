@@ -22,6 +22,7 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
 
     public OpenAiCompatibleModel(HttpClient client, OpenAiCompatibleOptions options)
     {
+        HttpHeaderValidation.RequireValue(options.ApiKey, "MODEL_CONFIG");
         _client = client;
         _options = options;
     }
@@ -37,12 +38,18 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         }
         message.Content = new StringContent(Json.Stringify(body), Encoding.UTF8, "application/json");
         using var timeout = new CancellationTokenSource(_options.Timeout);
-        using var response = _client.Send(message, HttpCompletionOption.ResponseContentRead, timeout.Token);
-        var raw = response.Content.ReadAsStringAsync(timeout.Token).GetAwaiter().GetResult();
+        using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {raw}");
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"openai-compatible: {(int)response.StatusCode}: {error}");
         }
+        var raw = HttpResponseLimits.ReadBody(
+            response.Content, HttpResponseLimits.DefaultBytes,
+            timeout.Token, "openai-compatible");
         return ParseResponse(Json.Parse(raw));
     }
 
@@ -60,17 +67,40 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-            throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {error}");
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"openai-compatible: {(int)response.StatusCode}: {error}");
         }
-        using var stream = response.Content.ReadAsStream();
+        using var stream = response.Content.ReadAsStream(timeout.Token);
         using var reader = new StreamReader(stream);
         var content = new StringBuilder();
         var pendingCalls = new SortedDictionary<int, (string? Id, string? Name, StringBuilder Args)>();
         string? finishReason = null;
         var done = false;
-        while (reader.ReadLine() is { } line)
+        long received = 0;
+        while (true)
         {
+            string? line;
+            try
+            {
+                line = BoundedLineReader.ReadLineAsync(
+                    reader, BoundedLineReader.DefaultLimit, timeout.Token)
+                    .GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                throw new PraxoException(
+                    "MODEL_STREAM",
+                    "openai-compatible: stream timed out");
+            }
+            if (line == null)
+            {
+                break;
+            }
+            HttpResponseLimits.AddStreamLine(
+                ref received, line.Length, "openai-compatible");
             if (!line.StartsWith("data: ", StringComparison.Ordinal))
             {
                 continue;
@@ -103,7 +133,15 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
             }
             foreach (var toolDelta in Json.Array(Json.Get(deltaNode, "tool_calls")))
             {
-                var index = Json.GetInt(toolDelta, "index");
+                var rawIndex = Json.GetNumber(toolDelta, "index", pendingCalls.Count);
+                if (!double.IsFinite(rawIndex) || rawIndex < 0 || rawIndex >= 64
+                    || Math.Floor(rawIndex) != rawIndex)
+                {
+                    throw new PraxoException(
+                        "PROVIDER_JSON",
+                        "openai-compatible: invalid tool call index");
+                }
+                var index = (int)rawIndex;
                 if (!pendingCalls.TryGetValue(index, out var acc))
                 {
                     acc = (null, null, new StringBuilder());

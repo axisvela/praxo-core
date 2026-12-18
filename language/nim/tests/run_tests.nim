@@ -6,12 +6,17 @@ import std/times
 import praxo
 import praxo/adapters/anthropic
 import praxo/adapters/gemini
+import praxo/adapters/http_budget
 import praxo/adapters/otel_sink
 import praxo/candidate
 import praxo/retriever
 import praxo/delegation
 import praxo/experimental/portable_config
 import ./portable_shared_config_tests
+import ./http_budget_fixture_tests
+
+if handleHttpFixtureCommandLine():
+  quit(0)
 
 proc testJson() =
   let value = parseJsonText("""{"name":"echo","input":{"text":"hi"}}""")
@@ -91,6 +96,19 @@ proc testPaths() =
   assert not checker.pathAllowed("../allowed/secret", "read")
   assert not checker.pathAllowed("../../allowed/secret", "read")
   assert not checker.pathAllowed("a/../../../allowed/secret", "read")
+  var emptyRejected = false
+  try:
+    discard newPathChecker(@[PathGrant(root: "", access: "read")])
+  except PraxoError as error:
+    emptyRejected = errorCode(error) == "POLICY_ERROR"
+  assert emptyRejected
+  let current = newPathChecker(@[PathGrant(root: ".", access: "read")])
+  assert current.pathAllowed("inside/file", "read")
+  assert not current.pathAllowed("/outside", "read")
+  assert not current.pathAllowed("../outside", "read")
+  when not defined(windows):
+    let rootChecker = newPathChecker(@[PathGrant(root: "/", access: "read")])
+    assert rootChecker.pathAllowed("/outside", "read")
 
 proc testContext() =
   let messages = @[
@@ -931,6 +949,40 @@ proc testOtelSink() =
     longCaught = errorCode(error)
     assert error.msg.len < 600
   assert longCaught == "OTEL_HTTP"
+
+proc testHttpBudget() =
+  let exact = "x".repeat(1024)
+  requireResponseBudget(exact, 1024, "PROVIDER_HTTP")
+  var caught = ""
+  try:
+    requireResponseBudget("x".repeat(1025), 1024, "PROVIDER_HTTP")
+  except PraxoError as error:
+    caught = errorCode(error)
+    assert error.msg.contains("exceeds size limit")
+  assert caught == "PROVIDER_HTTP"
+  assert boundedDetail("x".repeat(2000)) == "x".repeat(512)
+
+  for (url, headers) in @[
+    ("http://127.0.0.1:1/v1\r\nX-Injected: 1", @[("Content-Type", "application/json")]),
+    ("http://127.0.0.1:1/v1", @[("Content-Type", "application/json\r\nX-Injected: 1")]),
+    ("http://127.0.0.1:1/v1", @[("Bad Header", "value")]),
+    ("file:///tmp/test", @[("Content-Type", "application/json")]),
+  ]:
+    caught = ""
+    try:
+      discard boundedRequest(url, "POST", headers, "", 1024, 100,
+        "PROVIDER_HTTP", "provider")
+    except PraxoError as error:
+      caught = errorCode(error)
+    assert caught == "PROVIDER_HTTP"
+
+  caught = ""
+  try:
+    discard boundedRequest("http://127.0.0.1:1/v1", "POST GET", @[],
+      "", 1024, 100, "PROVIDER_HTTP", "provider")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "PROVIDER_HTTP"
 
 proc testRetriever() =
   let retriever = newFuncRetriever(
@@ -1843,4 +1895,6 @@ testErr03EffectCertainty()
 testObs01BoundedMetricLabels()
 testPortableConfig()
 testPortableSharedConfig()
+testHttpBudget()
+runHttpBudgetFixtureTests()
 echo "nim tests passed"

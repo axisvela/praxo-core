@@ -1,8 +1,22 @@
 #import <Foundation/Foundation.h>
 
+#include <string.h>
+
 #import "PraxoCore.h"
 #import "PraxoAnthropic.h"
 #import "PraxoGemini.h"
+#import "http_fixture.h"
+
+extern BOOL PXRGeminiDefaultTransportWithLimits(
+    NSString *baseURL,
+    NSString *apiKey,
+    NSString *path,
+    NSDictionary<NSString *, id> *payload,
+    NSUInteger streamingLimit,
+    NSUInteger regularLimit,
+    NSInteger *statusCode,
+    NSString **responseBody,
+    NSError **error);
 
 void runProviderAdapterTests(void (*check)(BOOL, NSString *)) {
     __block NSString *capturedPath = nil;
@@ -144,4 +158,109 @@ void runProviderAdapterTests(void (*check)(BOOL, NSString *)) {
           @"gemini stream finish reason");
     check([response[@"message"][@"toolCalls"][0][@"name"] isEqualToString:@"echo"],
           @"gemini stream call name");
+
+    NSError *geminiError = nil;
+    NSDictionary *geminiParsed = PXRGeminiParseResponse(@{
+        @"candidates": @[ @{
+            @"content": @{@"parts": @[
+                @{@"functionCall": @{@"name": @"echo",
+                                     @"args": @{@"text": @"hi"}}},
+            ]},
+            @"finishReason": @"STOP",
+        }],
+    }, &geminiError);
+    check(geminiParsed != nil, @"gemini tool response parse");
+    NSDictionary *geminiCall = geminiParsed[@"message"][@"toolCalls"][0];
+    check([geminiCall[@"id"] isEqualToString:@"call-1"],
+          @"gemini synthetic call id");
+    NSArray *replayMessages = @[
+        PXRMessageCreate(@"user", @"hi"),
+        geminiParsed[@"message"],
+        PXRMessageTool(@"tool-output", geminiCall[@"id"]),
+    ];
+    NSDictionary *replayPayload = PXRGeminiRequestPayload(
+        replayMessages, @[], nil, 0);
+    NSArray *replayContents = replayPayload[@"contents"];
+    NSDictionary *replayGroup = replayContents.lastObject;
+    NSDictionary *functionResponse = replayGroup[@"parts"][0][@"functionResponse"];
+    check([functionResponse[@"name"] isEqualToString:@"echo"],
+          @"gemini tool replay uses function name");
+    check(![functionResponse[@"name"] isEqual:geminiCall[@"id"]],
+          @"gemini tool replay is not call id");
+    check([functionResponse[@"response"][@"result"] isEqualToString:@"tool-output"],
+          @"gemini tool replay result");
+
+    PXROpenAIDelta noDelta = ^(NSString *delta) {
+        (void)delta;
+    };
+    geminiError = nil;
+    check(PXRGeminiParseStream(@"", noDelta, &geminiError) == nil &&
+          geminiError != nil, @"gemini empty stream rejected");
+    geminiError = nil;
+    check(PXRGeminiParseStream(
+        @"data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n",
+        noDelta, &geminiError) == nil && geminiError != nil,
+        @"gemini truncated stream rejected");
+    geminiError = nil;
+    check(PXRGeminiParseStream(@"data: [DONE]\n\n", noDelta, &geminiError) == nil &&
+          geminiError != nil, @"gemini done-only stream rejected");
+    PXROpenAITransport emptyStreamTransport = ^BOOL(NSString *path,
+                                                   NSDictionary<NSString *, id> *payload,
+                                                   NSInteger *statusCode,
+                                                   NSString **responseBody,
+                                                   NSError **error) {
+        (void)path;
+        (void)payload;
+        (void)error;
+        *statusCode = 200;
+        *responseBody = @"";
+        return YES;
+    };
+    geminiError = nil;
+    response = nil;
+    ok = PXRGeminiGenerateStream(@"http://example.test", @"gemini-test", @"gk", 0,
+                                 request, emptyStreamTransport, geminiDelta,
+                                 &response, &geminiError);
+    check(!ok && geminiError != nil,
+          @"gemini generate stream empty body rejected");
+
+    PXRTestHttpServer *geminiServer = [[PXRTestHttpServer alloc]
+        initWithHandler:^NSData *(NSString *method, NSString *path,
+                                  NSData *body, NSInteger *status,
+                                  NSString **contentType) {
+            (void)method;
+            (void)path;
+            (void)body;
+            *status = 200;
+            *contentType = @"application/json";
+            NSMutableData *data = [NSMutableData dataWithLength:512];
+            memset(data.mutableBytes, 'a', 512);
+            return data;
+        }];
+    NSError *serverError = nil;
+    check([geminiServer start:&serverError], @"gemini http fixture start");
+    if (geminiServer.port > 0) {
+        NSString *base = [NSString stringWithFormat:@"http://127.0.0.1:%lu",
+            (unsigned long)geminiServer.port];
+        NSInteger statusCode = 0;
+        NSString *transferBody = nil;
+        NSError *transferError = nil;
+        BOOL transferred = PXRGeminiDefaultTransportWithLimits(
+            base, @"gk",
+            @"/v1beta/models/gemini-test:streamGenerateContent?alt=sse",
+            @{}, 4096, 64, &statusCode, &transferBody, &transferError);
+        check(transferred && transferError == nil && statusCode == 200 &&
+              transferBody.length == 512,
+              @"gemini streaming path uses stream budget");
+        statusCode = 0;
+        transferBody = nil;
+        transferError = nil;
+        transferred = PXRGeminiDefaultTransportWithLimits(
+            base, @"gk",
+            @"/v1beta/models/gemini-test:generateContent",
+            @{}, 4096, 64, &statusCode, &transferBody, &transferError);
+        check(!transferred && transferError != nil,
+              @"gemini regular path enforces regular budget");
+        [geminiServer stop];
+    }
 }

@@ -129,6 +129,15 @@ class MCPClientTest(unittest.IsolatedAsyncioTestCase):
                 await client.list_tools()
         self.assertEqual(raised.exception.code, "MCP_DUPLICATE_TOOL")
 
+    async def test_unbounded_pagination_is_capped(self) -> None:
+        async with MCPClient(
+            server_config("endless-cursor"),
+            timeout=5.0,
+        ) as client:
+            with self.assertRaises(MCPPaginationError) as raised:
+                await client.list_tools()
+        self.assertEqual(raised.exception.code, "MCP_PAGINATION")
+
     async def test_call_tool_maps_content_and_errors(self) -> None:
         async with MCPClient(server_config(), timeout=5.0) as client:
             self.assertEqual(

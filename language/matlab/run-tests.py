@@ -20,8 +20,11 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--check"], check=True)
     subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--candidate", "--check"],
                    check=True)
+    environment = os.environ.copy()
+    environment["PRAXO_PYTHON"] = sys.executable
+    environment["OCTAVE"] = executable
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
-                    "--eval", "run_tests"], cwd=CORE, check=True, timeout=120)
+                    "--eval", "run_tests"], cwd=CORE, env=environment, check=True, timeout=120)
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
                     "--path", str(CORE), "--path", str(ROOT), "--path", str(ROOT / "tests"),
                     "--eval", "candidate_tests"], cwd=CORE, check=True, timeout=120)

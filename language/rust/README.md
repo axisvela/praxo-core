@@ -143,7 +143,17 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 | `mcp` | Native stdio MCP client, tool adapters, and registry helper |
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
-`plugin_id`.
+`plugin_id`. PII middleware covers model content, content-block text,
+historical tool-call arguments, and tool results. By default, content-block
+`image_url`/`data` fields and event-sink payloads remain unchanged;
+`PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured
+fields, and `PiiRedactedSink` redacts copies of emitted event data without
+mutating the original event or execution arguments. Regex rules are not a
+complete DLP system. HTTP provider responses are limited to 16 MiB, error bodies
+to 64 KiB and SSE input to 64 MiB; the default Harmovela transport bounds
+responses to 16 MiB. Caller-supplied MCP HTTP transports own network reads;
+returned JSON, SSE and error bodies are validated against 16 MiB, 64 MiB and
+64 KiB limits respectively.
 
 ## Adapters and integrations
 
@@ -168,13 +178,19 @@ let model = OpenAICompatible::with_ureq(OpenAICompatConfig {
     api_key: String::new(),
     model: "qwen3.5:4b".to_string(),
     timeout_secs: 120,
+    include_usage: true,
 });
 let agent = Agent::new(AgentOptions::new(Arc::new(model)))?;
 ```
 
 The adapter maps `tool_calls`, `tool_call_id`, tool parameters, usage, and
 streaming content. Hosted HTTPS endpoints use the `native-tls` path enabled by
-`http-ureq`.
+`http-ureq`. Streaming requests `stream_options.include_usage` when
+`include_usage` is true. Missing usage sets `Usage.measured = false` while
+measured zero keeps `measured = true`; with a configured `max_tokens` budget,
+unknown usage fails closed. JSON Schema `pattern` uses the documented
+`praxo-re2-portable-v1` subset and `enum` applies even without `type` with
+JSON-aware composite equality.
 
 ### Harmovela event sink
 

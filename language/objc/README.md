@@ -9,9 +9,9 @@ interrupts. Vector coverage does not establish full Core parity or production
 readiness.
 
 The Core does not call Go or another language runtime. It includes
-OpenAI-compatible, Anthropic, and Gemini model adapters, MCP and Harmovela
-transport seams, and OpenTelemetry, retriever, and synchronous delegation
-seams; a plugin host remains outside the declared Core scope.
+OpenAI-compatible, Anthropic, and Gemini model adapters, MCP stdio/HTTP
+transports, Harmovela, OpenTelemetry, retriever, and synchronous delegation
+seams, and a process plugin host bound to the shared C Core.
 
 Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 and lld on Windows.
 A macOS CI job runs the Apple Foundation build. Local Apple Foundation, release
@@ -52,7 +52,9 @@ For a GNUstep build, use `-fobjc-runtime=gnustep-2.0 -fuse-ld=lld` and link
 `-lgnustep-base -lobjc -lstdc++`.
 
 The complete local environment procedure, including manual clang and GNUstep
-installation, is in [SETUP.md](SETUP.md).
+installation, is in [SETUP.md](SETUP.md). The maintained full source/test list
+is `run-tests.py`; it includes the HTTP fixtures and MCP/plugin process tests,
+so older short manual compile commands are only a Core-only illustration.
 
 ## Tutorials and Reference Applications
 
@@ -238,8 +240,11 @@ queue, or cross-process worker.
 
 ## Current Limits
 
-- The verified local target is Windows clang + GNUstep; the macOS CI job covers
-  Apple Foundation. Windows support depends on the GNUstep package and lld.
+- The verified local target is Windows clang 21 + GNUstep + lld; the macOS CI
+  job covers Apple Foundation, while local Apple Foundation and Linux GNUstep
+  runs remain unverified. Use `run-tests.py` as the maintained source list
+  (including `tests/http_fixture.m`); manual compile lists in older notes cover
+  only the Core subset. Windows support depends on the GNUstep package and lld.
 - JSON is bounded to 1,048,576 characters and nesting to 64. Invalid UTF-8,
   malformed escapes, duplicate object keys, and trailing JSON are rejected.
   Numbers use Foundation JSON numbers, so large integers and exact decimal
@@ -251,13 +256,22 @@ queue, or cross-process worker.
 - Schema patterns use a bounded ASCII `NSRegularExpression` subset, not full
   RE2. Zero bounds are treated as unset, additional properties are allowed, and
   unknown keywords are ignored.
-- Path checks are lexical and confined by separator boundaries. Relative paths
-  retain unmatched parent components and are compared as written, not resolved
-  against a working directory. Checks do not resolve symlinks, filesystem
-  aliases, or replace operating-system sandboxing.
+- Path checks normalize lexically and resolve available filesystem links
+  through Foundation, but still do not replace operating-system sandboxing or
+  protect against filesystem races and aliases.
 - Manifest checks validate declarations only. They do not verify signatures,
   establish trust, execute plugins, or enforce OS sandboxing.
-- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported. Streaming wire encodings and\n  plugin hosts are not part of this Core.
+- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported, but the
+  default HTTP transports buffer and reassemble the complete SSE body before
+  delta callbacks run; they are not incremental network delivery. Default HTTP
+  transports use an NSURLConnection data delegate that rejects redirects and
+  bounds transferred bytes incrementally at 16 MiB regular, 64 MiB provider
+  streams/MCP success, and 64 KiB MCP error limits, cancelling the connection on
+  overflow. `PXRPluginProcess` binds the shared C process host:
+  configurable start/invoke timeouts terminate the child directly rather than
+  sending a cooperative cancel first, and `PXRMcpClient` stdio/HTTP transports
+  share the bounded deadline behavior. Streaming wire encodings beyond these
+  built-in SSE adapters and the process host bindings are not provided.
 
 The source is MIT; see [LICENSE](LICENSE). Clang, GNUstep, and other toolchain
 components are separate projects, not vendored code.

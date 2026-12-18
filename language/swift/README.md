@@ -14,6 +14,10 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
   delegation seams.
 - XCTest coverage, an API snapshot, and a conformance runner.
+- Provider HTTP responses are incrementally bounded to 16 MiB (64 MiB for
+  streaming requests); non-2xx bodies are capped at 64 KiB and URLSession
+  redirection is refused. The concrete MCP HTTP transport uses the same bounded
+  delegate with 64 MiB responses, 64 KiB errors and MCP_TRANSPORT failures.
 - MIT-licensed and dependency-free.
 
 ## Package
@@ -29,6 +33,10 @@ Runnable Swift examples live under [`language/swift/examples`](https://github.co
 
 Each example has its own README with the exact `swift run` command. They are
 deterministic local checks, not live-provider or production evidence.
+
+## PII and event redaction
+
+`PiiRedactor` provides text and value redaction helpers. `PiiRedactedSink` wraps an event sink and redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system; content-block structured fields remain application-owned in this implementation.
 
 ## Scope
 

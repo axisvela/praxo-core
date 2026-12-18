@@ -488,11 +488,37 @@ begin
   end;
 end;
 
+type
+  TPraxoOpenAIResponseLimit = class
+  private
+    FLimit: Int64;
+  public
+    constructor Create(ALimit: Int64);
+    procedure Check(Sender: TObject; const ContentLength: Int64;
+      const TotalBytes: Int64);
+  end;
+
+constructor TPraxoOpenAIResponseLimit.Create(ALimit: Int64);
+begin
+  inherited Create;
+  FLimit := ALimit;
+end;
+
+procedure TPraxoOpenAIResponseLimit.Check(Sender: TObject;
+  const ContentLength: Int64; const TotalBytes: Int64);
+begin
+  if ((ContentLength > 0) and (ContentLength > FLimit)) or
+    (TotalBytes > FLimit) then
+    raise Exception.Create('response exceeds size limit');
+end;
+
 function HTTPPost(const BaseURL, APIKey, Path, Body: UTF8String;
-  out ResponseBody: UTF8String; out StatusCode: Integer): Boolean;
+  out ResponseBody: UTF8String; out StatusCode: Integer;
+  Stream: Boolean = False): Boolean;
 var
   Client: TFPHTTPClient;
   Request, Response: TStringStream;
+  Guard: TPraxoOpenAIResponseLimit;
 begin
   Result := False;
   StatusCode := 0;
@@ -500,7 +526,13 @@ begin
   Client := TFPHTTPClient.Create(nil);
   Request := TStringStream.Create(Body);
   Response := TStringStream.Create('');
+  if Stream then
+    Guard := TPraxoOpenAIResponseLimit.Create(64 * 1024 * 1024)
+  else
+    Guard := TPraxoOpenAIResponseLimit.Create(16 * 1024 * 1024);
   try
+    Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     Client.RequestBody := Request;
     Client.AddHeader('Content-Type', 'application/json');
     if APIKey <> '' then
@@ -528,6 +560,7 @@ begin
     Client.Free;
     Request.Free;
     Response.Free;
+    Guard.Free;
   end;
 end;
 
@@ -581,7 +614,7 @@ begin
     Sent := Sender('/chat/completions', Body, ResponseBody, StatusCode)
   else
     Sent := HTTPPost(FBaseURL, FAPIKey, '/chat/completions', Body,
-      ResponseBody, StatusCode);
+      ResponseBody, StatusCode, True);
   if not Sent then
     raise EPraxoProvider.CreateCode('PROVIDER_HTTP',
       'provider request failed: ' + ResponseBody);

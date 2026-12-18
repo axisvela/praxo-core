@@ -281,9 +281,13 @@ bool px_plugin_validate(
         }
         for (size_t index = 0; index < capabilities->as.array.len; index++) {
             PxValue *item = capabilities->as.array.items[index];
-            if (item->type != PX_STR || item->as.string[0] == '\0') {
+            if (item == NULL || item->type != PX_STR
+                    || item->as.string == NULL || item->as.string[0] == '\0') {
                 return false;
             }
+        }
+        for (size_t index = 0; index < capabilities->as.array.len; index++) {
+            PxValue *item = capabilities->as.array.items[index];
             for (size_t other = index + 1; other < capabilities->as.array.len; other++) {
                 if (strcmp(item->as.string,
                            capabilities->as.array.items[other]->as.string) == 0) {

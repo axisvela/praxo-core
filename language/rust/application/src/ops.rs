@@ -496,6 +496,7 @@ fn parse_response(data: &Value) -> PraxoResult<Response> {
             input_tokens: usage["prompt_tokens"].as_i64().unwrap_or(0),
             output_tokens: usage["completion_tokens"].as_i64().unwrap_or(0),
             cached_tokens: 0,
+            measured: usage.is_object(),
         },
         finish_reason: choice["finish_reason"].as_str().map(str::to_string),
     })

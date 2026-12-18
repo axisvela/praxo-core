@@ -171,10 +171,27 @@ static PxToolCall *parse_tag(PxArena *arena, const char *content) {
     return make_call(arena, name, input);
 }
 
+static char *toolcall_next_line(char **cursor) {
+    char *start = *cursor;
+    if (start == NULL || *start == '\0') {
+        *cursor = NULL;
+        return NULL;
+    }
+    char *newline = strchr(start, '\n');
+    if (newline != NULL) {
+        *newline = '\0';
+        *cursor = newline + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
 static PxToolCall *parse_plain(PxArena *arena, const char *content) {
     char *copy = px_arena_strdup(arena, content);
-    char *line = strtok(copy, "\n");
-    while (line != NULL) {
+    char *line_cursor = copy;
+    char *line;
+    while ((line = toolcall_next_line(&line_cursor)) != NULL) {
         char *text = trim(line);
         char *space = strchr(text, ' ');
         if (space != NULL && strchr(text, '.') != NULL && space > text) {
@@ -184,7 +201,6 @@ static PxToolCall *parse_plain(PxArena *arena, const char *content) {
                 return make_call(arena, text, input);
             }
         }
-        line = strtok(NULL, "\n");
     }
     return NULL;
 }

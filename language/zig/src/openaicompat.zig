@@ -1,5 +1,6 @@
 const std = @import("std");
 const agent = @import("agent.zig");
+const http_budget = @import("http_budget.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 
@@ -106,7 +107,7 @@ pub const Adapter = struct {
         const result = if (self.transport) |transport|
             try transport.send(self.allocator, "/chat/completions", request_payload)
         else
-            try self.post(body);
+            try self.post(body, false);
         if (result.status < 200 or result.status >= 300) return ProviderError.ProviderHttp;
         const data = json.parse(self.allocator, result.body) catch return ProviderError.ProviderJson;
         return self.parseResponse(data);
@@ -122,7 +123,7 @@ pub const Adapter = struct {
         const result = if (self.transport) |transport|
             try transport.send(self.allocator, "/chat/completions", request_payload)
         else
-            try self.post(body);
+            try self.post(body, true);
         if (result.status < 200 or result.status >= 300) return ProviderError.ProviderHttp;
         return self.parseSse(result.body, on_delta);
     }
@@ -239,12 +240,10 @@ pub const Adapter = struct {
         };
     }
 
-    fn post(self: *Adapter, body: []const u8) !TransportResult {
+    fn post(self: *Adapter, body: []const u8, stream: bool) !TransportResult {
         const base = std.mem.trimEnd(u8, self.base_url, "/");
         const url = try std.fmt.allocPrint(self.allocator, "{s}/chat/completions", .{base});
         defer self.allocator.free(url);
-        var output = std.Io.Writer.Allocating.init(self.allocator);
-        defer output.deinit();
         var client = std.http.Client{
             .allocator = self.allocator,
             .io = std.Io.Threaded.global_single_threaded.io(),
@@ -259,17 +258,17 @@ pub const Adapter = struct {
             header_buffer[1] = .{ .name = "authorization", .value = value };
             headers = header_buffer[0..2];
         }
-        const response = try client.fetch(.{
+        const limit = if (stream) http_budget.stream_limit else http_budget.response_limit;
+        const result = http_budget.fetch(self.allocator, &client, .{
             .location = .{ .url = url },
             .method = .POST,
             .payload = body,
             .extra_headers = headers,
-            .response_writer = &output.writer,
-        });
-        return .{
-            .status = @intFromEnum(response.status),
-            .body = try output.toOwnedSlice(),
+        }, limit) catch |err| switch (err) {
+            error.ResponseTooLarge => return ProviderError.ProviderHttp,
+            else => return err,
         };
+        return .{ .status = result.status, .body = result.body };
     }
 };
 

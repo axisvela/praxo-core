@@ -1,4 +1,5 @@
 import std/json
+import std/os
 import std/strutils
 import std/tables
 import std/times
@@ -138,10 +139,87 @@ proc normalizePath*(value: string): string =
   when defined(windows):
     result = result.toLowerAscii()
 
+proc splitAbsolutePrefix(path: string): tuple[prefix: string, rest: string] =
+  if path.len >= 3 and path[1] == ':' and path[2] == '/':
+    return (path[0 .. 2], if path.len > 3: path[3 .. ^1] else: "")
+  if path.startsWith("/"):
+    return ("/", path[1 .. ^1])
+  return ("", path)
+
+proc isAbsoluteTarget(path: string): bool =
+  (path.len >= 3 and path[1] == ':' and path[2] == '/') or path.startsWith("/")
+
+proc joinPath(current, part: string): string =
+  if current.len == 0:
+    return part
+  if current == "/":
+    return "/" & part
+  if current[^1] == '/':
+    return current & part
+  return current & "/" & part
+
+proc parentOf(path: string): string =
+  let split = splitAbsolutePrefix(path)
+  var parts: seq[string] = @[]
+  for part in split.rest.split('/'):
+    if part.len > 0:
+      parts.add(part)
+  if parts.len > 0:
+    parts.setLen(parts.len - 1)
+  result = split.prefix
+  for part in parts:
+    result = joinPath(result, part)
+
+proc resolveCombined(path: string, depth: int): string
+
+proc walkPath(current: string, parts: seq[string], depth: int): string =
+  if parts.len == 0:
+    return normalizePath(current)
+  let part = parts[0]
+  let rest = if parts.len > 1: parts[1 .. ^1] else: @[]
+  if part == "..":
+    return walkPath(parentOf(current), rest, depth)
+  let candidate = joinPath(current, part)
+  var target = ""
+  if symlinkExists(candidate):
+    target = expandSymlink(candidate).replace("\\", "/")
+  if target.len > 0:
+    var combined =
+      if isAbsoluteTarget(target):
+        target
+      else:
+        joinPath(parentOf(candidate), target)
+    for item in rest:
+      combined = joinPath(combined, item)
+    return resolveCombined(combined, depth + 1)
+  return walkPath(candidate, rest, depth)
+
+proc resolveCombined(path: string, depth: int): string =
+  if depth > 256:
+    raisePraxo("POLICY_ERROR", "policy: resolve too many links")
+  let split = splitAbsolutePrefix(path)
+  if split.prefix.len == 0:
+    raisePraxo("POLICY_ERROR", "policy: path is not absolute")
+  var parts: seq[string] = @[]
+  for part in split.rest.split('/'):
+    if part.len > 0 and part != ".":
+      parts.add(part)
+  return walkPath(split.prefix, parts, depth)
+
+proc resolvePath(value: string): string =
+  var path = value.replace("\\", "/")
+  let absolute = (path.len >= 3 and path[1] == ':' and path[2] == '/') or path.startsWith("/")
+  if not absolute:
+    path = joinPath(getCurrentDir().replace("\\", "/"), path)
+  return resolveCombined(path, 0)
+
 proc pathWithin(root: string, target: string): bool =
+  if root.len == 0:
+    return false
   if root == target:
     return true
-  return target.startsWith(root & "/")
+  let prefix = if root.endsWith("/"): root else: root & "/"
+  return target.len > root.len and target.startsWith(prefix)
 
 proc accessAllows(grant: string, need: string): bool =
   if need == "read":
@@ -157,7 +235,7 @@ proc newPathChecker*(grants: seq[PathGrant]): PathChecker =
       raisePraxo("POLICY_ERROR", "policy: path grant root is required")
     if grant.access notin ["read", "write", "readwrite"]:
       raisePraxo("POLICY_ERROR", "policy: invalid grant access")
-    normalized.add(PathGrant(root: normalizePath(grant.root), access: grant.access))
+    normalized.add(PathGrant(root: resolvePath(grant.root), access: grant.access))
   return PathChecker(grants: normalized)
 
 proc check*(checker: PathChecker, target: string, need: string): Decision =
@@ -165,7 +243,7 @@ proc check*(checker: PathChecker, target: string, need: string): Decision =
     raisePraxo("POLICY_ERROR", "policy: invalid requested access")
   if checker.grants.len == 0:
     return newDecision(false, "no allowed roots")
-  let resolved = normalizePath(target)
+  let resolved = resolvePath(target)
   var matched = false
   for grant in checker.grants:
     if pathWithin(grant.root, resolved):

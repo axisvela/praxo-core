@@ -78,12 +78,20 @@ void px_schema_validate(
         PxValue *required = px_obj_get(schema, "required");
         if (required != NULL && required->type == PX_ARR) {
             for (size_t index = 0; index < required->as.array.len; index++) {
-                const char *name = required->as.array.items[index]->as.string;
+                PxValue *item = required->as.array.items[index];
+                if (item == NULL || item->type != PX_STR
+                        || item->as.string == NULL) {
+                    add_error(arena, errors, path, "required");
+                    continue;
+                }
+                const char *name = item->as.string;
                 if (px_obj_get(data, name) == NULL) {
                     size_t size = strlen(path) + strlen(name) + 2;
                     char *child = px_arena_alloc(arena, size);
-                    snprintf(child, size, "%s.%s", path, name);
-                    add_error(arena, errors, child, "required");
+                    if (child != NULL) {
+                        snprintf(child, size, "%s.%s", path, name);
+                        add_error(arena, errors, child, "required");
+                    }
                 }
             }
         }

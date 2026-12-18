@@ -282,7 +282,7 @@ do-call-tool.
     move spaces to ws-single
     move 0 to ws-single-length
     move "[" to ws-array
-    move 1 to ws-array-position
+    move 2 to ws-array-position
     move 1 to ws-parent
     move "content" to ws-key
     perform find-field
@@ -317,6 +317,10 @@ do-call-tool.
                 move px-output-length to ws-single-length
             else
                 if ws-text-count = 2
+                    if ws-array-position + ws-single-length - 1 > 16384
+                        move "MCP_PROTOCOL" to px-status
+                        exit perform
+                    end-if
                     move ws-single(1:ws-single-length) to
                         ws-array(ws-array-position:ws-single-length)
                     add ws-single-length to ws-array-position
@@ -422,7 +426,8 @@ raw-node.
     compute ws-end = ws-start + ws-size - 1
     if ws-end > px-json-length goback end-if
     if ws-size > 8192
-        move 8192 to ws-size
+        move "MCP_PROTOCOL" to px-status
+        goback
     end-if
     move px-json-text(ws-start:ws-size) to ws-raw
     move ws-size to ws-raw-length.

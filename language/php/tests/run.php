@@ -16,6 +16,7 @@ use Praxo\Core\Event;
 use Praxo\Core\EventSink;
 use Praxo\Core\PolicyHook;
 use Praxo\Core\CheckpointAllowlist;
+use Praxo\Core\ContentBlock;
 use Praxo\Core\ContextBudget;
 use Praxo\Core\ContextEstimator;
 use Praxo\Core\FuncTool;
@@ -32,6 +33,9 @@ use Praxo\Core\Model;
 use Praxo\Core\ModelCall;
 use Praxo\Core\PathChecker;
 use Praxo\Core\PathGrant;
+use Praxo\Core\PiiBlockPolicy;
+use Praxo\Core\PiiMiddleware;
+use Praxo\Core\PiiRedactedSink;
 use Praxo\Core\PiiRedactor;
 use Praxo\Core\Plugin;
 use Praxo\Core\PraxoException;
@@ -365,6 +369,125 @@ check(
     'pii nested tool-call ssn',
 );
 check($piiHistory['messages'][0]['toolCalls'][0]['arguments']['email'] === 'a@b.com', 'pii caller arguments unchanged');
+$piiCall = new ModelCall(request: new Request(messages: [
+    Message::assistant('email a@b.com', [
+        new ToolCall('call-1', 'lookup', [
+            'email' => 'a@b.com',
+            'nested' => ['ssn' => '123-45-6789'],
+        ]),
+    ]),
+]));
+$originalPiiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
+(new PiiMiddleware(PiiRedactor::defaults()))->beforeModel($piiCall);
+$piiArguments = $piiCall->request->messages[0]->toolCalls[0]->arguments;
+check($piiArguments['email'] === '[REDACTED:email]', 'pii middleware tool-call email');
+check($piiArguments['nested']['ssn'] === '[REDACTED:ssn]', 'pii middleware nested tool-call ssn');
+check($originalPiiArguments['email'] === 'a@b.com', 'pii middleware original call unchanged');
+$piiBlock = new ContentBlock(
+    'image',
+    'email a@b.com',
+    'https://example.com/a.png?sig=secret',
+    'base64data',
+);
+$piiBlockCall = new ModelCall(request: new Request(messages: [
+    new Message('user', 'email a@b.com', [$piiBlock]),
+]));
+(new PiiMiddleware(
+    PiiRedactor::defaults(),
+    new PiiBlockPolicy(PiiBlockPolicy::DROP, PiiBlockPolicy::KEEP),
+))->beforeModel($piiBlockCall);
+$droppedBlock = $piiBlockCall->request->messages[0]->contentBlocks[0];
+check($droppedBlock->imageUrl === null, 'pii block image_url dropped');
+check($droppedBlock->data === 'base64data', 'pii block data kept');
+check($droppedBlock->text === 'email [REDACTED:email]', 'pii block text redacted');
+check($piiBlock->imageUrl === 'https://example.com/a.png?sig=secret', 'pii block caller unchanged');
+$rejectedBlockCall = new ModelCall(request: new Request(messages: [
+    new Message('user', 'email a@b.com', [$piiBlock]),
+]));
+$rejectedBlock = false;
+try {
+    (new PiiMiddleware(
+        PiiRedactor::defaults(),
+        new PiiBlockPolicy(PiiBlockPolicy::KEEP, PiiBlockPolicy::REJECT),
+    ))->beforeModel($rejectedBlockCall);
+} catch (PraxoException $error) {
+    $rejectedBlock = $error->praxoCode === 'POLICY_ERROR';
+}
+check($rejectedBlock, 'pii block data rejected');
+$deliveredEvent = null;
+$piiSink = new PiiRedactedSink(
+    new class ($deliveredEvent) implements EventSink {
+        public function __construct(private ?Event &$delivered)
+        {
+        }
+
+        public function emit(Event $event): void
+        {
+            $this->delivered = $event;
+        }
+    },
+    PiiRedactor::defaults(),
+);
+$piiEvent = new Event('tool', 's1', 'r1', [
+    'email' => 'a@b.com',
+    'nested' => ['note' => 'ssn 123-45-6789'],
+]);
+$piiSink->emit($piiEvent);
+check($piiEvent->data['email'] === 'a@b.com', 'pii sink original unchanged');
+check($deliveredEvent !== null && $deliveredEvent->data['email'] === '[REDACTED:email]', 'pii sink email');
+check($deliveredEvent->data['nested']['note'] === 'ssn [REDACTED:ssn]', 'pii sink nested');
+foreach ([
+    static fn () => new \Praxo\Core\Adapters\Anthropic('m', "key\r\nX-Test: bad"),
+    static fn () => new \Praxo\Core\Adapters\Gemini('m', "key\nX-Test: bad"),
+    static fn () => new \Praxo\Core\Adapters\OpenAICompatible('https://example.test', 'm', "key\r\nX-Test: bad"),
+] as $invalidHeader) {
+    $rejected = false;
+    try {
+        $invalidHeader();
+    } catch (PraxoException $error) {
+        $rejected = $error->praxoCode === 'MODEL_CONFIG';
+    }
+    check($rejected, 'provider rejects header line breaks');
+}
+$responsePath = tempnam(sys_get_temp_dir(), 'praxo-response-');
+file_put_contents($responsePath, 'abcd');
+try {
+    $responseContext = stream_context_create();
+    check(
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            4,
+        ) === 'abcd',
+        'response reader accepts exact limit',
+    );
+    $oversized = false;
+    try {
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            3,
+        );
+    } catch (PraxoException $error) {
+        $oversized = $error->praxoCode === 'PROVIDER_HTTP';
+    }
+    check($oversized, 'response reader rejects oversized body');
+    $customCode = false;
+    try {
+        \Praxo\Internal\HttpResponseReader::read(
+            'file://' . str_replace('\\', '/', $responsePath),
+            $responseContext,
+            3,
+            'MCP_TRANSPORT',
+            'mcp: HTTP transport failed',
+        );
+    } catch (PraxoException $error) {
+        $customCode = $error->praxoCode === 'MCP_TRANSPORT';
+    }
+    check($customCode, 'response reader preserves error code');
+} finally {
+    @unlink($responsePath);
+}
 $manifest = Plugin::parseManifest('{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}');
 check($manifest->id === 'com.example.echo', 'plugin manifest');
 

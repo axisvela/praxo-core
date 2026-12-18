@@ -46,7 +46,11 @@ let mcp_list_tools client =
   let cursors = Hashtbl.create 8 in
   let cursor = ref "" in
   let finished = ref false in
+  let pages = ref 0 in
   while not !finished do
+    incr pages;
+    if !pages > 256 then
+      raise_core "MCP_PAGINATION" "mcp: tool pagination page limit exceeded";
     let params =
       if !cursor = "" then Object []
       else Object [("cursor", String !cursor)]
@@ -66,7 +70,9 @@ let mcp_list_tools client =
       if Hashtbl.mem names name then
         raise_core "MCP_DUPLICATE_TOOL" ("mcp: duplicate tool " ^ name);
       Hashtbl.replace names name ();
-      tools := item :: !tools
+      tools := item :: !tools;
+      if List.length !tools > 10000 then
+        raise_core "MCP_PAGINATION" "mcp: tool pagination item limit exceeded"
     ) items;
     let next = match field "nextCursor" result with
       | Some (String value) -> value

@@ -1,5 +1,6 @@
-import std/[httpclient, json, strutils, tables]
+import std/[json, strutils, tables]
 import ../errors, ../jsonutil, ../models, ../agent
+import ./http_budget
 
 type
   GeminiTransport* = proc(path: string, payload: JsonNode): JsonNode {.closure.}
@@ -123,36 +124,36 @@ proc parseResponse(data: JsonNode): models.Response =
 proc post(adapter: GeminiCompatible, path: string, body: JsonNode): JsonNode =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(timeout = adapter.timeoutMs)
-  defer: client.close()
-  client.headers = newHttpHeaders({
-    "Content-Type": "application/json",
-    "x-goog-api-key": adapter.apiKey,
-  })
-  let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
-                                body = encodeJson(body))
-  if response.code.int < 200 or response.code.int >= 300:
+  let headers = @[
+    ("Content-Type", "application/json"),
+    ("x-goog-api-key", adapter.apiKey),
+  ]
+  let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
+    encodeJson(body), httpResponseLimit, adapter.timeoutMs, "PROVIDER_HTTP",
+    "provider")
+  let payload = response.body
+  if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & response.body)
-  parseJsonText(response.body)
+      "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
+  parseJsonText(payload)
 
 proc postStream(adapter: GeminiCompatible, path: string,
                 body: JsonNode): string =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
-  let client = newHttpClient(timeout = adapter.timeoutMs)
-  defer: client.close()
-  client.headers = newHttpHeaders({
-    "Content-Type": "application/json",
-    "Accept": "text/event-stream",
-    "x-goog-api-key": adapter.apiKey,
-  })
-  let response = client.request(adapter.baseUrl & path, httpMethod = HttpPost,
-                                body = encodeJson(body))
-  if response.code.int < 200 or response.code.int >= 300:
+  let headers = @[
+    ("Content-Type", "application/json"),
+    ("Accept", "text/event-stream"),
+    ("x-goog-api-key", adapter.apiKey),
+  ]
+  let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
+    encodeJson(body), httpStreamLimit, adapter.timeoutMs, "PROVIDER_HTTP",
+    "provider")
+  let payload = response.body
+  if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
-      "provider returned HTTP " & $response.code.int & ": " & response.body)
-  return response.body
+      "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
+  return payload
 
 proc parseSseResponse(text: string,
                       onDelta: proc(delta: string)): models.Response =

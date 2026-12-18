@@ -64,6 +64,7 @@ fn main() -> Result<()> {
         api_key: std::env::var("PRAXO_API_KEY").unwrap_or_default(),
         model: model_name.clone(),
         timeout_secs: 120,
+        include_usage: true,
     }));
 
     let mut tools = Registry::new();

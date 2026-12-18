@@ -1,5 +1,6 @@
 #import "PraxoOtel.h"
 
+#import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
 static NSString *PXROtelString(id value) {
@@ -148,11 +149,11 @@ static NSDictionary<NSString *, id> *PXROtelDefaultTransport(
         [request setValue:headers[name] forHTTPHeaderField:name];
     }
     request.HTTPBody = body;
-    NSURLResponse *urlResponse = nil;
+    NSHTTPURLResponse *urlResponse = nil;
     NSError *connectionError = nil;
-    NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                         returningResponse:&urlResponse
-                                                     error:&connectionError];
+    NSData *data = PXRHTTPFetch(request, 16UL * 1024UL * 1024UL,
+        16UL * 1024UL * 1024UL, @"OTEL_HTTP", @"otel",
+        &urlResponse, &connectionError);
     if (data == nil) {
         if (error != NULL) {
             *error = connectionError ?: PXRCoreError(@"OTEL_HTTP",
@@ -160,8 +161,7 @@ static NSDictionary<NSString *, id> *PXROtelDefaultTransport(
         }
         return nil;
     }
-    NSInteger status = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
-        ? [(NSHTTPURLResponse *)urlResponse statusCode] : 200;
+    NSInteger status = urlResponse != nil ? urlResponse.statusCode : 200;
     NSString *text = [[NSString alloc] initWithData:data
                                            encoding:NSUTF8StringEncoding] ?: @"";
     return @{@"status": @(status), @"body": text};

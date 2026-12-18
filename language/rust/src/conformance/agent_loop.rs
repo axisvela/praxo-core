@@ -104,6 +104,7 @@ impl Model for ScriptedModel {
                 input_tokens: step["inputTokens"].as_i64().unwrap_or(0),
                 output_tokens: step["outputTokens"].as_i64().unwrap_or(0),
                 cached_tokens: 0,
+                measured: true,
             },
             finish_reason: None,
         })

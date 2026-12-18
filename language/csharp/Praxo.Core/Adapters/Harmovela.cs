@@ -50,7 +50,10 @@ public sealed class HarmovelaSink : IEventSink
     public HarmovelaSink(HarmovelaSinkOptions options, HarmovelaTransport? transport)
     {
         _options = options;
-        _client = new HttpClient { Timeout = options.Timeout };
+        _client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
+        {
+            Timeout = options.Timeout,
+        };
         _transport = transport ?? Send;
     }
 
@@ -113,8 +116,17 @@ public sealed class HarmovelaSink : IEventSink
             request.Url);
         message.Content = new StringContent(request.Body, Encoding.UTF8);
         message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        using var response = _client.Send(message);
-        var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+        using var timeout = new CancellationTokenSource(_options.Timeout);
+        using var response = _client.Send(
+            message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        var body = HttpResponseLimits.ReadBody(
+            response.Content,
+            response.IsSuccessStatusCode
+                ? HttpResponseLimits.DefaultBytes
+                : HttpResponseLimits.ErrorBytes,
+            timeout.Token,
+            "harmovela",
+            "HARMOVELA_HTTP");
         return new HarmovelaHttpResponse
         {
             StatusCode = (int)response.StatusCode,

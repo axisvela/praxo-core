@@ -239,11 +239,36 @@ begin
       'kelivela: cleanup must be destroy or detach');
 end;
 
+type
+  TPraxoKelivelaResponseLimit = class
+  private
+    FLimit: Int64;
+  public
+    constructor Create(ALimit: Int64);
+    procedure Check(Sender: TObject; const ContentLength: Int64;
+      const TotalBytes: Int64);
+  end;
+
+constructor TPraxoKelivelaResponseLimit.Create(ALimit: Int64);
+begin
+  inherited Create;
+  FLimit := ALimit;
+end;
+
+procedure TPraxoKelivelaResponseLimit.Check(Sender: TObject;
+  const ContentLength: Int64; const TotalBytes: Int64);
+begin
+  if ((ContentLength > 0) and (ContentLength > FLimit)) or
+    (TotalBytes > FLimit) then
+    raise Exception.Create('response exceeds size limit');
+end;
+
 function TPraxoKelivela.Send(const Request: TPraxoKelivelaRequest):
   TPraxoKelivelaResponse;
 var
   Client: TFPHTTPClient;
   RequestStream, ResponseStream: TStringStream;
+  Guard: TPraxoKelivelaResponseLimit;
 begin
   if Assigned(FTransport) then Exit(FTransport(Request));
   Result.StatusCode := 0;
@@ -251,7 +276,10 @@ begin
   Client := TFPHTTPClient.Create(nil);
   RequestStream := TStringStream.Create(Request.Body);
   ResponseStream := TStringStream.Create('');
+  Guard := TPraxoKelivelaResponseLimit.Create(16 * 1024 * 1024);
   try
+    Client.OnDataReceived := @Guard.Check;
+    Client.AllowRedirect := False;
     if Request.Body <> '' then
       Client.RequestBody := RequestStream;
     Client.AddHeader('Authorization', Request.Authorization);
@@ -277,6 +305,7 @@ begin
     Client.Free;
     RequestStream.Free;
     ResponseStream.Free;
+    Guard.Free;
   end;
 end;
 

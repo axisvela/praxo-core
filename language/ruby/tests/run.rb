@@ -81,6 +81,29 @@ check(arguments['email'] == '[REDACTED:email]', 'pii tool-call email')
 check(arguments.dig('nested', 'ssn') == '[REDACTED:ssn]', 'pii nested tool-call ssn')
 check(pii_history.dig('messages', 0, 'toolCalls', 0, 'arguments', 'email') == 'a@b.com',
       'pii input unchanged')
+raw_sink = Class.new do
+  attr_reader :event
+  def emit(event)
+    @event = event
+  end
+end.new
+pii_sink = Praxo::Runtime::PiiRedactedSink.new(raw_sink, Praxo::Middleware::PiiRedactor.new)
+pii_event = M.event(
+  type: 'tool',
+  session_id: 's1',
+  run_id: 'r1',
+  data: {
+    'email' => 'a@b.com',
+    'nested' => { 'note' => 'ssn 123-45-6789' }
+  }
+)
+pii_sink.emit(pii_event)
+check(pii_event.data['email'] == 'a@b.com', 'pii sink original unchanged')
+check(raw_sink.event.data['email'] == '[REDACTED:email]', 'pii sink email redacted')
+check(raw_sink.event.data.dig('nested', 'note') == 'ssn [REDACTED:ssn]',
+      'pii sink nested redacted')
+check(raw_sink.event.type == 'tool' && raw_sink.event.session_id == 's1' &&
+      raw_sink.event.run_id == 'r1', 'pii sink metadata preserved')
 structured_schema = J.parse(
   '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'
 )
@@ -757,6 +780,26 @@ hitl_options.on_interrupt_decision = lambda { |_interrupt|
 Praxo::Agent.run_agent(hitl_options, M.session(id: 's1'), 'go')
 check(hitl_sink.types.count('tool.interrupt') == 1, 'ruby hitl event')
 
+
+budget = Praxo::Adapters::HttpBudget
+budget_body = +''
+budget.append_chunk(budget_body, 'abcd', 4)
+check(budget_body == 'abcd', 'ruby exact response limit')
+budget_rejected = false
+begin
+  budget.append_chunk(budget_body, 'e', 4)
+rescue Praxo::Error => budget_error
+  budget_rejected = budget_error.code == 'PROVIDER_HTTP'
+end
+check(budget_rejected, 'ruby oversized response rejected')
+budget_code_rejected = false
+begin
+  budget.append_chunk(+'', 'abcde', 4, 'MCP_TRANSPORT', 'mcp: too large')
+rescue Praxo::Error => budget_error
+  budget_code_rejected = budget_error.code == 'MCP_TRANSPORT' &&
+                         budget_error.message.include?('too large')
+end
+check(budget_code_rejected, 'ruby response budget preserves error code')
 
 adapter_payload = nil
 adapter = Praxo::Adapters::OpenAICompatible.new(

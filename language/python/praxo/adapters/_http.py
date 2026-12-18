@@ -4,6 +4,25 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, OpenerDirector, build_opener
 
+from ..errors import PraxoError
+
+RESPONSE_LIMIT = 16 << 20
+ERROR_LIMIT = 64 << 10
+STREAM_LIMIT = 64 << 20
+
+
+def read_bounded(source, provider: str, limit: int = RESPONSE_LIMIT) -> bytes:
+    data = source.read(limit + 1)
+    if len(data) > limit:
+        raise PraxoError(f"{provider}: response exceeds size limit")
+    return data
+
+
+def add_stream_bytes(total: int, amount: int, provider: str) -> int:
+    if amount > STREAM_LIMIT - total:
+        raise PraxoError(f"{provider}: stream exceeds size limit")
+    return total + amount
+
 
 def origin_of(url: str) -> tuple[str, str, int]:
     parts = urlsplit(url)

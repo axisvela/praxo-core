@@ -1,5 +1,6 @@
 #import "PraxoGemini.h"
 
+#import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
 static NSArray *PXRArray(id value) {
@@ -42,16 +43,30 @@ NSDictionary<NSString *, id> *PXRGeminiRequestPayload(
     NSMutableArray *system = [NSMutableArray array];
     NSMutableArray *contents = [NSMutableArray array];
     NSMutableArray *pending = [NSMutableArray array];
+    NSMutableDictionary<NSString *, NSString *> *toolNames =
+        [NSMutableDictionary dictionary];
     for (id item in messages) {
         NSDictionary *message = PXRObject(item);
         NSString *role = PXRString(message[@"role"]);
+        for (id call in PXRArray(message[@"toolCalls"])) {
+            NSDictionary *callObject = PXRObject(call);
+            NSString *identifier = PXRString(callObject[@"id"]);
+            NSString *name = PXRString(callObject[@"name"]);
+            if (identifier.length > 0 && name.length > 0) {
+                toolNames[identifier] = name;
+            }
+        }
         if ([role isEqualToString:@"system"]) {
             NSString *text = PXRString(message[@"content"]);
             if (text.length > 0) [system addObject:@{@"text": text}];
         } else if ([role isEqualToString:@"tool"]) {
+            NSString *toolId = PXRString(message[@"toolId"]);
+            NSString *name = toolNames[toolId];
+            if (name.length == 0) name = PXRString(message[@"toolName"]);
+            if (name.length == 0) name = PXRString(message[@"name"]);
+            if (name.length == 0) name = @"tool";
             [pending addObject:@{@"functionResponse": @{
-                @"name": PXRString(message[@"toolId"]).length > 0
-                    ? PXRString(message[@"toolId"]) : @"tool",
+                @"name": name,
                 @"response": @{@"result": PXRString(message[@"content"])},
             }}];
         } else {
@@ -132,6 +147,46 @@ NSDictionary<NSString *, id> *PXRGeminiParseResponse(
     return response;
 }
 
+BOOL PXRGeminiDefaultTransportWithLimits(
+    NSString *baseURL,
+    NSString *apiKey,
+    NSString *path,
+    NSDictionary<NSString *, id> *payload,
+    NSUInteger streamingLimit,
+    NSUInteger regularLimit,
+    NSInteger *statusCode,
+    NSString **responseBody,
+    NSError **error) {
+    NSURL *url = [NSURL URLWithString:
+        [PXRTrimSlashes(baseURL) stringByAppendingString:path]];
+    if (url == nil) {
+        if (error) *error = PXRCoreError(@"PROVIDER_HTTP",
+                                         @"gemini: invalid provider URL");
+        return NO;
+    }
+    NSString *raw = PXRJSONText(payload, nil);
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    request.HTTPMethod = @"POST";
+    request.timeoutInterval = 120;
+    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+    [request setValue:apiKey ?: @"" forHTTPHeaderField:@"x-goog-api-key"];
+    request.HTTPBody = [raw dataUsingEncoding:NSUTF8StringEncoding];
+    BOOL streaming = [path rangeOfString:@":streamGenerateContent"].location
+        != NSNotFound;
+    NSUInteger limit = streaming ? streamingLimit : regularLimit;
+    NSHTTPURLResponse *urlResponse = nil;
+    NSError *connectionError = nil;
+    NSData *data = PXRHTTPFetch(request, limit, limit, @"PROVIDER_HTTP",
+        @"gemini", &urlResponse, &connectionError);
+    if (data == nil) {
+        if (error) *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP", @"request failed");
+        return NO;
+    }
+    *statusCode = urlResponse != nil ? urlResponse.statusCode : 0;
+    *responseBody = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+    return YES;
+}
+
 static BOOL PXRGeminiDefaultTransport(
     NSString *baseURL,
     NSString *apiKey,
@@ -140,28 +195,9 @@ static BOOL PXRGeminiDefaultTransport(
     NSInteger *statusCode,
     NSString **responseBody,
     NSError **error) {
-    NSURL *url = [NSURL URLWithString:
-        [PXRTrimSlashes(baseURL) stringByAppendingString:path]];
-    NSString *raw = PXRJSONText(payload, nil);
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
-    request.HTTPMethod = @"POST";
-    request.timeoutInterval = 120;
-    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-    [request setValue:apiKey ?: @"" forHTTPHeaderField:@"x-goog-api-key"];
-    request.HTTPBody = [raw dataUsingEncoding:NSUTF8StringEncoding];
-    NSURLResponse *urlResponse = nil;
-    NSError *connectionError = nil;
-    NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                         returningResponse:&urlResponse
-                                                     error:&connectionError];
-    if (data == nil) {
-        if (error) *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP", @"request failed");
-        return NO;
-    }
-    *statusCode = [urlResponse isKindOfClass:[NSHTTPURLResponse class]]
-        ? [(NSHTTPURLResponse *)urlResponse statusCode] : 0;
-    *responseBody = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
-    return YES;
+    return PXRGeminiDefaultTransportWithLimits(baseURL, apiKey, path, payload,
+        64UL * 1024UL * 1024UL, 16UL * 1024UL * 1024UL,
+        statusCode, responseBody, error);
 }
 
 NSDictionary<NSString *, id> *PXRGeminiParseStream(
@@ -174,10 +210,11 @@ NSDictionary<NSString *, id> *PXRGeminiParseStream(
     NSInteger outputTokens = 0;
     NSInteger cachedTokens = 0;
     NSString *finishReason = nil;
+    BOOL completed = NO;
     NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     for (NSString *raw in [text componentsSeparatedByString:@"\n"]) {
         NSString *line = [raw stringByTrimmingCharactersInSet:spaces];
-        if (line.length < 5 || ![line hasPrefix:@"data:"]) continue;
+        if (line.length < 5 || !PXRStringHasPrefix(line, @"data:")) continue;
         NSString *chunk = [[line substringFromIndex:5]
             stringByTrimmingCharactersInSet:spaces];
         if (chunk.length == 0 || [chunk isEqualToString:@"[DONE]"]) continue;
@@ -208,7 +245,10 @@ NSDictionary<NSString *, id> *PXRGeminiParseStream(
         if (candidates.count == 0) continue;
         NSDictionary *candidate = PXRObject(candidates[0]);
         NSString *reason = PXRString(candidate[@"finishReason"]);
-        if (reason.length > 0) finishReason = reason;
+        if (reason.length > 0) {
+            finishReason = reason;
+            completed = YES;
+        }
         NSDictionary *candidateContent = PXRObject(candidate[@"content"]);
         for (id item in PXRArray(candidateContent[@"parts"])) {
             NSDictionary *part = PXRObject(item);
@@ -225,6 +265,11 @@ NSDictionary<NSString *, id> *PXRGeminiParseStream(
                     PXRObject(call[@"args"]))];
             }
         }
+    }
+    if (!completed) {
+        if (error) *error = PXRCoreError(@"MODEL_STREAM",
+                                         @"gemini: stream ended before completion");
+        return nil;
     }
     NSMutableDictionary *response = [PXRResponseCreate(
         PXRMessageAssistant(content, calls),

@@ -37,9 +37,14 @@ func (s ModelSummarizer) Compact(ctx context.Context, messages []model.Message, 
 
 	system := make([]model.Message, 0, len(messages))
 	rest := make([]model.Message, 0, len(messages))
+	priorSummaries := make([]model.Message, 0, 1)
 	for _, m := range messages {
 		if m.Role == model.RoleSystem {
-			if strings.HasPrefix(m.Content, compactMarkerPrefix) || strings.HasPrefix(m.Content, summaryMarkerPrefix) {
+			if strings.HasPrefix(m.Content, compactMarkerPrefix) {
+				continue
+			}
+			if strings.HasPrefix(m.Content, summaryMarkerPrefix) {
+				priorSummaries = append(priorSummaries, cloneMessage(m))
 				continue
 			}
 			system = append(system, cloneMessage(m))
@@ -62,7 +67,10 @@ func (s ModelSummarizer) Compact(ctx context.Context, messages []model.Message, 
 		return fitBudget(messages, budget)
 	}
 
-	summary, err := s.summarize(ctx, rest[:start])
+	summaryInput := make([]model.Message, 0, len(priorSummaries)+start)
+	summaryInput = append(summaryInput, priorSummaries...)
+	summaryInput = append(summaryInput, rest[:start]...)
+	summary, err := s.summarize(ctx, summaryInput)
 	if err != nil || strings.TrimSpace(summary) == "" {
 		return fitBudget(messages, budget)
 	}

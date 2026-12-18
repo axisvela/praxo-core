@@ -1,5 +1,11 @@
 import { AbortError, PraxoError } from "../errors";
 import {
+  HTTP_ERROR_LIMIT,
+  HTTP_RESPONSE_LIMIT,
+  addStreamBytes,
+  readBoundedBody,
+} from "./httpBudget";
+import {
   Message,
   Request,
   Response as ModelResponse,
@@ -28,6 +34,11 @@ export interface OpenAIConfig {
   headers?: Record<string, string>;
 }
 
+const MAX_STREAM_BUFFER = 8 << 20;
+const MAX_STREAM_TEXT = 32 << 20;
+const MAX_STREAM_TOOL = 8 << 20;
+const MAX_STREAM_CALLS = 1024;
+
 export function openAICompatibleConfig(
   provider: string,
   model: string,
@@ -47,7 +58,12 @@ export class OpenAICompatibleModel implements StreamingModel {
   async generate(request: Request): Promise<ModelResponse> {
     return this.withSignal(request.signal, async (signal) => {
       const response = await this.post(request, false, signal);
-      const data = (await response.json()) as Record<string, unknown>;
+      const body = await readBoundedBody(
+        response,
+        "openaicompat",
+        HTTP_RESPONSE_LIMIT
+      );
+      const data = JSON.parse(body) as Record<string, unknown>;
       return this.parseResponse(data);
     });
   }
@@ -70,20 +86,43 @@ export class OpenAICompatibleModel implements StreamingModel {
     stream: boolean,
     signal: AbortSignal
   ): Promise<Awaited<ReturnType<typeof fetch>>> {
-    const response = await fetch(this.endpoint(), {
+    const response = await this.send(request, stream, signal, stream);
+    if (response.ok) return response;
+    const body = await readBoundedBody(
+      response,
+      "openaicompat",
+      HTTP_ERROR_LIMIT
+    );
+    if (stream && (response.status === 400 || response.status === 422)) {
+      const retry = await this.send(request, stream, signal, false);
+      if (retry.ok) return retry;
+      const retryBody = await readBoundedBody(
+        retry,
+        "openaicompat",
+        HTTP_ERROR_LIMIT
+      );
+      throw new PraxoError(
+        `openaicompat: HTTP ${retry.status}: ${retryBody.slice(0, 512)}`
+      );
+    }
+    throw new PraxoError(
+      `openaicompat: HTTP ${response.status}: ${body.slice(0, 512)}`
+    );
+  }
+
+  private async send(
+    request: Request,
+    stream: boolean,
+    signal: AbortSignal,
+    includeUsage: boolean
+  ): Promise<Awaited<ReturnType<typeof fetch>>> {
+    return fetch(this.endpoint(), {
       method: "POST",
       headers: this.headers(),
-      body: JSON.stringify(this.payload(request, stream)),
+      body: JSON.stringify(this.payload(request, stream, includeUsage)),
       signal,
       redirect: "manual",
     });
-    if (!response.ok) {
-      const body = await response.text();
-      throw new PraxoError(
-        `openaicompat: HTTP ${response.status}: ${body.slice(0, 512)}`
-      );
-    }
-    return response;
   }
 
   private async readStream(
@@ -99,8 +138,12 @@ export class OpenAICompatibleModel implements StreamingModel {
       { id: string; name: string; arguments: string }
     >();
     let finishReason: string | undefined;
-    let total: Usage = usage();
+    let total: Usage | undefined;
     let finished = false;
+    let contentLength = 0;
+    let toolBytes = 0;
+    let receivedBytes = 0;
+    let failed = false;
 
     const consumeLine = (raw: string): boolean => {
       const line = raw.trim();
@@ -109,68 +152,122 @@ export class OpenAICompatibleModel implements StreamingModel {
       if (!chunk) return false;
       if (chunk === "[DONE]") return true;
       const event = JSON.parse(chunk) as Record<string, unknown>;
-      if (event.usage) total = parseUsage(event.usage);
+      if (Object.prototype.hasOwnProperty.call(event, "usage")) {
+        const parsed = parseUsage(event.usage);
+        if (parsed) total = parsed;
+      }
       for (const choice of (event.choices as Record<string, unknown>[]) ?? []) {
         finishReason =
           (choice.finish_reason as string | undefined) ?? finishReason;
         const delta = (choice.delta as Record<string, unknown>) ?? {};
         const text = delta.content;
         if (typeof text === "string" && text) {
+          contentLength += text.length;
+          if (contentLength > MAX_STREAM_TEXT) {
+            throw new PraxoError("openaicompat: stream text exceeds limit");
+          }
           content.push(text);
           onDelta(text);
         }
         for (const item of (delta.tool_calls as Record<string, unknown>[]) ?? []) {
           const callIndex = Number(item.index ?? 0);
+          if (!calls.has(callIndex) && calls.size >= MAX_STREAM_CALLS) {
+            throw new PraxoError("openaicompat: stream exceeds tool call limit");
+          }
           const slot = calls.get(callIndex) ?? {
             id: "",
             name: "",
             arguments: "",
           };
-          if (item.id) slot.id = String(item.id);
+          if (item.id) {
+            slot.id = String(item.id);
+            toolBytes += slot.id.length;
+          }
           const fn = (item.function as Record<string, unknown>) ?? {};
-          if (fn.name) slot.name += String(fn.name);
-          if (fn.arguments) slot.arguments += String(fn.arguments);
+          if (fn.name) {
+            const value = String(fn.name);
+            slot.name += value;
+            toolBytes += value.length;
+          }
+          if (fn.arguments) {
+            const value = String(fn.arguments);
+            slot.arguments += value;
+            toolBytes += value.length;
+          }
+          if (toolBytes > MAX_STREAM_TOOL) {
+            throw new PraxoError("openaicompat: stream tool metadata exceeds limit");
+          }
           calls.set(callIndex, slot);
         }
       }
       return false;
     };
 
-    while (!finished) {
-      const { done, value } = await reader.read();
-      if (done) {
-        buffer += decoder.decode();
-        if (buffer.trim()) finished = consumeLine(buffer);
-        break;
-      }
-      buffer += decoder.decode(value, { stream: true });
-      let index = buffer.indexOf("\n");
-      while (index >= 0) {
-        const line = buffer.slice(0, index);
-        buffer = buffer.slice(index + 1);
-        index = buffer.indexOf("\n");
-        if (consumeLine(line)) {
-          finished = true;
-          buffer = "";
+    try {
+      while (!finished) {
+        const { done, value } = await reader.read();
+        if (!done) {
+          receivedBytes = addStreamBytes(
+            receivedBytes,
+            value.byteLength,
+            "openaicompat"
+          );
+        }
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer.length > MAX_STREAM_BUFFER) {
+            throw new PraxoError("openaicompat: stream line exceeds limit");
+          }
+          if (buffer.trim()) finished = consumeLine(buffer);
           break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        if (buffer.length > MAX_STREAM_BUFFER) {
+          throw new PraxoError("openaicompat: stream line exceeds limit");
+        }
+        let index = buffer.indexOf("\n");
+        while (index >= 0) {
+          const line = buffer.slice(0, index);
+          buffer = buffer.slice(index + 1);
+          index = buffer.indexOf("\n");
+          if (consumeLine(line)) {
+            finished = true;
+            buffer = "";
+            break;
+          }
+        }
+      }
+      if (!finished && !finishReason) {
+        throw new PraxoError("openaicompat: stream ended before completion");
+      }
+      const toolCalls: ToolCall[] = [...calls.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([index, slot]) => buildCall(index, slot));
+      return {
+        message: {
+          role: ROLE_ASSISTANT,
+          content: content.join(""),
+          toolCalls,
+        },
+        ...(total ? { usage: total } : {}),
+        finishReason,
+      };
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      try {
+        await reader.cancel();
+      } catch (error) {
+        if (!failed) throw error;
+      } finally {
+        try {
+          reader.releaseLock();
+        } catch (error) {
+          if (!failed) throw error;
         }
       }
     }
-    if (!finished && !finishReason) {
-      throw new PraxoError("openaicompat: stream ended before completion");
-    }
-    const toolCalls: ToolCall[] = [...calls.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([index, slot]) => buildCall(index, slot));
-    return {
-      message: {
-        role: ROLE_ASSISTANT,
-        content: content.join(""),
-        toolCalls,
-      },
-      usage: total,
-      finishReason,
-    };
   }
 
   private parseResponse(data: Record<string, unknown>): ModelResponse {
@@ -181,20 +278,22 @@ export class OpenAICompatibleModel implements StreamingModel {
     const choice = choices[0];
     const message = (choice.message as Record<string, unknown>) ?? {};
     const rawCalls = (message.tool_calls as Record<string, unknown>[]) ?? [];
+    const parsedUsage = parseUsage(data.usage);
     return {
       message: {
         role: ROLE_ASSISTANT,
         content: String(message.content ?? ""),
         toolCalls: rawCalls.map((call, index) => buildCall(index, call)),
       },
-      usage: parseUsage(data.usage),
+      ...(parsedUsage ? { usage: parsedUsage } : {}),
       finishReason: choice.finish_reason as string | undefined,
     };
   }
 
   private payload(
     request: Request,
-    stream: boolean
+    stream: boolean,
+    includeUsage: boolean
   ): Record<string, unknown> {
     const messages = request.messages.map((message: Message) =>
       openAIMessage(message)
@@ -204,6 +303,9 @@ export class OpenAICompatibleModel implements StreamingModel {
       messages,
       stream,
     };
+    if (stream && includeUsage) {
+      payload.stream_options = { include_usage: true };
+    }
     if (request.tools?.length) {
       payload.tools = request.tools.map((spec) => {
         const fn: Record<string, unknown> = {
@@ -346,13 +448,25 @@ function openAIContent(message: Message): unknown {
   return parts;
 }
 
-function parseUsage(raw: unknown): Usage {
-  const value = (raw as Record<string, unknown>) ?? {};
+function parseUsage(raw: unknown): Usage | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const value = raw as Record<string, unknown>;
+  const prompt = tokenCount(value.prompt_tokens);
+  const completion = tokenCount(value.completion_tokens);
+  if (prompt === undefined && completion === undefined) return undefined;
   const details =
-    (value.prompt_tokens_details as Record<string, unknown>) ?? {};
-  return usage(
-    Number(value.prompt_tokens ?? 0),
-    Number(value.completion_tokens ?? 0),
-    Number(details.cached_tokens ?? 0)
-  );
+    value.prompt_tokens_details &&
+    typeof value.prompt_tokens_details === "object" &&
+    !Array.isArray(value.prompt_tokens_details)
+      ? (value.prompt_tokens_details as Record<string, unknown>)
+      : {};
+  const cached = tokenCount(details.cached_tokens);
+  return usage(prompt ?? 0, completion ?? 0, cached ?? 0);
+}
+
+function tokenCount(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) return undefined;
+  return value;
 }

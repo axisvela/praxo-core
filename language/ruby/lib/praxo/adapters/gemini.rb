@@ -2,6 +2,8 @@ require 'net/http'
 require 'uri'
 require_relative '../models'
 require_relative '../json'
+require_relative '../errors'
+require_relative 'http_budget'
 
 module Praxo
   module Adapters
@@ -236,13 +238,13 @@ module Praxo
         request['Accept'] = 'text/event-stream'
         request['x-goog-api-key'] = @api_key
         request.body = Json.stringify(payload)
-        response = Net::HTTP.start(
+        response, body = Net::HTTP.start(
           uri.host,
           uri.port,
           use_ssl: uri.scheme == 'https',
           read_timeout: @timeout
-        ) { |http| http.request(request) }
-        body = response.body.to_s
+        ) { |http| HttpBudget.perform(http, request, HttpBudget::STREAM_LIMIT) }
+        body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
           Praxo.error('PROVIDER_HTTP', "provider returned HTTP #{response.code}: #{body}")
         end
@@ -255,13 +257,13 @@ module Praxo
         request['Content-Type'] = 'application/json'
         request['x-goog-api-key'] = @api_key
         request.body = Json.stringify(payload)
-        response = Net::HTTP.start(
+        response, body = Net::HTTP.start(
           uri.host,
           uri.port,
           use_ssl: uri.scheme == 'https',
           read_timeout: @timeout
-        ) { |http| http.request(request) }
-        body = response.body.to_s
+        ) { |http| HttpBudget.perform(http, request, HttpBudget::DEFAULT_LIMIT) }
+        body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
           Praxo.error('PROVIDER_HTTP', "provider returned HTTP #{response.code}: #{body}")
         end

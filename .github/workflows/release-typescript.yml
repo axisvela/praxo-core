@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: axisvela/kelivela-open
+          ref: 419fb29d67d2b975f98fe2d6c406b7c37553b450
           path: kelivela-open
       - name: Install KELIVELA Open SDK
         run: |

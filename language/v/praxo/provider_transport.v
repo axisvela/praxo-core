@@ -11,12 +11,13 @@ fn provider_default_transport(base_url string, path string, payload map[string]j
 	}
 	mut request_headers := http.new_header(key: .content_type, value: 'application/json')
 	request_headers.add_custom_map(headers)!
-	response := http.fetch(
+	mut config := http.FetchConfig{
 		url: base_url + path
 		method: .post
 		data: encode_json(json2.Any(payload))
 		header: request_headers
-	) or {
+	}
+	response := http_budget_fetch(mut config, http_response_limit) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {

@@ -3,6 +3,7 @@ package kelivela
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path"
 	"regexp"
 	"sort"
@@ -45,14 +46,27 @@ func (s *Session) Run(ctx context.Context, spec sandbox.Spec, command []string) 
 	if err != nil {
 		return sandbox.Result{}, mapError(err)
 	}
-	if op.State == "outcome_unknown" || op.State == "cancel_requested" {
+	switch op.State {
+	case "succeeded":
+	case "outcome_unknown", "cancel_requested":
 		return sandbox.Result{}, errors.New("kelivela: operation outcome is unknown")
+	case "failed":
+		message := "kelivela: operation failed"
+		if op.Error != nil && op.Error.Message != "" {
+			message += ": " + op.Error.Message
+		}
+		return sandbox.Result{}, errors.New(message)
+	case "canceled":
+		return sandbox.Result{}, errors.New("kelivela: operation canceled")
+	default:
+		return sandbox.Result{}, fmt.Errorf("kelivela: unexpected operation state %q", op.State)
 	}
-	result := sandbox.Result{Stdout: op.Stdout, Stderr: op.Stderr}
-	if op.ExitCode != nil {
-		result.ExitCode = *op.ExitCode
+	if op.ExitCode == nil {
+		return sandbox.Result{}, errors.New("kelivela: operation succeeded without exit code")
 	}
-	return result, nil
+	return sandbox.Result{
+		ExitCode: *op.ExitCode, Stdout: op.Stdout, Stderr: op.Stderr,
+	}, nil
 }
 
 func (s *Session) Execute(ctx context.Context, command []string, dir string) (vfs.Result, error) {

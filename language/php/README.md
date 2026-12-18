@@ -142,6 +142,17 @@ parallel tool dispatch. The Core prepares and authorizes each call, then the
 batch invoker owns execution and returns results in call order. The native test
 uses PHP Fibers; the Core itself does not create threads.
 
+PII middleware redacts model content strings, content-block text, historical
+tool-call arguments, and tool results. By default, content-block
+`imageUrl`/`data` fields and event-sink payloads remain unchanged;
+`PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured
+fields, and `PiiRedactedSink` redacts copies of emitted event data without
+mutating the original event or execution arguments. Regex rules are not a
+complete DLP system. Provider and HTTP MCP header values reject line breaks and
+invalid header names. Provider and event-sink HTTP responses are limited to
+16 MiB; provider streams and HTTP MCP responses are limited to 64 MiB, including
+error bodies.
+
 ## Adapters and integrations
 
 <details>

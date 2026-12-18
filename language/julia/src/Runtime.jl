@@ -92,6 +92,18 @@ end
 
 struct PathChecker
     grants::Vector{PathGrant}
+
+    function PathChecker(grants::AbstractVector{PathGrant})
+        normalized = PathGrant[]
+        for grant in grants
+            isempty(grant.root) &&
+                throw(PraxoError("POLICY_ERROR", "policy: path grant root is required"))
+            grant.access in ("read", "write", "readwrite") ||
+                throw(PraxoError("POLICY_ERROR", "policy: invalid grant access"))
+            push!(normalized, PathGrant(resolve_path(grant.root), grant.access))
+        end
+        return new(normalized)
+    end
 end
 
 function check(checker::PathChecker, target::String, need::String)
@@ -115,6 +127,9 @@ function resolve_path(value::String)
     try
         return realpath(value)
     catch
+    end
+    if !isabspath(value)
+        return resolve_path(joinpath(pwd(), value))
     end
     parent = dirname(value)
     parent == value && return value
@@ -162,7 +177,8 @@ function truncate_to_tokens(value::String, tokens::Int)
     tokens <= 0 && return ""
     limit = tokens * 4
     length(value) <= limit && return value
-    limit <= 16 ? value[1:limit] : value[1:limit-16] * "\n[truncated]"
+    limit <= 16 ? first(value, limit) :
+        first(value, limit - 16) * "\n[truncated]"
 end
 end
 

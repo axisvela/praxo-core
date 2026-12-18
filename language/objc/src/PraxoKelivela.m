@@ -69,7 +69,7 @@ static BOOL PXRKelivelaValidate(NSDictionary<NSString *, id> *config,
         BOOL loopback = [host isEqualToString:@"localhost"] ||
                         [host isEqualToString:@"::1"] ||
                         [host isEqualToString:@"[::1]"];
-        if (!loopback && [host hasPrefix:@"127."]) {
+        if (!loopback && PXRStringHasPrefix(host, @"127.")) {
             loopback = YES;
             for (NSUInteger index = 0; index < host.length; index++) {
                 unichar character = [host characterAtIndex:index];

@@ -76,6 +76,35 @@ public sealed class FilterSink : IEventSink
     }
 }
 
+public sealed class PiiRedactedSink : IEventSink
+{
+    private readonly IEventSink _sink;
+    private readonly PiiRedactor _redactor;
+
+    public PiiRedactedSink(IEventSink sink, PiiRedactor redactor)
+    {
+        _sink = sink;
+        _redactor = redactor;
+    }
+
+    public void Emit(Event @event)
+    {
+        if (_sink == null)
+        {
+            return;
+        }
+        var copy = new Event(@event.Type, @event.SessionId)
+        {
+            RunId = @event.RunId,
+            Data = @event.Data == null
+                ? null
+                : (JsonObject?)_redactor.RedactValue(@event.Data),
+            At = @event.At,
+        };
+        _sink.Emit(copy);
+    }
+}
+
 public static class Clock
 {
     public static string NowIso()

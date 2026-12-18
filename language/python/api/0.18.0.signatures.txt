@@ -301,6 +301,17 @@ bases: Protocol
 constructor(*args, **kwargs)
 method offload(tool_name: 'str', tool_call_id: 'str', data: 'bytes') -> 'str'
 
+## PIIBlockPolicy
+class PIIBlockPolicy
+constructor(image_url: 'str' = 'keep', data: 'str' = 'keep') -> None
+field image_url: str = 'keep'
+field data: str = 'keep'
+
+## PIIRedactedSink
+class PIIRedactedSink
+constructor(sink: 'Sink', redactor: 'PIIRedactor') -> 'None'
+method emit(event: 'Event') -> 'None'
+
 ## PIIRedactor
 class PIIRedactor
 constructor(rules: 'list[PIIRule]' = <factory>) -> None
@@ -550,10 +561,11 @@ method to_wire() -> 'dict[str, Any]'
 
 ## Usage
 class Usage
-constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0) -> None
+constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0, measured: 'bool' = True) -> None
 field input_tokens: int = 0
 field output_tokens: int = 0
 field cached_tokens: int = 0
+field measured: bool = True
 method to_wire() -> 'dict[str, Any]'
 
 ## call_limit_middleware
@@ -578,7 +590,7 @@ function load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
 function parse_tool_call(content: 'str') -> 'ToolCall | None'
 
 ## pii_middleware
-function pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+function pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 
 ## strip_tool_call_markup
 function strip_tool_call_markup(content: 'str') -> 'str'
@@ -677,12 +689,13 @@ method generate_stream(request: 'Request', on_delta: 'Callable[[str], Any]') -> 
 
 ## OpenAIConfig
 class OpenAIConfig
-constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>) -> None
+constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>, include_usage: 'bool' = True) -> None
 field base_url: str
 field api_key: str = ''
 field model: str = ''
 field timeout: float = 60.0
 field headers: dict[str, str] = <factory>
+field include_usage: bool = True
 classmethod for_provider(provider: 'str', model: 'str', api_key: 'str' = '', **kwargs: 'Any') -> 'OpenAIConfig'
 
 ## OtelSink
@@ -724,12 +737,13 @@ method generate_stream(request: 'Request', on_delta: 'Callable[[str], Any]') -> 
 
 ## OpenAIConfig
 class OpenAIConfig
-constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>) -> None
+constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>, include_usage: 'bool' = True) -> None
 field base_url: str
 field api_key: str = ''
 field model: str = ''
 field timeout: float = 60.0
 field headers: dict[str, str] = <factory>
+field include_usage: bool = True
 classmethod for_provider(provider: 'str', model: 'str', api_key: 'str' = '', **kwargs: 'Any') -> 'OpenAIConfig'
 
 
@@ -1336,6 +1350,17 @@ class ModelToolSelector
 constructor(model: 'Model | None', prompt: 'str' = '', max_tools: 'int' = 0) -> 'None'
 method select(query: 'str', tools: 'list[ToolSpec]') -> 'list[str]'
 
+## PIIBlockPolicy
+class PIIBlockPolicy
+constructor(image_url: 'str' = 'keep', data: 'str' = 'keep') -> None
+field image_url: str = 'keep'
+field data: str = 'keep'
+
+## PIIRedactedSink
+class PIIRedactedSink
+constructor(sink: 'Sink', redactor: 'PIIRedactor') -> 'None'
+method emit(event: 'Event') -> 'None'
+
 ## PIIRedactor
 class PIIRedactor
 constructor(rules: 'list[PIIRule]' = <factory>) -> None
@@ -1348,6 +1373,15 @@ constructor(name: 'str', pattern: 're.Pattern[str]', replacement: 'str' = '') ->
 field name: str
 field pattern: re.Pattern[str]
 field replacement: str = ''
+
+## PII_FIELD_DROP
+constant PII_FIELD_DROP: str = 'drop'
+
+## PII_FIELD_KEEP
+constant PII_FIELD_KEEP: str = 'keep'
+
+## PII_FIELD_REJECT
+constant PII_FIELD_REJECT: str = 'reject'
 
 ## RunState
 class RunState
@@ -1428,7 +1462,7 @@ function merge_middleware(items: 'list[Middleware]') -> 'list[Middleware]'
 function new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
 
 ## pii_middleware
-function pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+function pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 
 ## tool_selection_middleware
 function tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
@@ -1500,6 +1534,17 @@ function call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middle
 function fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
 
 # module praxo.middleware.pii
+## PIIBlockPolicy
+class PIIBlockPolicy
+constructor(image_url: 'str' = 'keep', data: 'str' = 'keep') -> None
+field image_url: str = 'keep'
+field data: str = 'keep'
+
+## PIIRedactedSink
+class PIIRedactedSink
+constructor(sink: 'Sink', redactor: 'PIIRedactor') -> 'None'
+method emit(event: 'Event') -> 'None'
+
 ## PIIRedactor
 class PIIRedactor
 constructor(rules: 'list[PIIRule]' = <factory>) -> None
@@ -1513,6 +1558,15 @@ field name: str
 field pattern: re.Pattern[str]
 field replacement: str = ''
 
+## PII_FIELD_DROP
+constant PII_FIELD_DROP: str = 'drop'
+
+## PII_FIELD_KEEP
+constant PII_FIELD_KEEP: str = 'keep'
+
+## PII_FIELD_REJECT
+constant PII_FIELD_REJECT: str = 'reject'
+
 ## default_pii_rules
 function default_pii_rules() -> 'list[PIIRule]'
 
@@ -1520,7 +1574,7 @@ function default_pii_rules() -> 'list[PIIRule]'
 function new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
 
 ## pii_middleware
-function pii_middleware(redactor: 'PIIRedactor') -> 'Middleware'
+function pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 
 ## redact_value
 function redact_value(redactor: 'PIIRedactor', value: 'Any') -> 'Any'
@@ -1714,10 +1768,11 @@ method to_wire() -> 'dict[str, Any]'
 
 ## Usage
 class Usage
-constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0) -> None
+constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0, measured: 'bool' = True) -> None
 field input_tokens: int = 0
 field output_tokens: int = 0
 field cached_tokens: int = 0
+field measured: bool = True
 method to_wire() -> 'dict[str, Any]'
 
 # module praxo.plugin

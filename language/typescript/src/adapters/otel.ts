@@ -1,4 +1,9 @@
 import { Event, Sink } from "../event";
+import {
+  HTTP_ERROR_LIMIT,
+  HTTP_RESPONSE_LIMIT,
+  readBoundedBody,
+} from "./httpBudget";
 
 export interface OtelHttpRequest {
   method: "POST";
@@ -121,7 +126,12 @@ export class OtelSink implements Sink {
         body: request.body,
         signal: controller.signal,
       });
-      return { status: response.status, body: (await response.text()).slice(0, 512) };
+      const body = await readBoundedBody(
+        response,
+        "otel",
+        response.ok ? HTTP_RESPONSE_LIMIT : HTTP_ERROR_LIMIT
+      );
+      return { status: response.status, body: body.slice(0, 512) };
     } finally {
       clearTimeout(timer);
     }

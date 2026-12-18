@@ -63,6 +63,13 @@ func (r PIIRedactor) Redact(text string) string {
 // arguments, and tool results. Live tool invocation arguments, errors, and
 // event payloads are left to the product's trust boundaries.
 func PIIMiddleware(redactor PIIRedactor) types.Middleware {
+	return PIIMiddlewareWithBlockPolicy(redactor, DefaultPIIBlockPolicy())
+}
+
+// PIIMiddlewareWithBlockPolicy applies explicit keep/drop/reject decisions to
+// structured content-block image_url and data fields in addition to text
+// redaction.
+func PIIMiddlewareWithBlockPolicy(redactor PIIRedactor, policy PIIBlockPolicy) types.Middleware {
 	return types.Middleware{
 		Name: "pii",
 		BeforeModel: func(_ context.Context, call *types.ModelCall) error {
@@ -77,6 +84,16 @@ func PIIMiddleware(redactor PIIRedactor) types.Middleware {
 					copy(blocks, message.ContentBlocks)
 					for j := range blocks {
 						blocks[j].Text = redactor.Redact(blocks[j].Text)
+						imageURL, err := applyPIIBlockField(blocks[j].ImageURL, "image_url", policy.ImageURL)
+						if err != nil {
+							return err
+						}
+						blocks[j].ImageURL = imageURL
+						data, err := applyPIIBlockField(blocks[j].Data, "data", policy.Data)
+						if err != nil {
+							return err
+						}
+						blocks[j].Data = data
 					}
 					message.ContentBlocks = blocks
 				}

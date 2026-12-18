@@ -113,8 +113,10 @@ may contain sensitive content, and use HTTPS for remote endpoints.
 
 `px_plugin_process_start` / `px_plugin_process_invoke` /
 `px_plugin_process_stop` implement the JSON-Lines process plugin contract on
-Windows and POSIX with token authentication, health handshake, invocation timeout, and
-typed call errors.
+Windows and POSIX with token authentication, health handshake, configurable
+start/invoke timeouts (defaults 10 s / 30 s), and typed call errors. A timeout
+terminates the child process directly and marks the host inactive rather than
+sending a cooperative cancel notification first.
 
 ## Public API Snapshot
 

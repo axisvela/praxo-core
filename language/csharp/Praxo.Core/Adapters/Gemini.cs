@@ -23,6 +23,7 @@ public sealed class GeminiModel : IModel, IStreamingModel
 
     public GeminiModel(HttpClient client, GeminiOptions options)
     {
+        HttpHeaderValidation.RequireValue(options.ApiKey, "MODEL_CONFIG");
         _client = client;
         _options = options;
     }
@@ -30,28 +31,37 @@ public sealed class GeminiModel : IModel, IStreamingModel
     public Response Generate(Request request)
     {
         Validate();
+        using var timeout = new CancellationTokenSource(_options.Timeout);
         using var message = RequestMessage(request, false);
-        using var response = _client.Send(message);
-        var raw = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+        using var response = _client.Send(
+            message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
             throw new PraxoException(
                 "MODEL_HTTP",
-                $"gemini: {(int)response.StatusCode}: {raw}");
+                $"gemini: {(int)response.StatusCode}: {error}");
         }
+        var raw = HttpResponseLimits.ReadBody(
+            response.Content, HttpResponseLimits.DefaultBytes,
+            timeout.Token, "gemini");
         return ParseResponse(Json.Parse(raw));
     }
 
     public Response GenerateStream(Request request, Action<string> onDelta)
     {
         Validate();
+        using var timeout = new CancellationTokenSource(_options.Timeout);
         using var message = RequestMessage(request, true);
         using var response = _client.Send(
             message,
-            HttpCompletionOption.ResponseHeadersRead);
+            HttpCompletionOption.ResponseHeadersRead,
+            timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
             throw new PraxoException(
                 "MODEL_HTTP",
                 $"gemini: {(int)response.StatusCode}: {error}");
@@ -64,8 +74,27 @@ public sealed class GeminiModel : IModel, IStreamingModel
         long outputTokens = 0;
         long cachedTokens = 0;
         string? finishReason = null;
-        while (reader.ReadLine() is { } line)
+        long received = 0;
+        while (true)
         {
+            string? line;
+            try
+            {
+                line = BoundedLineReader.ReadLineAsync(
+                    reader, BoundedLineReader.DefaultLimit, timeout.Token)
+                    .GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                throw new PraxoException(
+                    "MODEL_STREAM",
+                    "gemini: stream timed out");
+            }
+            if (line == null)
+            {
+                break;
+            }
+            HttpResponseLimits.AddStreamLine(ref received, line.Length, "gemini");
             if (!line.StartsWith("data:", StringComparison.Ordinal))
             {
                 continue;

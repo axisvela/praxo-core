@@ -33,13 +33,13 @@
 | TypeScript | native | `src/adapters/openaicompat.ts` |
 | Java | native | `adapters.OpenAICompatibleModel` |
 | Rust | native | `openai_compat` |
-| C# | native | `Praxo.Core.OpenAiCompatible` |
+| C# | native | `Praxo.Core.OpenAiCompatible`；成功响应上限 16 MiB，错误诊断上限 64 KiB |
 | Ruby | native | `Praxo::Adapters::OpenAICompatible` |
 | PHP | native | `Praxo\Core\Adapters\OpenAICompatible` |
 | Elixir | native | `Praxo.OpenAICompatible` |
-| Lua | native | `praxo.openai_compatible` |
+| Lua | native | `praxo.openai_compatible`；默认 transport 调用外部 `curl` 可执行文件（连接/总超时，普通 16 MiB / 流 64 MiB 上限），并在 delta 回调前完整缓冲 SSE |
 | Perl | native | `Praxo::Adapters::OpenAICompatible` |
-| Nim | native | `praxo/adapters/openai_compatible` |
+| Nim | native | `praxo/adapters/openai_compatible`；内置基于 Nim 标准 socket（`std/nativesockets`）的 HTTP/1.1 transport，单调总期限，普通 16 MiB / 完整缓冲 SSE 64 MiB 上限；HTTPS 需要 `-d:ssl`、运行时 OpenSSL 与信任库 |
 | R | native | `openai_compatible` adapter |
 | Erlang | native | `praxo_openai_compatible` |
 | Julia | native | `OpenAICompatibleModel` |
@@ -51,9 +51,9 @@
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
-| Objective-C | native | `PXROpenAIGenerate`，可注入 transport |
-| MATLAB | native | `praxo.openai_compatible`，使用 `webwrite` |
-| GNU Octave | native | 共享 `praxo.openai_compatible` 实现 |
+| Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向并增量限制读取（普通 16 MiB，流 64 MiB），但在 delta 回调前完整缓冲 SSE |
+| MATLAB | native | `praxo.openai_compatible`，默认 `webwrite` 原始 JSON/文本路径；无法中止下载或控制重定向，需调用方提供有界 transport，并在 `onDelta` 前完整缓冲 SSE |
+| GNU Octave | native | 共享 `praxo.openai_compatible` 实现；默认 Java `HttpURLConnection` transport 需要 JVM、发送原始 JSON、拒绝重定向、增量限制读取（普通 16 MiB，SSE 64 MiB），并在 `onDelta` 前完整缓冲 SSE |
 | Zig | native | `openaicompat.Adapter`，使用 `std.http` |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport |
 | C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP transport |

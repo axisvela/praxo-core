@@ -16,7 +16,109 @@ internal static class ProviderAdapterTests
         TestGeminiGenerate();
         TestGeminiStream();
         TestMissingCredentials();
+        TestProviderTimeoutsAndHeaders();
         return _passed;
+    }
+
+    private static void TestProviderTimeoutsAndHeaders()
+    {
+        var anthropic = new AnthropicModel(
+            new HttpClient(new StallHandler()),
+            new AnthropicOptions
+            {
+                ApiKey = "ak",
+                Model = "m",
+                BaseUrl = "http://localhost",
+                Timeout = TimeSpan.FromMilliseconds(50),
+            });
+        var anthropicTimedOut = false;
+        try
+        {
+            anthropic.Generate(Request());
+        }
+        catch (OperationCanceledException)
+        {
+            anthropicTimedOut = true;
+        }
+        Check(anthropicTimedOut, "anthropic timeout applied");
+        var gemini = new GeminiModel(
+            new HttpClient(new StallHandler()),
+            new GeminiOptions
+            {
+                ApiKey = "gk",
+                Model = "m",
+                BaseUrl = "http://localhost",
+                Timeout = TimeSpan.FromMilliseconds(50),
+            });
+        var geminiTimedOut = false;
+        try
+        {
+            gemini.Generate(Request());
+        }
+        catch (OperationCanceledException)
+        {
+            geminiTimedOut = true;
+        }
+        Check(geminiTimedOut, "gemini timeout applied");
+        var rejected = false;
+        try
+        {
+            new GeminiModel(
+                new HttpClient(new CaptureHandler("{}")),
+                new GeminiOptions { ApiKey = "gk\r\nX-Test: bad", Model = "m" });
+        }
+        catch (PraxoException error) when (error.Code == "MODEL_CONFIG")
+        {
+            rejected = true;
+        }
+        Check(rejected, "provider rejects header line breaks");
+        var oversized = new AnthropicModel(
+            new HttpClient(new OversizedHandler()),
+            new AnthropicOptions
+            {
+                ApiKey = "ak",
+                Model = "m",
+                BaseUrl = "http://localhost",
+            });
+        var bounded = false;
+        try
+        {
+            oversized.Generate(Request());
+        }
+        catch (PraxoException error) when (error.Code == "MODEL_HTTP")
+        {
+            bounded = error.Message.Contains("exceeds size limit", StringComparison.Ordinal);
+        }
+        Check(bounded, "provider rejects oversized response");
+        using var exact = new ByteArrayContent(Encoding.UTF8.GetBytes("abcd"));
+        Check(HttpResponseLimits.ReadBody(
+            exact, 4, CancellationToken.None, "test") == "abcd",
+            "response limit exact body");
+        using var oversizedBody = new ByteArrayContent(Encoding.UTF8.GetBytes("abcde"));
+        var customCode = false;
+        try
+        {
+            HttpResponseLimits.ReadBody(
+                oversizedBody, 4, CancellationToken.None, "mcp", "MCP_TRANSPORT");
+        }
+        catch (PraxoException error) when (error.Code == "MCP_TRANSPORT")
+        {
+            customCode = true;
+        }
+        Check(customCode, "response limit preserves transport code");
+        long total = HttpResponseLimits.StreamBytes - 1;
+        HttpResponseLimits.AddStreamLine(ref total, 1, "mcp", "MCP_TRANSPORT");
+        var streamCode = false;
+        try
+        {
+            HttpResponseLimits.AddStreamLine(
+                ref total, 2, "mcp", "MCP_TRANSPORT");
+        }
+        catch (PraxoException error) when (error.Code == "MCP_TRANSPORT")
+        {
+            streamCode = true;
+        }
+        Check(streamCode, "stream limit preserves transport code");
     }
 
     private static void TestAnthropicGenerate()
@@ -200,6 +302,38 @@ internal static class ProviderAdapterTests
             throw new InvalidOperationException(message);
         }
         _passed++;
+    }
+
+    private sealed class OversizedHandler : HttpMessageHandler
+    {
+        protected override HttpResponseMessage Send(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => SendAsync(request, cancellationToken).GetAwaiter().GetResult();
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(new byte[(16 << 20) + 1]),
+            });
+    }
+
+    private sealed class StallHandler : HttpMessageHandler
+    {
+        protected override HttpResponseMessage Send(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+            => SendAsync(request, cancellationToken).GetAwaiter().GetResult();
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("unreachable");
+        }
     }
 
     private sealed class CaptureHandler : HttpMessageHandler

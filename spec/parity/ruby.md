@@ -45,6 +45,7 @@ not every optional Go hook or provider adapter.
 | `agent/middleware.CallLimitMiddleware` | `Praxo::Middleware::CallLimit` (run-scoped) | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo::Middleware.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo::Middleware::PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo::Runtime::PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo::Middleware::StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo::Middleware::ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo::Models::Interrupt` | parity | P2 |

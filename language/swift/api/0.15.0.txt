@@ -236,6 +236,7 @@ PathChecker.init
 PathGrant.access var
 PathGrant.init
 PathGrant.root var
+PiiRedactedSink.init
 PiiRedactor.init
 Plugin.kinds let
 Plugin.parseManifest func
@@ -399,6 +400,7 @@ class MemoryStore
 class MultiSink
 class OpenAICompatibleModel
 class OtelSink
+class PiiRedactedSink
 class PiiRedactor
 class PluginProcessHost
 class StaticModel

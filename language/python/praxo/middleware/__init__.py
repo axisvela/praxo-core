@@ -12,6 +12,11 @@ from .base import (
 from .calllimit import call_limit_middleware
 from .fallback import fallback_model
 from .pii import (
+    PII_FIELD_DROP,
+    PII_FIELD_KEEP,
+    PII_FIELD_REJECT,
+    PIIBlockPolicy,
+    PIIRedactedSink,
     PIIRedactor,
     PIIRule,
     default_pii_rules,
@@ -38,6 +43,11 @@ __all__ = [
     "ModelHandler",
     "ModelMiddleware",
     "ModelToolSelector",
+    "PIIBlockPolicy",
+    "PII_FIELD_DROP",
+    "PII_FIELD_KEEP",
+    "PII_FIELD_REJECT",
+    "PIIRedactedSink",
     "PIIRedactor",
     "PIIRule",
     "RunState",

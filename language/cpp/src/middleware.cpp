@@ -48,6 +48,8 @@ PiiRedactor::PiiRedactor() {
     rules_.push_back({std::regex(R"(\b\d{3}-\d{2}-\d{4}\b)"), "[REDACTED:ssn]"});
     rules_.push_back({std::regex(R"(\b(?:\d{4}[ -]?){3}\d{4}\b)"),
                       "[REDACTED:credit_card]"});
+    rules_.push_back({std::regex(R"(\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b)"),
+                      "[REDACTED:phone]"});
 }
 
 std::string PiiRedactor::redact(const std::string& text) const {
@@ -71,6 +73,13 @@ Json PiiRedactor::redact_value(const Json& value) const {
         return out;
     }
     return value;
+}
+
+void PiiRedactedSink::emit(const Event& event) {
+    if (!sink_ || !redactor_) return;
+    Event copy = event;
+    copy.data = redactor_->redact_value(event.data);
+    sink_->emit(copy);
 }
 
 StructuredOutput::StructuredOutput(

@@ -232,6 +232,26 @@ stopped. The included tests use deterministic fakes, not a live service.
 | `com.axisvela.praxo.plugin` | Manifest v1 parsing, validation, and process host |
 | `com.axisvela.praxo.adapters` | OpenAI-compatible adapter and Harmovela event sink |
 
+PII middleware covers model content, content-block text, historical tool-call
+arguments, and tool results. By default, content-block `imageUrl`/`data` fields
+and event-sink payloads remain unchanged; `PiiBlockPolicy` applies explicit
+keep/drop/reject decisions to structured fields, and `PiiRedactedSink` redacts
+copies of emitted event data without mutating the original event or execution
+arguments. Regex rules are not a complete DLP system. Provider HTTP responses
+are limited to 16 MiB, error bodies to 64 KiB, SSE lines to 8 MiB and cumulative
+stream input to 64 MiB. Event-sink responses use the same 16 MiB/64 KiB budgets;
+HTTP MCP responses are limited to 16 MiB.
+
+OpenAI-compatible streaming requests `stream_options.include_usage`; a server
+that rejects that option with HTTP 400/422 is retried once without it.
+`Response.usage()` is `null` when usage was not measured and a zero-valued
+`Usage` when the provider measured zero. With `maxTokens`, unknown usage fails
+closed; without a budget, `Result.usage` is `null` when any step had unknown
+usage. JSON Schema `pattern` uses portable RE2 subset v1: full-text anchors,
+ASCII shorthand classes and word boundaries, literal/range Unicode characters,
+and explicit rejection of lookaround, backreferences, inline flags, Unicode
+property classes, POSIX classes and Unicode scripts.
+
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. The Java Core uses a dependency-free JSON utility (`util/Json.java`)
 with no runtime dependencies. Model and tool calls run on virtual threads with

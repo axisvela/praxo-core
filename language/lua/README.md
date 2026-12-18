@@ -28,6 +28,22 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
+- Default HTTP transport shells out through `io.popen` to an external `curl`
+  executable using the platform shell. Curl config escaping and temporary-path
+  quoting are not shell-free execution; callers requiring shell-free execution
+  must supply an injected transport or their own host integration. Default curl
+  requests use a 10 s connection timeout and a 60 s total timeout
+  (`connect_timeout` and `max_time` request options override them), limit
+  responses to 16 MiB (64 MiB for streams), reject control characters in
+  request configuration values, and clean up temporary files on failure paths.
+- The Lua 5.4 standard library cannot spawn a process without a shell, and this
+  package provides no process-plugin host or local host argv-executor contract.
+  `praxo.plugin.parse_manifest` validates manifests only; process plugin
+  execution remains caller-owned. The optional Kelivela adapter executes
+  commands in a remote sandbox through the external Kelivela Open Lua SDK, not
+  through a local process host.
+- Path grants normalize paths lexically and do not resolve filesystem links,
+  junctions, case rules, or races; they are not an operating-system sandbox.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
@@ -108,7 +124,13 @@ threads. `praxo.sse.parse` rejects truncated and half-packet streams.
 lua language/lua/conformance/run.lua
 python language/lua/api-snapshot.py --check
 lua language/lua/tests/run.lua
+python language/lua/tests/http_integration.py
 ```
+
+`http_integration.py` uses local loopback HTTP fixtures and an injected fake
+curl executable with bounded child timeouts and temporary-directory cleanup.
+It requires Python 3, a Lua 5.4 executable (`LUA` or `lua` on `PATH`), and
+`curl` for the loopback cases.
 
 ## Quickstart
 

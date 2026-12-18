@@ -13,7 +13,7 @@ clang -fobjc-arc -fblocks -Ilanguage/objc/src \
   language/objc/examples/live-model/live_starter.m \
   language/objc/src/PraxoJSON.m language/objc/src/PraxoJsonSchema.m \
   language/objc/src/PraxoCore.m language/objc/src/PraxoAgent.m \
-  language/objc/src/PraxoOpenAI.m \
+  language/objc/src/PraxoHTTP.m language/objc/src/PraxoOpenAI.m \
   -framework Foundation -o build/objc-live-model
 ./build/objc-live-model
 ```
@@ -26,7 +26,7 @@ clang -fobjc-arc -fblocks -fobjc-runtime=gnustep-2.0 -fuse-ld=lld \
   language/objc/examples/live-model/live_starter.m \
   language/objc/src/PraxoJSON.m language/objc/src/PraxoJsonSchema.m \
   language/objc/src/PraxoCore.m language/objc/src/PraxoAgent.m \
-  language/objc/src/PraxoOpenAI.m \
+  language/objc/src/PraxoHTTP.m language/objc/src/PraxoOpenAI.m \
   -lgnustep-base -lobjc -lstdc++ -o build/objc-live-model
 ./build/objc-live-model
 ```

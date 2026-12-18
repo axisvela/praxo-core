@@ -43,6 +43,16 @@ boolean), `properties`, `required`, `items`, `enum`, `minLength`, `maxLength`,
 unsupported keywords such as `$ref`, `allOf`, `anyOf`, `oneOf`, `not`,
 `additionalProperties`, and `format`; a `minimum` or `maximum` of zero is treated
 as unset. Use a full JSON Schema library when those keywords are required.
+Python, TypeScript, Java, and Rust enforce the documented stricter
+`praxo-re2-portable-v1` pattern profile and reject unsupported syntax
+explicitly; see [`spec/wire/jsonschema.json`](../../spec/wire/jsonschema.json).
+`enum` applies without `type` and compares JSON null, arrays, objects, and
+numbers with JSON-aware equality.
+
+`pkg/memory.MemoryStore` copies `Record.Metadata` on `Put` and `Search`. It
+recursively isolates `map[string]any`, `[]any`, `map[string]string`, `[]string`,
+and `[]byte`; other mutable value types are retained as supplied, so callers
+must avoid sharing them across goroutines or mutating them after storing.
 
 See [Plugin authoring](../guides/plugins.md) for Manifest v1, the process/WASM
 host protocol, and the conformance kit.

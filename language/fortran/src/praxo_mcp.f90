@@ -118,11 +118,13 @@ contains
     integer, allocatable :: children(:)
     character(len=1024), allocatable :: names(:), cursors(:)
     integer :: names_count, cursors_count, tools_node, next_node, i, name_node
+    integer :: pages
     logical :: first
     tools = '['
     first = .true.
     names_count = 0
     cursors_count = 0
+    pages = 0
     cursor = ''
     self%error_code = ''
     self%error_message = ''
@@ -133,6 +135,13 @@ contains
       return
     end if
     do
+      pages = pages + 1
+      if (pages > 256) then
+        call set_error(self, 'MCP_PAGINATION', 'mcp: tool pagination page limit exceeded')
+        error%code = self%error_code
+        tools = ''
+        return
+      end if
       if (len_trim(cursor) == 0) then
         params = '{}'
       else
@@ -181,6 +190,12 @@ contains
           tools = ''
           return
         end if
+        if (len(item) > 1024) then
+          call set_error(self, 'MCP_PROTOCOL', 'mcp: tool name is too long')
+          error%code = self%error_code
+          tools = ''
+          return
+        end if
         if (contains_string(names, names_count, item)) then
           call set_error(self, 'MCP_DUPLICATE_TOOL', 'mcp: duplicate tool '//item)
           error%code = self%error_code
@@ -188,6 +203,12 @@ contains
           return
         end if
         call append_fixed(names, names_count, item)
+        if (names_count > 10000) then
+          call set_error(self, 'MCP_PAGINATION', 'mcp: tool pagination item limit exceeded')
+          error%code = self%error_code
+          tools = ''
+          return
+        end if
         item = encode_json(document, children(i), error)
         if (error%failed()) then
           call set_error(self, 'MCP_PROTOCOL', 'mcp: invalid tool definition')
@@ -210,6 +231,12 @@ contains
       end if
       cursor = json_text(document, next_node)
       if (len_trim(cursor) == 0) exit
+      if (len(cursor) > 1024) then
+        call set_error(self, 'MCP_PAGINATION', 'mcp: tool pagination cursor too long')
+        error%code = self%error_code
+        tools = ''
+        return
+      end if
       if (contains_string(cursors, cursors_count, cursor)) then
         call set_error(self, 'MCP_PAGINATION', &
           'mcp: repeated tool pagination cursor')
@@ -362,16 +389,33 @@ contains
   function quote(value) result(text)
     character(*), intent(in) :: value
     character(:), allocatable :: text
-    integer :: i
+    character(len=6) :: escaped
+    integer :: i, code
     text = '"'
     do i = 1, len(value)
-      select case (value(i:i))
-      case ('"')
+      code = iachar(value(i:i))
+      select case (code)
+      case (34)
         text = text//'\"'
-      case ('\')
+      case (92)
         text = text//'\\'
+      case (8)
+        text = text//'\b'
+      case (9)
+        text = text//'\t'
+      case (10)
+        text = text//'\n'
+      case (12)
+        text = text//'\f'
+      case (13)
+        text = text//'\r'
       case default
-        text = text//value(i:i)
+        if (code < 32) then
+          write(escaped, '(A,I4.4)') '\u', code
+          text = text//escaped
+        else
+          text = text//value(i:i)
+        end if
       end select
     end do
     text = text//'"'

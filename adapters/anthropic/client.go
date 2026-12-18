@@ -26,6 +26,7 @@ const (
 	// exhaust host memory.
 	maxStreamTextBytes = 32 << 20
 	maxStreamArgBytes  = 8 << 20
+	maxStreamMetaBytes = 8 << 20
 	maxStreamToolCalls = 1024
 )
 

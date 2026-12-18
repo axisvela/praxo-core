@@ -36,6 +36,7 @@ test_hitl();
 test_session();
 test_openai();
 test_provider_adapters();
+test_http_default();
 test_agent_provider_results();
 test_mcp();
 test_otel();

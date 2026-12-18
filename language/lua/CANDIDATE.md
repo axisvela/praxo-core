@@ -116,5 +116,9 @@ the candidate test with `LUA_PATH` pointing only at that tree.
 - Effect certainty and metric labels are structures the application supplies or
   projects. The Core does not provide durable execution, exactly-once effects,
   an effect ledger, or exporter-specific privacy.
+- Default HTTP transport requires an external `curl` executable invoked through
+  the platform shell via `io.popen`; curl config escaping and temporary-path
+  quoting are not shell-free execution. The package has no local process-host
+  or host argv-executor contract; process plugin execution remains caller-owned.
 - Go remains the reference implementation. Go v2 permissive defaults are not
   implied by this contract.

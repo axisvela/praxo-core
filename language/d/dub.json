@@ -35,6 +35,7 @@
     "source/praxo/plugin_process.d",
     "source/praxo/retriever.d",
     "source/praxo/runtime.d",
+    "source/praxo/process_io.d",
     "source/praxo/toolcall.d"
   ]
 }

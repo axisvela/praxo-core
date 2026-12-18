@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
@@ -32,6 +33,64 @@ func (f *fakeSelector) Select(_ context.Context, query string, tools []model.Too
 	f.query = query
 	f.tools = tools
 	return f.names, f.err
+}
+
+type recordingModel struct {
+	last model.Request
+}
+
+func (r *recordingModel) Generate(_ context.Context, req model.Request) (model.Response, error) {
+	r.last = req
+	return model.Response{Message: model.Message{Role: model.RoleAssistant, Content: "done"}}, nil
+}
+
+func TestPIIRedactsBeforeToolSelection(t *testing.T) {
+	redactor := NewPIIRedactor(DefaultPIIRules()...)
+	selector := &fakeSelector{names: []string{}}
+	main := &recordingModel{}
+	ag, err := NewLegacy(Options{
+		Model:        main,
+		ToolSelector: selector,
+		PIIRedactor:  &redactor,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ag.Run(context.Background(), Session{ID: "s"}, "contact a@b.com"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(selector.query, "a@b.com") || !strings.Contains(selector.query, "[REDACTED:email]") {
+		t.Fatalf("selector query = %q, want redacted email", selector.query)
+	}
+}
+
+func TestPIIRedactsSummarizerInput(t *testing.T) {
+	redactor := NewPIIRedactor(DefaultPIIRules()...)
+	summaries := &recordingModel{}
+	ag, err := NewLegacy(Options{
+		Model:        &stubModel{response: model.Response{Message: model.Message{Role: model.RoleAssistant, Content: "done"}}},
+		PIIRedactor:  &redactor,
+		Context:      &ContextBudget{MaxTokens: 250, KeepRecent: 1},
+		Compactor:    ModelSummarizer{Model: summaries, MaxSummaryTokens: 64},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := Session{ID: "s", Messages: []model.Message{
+		{Role: model.RoleUser, Content: "email a@b.com " + strings.Repeat("x", 800)},
+		{Role: model.RoleAssistant, Content: strings.Repeat("y", 800)},
+	}}
+	if _, err := ag.Run(context.Background(), session, "continue"); err != nil {
+		t.Fatal(err)
+	}
+	if len(summaries.last.Messages) == 0 {
+		t.Fatal("summarizer was not called")
+	}
+	for _, msg := range summaries.last.Messages {
+		if strings.Contains(msg.Content, "a@b.com") {
+			t.Fatalf("summarizer received raw email: %+v", summaries.last.Messages)
+		}
+	}
 }
 
 func TestNewWiresParityMiddleware(t *testing.T) {

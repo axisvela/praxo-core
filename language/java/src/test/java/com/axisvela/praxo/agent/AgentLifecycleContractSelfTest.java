@@ -33,6 +33,9 @@ public final class AgentLifecycleContractSelfTest {
         cancellationDuringAfterRunStopsCompletion();
         cancellationDuringToolExecutionHasSingleTerminalEvent();
         streamingUsesModelMiddlewareOrder();
+        toolPrimaryErrorSurvivesObserverFailureOnce();
+        observerCanIntentionallyConvertToolError();
+        usageBudgetRequiresMeasuredUsage();
         System.out.println("agent lifecycle contract ok");
     }
 
@@ -219,6 +222,161 @@ public final class AgentLifecycleContractSelfTest {
                 "outer-before,inner-before,model,inner-after,outer-after"),
                 "streaming middleware order");
         check(String.join(",", deltas).equals("he,llo"), "stream deltas");
+    }
+
+    private static void toolPrimaryErrorSurvivesObserverFailureOnce() {
+        RuntimeException primary = new RuntimeException("tool primary");
+        RuntimeException secondary = new RuntimeException("observer secondary");
+        int[] observations = {0};
+        Registry tools = new Registry();
+        tools.register(new Tool() {
+            @Override
+            public String name() {
+                return "boom";
+            }
+
+            @Override
+            public String description() {
+                return "boom";
+            }
+
+            @Override
+            public Object invoke(Map<String, Object> arguments) {
+                throw primary;
+            }
+        });
+        AgentOptions options = AgentOptions.legacy(new TwoCallModel());
+        options.tools = tools;
+        options.middleware.add(new Middleware() {
+            @Override
+            public void afterTool(MiddlewareToolCall call, ToolResult result) {
+                observations[0] += 1;
+                throw secondary;
+            }
+        });
+        Throwable error = capture(options);
+        check(error == primary, "primary tool error was replaced: " + error);
+        check(error.getSuppressed().length == 1
+                        && error.getSuppressed()[0] == secondary,
+                "observer failure was not secondary");
+        check(observations[0] == 1,
+                "observer count: " + observations[0]);
+    }
+
+    private static void observerCanIntentionallyConvertToolError() throws Exception {
+        int[] observations = {0};
+        List<String> seen = new ArrayList<>();
+        Registry tools = new Registry();
+        tools.register(new Tool() {
+            @Override
+            public String name() {
+                return "boom";
+            }
+
+            @Override
+            public String description() {
+                return "boom";
+            }
+
+            @Override
+            public Object invoke(Map<String, Object> arguments) {
+                throw new IllegalStateException("tool boom");
+            }
+        });
+        AgentOptions options = AgentOptions.legacy(new Model() {
+            private int step;
+
+            @Override
+            public Response generate(Request request) {
+                step += 1;
+                if (step == 1) {
+                    return Response.of(Message.assistant("", List.of(
+                            new ToolCall("c1", "boom", Map.of()))));
+                }
+                for (int index = request.messages().size() - 1;
+                        index >= 0; index--) {
+                    Message message = request.messages().get(index);
+                    if (message.role().equals(Message.TOOL)) {
+                        seen.add(message.content());
+                        break;
+                    }
+                }
+                return Response.of(Message.assistant("final", List.of()));
+            }
+        });
+        options.tools = tools;
+        options.middleware.add(new Middleware() {
+            @Override
+            public void afterTool(MiddlewareToolCall call, ToolResult result) {
+                observations[0] += 1;
+                result.error = null;
+                result.value = Map.of("converted", true);
+            }
+        });
+        Result result = new Agent(options).run(new Session("s1"), "go");
+        check(result.output.equals("final"), "converted output");
+        check(seen.size() == 1 && seen.get(0).contains("\"converted\":true"),
+                "converted tool message: " + seen);
+        check(observations[0] == 1, "observer count: " + observations[0]);
+    }
+
+    private static void usageBudgetRequiresMeasuredUsage() {
+        AgentOptions unknown = AgentOptions.legacy(
+                request -> new Response(
+                        Message.assistant("done", List.of()), null, null));
+        unknown.maxTokens = 5;
+        Throwable error = capture(unknown);
+        check(error instanceof PraxoException praxo
+                        && praxo.code.equals("AGENT_MAX_TOKENS")
+                        && praxo.getMessage().contains("usage unavailable"),
+                "unknown usage budget error: " + error);
+        AgentOptions unbudgeted = AgentOptions.legacy(
+                request -> new Response(
+                        Message.assistant("done", List.of()), null, null));
+        try {
+            Result result = new Agent(unbudgeted)
+                    .run(new Session("s1"), "go");
+            check(result.usage == null, "unknown usage was reported as zero");
+        } catch (Exception failure) {
+            throw new AssertionError(failure);
+        }
+
+        Registry tools = new Registry();
+        tools.register(new Tool() {
+            @Override
+            public String name() {
+                return "echo";
+            }
+
+            @Override
+            public String description() {
+                return "echo";
+            }
+
+            @Override
+            public Object invoke(Map<String, Object> arguments) {
+                return arguments;
+            }
+        });
+        int[] step = {0};
+        AgentOptions measured = AgentOptions.legacy(request -> {
+            step[0] += 1;
+            if (step[0] == 1) {
+                return new Response(
+                        Message.assistant("", List.of(
+                                new ToolCall("c1", "echo", Map.of()))),
+                        new com.axisvela.praxo.model.Usage(4, 4, 0), null);
+            }
+            return new Response(
+                    Message.assistant("done", List.of()),
+                    new com.axisvela.praxo.model.Usage(1, 2, 0), null);
+        });
+        measured.tools = tools;
+        measured.maxTokens = 10;
+        Throwable budget = capture(measured);
+        check(budget instanceof PraxoException praxo
+                        && praxo.code.equals("AGENT_MAX_TOKENS"),
+                "cumulative budget error: " + budget);
     }
 
     private static Throwable capture(AgentOptions options) {
