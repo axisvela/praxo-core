@@ -1,6 +1,7 @@
 module PluginProcess
 
 using Base64
+using Random
 using ..Json
 
 export ProcessConfig, ProcessHost, start_plugin!, invoke_plugin, stop_plugin!, close_plugin!
@@ -37,35 +38,50 @@ end
 function ProcessHost(config::ProcessConfig)
     isempty(config.plugin_id) && throw(ArgumentError("plugin: PluginID is required"))
     isempty(config.path) && throw(ArgumentError("plugin: path is required"))
-    token = isempty(config.token) ? bytes2hex(rand(UInt8, 32)) : config.token
+    token = isempty(config.token) ? bytes2hex(rand(RandomDevice(), UInt8, 32)) : config.token
     ProcessHost(config, nothing, token, 0, false)
 end
 
 function _command(host::ProcessHost)
     cmd = Cmd(vcat(host.config.path, host.config.args))
-    return addenv(cmd, DEFAULT_TOKEN_ENV => host.token)
+    return setenv(cmd, [DEFAULT_TOKEN_ENV * "=" * host.token])
 end
 
-function _read_frame(io::IO, timeout::Float64)
+function _with_timeout(io::IO, timeout::Float64, action, message::String)
     result = Ref{Any}(nothing)
     task = @async begin
         try
-            result[] = _read_bounded_line(io)
+            result[] = action()
         catch error
             result[] = error
         end
     end
-    deadline = time() + timeout
+    deadline = time() + max(timeout, 0.0)
     while !istaskdone(task) && time() < deadline
         sleep(0.005)
     end
     if !istaskdone(task)
-        close(io)
-        error("plugin: timed out waiting for a response")
+        try close(io) catch close_error end
+        error(message)
     end
     value = result[]
     value isa Exception && throw(value)
+    return value
+end
+
+function _read_frame(io::IO, timeout::Float64)
+    value = _with_timeout(io, timeout, () -> _read_bounded_line(io),
+        "plugin: timed out waiting for a response")
     return String(value)
+end
+
+function _write_frame(io::IO, data::String, timeout::Float64)
+    _with_timeout(io, timeout, () -> begin
+        write(io, data)
+        flush(io)
+        true
+    end, "plugin: timed out writing request")
+    return nothing
 end
 
 const MAX_FRAME_BYTES = 8 * 1024 * 1024
@@ -104,13 +120,31 @@ function _call(host::ProcessHost, service::String, method::String,
         "token" => host.token,
         "payload" => base64encode(payload),
     )
-    write(io, stringify(frame) * "\n")
-    flush(io)
-    response = parse_json(_read_frame(io, timeout))
-    getbool(response, "ok", false) || throw(ErrorException(
-        getstring(response, "message", getstring(response, "code", "plugin: call failed"))))
-    encoded = getstring(response, "payload", "")
-    return isempty(encoded) ? UInt8[] : base64decode(encoded)
+    deadline = time() + timeout
+    try
+        _write_frame(io, stringify(frame) * "\n", deadline - time())
+        while true
+            remaining = deadline - time()
+            remaining > 0 || error("plugin: timed out waiting for a response")
+            raw = _read_frame(io, remaining)
+            response = try
+                parse_json(raw)
+            catch
+                nothing
+            end
+            response isa AbstractDict || continue
+            getstring(response, "id", "") == "req-$(host.seq)" || continue
+            getint(response, "version", 0) == PROTOCOL_VERSION || continue
+            getbool(response, "ok", false) || throw(ErrorException(
+                getstring(response, "message", getstring(response, "code", "plugin: call failed"))))
+            encoded = getstring(response, "payload", "")
+            return isempty(encoded) ? UInt8[] : base64decode(encoded)
+        end
+    catch
+        host.active = false
+        try close(io) catch close_error end
+        rethrow()
+    end
 end
 
 function start_plugin!(host::ProcessHost)
