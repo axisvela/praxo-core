@@ -2,8 +2,6 @@
 #include <spawn.h>
 #include <sys/socket.h>
 
-extern char **environ;
-
 static long long px_now_ms(void) {
     struct timespec now;
     if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0;
@@ -111,9 +109,7 @@ static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) 
     if (setsockopt(input[0], SOL_SOCKET, SO_NOSIGPIPE,
             &enabled, sizeof(enabled)) != 0) goto done;
 #endif
-    size_t count = 0;
-    while (environ[count] != NULL) count++;
-    char **environment = calloc(count + 2, sizeof(char *));
+    char **environment = calloc(2, sizeof(char *));
     char **args = calloc((size_t)config->arg_count + 2, sizeof(char *));
     size_t token_size = strlen(PX_PLUGIN_TOKEN_ENV) + strlen(host->token) + 2;
     char *token = malloc(token_size);
@@ -122,12 +118,7 @@ static int px_spawn(PxPluginProcess *host, const PxPluginProcessConfig *config) 
         goto done;
     }
     snprintf(token, token_size, "%s=%s", PX_PLUGIN_TOKEN_ENV, host->token);
-    size_t target = 0;
-    for (size_t i = 0; i < count; i++)
-        if (strncmp(environ[i], PX_PLUGIN_TOKEN_ENV "=",
-                strlen(PX_PLUGIN_TOKEN_ENV) + 1) != 0)
-            environment[target++] = environ[i];
-    environment[target] = token;
+    environment[0] = token;
     args[0] = (char *)config->path;
     for (int i = 0; i < config->arg_count; i++) args[i + 1] = (char *)config->args[i];
     args[config->arg_count + 1] = NULL;

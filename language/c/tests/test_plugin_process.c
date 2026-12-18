@@ -15,6 +15,7 @@
 #include <unistd.h>
 #endif
 
+#ifndef _WIN32
 static int run_plugin_mode(void) {
     char line[8192];
     while (fgets(line, sizeof(line), stdin) != NULL) {
@@ -49,7 +50,9 @@ static int run_plugin_mode(void) {
     }
     return 0;
 }
+#endif
 
+#ifndef _WIN32
 static int self_path(char *buffer, size_t size, const char *argv0) {
 #ifdef _WIN32
     DWORD length = GetModuleFileNameA(NULL, buffer, (DWORD)size);
@@ -67,6 +70,7 @@ static int self_path(char *buffer, size_t size, const char *argv0) {
     return 0;
 #endif
 }
+#endif
 
 static int response_equals(unsigned char *response, size_t length,
         const char *expected) {
@@ -91,7 +95,11 @@ static PxPluginProcessConfig valid_config(const char *python,
 }
 
 int main(int argc, char **argv) {
+#ifndef _WIN32
     if (getenv("PRAXO_TEST_PLUGIN_SELF") != NULL) return run_plugin_mode();
+    for (int index = 1; index < argc; index++)
+        if (strcmp(argv[index], "--plugin-mode") == 0) return run_plugin_mode();
+#endif
     const char *python = getenv("PYTHON");
     if (python == NULL || python[0] == '\0') python = "python";
     const char *fixture = "../tests/fixtures/process_plugin.py";
@@ -115,6 +123,19 @@ int main(int argc, char **argv) {
     assert(ok);
     assert(response_length == strlen(payload));
     assert(memcmp(response, payload, response_length) == 0);
+    free(response);
+    response = NULL;
+    error = NULL;
+    ok = px_plugin_process_invoke(host, "tool.provider", "env",
+        (const unsigned char *)"PATH", 4, &response, &response_length, &error);
+    assert(ok && response_length == 0);
+    free(response);
+    response = NULL;
+    error = NULL;
+    ok = px_plugin_process_invoke(host, "tool.provider", "env",
+        (const unsigned char *)"PRAXOVELA_PLUGIN_TOKEN", strlen("PRAXOVELA_PLUGIN_TOKEN"), &response,
+        &response_length, &error);
+    assert(ok && response_length > 0);
     free(response);
     response = NULL;
     error = NULL;
@@ -307,24 +328,16 @@ int main(int argc, char **argv) {
     assert(strcmp(simple_error, "NOT_ACTIVE") == 0);
     px_plugin_process_free(host);
 
+#ifndef _WIN32
     char self[1024] = "";
     assert(self_path(self, sizeof(self), argc > 0 ? argv[0] : NULL));
-#ifdef _WIN32
-    assert(_putenv_s("PRAXO_TEST_PLUGIN_SELF", "1") == 0);
-#else
-    assert(setenv("PRAXO_TEST_PLUGIN_SELF", "1", 1) == 0);
-#endif
+    const char *self_args[] = {"--plugin-mode"};
     config = valid_config(python, fixture);
     config.path = self;
-    config.args = NULL;
-    config.arg_count = 0;
+    config.args = self_args;
+    config.arg_count = 1;
     error = NULL;
     host = px_plugin_process_start(&config, &error);
-#ifdef _WIN32
-    _putenv_s("PRAXO_TEST_PLUGIN_SELF", "");
-#else
-    unsetenv("PRAXO_TEST_PLUGIN_SELF");
-#endif
     assert(host != NULL);
     assert(px_plugin_process_is_active(host) == 1);
     response = NULL;
@@ -336,6 +349,7 @@ int main(int argc, char **argv) {
     free(response);
     px_plugin_process_stop(host);
     px_plugin_process_free(host);
+#endif
 
     void *simple_handle = NULL;
     simple_error[0] = '\0';
