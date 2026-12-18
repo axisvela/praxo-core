@@ -95,7 +95,7 @@ public final class PluginProcessHost {
             child.executableURL = URL(fileURLWithPath: config.path)
             child.arguments = config.args
         }
-        var environment = config.env ?? ProcessInfo.processInfo.environment
+        var environment = config.env ?? [:]
         environment[config.tokenEnvVar] = token
         child.environment = environment
         let stdinPipe = Pipe()

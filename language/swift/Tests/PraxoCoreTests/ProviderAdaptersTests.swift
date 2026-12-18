@@ -1,6 +1,23 @@
 import XCTest
 @testable import PraxoCore
 
+private func testPythonExecutable() -> String {
+    let environment = ProcessInfo.processInfo.environment
+    if let configured = environment["PYTHON"], !configured.isEmpty {
+        return configured
+    }
+    let names = ["python3", "python"]
+    for directory in (environment["PATH"] ?? "").split(separator: ":") {
+        for name in names {
+            let candidate = URL(fileURLWithPath: String(directory)).appendingPathComponent(name).path
+            if FileManager.default.isExecutableFile(atPath: candidate) {
+                return candidate
+            }
+        }
+    }
+    return "/usr/bin/python3"
+}
+
 private final class ProviderRecordingTransport: ProviderTransport {
     var requests: [ProviderHTTPRequest] = []
     var response: ProviderHTTPResponse
@@ -194,8 +211,8 @@ final class ProviderAdaptersTests: XCTestCase {
             .appendingPathComponent("fixtures/process_plugin.py")
         let config = PluginProcessConfig(
             pluginId: "com.example.echo",
-            path: "/usr/bin/env",
-            args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", fixture.path],
+            path: testPythonExecutable(),
+            args: [fixture.path],
             invokeTimeout: 2
         )
         let host = try PluginProcessHost(config)
@@ -210,6 +227,34 @@ final class ProviderAdaptersTests: XCTestCase {
         XCTAssertFalse(host.isActive)
     }
 
+    func testProcessPluginEnvironmentIsolation() throws {
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("fixtures/process_plugin.py")
+        let isolated = try PluginProcessHost(PluginProcessConfig(
+            pluginId: "com.example.echo",
+            path: testPythonExecutable(),
+            args: [fixture.path],
+            invokeTimeout: 2
+        ))
+        try isolated.start()
+        defer { isolated.stop() }
+        XCTAssertEqual(try isolated.invoke("tool.provider", "env", payload: "PATH"), "")
+        XCTAssertFalse(try isolated.invoke(
+            "tool.provider", "env", payload: "PRAXOVELA_PLUGIN_TOKEN").isEmpty)
+        let explicit = try PluginProcessHost(PluginProcessConfig(
+            pluginId: "com.example.echo",
+            path: testPythonExecutable(),
+            args: [fixture.path],
+            env: ["PRAXO_TEST_ENV": "replaced"],
+            invokeTimeout: 2
+        ))
+        try explicit.start()
+        defer { explicit.stop() }
+        XCTAssertEqual(try explicit.invoke("tool.provider", "env", payload: "PRAXO_TEST_ENV"), "replaced")
+        XCTAssertEqual(try explicit.invoke("tool.provider", "env", payload: "PATH"), "")
+    }
+
     func testProcessPluginWriteHonorsDeadline() throws {
         let script = """
         import json, sys, time
@@ -220,8 +265,8 @@ final class ProviderAdaptersTests: XCTestCase {
         """
         let config = PluginProcessConfig(
             pluginId: "com.example.blocked",
-            path: "/usr/bin/env",
-            args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+            path: testPythonExecutable(),
+            args: ["-c", script],
             invokeTimeout: 0.2,
             gracePeriod: 0.2
         )
@@ -253,8 +298,8 @@ final class ProviderAdaptersTests: XCTestCase {
         for invoke in [true, false] {
             let host = try PluginProcessHost(PluginProcessConfig(
                 pluginId: "com.example.closed",
-                path: "/usr/bin/env",
-                args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+                path: testPythonExecutable(),
+                args: ["-c", script],
                 invokeTimeout: 2,
                 gracePeriod: 0.2
             ))
@@ -288,8 +333,8 @@ final class ProviderAdaptersTests: XCTestCase {
         """
         let config = PluginProcessConfig(
             pluginId: "com.example.stderr",
-            path: "/usr/bin/env",
-            args: [ProcessInfo.processInfo.environment["PYTHON"] ?? "python3", "-c", script],
+            path: testPythonExecutable(),
+            args: ["-c", script],
             invokeTimeout: 5,
             gracePeriod: 1
         )
