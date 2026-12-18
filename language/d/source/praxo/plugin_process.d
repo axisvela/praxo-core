@@ -113,7 +113,7 @@ class ProcessHost {
         outputPipe = pipe();
         string[string] env = [DEFAULT_TOKEN_ENV: token];
         pid = spawnProcess([config.path] ~ config.args,
-            inputPipe.readEnd, outputPipe.writeEnd, stderr, env);
+            inputPipe.readEnd, outputPipe.writeEnd, stderr, env, Config.newEnv);
         inputPipe.readEnd.close();
         outputPipe.writeEnd.close();
         input = inputPipe.writeEnd;
