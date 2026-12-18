@@ -1,7 +1,7 @@
 project(
   'praxo-core',
   'c',
-  version: '0.20.1',
+  version: '0.21.0',
   license: 'MIT',
   meson_version: '>=1.2.0',
 )
