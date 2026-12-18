@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -47,6 +48,17 @@ def main() -> int:
                     "version": 1,
                     "ok": True,
                     "payload": payload,
+                }
+            )
+        elif method == "env":
+            key = base64.b64decode(payload).decode("utf-8")
+            value = os.environ.get(key, "")
+            respond(
+                {
+                    "id": request.get("id", ""),
+                    "version": 1,
+                    "ok": True,
+                    "payload": base64.b64encode(value.encode("utf-8")).decode("ascii"),
                 }
             )
         elif method == "denied":
