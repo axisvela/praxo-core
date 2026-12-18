@@ -5,11 +5,12 @@ until the corresponding upstream repository accepts and builds them.
 
 ## Open PRs
 
-Last checked 2026-12-15: an open PR is not a registry publication or install
+Last checked 2026-12-18: an open PR is not a registry publication or install
 evidence.
 
-- xmake-repo C 0.20.1 update (open): https://github.com/xmake-io/xmake-repo/pull/11505
-- xmake-repo C++ 0.16.0 update (open): https://github.com/xmake-io/xmake-repo/pull/11506
+- xmake-repo C 0.20.1 update (merged): https://github.com/xmake-io/xmake-repo/pull/11505
+- xmake-repo C 0.21.0 update (open): https://github.com/xmake-io/xmake-repo/pull/11530
+- xmake-repo C++ 0.17.0 update (open): https://github.com/xmake-io/xmake-repo/pull/11506
 - vcpkg, combined C and C++ ports (open): https://github.com/microsoft/vcpkg/pull/55192
 - Conan Center C (open): https://github.com/conan-io/conan-center-index/pull/31502
 - Conan Center C++ (open): https://github.com/conan-io/conan-center-index/pull/31503
@@ -22,8 +23,8 @@ queues run. The PR commits use the GitHub noreply identity
 
 | Package | Source tag | Commit |
 | --- | --- | --- |
-| `praxo-core` (C) | `c/v0.20.1` | `0c5f38db1bacc130ca94ba86479a7be620a0239f` |
-| `praxo-core-cpp` (C++) | `cpp/v0.16.0` | `78e2cb73a877674f14b0d81730e952907e688bcf` |
+| `praxo-core` (C) | `c/v0.21.0` | `82011420d732a0e92efc7fe33250987542339308` |
+| `praxo-core-cpp` (C++) | `cpp/v0.17.0` | `82011420d732a0e92efc7fe33250987542339308` |
 
 Both projects install CMake package configs:
 
@@ -78,7 +79,9 @@ xmake require -y praxo-core-cpp
 
 Both recipes were locally built with xmake 3.1.2 and MSVC in a consumer project.
 The combined PR #11308 was split after review; the C and C++ packages are now
-reviewed separately.
+reviewed separately. `praxo-core` 0.21.0 and `praxo-core-cpp` 0.17.0 add the
+current source archive versions and lowercase SHA256 values in the same recipe
+format.
 
 ## Meson WrapDB and Bazel Central Registry
 
