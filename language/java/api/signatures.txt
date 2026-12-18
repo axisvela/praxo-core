@@ -607,8 +607,6 @@ com.axisvela.praxo.middleware.ModelToolSelector :: public com.axisvela.praxo.mid
 com.axisvela.praxo.middleware.ModelToolSelector :: public final class com.axisvela.praxo.middleware.ModelToolSelector
 com.axisvela.praxo.middleware.ModelToolSelector :: public java.util.List<java.lang.String> com.axisvela.praxo.middleware.ModelToolSelector.select(java.lang.String,java.util.List<com.axisvela.praxo.model.ToolSpec>) throws java.lang.Exception
 com.axisvela.praxo.middleware.ModelToolSelector :: public static final java.lang.String com.axisvela.praxo.middleware.ModelToolSelector.DEFAULT_PROMPT = "Select the tools needed to answer the user query.\nReturn only JSON in the form {\"tools\":[\"tool_name\"]}.\nPrefer the smallest sufficient set. Return {\"tools\":[]} when no tool is needed."
-com.axisvela.praxo.middleware.PiiMiddleware :: extends java.lang.Object
-com.axisvela.praxo.middleware.PiiMiddleware :: implements com.axisvela.praxo.middleware.Middleware
 com.axisvela.praxo.middleware.PiiBlockPolicy :: extends java.lang.Record
 com.axisvela.praxo.middleware.PiiBlockPolicy :: public com.axisvela.praxo.middleware.PiiBlockPolicy(com.axisvela.praxo.middleware.PiiFieldPolicy,com.axisvela.praxo.middleware.PiiFieldPolicy)
 com.axisvela.praxo.middleware.PiiBlockPolicy :: public com.axisvela.praxo.middleware.PiiFieldPolicy com.axisvela.praxo.middleware.PiiBlockPolicy.data()
@@ -625,6 +623,8 @@ com.axisvela.praxo.middleware.PiiFieldPolicy :: public static com.axisvela.praxo
 com.axisvela.praxo.middleware.PiiFieldPolicy :: public static final com.axisvela.praxo.middleware.PiiFieldPolicy com.axisvela.praxo.middleware.PiiFieldPolicy.DROP
 com.axisvela.praxo.middleware.PiiFieldPolicy :: public static final com.axisvela.praxo.middleware.PiiFieldPolicy com.axisvela.praxo.middleware.PiiFieldPolicy.KEEP
 com.axisvela.praxo.middleware.PiiFieldPolicy :: public static final com.axisvela.praxo.middleware.PiiFieldPolicy com.axisvela.praxo.middleware.PiiFieldPolicy.REJECT
+com.axisvela.praxo.middleware.PiiMiddleware :: extends java.lang.Object
+com.axisvela.praxo.middleware.PiiMiddleware :: implements com.axisvela.praxo.middleware.Middleware
 com.axisvela.praxo.middleware.PiiMiddleware :: public com.axisvela.praxo.middleware.PiiMiddleware(com.axisvela.praxo.middleware.PiiRedactor)
 com.axisvela.praxo.middleware.PiiMiddleware :: public com.axisvela.praxo.middleware.PiiMiddleware(com.axisvela.praxo.middleware.PiiRedactor,com.axisvela.praxo.middleware.PiiBlockPolicy)
 com.axisvela.praxo.middleware.PiiMiddleware :: public final class com.axisvela.praxo.middleware.PiiMiddleware
