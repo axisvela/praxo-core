@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 public final class JsonSchema {
@@ -32,6 +31,8 @@ public final class JsonSchema {
             if (!type.isEmpty()) {
                 errors.add(new ValidationError(
                         path, "expected " + type + ", got null"));
+            } else {
+                checkEnum(schema, data, path, errors);
             }
             return;
         }
@@ -41,6 +42,7 @@ public final class JsonSchema {
             case "string" -> visitString(schema, data, path, errors);
             case "number", "integer" -> visitNumber(schema, type, data, path, errors);
             case "boolean" -> visitBoolean(schema, data, path, errors);
+            case "" -> checkEnum(schema, data, path, errors);
             default -> {
             }
         }
@@ -77,6 +79,7 @@ public final class JsonSchema {
                 }
             }
         }
+        checkEnum(schema, data, path, errors);
     }
 
     private static void visitArray(
@@ -96,6 +99,7 @@ public final class JsonSchema {
                         path + "[" + index + "]", errors);
             }
         }
+        checkEnum(schema, data, path, errors);
     }
 
     private static void visitString(
@@ -122,14 +126,15 @@ public final class JsonSchema {
         }
         Object pattern = schema.get("pattern");
         if (pattern != null && !Json.string(pattern).isEmpty()) {
+            String source = Json.string(pattern);
             try {
-                if (!Pattern.compile(Json.string(pattern)).matcher(text).find()) {
+                if (!PortablePattern.compile(source).matcher(text).find()) {
                     errors.add(new ValidationError(
-                            path, "pattern '" + Json.string(pattern) + "' not matched"));
+                            path, "pattern '" + source + "' not matched"));
                 }
             } catch (PatternSyntaxException error) {
                 errors.add(new ValidationError(
-                        path, "invalid pattern '" + Json.string(pattern) + "': " + error));
+                        path, "invalid pattern '" + source + "': " + error));
             }
         }
         checkEnum(schema, data, path, errors);
@@ -195,14 +200,42 @@ public final class JsonSchema {
     }
 
     private static boolean enumEquals(Object item, Object data) {
-        if (Objects.equals(item, data)) {
+        if (item == data) {
             return true;
+        }
+        if (item == null || data == null) {
+            return false;
         }
         if (item instanceof Number left && data instanceof Number right) {
             double a = left.doubleValue();
             double b = right.doubleValue();
             return Double.isFinite(a) && Double.isFinite(b) && a == b;
         }
-        return false;
+        if (item instanceof List<?> left && data instanceof List<?> right) {
+            if (left.size() != right.size()) {
+                return false;
+            }
+            for (int index = 0; index < left.size(); index++) {
+                if (!enumEquals(left.get(index), right.get(index))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (item instanceof Map<?, ?> left && data instanceof Map<?, ?> right) {
+            if (left.size() != right.size()) {
+                return false;
+            }
+            for (Map.Entry<?, ?> entry : left.entrySet()) {
+                if (!right.containsKey(entry.getKey())
+                        || !enumEquals(entry.getValue(),
+                                right.get(entry.getKey()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return Objects.equals(item, data);
     }
+
 }
