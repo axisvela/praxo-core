@@ -2,7 +2,7 @@ use std::io::Write;
 use std::process::ChildStdin;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use super::ProcessError;
 
@@ -68,6 +68,19 @@ impl ProcessWriter {
 
     pub(super) fn close(&mut self) {
         self.sender.take();
+    }
+
+    pub(super) fn shutdown(&mut self, timeout: Duration) {
+        self.close();
+        let deadline = Instant::now() + timeout;
+        while !self.is_finished() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(1));
+        }
+        if self.is_finished() {
+            if let Some(worker) = self.worker.take() {
+                let _ = worker.join();
+            }
+        }
     }
 
     pub(super) fn is_finished(&self) -> bool {

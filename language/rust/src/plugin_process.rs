@@ -405,7 +405,7 @@ impl ProcessHost {
             let _ = child.wait();
         }
         if let Some(writer) = self.writer.as_mut() {
-            writer.close();
+            writer.shutdown(self.config.grace_period);
         }
         self.responses = None;
     }
