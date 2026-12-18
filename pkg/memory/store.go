@@ -54,10 +54,39 @@ func cloneRecord(record Record) Record {
 	}
 	metadata := make(map[string]any, len(record.Metadata))
 	for key, value := range record.Metadata {
-		metadata[key] = value
+		metadata[key] = cloneMetadataValue(value)
 	}
 	record.Metadata = metadata
 	return record
+}
+
+func cloneMetadataValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		cloned := make(map[string]any, len(typed))
+		for key, nested := range typed {
+			cloned[key] = cloneMetadataValue(nested)
+		}
+		return cloned
+	case []any:
+		cloned := make([]any, len(typed))
+		for index, nested := range typed {
+			cloned[index] = cloneMetadataValue(nested)
+		}
+		return cloned
+	case map[string]string:
+		cloned := make(map[string]string, len(typed))
+		for key, nested := range typed {
+			cloned[key] = nested
+		}
+		return cloned
+	case []string:
+		return append([]string(nil), typed...)
+	case []byte:
+		return append([]byte(nil), typed...)
+	default:
+		return value
+	}
 }
 
 // Search returns matching records, newest first.

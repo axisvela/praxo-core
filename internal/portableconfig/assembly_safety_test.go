@@ -143,6 +143,44 @@ func TestAssembleInstallsResolvedExtensions(t *testing.T) {
 	}
 }
 
+func TestConvenienceAssemblyDoesNotDropExtensionCleanup(t *testing.T) {
+	config, diagnostics := Validate(readProposal(t, "valid/with-extensions.json"), false)
+	if len(diagnostics) != 0 {
+		t.Fatal(diagnostics)
+	}
+	for _, test := range []struct {
+		name string
+		run  func(*planInstaller) (bool, []Diagnostic)
+	}{
+		{"with_binder", func(installer *planInstaller) (bool, []Diagnostic) {
+			created, diagnostics := AssembleWithBinder(
+				readProposal(t, "valid/with-extensions.json"), installer, false, 0)
+			return created != nil, diagnostics
+		}},
+		{"config", func(installer *planInstaller) (bool, []Diagnostic) {
+			created, diagnostics := AssembleConfig(config, installer, false, 0)
+			return created != nil, diagnostics
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			base := extensionRegistry(t, "middleware.pii-redaction.v1", "memory.vector.v1").Binder()
+			installer := &planInstaller{Binder: base}
+			created, diagnostics := test.run(installer)
+			if created {
+				t.Fatal("convenience assembly must not return an agent whose cleanup handle was discarded")
+			}
+			if !codes(diagnostics)["binding/CONFIG_EXTENSION_LIFECYCLE_UNSUPPORTED"] {
+				t.Fatalf("diagnostics = %+v", diagnostics)
+			}
+			for _, want := range []string{"cleanup:memory.vector.v1", "cleanup:middleware.pii-redaction.v1"} {
+				if !contains(installer.events, want) {
+					t.Fatalf("events = %v, want %s", installer.events, want)
+				}
+			}
+		})
+	}
+}
+
 func TestLaterExtensionPlanFailureHasZeroEffects(t *testing.T) {
 	config, diagnostics := Validate(readProposal(t, "valid/with-extensions.json"), false)
 	if len(diagnostics) != 0 {
