@@ -87,6 +87,8 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 	if data == nil {
 		if s.Type != "" {
 			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("expected %s, got null", s.Type)})
+		} else if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
 		}
 		return
 	}
@@ -110,6 +112,9 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 				propSchema.validate(val, path+"."+key, errors)
 			}
 		}
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
+		}
 	case "array":
 		arr, ok := data.([]any)
 		if !ok {
@@ -120,6 +125,9 @@ func (s *Schema) validate(data any, path string, errors *[]ValidationError) {
 			for i, item := range arr {
 				s.Items.validate(item, fmt.Sprintf("%s[%d]", path, i), errors)
 			}
+		}
+		if len(s.Enum) > 0 && !enumContains(s.Enum, data) {
+			*errors = append(*errors, ValidationError{Path: path, Message: fmt.Sprintf("value not in enum: %v", s.Enum)})
 		}
 	case "string":
 		str, ok := data.(string)
