@@ -20,7 +20,7 @@ SRC_MODULES = [
     "praxo_types", "praxo_json", "praxo_toolcall", "praxo_schema",
     "praxo_manifest", "praxo_message", "praxo_provider_util",
     "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
-    "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
+    "praxo_runtime_text", "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
     "praxo_core", "praxo_candidate_contract", "praxo_candidate",
 ]
 OPTIONAL_MODULES = [

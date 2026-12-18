@@ -10,6 +10,7 @@
 #mod_use "praxo_anthropic.ml";;
 #mod_use "praxo_gemini.ml";;
 #mod_use "praxo_plugin.ml";;
+#mod_use "praxo_runtime_text.ml";;
 #mod_use "praxo_runtime.ml";;
 #mod_use "praxo_middleware.ml";;
 #mod_use "praxo_agent.ml";;
