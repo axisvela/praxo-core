@@ -81,6 +81,29 @@ check(arguments['email'] == '[REDACTED:email]', 'pii tool-call email')
 check(arguments.dig('nested', 'ssn') == '[REDACTED:ssn]', 'pii nested tool-call ssn')
 check(pii_history.dig('messages', 0, 'toolCalls', 0, 'arguments', 'email') == 'a@b.com',
       'pii input unchanged')
+raw_sink = Class.new do
+  attr_reader :event
+  def emit(event)
+    @event = event
+  end
+end.new
+pii_sink = Praxo::Runtime::PiiRedactedSink.new(raw_sink, Praxo::Middleware::PiiRedactor.new)
+pii_event = M.event(
+  type: 'tool',
+  session_id: 's1',
+  run_id: 'r1',
+  data: {
+    'email' => 'a@b.com',
+    'nested' => { 'note' => 'ssn 123-45-6789' }
+  }
+)
+pii_sink.emit(pii_event)
+check(pii_event.data['email'] == 'a@b.com', 'pii sink original unchanged')
+check(raw_sink.event.data['email'] == '[REDACTED:email]', 'pii sink email redacted')
+check(raw_sink.event.data.dig('nested', 'note') == 'ssn [REDACTED:ssn]',
+      'pii sink nested redacted')
+check(raw_sink.event.type == 'tool' && raw_sink.event.session_id == 's1' &&
+      raw_sink.event.run_id == 'r1', 'pii sink metadata preserved')
 structured_schema = J.parse(
   '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'
 )

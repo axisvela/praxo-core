@@ -25,6 +25,23 @@ module Praxo
       end
     end
 
+    class PiiRedactedSink
+      def initialize(sink, redactor)
+        @sink = sink
+        @redactor = redactor
+      end
+
+      def emit(event)
+        data = event.data.nil? ? nil : @redactor.redact_value(event.data)
+        @sink.emit(Praxo::Models.event(
+                     type: event.type,
+                     session_id: event.session_id,
+                     run_id: event.run_id,
+                     data: data
+                   ))
+      end
+    end
+
     class MemoryStore
       def initialize
         @records = Hash.new { |hash, key| hash[key] = [] }
