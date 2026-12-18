@@ -14,6 +14,22 @@ void check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+String _pythonExecutable() {
+  final configured = Platform.environment['PYTHON'];
+  if (configured != null && configured.isNotEmpty) return configured;
+  final separator = Platform.isWindows ? ';' : ':';
+  final names = Platform.isWindows
+      ? const ['python.exe', 'python3.exe']
+      : const ['python3', 'python'];
+  for (final directory in (Platform.environment['PATH'] ?? '').split(separator)) {
+    for (final name in names) {
+      final candidate = '$directory${Platform.pathSeparator}$name';
+      if (File(candidate).existsSync()) return candidate;
+    }
+  }
+  return Platform.isWindows ? 'python.exe' : 'python3';
+}
+
 Future<void> main() async {
   check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
       'abcd', 'http exact response limit');
@@ -1172,9 +1188,10 @@ Future<void> main() async {
       'delegate invalid');
 
   final fixture = File('test/fixtures/process_plugin.py').absolute.path;
+  final python = _pythonExecutable();
   final processHost = PluginProcessHost(PluginProcessConfig(
     pluginId: 'com.example.echo',
-    path: Platform.environment['PYTHON'] ?? 'python',
+    path: python,
     args: [fixture],
     invokeTimeout: const Duration(seconds: 2),
     gracePeriod: const Duration(seconds: 2),
@@ -1197,7 +1214,7 @@ Future<void> main() async {
 
   final idleHost = PluginProcessHost(PluginProcessConfig(
     pluginId: 'com.example.echo',
-    path: Platform.environment['PYTHON'] ?? 'python',
+    path: python,
     args: [fixture],
   ));
   Object? idleError;
@@ -1211,7 +1228,7 @@ Future<void> main() async {
 
   final slowHost = PluginProcessHost(PluginProcessConfig(
     pluginId: 'com.example.echo',
-    path: Platform.environment['PYTHON'] ?? 'python',
+    path: python,
     args: [fixture],
     invokeTimeout: const Duration(milliseconds: 200),
   ));
@@ -1225,6 +1242,77 @@ Future<void> main() async {
   check((timeoutError as PluginCallException?)?.code == 'TIMEOUT',
       'plugin process timeout');
   await slowHost.stop();
+
+  final isolatedHost = PluginProcessHost(PluginProcessConfig(
+    pluginId: 'com.example.echo',
+    path: python,
+    args: [fixture],
+    invokeTimeout: const Duration(seconds: 2),
+    gracePeriod: const Duration(seconds: 2),
+  ));
+  await isolatedHost.start();
+  try {
+    final pathValue = await isolatedHost.invoke(
+      'tool.provider',
+      'env',
+      utf8.encode('PATH'),
+    );
+    check(utf8.decode(pathValue).isEmpty, 'plugin default environment isolated');
+    final tokenValue = await isolatedHost.invoke(
+      'tool.provider',
+      'env',
+      utf8.encode('PRAXOVELA_PLUGIN_TOKEN'),
+    );
+    check(utf8.decode(tokenValue).isNotEmpty, 'plugin token environment present');
+  } finally {
+    await isolatedHost.stop();
+  }
+  final explicitHost = PluginProcessHost(PluginProcessConfig(
+    pluginId: 'com.example.echo',
+    path: python,
+    args: [fixture],
+    env: const {'PRAXO_TEST_ENV': 'replaced'},
+    invokeTimeout: const Duration(seconds: 2),
+    gracePeriod: const Duration(seconds: 2),
+  ));
+  await explicitHost.start();
+  try {
+    final explicitValue = await explicitHost.invoke(
+      'tool.provider',
+      'env',
+      utf8.encode('PRAXO_TEST_ENV'),
+    );
+    check(utf8.decode(explicitValue) == 'replaced',
+        'plugin explicit environment present');
+    final pathValue = await explicitHost.invoke(
+      'tool.provider',
+      'env',
+      utf8.encode('PATH'),
+    );
+    check(utf8.decode(pathValue).isEmpty, 'plugin parent environment excluded');
+  } finally {
+    await explicitHost.stop();
+  }
+  final concurrentHost = PluginProcessHost(PluginProcessConfig(
+    pluginId: 'com.example.echo',
+    path: python,
+    args: [fixture],
+    invokeTimeout: const Duration(seconds: 5),
+    gracePeriod: const Duration(seconds: 2),
+  ));
+  await concurrentHost.start();
+  try {
+    final results = await Future.wait(List.generate(8, (index) {
+      final payload = utf8.encode('{"text":"worker-$index"}');
+      return concurrentHost.invoke('tool.provider', 'echo', payload);
+    }));
+    for (var index = 0; index < results.length; index++) {
+      check(utf8.decode(results[index]) == '{"text":"worker-$index"}',
+          'plugin concurrent response matched');
+    }
+  } finally {
+    await concurrentHost.stop();
+  }
 
   var reauthCalls = 0;
   var reauthStep = 0;

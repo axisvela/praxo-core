@@ -120,6 +120,7 @@ class PluginProcessHost {
   final String _token;
   Process? _process;
   StreamIterator<String>? _lines;
+  Future<void> _exchangeQueue = Future<void>.value();
   final StringBuffer _stderr = StringBuffer();
   int _sequence = 0;
   int _processId = 0;
@@ -152,7 +153,7 @@ class PluginProcessHost {
       throw StateError('plugin: host already started');
     }
     final environment = <String, String>{
-      ...(config.env ?? Platform.environment),
+      ...(config.env ?? const <String, String>{}),
       config.tokenEnvVar: _token,
     };
     var executable = config.path;
@@ -167,6 +168,7 @@ class PluginProcessHost {
       arguments,
       workingDirectory: config.dir,
       environment: environment,
+      includeParentEnvironment: false,
     );
     _process = process;
     _processId = process.pid;
@@ -253,7 +255,39 @@ class PluginProcessHost {
     process.kill(signal);
   }
 
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    final previous = _exchangeQueue;
+    final gate = Completer<void>();
+    _exchangeQueue = gate.future;
+    previous.whenComplete(() async {
+      try {
+        if (!completer.isCompleted) {
+          completer.complete(await action());
+        }
+      } catch (error, stackTrace) {
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
+      } finally {
+        if (!gate.isCompleted) {
+          gate.complete();
+        }
+      }
+    });
+    return completer.future;
+  }
+
   Future<List<int>> _call(
+    String service,
+    String method,
+    List<int> payload,
+    Duration timeout,
+  ) {
+    return _serialized(() => _performCall(service, method, payload, timeout));
+  }
+
+  Future<List<int>> _performCall(
     String service,
     String method,
     List<int> payload,
