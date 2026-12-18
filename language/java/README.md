@@ -233,9 +233,12 @@ stopped. The included tests use deterministic fakes, not a live service.
 | `com.axisvela.praxo.adapters` | OpenAI-compatible adapter and Harmovela event sink |
 
 PII middleware covers model content, content-block text, historical tool-call
-arguments, and tool results; content-block `imageUrl`/`data` fields and
-event-sink payloads remain application-owned. Provider HTTP responses are
-limited to 16 MiB, error bodies to 64 KiB, SSE lines to 8 MiB and cumulative
+arguments, and tool results. By default, content-block `imageUrl`/`data` fields
+and event-sink payloads remain unchanged; `PiiBlockPolicy` applies explicit
+keep/drop/reject decisions to structured fields, and `PiiRedactedSink` redacts
+copies of emitted event data without mutating the original event or execution
+arguments. Regex rules are not a complete DLP system. Provider HTTP responses
+are limited to 16 MiB, error bodies to 64 KiB, SSE lines to 8 MiB and cumulative
 stream input to 64 MiB. Event-sink responses use the same 16 MiB/64 KiB budgets;
 HTTP MCP responses are limited to 16 MiB.
 

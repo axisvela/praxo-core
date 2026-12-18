@@ -84,10 +84,14 @@ missing policy or omitted tool scope.
 - Calls outside policy or scope fail closed with zero tool effects.
 - PII middleware, path checks and call limits are available; they are not a
   complete security sandbox. PII redaction covers model content strings,
-  content-block text, historical tool-call arguments, and tool results, not
-  content-block `imageUrl`/`data` fields or event-sink payloads. Provider and
-  event-sink HTTP responses are limited to 16 MiB, error bodies and bounded
-  diagnostics to 64 KiB, and cumulative provider/MCP SSE input to 64 MiB.
+  content-block text, historical tool-call arguments, and tool results. By
+  default, content-block `imageUrl`/`data` fields and event-sink payloads remain
+  unchanged; `PIIBlockPolicy` applies explicit `keep`/`drop`/`reject` decisions
+  to structured fields, and `PIIRedactedSink` redacts copies of emitted event
+  data without mutating original events or execution arguments. Regex rules are
+  not a complete DLP system. Provider and event-sink HTTP responses are limited
+  to 16 MiB, error bodies and bounded diagnostics to 64 KiB, and cumulative
+  provider/MCP SSE input to 64 MiB.
 
 These APIs are the integration boundary. Your host still owns authentication,
 tenant isolation, durable approvals, effect reconciliation and audit storage.

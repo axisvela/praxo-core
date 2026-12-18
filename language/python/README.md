@@ -298,10 +298,14 @@ external-production acceptance, or SDK `1.0` acceptance. See
 upgrade notes.
 VFS is not yet implemented; see the support policy for current scope.
 PII middleware redacts model-bound content strings, content-block text,
-historical tool-call arguments, and tool results; it does not redact
-content-block `image_url`/`data` fields or event-sink payloads, which remain
-application-owned. Provider and HTTP MCP JSON responses are limited to 16 MiB,
-error bodies to 64 KiB, and cumulative provider/MCP SSE input to 64 MiB.
+historical tool-call arguments, and tool results. By default, content-block
+`image_url`/`data` fields and event-sink payloads remain unchanged;
+`PIIBlockPolicy` applies explicit `keep`/`drop`/`reject` decisions to those
+structured fields, and `PIIRedactedSink` rejects or redacts copies of emitted
+event data without mutating the original event or execution arguments. Regex
+rules are not a complete DLP system. Provider and HTTP MCP JSON responses are
+limited to 16 MiB, error bodies to 64 KiB, and cumulative provider/MCP SSE
+input to 64 MiB.
 
 ## Requirements
 

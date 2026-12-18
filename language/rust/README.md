@@ -144,12 +144,16 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 Wire codecs preserve the Go names, including `image_url`, `runId`, and
 `plugin_id`. PII middleware covers model content, content-block text,
-historical tool-call arguments, and tool results; content-block `image_url`/
-`data` fields and event-sink payloads remain application-owned. HTTP provider
-responses are limited to 16 MiB, error bodies to 64 KiB and SSE input to
-64 MiB; the default Harmovela transport bounds responses to 16 MiB. Caller-supplied
-MCP HTTP transports own network reads; returned JSON, SSE and error bodies are
-validated against 16 MiB, 64 MiB and 64 KiB limits respectively.
+historical tool-call arguments, and tool results. By default, content-block
+`image_url`/`data` fields and event-sink payloads remain unchanged;
+`PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured
+fields, and `PiiRedactedSink` redacts copies of emitted event data without
+mutating the original event or execution arguments. Regex rules are not a
+complete DLP system. HTTP provider responses are limited to 16 MiB, error bodies
+to 64 KiB and SSE input to 64 MiB; the default Harmovela transport bounds
+responses to 16 MiB. Caller-supplied MCP HTTP transports own network reads;
+returned JSON, SSE and error bodies are validated against 16 MiB, 64 MiB and
+64 KiB limits respectively.
 
 ## Adapters and integrations
 
