@@ -1021,6 +1021,8 @@ securityAuthorizationTests()
 require("tests.authorization")
 require("tests.candidate")
 require("tests.execution")
+require("tests.http")
+require("tests.http_failures")
 require("tests.portable_config")
 
 print("lua core tests passed")
