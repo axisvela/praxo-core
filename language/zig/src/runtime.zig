@@ -1,6 +1,7 @@
 const std = @import("std");
 const ids = @import("ids.zig");
 const json = @import("json.zig");
+const middleware = @import("middleware.zig");
 const models = @import("models.zig");
 
 pub const RuntimeError = error{ CheckpointError, CheckpointTypeNotAllowed, PolicyError };
@@ -48,6 +49,28 @@ pub const FilterSink = struct {
     fn emitFn(ptr: *anyopaque, event: models.Event) void {
         const self: *FilterSink = @ptrCast(@alignCast(ptr));
         if (self.predicate(self.predicate_ctx, event)) self.sink_value.emit(event);
+    }
+};
+
+pub const PiiRedactedSink = struct {
+    allocator: Allocator,
+    sink_value: EventSink,
+
+    pub fn init(allocator: Allocator, sink_value: EventSink) PiiRedactedSink {
+        return .{ .allocator = allocator, .sink_value = sink_value };
+    }
+
+    pub fn sink(self: *PiiRedactedSink) EventSink {
+        return .{ .ptr = self, .emitFn = emitFn };
+    }
+
+    fn emitFn(ptr: *anyopaque, event: models.Event) void {
+        const self: *PiiRedactedSink = @ptrCast(@alignCast(ptr));
+        var copy = event;
+        if (event.data) |data| {
+            copy.data = middleware.redactJson(self.allocator, data) catch return;
+        }
+        self.sink_value.emit(copy);
     }
 };
 

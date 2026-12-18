@@ -51,6 +51,27 @@ pub const PiiRedactor = struct {
     }
 };
 
+pub fn redactJson(allocator: Allocator, value: json.Json) !json.Json {
+    return switch (value) {
+        .string => |text| .{ .string = try PiiRedactor.redact(allocator, text) },
+        .array => |items| blk: {
+            var out = std.json.Array.init(allocator);
+            for (items.items) |item| try out.append(try redactJson(allocator, item));
+            break :blk .{ .array = out };
+        },
+        .object => |items| blk: {
+            var out = std.json.ObjectMap.empty;
+            var iterator = items.iterator();
+            while (iterator.next()) |entry| {
+                const key = try allocator.dupe(u8, entry.key_ptr.*);
+                try out.put(allocator, key, try redactJson(allocator, entry.value_ptr.*));
+            }
+            break :blk .{ .object = out };
+        },
+        else => json.clone(allocator, value),
+    };
+}
+
 pub const StructuredResult = struct {
     output: ?[]u8 = null,
     error_code: ?[]const u8 = null,
@@ -91,8 +112,7 @@ fn extractJson(allocator: Allocator, text: []const u8) ?json.Json {
     const object = std.mem.indexOfScalar(u8, value, '{');
     const array = std.mem.indexOfScalar(u8, value, '[');
     var start: ?usize = null;
-    if (object != null and array != null) start = @min(object.?, array.?)
-    else start = object orelse array;
+    if (object != null and array != null) start = @min(object.?, array.?) else start = object orelse array;
     if (start == null) return null;
     return json.parse(allocator, value[start.?..]) catch null;
 }
