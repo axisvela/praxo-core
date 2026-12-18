@@ -39,6 +39,7 @@ requirement the D Core does not claim.
 | `agent/middleware.CallLimitMiddleware` | `praxo.middleware.CallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `praxo.middleware.fallbackModel` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo.middleware.PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo.runtime.PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo.middleware.StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.middleware.ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `praxo.hitl.Interrupt` | parity | P2 |

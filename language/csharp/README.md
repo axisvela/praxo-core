@@ -90,6 +90,10 @@ Runnable examples live under [`language/csharp/examples`](https://github.com/axi
 dotnet add package Praxo.Core
 ```
 
+## PII and event redaction
+
+`PiiMiddleware` covers model content, content-block text, historical tool-call arguments, and tool results. By default content-block `ImageUrl`/`Data` fields and event-sink payloads remain unchanged; `PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured fields, and `PiiRedactedSink` redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system.
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, jsonschema, plugin,

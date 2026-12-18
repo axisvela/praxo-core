@@ -46,6 +46,7 @@ responsibilities.
 | `agent/middleware.CallLimitMiddleware` | `middleware.CallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `middleware.Fallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `middleware.PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `runtime.PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `middleware.StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `middleware.ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `agent.Interrupt` | parity | P2 |

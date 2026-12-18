@@ -12,6 +12,10 @@ implementation.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Zig, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
+## PII and event redaction
+
+`PiiRedactor` provides text redaction helpers. `PiiRedactedSink` wraps an event sink and redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system; content-block structured fields remain application-owned in this implementation.
+
 ## Scope
 
 `0.8.0` implements all eleven vector groups: toolcall, JSON Schema, plugin,

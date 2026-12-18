@@ -103,6 +103,10 @@ Index: [language/julia/Tutorial](https://github.com/axisvela/praxo-core/tree/mai
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
+## PII and event redaction
+
+`PiiMiddleware` covers model content, content-block text, historical tool-call arguments, and tool results. By default content-block `image_url`/`data` fields and event-sink payloads remain unchanged; `PiiBlockPolicy` applies explicit keep/drop/reject decisions to structured fields, and `PiiRedactedSink` redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system.
+
 ## Scope
 
 `0.14.0` implements all eleven conformance vector groups: tool-call parsing, JSON

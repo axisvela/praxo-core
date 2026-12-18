@@ -116,6 +116,10 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 gem install praxo-core
 ```
 
+## PII and event redaction
+
+`PiiRedactor` provides text and value redaction helpers. `PiiRedactedSink` wraps an event sink and redacts copies of emitted event data without mutating original events or execution arguments. Regex rules are not a complete DLP system; content-block structured fields remain application-owned in this implementation.
+
 ## Scope
 
 The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
