@@ -28,6 +28,11 @@ behavior and common path, but not every optional Go hook or provider adapter.
 | `agent.StructuredOutput` | `StructuredOutput` | partial | P1 |
 | `agent.PIIRedactor` | `PiiRedactor` | parity | P1 |
 | `agent.PIIRule` | `PiiRule` | parity | P1 |
+| `agent/middleware.PIIFieldPolicy` | `PiiBlockPolicy::KEEP` | parity | P1 |
+| `agent/middleware.PIIBlockPolicy` | `PiiBlockPolicy` | parity | P1 |
+| `agent/middleware.DefaultPIIBlockPolicy` | `PiiBlockPolicy::defaults` | parity | P1 |
+| `agent/middleware.PIIMiddlewareWithBlockPolicy` | `PiiMiddleware` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PiiRedactedSink` | parity | P1 |
 | `agent.FallbackModel` | `ModelFallback::fallback` | parity | P1 |
 | `agent/hitl.Interrupt` | `Interrupt` | parity | P2 |
 | `agent/hitl.InterruptAction` | `InterruptAction` | parity | P2 |

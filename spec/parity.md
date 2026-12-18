@@ -136,6 +136,11 @@ lands. Names in the Core columns are required targets, not current symbols.
 | `agent/middleware.PIIRule` | struct | `praxo.middleware.PIIRule` | `PiiRule` | `PiiRule` | P1 |
 | `agent/middleware.NewPIIRule` | function | `praxo.middleware.new_pii_rule` | `newPiiRule` | `PiiRule.of` | P1 |
 | `agent/middleware.DefaultPIIRules` | function | `praxo.middleware.default_pii_rules` | `defaultPiiRules` | `PiiRules.defaults` | P1 |
+| `agent/middleware.PIIFieldPolicy` | type | `praxo.middleware.PII_FIELD_KEEP` | `PIIFieldPolicy` | `PiiFieldPolicy` | P1 |
+| `agent/middleware.PIIBlockPolicy` | struct | `praxo.middleware.PIIBlockPolicy` | `PIIBlockPolicy` | `PiiBlockPolicy` | P1 |
+| `agent/middleware.DefaultPIIBlockPolicy` | function | `praxo.middleware.PIIBlockPolicy` | `PIIBlockPolicy` | `PiiBlockPolicy.defaults` | P1 |
+| `agent/middleware.PIIMiddlewareWithBlockPolicy` | function | `praxo.middleware.pii_middleware` | `piiMiddleware` | `PiiMiddleware` | P1 |
+| `agent/middleware.PIIRedactedSink` | function | `praxo.middleware.PIIRedactedSink` | `PIIRedactedSink` | `PiiRedactedSink` | P1 |
 | `agent/middleware.StructuredOutput` | struct | `praxo.middleware.StructuredOutput` | `StructuredOutput` | `StructuredOutput` | P1 |
 | `agent/middleware.ToolSelector` | interface | `praxo.middleware.ToolSelector` | `ToolSelector` | `ToolSelector` | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | function | `praxo.middleware.tool_selection_middleware` | `toolSelectionMiddleware` | `Middleware.toolSelection` | P1 |

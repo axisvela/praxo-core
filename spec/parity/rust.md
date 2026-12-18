@@ -44,6 +44,10 @@
 | `agent/middleware.CallLimitMiddleware` | `middleware::CallLimitMiddleware` | parity | P1 |
 | `agent/middleware.FallbackModel` | `middleware::fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `middleware::PiiMiddleware` | parity | P1 |
+| `agent/middleware.PIIFieldPolicy` | `middleware::PiiFieldPolicy` | parity | P1 |
+| `agent/middleware.PIIBlockPolicy` | `middleware::PiiBlockPolicy` | parity | P1 |
+| `agent/middleware.PIIMiddlewareWithBlockPolicy` | `middleware::PiiMiddleware::with_block_policy` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `middleware::PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `middleware::StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `middleware::ToolSelectionMiddleware` | parity | P1 |
 | `agent/hitl.Interrupt` | `hitl::Interrupt` | parity | P2 |
