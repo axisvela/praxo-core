@@ -1,5 +1,6 @@
 package com.axisvela.praxo.middleware;
 
+import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.model.ContentBlock;
 import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Request;
@@ -11,9 +12,30 @@ import java.util.Map;
 
 public final class PiiMiddleware implements Middleware {
     private final PiiRedactor redactor;
+    private final PiiBlockPolicy blockPolicy;
 
     public PiiMiddleware(PiiRedactor redactor) {
+        this(redactor, PiiBlockPolicy.defaults());
+    }
+
+    public PiiMiddleware(PiiRedactor redactor, PiiBlockPolicy blockPolicy) {
         this.redactor = redactor;
+        this.blockPolicy = blockPolicy == null
+                ? PiiBlockPolicy.defaults() : blockPolicy;
+    }
+
+    private static String applyBlockField(
+            String value, String field, PiiFieldPolicy policy) {
+        PiiFieldPolicy mode = policy == null ? PiiFieldPolicy.KEEP : policy;
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        return switch (mode) {
+            case KEEP -> value;
+            case DROP -> null;
+            case REJECT -> throw PraxoException.policy(
+                    "pii: " + field + " content block rejected");
+        };
     }
 
     @Override
@@ -33,8 +55,12 @@ public final class PiiMiddleware implements Middleware {
                 blocks.add(new ContentBlock(
                         block.type(),
                         redactor.redact(block.text()),
-                        block.imageUrl(),
-                        block.data()));
+                        applyBlockField(
+                                block.imageUrl(), "image_url",
+                                blockPolicy.imageUrl()),
+                        applyBlockField(
+                                block.data(), "data",
+                                blockPolicy.data())));
             }
             List<ToolCall> calls = new ArrayList<>();
             for (ToolCall toolCall : message.toolCalls()) {
