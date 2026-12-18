@@ -358,7 +358,7 @@ internal static class Program
         var config = new PluginProcessConfig
         {
             PluginId = "com.example.echo",
-            Path = Environment.GetEnvironmentVariable("PYTHON") ?? "python",
+            Path = PythonExecutable(),
             Args = new List<string> { fixture },
             InvokeTimeout = TimeSpan.FromSeconds(2),
             GracePeriod = TimeSpan.FromSeconds(2),
@@ -486,6 +486,31 @@ internal static class Program
             Check(started.Elapsed < TimeSpan.FromSeconds(2), "plugin write timeout bounded");
         }
     }
+    private static string PythonExecutable()
+    {
+        var configured = Environment.GetEnvironmentVariable("PYTHON");
+        if (!string.IsNullOrEmpty(configured))
+        {
+            return configured;
+        }
+        var names = OperatingSystem.IsWindows()
+            ? new[] { "python.exe", "python3.exe" }
+            : new[] { "python3", "python" };
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "")
+                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            foreach (var name in names)
+            {
+                var candidate = Path.Combine(directory, name);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+        return "python";
+    }
+
     private static void TestPolicy()
     {
         var root = Path.Combine(Path.GetTempPath(), $"praxo-test-{Guid.NewGuid():N}");
