@@ -331,27 +331,45 @@ end
 
 function text = default_stream_transport(base_url, api_key, timeout, path, payload)
 raw = praxo.encode_json(payload);
-web_options = weboptions('MediaType', 'application/json', ...
-    'ContentType', 'text', 'Timeout', timeout, ...
-    'HeaderFields', {'x-goog-api-key', api_key});
+headers = provider_headers(api_key);
 try
-    text = webwrite([base_url path], raw, web_options);
+    result = praxo.transport.http_default('gemini', 'POST', ...
+        [base_url path], headers, raw, timeout, 64 * 1024 * 1024, true);
 catch err
     provider_error('PROVIDER_HTTP', err.message);
 end
+if result.status < 200 || result.status >= 300
+    detail = result.body;
+    if ~ischar(detail), detail = ''; end
+    if numel(detail) > 4096, detail = detail(1:4096); end
+    provider_error('PROVIDER_HTTP', ...
+        sprintf('provider returned HTTP %d: %s', result.status, detail));
+end
+text = result.body;
 end
 
 function result = default_transport(base_url, api_key, timeout, path, payload)
 raw = praxo.encode_json(payload);
-web_options = weboptions('MediaType', 'application/json', ...
-    'ContentType', 'json', 'Timeout', timeout, ...
-    'HeaderFields', {'x-goog-api-key', api_key});
+headers = provider_headers(api_key);
 try
-    body = webwrite([base_url path], raw, web_options);
-    result = struct('status', 200, 'body', praxo.parse_json(body));
+    result = praxo.transport.http_default('gemini', 'POST', ...
+        [base_url path], headers, raw, timeout, 16 * 1024 * 1024, false);
 catch err
     provider_error('PROVIDER_HTTP', err.message);
 end
+if result.status >= 200 && result.status < 300
+    try
+        result.body = praxo.parse_json(result.body);
+    catch
+        provider_error('PROVIDER_JSON', 'provider returned invalid JSON');
+    end
+end
+end
+
+function headers = provider_headers(api_key)
+headers = cell(0, 2);
+headers(end + 1, :) = {'Content-Type', 'application/json'};
+headers(end + 1, :) = {'x-goog-api-key', api_key};
 end
 
 function value = option(record, name, fallback)

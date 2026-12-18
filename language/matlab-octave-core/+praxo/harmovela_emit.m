@@ -96,12 +96,15 @@ end
 end
 
 function response = harmovela_default_transport(method, url, headers, body)
-options = weboptions('MediaType', 'application/json', ...
-    'ContentType', 'json', 'RequestMethod', lower(method), 'Timeout', 30);
+header_cell = cell(0, 2);
+content_type = 'application/json';
+if isstruct(headers) && isfield(headers, 'content_type') && ischar(headers.content_type)
+    content_type = headers.content_type;
+end
+header_cell(end + 1, :) = {'Content-Type', content_type};
 try
-    decoded = jsondecode(body);
-    webwrite(url, decoded, options);
-    response = struct('status', 200, 'body', '');
+    response = praxo.transport.http_default('harmovela', method, url, ...
+        header_cell, body, 30, 0, false);
 catch err
     response = struct('status', 0, 'body', err.message);
 end

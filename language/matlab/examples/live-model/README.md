@@ -24,11 +24,14 @@ $env:PRAXO_MODEL = "qwen3.5:4b"
 
 On POSIX use the equivalent `export` commands.
 
-The shared Core does not bundle an HTTP client, so this example supplies a
-caller-owned transport. It posts the JSON payload with `curl` and returns a
+This example supplies a caller-owned transport for portability and explicit
+control. It posts the JSON payload with `curl` and returns a
 `struct('status', ..., 'body', ...)` to `praxo.openai_compatible`. `curl` must
-be on `PATH`. The transport works in both MATLAB and Octave, where the built-in
-`webwrite` path is MATLAB-specific and does not send a raw JSON body in Octave.
+be on `PATH`. The transport works in both MATLAB and Octave. Octave's built-in
+`webwrite` does not send a raw JSON body, so the shared Octave default uses a
+Java `HttpURLConnection` transport when a JVM is available; MATLAB keeps the
+`webwrite` raw-text path and requires a caller-owned bounded transport for
+mid-download size bounds or redirect rejection.
 
 The shared agent loop restricts the advertised and permitted tool names with
 `toolSelection`. The example authorizes only `get_time`; every other tool call

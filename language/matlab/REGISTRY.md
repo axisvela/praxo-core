@@ -57,7 +57,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native | `praxo.openai_compatible` using `webwrite`; SSE streaming reassembly |
+| OpenAI-compatible model | native | `praxo.openai_compatible`; default `webwrite` raw JSON/text path cannot abort mid-download or control redirects, requires caller-owned bounded transport for those controls, and fully buffers SSE before `onDelta` |
 | Anthropic model | native | `praxo.anthropic_compatible`; injectable transport; `onDelta` reassembles Anthropic SSE |
 | Gemini model | native | `praxo.gemini_compatible`; injectable transport; `onDelta` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `praxo.mcp_client`; caller supplies a function handle |

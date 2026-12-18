@@ -163,13 +163,25 @@ in character vectors; MATLAB's character model has not yet been validated.
 `{baseUrl}/chat/completions`, maps assistant content, tool calls, usage, and
 finish reason, and parses call arguments into typed JSON objects. Set
 `options.transport` to a function handle returning `status` and `body` for
-deterministic tests. The default transport uses `webwrite`. Missing base URLs
-and non-2xx responses raise `praxo:provider` with a `PROVIDER_HTTP` code;
-invalid tool arguments use `PROVIDER_JSON`. Set `request.onDelta` to use
-streaming: the adapter adds `"stream": true`, parses SSE, reassembles content,
-fragmented tool calls, usage, and `finish_reason`, and calls the delta callback.
-Inject `stream_transport` returning raw SSE text, or use the `webwrite` text
-response path.
+deterministic tests. Missing base URLs and non-2xx responses raise
+`praxo:provider` with a `PROVIDER_HTTP` code; invalid tool arguments use
+`PROVIDER_JSON`. Set `request.onDelta` to use streaming: the adapter adds
+`"stream": true`, parses SSE, reassembles content, fragmented tool calls, usage,
+and `finish_reason`, and calls the delta callback. Inject `stream_transport`
+returning raw SSE text.
+
+The MATLAB default transport sends the raw JSON request body with
+`Content-Type: application/json` through `webwrite` and receives raw response
+text (`ContentType` `text`) that is parsed once by the framework JSON codec.
+MATLAB `webwrite` buffers the full response and does not provide mid-download
+abort or framework-controlled redirect rejection; the framework JSON parser
+limit is not a network receive limit. For receive-size bounds, redirect
+control, or exact status reporting, supply a caller-owned bounded transport via
+`options.transport` or `options.stream_transport` (and the sink transport).
+SSE is fully buffered and reassembled before `onDelta` callbacks run. Octave
+uses a Java `HttpURLConnection` default with incremental bounds and redirect
+rejection; see the Octave README. Native MATLAB runtime verification is not
+claimed.
 
 ```matlab
 options = struct('baseUrl', 'https://api.openai.com/v1', ...
@@ -227,8 +239,9 @@ extensions; the shared parity inventory remains unchanged.
 
 praxo.anthropic_compatible(request, options) and
 praxo.gemini_compatible(request, options) map the native Messages and
-generateContent APIs. Both accept an injected transport for deterministic
-tests; set `request.onDelta` to reassemble Anthropic SSE.
+generateContent APIs. Both accept an injected transport for deterministic tests
+and use the same runtime default transport behavior and limits as the
+OpenAI-compatible adapter; set `request.onDelta` to reassemble Anthropic SSE.
 
 ## Harmovela Event Sink
 
@@ -249,8 +262,11 @@ status raises `praxo:harmovela` with the status and a bounded response body.
 The sink adds no authentication, retries, buffering, ordering, or
 exactly-once-delivery guarantee. Apply caller-side filtering because event data
 may contain sensitive content, and use HTTPS for remote endpoints. The default
-transport uses the runtime HTTP client and cannot report the exact status of a
-thrown non-2xx response.
+transport sends the raw JSON envelope with `Content-Type: application/json`.
+MATLAB's `webwrite` path cannot report the exact status of a thrown non-2xx
+response and cannot abort mid-download or control redirects; supply a
+caller-owned transport for those controls. Octave's Java default rejects
+redirects and bounds error-body diagnostics without reading a success body.
 
 ## OpenTelemetry Event Sink
 
@@ -273,7 +289,10 @@ code and a body bounded to 512 characters. No OpenTelemetry SDK is required.
 
 The sink adds no sampling, collector, authentication, retries, buffering,
 ordering, or delivery guarantee. Use HTTPS for remote endpoints and allowlist
-only the event data keys that may leave the process.
+only the event data keys that may leave the process. The default transport uses
+the same MATLAB `webwrite` limitations or Octave Java redirect and error-body
+bounds as the Harmovela sink; inject a transport for caller-owned bounds or
+redirect control.
 
 ## Retriever
 

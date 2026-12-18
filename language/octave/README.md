@@ -103,13 +103,23 @@ in character vectors.
 `{baseUrl}/chat/completions`, maps assistant content, tool calls, usage, and
 finish reason, and parses call arguments into typed JSON objects. Set
 `options.transport` to a function handle returning `status` and `body` for
-deterministic tests. The default transport uses `webwrite`. Missing base URLs
-and non-2xx responses raise `praxo:provider` with a `PROVIDER_HTTP` code;
-invalid tool arguments use `PROVIDER_JSON`. Set `request.onDelta` to use
-streaming: the shared adapter adds `"stream": true`, parses SSE, reassembles
-content, fragmented tool calls, usage, and `finish_reason`, and calls the delta
-callback. Inject `stream_transport` returning raw SSE text, or use the
-`webwrite` text response path.
+deterministic tests. Missing base URLs and non-2xx responses raise
+`praxo:provider` with a `PROVIDER_HTTP` code; invalid tool arguments use
+`PROVIDER_JSON`. Set `request.onDelta` to use streaming: the shared adapter adds
+`"stream": true`, parses SSE, reassembles content, fragmented tool calls, usage,
+and `finish_reason`, and calls the delta callback. Inject `stream_transport`
+returning raw SSE text.
+
+When no transport is injected, the Octave default uses Java `HttpURLConnection`
+(requires `usejava('jvm')`) to send the raw JSON request body with
+`Content-Type: application/json` and read the raw response text once through the
+framework JSON codec. The default rejects redirects, applies the timeout, and
+aborts body reads incrementally at 16 MiB for normal responses and 64 MiB for
+SSE streams (64 KiB error-body diagnostics). SSE is still fully buffered and
+reassembled before `onDelta` callbacks run; it is not incremental network
+delivery. If the JVM is unavailable, the default fails with a clear error
+requiring an injected transport. Native Octave runtime behavior is verified
+under GNU Octave 11.3.0; native MATLAB verification is not claimed.
 
 ```matlab
 options = struct('baseUrl', 'https://api.openai.com/v1', ...
@@ -143,8 +153,10 @@ Budget failures use `AGENT_MAX_STEPS` or `AGENT_MAX_TOKENS`; missing tools use
 
 praxo.anthropic_compatible(request, options) and
 praxo.gemini_compatible(request, options) map the native Messages and
-generateContent APIs. Both accept an injected transport for deterministic
-tests; set `request.onDelta` to reassemble Anthropic SSE.
+generateContent APIs. Both accept an injected transport for deterministic tests
+and use the same Octave Java default transport, receive-size bounds, and redirect
+rejection as the OpenAI-compatible adapter; set `request.onDelta` to reassemble
+Anthropic SSE.
 
 ## Harmovela Event Sink
 
@@ -164,9 +176,11 @@ status raises `praxo:harmovela` with the status and a bounded response body.
 
 The sink adds no authentication, retries, buffering, ordering, or
 exactly-once-delivery guarantee. Apply caller-side filtering because event data
-may contain sensitive content, and use HTTPS for remote endpoints. The default
-transport uses the runtime HTTP client and cannot report the exact status of a
-thrown non-2xx response.
+may contain sensitive content, and use HTTPS for remote endpoints. The Octave
+default transport sends the raw JSON envelope with
+`Content-Type: application/json`, requires a Java runtime, rejects redirects,
+and bounds error-body diagnostics; it does not read a success response body.
+Injected transports keep their existing `(method, url, headers, body)` contract.
 
 ## OpenTelemetry Sink
 
@@ -182,9 +196,11 @@ sink = praxo.otel_emit(sink, event);
 32-character trace and 16-character span IDs. The endpoint is required. Event
 data is excluded unless a key is listed explicitly in the allowlist. A 2xx
 status is success; other statuses raise `praxo:otel` with an `OTEL_HTTP` code
-and a bounded response body. A missing endpoint raises `OTEL_URL`. The sink uses
-no OpenTelemetry SDK and adds no collector, sampler, exporter, or retry
-behavior.
+and a bounded response body. A missing endpoint raises `OTEL_URL`. The Octave
+default transport sends raw JSON with `Content-Type: application/json`, requires
+a Java runtime, rejects redirects, and bounds error-body diagnostics; a missing
+or injected transport does not change the sink contract. The sink uses no
+OpenTelemetry SDK and adds no collector, sampler, exporter, or retry behavior.
 
 ## Retriever
 

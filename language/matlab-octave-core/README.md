@@ -40,6 +40,20 @@ No accepted end-to-end reference application is recorded for this language yet. 
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
+## Default HTTP Transport
+
+Provider adapters and event sinks use a shared default transport. Under Octave
+with a Java runtime (`usejava('jvm')`), it sends raw JSON request bodies with
+`HttpURLConnection`, rejects redirects, enforces the request timeout, and reads
+responses incrementally with a 16 MiB normal / 64 MiB SSE limit and 64 KiB error
+diagnostics; if no JVM is available the default fails clearly and requires an
+injected transport. Under MATLAB it uses `webwrite` with raw JSON request bodies
+and raw text responses parsed once through the framework JSON codec; MATLAB
+`webwrite` does not provide mid-download abort or framework-controlled redirect
+rejection, so callers needing those controls must inject a bounded transport.
+SSE remains fully buffered and reassembled before delta callbacks run. Native
+MATLAB runtime verification remains pending.
+
 ## Optional Java Process Host
 
 `praxo.PluginProcess` uses Java `ProcessBuilder`, not Octave `popen2`. A working
