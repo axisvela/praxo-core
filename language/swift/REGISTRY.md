@@ -4,9 +4,9 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Swift, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published 0.13.0 on SPI; source tag swift/v0.15.0; 0.14.0 split/index pending. Source version `0.15.0`, source
-tag `swift/v0.15.0`. Published registry version: `0.13.0`. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** published on Swift Package Index. Current version `0.16.0`, source
+tag `swift/v0.16.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
@@ -14,11 +14,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core-swift` |
 | Registry | [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) |
-| Source version | `0.15.0` |
-| Published registry version | `0.13.0` |
-| Install (published) | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", exact: "0.13.0")` |
+| Version | `0.16.0` |
+| Install | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.16.0")` |
 | Install (source/release prepared) | `.package(path: "language/swift")` |
-| Source tag | `swift/v0.15.0` |
+| Source tag | `swift/v0.16.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/swift/ |
@@ -80,8 +79,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 
