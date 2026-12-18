@@ -9,7 +9,7 @@ import x.json2
 pub const plugin_process_protocol_version = 1
 pub const plugin_process_control_service = 'host.control'
 pub const plugin_process_default_token_env = 'PRAXOVELA_PLUGIN_TOKEN'
-pub const plugin_process_max_frame = 8 * 1024 * 1024
+const plugin_process_max_frame = 8 * 1024 * 1024
 
 pub struct PluginProcessConfig {
 pub mut:
@@ -117,7 +117,15 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 	frame['token'] = json2.Any(host.token)
 	frame['payload'] = json2.Any(payload)
 	deadline := time.now().add(timeout)
-	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
+	encoded := encode_json(json2.Any(frame)) + '\n'
+	if encoded.len > plugin_process_max_frame {
+		return PluginProcessError{ code: 'INVALID_REQUEST', message: 'plugin: request frame too large' }
+	}
+	plugin_process_write(mut host.process, encoded, deadline) or {
+		host.active = false
+		host.process.signal_pgkill()
+		return err
+	}
 	for {
 		if time.now() > deadline {
 			host.active = false
@@ -149,6 +157,11 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 				response := decoded as map[string]json2.Any
 				if get_string(response, 'id') or { '' } != id {
 					continue
+				}
+				if get_int(response, 'version', 0) != plugin_process_protocol_version {
+					host.active = false
+					host.process.signal_pgkill()
+					return PluginProcessError{ code: 'INTERNAL', message: 'plugin: invalid response version' }
 				}
 				if !get_bool(response, 'ok', false) {
 					code := get_string(response, 'code') or { 'INTERNAL' }

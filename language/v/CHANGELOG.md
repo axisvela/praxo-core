@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Bound POSIX plugin writes with nonblocking I/O and the exchange deadline;
+  bound request frames and validate response versions. Windows synchronous
+  writes still lack interruptible deadlines.
+- Keep the frame limit internal instead of expanding the public API. Plugin
+  environments require explicit runtime variables and absolute executable paths.
+
 ## 0.14.0 - 2026-12-18
 
 Source tag `v/v0.14.0`.
