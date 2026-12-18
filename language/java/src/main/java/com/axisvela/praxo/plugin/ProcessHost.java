@@ -100,8 +100,8 @@ public final class ProcessHost implements AutoCloseable {
         if (config.dir != null) {
             builder.directory(new java.io.File(config.dir));
         }
+        builder.environment().clear();
         if (config.env != null) {
-            builder.environment().clear();
             builder.environment().putAll(config.env);
         }
         builder.environment().put(config.tokenEnvVar, token);

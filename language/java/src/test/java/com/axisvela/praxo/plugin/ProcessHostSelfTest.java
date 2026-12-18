@@ -110,6 +110,40 @@ public final class ProcessHostSelfTest {
             }
         }
 
+        ProcessHost.Config isolated = new ProcessHost.Config(
+                "com.example.echo", pythonExecutable());
+        isolated.args = List.of(fixture().toString());
+        isolated.invokeTimeout = java.time.Duration.ofSeconds(2);
+        isolated.gracePeriod = java.time.Duration.ofSeconds(2);
+        ProcessHost.Config explicit = new ProcessHost.Config(
+                "com.example.echo", pythonExecutable());
+        explicit.args = List.of(fixture().toString());
+        explicit.env = Map.of("PRAXO_TEST_ENV", "replaced");
+        explicit.invokeTimeout = java.time.Duration.ofSeconds(2);
+        explicit.gracePeriod = java.time.Duration.ofSeconds(2);
+        if (System.getenv("PATH") != null) {
+            try (ProcessHost host = new ProcessHost(isolated)) {
+                host.start();
+                check(host.invoke("tool.provider", "env",
+                        "PATH".getBytes(StandardCharsets.UTF_8)).length == 0,
+                        "default environment isolated");
+                check(host.invoke("tool.provider", "env",
+                        "PRAXOVELA_PLUGIN_TOKEN".getBytes(StandardCharsets.UTF_8)).length > 0,
+                        "token environment present");
+            }
+            try (ProcessHost host = new ProcessHost(explicit)) {
+                host.start();
+                check(java.util.Arrays.equals(
+                        host.invoke("tool.provider", "env",
+                                "PRAXO_TEST_ENV".getBytes(StandardCharsets.UTF_8)),
+                        "replaced".getBytes(StandardCharsets.UTF_8)),
+                        "explicit environment present");
+                check(host.invoke("tool.provider", "env",
+                        "PATH".getBytes(StandardCharsets.UTF_8)).length == 0,
+                        "parent environment excluded from explicit environment");
+            }
+        }
+
         ProcessHost.Config idle = new ProcessHost.Config("com.example.echo", pythonExecutable());
         idle.args = config.args;
         idle.env = config.env;
