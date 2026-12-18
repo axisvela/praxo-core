@@ -58,6 +58,7 @@ ParsedToolCall
 PartialCall
 PathChecker
 PathGrant
+PiiRedactedSink
 PiiRedactor
 PluginManifest
 PraxoError

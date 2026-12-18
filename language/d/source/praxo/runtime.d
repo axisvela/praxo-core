@@ -7,6 +7,7 @@ import std.file : getcwd;
 import std.string : strip, toStringz, toLower, replace, split;
 import praxo.errors : PraxoError;
 import praxo.json;
+import praxo.middleware : PiiRedactor;
 import praxo.models;
 
 interface EventSink {
@@ -36,6 +37,22 @@ class FilterSink : EventSink {
 
     void emit(Event event) {
         if (predicate(event)) sink.emit(event);
+    }
+}
+
+class PiiRedactedSink : EventSink {
+    EventSink sink;
+    PiiRedactor redactor;
+
+    this(EventSink sink, PiiRedactor redactor) {
+        this.sink = sink;
+        this.redactor = redactor;
+    }
+
+    void emit(Event event) {
+        auto copy = event;
+        copy.data = redactor.redactValue(event.data);
+        sink.emit(copy);
     }
 }
 

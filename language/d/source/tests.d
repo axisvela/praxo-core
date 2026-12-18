@@ -39,7 +39,11 @@ void check(bool condition, string message) {
 
 class TestSink : EventSink {
     string[] types;
-    void emit(Event event) { types ~= event.type; }
+    Event[] events;
+    void emit(Event event) {
+        types ~= event.type;
+        events ~= event;
+    }
 }
 
 class FailingSink : EventSink {
@@ -610,7 +614,21 @@ void main() {
     auto result = compact(ContextBudget(30, 2), messages);
     check(result.ok && estimateTokens(result.messages) == 25, "context compact");
 
-    check((new PiiRedactor()).redact("email a@b.com") == "email [REDACTED:email]", "pii");
+    auto piiRedactor = new PiiRedactor();
+    check(piiRedactor.redact("email a@b.com") == "email [REDACTED:email]", "pii");
+    auto piiCapture = new TestSink();
+    auto piiSink = new PiiRedactedSink(piiCapture, piiRedactor);
+    auto piiEvent = Event("tool", "s1", "r1",
+        parse(`{"email":"a@b.com","nested":{"note":"ssn 123-45-6789"}}`));
+    piiSink.emit(piiEvent);
+    check(getString(piiEvent.data, "email") == "a@b.com", "pii sink original unchanged");
+    check(piiCapture.events.length == 1, "pii sink delivered");
+    auto delivered = piiCapture.events[0];
+    check(getString(delivered.data, "email") == "[REDACTED:email]", "pii sink email");
+    check(getString(get(delivered.data, "nested"), "note") == "ssn [REDACTED:ssn]",
+        "pii sink nested");
+    check(delivered.type == "tool" && delivered.sessionId == "s1"
+        && delivered.runId == "r1", "pii sink metadata");
 
     auto registry = new Registry();
     size_t invocations = 0;
