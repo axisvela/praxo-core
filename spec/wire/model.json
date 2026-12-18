@@ -76,6 +76,11 @@
       { "name": "inputTokens", "type": "integer", "required": true },
       { "name": "outputTokens", "type": "integer", "required": true },
       { "name": "cachedTokens", "type": "integer", "required": false, "omitempty": true }
+    ],
+    "notes": [
+      "The wire shape keeps required integer counts; process-local SDK models may represent unknown usage outside the wire (such as a measured/known flag or absent/null usage).",
+      "Adapters must not present estimates as measured usage. Streaming adapters request stream_options.include_usage when supported, treat omitted usage as unknown, and keep measured zero distinct from unknown.",
+      "With a configured token budget, unknown usage fails closed; without a budget, callers can distinguish known and unknown usage through the implementation's process-local model."
     ]
   },
   "response": {

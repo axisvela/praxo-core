@@ -43,6 +43,10 @@ boolean）、`properties`、`required`、`items`、`enum`、`minLength`、`maxLe
 和 `format`；`minimum` 或 `maximum` 为 0 时视为未设置。需要这些关键字时应使用
 完整 JSON Schema 库。
 
+Python、TypeScript、Java 和 Rust 执行更严格的已版本化 `praxo-re2-portable-v1` 模式子集并显式拒绝不支持的语法；参见 [`spec/wire/jsonschema.json`](../../spec/wire/jsonschema.json)。`enum` 在无 `type` 时仍检查成员，并对 JSON null、数组、对象和数字使用 JSON 语义相等比较。
+
+`pkg/memory.MemoryStore` 在 `Put` 和 `Search` 时复制 `Record.Metadata`。它递归隔离 `map[string]any`、`[]any`、`map[string]string`、`[]string` 和 `[]byte`；其他可变值类型按原样保留，调用方不得跨 goroutine 共享或在存储后继续修改。
+
 Manifest v1、进程/WASM 宿主协议以及一致性测试套件参见
 [插件编写](../guides/plugins.md)。
 

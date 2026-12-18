@@ -28,14 +28,33 @@
   ],
   "semantics": {
     "patternSyntax": "Go/RE2",
+    "portablePatternProfile": "praxo-re2-portable-v1",
     "stringLengthUnit": "Unicode code points",
-    "null": "rejected by typed schemas",
+    "null": "rejected by typed schemas; untyped enum still checks membership",
     "minimumZero": "treated as unset",
     "maximumZero": "treated as unset",
     "unknownKeywords": "ignored"
   },
+  "portablePatternProfile": {
+    "id": "praxo-re2-portable-v1",
+    "implementations": ["Python", "TypeScript", "Java", "Rust"],
+    "supported": [
+      "literals and Unicode literal/range characters inside classes",
+      "single-line dot, whole-text anchors, grouping, alternation",
+      "greedy and lazy quantifiers with repeat count at most 1000",
+      "ASCII shorthand classes \\d \\w \\s and their negations, ASCII word boundaries, \\n \\r \\t \\f \\xHH"
+    ],
+    "rejected": [
+      "lookaround, backreferences and numeric escapes, inline flags, named groups",
+      "possessive quantifiers, repeat counts above 1000, quantifiers without a target",
+      "POSIX classes, Unicode property classes \\p and \\P, explicit \\A or \\z escapes, and host-specific escapes",
+      "unbalanced groups or character classes and unmatched closing delimiters"
+    ]
+  },
   "notes": [
     "Use a full JSON Schema library when ignored keywords are required.",
-    "SDKs may use their ecosystem validator only if these acceptance rules match."
+    "SDKs may use their ecosystem validator only if these acceptance rules match.",
+    "Python, TypeScript, Java, and Rust enforce praxo-re2-portable-v1 and reject patterns outside it explicitly instead of passing them to a host regex; the Go reference uses full Go/RE2.",
+    "This profile is a stricter documented subset, not a claim of full Go/RE2 parity; releasing a tightened matcher requires the compatibility policy review and migration note."
   ]
 }
