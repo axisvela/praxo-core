@@ -296,7 +296,7 @@ proc boundedRequest*(url, verb: string,
       headerLines.add("User-Agent: praxo-core-nim")
     let requestText = headerLines.join("\r\n") & "\r\n\r\n" & body
 
-    var connection: HttpConnection
+    var connection = newHttpConnection()
     try:
       connection = connectHttp(target.host, target.port,
         target.scheme == "https", target.isIpv6, deadline, caFile)

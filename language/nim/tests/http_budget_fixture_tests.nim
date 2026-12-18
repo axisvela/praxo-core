@@ -2,8 +2,12 @@ import std/[monotimes, nativesockets, os, osproc, strutils, times]
 
 import praxo/errors
 import praxo/adapters/http_budget
+import praxo/adapters/http_transport
 import ./http_fixture_server
 import ./http_tls_fixtures
+
+when defined(posix):
+  import std/posix
 
 type
   FixtureCase = object
@@ -266,7 +270,27 @@ proc runFixtureCase(item: FixtureCase, index: int, tempDir,
     except OSError:
       discard
 
+proc testConnectionCleanup() =
+  var empty = newHttpConnection()
+  assert not empty.isOpen
+  empty.closeHttp()
+  empty.closeHttp()
+
+  when defined(posix):
+    let stdinFlags = fcntl(0, F_GETFD)
+    assert stdinFlags >= 0
+
+  expectFailure("http://127.0.0.1:1/", "", 1024, 500)
+
+  when defined(posix):
+    assert fcntl(0, F_GETFD) == stdinFlags
+
+  let probe = createNativeSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+  assert probe != osInvalidSocket
+  close(probe)
+
 proc runHttpBudgetFixtureTests*() =
+  testConnectionCleanup()
   let tempDir = getTempDir() / ("praxo-nim-http-" & $getCurrentProcessId())
   let fixtureDir = tempDir / "tls"
   createDir(tempDir)
