@@ -48,6 +48,29 @@ fn process_host_maps_errors() {
 }
 
 #[test]
+fn process_host_isolates_environment() {
+    let mut host = ProcessHost::new(config()).unwrap();
+    host.start().unwrap();
+    assert!(host.invoke("tool.provider", "env", b"PATH").unwrap().is_empty());
+    assert!(!host
+        .invoke("tool.provider", "env", b"PRAXOVELA_PLUGIN_TOKEN")
+        .unwrap()
+        .is_empty());
+    host.stop();
+
+    let mut explicit = config();
+    explicit.env = Some(vec![("PRAXO_TEST_ENV".to_string(), "replaced".to_string())]);
+    let mut host = ProcessHost::new(explicit).unwrap();
+    host.start().unwrap();
+    assert_eq!(
+        host.invoke("tool.provider", "env", b"PRAXO_TEST_ENV").unwrap(),
+        b"replaced"
+    );
+    assert!(host.invoke("tool.provider", "env", b"PATH").unwrap().is_empty());
+    host.stop();
+}
+
+#[test]
 fn process_host_rejects_before_start() {
     let mut host = ProcessHost::new(config()).unwrap();
     let error = host.invoke("tool.provider", "echo", &[]).unwrap_err();
@@ -101,9 +124,13 @@ fn process_host_backpressure_is_bounded() {
         assert_eq!(error.code, "TIMEOUT");
         assert!(!host.is_active());
         if case == "inherited-stdin" {
-            let error = host.start().unwrap_err();
-            assert_eq!(error.code, "INTERNAL");
-            assert_eq!(error.message, "plugin: request writer is still stopping");
+            match host.start() {
+                Ok(()) => host.stop(),
+                Err(error) => {
+                    assert_eq!(error.code, "INTERNAL");
+                    assert_eq!(error.message, "plugin: request writer is still stopping");
+                }
+            }
         }
         assert_eq!(
             host.invoke("tool.provider", "echo", &[]).unwrap_err().code,

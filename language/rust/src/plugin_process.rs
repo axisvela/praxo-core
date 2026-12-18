@@ -159,16 +159,18 @@ impl ProcessHost {
         if let Some(dir) = &self.config.dir {
             command.current_dir(dir);
         }
-        match &self.config.env {
-            Some(env) => {
-                command.env_clear();
-                for (key, value) in env {
-                    command.env(key, value);
-                }
+        command.env_clear();
+        if let Some(env) = &self.config.env {
+            for (key, value) in env {
+                command.env(key, value);
             }
-            None => {}
         }
         command.env(&self.config.token_env_var, &self.token);
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
+        }
         let mut child = command.spawn().map_err(|error| {
             ProcessError::new("INTERNAL", format!("plugin: spawn failed: {error}"))
         })?;
@@ -401,6 +403,7 @@ impl ProcessHost {
     fn terminate_child(&mut self) {
         self.active = false;
         if let Some(mut child) = self.child.take() {
+            terminate_process_tree(&child);
             let _ = child.kill();
             let _ = child.wait();
         }
@@ -472,6 +475,41 @@ fn fill_os_random(buffer: &mut [u8]) -> std::io::Result<()> {
 fn fill_os_random(_buffer: &mut [u8]) -> std::io::Result<()> {
     Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
 }
+
+#[cfg(unix)]
+fn terminate_process_tree(child: &Child) {
+    extern "C" {
+        fn kill(pid: i32, signal: i32) -> i32;
+    }
+    let pid = child.id();
+    if let Ok(pid) = i32::try_from(pid) {
+        // SAFETY: kill is called with a negative pid to signal the child's
+        // process group, which the command joined at spawn.
+        let _ = unsafe { kill(-pid, 9) };
+    }
+}
+
+#[cfg(windows)]
+fn terminate_process_tree(child: &Child) {
+    let system_root = std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"));
+    let taskkill = system_root.join("System32").join("taskkill.exe");
+    let program = if taskkill.is_file() {
+        taskkill
+    } else {
+        std::path::PathBuf::from("taskkill")
+    };
+    let _ = Command::new(program)
+        .args(["/PID", &child.id().to_string(), "/T", "/F"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+#[cfg(not(any(unix, windows)))]
+fn terminate_process_tree(_child: &Child) {}
 
 const BASE64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
