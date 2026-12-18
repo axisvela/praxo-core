@@ -4,9 +4,9 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for OCaml, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** not published; split repository tagged v0.13.0; opam replacement submission pending; source tag ocaml/v0.16.0. Source version `0.16.0`, source
-tag `ocaml/v0.16.0`. Published registry version: not published. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** not published to a registry. Current version `0.17.0`, source
+tag `ocaml/v0.17.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
@@ -14,11 +14,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) |
-| Source version | `0.16.0` |
-| Published registry version | not published |
-| Install (published) | not published |
+| Version | `0.17.0` |
+| Install | not published |
 | Install (source/release prepared) | `Source checkout: language/ocaml (see README build instructions)` |
-| Source tag | `ocaml/v0.16.0` |
+| Source tag | `ocaml/v0.17.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/ocaml/ |
@@ -76,8 +75,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 
