@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-18
+
+Source tag `v/v0.14.0`.
+
+- Resolve path links, terminate plugin groups, bound HTTP/MCP reads, reject redirects, and compare HTTP budget counters as u64.
+
 ## 0.13.0 - 2026-12-13
 
 Source tag `v/v0.13.0`.
