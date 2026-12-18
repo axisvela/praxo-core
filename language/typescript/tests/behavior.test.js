@@ -719,6 +719,46 @@ test("schema enum applies without type and compares JSON composites", () => {
   );
 });
 
+test("schema accepts unambiguous real-world portable patterns", () => {
+  const cases = [
+    ["^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[a-z][0-9]+$", "com.example.echo.v1"],
+    ["^[0-9]+\\.[0-9]+\\.[0-9]+$", "1.2.3"],
+    ["^[A-Za-z_][A-Za-z0-9_]*$", "API_KEY_1"],
+    ["^[a-z0-9][a-z0-9.-]*$", "example.com"],
+    ["^https?://", "https://example.com"],
+    ["^(foo|bar)+$", "foobar"],
+    ["^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "a.b+tag@example.co"],
+    ["^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18"],
+    ["^(ab+c)+$", "abbcabc"],
+    ["^[a-z]+([0-9]+)?$", "abc123"],
+  ];
+  for (const [pattern, data] of cases) {
+    assert.equal(
+      praxo.validate({ type: "string", pattern }, data).length,
+      0,
+      pattern
+    );
+  }
+});
+
+test("schema rejects pathological backtracking structures", () => {
+  for (const pattern of [
+    "(a+)+$",
+    "(a*)*",
+    "(a|a)+$",
+    "(a|aa)+$",
+    "(a?)+",
+    "(\\w+|\\d+)+$",
+    "a+a+a+a+b",
+    "(a{2,3})+",
+    "(".repeat(40) + "a" + ")".repeat(40),
+  ]) {
+    const errors = praxo.validate({ type: "string", pattern }, "aaaa");
+    assert.equal(errors.length, 1, pattern);
+    assert.match(errors[0].message, /invalid pattern/, pattern);
+  }
+});
+
 test("schema rejects unsupported portable pattern syntax", () => {
   for (const pattern of [
     "a(?=b)",
