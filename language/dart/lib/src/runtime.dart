@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'errors.dart';
 import 'json.dart';
+import 'middleware.dart';
 import 'models.dart';
 
 /// The EventSink API.
@@ -39,6 +40,28 @@ class FilterSink implements EventSink {
   @override
   void emit(Event event) {
     if (predicate(event)) sink.emit(event);
+  }
+}
+
+/// The PiiRedactedSink API.
+class PiiRedactedSink implements EventSink {
+  /// The sink value.
+  final EventSink sink;
+  /// The redactor value.
+  final PiiRedactor redactor;
+
+  /// Creates a PiiRedactedSink instance.
+  PiiRedactedSink(this.sink, this.redactor);
+
+  @override
+  void emit(Event event) {
+    final data = event.data == null ? null : redactor.redactValue(event.data);
+    sink.emit(Event(
+      type: event.type,
+      sessionId: event.sessionId,
+      runId: event.runId,
+      data: data,
+    ));
   }
 }
 

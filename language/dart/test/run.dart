@@ -173,6 +173,25 @@ Future<void> main() async {
 
   check(
       PiiRedactor().redact('email a@b.com') == 'email [REDACTED:email]', 'pii');
+  final rawPiiSink = RecordingSink();
+  final redactedPiiSink = PiiRedactedSink(rawPiiSink, PiiRedactor());
+  final piiEvent = Event(type: 'tool', sessionId: 's1', runId: 'r1', data: {
+    'email': 'a@b.com',
+    'nested': {'note': 'ssn 123-45-6789'},
+  });
+  redactedPiiSink.emit(piiEvent);
+  check((piiEvent.data as Map)['email'] == 'a@b.com', 'pii sink original');
+  check(rawPiiSink.events.length == 1, 'pii sink delivered');
+  final deliveredPiiEvent = rawPiiSink.events.first;
+  check((deliveredPiiEvent.data as Map)['email'] == '[REDACTED:email]',
+      'pii sink email');
+  check(
+      ((deliveredPiiEvent.data as Map)['nested'] as Map)['note'] ==
+          'ssn [REDACTED:ssn]',
+      'pii sink nested');
+  check(deliveredPiiEvent.type == 'tool' &&
+      deliveredPiiEvent.sessionId == 's1' &&
+      deliveredPiiEvent.runId == 'r1', 'pii sink metadata');
   final structured = StructuredOutput(
     schema: Json.parse(
         '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'),
@@ -1214,9 +1233,13 @@ class _ScriptedModel implements Model {
 
 class RecordingSink implements EventSink {
   final List<String> types = [];
+  final List<Event> events = [];
 
   @override
-  void emit(Event event) => types.add(event.type);
+  void emit(Event event) {
+    types.add(event.type);
+    events.add(event);
+  }
 }
 
 class FailingSink implements EventSink {
