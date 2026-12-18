@@ -17,7 +17,7 @@ from pathlib import Path
 
 from scripts.release.release_plan import ROOT, ReleaseEntry, load_plan
 
-DATE = "2026-12-15"
+DATE = "2026-12-18"
 SEED_FILE = "scripts/discovery/sync_language_registry_docs.py"
 METADATA_FILE = "language/registry-metadata.json"
 BINDINGS_FILE = "spec/implementation-bindings.json"
@@ -33,7 +33,8 @@ DISPLAY = {
     "Perl": "Perl", "Elixir": "Elixir", "Erlang": "Erlang", "Julia": "Julia",
     "R": "R", "MATLAB": "MATLAB", "GNU Octave": "Octave", "Nim": "Nim",
     "OCaml": "OCaml / Caml", "Objective-C": "Objective-C", "Swift": "Swift",
-    "Delphi / Free Pascal": "Delphi", "V": "V",
+    "Delphi / Free Pascal": "Delphi", "V": "V", "Haskell": "Haskell",
+    "Fortran": "Fortran", "COBOL": "COBOL", "PowerShell": "PowerShell",
 }
 SHARED_DOCS = (
     "docs/languages/registry-status.md",
@@ -70,6 +71,10 @@ DIRS = {
     "Swift": "language/swift",
     "Delphi / Free Pascal": "language/delphi",
     "V": "language/v",
+    "Haskell": "language/haskell",
+    "Fortran": "language/fortran",
+    "COBOL": "language/cobol",
+    "PowerShell": "language/powershell",
 }
 SNAPSHOT_SUFFIXES = {
     "Python": (".txt", ".signatures.txt"),
@@ -231,12 +236,28 @@ def version_ops(entry: ReleaseEntry) -> list[Op]:
         return [
             Op("language/delphi/VERSION", old, new, "exact"),
             Op("language/delphi/src/praxo.pas", f"PraxoSdkVersion = '{old}'", f"PraxoSdkVersion = '{new}'"),
-            Op("language/delphi/praxo_runtime.lpk", 'Minor="13"', 'Minor="14"'),
+            Op("language/delphi/praxo_runtime.lpk",
+               f'Minor="{old.split(".")[1]}"', f'Minor="{new.split(".")[1]}"'),
         ]
     if name == "V":
         return [
             Op("language/v/VERSION", old, new, "exact"),
             Op("language/v/v.mod", f"version: '{old}'", f"version: '{new}'"),
+        ]
+    if name == "Haskell":
+        return [
+            Op("language/haskell/praxo-core.cabal", f"version: {old}", f"version: {new}"),
+            Op("language/haskell/src/Praxo/Wire.hs", f'sdkVersion = {q}{old}{q}', f'sdkVersion = {q}{new}{q}'),
+        ]
+    if name == "Fortran":
+        return [Op("language/fortran/VERSION", old, new, "exact")]
+    if name == "COBOL":
+        return [Op("language/cobol/VERSION", old, new, "exact")]
+    if name == "PowerShell":
+        return [
+            Op("language/powershell/VERSION", old, new, "exact"),
+            Op("language/powershell/praxo-core-ps/praxo-core-ps.psd1",
+               f"ModuleVersion     = '{old}'", f"ModuleVersion     = '{new}'"),
         ]
     raise ValueError(f"no version mapping for {name}")
 
@@ -407,6 +428,11 @@ def _update_seed(entry: ReleaseEntry, write: bool, errors: list[str]) -> str | N
     updated = field(updated, "source_version", source)
     updated = field(updated, "tag", entry.source_tag)
     updated = re.sub(
+        r'"install": (\'[^\']*\'|"(?:\\.|[^"])*")',
+        lambda m: m.group(0).replace(old_display, new_display),
+        updated, count=1,
+    )
+    updated = re.sub(
         r'("status": ")([^"]*)"',
         lambda m: m.group(1) + new_status(m.group(2), old_tag, entry.source_tag) + '"',
         updated, count=1,
@@ -435,11 +461,14 @@ def _update_metadata(entries: list[ReleaseEntry], write: bool, errors: list[str]
         source = source_version_text(entry)
         status = new_status(str(item.get("status", "")), old_tag, entry.source_tag)
         install = str(item.get("source_install", "")).replace(old_display, new_display)
+        public_install = str(item.get("install", "")).replace(old_display, new_display)
         if write:
             item["source_version"] = source
             item["tag"] = entry.source_tag
             item["status"] = status
             item["source_install"] = install
+            if "install" in item:
+                item["install"] = public_install
     if write:
         path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -516,27 +545,26 @@ def _check_bindings(entries: list[ReleaseEntry], errors: list[str]) -> None:
 
 
 def _go_doc_updates(text: str, relative: str) -> str:
-    old_tag = "v2.16.0"
-    new_tag = "v2.17.0"
+    old_tag = "v2.17.0"
+    new_tag = "v2.18.0"
     text = text.replace(
-        f"Go `{old_tag}` is the current source release and the recorded published reference.",
-        f"Go `{new_tag}` is the current source release; the recorded published reference is `{old_tag}`.",
+        f"Go `{old_tag}` is the current source release",
+        f"Go `{new_tag}` is the current source release",
     )
     text = text.replace(
-        f"Go `{old_tag}` 是当前源码发布，也是记录中的已发布参考版本",
-        f"Go `{new_tag}` 是当前源码发布；记录中的已发布参考版本为 `{old_tag}`",
+        f"Go `{old_tag}` 是当前源码发布",
+        f"Go `{new_tag}` 是当前源码发布",
     )
     text = re.sub(r"(source tag\s+)" + re.escape(old_tag), r"\g<1>" + new_tag, text)
     text = re.sub(r"(源码标签\s*`)" + re.escape(old_tag) + r"(`)", r"\g<1>" + new_tag + r"\g<2>", text)
     if relative.endswith("registry-status.md"):
         text = text.replace(
-            "Go `2.16.0`, Python `0.17.0`, TypeScript `0.17.0`, Java `0.17.1`, and Rust",
-            "Go `2.17.0`, Python `0.18.0`, TypeScript `0.18.0`, Java `0.18.0`, and Rust",
+            "Go `2.17.0`, Python `0.18.0`, TypeScript `0.18.0`, Java `0.18.0`, and Rust\n`0.18.0`",
+            "Go `2.18.0`, Python `0.19.0`, TypeScript `0.19.0`, Java `0.19.0`, and Rust\n`0.19.0`",
         )
-        text = text.replace("`0.17.0` are current source tags", "`0.18.0` are current source tags")
     if relative.endswith("support.md"):
-        text = re.sub(r"^(\| Go \| )`v2\.16\.0`", r"\g<1>`v2.17.0`", text, flags=re.MULTILINE)
-        text = text.replace("source and registry v2.16.0", "source v2.17.0; registry v2.16.0")
+        text = re.sub(r"^(\| Go \| )`v2\.17\.0`", r"\g<1>`v2.18.0`", text, flags=re.MULTILINE)
+        text = text.replace("source v2.17.0; registry v2.16.0", "source v2.18.0; registry v2.16.0")
     if relative == "spec/languages.md":
         def go_row(match: re.Match[str]) -> str:
             row = match.group(0)
@@ -596,6 +624,28 @@ def _readme_updates(entries: list[ReleaseEntry], write: bool, errors: list[str])
         updated = text.replace(f"Core version: `{old}`", f"Core version: `{new}`")
         updated = updated.replace(f"Source version: `{old}`", f"Source version: `{new}`")
         updated = updated.replace(f"Framework version: `{old}`", f"Framework version: `{new}`")
+        for phrase in (
+            "Current source is `{old}`",
+            "Current source version is `{old}`",
+            "Current source `{old}`",
+            "Current version is `{old}`",
+            "Current `{old}`",
+            "Source version is `{old}`",
+            "Source and crates.io are `{old}`",
+            "Hackage publishes `{old}`",
+            "The `{old}` release binds",
+            "Published `{old}` retains",
+            "source version `{old}`",
+            "Version `{old}` includes",
+            "`SPEC_VERSION`: `0.3.0` for current version `{old}`",
+            "{{:praxo_core, \"~> {old}\"}}",
+            "{{praxo_core, \"{old}\", {{pkg, praxo_core_erlang}}}}",
+            "praxo-core = {{ version = \"{old}\"",
+            ".package(url: \"https://github.com/axisvela/praxo-core-swift.git\", from: \"{old}\")",
+            "  <version>{old}</version>",
+            "Current source `{old}` supports",
+        ):
+            updated = updated.replace(phrase.format(old=old), phrase.format(old=new))
         updated = updated.replace(old_tag, entry.source_tag)
         if write and updated != text:
             path.write_text(updated, encoding="utf-8")
@@ -642,6 +692,10 @@ def _check_seed(entries: list[ReleaseEntry], errors: list[str]) -> None:
             found = re.search(rf'"{field}": "([^"]*)"', line)
             if not found or found.group(1) != expected:
                 errors.append(f"{SEED_FILE}: {entry.name}.{field} is not {expected!r}")
+        install = re.search(r'"install": (\'[^\']*\'|"(?:\\.|[^"])*")', line)
+        old_display = _display(entry, entry.current)
+        if install and old_display != entry.target and old_display in install.group(1):
+            errors.append(f"{SEED_FILE}: {entry.name}.install still contains {old_display!r}")
 
 
 def _check_metadata(entries: list[ReleaseEntry], errors: list[str]) -> None:
