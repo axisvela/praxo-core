@@ -34,6 +34,26 @@ public final class PiiRedactor {
     }
 }
 
+public final class PiiRedactedSink: EventSink {
+    private let sink: EventSink
+    private let redactor: PiiRedactor
+
+    public init(_ sink: EventSink, _ redactor: PiiRedactor) {
+        self.sink = sink
+        self.redactor = redactor
+    }
+
+    public func emit(_ event: Event) {
+        let data = event.data == nil ? nil : redactor.redactValue(event.data) as? [String: Any]
+        sink.emit(Event(
+            type: event.type,
+            sessionID: event.sessionID,
+            runID: event.runID,
+            data: data
+        ))
+    }
+}
+
 public final class StructuredOutput {
     public let schema: [String: Any]
     public let maxRepairs: Int
