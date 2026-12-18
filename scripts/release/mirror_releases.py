@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts.release.release_notes import mirror_release_body
 from scripts.release.release_plan import ReleaseEntry, load_plan
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,12 +39,16 @@ def tag_exists(entry: ReleaseEntry) -> bool:
     return ref is not None
 
 
-def release_exists(entry: ReleaseEntry) -> bool:
+def release_details(entry: ReleaseEntry) -> dict | None:
     release = gh_json(
         ["api", f"repos/{entry.mirror_repo}/releases/tags/{entry.mirror_tag}"],
         check=False,
     )
-    return release is not None
+    return release if isinstance(release, dict) else None
+
+
+def release_exists(entry: ReleaseEntry) -> bool:
+    return release_details(entry) is not None
 
 
 def gh_text(argv: list[str]) -> str:
@@ -212,23 +217,32 @@ def ensure_tag(entry: ReleaseEntry, apply: bool) -> None:
         ])
 
 
+def desired_release_body(entry: ReleaseEntry) -> str:
+    return mirror_release_body(entry.name, entry.target, entry.source_tag)
+
+
 def ensure_release(entry: ReleaseEntry, apply: bool) -> None:
-    if release_exists(entry):
-        print(f"= {entry.mirror_repo} {entry.mirror_tag} release exists")
+    body = desired_release_body(entry)
+    existing = release_details(entry)
+    if existing is not None:
+        if existing.get("body") == body:
+            print(f"= {entry.mirror_repo} {entry.mirror_tag} release exists")
+            return
+        print(f"~ {entry.mirror_repo} {entry.mirror_tag} release notes update")
+        if apply:
+            gh_json([
+                "api", "--method", "PATCH",
+                f"repos/{entry.mirror_repo}/releases/{existing['id']}",
+                "-f", f"body={body}",
+            ])
         return
-    body = (
-        f"PRAXO-CORE {entry.name} {entry.target}.\n\n"
-        f"Source release: {entry.source_tag}\n"
-        "Mirror content tracks the canonical monorepo; registry packages are "
-        "published from the canonical source workflow."
-    )
     print(f"+ {entry.mirror_repo} release {entry.mirror_tag}")
     if apply:
         gh_json([
             "api", f"repos/{entry.mirror_repo}/releases", "-f",
             f"tag_name={entry.mirror_tag}", "-f",
             f"name=PRAXO-CORE {entry.name} {entry.target}", "-f", f"body={body}",
-            "-F", "draft=false", "-F", "prerelease=false",
+            "-f", "make_latest=false", "-F", "draft=false", "-F", "prerelease=false",
         ])
 
 
@@ -261,9 +275,15 @@ def main(argv: list[str] | None = None) -> int:
                         f"invalid {entry.mirror_repo} tag {entry.mirror_tag}: {error}"
                     )
                     bad_entries.add(entry.name)
-            if not release_exists(entry):
+            release = release_details(entry)
+            if release is None:
                 issues.append(
                     f"missing {entry.mirror_repo} release {entry.mirror_tag}"
+                )
+                bad_entries.add(entry.name)
+            elif release.get("body") != desired_release_body(entry):
+                issues.append(
+                    f"outdated {entry.mirror_repo} release notes {entry.mirror_tag}"
                 )
                 bad_entries.add(entry.name)
         for item in issues:

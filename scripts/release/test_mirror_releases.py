@@ -122,6 +122,45 @@ class MirrorReleaseTests(unittest.TestCase):
             self.assertIsNotNone(error)
             self.assertIn("binding mismatch", error or "")
 
+    def test_ensure_release_updates_notes_with_changelog(self):
+        calls = []
+
+        def fake_gh_json(argv, *, check=True):
+            calls.append(argv)
+            return {"id": 99}
+
+        with (
+            mock.patch.object(mr, "desired_release_body", return_value="new notes"),
+            mock.patch.object(
+                mr, "release_details", return_value={"id": 99, "body": "old notes"}
+            ),
+            mock.patch.object(mr, "gh_json", side_effect=fake_gh_json),
+        ):
+            mr.ensure_release(entry(), apply=True)
+        patch_call = next(call for call in calls if "PATCH" in call)
+        self.assertIn("repos/axisvela/praxo-core-go/releases/99", patch_call)
+        self.assertIn("body=new notes", patch_call)
+
+    def test_ensure_release_creates_with_changelog_and_explicit_latest(self):
+        calls = []
+
+        def fake_gh_json(argv, *, check=True):
+            calls.append(argv)
+            return {"id": 100}
+
+        with (
+            mock.patch.object(mr, "desired_release_body", return_value="new notes"),
+            mock.patch.object(mr, "release_details", return_value=None),
+            mock.patch.object(mr, "gh_json", side_effect=fake_gh_json),
+        ):
+            mr.ensure_release(entry(), apply=True)
+        create_call = next(
+            call for call in calls
+            if any("releases" in arg for arg in call) and "PATCH" not in call
+        )
+        self.assertIn("body=new notes", create_call)
+        self.assertIn("make_latest=false", create_call)
+
     def test_ensure_tag_creates_annotated_binding(self):
         calls = []
 

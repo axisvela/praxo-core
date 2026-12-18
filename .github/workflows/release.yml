@@ -119,7 +119,10 @@ jobs:
             --go-version "$(go version)" \
             --spec-version "$(cat spec/SPEC_VERSION)" \
             --sbom-scope "root Go module dependencies only"
+      - name: Generate release notes
+        run: |
+          python3 -m scripts.release.release_notes --tag "${GITHUB_REF_NAME}" --format canonical --output "${RUNNER_TEMP}/release-notes.md"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --latest
+        run: gh release create "$GITHUB_REF_NAME" dist/* --notes-file "${RUNNER_TEMP}/release-notes.md" --latest

@@ -8,10 +8,12 @@ GitHub Release from the tag.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
+from scripts.release.release_notes import canonical_release_body
 from scripts.release.release_plan import ReleaseEntry, load_plan
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,9 +36,16 @@ def remote_tag_exists(tag: str) -> bool:
     return bool(result.stdout.strip())
 
 
+def release_details(tag: str) -> dict | None:
+    result = run(["gh", "release", "view", tag, "--json", "body"], check=False)
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+    data = json.loads(result.stdout)
+    return data if isinstance(data, dict) else None
+
+
 def release_exists(tag: str) -> bool:
-    result = run(["gh", "release", "view", tag, "--json", "tagName"], check=False)
-    return result.returncode == 0
+    return release_details(tag) is not None
 
 
 def create_tag(entry: ReleaseEntry, commit: str, apply: bool) -> None:
@@ -49,14 +58,28 @@ def create_tag(entry: ReleaseEntry, commit: str, apply: bool) -> None:
     run(["git", "push", "origin", entry.source_tag])
 
 
-def create_source_release(entry: ReleaseEntry, apply: bool) -> None:
+def release_body(entry: ReleaseEntry) -> str:
+    return canonical_release_body(entry.name, entry.target, entry.source_tag)
+
+
+def sync_source_release(entry: ReleaseEntry, apply: bool) -> None:
+    body = release_body(entry)
+    existing = release_details(entry.source_tag)
+    if existing is not None:
+        if existing.get("body") == body:
+            print(f"= release {entry.source_tag} already exists")
+            return
+        print(f"~ gh release edit {entry.source_tag} --notes <changelog>")
+        if apply:
+            run(["gh", "release", "edit", entry.source_tag, "--notes", body])
+        return
     if entry.registry_workflow is not None:
         return
-    print(f"+ gh release create {entry.source_tag} --verify-tag --generate-notes --latest=false")
+    print(f"+ gh release create {entry.source_tag} --verify-tag --notes <changelog> --latest=false")
     if apply:
         run([
             "gh", "release", "create", entry.source_tag,
-            "--verify-tag", "--generate-notes", "--latest=false",
+            "--verify-tag", "--notes", body, "--latest=false",
         ])
 
 
@@ -81,8 +104,15 @@ def main(argv: list[str] | None = None) -> int:
         for entry in entries:
             if not remote_tag_exists(entry.source_tag):
                 missing.append(entry.source_tag)
-            elif entry.registry_workflow is None and not release_exists(entry.source_tag):
-                missing.append(f"release:{entry.source_tag}")
+                continue
+            existing = release_details(entry.source_tag)
+            if entry.registry_workflow is None:
+                if existing is None:
+                    missing.append(f"release:{entry.source_tag}")
+                elif existing.get("body") != release_body(entry):
+                    missing.append(f"notes:{entry.source_tag}")
+            elif existing is not None and existing.get("body") != release_body(entry):
+                missing.append(f"notes:{entry.source_tag}")
         for item in missing:
             print(f"missing {item}")
         print(f"{len(entries) - len(missing)}/{len(entries)} source tags/releases present")
@@ -95,11 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"= {entry.source_tag} already exists")
         else:
             create_tag(entry, args.commit, args.apply)
-        if entry.registry_workflow is None:
-            if not release_exists(entry.source_tag):
-                create_source_release(entry, args.apply)
-            else:
-                print(f"= release {entry.source_tag} already exists")
+        sync_source_release(entry, args.apply)
     return 0
 
 
