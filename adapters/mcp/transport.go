@@ -80,11 +80,15 @@ func withRedirectPolicy(base *http.Client) *http.Client {
 	clone := *base
 	clone.Transport = newBoundedTransport(base.Transport)
 	previous := base.CheckRedirect
+	const maxRedirects = 10
 	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if previous != nil {
 			if err := previous(req, via); err != nil {
 				return err
 			}
+		}
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("mcp: stopped after %d redirects", maxRedirects)
 		}
 		if req.URL.Scheme != "https" && !loopbackHost(req.URL.Hostname()) {
 			return fmt.Errorf("%w: redirect to %q", ErrHTTPSRequired, req.URL.Scheme)

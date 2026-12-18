@@ -240,6 +240,49 @@ func TestSDKErrorMappings(t *testing.T) {
 	}
 }
 
+func TestRunTerminalStatesAndMissingExitCode(t *testing.T) {
+	zero := 0
+	nonzero := 7
+	message := "provider failed"
+	for _, test := range []struct {
+		name       string
+		operation  kelivelasdk.Operation
+		wantExit   int
+		wantOutput string
+		wantErr    string
+	}{
+		{name: "nonzero exit", operation: kelivelasdk.Operation{ID: "op-1", State: "succeeded", ExitCode: &nonzero, Stdout: "out"}, wantExit: 7, wantOutput: "out"},
+		{name: "failed", operation: kelivelasdk.Operation{ID: "op-1", State: "failed", ExitCode: &zero, Stderr: "err", Error: &kelivelasdk.APIError{Message: message}}, wantErr: message},
+		{name: "canceled", operation: kelivelasdk.Operation{ID: "op-1", State: "canceled", ExitCode: &zero}, wantErr: "canceled"},
+		{name: "succeeded missing exit code", operation: kelivelasdk.Operation{ID: "op-1", State: "succeeded"}, wantErr: "exit code"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				writeJSON(w, test.operation)
+			}))
+			defer server.Close()
+			client := newTestClient(t, server)
+			session := &Session{client: client.client, id: "sbx-1"}
+			result, err := session.Run(context.Background(), sandbox.Spec{}, []string{"echo", "ok"})
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Fatalf("Run error = %v, want %q", err, test.wantErr)
+				}
+				if result != (sandbox.Result{}) {
+					t.Fatalf("Run result = %#v, want zero on error", result)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Run error = %v", err)
+			}
+			if result.ExitCode != test.wantExit || result.Stdout != test.wantOutput {
+				t.Fatalf("Run result = %#v", result)
+			}
+		})
+	}
+}
+
 func TestRunUnknownOutcome(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, kelivelasdk.Operation{ID: "op-1", State: "outcome_unknown", Stdout: "partial"})
