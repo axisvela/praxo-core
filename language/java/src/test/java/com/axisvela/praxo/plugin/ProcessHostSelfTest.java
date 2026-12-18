@@ -171,7 +171,24 @@ public final class ProcessHostSelfTest {
     }
 
     private static String pythonExecutable() {
-        return System.getenv().getOrDefault("PYTHON", "python");
+        String configured = System.getenv("PYTHON");
+        if (configured != null && !configured.isEmpty()) {
+            return configured;
+        }
+        String path = System.getenv().getOrDefault("PATH", "");
+        String separator = System.getProperty("path.separator", ":");
+        String[] names = System.getProperty("os.name", "").toLowerCase().contains("win")
+                ? new String[] {"python.exe", "python3.exe"}
+                : new String[] {"python3", "python"};
+        for (String directory : path.split(java.util.regex.Pattern.quote(separator))) {
+            for (String name : names) {
+                java.nio.file.Path candidate = java.nio.file.Path.of(directory, name);
+                if (java.nio.file.Files.isExecutable(candidate)) {
+                    return candidate.toAbsolutePath().toString();
+                }
+            }
+        }
+        return "python";
     }
 
     private static java.nio.file.Path fixture() {
