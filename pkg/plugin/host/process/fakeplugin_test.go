@@ -28,6 +28,12 @@ func TestMain(m *testing.M) {
 		runFakePlugin()
 		return
 	}
+	for _, arg := range os.Args[1:] {
+		if arg == "--praxo-fake-plugin" {
+			runFakePlugin()
+			return
+		}
+	}
 	os.Exit(m.Run())
 }
 
@@ -215,8 +221,8 @@ func fakeConfig(t *testing.T, extraEnv ...string) Config {
 	return Config{
 		PluginID:      "fake.test",
 		Path:          exe,
-		Args:          []string{"-test.run=^$"},
-		Env:           append([]string{"PRAXOVELA_FAKE_PLUGIN=1"}, extraEnv...),
+		Args:          []string{"-test.run=^$", "--praxo-fake-plugin"},
+		Env:           append([]string(nil), extraEnv...),
 		StartTimeout:  10 * time.Second,
 		InvokeTimeout: 2 * time.Second,
 		GracePeriod:   2 * time.Second,

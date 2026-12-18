@@ -30,21 +30,23 @@ func TestStartHealthInvokeRoundtrip(t *testing.T) {
 	}
 }
 
-func TestNilEnvInheritsParentAndExplicitEnvReplaces(t *testing.T) {
-	t.Setenv("PRAXOVELA_FAKE_PLUGIN", "1")
+func TestNilEnvIsIsolatedAndExplicitEnvReplaces(t *testing.T) {
 	t.Setenv("PRAXO_TEST_ENV", "inherited")
 	t.Setenv("PRAXO_TEST_PARENT_ONLY", "parent")
 
-	inherited := fakeConfig(t)
-	inherited.Env = nil
-	host := startFakeConfig(t, inherited)
+	isolated := fakeConfig(t)
+	isolated.Env = nil
+	host := startFakeConfig(t, isolated)
 	got, err := host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_ENV"))
-	if err != nil || string(got) != "inherited" {
-		t.Fatalf("inherited env = %q err=%v, want inherited", got, err)
+	if err != nil || string(got) != "" {
+		t.Fatalf("inherited env = %q err=%v, want empty", got, err)
+	}
+	got, err = host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_PARENT_ONLY"))
+	if err != nil || string(got) != "" {
+		t.Fatalf("parent-only env leaked into default = %q err=%v", got, err)
 	}
 
-	replaced := fakeConfig(t)
-	replaced.Env = []string{"PRAXOVELA_FAKE_PLUGIN=1", "PRAXO_TEST_ENV=replaced"}
+	replaced := fakeConfig(t, "PRAXO_TEST_ENV=replaced")
 	host = startFakeConfig(t, replaced)
 	got, err = host.Invoke(context.Background(), "tool.provider", "env", []byte("PRAXO_TEST_ENV"))
 	if err != nil || string(got) != "replaced" {
