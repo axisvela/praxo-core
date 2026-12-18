@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-18
+
+Source tag `d/v0.14.0`.
+
+- Resolve path links, validate grants, bound curl responses and MCP/plugin timeouts.
+- Add optional PII redacted event sink and aligned defaults.
+
 ## 0.13.0 - 2026-12-13
 
 Source tag `d/v0.13.0`.
