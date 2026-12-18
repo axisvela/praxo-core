@@ -557,6 +557,10 @@ func FallbackModel(fallback model.Model) types.ModelMiddleware
 
 func PIIMiddleware(redactor PIIRedactor) types.Middleware
 
+func PIIMiddlewareWithBlockPolicy(redactor PIIRedactor, policy PIIBlockPolicy) types.Middleware
+
+func PIIRedactedSink(sink event.Sink, redactor PIIRedactor) event.Sink
+
 func TodoMiddleware(list *TodoList) types.Middleware
 
 func ToolSelectionMiddleware(selector ToolSelector) types.Middleware
@@ -577,6 +581,20 @@ type ModelToolSelector struct {
 
 func (s ModelToolSelector) Select(ctx context.Context, query string, tools []model.ToolSpec) ([]string, error)
 
+type PIIBlockPolicy struct {
+	ImageURL PIIFieldPolicy
+	Data     PIIFieldPolicy
+}
+
+func DefaultPIIBlockPolicy() PIIBlockPolicy
+
+type PIIFieldPolicy string
+
+const (
+	PIIFieldKeep   PIIFieldPolicy = "keep"
+	PIIFieldDrop   PIIFieldPolicy = "drop"
+	PIIFieldReject PIIFieldPolicy = "reject"
+)
 type PIIRedactor struct {
 	Rules []PIIRule
 }
