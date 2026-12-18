@@ -9,7 +9,8 @@ module Praxo
       RULES = [
         [/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/, '[REDACTED:email]'],
         [/\b\d{3}-\d{2}-\d{4}\b/, '[REDACTED:ssn]'],
-        [/\b(?:\d{4}[ -]?){3}\d{4}\b/, '[REDACTED:credit_card]']
+        [/\b(?:\d{4}[ -]?){3}\d{4}\b/, '[REDACTED:credit_card]'],
+        [/\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b/, '[REDACTED:phone]']
       ].freeze
 
       def redact(text)
