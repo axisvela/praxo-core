@@ -53,6 +53,8 @@ for raw in sys.stdin.buffer:
             "code": "CAPABILITY_DENIED",
             "message": "denied",
         })
+    elif method == "close":
+        raise SystemExit(0)
     elif method == "block":
         time.sleep(30)
     elif method == "slow":

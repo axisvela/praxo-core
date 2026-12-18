@@ -26,6 +26,7 @@ import qualified Praxo.PortableConfig.Assembly as PA
 import Praxo.Pattern
 import Praxo.Plugin
 import qualified Praxo.PluginProcess as PP
+import qualified PluginBoundaryTest
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
@@ -50,6 +51,7 @@ main = do
     portableConfigTests
     seamTests
     pluginProcessTests
+    PluginBoundaryTest.run
     assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.16.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))

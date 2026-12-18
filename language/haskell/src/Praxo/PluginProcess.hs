@@ -177,12 +177,21 @@ callHost config host service method payload timeoutMs = do
                 hFlush (hostInput host)
                 readResponse (hostOutput host) requestId
             case outcome of
-                Left (_ :: SomeException) -> pure (Left (err "INTERNAL" "plugin: request write failed"))
+                Left (_ :: SomeException) -> do
+                    writeIORef (hostActive host) False
+                    terminateTree (hostProcess host)
+                    pure (Left (err "INTERNAL" "plugin: request write failed"))
                 Right Nothing -> do
                     writeIORef (hostActive host) False
                     terminateTree (hostProcess host)
                     pure (Left (err "TIMEOUT" "plugin: invocation timed out"))
-                Right (Just result) -> pure result
+                Right (Just result) -> do
+                    case result of
+                        Left errorValue | processCode errorValue == "INTERNAL" -> do
+                            writeIORef (hostActive host) False
+                            terminateTree (hostProcess host)
+                        _ -> pure ()
+                    pure result
 
 readBoundedLine :: Handle -> IO String
 readBoundedLine output = loop 0 []
