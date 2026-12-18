@@ -45,6 +45,7 @@ internal static class Program
         TestOpenAiStreamTruncated();
         TestOpenAiStreamHalfPacket();
         _passed += ProviderAdapterTests.Run();
+        _passed += ProviderErrorBodyTests.Run();
         HarmovelaSinkTests.Run();
         _passed += OtelSinkTests.Run();
         _passed += DelegationTests.Run();
@@ -56,6 +57,7 @@ internal static class Program
         TestStreamCallbackFailure();
         _passed += McpTests.Run();
         _passed += McpHttpTests.Run();
+        _passed += RedirectBehaviorTests.Run();
         _passed += GovernanceCandidateTests.Run();
         _passed += AgentGovernanceContractTests.Run();
         _passed += PortableConfigTests.Run();

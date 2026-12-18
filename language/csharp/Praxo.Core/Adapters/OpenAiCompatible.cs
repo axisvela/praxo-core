@@ -39,13 +39,17 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         message.Content = new StringContent(Json.Stringify(body), Encoding.UTF8, "application/json");
         using var timeout = new CancellationTokenSource(_options.Timeout);
         using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"openai-compatible: {(int)response.StatusCode}: {error}");
+        }
         var raw = HttpResponseLimits.ReadBody(
             response.Content, HttpResponseLimits.DefaultBytes,
             timeout.Token, "openai-compatible");
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {raw}");
-        }
         return ParseResponse(Json.Parse(raw));
     }
 
@@ -63,10 +67,11 @@ public sealed class OpenAiCompatibleModel : IModel, IStreamingModel
         using var response = _client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = HttpResponseLimits.ReadBody(
-                response.Content, HttpResponseLimits.DefaultBytes,
-                timeout.Token, "openai-compatible");
-            throw new PraxoException("MODEL_HTTP", $"openai-compatible: {(int)response.StatusCode}: {error}");
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"openai-compatible: {(int)response.StatusCode}: {error}");
         }
         using var stream = response.Content.ReadAsStream(timeout.Token);
         using var reader = new StreamReader(stream);

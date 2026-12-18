@@ -38,15 +38,17 @@ public sealed class AnthropicModel : IModel, IStreamingModel
         using var message = RequestMessage(request, false);
         using var response = _client.Send(
             message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"anthropic: {(int)response.StatusCode}: {error}");
+        }
         var raw = HttpResponseLimits.ReadBody(
             response.Content, HttpResponseLimits.DefaultBytes,
             timeout.Token, "anthropic");
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new PraxoException(
-                "MODEL_HTTP",
-                $"anthropic: {(int)response.StatusCode}: {raw}");
-        }
         return ParseResponse(Json.Parse(raw));
     }
 
@@ -61,9 +63,8 @@ public sealed class AnthropicModel : IModel, IStreamingModel
             timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = HttpResponseLimits.ReadBody(
-                response.Content, HttpResponseLimits.DefaultBytes,
-                timeout.Token, "anthropic");
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
             throw new PraxoException(
                 "MODEL_HTTP",
                 $"anthropic: {(int)response.StatusCode}: {error}");

@@ -35,15 +35,17 @@ public sealed class GeminiModel : IModel, IStreamingModel
         using var message = RequestMessage(request, false);
         using var response = _client.Send(
             message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
+            throw new PraxoException(
+                "MODEL_HTTP",
+                $"gemini: {(int)response.StatusCode}: {error}");
+        }
         var raw = HttpResponseLimits.ReadBody(
             response.Content, HttpResponseLimits.DefaultBytes,
             timeout.Token, "gemini");
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new PraxoException(
-                "MODEL_HTTP",
-                $"gemini: {(int)response.StatusCode}: {raw}");
-        }
         return ParseResponse(Json.Parse(raw));
     }
 
@@ -58,9 +60,8 @@ public sealed class GeminiModel : IModel, IStreamingModel
             timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var error = HttpResponseLimits.ReadBody(
-                response.Content, HttpResponseLimits.DefaultBytes,
-                timeout.Token, "gemini");
+            var error = HttpResponseLimits.ReadErrorBody(
+                response.Content, timeout.Token);
             throw new PraxoException(
                 "MODEL_HTTP",
                 $"gemini: {(int)response.StatusCode}: {error}");

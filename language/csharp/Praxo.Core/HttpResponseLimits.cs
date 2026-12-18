@@ -39,6 +39,30 @@ internal static class HttpResponseLimits
         return Encoding.UTF8.GetString(output.GetBuffer(), 0, (int)output.Length);
     }
 
+    public static string ReadErrorBody(
+        HttpContent content,
+        CancellationToken cancellationToken)
+    {
+        using var stream = content.ReadAsStream(cancellationToken);
+        var buffer = new byte[8192];
+        using var output = new MemoryStream();
+        while (true)
+        {
+            var count = stream.ReadAsync(buffer.AsMemory(), cancellationToken)
+                .AsTask().GetAwaiter().GetResult();
+            if (count == 0)
+            {
+                break;
+            }
+            if (output.Length + count > ErrorBytes)
+            {
+                return $"error body exceeds {ErrorBytes / 1024} KiB diagnostic limit";
+            }
+            output.Write(buffer, 0, count);
+        }
+        return Encoding.UTF8.GetString(output.GetBuffer(), 0, (int)output.Length);
+    }
+
     public static void AddStreamLine(
         ref long total,
         int length,
