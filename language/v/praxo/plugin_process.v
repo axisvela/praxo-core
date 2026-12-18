@@ -9,6 +9,7 @@ import x.json2
 pub const plugin_process_protocol_version = 1
 pub const plugin_process_control_service = 'host.control'
 pub const plugin_process_default_token_env = 'PRAXOVELA_PLUGIN_TOKEN'
+pub const plugin_process_max_frame = 8 * 1024 * 1024
 
 pub struct PluginProcessConfig {
 pub mut:
@@ -59,10 +60,7 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 	process.use_pgroup = true
 	process.set_args(config.args)
 	process.set_redirect_stdio()
-	mut env := os.environ()
-	if config.env.len > 0 {
-		env = config.env.clone()
-	}
+	mut env := config.env.clone()
 	token_env := if config.token_env_var != '' {
 		config.token_env_var
 	} else {
@@ -78,7 +76,9 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 		process: process
 	}
 	_ := host.call(plugin_process_control_service, 'health', '', config.start_timeout) or {
+		host.active = false
 		process.signal_pgkill()
+		process.close()
 		return error(err.msg())
 	}
 	host.active = true
@@ -116,16 +116,22 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 	frame['method'] = json2.Any(method)
 	frame['token'] = json2.Any(host.token)
 	frame['payload'] = json2.Any(payload)
-	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
 	deadline := time.now().add(timeout)
+	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
 	for {
 		if time.now() > deadline {
-			host.cancel(id)
+			host.active = false
 			host.process.signal_pgkill()
 			return PluginProcessError{ code: 'TIMEOUT', message: 'plugin: invocation timed out' }
 		}
 		if host.process.is_pending(.stdout) {
-			host.buffer += host.process.stdout_read()
+			chunk := host.process.stdout_read()
+			if host.buffer.len + chunk.len > plugin_process_max_frame {
+				host.active = false
+				host.process.signal_pgkill()
+				return PluginProcessError{ code: 'INTERNAL', message: 'plugin: response exceeds maximum frame size' }
+			}
+			host.buffer += chunk
 			for {
 				index := host.buffer.index('\n') or { -1 }
 				if index < 0 {
