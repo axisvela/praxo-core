@@ -2,6 +2,7 @@ package com.axisvela.praxo.jsonschema;
 
 import com.axisvela.praxo.util.Json;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -80,6 +81,34 @@ public final class JsonSchemaSelfTest {
         check(valid("^\\bword\\b$", "word"), "word boundary failed");
         check(!valid("^\\bword\\b$", "xword"), "word boundary matched inside word");
         check(valid("(?:ab)+", "abab"), "noncapturing group failed");
+
+        Map<String, String> accepted = new LinkedHashMap<>();
+        accepted.put("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[a-z][0-9]+$",
+                "com.example.echo.v1");
+        accepted.put("^[0-9]+\\.[0-9]+\\.[0-9]+$", "1.2.3");
+        accepted.put("^[A-Za-z_][A-Za-z0-9_]*$", "API_KEY_1");
+        accepted.put("^[a-z0-9][a-z0-9.-]*$", "example.com");
+        accepted.put("^https?://", "https://example.com");
+        accepted.put("^(foo|bar)+$", "foobar");
+        accepted.put("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+                "a.b+tag@example.co");
+        accepted.put("^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18");
+        accepted.put("^(ab+c)+$", "abbcabc");
+        accepted.put("^[a-z]+([0-9]+)?$", "abc123");
+        for (Map.Entry<String, String> entry : accepted.entrySet()) {
+            check(valid(entry.getKey(), entry.getValue()),
+                    "valid pattern rejected: " + entry.getKey());
+        }
+        for (String pattern : List.of(
+                "(a+)+$", "(a*)*", "(a|a)+$", "(a|aa)+$", "(a?)+",
+                "(\\w+|\\d+)+$", "a+a+a+a+b", "(a{2,3})+",
+                "(".repeat(40) + "a" + ")".repeat(40))) {
+            List<ValidationError> errors = JsonSchema.validate(
+                    Map.of("type", "string", "pattern", pattern), "aaaa");
+            check(errors.size() == 1
+                            && errors.get(0).message().startsWith("invalid pattern"),
+                    "pathological pattern accepted: " + pattern);
+        }
 
         for (String pattern : List.of(
                 "a(?=b)", "(?<!a)b", "(a)\\1", "(?i)a",
