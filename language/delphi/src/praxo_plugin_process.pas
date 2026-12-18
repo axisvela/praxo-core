@@ -33,7 +33,8 @@ type
     FProcess: TProcess;
     FSeq: Integer;
     FActive: Boolean;
-    function Call(const Service, Method: string; const Payload: RawByteString): RawByteString;
+    function Call(const Service, Method: string;
+      const Payload: RawByteString; TimeoutMs: Cardinal): RawByteString;
   public
     constructor Create(const Config: TPraxoPluginProcessConfig);
     destructor Destroy; override;
@@ -45,6 +46,67 @@ type
   end;
 
 implementation
+
+type
+  TPraxoPluginExchange = class(TThread)
+  private
+    FProcess: TProcess;
+    FRequest: RawByteString;
+    FMaxFrame: SizeInt;
+  public
+    ResponseLine: UTF8String;
+    ErrorMessage: string;
+    Failed: Boolean;
+    constructor Create(AProcess: TProcess; const ARequest: RawByteString;
+      AMaxFrame: SizeInt);
+  protected
+    procedure Execute; override;
+  end;
+
+constructor TPraxoPluginExchange.Create(AProcess: TProcess;
+  const ARequest: RawByteString; AMaxFrame: SizeInt);
+begin
+  inherited Create(True);
+  FProcess := AProcess;
+  FRequest := ARequest;
+  FMaxFrame := AMaxFrame;
+end;
+
+procedure TPraxoPluginExchange.Execute;
+var
+  B: Byte;
+  Buffer: UTF8String;
+begin
+  Failed := True;
+  ErrorMessage := '';
+  try
+    if Length(FRequest) > 0 then
+      FProcess.Input.Write(FRequest[1], Length(FRequest));
+    Buffer := '';
+    while True do
+    begin
+      B := 0;
+      if FProcess.Output.Read(B, 1) <> 1 then
+      begin
+        ErrorMessage := 'plugin: process closed the stream';
+        Exit;
+      end;
+      if B = 10 then Break;
+      if Length(Buffer) >= FMaxFrame then
+      begin
+        ErrorMessage := 'plugin: response exceeds maximum frame size';
+        Exit;
+      end;
+      SetLength(Buffer, Length(Buffer) + 1);
+      Buffer[Length(Buffer)] := AnsiChar(B);
+    end;
+    ResponseLine := Buffer;
+    Failed := False;
+  except
+    on Error: Exception do
+      ErrorMessage := Error.Message;
+  end;
+end;
 
 procedure TerminateProcessTree(AProcess: TProcess);
 begin
@@ -96,7 +158,11 @@ begin
   FProcess.Environment.Add(PraxoPluginTokenEnv + '=' + FToken);
   FProcess.Execute;
   try
-    Call(PraxoPluginControlService, PraxoPluginHealth, '');
+    if FConfig.StartTimeoutMs = 0 then
+      Call(PraxoPluginControlService, PraxoPluginHealth, '', 10000)
+    else
+      Call(PraxoPluginControlService, PraxoPluginHealth, '',
+        FConfig.StartTimeoutMs);
   except
     Stop;
     raise;
@@ -111,7 +177,7 @@ begin
   if FActive then
   begin
     try
-      Call(PraxoPluginControlService, PraxoPluginShutdown, '');
+      Call(PraxoPluginControlService, PraxoPluginShutdown, '', 5000);
     except
     end;
   end;
@@ -121,19 +187,21 @@ begin
 end;
 
 function TPraxoPluginProcess.Call(const Service, Method: string;
-  const Payload: RawByteString): RawByteString;
+  const Payload: RawByteString; TimeoutMs: Cardinal): RawByteString;
 var
   Frame: TJSONObject;
-  Line: string;
+  RequestId, Line: UTF8String;
   Data: TJSONData;
   Response: TJSONObject;
   Encoded: string;
-  Ch: Char;
+  Worker: TPraxoPluginExchange;
+  Deadline: QWord;
 begin
   Inc(FSeq);
+  RequestId := 'req-' + IntToStr(FSeq);
   Frame := TJSONObject.Create;
   try
-    Frame.Add('id', 'req-' + IntToStr(FSeq));
+    Frame.Add('id', RequestId);
     Frame.Add('version', PraxoPluginProtocolVersion);
     Frame.Add('plugin_id', FConfig.PluginId);
     Frame.Add('service', Service);
@@ -144,23 +212,44 @@ begin
   finally
     Frame.Free;
   end;
-  FProcess.Input.Write(Line[1], Length(Line));
-  Line := '';
-  repeat
-    Ch := #0;
-    if FProcess.Output.Read(Ch, 1) <> 1 then
-      raise EPraxoPluginProcess.Create('plugin: process closed the stream');
-    if Ch <> #10 then
+  Worker := TPraxoPluginExchange.Create(FProcess, Line, 8 * 1024 * 1024);
+  try
+    Worker.Start;
+    Deadline := GetTickCount64 + TimeoutMs;
+    while (not Worker.Finished) and (GetTickCount64 < Deadline) do
+      Sleep(5);
+    if not Worker.Finished then
     begin
-      if Length(Line) >= 8 * 1024 * 1024 then
-        raise EPraxoPluginProcess.Create(
-          'plugin: response exceeds maximum frame size');
-      Line := Line + Ch;
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      Worker.WaitFor;
+      raise EPraxoPluginProcess.Create('plugin: invocation timed out');
     end;
-  until Ch = #10;
+    if Worker.Failed then
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create(Worker.ErrorMessage);
+    end;
+    Line := Worker.ResponseLine;
+  finally
+    Worker.Free;
+  end;
   Data := GetJSON(Line);
   try
     Response := Data as TJSONObject;
+    if Response.Strings['id'] <> RequestId then
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create('plugin: mismatched response id');
+    end;
+    if Response.Integers['version'] <> PraxoPluginProtocolVersion then
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create('plugin: invalid response version');
+    end;
     if not Response.Booleans['ok'] then
       raise EPraxoPluginProcess.Create(Response.Strings['message']);
     Encoded := Response.Strings['payload'];
@@ -175,10 +264,14 @@ end;
 
 function TPraxoPluginProcess.Invoke(const Service, Method: string;
   const Payload: RawByteString): RawByteString;
+var
+  TimeoutMs: Cardinal;
 begin
   if not FActive then
     raise EPraxoPluginProcess.Create('plugin: host is not active');
-  Result := Call(Service, Method, Payload);
+  TimeoutMs := FConfig.InvokeTimeoutMs;
+  if TimeoutMs = 0 then TimeoutMs := 30000;
+  Result := Call(Service, Method, Payload, TimeoutMs);
 end;
 
 end.

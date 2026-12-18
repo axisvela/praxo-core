@@ -355,12 +355,83 @@ begin
     Move(Data[0], Result[1], Length(Data));
 end;
 
+type
+  TPraxoMcpExchange = class(TThread)
+  private
+    FProcess: TProcess;
+    FRequestLine: UTF8String;
+    FExpectedId: Int64;
+  public
+    ResponseLine: UTF8String;
+    ErrorCode: UTF8String;
+    ErrorMessage: string;
+    Failed: Boolean;
+    constructor Create(AProcess: TProcess; const ARequestLine: UTF8String;
+      AExpectedId: Int64);
+  protected
+    procedure Execute; override;
+  end;
+
+constructor TPraxoMcpExchange.Create(AProcess: TProcess;
+  const ARequestLine: UTF8String; AExpectedId: Int64);
+begin
+  inherited Create(True);
+  FProcess := AProcess;
+  FRequestLine := ARequestLine;
+  FExpectedId := AExpectedId;
+end;
+
+procedure TPraxoMcpExchange.Execute;
+var
+  Raw: UTF8String;
+  Response: TJSONObject;
+begin
+  Failed := True;
+  ErrorCode := '';
+  ErrorMessage := '';
+  try
+    FProcess.Input.Write(FRequestLine[1], Length(FRequestLine));
+    while True do
+    begin
+      Raw := ReadLine(FProcess.Output);
+      if Raw = '' then
+      begin
+        ErrorCode := 'MCP_CLOSED';
+        ErrorMessage := 'mcp: connection closed';
+        Exit;
+      end;
+      try
+        Response := PraxoParseJSON(Raw) as TJSONObject;
+      except
+        Continue;
+      end;
+      try
+        if Response.Get('id', Int64(-1)) <> FExpectedId then Continue;
+        ResponseLine := Raw;
+        Failed := False;
+        Exit;
+      finally
+        Response.Free;
+      end;
+    end;
+  except
+    on Error: Exception do
+    begin
+      ErrorCode := 'MCP_TRANSPORT';
+      ErrorMessage := Error.Message;
+    end;
+  end;
+end;
+
 function TPraxoStdioMcpTransport.Request(const Method: UTF8String;
   Params: TJSONObject; TimeoutMs: Integer): TJSONObject;
 var
   Message, Response: TJSONObject;
   Line: UTF8String;
   Id: Int64;
+  Code, Detail: UTF8String;
+  Worker: TPraxoMcpExchange;
+  Deadline: QWord;
 begin
   Start;
   Inc(FNextId);
@@ -372,29 +443,41 @@ begin
     Message.Add('method', Method);
     Message.Add('params', CloneJson(Params));
     Line := PraxoEncodeJSON(Message) + LineEnding;
-    FProcess.Input.Write(Line[1], Length(Line));
   finally
     Message.Free;
   end;
-  while True do
-  begin
-    Line := ReadLine(FProcess.Output);
-    if Line = '' then
-      raise EPraxoMcp.CreateCode('MCP_CLOSED', 'mcp: connection closed');
-    Response := PraxoParseJSON(Line) as TJSONObject;
-    if Response.Get('id', Int64(-1)) <> Id then
+  Worker := TPraxoMcpExchange.Create(FProcess, Line, Id);
+  try
+    Worker.Start;
+    if TimeoutMs <= 0 then TimeoutMs := 30000;
+    Deadline := GetTickCount64 + Cardinal(TimeoutMs);
+    while (not Worker.Finished) and (GetTickCount64 < Deadline) do
+      Sleep(5);
+    if not Worker.Finished then
     begin
-      Response.Free;
-      Continue;
+      TerminateProcessTree(FProcess);
+      Worker.WaitFor;
+      FreeAndNil(FProcess);
+      FClosed := True;
+      raise EPraxoMcp.CreateCode('MCP_TIMEOUT', 'mcp: request timed out');
     end;
+    if Worker.Failed then
+    begin
+      Code := Worker.ErrorCode;
+      Detail := Worker.ErrorMessage;
+      raise EPraxoMcp.CreateCode(Code, Detail);
+    end;
+    Line := Worker.ResponseLine;
+  finally
+    Worker.Free;
+  end;
+  Response := PraxoParseJSON(Line) as TJSONObject;
+  try
     if JsonField(Response, 'error') <> nil then
-    begin
-      Response.Free;
       raise ErrorCode(Method);
-    end;
     Result := CloneJson(JsonField(Response, 'result')) as TJSONObject;
+  finally
     Response.Free;
-    Exit;
   end;
 end;
 
