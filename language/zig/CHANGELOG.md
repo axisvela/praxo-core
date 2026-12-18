@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-18
+
+Source tag `zig/v0.15.0`.
+
+- Resolve path links/grants, validate numbers, bound default/MCP HTTP responses, reject redirects, and add PII redacted event sink.
+
 ## 0.14.0 - 2026-12-13
 
 Source tag `zig/v0.14.0`.
