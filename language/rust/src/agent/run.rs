@@ -101,10 +101,16 @@ impl Agent {
                 self.throw_if_cancelled()?;
                 self.after_model(&call, &response)?;
                 usage = usage.plus(response.usage);
-                if self.options.max_tokens > 0
-                    && usage.input_tokens + usage.output_tokens > self.options.max_tokens
-                {
-                    return Err(PraxoError::max_tokens());
+                if self.options.max_tokens > 0 {
+                    if !usage.measured {
+                        return Err(PraxoError::new(
+                            "AGENT_MAX_TOKENS",
+                            "agent: max tokens exceeded: usage unavailable",
+                        ));
+                    }
+                    if usage.input_tokens + usage.output_tokens > self.options.max_tokens {
+                        return Err(PraxoError::max_tokens());
+                    }
                 }
                 if response.message.tool_calls.is_empty() {
                     messages.push(response.message.clone());

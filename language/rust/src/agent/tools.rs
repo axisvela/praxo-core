@@ -223,8 +223,11 @@ impl Agent {
     }
 
     fn finish_tool(&self, prepared: &PreparedTool, mut result: ToolResult) -> Result<Message> {
-        self.after_tool(&prepared.middleware_call, &mut result)?;
-        if let Some(error) = result.error {
+        let observer_error = self.after_tool(&prepared.middleware_call, &mut result).err();
+        if let Some(error) = result.error.take() {
+            return Err(with_secondary_diagnostic(error, observer_error));
+        }
+        if let Some(error) = observer_error {
             return Err(error);
         }
         let mut content = serde_json::to_string(&result.value)
@@ -256,4 +259,17 @@ struct PreparedTool {
     skip: bool,
     value: Value,
     error: Option<PraxoError>,
+}
+
+fn with_secondary_diagnostic(
+    mut primary: PraxoError,
+    secondary: Option<PraxoError>,
+) -> PraxoError {
+    if let Some(secondary) = secondary {
+        primary.message = format!(
+            "{}; after_tool observer failed: {}: {}",
+            primary.message, secondary.code, secondary.message
+        );
+    }
+    primary
 }
