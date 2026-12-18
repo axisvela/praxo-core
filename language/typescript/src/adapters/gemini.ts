@@ -165,47 +165,39 @@ export class GeminiModel implements StreamingModel {
     let buffer = "";
     const content: string[] = [];
     const calls: ToolCall[] = [];
-    let total: Usage = usage();
+    let total: Usage | undefined;
     let finishReason: string | undefined;
+    let finished = false;
     let contentLength = 0;
     let toolBytes = 0;
     let receivedBytes = 0;
+    let failed = false;
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      receivedBytes = addStreamBytes(
-        receivedBytes,
-        value.byteLength,
-        "gemini"
-      );
-      buffer += decoder.decode(value, { stream: true });
-      if (buffer.length > MAX_STREAM_BUFFER) {
-        throw new PraxoError("gemini: stream line exceeds limit");
-      }
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const raw of lines) {
-        const line = raw.trim();
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
-        const chunk = JSON.parse(payload) as Record<string, unknown>;
-        const error = chunk.error as Record<string, unknown> | undefined;
-        if (error) {
-          throw new PraxoError(
-            `gemini: ${String(error.message ?? JSON.stringify(error))}`
-          );
-        }
-        total = parseUsage(
-          (chunk.usageMetadata as Record<string, unknown>) ?? {},
-          total
+    const consumeLine = (raw: string): boolean => {
+      const line = raw.trim();
+      if (!line.startsWith("data:")) return false;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") return false;
+      const chunk = JSON.parse(payload) as Record<string, unknown>;
+      const error = chunk.error as Record<string, unknown> | undefined;
+      if (error) {
+        throw new PraxoError(
+          `gemini: ${String(error.message ?? JSON.stringify(error))}`
         );
-        const candidates = (chunk.candidates as Record<string, unknown>[]) ?? [];
-        if (!candidates.length) continue;
-        const candidate = candidates[0];
-        finishReason =
-          (candidate.finishReason as string | undefined) ?? finishReason;
+      }
+      const feedback = chunk.promptFeedback as
+        | Record<string, unknown>
+        | undefined;
+      if (feedback?.blockReason) {
+        throw new PraxoError(
+          `gemini: prompt blocked: ${String(feedback.blockReason)}`
+        );
+      }
+      total = mergeUsage(chunk.usageMetadata, total);
+      const candidates = (chunk.candidates as Record<string, unknown>[]) ?? [];
+      for (const candidate of candidates) {
+        const reason = candidate.finishReason;
+        if (typeof reason === "string" && reason) finishReason = reason;
         const parts =
           ((candidate.content as Record<string, unknown> | undefined)
             ?.parts as Record<string, unknown>[]) ?? [];
@@ -238,16 +230,69 @@ export class GeminiModel implements StreamingModel {
           }
         }
       }
-    }
-    return {
-      message: {
-        role: ROLE_ASSISTANT,
-        content: content.join(""),
-        toolCalls: calls,
-      },
-      usage: total,
-      finishReason,
+      return finishReason !== undefined;
     };
+
+    try {
+      while (!finished) {
+        const { done, value } = await reader.read();
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer.length > MAX_STREAM_BUFFER) {
+            throw new PraxoError("gemini: stream line exceeds limit");
+          }
+          if (buffer.trim()) finished = consumeLine(buffer);
+          break;
+        }
+        receivedBytes = addStreamBytes(
+          receivedBytes,
+          value.byteLength,
+          "gemini"
+        );
+        buffer += decoder.decode(value, { stream: true });
+        if (buffer.length > MAX_STREAM_BUFFER) {
+          throw new PraxoError("gemini: stream line exceeds limit");
+        }
+        let index = buffer.indexOf("\n");
+        while (index >= 0) {
+          const line = buffer.slice(0, index);
+          buffer = buffer.slice(index + 1);
+          index = buffer.indexOf("\n");
+          if (consumeLine(line)) {
+            finished = true;
+            buffer = "";
+            break;
+          }
+        }
+      }
+      if (!finished) {
+        throw new PraxoError("gemini: stream ended before completion");
+      }
+      return {
+        message: {
+          role: ROLE_ASSISTANT,
+          content: content.join(""),
+          toolCalls: calls,
+        },
+        ...(total ? { usage: total } : {}),
+        finishReason,
+      };
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      try {
+        await reader.cancel();
+      } catch (error) {
+        if (!failed) throw error;
+      } finally {
+        try {
+          reader.releaseLock();
+        } catch (error) {
+          if (!failed) throw error;
+        }
+      }
+    }
   }
 
   private endpoint(stream: boolean): string {
@@ -286,16 +331,14 @@ export class GeminiModel implements StreamingModel {
       ((candidate.content as Record<string, unknown> | undefined)
         ?.parts as Record<string, unknown>[]) ?? [];
     const { content, calls } = parseParts(parts);
+    const parsedUsage = mergeUsage(data.usageMetadata, undefined);
     return {
       message: {
         role: ROLE_ASSISTANT,
         content,
         toolCalls: calls,
       },
-      usage: parseUsage(
-        (data.usageMetadata as Record<string, unknown>) ?? {},
-        usage()
-      ),
+      ...(parsedUsage ? { usage: parsedUsage } : {}),
       finishReason: candidate.finishReason as string | undefined,
     };
   }
@@ -391,14 +434,23 @@ function parseParts(parts: Record<string, unknown>[]): {
   return { content: text.join(""), calls };
 }
 
-function parseUsage(
-  raw: Record<string, unknown>,
-  fallback: Usage
-): Usage {
-  if (!Object.keys(raw).length) return fallback;
-  return usage(
-    Number(raw.promptTokenCount ?? 0),
-    Number(raw.candidatesTokenCount ?? 0),
-    Number(raw.cachedContentTokenCount ?? 0)
-  );
+function mergeUsage(raw: unknown, previous: Usage | undefined): Usage | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return previous;
+  const value = raw as Record<string, unknown>;
+  const input = tokenCount(value.promptTokenCount) ?? previous?.inputTokens;
+  const output = tokenCount(value.candidatesTokenCount) ?? previous?.outputTokens;
+  const cached =
+    tokenCount(value.cachedContentTokenCount) ?? previous?.cachedTokens ?? 0;
+  if (input === undefined && output === undefined && cached === 0) {
+    return previous;
+  }
+  if (input === undefined || output === undefined) return previous;
+  return usage(input, output, cached);
+}
+
+function tokenCount(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0) {
+    return undefined;
+  }
+  return raw;
 }

@@ -163,8 +163,8 @@ export class AnthropicModel implements StreamingModel {
     let buffer = "";
     const content: string[] = [];
     const blocks = new Map<number, Record<string, unknown>>();
-    let inputTokens = 0;
-    let outputTokens = 0;
+    let inputTokens: number | undefined;
+    let outputTokens: number | undefined;
     let cachedTokens = 0;
     let stopReason: string | undefined;
     let stopped = false;
@@ -198,8 +198,8 @@ export class AnthropicModel implements StreamingModel {
           if (type === "message_start") {
             const message = event.message as Record<string, unknown> | undefined;
             const stats = (message?.usage ?? {}) as Record<string, unknown>;
-            inputTokens = Number(stats.input_tokens ?? 0);
-            cachedTokens = Number(stats.cache_read_input_tokens ?? 0);
+            inputTokens = tokenCount(stats.input_tokens) ?? inputTokens;
+            cachedTokens = tokenCount(stats.cache_read_input_tokens) ?? cachedTokens;
           } else if (type === "content_block_start") {
             const index = Number(event.index ?? 0);
             if (!blocks.has(index) && blocks.size >= MAX_STREAM_CALLS) {
@@ -260,8 +260,8 @@ export class AnthropicModel implements StreamingModel {
             const delta = (event.delta ?? {}) as Record<string, unknown>;
             stopReason = (delta.stop_reason as string | undefined) ?? stopReason;
             const stats = (event.usage ?? {}) as Record<string, unknown>;
-            outputTokens = Number(stats.output_tokens ?? 0);
-            if (stats.input_tokens) inputTokens = Number(stats.input_tokens);
+            outputTokens = tokenCount(stats.output_tokens) ?? outputTokens;
+            inputTokens = tokenCount(stats.input_tokens) ?? inputTokens;
           } else if (type === "message_stop") {
             stopped = true;
             break;
@@ -304,7 +304,9 @@ export class AnthropicModel implements StreamingModel {
           content: content.join(""),
           toolCalls: calls,
         },
-        usage: usage(inputTokens, outputTokens, cachedTokens),
+        ...(inputTokens !== undefined && outputTokens !== undefined
+          ? { usage: usage(inputTokens, outputTokens, cachedTokens) }
+          : {}),
         finishReason: stopReason,
       };
     } catch (error) {
@@ -354,20 +356,28 @@ export class AnthropicModel implements StreamingModel {
       (data.content as WireContent[]) ?? []
     );
     const stats = (data.usage ?? {}) as Record<string, unknown>;
+    const inputTokens = tokenCount(stats.input_tokens);
+    const outputTokens = tokenCount(stats.output_tokens);
+    const cachedTokens = tokenCount(stats.cache_read_input_tokens) ?? 0;
     return {
       message: {
         role: ROLE_ASSISTANT,
         content,
         toolCalls: calls,
       },
-      usage: usage(
-        Number(stats.input_tokens ?? 0),
-        Number(stats.output_tokens ?? 0),
-        Number(stats.cache_read_input_tokens ?? 0)
-      ),
+      ...(inputTokens !== undefined && outputTokens !== undefined
+        ? { usage: usage(inputTokens, outputTokens, cachedTokens) }
+        : {}),
       finishReason: data.stop_reason as string | undefined,
     };
   }
+}
+
+function tokenCount(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0) {
+    return undefined;
+  }
+  return raw;
 }
 
 function buildMessages(messages: Message[]): {
