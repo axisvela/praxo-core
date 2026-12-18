@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -19,8 +20,9 @@ from ..model import (
 )
 from ._http import (
     ERROR_LIMIT as _ERROR_LIMIT,
-    add_stream_bytes,
+    STREAM_LINE_LIMIT as _MAX_STREAM_LINE,
     origin_bound_opener,
+    iter_bounded_lines,
     read_bounded,
 )
 
@@ -35,7 +37,6 @@ PROVIDER_BASE_URLS = {
     "together": "https://api.together.xyz/v1",
 }
 
-_MAX_STREAM_LINE = 8 << 20
 _MAX_STREAM_TEXT = 32 << 20
 _MAX_TOOL_CALLS = 1024
 _MAX_TOOL_BYTES = 8 << 20
@@ -262,19 +263,15 @@ class OpenAICompatibleModel:
         done = False
         content_size = 0
         tool_bytes = 0
-        received_bytes = 0
         response: Any = None
         try:
             response = self._opener.open(request, timeout=self.config.timeout)
             state.attach(response)
-            for raw_line in response:
+            for raw_line in iter_bounded_lines(
+                response, "openaicompat", line_limit=_MAX_STREAM_LINE
+            ):
                 if state.cancelled.is_set():
                     raise _Cancelled()
-                received_bytes = add_stream_bytes(
-                    received_bytes, len(raw_line), "openaicompat"
-                )
-                if len(raw_line) > _MAX_STREAM_LINE:
-                    raise PraxoError("openaicompat: stream line exceeds limit")
                 line = raw_line.decode("utf-8").strip()
                 if not line.startswith("data:"):
                     continue
@@ -334,6 +331,10 @@ class OpenAICompatibleModel:
             ) from exc
         except URLError as exc:
             raise PraxoError(f"openaicompat: {exc.reason}") from exc
+        except (OSError, ValueError) as exc:
+            if state.cancelled.is_set():
+                raise _Cancelled() from exc
+            raise
         finally:
             if response is not None:
                 state.detach(response)
@@ -459,23 +460,29 @@ def _build_call(index: int, raw: dict[str, Any]) -> ToolCall:
     )
 
 
+def _token_count(raw: Any) -> int | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    if not math.isfinite(raw):
+        return None
+    value = int(raw)
+    return value if value >= 0 and value == raw else None
+
+
 def _parse_usage(raw: Any) -> Usage:
     if not isinstance(raw, dict):
         return Usage(measured=False)
-    if "prompt_tokens" not in raw and "completion_tokens" not in raw:
+    input_tokens = _token_count(raw.get("prompt_tokens"))
+    output_tokens = _token_count(raw.get("completion_tokens"))
+    if input_tokens is None or output_tokens is None:
         return Usage(measured=False)
     details = raw.get("prompt_tokens_details")
-    if not isinstance(details, dict):
-        details = {}
-    try:
-        input_tokens = int(raw.get("prompt_tokens") or 0)
-        output_tokens = int(raw.get("completion_tokens") or 0)
-        cached_tokens = int(details.get("cached_tokens") or 0)
-    except (TypeError, ValueError):
-        return Usage(measured=False)
+    cached_tokens = _token_count(
+        details.get("cached_tokens") if isinstance(details, dict) else None
+    )
     return Usage(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
-        cached_tokens=cached_tokens,
+        cached_tokens=cached_tokens or 0,
         measured=True,
     )

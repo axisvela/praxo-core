@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, OpenerDirector, build_opener
@@ -9,6 +10,8 @@ from ..errors import PraxoError
 RESPONSE_LIMIT = 16 << 20
 ERROR_LIMIT = 64 << 10
 STREAM_LIMIT = 64 << 20
+STREAM_LINE_LIMIT = 8 << 20
+_READ_CHUNK = 64 << 10
 
 
 def read_bounded(source, provider: str, limit: int = RESPONSE_LIMIT) -> bytes:
@@ -22,6 +25,51 @@ def add_stream_bytes(total: int, amount: int, provider: str) -> int:
     if amount > STREAM_LIMIT - total:
         raise PraxoError(f"{provider}: stream exceeds size limit")
     return total + amount
+
+
+def iter_bounded_lines(
+    source,
+    provider: str,
+    *,
+    line_limit: int = STREAM_LINE_LIMIT,
+    stream_limit: int = STREAM_LIMIT,
+) -> Iterator[bytes]:
+    if line_limit < 1 or stream_limit < 1:
+        raise ValueError("stream limits must be positive")
+    buffer = bytearray()
+    total = 0
+    while True:
+        remaining_stream = stream_limit + 1 - total
+        remaining_line = line_limit + 1 - len(buffer)
+        if remaining_stream <= 0 or remaining_line <= 0:
+            if remaining_stream <= 0:
+                raise PraxoError(f"{provider}: stream exceeds size limit")
+            raise PraxoError(f"{provider}: stream line exceeds limit")
+        chunk = source.read(min(_READ_CHUNK, remaining_stream, remaining_line))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > stream_limit:
+            raise PraxoError(f"{provider}: stream exceeds size limit")
+        buffer.extend(chunk)
+        start = 0
+        while True:
+            newline = buffer.find(b"\n", start)
+            if newline < 0:
+                break
+            end = newline + 1
+            if end - start > line_limit:
+                raise PraxoError(f"{provider}: stream line exceeds limit")
+            yield bytes(buffer[start:end])
+            start = end
+        if start:
+            del buffer[:start]
+        if len(buffer) > line_limit:
+            raise PraxoError(f"{provider}: stream line exceeds limit")
+    if len(buffer) > line_limit:
+        raise PraxoError(f"{provider}: stream line exceeds limit")
+    if buffer:
+        yield bytes(buffer)
 
 
 def origin_of(url: str) -> tuple[str, str, int]:

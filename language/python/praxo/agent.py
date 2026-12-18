@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import asyncio
-import copy
-import json
 import time
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable
 
+from . import _agent_tools
 from ._agent_options import _copy_options
 from .context import (
     ContextBudget,
@@ -18,14 +16,10 @@ from .context import (
     load_agents_md,
 )
 from .errors import (
-    ApprovalDeniedError,
     ContextBudgetError,
-    InterruptDecisionInvalidError,
-    InterruptUnhandledError,
     MaxStepsError,
     MaxTokensError,
     PolicyDeniedError,
-    ToolNotFoundError,
 )
 from .event import Event, Sink
 from .hitl import (
@@ -33,9 +27,7 @@ from .hitl import (
     INTERRUPT_EDIT,
     INTERRUPT_REJECT,
     INTERRUPT_RESPOND,
-    Interrupt,
     InterruptApproval,
-    InterruptDecision,
     InterruptHandler,
 )
 from .middleware import (
@@ -45,8 +37,6 @@ from .middleware import (
     RunState,
     PIIRedactor,
     StructuredOutput,
-    ToolCall as MiddlewareToolCall,
-    ToolResult,
     ToolSelector,
     call_limit_middleware,
     fallback_model,
@@ -68,51 +58,6 @@ from .model import (
 )
 from .policy import Action, Hook
 from .tool import Registry
-
-
-def _json_equal(left: Any, right: Any) -> bool:
-    """Compare JSON values without collapsing distinct JSON types.
-
-    Python considers ``1 == True`` and ``0 == False``. Tool arguments are JSON,
-    where booleans and numbers are different types, so a bool/number change must
-    count as a change and trigger final reauthorization.
-    """
-    if isinstance(left, bool) or isinstance(right, bool):
-        return (
-            isinstance(left, bool)
-            and isinstance(right, bool)
-            and left == right
-        )
-    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        return type(left) is type(right) and left == right
-    if isinstance(left, str) or isinstance(right, str):
-        return isinstance(left, str) and isinstance(right, str) and left == right
-    if left is None or right is None:
-        return left is None and right is None
-    if isinstance(left, dict) or isinstance(right, dict):
-        if not (isinstance(left, dict) and isinstance(right, dict)):
-            return False
-        if left.keys() != right.keys():
-            return False
-        return all(_json_equal(left[key], right[key]) for key in left)
-    if isinstance(left, list) or isinstance(right, list):
-        if not (isinstance(left, list) and isinstance(right, list)):
-            return False
-        return len(left) == len(right) and all(
-            _json_equal(a, b) for a, b in zip(left, right)
-        )
-    return type(left) is type(right) and left == right
-
-
-@dataclass
-class _PreparedTool:
-    middleware_call: MiddlewareToolCall
-    call: Any
-    execution: Any | None = None
-    tool: Any | None = None
-    skip: bool = False
-    result: Any = None
-    error: BaseException | None = None
 
 
 @dataclass
@@ -405,23 +350,12 @@ class Agent:
         return out
 
     def _tool_specs(self) -> list[Any]:
-        if self._execution_options.tools is None:
-            return []
-        specs = self._execution_options.tools.specs()
-        if self.governed_tools is not None:
-            return [spec for spec in specs if spec.name in self.governed_tools]
-        if self._execution_options.allowed_tools:
-            allowed = set(self._execution_options.allowed_tools)
-            specs = [spec for spec in specs if spec.name in allowed]
-        return specs
+        return _agent_tools.tool_specs(self)
 
-    def _tool_allowed(self, name: str) -> bool:
-        if self.governed_tools is not None:
-            return name in self.governed_tools
-        return (
-            not self._execution_options.allowed_tools
-            or name in self._execution_options.allowed_tools
-        )
+    async def _invoke_tools(
+        self, calls: list[Any], run_id: str, session_id: str
+    ) -> tuple[list[Message], list[Any]]:
+        return await _agent_tools.invoke_tools(self, calls, run_id, session_id)
 
     async def _generate(self, request: Request) -> Response:
         model = self._execution_options.model
@@ -437,233 +371,6 @@ class Agent:
         for middleware in reversed(self.model_middleware):
             handler = middleware(handler)
         return await handler(request)
-
-    async def _invoke_tools(
-        self, calls: list[Any], run_id: str, session_id: str
-    ) -> tuple[list[Message], list[Any]]:
-        if self._execution_options.max_parallel_tools <= 1 or len(calls) <= 1:
-            messages_out: list[Message] = []
-            effective: list[Any] = []
-            for call in calls:
-                message, active = await self._invoke_tool(call, run_id, session_id)
-                messages_out.append(message)
-                effective.append(active)
-            return messages_out, effective
-        prepared = [
-            await self._prepare_tool(call, run_id, session_id)
-            for call in calls
-        ]
-        limit = min(self._execution_options.max_parallel_tools, len(prepared))
-        semaphore = asyncio.Semaphore(limit)
-
-        async def run(item: _PreparedTool) -> ToolResult:
-            async with semaphore:
-                return await self._execute_tool(item)
-
-        results = await asyncio.gather(*(run(item) for item in prepared))
-        messages_out: list[Message] = []
-        first_error: BaseException | None = None
-        for item, result in zip(prepared, results):
-            try:
-                messages_out.append(await self._finish_tool(item, result))
-            except BaseException as exc:
-                if first_error is None:
-                    first_error = exc
-        if first_error is not None:
-            raise first_error
-        return messages_out, [item.call for item in prepared]
-
-    async def _invoke_tool(
-        self, call: Any, run_id: str, session_id: str
-    ) -> tuple[Message, Any]:
-        prepared = await self._prepare_tool(call, run_id, session_id)
-        result = await self._execute_tool(prepared)
-        message = await self._finish_tool(prepared, result)
-        return message, prepared.call
-
-    async def _prepare_tool(
-        self, call: Any, run_id: str, session_id: str
-    ) -> _PreparedTool:
-        original_name = call.name
-        original_arguments = copy.deepcopy(call.arguments)
-        if not self._tool_allowed(original_name):
-            raise ValueError(f"agent: tool {original_name} is not allowed")
-        await self._authorize(
-            Action(
-                kind="tool.invoke",
-                session_id=session_id,
-                tool_name=original_name,
-                arguments=copy.deepcopy(original_arguments),
-            )
-        )
-        if self._execution_options.tools is None:
-            raise ToolNotFoundError(f"tool {original_name} is not registered")
-        tool_call = MiddlewareToolCall(run_id, session_id, call)
-        await self._before_tool(tool_call)
-        active = tool_call.call
-        if tool_call.skip:
-            return _PreparedTool(
-                middleware_call=tool_call,
-                call=active,
-                execution=active,
-                skip=True,
-                result=tool_call.result,
-                error=tool_call.error,
-            )
-        skip, result = await self._apply_interrupt(
-            active, run_id, session_id
-        )
-        if skip:
-            return _PreparedTool(
-                middleware_call=tool_call,
-                call=active,
-                execution=active,
-                skip=True,
-                result=result,
-            )
-        if not self._tool_allowed(active.name):
-            raise ValueError(f"agent: tool {active.name} is not allowed")
-        if (
-            active.name != original_name
-            or not _json_equal(active.arguments, original_arguments)
-        ):
-            await self._authorize(
-                Action(
-                    kind="tool.invoke",
-                    session_id=session_id,
-                    tool_name=active.name,
-                    arguments=copy.deepcopy(active.arguments),
-                )
-            )
-        execution = copy.deepcopy(active)
-        tool = self._execution_options.tools.get(execution.name)
-        await self._emit(
-            Event(
-                "tool.call",
-                session_id,
-                run_id,
-                {
-                    "name": execution.name,
-                    "arguments": copy.deepcopy(execution.arguments),
-                },
-            )
-        )
-        return _PreparedTool(
-            middleware_call=tool_call,
-            call=execution,
-            execution=execution,
-            tool=tool,
-        )
-
-    async def _apply_interrupt(
-        self, call: Any, run_id: str, session_id: str
-    ) -> tuple[bool, Any]:
-        if call.name not in self._execution_options.interrupt_on:
-            return False, None
-        if (
-            self._execution_options.on_interrupt_decision is None
-            and self._execution_options.on_interrupt is None
-        ):
-            raise InterruptUnhandledError(
-                f"agent: approval handler not configured: {call.name}"
-            )
-        await self._emit(
-            Event(
-                "tool.interrupt",
-                session_id,
-                run_id,
-                {
-                    "name": call.name,
-                    "arguments": copy.deepcopy(call.arguments),
-                },
-            )
-        )
-        interrupt = Interrupt(run_id, session_id, call)
-        if self._execution_options.on_interrupt_decision is not None:
-            decision = await maybe_await(
-                self._execution_options.on_interrupt_decision(interrupt)
-            )
-            if not isinstance(decision, InterruptDecision):
-                raise InterruptDecisionInvalidError(
-                    "agent: invalid interrupt decision"
-                )
-            if decision.action == INTERRUPT_APPROVE:
-                return False, None
-            if decision.action == INTERRUPT_EDIT:
-                if decision.arguments is None:
-                    raise InterruptDecisionInvalidError(
-                        "agent: edit requires arguments"
-                    )
-                call.arguments = copy.deepcopy(decision.arguments)
-                return False, None
-            if decision.action == INTERRUPT_REJECT:
-                raise ApprovalDeniedError(
-                    f"agent: tool call denied by approval: {call.name}: "
-                    f"{decision.reason}"
-                )
-            if decision.action == INTERRUPT_RESPOND:
-                return True, decision.response
-            raise InterruptDecisionInvalidError(
-                f"agent: invalid interrupt decision: {decision.action!r}"
-            )
-        approved = await maybe_await(self._execution_options.on_interrupt(interrupt))
-        if not approved:
-            raise ApprovalDeniedError(
-                f"agent: tool call denied by approval: {call.name}"
-            )
-        return False, None
-
-    async def _execute_tool(self, prepared: _PreparedTool) -> ToolResult:
-        if prepared.skip:
-            return ToolResult(value=prepared.result, error=prepared.error)
-        try:
-            value = await prepared.tool.invoke(
-                copy.deepcopy(prepared.call.arguments)
-            )
-            return ToolResult(value=value)
-        except Exception as exc:
-            return ToolResult(value=None, error=exc)
-
-    async def _finish_tool(
-        self, prepared: _PreparedTool, result: ToolResult
-    ) -> Message:
-        observer_error: BaseException | None = None
-        try:
-            await self._after_tool(prepared.middleware_call, result)
-        except BaseException as exc:
-            observer_error = exc
-        if result.error is not None:
-            if observer_error is not None:
-                note = (
-                    "after_tool observer failed: "
-                    f"{type(observer_error).__name__}: {observer_error}"
-                )
-                result.error.add_note(note)
-            raise result.error
-        if observer_error is not None:
-            raise observer_error
-        active = prepared.call
-        try:
-            raw = json.dumps(
-                result.value, ensure_ascii=False, separators=(",", ":")
-            ).encode("utf-8")
-        except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"agent: tool {active.name} result is not JSON-serializable: {exc}"
-            ) from exc
-        content = raw.decode("utf-8")
-        if (
-            self._execution_options.offloader is not None
-            and self._execution_options.offload_threshold_bytes > 0
-            and len(raw) > self._execution_options.offload_threshold_bytes
-        ):
-            ref = await self._execution_options.offloader.offload(
-                active.name, active.id, raw
-            )
-            if not ref:
-                raise ValueError("agent: offloader returned an empty placeholder")
-            content = ref
-        return Message(role=ROLE_TOOL, content=content, tool_id=active.id)
 
     async def _before_run(
         self, state: RunState, entered: list[Middleware]
