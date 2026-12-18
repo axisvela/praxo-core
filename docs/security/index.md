@@ -76,6 +76,11 @@ not independent security sign-off or re-verification of every SDK.
   `pkg/plugin/host/process/launcher_linux.go` and `limits_linux.go`.
 - **No WASM CPU fuel.** A CPU-bound guest relies on context cancellation and
   forced termination, not deterministic fuel accounting.
+- **Julia Windows environment runtime.** The Julia process-plugin host passes an
+  explicit token-only environment, but Julia's Windows/libuv runtime retains
+  `PATH` and `SYSTEMROOT` from the parent. Arbitrary parent variables are
+  isolated; strict Windows environment clearing requires an OS-level boundary
+  or a launcher change.
 - **HTTP redirects.** `pkg/httpclient` and the built-in OpenAI-compatible
   adapter reject cross-origin and HTTPS-to-HTTP redirects by default, so
   credentials and request bodies are not forwarded to another scheme, host, or

@@ -70,9 +70,13 @@ in this remediation:
 - Rust `Registry::specs` currently omits tool parameter schemas and risk
   metadata, and `GatewayTool::invoke` passes an empty gateway token. Changing
   these requires a reviewed public API or contract decision.
-- Erlang/Elixir OTP `Port` environment options are additive unless variables are
-  explicitly unset. Strict empty-environment isolation for those ports needs a
-  launcher or a documented platform limitation.
+- Julia's Windows/libuv process runtime retains `PATH` and `SYSTEMROOT` from the
+  parent even when an explicit environment is passed. Arbitrary parent markers
+  are isolated, but strict Windows environment clearing requires an OS-level
+  boundary or a future launcher change.
+- The wire protocol, shared error codes, and `SPEC_VERSION` remain unchanged.
+  Existing callers that relied on inherited environment variables must pass an
+  explicit environment or an absolute executable path.
 
 ## Target Design
 
@@ -133,26 +137,41 @@ checks remain open.
 
 | Work item | Scope | Status |
 | --- | --- | --- |
-| Design and plan | This document, boundary-hardening design, planning index | in progress |
-| Go reference | Default-empty child environment; regression tests | planned |
-| Python | Default-empty child environment; regression tests | planned |
-| TypeScript | Default-empty child environment; regression tests | planned |
-| Java | Default-empty child environment; regression tests | planned |
-| C# and PowerShell | Default-empty environment, serialized exchanges, regression tests | planned |
-| Rust | Default-empty environment, process-group cleanup, regression tests | planned |
-| C and C-core consumers | POSIX and Windows token-only environment; C/C++/Objective-C/Nim/Zig/D/Fortran checks | planned |
-| Ruby | `unsetenv_others` isolation; regression tests | planned |
-| PHP | Remove ambient allowlist; isolation regression tests | planned |
-| Dart | `includeParentEnvironment: false`, serialized exchanges; regression tests | planned |
-| Swift | Default-empty environment; regression tests | planned |
-| OCaml | Default-empty environment; regression tests | planned |
-| Haskell | Default-empty environment, bounded response lines, timeout termination/state; tests | planned |
-| V | Default-empty environment, bounded buffer, deadline-before-write, timeout state; tests | planned |
-| Julia | CSPRNG token, default-empty environment, full deadline, response id/version checks; tests | planned |
-| Delphi | Default-empty environment, plugin/MCP timeout enforcement, response validation; tests | planned |
-| MATLAB / Octave | Clear Java ProcessBuilder environment; isolation test | planned |
-| Erlang / Elixir | Document additive OTP Port environment limitation and test behavior | planned |
-| Final verification | Focused native suites, git status, release metadata/mirror checks | pending |
+| Design and plan | This document, boundary-hardening design, planning index | complete |
+| Go reference | Default-empty child environment; regression tests | complete; `go test ./pkg/plugin/host/process` and example plugin passed |
+| Python | Default-empty child environment; regression tests | complete; plugin process tests 8/8 passed |
+| TypeScript | Default-empty child environment; regression tests | complete; build and plugin process tests 9/9 passed |
+| Java | Default-empty child environment; regression tests | complete; offline test-compile and `ProcessHostSelfTest` passed |
+| C# and PowerShell | Default-empty environment, serialized exchanges, regression tests | complete; C# suite 495 checks passed; PowerShell runner passed |
+| Rust | Default-empty environment, process-group cleanup, regression tests | complete; `cargo test --locked --offline --test plugin_process` passed |
+| C and C-core consumers | POSIX and Windows token-only environment; C/C++/Objective-C/Nim/Zig/D/Fortran checks | C host complete; C plugin tests passed; D plugin tests passed; wrapper link checks depend on platform-specific C runtime flags |
+| Ruby | `unsetenv_others` isolation; regression tests | complete; Ruby core suite passed |
+| PHP | Remove ambient allowlist; isolation regression tests | complete; PHP plugin process test passed |
+| Dart | `includeParentEnvironment: false`, serialized exchanges; regression tests | complete; Dart core suite passed |
+| Swift | Default-empty environment; regression tests | complete in source; macOS Swift CI remains the runtime gate |
+| OCaml | Default-empty environment; regression tests | complete in source; local DkML compile remains blocked, hosted CI is the gate |
+| Haskell | Default-empty environment, bounded response lines, timeout termination/state; tests | complete; Haskell regression suite and vector groups passed |
+| V | Default-empty environment, bounded buffer, deadline-before-write, timeout state; tests | complete; V test runner passed |
+| Julia | CSPRNG token, default-empty environment, full deadline, response id/version checks; tests | complete; plugin process tests passed; Windows libuv limitation documented |
+| Delphi | Plugin/MCP timeout enforcement, response validation; environment already replaced by FPC `TProcess`; tests | complete; plugin and MCP tests passed; API snapshot current |
+| MATLAB / Octave | Clear Java ProcessBuilder environment; isolation test | complete; Octave core/package/consumer tests passed; MATLAB runtime not run |
+| Erlang / Elixir | Explicitly unset inherited OTP `Port` environment variables before setting token; tests | complete; both suites passed |
+| Final verification | Focused native suites, git status, release metadata/mirror checks | complete for locally available gates; remaining platform/CI gates are listed in Known Verification Limits |
+
+## Known Verification Limits
+
+- Swift and OCaml changes are source- and test-complete but were not compiled
+  locally on this workstation; hosted platform CI remains the execution gate.
+- MATLAB was not run natively; Octave passed.
+- C++/Nim/Zig plugin wrappers link the C archive with platform-specific C
+  runtime flags; direct C host tests passed, while ad hoc local wrapper link
+  probes on Windows hit existing `BCryptGenRandom`/compiler-runtime link flags
+  rather than a host-code failure.
+- Julia on Windows inherits `PATH` and `SYSTEMROOT` through libuv even with an
+  explicit environment; arbitrary parent variables are isolated. Strict
+  Windows isolation requires an OS-level boundary or a launcher change.
+- These checks do not close independent containment review (issue #8) or
+  establish published-registry artifact acceptance.
 
 ## Verification Criteria
 
