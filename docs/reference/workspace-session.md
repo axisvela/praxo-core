@@ -4,6 +4,28 @@
 records the problem, candidate shape, provider questions, and the criteria for
 promoting a contract into `pkg/`.
 
+## Run the workspace checks
+
+From the repository root, run the two Go modules separately:
+
+```sh
+(cd adapters/workspace && GOWORK=off go test -v ./example)
+(cd adapters/kelivela && GOWORK=off go test -v ./...)
+```
+
+The [workspace example](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example)
+uses an in-memory provider to check command results, file transfers, attach and
+close. The [KELIVELA client adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/kelivela)
+uses a local HTTP fixture to check the same operations across the service
+boundary. Its `CleanupDestroy` policy requests destruction and waits for
+confirmation, while `CleanupDetach` leaves the sandbox running.
+
+Neither test needs provider credentials. For the direct E2B test described in
+[issue #10](https://github.com/axisvela/praxo-core/issues/10), see the
+[historical adapter and its test instructions](https://github.com/axisvela/praxo-core/tree/524278e0dd51748c8477b5bf5d756dfa66d8d83c/adapters/workspace/e2b)
+at the revision immediately before the [migration to KELIVELA](https://github.com/axisvela/praxo-core/commit/23fc768ff359a1b67592631085d2d0081ad74e41).
+Live provider verification now belongs to the KELIVELA service.
+
 ## Why Evaluate This
 
 PRAXO-CORE currently separates two seams:
