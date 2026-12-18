@@ -164,6 +164,14 @@ impl Debug for InterruptAction
 impl Eq for InterruptAction
 impl PartialEq for InterruptAction
 
+## enum praxo_core::middleware::PiiFieldPolicy
+pub enum PiiFieldPolicy { Keep, Drop, Reject, }
+impl Clone for PiiFieldPolicy
+impl Copy for PiiFieldPolicy
+impl Debug for PiiFieldPolicy
+impl Eq for PiiFieldPolicy
+impl PartialEq for PiiFieldPolicy
+
 ## fn praxo_core::adapters::openai_compat::parse_stream
 pub fn parse_stream<R: BufRead>( reader: R, on_delta: &mut dyn FnMut(&str) -> Result<()>, ) -> Result<Response>
 
@@ -622,11 +630,29 @@ impl ToolSelector for ModelToolSelector
 method pub fn new(model: Option<Arc<dyn Model>>) -> Self
 method pub fn with_prompt(self, prompt: impl Into<String>, max_tools: usize) -> Self
 
+## struct praxo_core::middleware::PiiBlockPolicy
+pub struct PiiBlockPolicy { pub image_url: PiiFieldPolicy, pub data: PiiFieldPolicy, }
+impl Clone for PiiBlockPolicy
+impl Copy for PiiBlockPolicy
+impl Debug for PiiBlockPolicy
+impl Default for PiiBlockPolicy
+impl Eq for PiiBlockPolicy
+impl PartialEq for PiiBlockPolicy
+impl PiiBlockPolicy
+method pub fn new(image_url: PiiFieldPolicy, data: PiiFieldPolicy) -> Self
+
 ## struct praxo_core::middleware::PiiMiddleware
 pub struct PiiMiddleware { /* private fields */ }
 impl Middleware for PiiMiddleware
 impl PiiMiddleware
 method pub fn new(redactor: PiiRedactor) -> Self
+method pub fn with_block_policy( redactor: PiiRedactor, block_policy: PiiBlockPolicy, ) -> Self
+
+## struct praxo_core::middleware::PiiRedactedSink
+pub struct PiiRedactedSink { /* private fields */ }
+impl PiiRedactedSink
+impl Sink for PiiRedactedSink
+method pub fn new(sink: Arc<dyn Sink>, redactor: PiiRedactor) -> Self
 
 ## struct praxo_core::middleware::PiiRedactor
 pub struct PiiRedactor { /* private fields */ }

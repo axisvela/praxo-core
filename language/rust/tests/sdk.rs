@@ -8,7 +8,8 @@ use praxo_core::context::{estimate_tokens, ContextBudget};
 use praxo_core::event::{Event, Sink};
 use praxo_core::jsonschema::Schema;
 use praxo_core::middleware::{
-    CallLimitMiddleware, Middleware, MiddlewareToolCall, ModelCall, PiiMiddleware, PiiRedactor,
+    CallLimitMiddleware, Middleware, MiddlewareToolCall, ModelCall, PiiBlockPolicy, PiiFieldPolicy,
+    PiiMiddleware, PiiRedactedSink, PiiRedactor,
     RunState, StructuredOutput,
 };
 use praxo_core::model::{Message, Model, Request, Response, StreamingModel, ToolCall, Usage};
@@ -308,6 +309,96 @@ fn pii_redacts_tool_call_history() {
     assert_eq!(redacted["email"], json!("[REDACTED:email]"));
     assert_eq!(redacted["nested"]["ssn"], json!("[REDACTED:ssn]"));
     assert_eq!(original["email"], json!("a@b.com"));
+}
+
+#[test]
+fn pii_block_policy_and_redacted_sink() {
+    let message = Message {
+        role: "user".into(),
+        content: Some("a@b.com".into()),
+        content_blocks: vec![praxo_core::model::ContentBlock {
+            kind: "image".into(),
+            text: Some("a@b.com".into()),
+            image_url: Some("https://example.com/a.png?sig=secret".into()),
+            data: Some("base64data".into()),
+        }],
+        tool_calls: vec![],
+        tool_id: None,
+    };
+    let mut call = ModelCall {
+        run_id: "r1".into(),
+        session_id: "s1".into(),
+        request: Request::of(vec![message]),
+        skip: false,
+        response: None,
+    };
+    let rejecting = PiiMiddleware::with_block_policy(
+        PiiRedactor::defaults(),
+        PiiBlockPolicy::new(PiiFieldPolicy::Drop, PiiFieldPolicy::Reject),
+    );
+    let error = rejecting.before_model(&mut call).unwrap_err();
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(
+        call.request.messages[0].content_blocks[0].image_url.as_deref(),
+        Some("https://example.com/a.png?sig=secret")
+    );
+
+    let message = Message {
+        role: "user".into(),
+        content: Some("a@b.com".into()),
+        content_blocks: vec![praxo_core::model::ContentBlock {
+            kind: "image".into(),
+            text: Some("a@b.com".into()),
+            image_url: Some("https://example.com/a.png?sig=secret".into()),
+            data: Some("base64data".into()),
+        }],
+        tool_calls: vec![],
+        tool_id: None,
+    };
+    let mut drop_call = ModelCall {
+        run_id: "r1".into(),
+        session_id: "s1".into(),
+        request: Request::of(vec![message]),
+        skip: false,
+        response: None,
+    };
+    PiiMiddleware::with_block_policy(
+        PiiRedactor::defaults(),
+        PiiBlockPolicy::new(PiiFieldPolicy::Drop, PiiFieldPolicy::Keep),
+    )
+    .before_model(&mut drop_call)
+    .unwrap();
+    let block = &drop_call.request.messages[0].content_blocks[0];
+    assert!(block.image_url.is_none());
+    assert_eq!(block.data.as_deref(), Some("base64data"));
+    assert_eq!(block.text.as_deref(), Some("[REDACTED:email]"));
+
+    struct CaptureSink {
+        event: Mutex<Option<Event>>,
+    }
+    impl Sink for CaptureSink {
+        fn emit(&self, event: &Event) -> praxo_core::errors::Result<()> {
+            *self.event.lock().expect("sink") = Some(event.clone());
+            Ok(())
+        }
+    }
+    let capture = Arc::new(CaptureSink {
+        event: Mutex::new(None),
+    });
+    let sink = PiiRedactedSink::new(capture.clone(), PiiRedactor::defaults());
+    let mut data = Map::new();
+    data.insert("email".into(), json!("a@b.com"));
+    let event = Event::new("tool", "s1").run("r1").data(data);
+    sink.emit(&event).unwrap();
+    assert_eq!(
+        event.data.as_ref().unwrap()["email"],
+        json!("a@b.com")
+    );
+    let delivered = capture.event.lock().unwrap().clone().unwrap();
+    assert_eq!(
+        delivered.data.as_ref().unwrap()["email"],
+        json!("[REDACTED:email]")
+    );
 }
 
 #[test]
