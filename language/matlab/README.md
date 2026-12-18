@@ -12,13 +12,13 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` (MATLAB toolbox) |
-| Source version | `0.11.0` |
-| Latest source release | `matlab/v0.11.0` |
-| Published File Exchange version | `0.10.0` (published 2026-12-01) |
+| Source version | `0.15.0` |
+| Latest source release | `matlab/v0.15.0` |
+| Registry | MATLAB File Exchange (published version may lag source) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Install | File Exchange Add-On, or the release ZIP / source path |
 | License | MIT |
-| Contract | `SPEC_VERSION` `0.2.0` |
+| Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/matlab/ |
 
 ## Install and Quickstart
@@ -104,10 +104,10 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 | Subagent delegation | synchronous seam |
 | Memory, checkpoint, policy, HITL | native Core-local |
 
-Native MATLAB Core source tag `matlab/v0.11.0` is released; see
-[CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. Version `0.9.1` is
-published on
-[MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core).
+Native MATLAB Core current source tag is `matlab/v0.15.0`; see
+[CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. The
+[MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
+entry may lag the source version.
 The shared implementation passes all eleven vector groups under GNU Octave
 11.3.0 and includes the native agent loop, memory store, checkpoint allowlist,
 lexical path policy, context compaction, event sinks, middleware helpers, tool
@@ -116,8 +116,8 @@ delegation. It does not delegate its behavior to Go or another language Core.
 
 MATLAB and Octave share the implementation in
 `language/matlab-octave-core/+praxo`. The Octave package root lives in
-`language/octave`, also at source `0.10.0`; its source release is
-`octave/v0.10.0`. Local validation uses GNU Octave
+`language/octave`, also at current source version `0.15.0`; its source release is
+`octave/v0.15.0`. Local validation uses GNU Octave
 11.3.0, including the shared service-auth test; native MATLAB compatibility is a
 target, not yet independently verified. The source tag does not imply production
 readiness or a delivery date.
