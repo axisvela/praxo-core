@@ -4,9 +4,9 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Objective-C, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only; source tag objc/v0.13.0. Source version `0.13.0`, source
-tag `objc/v0.13.0`. Published registry version: not published. Registry
-pages are release snapshots; verify the published version before relying on a feature.
+**Status:** source-only; not published to a registry. Current version `0.14.0`, source
+tag `objc/v0.14.0`. Registry pages are release snapshots; verify
+the installed package version before relying on a feature.
 
 ## Package
 
@@ -14,11 +14,10 @@ pages are release snapshots; verify the published version before relying on a fe
 | --- | --- |
 | Package | `praxo-core-objc` |
 | Registry | Source |
-| Source version | `0.13.0` |
-| Published registry version | not published |
-| Install (published) | not published |
+| Version | `0.14.0` |
+| Install | not published |
 | Install (source/release prepared) | `See README/SETUP.md` |
-| Source tag | `objc/v0.13.0` |
+| Source tag | `objc/v0.14.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/objc/ |
@@ -75,8 +74,8 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Do not infer exactly-once execution, complete sandbox isolation, production
   security certification, live-provider behavior, or physical safety from this
   package.
-- Check the registry page and source tag for the exact version; source READMEs
-  and canonical documentation may be newer than a published registry page.
+- Check the installed registry page and source tag for the exact version; source
+  READMEs and canonical documentation may be newer than a published registry page.
 - Reference application sources are not end-to-end portfolio acceptance. See each
   README and the [verification evidence](https://axisvela.github.io/praxo-core/project/evaluation/verification-evidence/).
 

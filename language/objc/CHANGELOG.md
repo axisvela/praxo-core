@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-18
+
+Source tag `objc/v0.14.0`.
+
+- Harden path link resolution, MCP stdio deadlines/process groups, HTTP response bounds/redirects, plugin timeouts, Gemini streaming, and POSIX test setup.
+
 ## 0.13.0 - 2026-12-13
 
 Source tag `objc/v0.13.0`.
