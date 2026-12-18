@@ -561,10 +561,11 @@ method to_wire() -> 'dict[str, Any]'
 
 ## Usage
 class Usage
-constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0) -> None
+constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0, measured: 'bool' = True) -> None
 field input_tokens: int = 0
 field output_tokens: int = 0
 field cached_tokens: int = 0
+field measured: bool = True
 method to_wire() -> 'dict[str, Any]'
 
 ## call_limit_middleware
@@ -688,12 +689,13 @@ method generate_stream(request: 'Request', on_delta: 'Callable[[str], Any]') -> 
 
 ## OpenAIConfig
 class OpenAIConfig
-constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>) -> None
+constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>, include_usage: 'bool' = True) -> None
 field base_url: str
 field api_key: str = ''
 field model: str = ''
 field timeout: float = 60.0
 field headers: dict[str, str] = <factory>
+field include_usage: bool = True
 classmethod for_provider(provider: 'str', model: 'str', api_key: 'str' = '', **kwargs: 'Any') -> 'OpenAIConfig'
 
 ## OtelSink
@@ -735,12 +737,13 @@ method generate_stream(request: 'Request', on_delta: 'Callable[[str], Any]') -> 
 
 ## OpenAIConfig
 class OpenAIConfig
-constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>) -> None
+constructor(base_url: 'str', api_key: 'str' = '', model: 'str' = '', timeout: 'float' = 60.0, headers: 'dict[str, str]' = <factory>, include_usage: 'bool' = True) -> None
 field base_url: str
 field api_key: str = ''
 field model: str = ''
 field timeout: float = 60.0
 field headers: dict[str, str] = <factory>
+field include_usage: bool = True
 classmethod for_provider(provider: 'str', model: 'str', api_key: 'str' = '', **kwargs: 'Any') -> 'OpenAIConfig'
 
 
@@ -1765,10 +1768,11 @@ method to_wire() -> 'dict[str, Any]'
 
 ## Usage
 class Usage
-constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0) -> None
+constructor(input_tokens: 'int' = 0, output_tokens: 'int' = 0, cached_tokens: 'int' = 0, measured: 'bool' = True) -> None
 field input_tokens: int = 0
 field output_tokens: int = 0
 field cached_tokens: int = 0
+field measured: bool = True
 method to_wire() -> 'dict[str, Any]'
 
 # module praxo.plugin

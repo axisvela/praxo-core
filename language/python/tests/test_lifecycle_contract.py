@@ -151,6 +151,77 @@ class BatchObservationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(healthy.calls), 1)
         self.assertEqual([name for name, _ in after_tool], ["boom", "ok"])
 
+    async def test_primary_tool_error_survives_observer_failure(self):
+        primary = RuntimeError("tool failed")
+        tool = RecordingTool("boom", primary)
+        tools = Registry()
+        tools.register(tool)
+        observed = []
+
+        def observer(call, result):
+            observed.append(call.call.name)
+            raise ValueError("observer failed")
+
+        agent = Agent(
+            AgentOptions(
+                model=MultiToolModel(["boom"]),
+                tools=tools,
+                middleware=[Middleware(after_tool=observer)],
+                legacy=True,
+            )
+        )
+        with self.assertRaises(RuntimeError) as caught:
+            await agent.run(Session(id="s1"), "go")
+        self.assertIs(caught.exception, primary)
+        self.assertEqual(observed, ["boom"])
+        notes = getattr(caught.exception, "__notes__", [])
+        self.assertTrue(any("observer failed" in note for note in notes))
+
+    async def test_observer_intentional_conversion_is_respected(self):
+        tool = RecordingTool("boom", RuntimeError("tool failed"))
+        tools = Registry()
+        tools.register(tool)
+        observed = []
+
+        def observer(call, result):
+            observed.append(call.call.name)
+            result.error = None
+            result.value = {"converted": True}
+
+        agent = Agent(
+            AgentOptions(
+                model=MultiToolModel(["boom"]),
+                tools=tools,
+                middleware=[Middleware(after_tool=observer)],
+                legacy=True,
+            )
+        )
+        result = await agent.run(Session(id="s1"), "go")
+        self.assertEqual(result.output, "final")
+        self.assertEqual(observed, ["boom"])
+
+    async def test_observer_can_intentionally_convert_success_to_error(self):
+        tool = RecordingTool("ok")
+        tools = Registry()
+        tools.register(tool)
+        observed = []
+
+        def observer(call, result):
+            observed.append(call.call.name)
+            result.error = ValueError("converted by observer")
+
+        agent = Agent(
+            AgentOptions(
+                model=MultiToolModel(["ok"]),
+                tools=tools,
+                middleware=[Middleware(after_tool=observer)],
+                legacy=True,
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "converted by observer"):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(observed, ["ok"])
+
 
 class HistoryModel:
     def __init__(self):

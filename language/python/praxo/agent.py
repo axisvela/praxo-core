@@ -339,13 +339,18 @@ class Agent:
                     + response.usage.output_tokens,
                     cached_tokens=usage.cached_tokens
                     + response.usage.cached_tokens,
+                    measured=usage.measured and response.usage.measured,
                 )
-                if (
-                    self._execution_options.max_tokens > 0
-                    and usage.input_tokens + usage.output_tokens
-                    > self._execution_options.max_tokens
-                ):
-                    raise MaxTokensError("agent: max tokens exceeded")
+                if self._execution_options.max_tokens > 0:
+                    if not usage.measured:
+                        raise MaxTokensError(
+                            "agent: max tokens exceeded: usage unavailable"
+                        )
+                    if (
+                        usage.input_tokens + usage.output_tokens
+                        > self._execution_options.max_tokens
+                    ):
+                        raise MaxTokensError("agent: max tokens exceeded")
                 if not response.message.tool_calls:
                     messages.append(response.message)
                     result = Result(
@@ -622,9 +627,21 @@ class Agent:
     async def _finish_tool(
         self, prepared: _PreparedTool, result: ToolResult
     ) -> Message:
-        await self._after_tool(prepared.middleware_call, result)
+        observer_error: BaseException | None = None
+        try:
+            await self._after_tool(prepared.middleware_call, result)
+        except BaseException as exc:
+            observer_error = exc
         if result.error is not None:
+            if observer_error is not None:
+                note = (
+                    "after_tool observer failed: "
+                    f"{type(observer_error).__name__}: {observer_error}"
+                )
+                result.error.add_note(note)
             raise result.error
+        if observer_error is not None:
+            raise observer_error
         active = prepared.call
         try:
             raw = json.dumps(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
@@ -34,6 +35,53 @@ PROVIDER_BASE_URLS = {
     "together": "https://api.together.xyz/v1",
 }
 
+_MAX_STREAM_LINE = 8 << 20
+_MAX_STREAM_TEXT = 32 << 20
+_MAX_TOOL_CALLS = 1024
+_MAX_TOOL_BYTES = 8 << 20
+
+
+class _Cancelled(Exception):
+    pass
+
+
+class _CallState:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.cancelled = threading.Event()
+        self._response: Any = None
+
+    def attach(self, response: Any) -> None:
+        with self._lock:
+            if self.cancelled.is_set():
+                close_now = response
+            else:
+                self._response = response
+                close_now = None
+        if close_now is not None:
+            self._close(close_now)
+            raise _Cancelled()
+
+    def detach(self, response: Any) -> None:
+        with self._lock:
+            if self._response is response:
+                self._response = None
+        self._close(response)
+
+    def cancel(self) -> None:
+        self.cancelled.set()
+        with self._lock:
+            response = self._response
+        if response is not None:
+            self._close(response)
+
+    @staticmethod
+    def _close(response: Any) -> None:
+        try:
+            response.close()
+        except Exception:
+            pass
+
 
 @dataclass
 class OpenAIConfig:
@@ -42,6 +90,7 @@ class OpenAIConfig:
     model: str = ""
     timeout: float = 60.0
     headers: dict[str, str] = field(default_factory=dict)
+    include_usage: bool = True
 
     @classmethod
     def for_provider(
@@ -70,14 +119,61 @@ class OpenAICompatibleModel:
 
     async def generate(self, request: Request) -> Response:
         payload = self._payload(request, stream=False)
-        data = await asyncio.to_thread(self._post, payload)
+        data = await self._run_blocking(
+            lambda state: self._post(payload, state)
+        )
         return self._parse_response(data)
 
     async def generate_stream(
         self, request: Request, on_delta: Callable[[str], Any]
     ) -> Response:
         payload = self._payload(request, stream=True)
-        return await asyncio.to_thread(self._post_stream, payload, on_delta)
+        return await self._run_blocking(
+            lambda state: self._post_stream(payload, on_delta, state)
+        )
+
+    async def _run_blocking(self, work: Callable[[_CallState], Any]) -> Any:
+        loop = asyncio.get_running_loop()
+        state = _CallState()
+        future: asyncio.Future[Any] = loop.create_future()
+
+        def set_result(value: Any) -> None:
+            if not future.done():
+                future.set_result(value)
+
+        def set_exception(error: BaseException) -> None:
+            if not future.done():
+                future.set_exception(error)
+
+        def worker() -> None:
+            try:
+                result = work(state)
+            except BaseException as exc:
+                if state.cancelled.is_set():
+                    return
+                try:
+                    loop.call_soon_threadsafe(set_exception, exc)
+                except RuntimeError:
+                    return
+            else:
+                if state.cancelled.is_set():
+                    return
+                try:
+                    loop.call_soon_threadsafe(set_result, result)
+                except RuntimeError:
+                    return
+
+        thread = threading.Thread(
+            target=worker,
+            name="praxo-openaicompat-http",
+            daemon=True,
+        )
+        thread.start()
+        try:
+            return await future
+        except asyncio.CancelledError:
+            state.cancel()
+            raise
 
     def _payload(self, request: Request, stream: bool) -> dict[str, Any]:
         messages = [_openai_message(message) for message in request.messages]
@@ -86,6 +182,8 @@ class OpenAICompatibleModel:
             "messages": messages,
             "stream": stream,
         }
+        if stream and self.config.include_usage:
+            payload["stream_options"] = {"include_usage": True}
         if request.tools:
             tools = []
             for spec in request.tools:
@@ -111,7 +209,7 @@ class OpenAICompatibleModel:
             payload["temperature"] = request.temperature
         return payload
 
-    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, payload: dict[str, Any], state: _CallState) -> dict[str, Any]:
         data = json.dumps(payload).encode("utf-8")
         request = HTTPRequest(
             self._endpoint(),
@@ -119,10 +217,18 @@ class OpenAICompatibleModel:
             headers=self._headers(),
             method="POST",
         )
+        response: Any = None
         try:
-            with self._opener.open(request, timeout=self.config.timeout) as response:
-                body = read_bounded(response, "openaicompat").decode("utf-8")
-                return json.loads(body)
+            response = self._opener.open(request, timeout=self.config.timeout)
+            state.attach(response)
+            if state.cancelled.is_set():
+                raise _Cancelled()
+            body = read_bounded(response, "openaicompat").decode("utf-8")
+            if state.cancelled.is_set():
+                raise _Cancelled()
+            return json.loads(body)
+        except _Cancelled:
+            raise
         except HTTPError as exc:
             body = read_bounded(exc, "openaicompat", _ERROR_LIMIT).decode(
                 "utf-8", errors="replace"
@@ -132,11 +238,15 @@ class OpenAICompatibleModel:
             ) from exc
         except URLError as exc:
             raise PraxoError(f"openaicompat: {exc.reason}") from exc
+        finally:
+            if response is not None:
+                state.detach(response)
 
     def _post_stream(
         self,
         payload: dict[str, Any],
         on_delta: Callable[[str], Any],
+        state: _CallState,
     ) -> Response:
         data = json.dumps(payload).encode("utf-8")
         request = HTTPRequest(
@@ -147,64 +257,74 @@ class OpenAICompatibleModel:
         )
         content: list[str] = []
         calls: dict[int, dict[str, Any]] = {}
-        usage = Usage()
+        usage = Usage(measured=False)
         finish_reason: str | None = None
         done = False
         content_size = 0
         tool_bytes = 0
         received_bytes = 0
+        response: Any = None
         try:
-            with self._opener.open(request, timeout=self.config.timeout) as response:
-                for raw_line in response:
-                    received_bytes = add_stream_bytes(
-                        received_bytes, len(raw_line), "openaicompat"
-                    )
-                    if len(raw_line) > 8 << 20:
-                        raise PraxoError("openaicompat: stream line exceeds limit")
-                    line = raw_line.decode("utf-8").strip()
-                    if not line.startswith("data:"):
-                        continue
-                    chunk = line[5:].strip()
-                    if chunk == "[DONE]":
-                        done = True
-                        break
-                    if not chunk:
-                        continue
-                    event = json.loads(chunk)
-                    if event.get("usage"):
-                        usage = _parse_usage(event["usage"])
-                    for choice in event.get("choices", []):
-                        finish_reason = choice.get("finish_reason") or finish_reason
-                        delta = choice.get("delta") or {}
-                        text = delta.get("content")
-                        if text:
-                            content_size += len(text)
-                            if content_size > 32 << 20:
-                                raise PraxoError("openaicompat: stream text exceeds limit")
-                            content.append(text)
-                            on_delta(text)
-                        for call in delta.get("tool_calls") or []:
-                            index = call.get("index", 0)
-                            if index not in calls and len(calls) >= 1024:
-                                raise PraxoError("openaicompat: stream exceeds tool call limit")
-                            slot = calls.setdefault(
-                                index,
-                                {"id": "", "name": "", "arguments": ""},
-                            )
-                            if call.get("id"):
-                                slot["id"] = call["id"]
-                                tool_bytes += len(str(call["id"]))
-                            function = call.get("function") or {}
-                            if function.get("name"):
-                                value = str(function["name"])
-                                slot["name"] += value
-                                tool_bytes += len(value)
-                            if function.get("arguments"):
-                                value = str(function["arguments"])
-                                slot["arguments"] += value
-                                tool_bytes += len(value)
-                            if tool_bytes > 8 << 20:
-                                raise PraxoError("openaicompat: stream metadata exceeds limit")
+            response = self._opener.open(request, timeout=self.config.timeout)
+            state.attach(response)
+            for raw_line in response:
+                if state.cancelled.is_set():
+                    raise _Cancelled()
+                received_bytes = add_stream_bytes(
+                    received_bytes, len(raw_line), "openaicompat"
+                )
+                if len(raw_line) > _MAX_STREAM_LINE:
+                    raise PraxoError("openaicompat: stream line exceeds limit")
+                line = raw_line.decode("utf-8").strip()
+                if not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if chunk == "[DONE]":
+                    done = True
+                    break
+                if not chunk:
+                    continue
+                event = json.loads(chunk)
+                if event.get("usage") is not None:
+                    parsed_usage = _parse_usage(event["usage"])
+                    if parsed_usage.measured:
+                        usage = parsed_usage
+                for choice in event.get("choices", []):
+                    finish_reason = choice.get("finish_reason") or finish_reason
+                    delta = choice.get("delta") or {}
+                    text = delta.get("content")
+                    if text:
+                        content_size += len(text)
+                        if content_size > _MAX_STREAM_TEXT:
+                            raise PraxoError("openaicompat: stream text exceeds limit")
+                        content.append(text)
+                        if state.cancelled.is_set():
+                            raise _Cancelled()
+                        on_delta(text)
+                    for call in delta.get("tool_calls") or []:
+                        index = call.get("index", 0)
+                        if index not in calls and len(calls) >= _MAX_TOOL_CALLS:
+                            raise PraxoError("openaicompat: stream exceeds tool call limit")
+                        slot = calls.setdefault(
+                            index,
+                            {"id": "", "name": "", "arguments": ""},
+                        )
+                        if call.get("id"):
+                            tool_bytes += len(str(call["id"]))
+                            slot["id"] = call["id"]
+                        function = call.get("function") or {}
+                        if function.get("name"):
+                            value = str(function["name"])
+                            tool_bytes += len(value)
+                            slot["name"] += value
+                        if function.get("arguments"):
+                            value = str(function["arguments"])
+                            tool_bytes += len(value)
+                            slot["arguments"] += value
+                        if tool_bytes > _MAX_TOOL_BYTES:
+                            raise PraxoError("openaicompat: stream metadata exceeds limit")
+        except _Cancelled:
+            raise
         except HTTPError as exc:
             body = read_bounded(exc, "openaicompat", _ERROR_LIMIT).decode(
                 "utf-8", errors="replace"
@@ -214,6 +334,11 @@ class OpenAICompatibleModel:
             ) from exc
         except URLError as exc:
             raise PraxoError(f"openaicompat: {exc.reason}") from exc
+        finally:
+            if response is not None:
+                state.detach(response)
+        if state.cancelled.is_set():
+            raise _Cancelled()
         if not done and finish_reason is None:
             raise PraxoError("openaicompat: stream ended before completion")
         tool_calls = [_build_call(index, value) for index, value in sorted(calls.items())]
@@ -256,7 +381,7 @@ class OpenAICompatibleModel:
                 content=message.get("content") or "",
                 tool_calls=calls,
             ),
-            usage=_parse_usage(data.get("usage") or {}),
+            usage=_parse_usage(data.get("usage")),
             finish_reason=choice.get("finish_reason"),
         )
 
@@ -334,10 +459,23 @@ def _build_call(index: int, raw: dict[str, Any]) -> ToolCall:
     )
 
 
-def _parse_usage(raw: dict[str, Any]) -> Usage:
-    details = raw.get("prompt_tokens_details") or {}
+def _parse_usage(raw: Any) -> Usage:
+    if not isinstance(raw, dict):
+        return Usage(measured=False)
+    if "prompt_tokens" not in raw and "completion_tokens" not in raw:
+        return Usage(measured=False)
+    details = raw.get("prompt_tokens_details")
+    if not isinstance(details, dict):
+        details = {}
+    try:
+        input_tokens = int(raw.get("prompt_tokens") or 0)
+        output_tokens = int(raw.get("completion_tokens") or 0)
+        cached_tokens = int(details.get("cached_tokens") or 0)
+    except (TypeError, ValueError):
+        return Usage(measured=False)
     return Usage(
-        input_tokens=int(raw.get("prompt_tokens", 0)),
-        output_tokens=int(raw.get("completion_tokens", 0)),
-        cached_tokens=int(details.get("cached_tokens", 0)),
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cached_tokens=cached_tokens,
+        measured=True,
     )
