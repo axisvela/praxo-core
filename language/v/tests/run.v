@@ -27,6 +27,7 @@ __global (
 	shared_hint_timeout_ms int
 	shared_extension_events []string
 	pii_captured []praxo.Event
+	tool_spec_seen []praxo.ToolSpec
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -186,6 +187,30 @@ fn test_context() {
 	output, ok := praxo.compact_context(praxo.context_budget(0, 0), messages)
 	assert ok
 	assert output.len == 3
+}
+
+fn tool_spec_capture(request praxo.Request) !praxo.Response {
+	tool_spec_seen = request.tools.clone()
+	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}),
+		praxo.usage(0, 0))
+}
+
+fn test_tool_spec_provider() {
+	tool_spec_seen = []praxo.ToolSpec{}
+	model := praxo.callback_model(tool_spec_capture)
+	mut tool := praxo.func_tool('custom', 'Custom')
+	tool.parameters = {'type': json2.Any('object')}
+	tool.risk = 'read'
+	mut options := praxo.agent_options(model)
+	options.tools = [tool]
+	result := praxo.run_agent(options, praxo.session('s1', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert result.output == 'done'
+	assert tool_spec_seen.len == 1
+	assert tool_spec_seen[0].name == 'custom'
+	assert (tool_spec_seen[0].parameters['type'] or { json2.Any('') }).str() == 'object'
+	assert tool_spec_seen[0].risk == 'read'
 }
 
 fn test_pii() {
@@ -2693,6 +2718,7 @@ fn main() {
 	test_checkpoint()
 	test_path_normalization()
 	test_context()
+	test_tool_spec_provider()
 	test_pii()
 	test_agent()
 	test_run_ids()

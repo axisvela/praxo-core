@@ -24,6 +24,7 @@ provided. `praxo.callback_model` accepts a synchronous consumer function from
 | `model.Response` | `praxo.Response` | parity | P1 |
 | `model.Usage` | `praxo.Usage` | parity | P1 |
 | `tool.Tool` | `praxo.Tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo.tool_spec_for` | parity | P1 |
 | `tool.Registry` | `praxo.AgentOptions` | partial | P1 |
 | `event.Event` | `praxo.Event` | parity | P1 |
 | `event.Sink` | `praxo.Sink` | parity | P1 |

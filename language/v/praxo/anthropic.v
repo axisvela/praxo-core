@@ -160,9 +160,14 @@ fn anthropic_payload(adapter &AnthropicCompatible, request Request) map[string]j
 		mut tools := []json2.Any{cap: request.tools.len}
 		for tool in request.tools {
 			mut schema := map[string]json2.Any{}
-			schema['type'] = json2.Any('object')
-			mut properties := map[string]json2.Any{}
-			schema['properties'] = json2.Any(properties)
+			for key, value in tool.parameters {
+				schema[key] = value
+			}
+			if schema.len == 0 {
+				schema['type'] = json2.Any('object')
+				mut properties := map[string]json2.Any{}
+				schema['properties'] = json2.Any(properties)
+			}
 			mut tool_value := map[string]json2.Any{}
 			tool_value['name'] = json2.Any(tool.name)
 			tool_value['description'] = json2.Any(tool.description)

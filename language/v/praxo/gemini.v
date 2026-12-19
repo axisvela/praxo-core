@@ -166,9 +166,14 @@ fn gemini_payload(adapter &GeminiCompatible, request Request) map[string]json2.A
 		mut declarations := []json2.Any{cap: request.tools.len}
 		for tool in request.tools {
 			mut parameters := map[string]json2.Any{}
-			parameters['type'] = json2.Any('object')
-			mut properties := map[string]json2.Any{}
-			parameters['properties'] = json2.Any(properties)
+			for key, value in tool.parameters {
+				parameters[key] = value
+			}
+			if parameters.len == 0 {
+				parameters['type'] = json2.Any('object')
+				mut properties := map[string]json2.Any{}
+				parameters['properties'] = json2.Any(properties)
+			}
 			mut declaration := map[string]json2.Any{}
 			declaration['name'] = json2.Any(tool.name)
 			declaration['description'] = json2.Any(tool.description)

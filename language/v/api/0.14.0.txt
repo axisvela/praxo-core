@@ -196,6 +196,7 @@ subagent_run
 tool_call
 tool_selection
 tool_spec
+tool_spec_for
 truncate_to_tokens
 usage
 usage_plus

@@ -141,7 +141,12 @@ fn openai_message(message Message) map[string]json2.Any {
 
 fn openai_tool(tool ToolSpec) map[string]json2.Any {
 	mut parameters := map[string]json2.Any{}
-	parameters['type'] = json2.Any('object')
+	for key, value in tool.parameters {
+		parameters[key] = value
+	}
+	if parameters.len == 0 {
+		parameters['type'] = json2.Any('object')
+	}
 	mut function_value := map[string]json2.Any{}
 	function_value['name'] = json2.Any(tool.name)
 	function_value['description'] = json2.Any(tool.description)

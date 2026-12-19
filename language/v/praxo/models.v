@@ -37,6 +37,8 @@ pub struct ToolSpec {
 pub:
 	name        string
 	description string
+	parameters  map[string]json2.Any
+	risk        string
 }
 
 pub struct Usage {

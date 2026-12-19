@@ -13,6 +13,8 @@ pub struct Tool {
 pub mut:
 	name          string
 	description   string
+	parameters    map[string]json2.Any
+	risk          string
 	calls         int
 	invoke        fn (arguments map[string]json2.Any) json2.Any = echo_invoke
 	invoke_result ?fn (arguments map[string]json2.Any) !json2.Any
@@ -202,10 +204,19 @@ pub fn agent_options(model &Model) AgentOptions {
 	return AgentOptions{model: model, max_steps: 8, session_id: 's1'}
 }
 
+pub fn tool_spec_for(tool &Tool) ToolSpec {
+	return ToolSpec{
+		name: tool.name
+		description: tool.description
+		parameters: tool.parameters
+		risk: tool.risk
+	}
+}
+
 fn tool_specs(tools []&Tool) []ToolSpec {
 	mut specs := []ToolSpec{cap: tools.len}
 	for tool in tools {
-		specs << tool_spec(tool.name, tool.description)
+		specs << tool_spec_for(tool)
 	}
 	return specs
 }
