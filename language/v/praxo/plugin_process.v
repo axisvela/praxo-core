@@ -185,7 +185,11 @@ fn (mut host PluginProcessHost) cancel(id string) {
 	frame['service'] = json2.Any(plugin_process_control_service)
 	frame['method'] = json2.Any('cancel')
 	frame['token'] = json2.Any(host.token)
-	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
+	plugin_process_write(mut host.process, encode_json(json2.Any(frame)) + '\n',
+		time.now().add(host.config.grace_period)) or {
+		host.active = false
+		host.process.signal_pgkill()
+	}
 }
 
 fn normalize_code(code string) string {

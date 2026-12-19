@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Bound POSIX plugin writes with nonblocking I/O and the exchange deadline;
-  bound request frames and validate response versions. Windows synchronous
-  writes still lack interruptible deadlines.
+- Bound POSIX and Windows plugin writes with nonblocking I/O and the exchange
+  deadline; bound request frames and validate response versions. Windows uses
+  `PIPE_NOWAIT`, handles partial writes, and fails closed if configuration fails.
 - Keep the frame limit internal instead of expanding the public API. Plugin
   environments require explicit runtime variables and absolute executable paths.
 
