@@ -166,19 +166,26 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (wrapped false)
  (modules {modules})
  (private_modules {private_modules})
+ (flags (:standard -g))
  (foreign_stubs
   (language c)
   (names praxo_plugin_io_stubs))
  (libraries unix))
 """.encode()
-    files["tests/dune"] = b"""(executable
+    files["tests/dune"] = b"""(env
+ (_ (flags (:standard -g))))
+
+(executable
  (name process_plugin)
+ (modes byte)
+ (link_flags (:standard -custom -g))
  (modules process_plugin)
  (libraries praxo-core unix))
 
 (test
  (name praxo_tests)
  (modes byte)
+ (link_flags (:standard -custom -g))
  (modules praxo_tests praxo_adapter_tests)
  (libraries praxo-core unix)
  (deps (source_tree spec) (source_tree tests))
@@ -187,12 +194,14 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
 (test
  (name plugin_pipe)
  (modes byte)
+ (link_flags (:standard -custom -g))
  (modules plugin_pipe)
  (libraries praxo-core unix))
 
 (test
  (name praxo_portable_shared_tests)
  (modes byte)
+ (link_flags (:standard -custom -g))
  (modules praxo_portable_shared_tests)
  (libraries praxo-core unix)
  (deps (source_tree spec))
