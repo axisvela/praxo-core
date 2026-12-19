@@ -1397,6 +1397,27 @@ schema_spec = schema_registry.specs.first
 check(schema_spec.parameters['required'] == ['target'] && schema_spec.risk == 'write',
       'tool schema')
 
+provider_registry = Praxo::Agent::ToolRegistry.new
+provider_registry.register(Praxo::Agent::FuncTool.new('plain', 'Plain tool', ->(_args) { 'ok' }))
+provider_tool = Class.new do
+  include Praxo::Agent::SpecProvider
+  def name = 'custom'
+  def description = 'Custom tool'
+  def parameters = {
+    'type' => 'object',
+    'properties' => { 'value' => { 'type' => 'string' } }
+  }
+  def risk = 'read'
+  def invoke(_arguments) = 'custom'
+end.new
+provider_registry.register(provider_tool)
+provider_specs = provider_registry.specs
+check(provider_specs.map(&:name) == %w[custom plain], 'spec provider order')
+check(provider_specs[0].parameters['properties']['value']['type'] == 'string', 'spec provider parameters')
+check(provider_specs[0].risk == 'read', 'spec provider risk')
+check(provider_specs[1].parameters.nil? && provider_specs[1].description == 'Plain tool',
+      'spec provider default')
+
 plugin_fixture = File.expand_path('fixtures/process_plugin.py', __dir__)
 python_path = ENV['PYTHON'] || ENV.fetch('PATH', '').split(File::PATH_SEPARATOR).flat_map do |dir|
   %w[python3 python python3.exe python.exe].map { |name| File.join(dir, name) }
