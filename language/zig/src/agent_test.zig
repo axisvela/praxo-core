@@ -24,6 +24,70 @@ test "safe-default guards are off by default" {
     try testing.expectEqualStrings("ok", result.output);
 }
 
+const SpecCaptureModel = struct {
+    seen: *[]const models.ToolSpec,
+
+    fn model(self: *SpecCaptureModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, request: models.Request) anyerror!models.Response {
+        const self: *SpecCaptureModel = @ptrCast(@alignCast(ctx));
+        self.seen.* = request.tools;
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+fn specInvoke(_: *anyopaque, arguments: json.Json) anyerror!json.Json {
+    return arguments;
+}
+
+test "tool spec provider exposes required metadata" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var context: u8 = 0;
+    const parameters = json.Json{ .object = .empty };
+    const tool = agent.Tool{
+        .ctx = @ptrCast(&context),
+        .name = "custom",
+        .description = "Custom",
+        .parameters = parameters,
+        .risk = "read",
+        .invokeFn = specInvoke,
+    };
+    var registry = agent.Registry.init(allocator);
+    try registry.register(tool);
+    const registered = try registry.specs(allocator);
+    try testing.expectEqual(@as(usize, 1), registered.len);
+    try testing.expectEqualStrings("custom", registered[0].name);
+    try testing.expectEqualStrings("Custom", registered[0].description);
+    try testing.expectEqualStrings("read", registered[0].risk.?);
+    try testing.expect(registered[0].parameters != null);
+
+    const plain = agent.Tool{
+        .ctx = @ptrCast(&context),
+        .name = "plain",
+        .description = "Plain",
+        .invokeFn = specInvoke,
+    };
+    const plain_spec = plain.spec();
+    try testing.expect(plain_spec.parameters == null);
+    try testing.expect(plain_spec.risk == null);
+
+    var seen: []const models.ToolSpec = &.{};
+    var capture = SpecCaptureModel{ .seen = &seen };
+    var instance = agent.Agent.init(.{
+        .model = capture.model(),
+        .tools = &registry,
+    });
+    const result = try instance.run(allocator, .{ .id = "s1" }, "go");
+    try testing.expectEqualStrings("done", result.output);
+    try testing.expectEqual(@as(usize, 1), seen.len);
+    try testing.expectEqualStrings("read", seen[0].risk.?);
+    try testing.expect(seen[0].parameters != null);
+}
+
 test "require policy rejects a missing policy" {
     var static_model = agent.StaticModel{ .content = "ok" };
     const options = agent.AgentOptions{

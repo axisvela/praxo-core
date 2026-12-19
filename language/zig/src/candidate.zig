@@ -459,7 +459,7 @@ fn findTool(bindings: []const ToolBinding, name: []const u8) ?agent.Tool {
 fn advertisedTools(allocator: Allocator, effective: Effective) ![]models.ToolSpec {
     var specs = std.array_list.Managed(models.ToolSpec).init(allocator);
     for (effective.tools) |binding| {
-        try specs.append(.{ .name = binding.name, .description = binding.tool.description });
+        try specs.append(binding.tool.spec());
     }
     return specs.toOwnedSlice();
 }

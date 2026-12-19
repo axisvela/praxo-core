@@ -23,6 +23,7 @@ responsibilities.
 | `model.Response` | `models.Response` | parity | P1 |
 | `model.Usage` | `models.Usage` | parity | P1 |
 | `tool.Tool` | `agent.Tool` | parity | P1 |
+| `tool.SpecProvider` | `agent.Tool.spec` | parity | P1 |
 | `tool.Registry` | `agent.Registry` | parity | P1 |
 | `event.Event` | `models.Event` | parity | P1 |
 | `event.Sink` | `runtime.EventSink` | partial | P1 |
