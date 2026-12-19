@@ -46,7 +46,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.15.0")
+        self.assertEqual(matlab["source_version"], "0.16.0")
 
     def test_status_matches_published_version(self):
         for entry in SYNC.LANGUAGES:
@@ -58,12 +58,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
             "Go": ("v2.18.0", "v2.16.0"),
-            "Python": ("0.19.0", "0.17.0"),
-            "TypeScript": ("0.19.0", "0.17.0"),
-            "Java": ("0.19.0", "0.17.1"),
-            "Rust": ("0.19.0", "0.17.0"),
-            "C#": ("0.18.0", "0.16.0"),
-            "Haskell": ("0.16.0", "0.15.2"),
+            "Python": ("0.20.0", "0.17.0"),
+            "TypeScript": ("0.20.0", "0.17.0"),
+            "Java": ("0.20.0", "0.17.1"),
+            "Rust": ("0.20.0", "0.17.0"),
+            "C#": ("0.19.0", "0.16.0"),
+            "Haskell": ("0.17.0", "0.15.2"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -102,10 +102,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_perl_upload_does_not_advance_published_baseline(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
-        self.assertEqual(entry["tag"], "perl/v0.14.0")
+        self.assertEqual(entry["tag"], "perl/v0.15.0")
         self.assertEqual(entry["published_version"], "0.10.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
-        self.assertIn("source tag perl/v0.14.0", entry["status"])
+        self.assertIn("source tag perl/v0.15.0", entry["status"])
         self.assertIn("0.12.3 publication pending", entry["status"])
 
     def test_publication_requires_positive_evidence(self):
@@ -184,8 +184,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_delphi_packaging_release_records_published_0122(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.15.0")
-        self.assertEqual(entry["tag"], "delphi/v0.15.0")
+        self.assertEqual(entry["source_version"], "0.16.0")
+        self.assertEqual(entry["tag"], "delphi/v0.16.0")
         self.assertEqual(entry["spec_version"], "0.3.0")
         self.assertEqual(entry["published_version"], "0.12.2")
         self.assertEqual(entry["url"], "https://github.com/axisvela/praxo-core/releases")
