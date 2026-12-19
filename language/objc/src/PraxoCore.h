@@ -77,6 +77,7 @@ NSArray<NSString *> *PXRStreamKinds(void);
 
 PXREventSink PXRMultiSink(NSArray<PXREventSink> *sinks);
 PXREventSink PXRFilterSink(PXREventSink target, NSArray<NSString *> *predicateTypes);
+FOUNDATION_EXPORT PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target);
 void PXREmit(PXREventSink _Nullable sink, NSDictionary<NSString *, id> *event);
 
 NSMutableDictionary<NSString *, id> *PXRMemoryStoreCreate(void);

@@ -42,6 +42,7 @@ Objective-C equivalent claim.
 | `agent/middleware.CallLimitMiddleware` | `PXRCallLimitCreate` | parity | P1 |
 | `agent/middleware.FallbackModel` | `PXRModelCreateFallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PXRPIIRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PXRPIIRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `PXRStructuredOutputCreate` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `PXRToolSelectionCreate` | parity | P1 |
 

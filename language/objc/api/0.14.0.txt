@@ -36,4 +36,5 @@ NSString *const PXRSpecVersion
 NSString *const PXRWireErrorDomain
 PXRCandidateEffectAssessment * _Nullable PXRCandidateAssessEffects(BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
 PXRCandidateExecutionOutcome * _Nullable PXRCandidateOutcomeCreate(NSString *executionState, NSString *reasonCode, BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
+PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target)
 PXRModelGenerate PXROpenAIModelCreate(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, PXROpenAITransport _Nullable transport)

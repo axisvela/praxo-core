@@ -59,6 +59,21 @@ id PXRRedactValue(id value) {
     return value;
 }
 
+PXREventSink PXRPIIRedactedSink(PXREventSink target) {
+    PXREventSink copy = [target copy];
+    return [^(NSDictionary<NSString *, id> *event) {
+        if (copy == nil) {
+            return;
+        }
+        NSMutableDictionary<NSString *, id> *redacted = [event mutableCopy];
+        id data = event[@"data"];
+        if (data != nil && data != [NSNull null]) {
+            redacted[@"data"] = PXRRedactValue(data);
+        }
+        copy(redacted);
+    } copy];
+}
+
 static id PXRExtractJSON(NSString *text) {
     NSString *value = [text stringByTrimmingCharactersInSet:
         [NSCharacterSet whitespaceAndNewlineCharacterSet]];

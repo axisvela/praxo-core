@@ -7,6 +7,24 @@ void runMiddlewareIntegrationTests(void (*check)(BOOL, NSString *)) {
           @"phone redacted");
     check([PXRPIIRedact(@"version 1.2.3") isEqualToString:@"version 1.2.3"],
           @"phone boundary preserved");
+    __block NSDictionary<NSString *, id> *piiDelivered = nil;
+    PXREventSink piiTarget = ^(NSDictionary<NSString *, id> *event) {
+        piiDelivered = event;
+    };
+    NSDictionary<NSString *, id> *piiEvent = PXREventCreate(
+        @"tool.call", @"s1", @"r1",
+        @{ @"email": email, @"nested": @{ @"ssn": @"123-45-6789" } });
+    PXRPIIRedactedSink(piiTarget)(piiEvent);
+    check([piiDelivered[@"data"][@"email"] isEqualToString:@"[REDACTED:email]"] &&
+          [piiDelivered[@"data"][@"nested"][@"ssn"] isEqualToString:@"[REDACTED:ssn]"],
+          @"pii sink redacted data");
+    check([piiDelivered[@"type"] isEqualToString:@"tool.call"] &&
+          [piiDelivered[@"sessionId"] isEqualToString:@"s1"] &&
+          [piiDelivered[@"runId"] isEqualToString:@"r1"],
+          @"pii sink preserved metadata");
+    check([piiEvent[@"data"][@"email"] isEqualToString:email],
+          @"pii sink preserved original");
+    PXRPIIRedactedSink(nil)(piiEvent);
     __block NSUInteger models = 0;
     __block NSUInteger tools = 0;
     NSMutableArray *requests = [NSMutableArray array];
