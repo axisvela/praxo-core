@@ -94,6 +94,19 @@ internal static class Program
         var integerSchema = Json.Parse("{\"type\":\"integer\"}");
         Check(JsonSchema.Validate(integerSchema, JsonValue.Create(2.0)).Count == 0, "schema integer");
         Check(JsonSchema.Validate(integerSchema, JsonValue.Create(2.5)).Count == 1, "schema integer fraction");
+        var untypedEnum = Json.Parse("{\"enum\":[\"a\",null,{\"x\":1},[1]]}");
+        Check(JsonSchema.Validate(untypedEnum, JsonValue.Create("a")).Count == 0, "schema untyped enum string");
+        Check(JsonSchema.Validate(untypedEnum, null).Count == 0, "schema untyped enum null");
+        Check(JsonSchema.Validate(untypedEnum, Json.Parse("{\"x\":1.0}")).Count == 0, "schema untyped enum object");
+        Check(JsonSchema.Validate(untypedEnum, Json.Parse("[1.0]")).Count == 0, "schema untyped enum array");
+        Check(JsonSchema.Validate(untypedEnum, JsonValue.Create("b")).Count == 1, "schema untyped enum reject");
+        Check(JsonSchema.Validate(Json.Parse("{\"enum\":[]}"), JsonValue.Create("b")).Count == 0, "schema empty enum unset");
+        Check(JsonSchema.Validate(Json.Parse("{\"type\":\"object\",\"enum\":[{\"x\":1}]}"), Json.Parse("{\"x\":1.0}")).Count == 0,
+            "schema object enum");
+        Check(JsonSchema.Validate(Json.Parse("{\"type\":\"number\",\"enum\":[1]}"), JsonValue.Create(1.0)).Count == 0,
+            "schema numeric enum equality");
+        Check(JsonSchema.Validate(Json.Parse("{\"type\":\"number\",\"minimum\":1.5}"), JsonValue.Create(1)).Count == 1,
+            "schema fractional minimum");
     }
 
     private static void TestContextEstimate()
