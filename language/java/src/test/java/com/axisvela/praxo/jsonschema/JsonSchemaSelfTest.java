@@ -121,7 +121,24 @@ public final class JsonSchemaSelfTest {
                             && errors.get(0).message().startsWith("invalid pattern"),
                     "unsupported pattern accepted: " + pattern);
         }
+        for (String raw : List.of(
+                "[]", "{\"type\":42}", "{\"required\":true}",
+                "{\"properties\":[]}", "{\"items\":false}",
+                "{\"minimum\":\"x\"}", "{\"minLength\":1.5}",
+                "{\"properties\":{\"absent\":{\"type\":42}}}")) {
+            check(throwsSchema(raw), "malformed schema accepted: " + raw);
+        }
         System.out.println("json schema ok");
+    }
+
+    private static boolean throwsSchema(String raw) {
+        try {
+            Map<String, Object> schema = Json.object(raw);
+            JsonSchema.validate(schema, null);
+            return false;
+        } catch (IllegalArgumentException error) {
+            return true;
+        }
     }
 
     private static boolean valid(String pattern, Object data) {
