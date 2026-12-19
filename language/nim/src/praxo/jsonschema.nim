@@ -41,6 +41,7 @@ proc visitObject(schema: JsonNode, data: JsonNode, path: string,
     for name in properties.keys:
       if data.hasKey(name):
         visitSchema(properties[name], data[name], path & "." & name, errors)
+  checkEnum(schema, data, path, errors)
 
 proc visitArray(schema: JsonNode, data: JsonNode, path: string,
                 errors: var seq[ValidationError]) =
@@ -51,6 +52,7 @@ proc visitArray(schema: JsonNode, data: JsonNode, path: string,
   if not items.isNil:
     for index, value in data.getElems():
       visitSchema(items, value, path & "[" & $index & "]", errors)
+  checkEnum(schema, data, path, errors)
 
 proc visitString(schema: JsonNode, data: JsonNode, path: string,
                  errors: var seq[ValidationError]) =
@@ -98,6 +100,8 @@ proc visitSchema(schema: JsonNode, data: JsonNode, path: string,
   if isNullNode(data):
     if kind.len > 0:
       addError(errors, path, "expected " & kind & ", got null")
+    else:
+      checkEnum(schema, data, path, errors)
     return
   case kind
   of "object":
@@ -113,6 +117,8 @@ proc visitSchema(schema: JsonNode, data: JsonNode, path: string,
       addError(errors, path, "expected boolean")
     else:
       checkEnum(schema, data, path, errors)
+  of "":
+    checkEnum(schema, data, path, errors)
   else:
     discard
 

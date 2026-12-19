@@ -48,6 +48,19 @@ proc testJsonschema() =
   let pattern = parseJsonText("""{"type":"string","pattern":"^a+$"}""")
   assert validateSchema(pattern, %"aaa").len == 0
   assert validateSchema(pattern, %"b").len == 1
+  let untypedEnum = parseJsonText("""{"enum":["a",null,{"x":1},[1]]}""")
+  assert validateSchema(untypedEnum, %"a").len == 0
+  assert validateSchema(untypedEnum, newJNull()).len == 0
+  assert validateSchema(untypedEnum, parseJsonText("""{"x":1.0}""")).len == 0
+  assert validateSchema(untypedEnum, parseJsonText("""[1.0]""")).len == 0
+  assert validateSchema(untypedEnum, %"b").len == 1
+  assert validateSchema(parseJsonText("""{"enum":[]}"""), %"b").len == 0
+  let numberEnum = parseJsonText("""{"type":"number","enum":[1]}""")
+  assert validateSchema(numberEnum, %1.0).len == 0
+  assert validateSchema(numberEnum, %true).len == 1
+  assert validateSchema(parseJsonText("""{"type":"object","enum":[{"x":1}]}"""),
+    parseJsonText("""{"x":1.0}""")).len == 0
+  assert validateSchema(parseJsonText("""{"type":"number","minimum":1.5}"""), %1).len == 1
 
 proc testPlugin() =
   let raw = """{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":["echo"],"permissions":{},"limits":{},"health":{},"isolation":"process"}"""
