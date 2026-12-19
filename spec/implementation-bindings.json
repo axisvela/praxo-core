@@ -31,7 +31,7 @@
         "PHP": "php/v0.19.0",
         "Ruby": "ruby/v0.18.0",
         "Lua": "lua/v0.15.0",
-        "C": "c/v0.23.0",
+        "C": "c/v0.22.0",
         "C++": "cpp/v0.17.0",
         "Swift": "swift/v0.16.0",
         "Julia": "julia/v0.16.0",

@@ -2,17 +2,13 @@
 
 ## Unreleased
 
-## 0.23.0 - 2026-12-19
-
-Source version `0.23.0`.
-
-- Add `px_tool_spec` and advertise filtered `PxAgentOptions.tools` specs to model callbacks and provider adapters.
-
 ## 0.22.0 - 2026-12-19
 
 Source version `0.22.0`.
 
 - Add `px_sink_pii_redacted` to wrap an event sink and redact copied event data before delivery.
+- Add `px_tool_spec` and advertise filtered `PxAgentOptions.tools` specs to model callbacks and provider adapters.
+- Align JSON Schema subset validation beyond shared vectors.
 
 ## 0.21.0 - 2026-12-18
 
