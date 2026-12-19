@@ -151,6 +151,8 @@ final class JsonSchema
         if ($data === null) {
             if ($kind !== '') {
                 $errors[] = new ValidationError($path, "expected {$kind}, got null");
+            } else {
+                self::checkEnum($schema, $data, $path, $errors);
             }
             return;
         }
@@ -160,13 +162,19 @@ final class JsonSchema
             'string' => self::visitString($schema, $data, $path, $errors),
             'number', 'integer' => self::visitNumber($schema, $kind, $data, $path, $errors),
             'boolean' => self::visitBoolean($schema, $data, $path, $errors),
+            '' => self::checkEnum($schema, $data, $path, $errors),
             default => null,
         };
     }
 
+    private static function isObject(array $data): bool
+    {
+        return $data === [] || !array_is_list($data);
+    }
+
     private static function visitObject(array $schema, mixed $data, string $path, array &$errors): void
     {
-        if (!is_array($data)) {
+        if (!is_array($data) || !self::isObject($data)) {
             $errors[] = new ValidationError($path, 'expected object');
             return;
         }
@@ -176,19 +184,19 @@ final class JsonSchema
             }
         }
         $properties = Json::get($schema, 'properties');
-        if (!is_array($properties)) {
-            return;
-        }
-        foreach ($properties as $name => $child) {
-            if (is_array($child) && array_key_exists($name, $data)) {
-                self::visit($child, $data[$name], "{$path}.{$name}", $errors);
+        if (is_array($properties)) {
+            foreach ($properties as $name => $child) {
+                if (is_array($child) && array_key_exists($name, $data)) {
+                    self::visit($child, $data[$name], "{$path}.{$name}", $errors);
+                }
             }
         }
+        self::checkEnum($schema, $data, $path, $errors);
     }
 
     private static function visitArray(array $schema, mixed $data, string $path, array &$errors): void
     {
-        if (!is_array($data)) {
+        if (!is_array($data) || !array_is_list($data)) {
             $errors[] = new ValidationError($path, 'expected array');
             return;
         }
@@ -198,6 +206,7 @@ final class JsonSchema
                 self::visit($items, $value, "{$path}[{$index}]", $errors);
             }
         }
+        self::checkEnum($schema, $data, $path, $errors);
     }
 
     private static function visitString(array $schema, mixed $data, string $path, array &$errors): void
@@ -217,8 +226,13 @@ final class JsonSchema
             $errors[] = new ValidationError($path, "max length {$max}, got {$length}");
         }
         $pattern = Json::string($schema, 'pattern');
-        if ($pattern !== null && @preg_match('~' . str_replace('~', '\~', $pattern) . '~u', $data) !== 1) {
-            $errors[] = new ValidationError($path, "pattern '{$pattern}' not matched");
+        if ($pattern !== null) {
+            $matched = @preg_match('~' . str_replace('~', '\~', $pattern) . '~u', $data);
+            if ($matched === false) {
+                $errors[] = new ValidationError($path, "invalid pattern '{$pattern}'");
+            } elseif ($matched !== 1) {
+                $errors[] = new ValidationError($path, "pattern '{$pattern}' not matched");
+            }
         }
         self::checkEnum($schema, $data, $path, $errors);
     }

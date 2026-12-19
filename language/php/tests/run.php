@@ -356,6 +356,20 @@ check(count(JsonSchema::validate($unicodeSchema, '你')) === 1, 'schema unicode 
 $integerSchema = Json::decode('{"type":"integer"}');
 check(JsonSchema::validate($integerSchema, 2) === [], 'schema integer');
 check(count(JsonSchema::validate($integerSchema, 2.5)) === 1, 'schema integer fraction');
+$untypedEnum = Json::decode('{"enum":["a",null,{"x":1},[1]]}');
+check(JsonSchema::validate($untypedEnum, 'a') === [], 'schema untyped enum string');
+check(JsonSchema::validate($untypedEnum, null) === [], 'schema untyped enum null');
+check(JsonSchema::validate($untypedEnum, ['x' => 1.0]) === [], 'schema untyped enum object');
+check(JsonSchema::validate($untypedEnum, [1.0]) === [], 'schema untyped enum array');
+check(count(JsonSchema::validate($untypedEnum, 'b')) === 1, 'schema untyped enum reject');
+check(JsonSchema::validate(Json::decode('{"enum":[]}'), 'b') === [], 'schema empty enum');
+$numberEnum = Json::decode('{"type":"number","enum":[1]}');
+check(JsonSchema::validate($numberEnum, 1.0) === [], 'schema numeric enum');
+check(count(JsonSchema::validate($numberEnum, true)) === 1, 'schema bool enum reject');
+check(JsonSchema::validate(Json::decode('{"type":"object","enum":[{"x":1}]}'), ['x' => 1.0]) === [], 'schema object enum');
+check(count(JsonSchema::validate(Json::decode('{"type":"object"}'), [1, 2])) === 1, 'schema object rejects list');
+check(count(JsonSchema::validate(Json::decode('{"type":"array"}'), ['x' => 1])) === 1, 'schema array rejects object');
+check(count(JsonSchema::validate(Json::decode('{"type":"string","pattern":"("}'), 'x')) === 1, 'schema invalid pattern');
 
 $messages = [
     Message::text(Roles::SYSTEM, 'sys'),
