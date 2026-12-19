@@ -53,6 +53,7 @@ Erlang/OTP 29. Toolchain and check instructions are recorded in
 | `agent/middleware.CallLimitMiddleware` | `Praxo.Middleware.call_limit` (run-scoped) | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo.Agent.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo.Middleware.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo.PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo.StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo.Middleware.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo.Interrupt` | parity | P2 |

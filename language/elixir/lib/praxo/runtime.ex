@@ -19,6 +19,12 @@ defmodule Praxo.Sink do
     end
   end
 
+  def emit(%Praxo.PiiRedactedSink{target: nil} = sink, _event), do: sink
+
+  def emit(%Praxo.PiiRedactedSink{target: target, redactor: redactor} = sink, event) do
+    %{sink | target: emit(target, Praxo.PiiRedactedSink.redact(event, redactor))}
+  end
+
   def emit(%{__harmovela_sink__: true} = sink, event),
     do: Praxo.HarmovelaSink.emit(sink, event)
 

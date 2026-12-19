@@ -24,6 +24,7 @@ defmodule Praxo.Tests do
     test_context()
     test_paths()
     test_pii()
+    test_pii_redacted_sink()
     test_agent()
     test_agent_guards()
     test_run_ids()
@@ -184,6 +185,24 @@ defmodule Praxo.Tests do
     check(Middleware.pii_redact("ssn 123-45-6789") == "ssn [REDACTED:ssn]", "pii ssn")
     check(Middleware.pii_redact("call 415-555-2671") == "call [REDACTED:phone]", "pii phone")
     check(Middleware.pii_redact("version 1.2.3") == "version 1.2.3", "pii phone boundary")
+  end
+
+  defp test_pii_redacted_sink do
+    nested = %{
+      "email" => "a@b.com",
+      "items" => ["415-555-2671", %{"ssn" => "123-45-6789"}]
+    }
+    event = Models.event("tool.call", "s1", "run-1", nested)
+    redacted = Praxo.PiiRedactedSink.redact(event)
+    check(redacted.data["email"] == "[REDACTED:email]", "redacted sink email")
+    check(hd(redacted.data["items"]) == "[REDACTED:phone]", "redacted sink phone")
+    check(hd(tl(redacted.data["items"]))["ssn"] == "[REDACTED:ssn]", "redacted sink nested")
+    check(event.data["email"] == "a@b.com", "redacted sink preserves original")
+    raw = Sink.new()
+    wrapped = Praxo.PiiRedactedSink.new(raw)
+    returned = Sink.emit(wrapped, event)
+    check(returned.target.kinds == ["tool.call"], "redacted sink delegates kinds")
+    check(Praxo.PiiRedactedSink.new(nil) |> Sink.emit(event) |> Map.get(:target) == nil, "redacted sink nil target")
   end
 
   defp test_paths do
