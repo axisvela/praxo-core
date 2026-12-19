@@ -94,15 +94,7 @@ static void PXRVisitString(NSDictionary<NSString *, id> *schema,
     }
     id patternValue = schema[@"pattern"];
     if ([patternValue isKindOfClass:[NSString class]]) {
-        NSString *pattern = patternValue;
-        BOOL ascii = YES;
-        for (NSUInteger i = 0; i < pattern.length; i++) {
-            if ([pattern characterAtIndex:i] > 0x7F) {
-                ascii = NO;
-                break;
-            }
-        }
-        if (!ascii || pattern.length > 512 || !PXRMatchesPattern(pattern, text)) {
+        if (!PXRMatchesPattern(patternValue, text)) {
             [errors addObject:path];
         }
     }

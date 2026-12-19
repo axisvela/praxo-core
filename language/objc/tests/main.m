@@ -549,6 +549,13 @@ int main(int argc, const char *argv[]) {
             check(PXRParseJSONText(@"{\"type\":\"string\",\"minLength\":-1}", &untyped, &schemaError)
                   && PXRValidateSchema(untyped, @"a").count == 0,
                   @"schema negative length ignored");
+            check(PXRParseJSONText(@"{\"type\":\"string\",\"pattern\":\"^(a|b)+$\"}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"abab").count == 0
+                  && PXRValidateSchema(untyped, @"abc").count == 1,
+                  @"schema alternation pattern");
+            check(PXRParseJSONText(@"{\"type\":\"string\",\"pattern\":\"^é$\"}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"é").count == 0,
+                  @"schema unicode pattern");
         }
         runJSONResultTests(check);
         runPortableConfigTests(check);
