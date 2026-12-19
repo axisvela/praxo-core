@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Include POSIX plugin writes in the exchange deadline using nonblocking I/O.
+- Include POSIX and Windows plugin writes in the exchange deadline using nonblocking I/O.
   Reject oversized requests and clear active state after transport failures.
-  Windows pipe writes remain synchronous and are not fully deadline-bounded.
+  Windows uses a packaged native `PIPE_NOWAIT` stub instead of blocking `Unix.write`;
+  a matching C compiler is now required for source builds. Dune builds the stub
+  automatically; manual bytecode links must include it in a custom runtime.
 - Plugin environments no longer inherit parent variables; use an absolute
   executable path rather than relying on the parent `PATH`.
 

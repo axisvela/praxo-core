@@ -1,5 +1,10 @@
 open Praxo_types
 open Praxo_json
+
+external windows_pipe_nonblocking : Unix.file_descr -> unit
+  = "praxo_plugin_pipe_nonblocking"
+external windows_pipe_write : Unix.file_descr -> bytes -> int -> int -> int
+  = "praxo_plugin_pipe_write"
 type plugin_process_config = {
   process_plugin_id : string;
   process_path : string;
@@ -72,7 +77,10 @@ let plugin_process_decode input =
 
 let plugin_process_write host text deadline =
   let data = Bytes.of_string text in
-  if not Sys.win32 then Unix.set_nonblock host.process_input;
+  (try
+     if Sys.win32 then windows_pipe_nonblocking host.process_input
+     else Unix.set_nonblock host.process_input
+   with Failure detail -> raise_core "INTERNAL" detail);
   let rec loop offset =
     if offset < Bytes.length data then begin
       let remaining = deadline -. Unix.gettimeofday () in
@@ -83,8 +91,12 @@ let plugin_process_write host text deadline =
         if ready = [] then raise_core "TIMEOUT" "plugin: invocation timed out"
       end;
       let written =
-        try Unix.write host.process_input data offset (min 4096 (Bytes.length data - offset))
+        try
+          let count = min 4096 (Bytes.length data - offset) in
+          if Sys.win32 then windows_pipe_write host.process_input data offset count
+          else Unix.single_write host.process_input data offset count
         with Unix.Unix_error ((Unix.EAGAIN | Unix.EWOULDBLOCK | Unix.EINTR), _, _) -> 0
+           | Failure detail -> raise_core "INTERNAL" detail
       in
       if written = 0 then ignore (Unix.select [] [] [] (min 0.002 remaining));
       loop (offset + written)

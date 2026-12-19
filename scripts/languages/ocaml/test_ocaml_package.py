@@ -81,6 +81,10 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertEqual(self.files[fixture], (sdk / "tests/process_plugin.ml").read_bytes())
         self.assertIn("tests/spec/proposals/portable-config/fixtures/manifest.json", expected)
         self.assertIn(f"api/{self.version}.txt", expected)
+        self.assertEqual(
+            self.files["src/praxo_plugin_io_stubs.c"],
+            (sdk / "src/praxo_plugin_io_stubs.c").read_bytes(),
+        )
         self.assertFalse(any(name.endswith((".cmi", ".cmo", ".exe")) for name in expected))
 
     def test_dune_opam_and_readme_metadata(self):
@@ -95,6 +99,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertIn("praxo_kelivela", library)
         self.assertIn("praxo_portable_shared_validation", library)
         self.assertIn("praxo_portable_shared_config", library)
+        self.assertIn("(names praxo_plugin_io_stubs)", library)
         private = library.split("(private_modules ", 1)[1].split(")", 1)[0]
         self.assertEqual(set(private.split()), set(package.SRC_MODULES) - {"praxo_core", "praxo_candidate"})
         self.assertNotIn("praxo_kelivela", private)
@@ -133,6 +138,12 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
             self.assertIn(text, readme)
         self.assertNotIn("../../", readme)
         self.assertNotIn("not an official release", readme)
+
+    def test_missing_native_pipe_stub_fails_staging(self):
+        root = self.source_fixture()
+        (root / "language/ocaml/src/praxo_plugin_io_stubs.c").unlink()
+        with self.assertRaisesRegex(ValueError, "Not a regular source file"):
+            self.fixture_payload(root)
 
     def test_package_local_registry_and_llms_metadata(self):
         links = {

@@ -18,7 +18,9 @@ not certify the packaged bytes.
 
 ## Install and Build
 
-Requires OCaml >= 4.14 and Dune >= 3.0. Tests run in bytecode mode. The `unix`
+Requires OCaml >= 4.14, Dune >= 3.0, and the C toolchain used by that OCaml
+installation. A small native pipe-I/O stub is included and built by Dune.
+Tests run in bytecode mode. The `unix`
 library ships with OCaml and is not a separate opam dependency. Tests are
 offline and use a native OCaml process-plugin fixture; no Python runtime is
 required.

@@ -21,6 +21,15 @@ class OcamlPackageRuntimeChecks:
             self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace") + result.stderr.decode(errors="replace"))
             return result.stdout
 
+        extension = run([compiler, "-config-var", "ext_obj"]).decode().strip()
+        self.assertIn(extension, {".o", ".obj"})
+        stub = "praxo_plugin_io_stubs" + extension
+        run([compiler, "-c", "-o", stub, "src/praxo_plugin_io_stubs.c"])
+        link = [compiler, "-custom", stub]
+        run([*link, "-o", "pipe-tests.exe", "unix.cma", "tests/plugin_pipe.ml"])
+        pipe_output = run([str(self.output / "pipe-tests.exe")])
+        if os.name == "nt":
+            self.assertIn(b"Windows pipe I/O tests passed", pipe_output)
         run([compiler, "-g", "-I", "src", "-I", "tests", "-c", "src/praxo_core.mli"])
         compile_modules = package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES
         for module in compile_modules:
@@ -36,26 +45,27 @@ class OcamlPackageRuntimeChecks:
         plugin.parent.mkdir(parents=True, exist_ok=True)
         core_modules = [f"src/{module}.cmo" for module in package.SRC_MODULES + package.OPTIONAL_MODULES]
         experimental_modules = [f"src/{module}.cmo" for module in package.EXPERIMENTAL_MODULES]
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(plugin), "unix.cma",
+        run([*link, "-g", "-I", "src", "-I", "tests", "-o", str(plugin), "unix.cma",
              *[f"src/{module}.cmo" for module in package.SRC_MODULES],
              "tests/process_plugin.ml"])
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(executable), "unix.cma",
+        run([*link, "-g", "-I", "src", "-I", "tests", "-o", str(executable), "unix.cma",
              *core_modules, "tests/praxo_adapter_tests.cmo", "tests/praxo_tests.cmo"])
-        output = run([runtime, str(executable), "spec", str(plugin)], self.output / "tests")
+        output = run([str(executable), "spec", str(plugin)], self.output / "tests")
         self.assertIn(b"OCaml Core tests passed", output)
-        run([compiler, "-g", "-I", "src", "-I", "tests", "-o", str(portable), "unix.cma",
+        run([*link, "-g", "-I", "src", "-I", "tests", "-o", str(portable), "unix.cma",
              *core_modules, *experimental_modules, "tests/praxo_portable_shared_tests.cmo"])
-        output = run([runtime, str(portable), "spec/proposals/portable-config"], self.output / "tests")
+        output = run([str(portable), "spec/proposals/portable-config"], self.output / "tests")
         self.assertIn(b"OCaml portable shared config tests passed", output)
-        run([compiler, "-a", "-o", "praxo_core.cma", *core_modules])
+        run([*link, "-a", "-o", "praxo_core.cma", *core_modules])
         consumer = self.root / "consumer"
         consumer.mkdir()
         for module in ("praxo_core", "praxo_candidate", *package.OPTIONAL_MODULES):
             shutil.copyfile(self.output / f"src/{module}.cmi", consumer / f"{module}.cmi")
         shutil.copyfile(self.output / "praxo_core.cma", consumer / "praxo_core.cma")
+        shutil.copyfile(self.output / stub, consumer / stub)
         shutil.copyfile(package.ROOT / "language/ocaml/tests/package-consumer/main.ml", consumer / "main.ml")
         run([compiler, "-I", ".", "-o", "consumer.exe", "unix.cma", "praxo_core.cma", "main.ml"], consumer)
-        self.assertIn(b"governed allow/deny consumer passed", run([runtime, "consumer.exe"], consumer))
+        self.assertIn(b"governed allow/deny consumer passed", run([str(consumer / "consumer.exe")], consumer))
 
     def test_dune_build_and_runtest_when_available(self):
         dune = shutil.which("dune")
