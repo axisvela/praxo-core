@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-19
+
+Source tag `csharp/v0.19.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+
 ## 0.18.0 - 2026-12-18
 
 Source tag `csharp/v0.18.0`.

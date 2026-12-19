@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-19
+
+Source tag `rust/v0.20.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+
 - Resolve an absolute Python interpreter for plugin regression fixtures before
   clearing the child environment; retain inherited-pipe and backpressure checks.
 - Plugin child environments default to token-only and Unix cleanup targets the

@@ -163,7 +163,6 @@ path_allowed
 path_checker
 path_grant
 pii_redact
-pii_redacted_sink
 plugin_process_control_service
 plugin_process_default_token_env
 plugin_process_protocol_version
@@ -196,7 +195,6 @@ subagent_run
 tool_call
 tool_selection
 tool_spec
-tool_spec_for
 truncate_to_tokens
 usage
 usage_plus

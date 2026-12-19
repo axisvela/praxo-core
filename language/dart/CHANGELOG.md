@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-19
+
+Source tag `dart/v0.15.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+
 - Bound plugin admission to 64 pending exchanges, include queue waiting in the
   timeout, and reject invalid response versions. Queue overload returns
   `INVALID_REQUEST`; expired queued requests are not sent to the plugin.

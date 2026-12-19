@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-19
+
+Source tag `v/v0.15.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+- Add an optional PII-redacted event sink.
+
 - Bound POSIX and Windows plugin writes with nonblocking I/O and the exchange
   deadline; bound request frames and validate response versions. Windows uses
   `PIPE_NOWAIT`, handles partial writes, and fails closed if configuration fails.

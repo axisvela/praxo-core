@@ -1008,10 +1008,6 @@ emit(event: Event): Promise<void>
 ## SPEC_VERSION
 const SPEC_VERSION: "0.3.0"
 
-## SpecProvider
-interface SpecProvider
-spec(): ToolSpec
-
 ## STATES
 const STATES: readonly ["FETCHED", "VALIDATED", "LOADED", "ACTIVE", "DRAINING", "STOPPED", "UNLOADED", "FAILED", "QUARANTINED"]
 

@@ -937,7 +937,7 @@ pub trait Retriever: Send + Sync { fn retrieve(&self, query: &str, limit: usize)
 pub trait Gateway: Send + Sync { fn execute( &self, name: &str, input: &Map<String, Value>, token: &str, ) -> Result<Value>; fn list_tools(&self) -> Vec<GatewayInfo>; }
 
 ## trait praxo_core::tool::Tool
-pub trait Tool: Send + Sync { fn name(&self) -> &str; fn description(&self) -> &str; fn invoke(&self, args: &Map<String, Value>) -> Result<Value>; fn spec(&self) -> ToolSpec { ... } }
+pub trait Tool: Send + Sync { fn name(&self) -> &str; fn description(&self) -> &str; fn invoke(&self, args: &Map<String, Value>) -> Result<Value>; }
 
 ## type praxo_core::errors::Result
 pub type Result<T> = Result<T, PraxoError>;

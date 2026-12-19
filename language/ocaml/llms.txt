@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [opam (pending)](https://github.com/axisvela/praxo-core-ocaml)
-- version: `0.17.0`
+- version: `0.18.0`
 - install: not published
 - install_source: `Source checkout: language/ocaml (see README build instructions)`
-- source_tag: `ocaml/v0.17.0`
+- source_tag: `ocaml/v0.18.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/ocaml/

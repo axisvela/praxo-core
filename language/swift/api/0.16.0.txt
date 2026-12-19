@@ -112,7 +112,6 @@ FuncRetriever.retrieve var
 FuncTool.description let
 FuncTool.init
 FuncTool.name let
-FuncTool.spec let
 GeminiConfig.apiKey var
 GeminiConfig.baseURL var
 GeminiConfig.init
@@ -468,7 +467,6 @@ protocol Model
 protocol OtelTransport
 protocol PolicyHook
 protocol ProviderTransport
-protocol SpecProvider
 protocol StreamingModel
 protocol Tool
 protocol ToolSelector

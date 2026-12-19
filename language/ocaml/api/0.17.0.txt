@@ -20,7 +20,7 @@ val validate_manifest : string -> json option
 type content_block = {
 type tool_invocation = {
 type core_message = {
-type core_tool_spec = {
+type core_tool_spec = { spec_name : string; spec_description : string }
 type usage = { input_tokens : int; output_tokens : int }
 type request = { request_messages : core_message list; request_tools : core_tool_spec list }
 type response = { response_message : core_message; response_usage : usage }
@@ -78,7 +78,7 @@ val tool_invocation_make : string -> string -> json -> tool_invocation
 val text_message : string -> string -> core_message
 val assistant_message : string -> tool_invocation list -> core_message
 val tool_message : string -> string -> core_message
-val tool_spec_make : ?parameters:json -> ?risk:string -> string -> string -> core_tool_spec
+val tool_spec_make : string -> string -> core_tool_spec
 val usage_make : int -> int -> usage
 val usage_add : usage -> usage -> usage
 val request_make : core_message list -> core_tool_spec list -> request
@@ -135,7 +135,6 @@ val truncate_to_tokens : string -> int -> string
 val compact_context : context_budget -> core_message list -> core_message list * bool
 val pii_redact : string -> string
 val redact_value : json -> json
-val pii_redacted_sink : sink -> sink
 val extract_json : string -> json option
 val structured_output : json -> int -> (string -> string) option -> structured_output
 val structured_apply : structured_output -> string -> string option * string
@@ -157,8 +156,7 @@ val agent_action_make : string -> string -> string -> json -> agent_action
 val interrupt_make : string -> string -> tool_invocation -> interrupt
 val interrupt_decision_make :
 val agent_options : model -> agent_options
-val tool_make : ?parameters:json -> ?risk:string -> string -> string -> (json -> json) -> tool
-val tool_spec : tool -> core_tool_spec
+val tool_make : string -> string -> (json -> json) -> tool
 val find_tool : tool list -> string -> tool option
 val run_agent : agent_options -> session -> string -> run_result
 val mcp_client : ?client_version:string -> ?protocol_version:string -> mcp_transport -> mcp_client

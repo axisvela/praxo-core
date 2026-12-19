@@ -12,7 +12,7 @@ of identity, storage and business effects.
   Gemini adapters.
 - No runtime dependencies; Node.js 20 or newer.
 
-Current source is `0.19.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+Current source is `0.20.0`, bound to `SPEC_VERSION` `0.3.0` with governed
 defaults. The npm package is `@axisvela/praxo-core` and includes portable
 configuration. See
 [release status](https://axisvela.github.io/praxo-core/languages/registry-status/)
@@ -143,7 +143,7 @@ They are source implementations with explicit limits, not portfolio acceptance.
 ## Contract and compatibility
 
 The normative contract is [`spec/`](https://github.com/axisvela/praxo-core/blob/main/spec/README.md);
-Go remains the reference implementation. Current source `0.19.0` supports
+Go remains the reference implementation. Current source `0.20.0` supports
 `SPEC_VERSION` `0.3.0` and passes TypeScript conformance and parity checks.
 Source tags and registry versions are separate; see [CHANGELOG.md](CHANGELOG.md) and the
 [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/).

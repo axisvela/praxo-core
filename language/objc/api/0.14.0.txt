@@ -15,7 +15,6 @@ NSDictionary<NSString *, id> * _Nullable PXRParseManifest(NSString *raw, NSError
 NSDictionary<NSString *, id> * _Nullable PXRParseToolCall(NSString *content, NSError **error)
 NSDictionary<NSString *, id> *PXRExecutionProjection(NSError * _Nullable error)
 NSDictionary<NSString *, id> *PXROpenAIRequestPayload(NSString *model, NSArray<NSDictionary<NSString *, id> *> *messages, NSArray<NSDictionary<NSString *, id> *> *tools, NSString * _Nullable toolChoice)
-NSDictionary<NSString *, id> *PXRToolSpecProvider(NSDictionary<NSString *, id> *tool)
 NSError * _Nullable PXRExecutionFailureAtBoundary(NSString *boundary, NSError * _Nullable cause)
 NSError *PXRExecutionClassify(NSError * _Nullable error, NSString *boundary)
 NSString * _Nullable PXRExecutionCategory(NSError * _Nullable error)
@@ -37,5 +36,4 @@ NSString *const PXRSpecVersion
 NSString *const PXRWireErrorDomain
 PXRCandidateEffectAssessment * _Nullable PXRCandidateAssessEffects(BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
 PXRCandidateExecutionOutcome * _Nullable PXRCandidateOutcomeCreate(NSString *executionState, NSString *reasonCode, BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
-PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target)
 PXRModelGenerate PXROpenAIModelCreate(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, PXROpenAITransport _Nullable transport)

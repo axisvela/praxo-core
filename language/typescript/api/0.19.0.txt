@@ -161,7 +161,6 @@ SUMMARY_MARKER_PREFIX
 Schema
 Session
 Sink
-SpecProvider
 Store
 StreamKind
 StreamPart

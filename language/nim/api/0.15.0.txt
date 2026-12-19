@@ -150,9 +150,7 @@ parseManifest
 parseToolCall
 pathAllowed
 patternMatches
-patternMatchesChecked
 piiRedact
-piiRedactedSink
 project
 projection
 raisePraxo
