@@ -15,6 +15,30 @@ void check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+class _SpecTool implements Tool, SpecProvider {
+  @override
+  String get name => 'custom';
+
+  @override
+  String get description => 'Custom tool';
+
+  @override
+  ToolSpec get spec => const ToolSpec(
+        name: 'custom',
+        description: 'Custom tool',
+        parameters: {
+          'type': 'object',
+          'properties': {
+            'value': {'type': 'string'},
+          },
+        },
+        risk: 'read',
+      );
+
+  @override
+  dynamic invoke(Map<String, dynamic> arguments) => arguments;
+}
+
 String _pythonExecutable() {
   final configured = Platform.environment['PYTHON'];
   if (configured != null && configured.isNotEmpty) return configured;
@@ -245,6 +269,16 @@ Future<void> main() async {
     throw const PraxoError('PRIMARY_FAILED', 'primary');
   });
   check(handler(const Request()).message.content == 'fallback', 'fallback');
+
+  final specRegistry = Registry()
+    ..register(FuncTool('echo', 'Echo', (arguments) => arguments))
+    ..register(_SpecTool());
+  final specs = specRegistry.specs();
+  check(specs.length == 2, 'tool spec count');
+  check(specs[0].name == 'custom' && specs[0].risk == 'read' &&
+      specs[0].parameters?['type'] == 'object', 'tool spec provider metadata');
+  check(specs[1].name == 'echo' && specs[1].description == 'Echo' &&
+      specs[1].parameters == null, 'tool spec default metadata');
 
   var invocations = 0;
   final registry = Registry();

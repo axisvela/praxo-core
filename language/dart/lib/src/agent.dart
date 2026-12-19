@@ -26,6 +26,12 @@ abstract class Tool {
   dynamic invoke(Map<String, dynamic> arguments);
 }
 
+/// Exposes a registry-visible tool specification.
+abstract class SpecProvider {
+  /// Returns the tool specification.
+  ToolSpec get spec;
+}
+
 /// The FuncTool API.
 class FuncTool implements Tool {
   @override
@@ -63,7 +69,9 @@ class Registry {
   /// Handles specs().
   List<ToolSpec> specs() {
     final specs = _tools.values
-        .map((tool) => ToolSpec(name: tool.name, description: tool.description))
+        .map((tool) => tool is SpecProvider
+            ? (tool as SpecProvider).spec
+            : ToolSpec(name: tool.name, description: tool.description))
         .toList();
     specs.sort((a, b) => a.name.compareTo(b.name));
     return specs;

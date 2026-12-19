@@ -58,6 +58,7 @@ class Request
 class Response
 class RunResult
 class Session
+class SpecProvider
 class StaticModel
 class StdioMcpTransport
 class StreamingModel
