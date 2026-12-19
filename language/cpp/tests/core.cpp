@@ -206,6 +206,18 @@ int main() {
               "schema numeric enum equality");
         check(validate(Json::parse(R"({"type":"number","minimum":1.5})"), Json(1)).size() == 1,
               "schema fractional minimum");
+        for (const char* raw : {
+                "[]", R"({"type":42})", R"({"required":true})", R"({"properties":[]})",
+                R"({"items":false})", R"({"minimum":"x"})", R"({"minLength":1.5})",
+                R"({"properties":{"absent":{"type":42}}})"}) {
+            bool rejected = false;
+            try {
+                (void)validate(Json::parse(raw), Json());
+            } catch (const std::invalid_argument&) {
+                rejected = true;
+            }
+            check(rejected, std::string("malformed schema accepted: ") + raw);
+        }
 
         bool bad_index_threw = false;
         try {

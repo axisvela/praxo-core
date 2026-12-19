@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <regex>
+#include <stdexcept>
 
 namespace praxo {
 
@@ -153,9 +154,64 @@ void visit(const Json& schema, const Json& data, const std::string& path,
     else if (kind.empty()) check_enum(schema, data, path, errors);
 }
 
+void validate_shape(const Json& schema, int depth) {
+    if (depth > 64) throw std::invalid_argument("schema nesting exceeds capacity");
+    if (!schema.is_object()) throw std::invalid_argument("schema must be an object");
+    for (const char* keyword : {"type", "pattern", "description"}) {
+        if (schema.contains(keyword) && !schema.at(keyword).is_null()
+                && !schema.at(keyword).is_string()) {
+            throw std::invalid_argument(std::string("invalid schema ") + keyword);
+        }
+    }
+    if (schema.contains("properties") && !schema.at("properties").is_null()) {
+        if (!schema.at("properties").is_object()) {
+            throw std::invalid_argument("invalid schema properties");
+        }
+        for (const auto& [name, child] : schema.at("properties").as_object()) {
+            (void)name;
+            if (!child.is_null()) validate_shape(child, depth + 1);
+        }
+    }
+    if (schema.contains("items") && !schema.at("items").is_null()) {
+        validate_shape(schema.at("items"), depth + 1);
+    }
+    if (schema.contains("required") && !schema.at("required").is_null()) {
+        if (!schema.at("required").is_array()) {
+            throw std::invalid_argument("invalid schema required");
+        }
+        for (const auto& item : schema.at("required").as_array()) {
+            if (!item.is_string()) throw std::invalid_argument("invalid schema required");
+        }
+    }
+    if (schema.contains("enum") && !schema.at("enum").is_null()
+            && !schema.at("enum").is_array()) {
+        throw std::invalid_argument("invalid schema enum");
+    }
+    for (const char* keyword : {"minLength", "maxLength"}) {
+        if (schema.contains(keyword) && !schema.at(keyword).is_null()) {
+            if (!schema.at(keyword).is_number()) {
+                throw std::invalid_argument(std::string("invalid schema ") + keyword);
+            }
+            double value = schema.at(keyword).as_number();
+            if (!std::isfinite(value) || std::floor(value) != value) {
+                throw std::invalid_argument(std::string("invalid schema ") + keyword);
+            }
+        }
+    }
+    for (const char* keyword : {"minimum", "maximum"}) {
+        if (schema.contains(keyword) && !schema.at(keyword).is_null()) {
+            if (!schema.at(keyword).is_number()
+                    || !std::isfinite(schema.at(keyword).as_number())) {
+                throw std::invalid_argument(std::string("invalid schema ") + keyword);
+            }
+        }
+    }
+}
+
 }  // namespace
 
 std::vector<ValidationError> validate(const Json& schema, const Json& data) {
+    validate_shape(schema, 0);
     std::vector<ValidationError> errors;
     visit(schema, data, "$", errors);
     return errors;
