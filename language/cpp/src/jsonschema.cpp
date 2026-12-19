@@ -14,7 +14,9 @@ void visit(const Json& schema, const Json& data, const std::string& path,
 void check_enum(const Json& schema, const Json& data, const std::string& path,
                 std::vector<ValidationError>& errors) {
     if (!schema.contains("enum") || !schema.at("enum").is_array()) return;
-    for (const auto& value : schema.at("enum").as_array()) {
+    const auto& values = schema.at("enum").as_array();
+    if (values.empty()) return;
+    for (const auto& value : values) {
         if (value == data) return;
     }
     errors.push_back({path, "value not in enum"});
@@ -42,6 +44,7 @@ void visit_object(const Json& schema, const Json& data, const std::string& path,
             }
         }
     }
+    check_enum(schema, data, path, errors);
 }
 
 void visit_array(const Json& schema, const Json& data, const std::string& path,
@@ -56,6 +59,7 @@ void visit_array(const Json& schema, const Json& data, const std::string& path,
             visit(items, data.as_array()[i], path + "[" + std::to_string(i) + "]", errors);
         }
     }
+    check_enum(schema, data, path, errors);
 }
 
 void visit_string(const Json& schema, const Json& data, const std::string& path,
@@ -134,7 +138,11 @@ void visit(const Json& schema, const Json& data, const std::string& path,
     std::string kind = schema.contains("type") && schema.at("type").is_string()
         ? schema.at("type").as_string() : "";
     if (data.is_null()) {
-        if (!kind.empty()) errors.push_back({path, "expected " + kind + ", got null"});
+        if (!kind.empty()) {
+            errors.push_back({path, "expected " + kind + ", got null"});
+        } else {
+            check_enum(schema, data, path, errors);
+        }
         return;
     }
     if (kind == "object") visit_object(schema, data, path, errors);
@@ -142,6 +150,7 @@ void visit(const Json& schema, const Json& data, const std::string& path,
     else if (kind == "string") visit_string(schema, data, path, errors);
     else if (kind == "number" || kind == "integer") visit_number(schema, kind, data, path, errors);
     else if (kind == "boolean") visit_boolean(schema, data, path, errors);
+    else if (kind.empty()) check_enum(schema, data, path, errors);
 }
 
 }  // namespace

@@ -187,6 +187,25 @@ int main() {
         Json huge_length_schema = Json::parse(R"({"type":"string","minLength":1e100})");
         check(validate(huge_length_schema, Json("abc")).size() == 1,
               "schema huge min length");
+        Json untyped_enum = Json::parse(
+            R"({"enum":["a",null,{"x":1},[1]]})");
+        check(validate(untyped_enum, Json("a")).empty(), "schema untyped enum string");
+        check(validate(untyped_enum, Json()).empty(), "schema untyped enum null");
+        check(validate(untyped_enum, Json::parse(R"({"x":1.0})")).empty(),
+              "schema untyped enum object");
+        check(validate(untyped_enum, Json::parse("[1.0]")).empty(),
+              "schema untyped enum array");
+        check(validate(untyped_enum, Json("b")).size() == 1, "schema untyped enum reject");
+        check(validate(Json::parse(R"({"enum":[]})"), Json("b")).empty(),
+              "schema empty enum unset");
+        check(validate(Json::parse(R"({"type":"object","enum":[{"x":1}]})"),
+                       Json::parse(R"({"x":1.0})")).empty(), "schema object enum");
+        check(validate(Json::parse(R"({"type":"array","enum":[[1]]})"),
+                       Json::parse("[1.0]")).empty(), "schema array enum");
+        check(validate(Json::parse(R"({"type":"number","enum":[1]})"), Json(1.0)).empty(),
+              "schema numeric enum equality");
+        check(validate(Json::parse(R"({"type":"number","minimum":1.5})"), Json(1)).size() == 1,
+              "schema fractional minimum");
 
         bool bad_index_threw = false;
         try {
