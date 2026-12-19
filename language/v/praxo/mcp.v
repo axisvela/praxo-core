@@ -6,7 +6,7 @@ pub type McpTransport = fn (method string, params map[string]json2.Any) !map[str
 
 pub struct McpOptions {
 pub:
-	transport        McpTransport
+	transport        McpTransport @[required]
 	client_version   string = '0.4.3'
 	protocol_version string = '2024-11-05'
 }
@@ -14,7 +14,7 @@ pub:
 @[heap]
 pub struct McpClient {
 pub mut:
-	transport        McpTransport
+	transport        McpTransport @[required]
 	client_version   string
 	protocol_version string
 	server_info      map[string]json2.Any
@@ -108,7 +108,7 @@ pub fn (client &McpClient) call_tool(name string, arguments map[string]json2.Any
 		return praxo_error('MCP_TOOL_ERROR', 'mcp: tool ${name} failed')
 	}
 	if 'structuredContent' in result {
-		return result['structuredContent']
+		return result['structuredContent'] or { json2.Any(json2.Null{}) }
 	}
 	mut texts := []string{}
 	for item in as_array(result['content'] or { json2.Any([]json2.Any{}) }) {

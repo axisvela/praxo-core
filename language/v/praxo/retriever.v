@@ -12,7 +12,7 @@ pub type Retriever = fn (query string, limit int) ![]Document
 
 pub struct FuncRetriever {
 pub:
-	retrieve Retriever
+	retrieve Retriever @[required]
 }
 
 pub fn document(id string, content string) Document {
