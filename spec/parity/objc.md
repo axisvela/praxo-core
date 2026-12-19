@@ -20,6 +20,7 @@ Objective-C equivalent claim.
 | `model.Response` | `PXRResponseCreate` | parity | P1 |
 | `model.Usage` | `PXRUsageCreate` | parity | P1 |
 | `tool.Tool` | `PXRToolCreate` | parity | P1 |
+| `tool.SpecProvider` | `PXRToolSpecProvider` | parity | P1 |
 | `tool.Registry` | `PXRAgentOptionsCreate` | partial | P1 |
 | `event.Event` | `PXREventCreate` | parity | P1 |
 | `event.Sink` | `PXREventSink` | parity | P1 |

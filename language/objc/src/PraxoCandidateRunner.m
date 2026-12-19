@@ -192,7 +192,7 @@ static NSError *PXRExceptionError(NSException *exception) {
         if (selection != nil && [selection member:name] == nil) {
             continue;
         }
-        [specs addObject:PXRToolSpecCreate(name, PXRString(tool[@"description"]))];
+        [specs addObject:PXRToolSpecProvider(tool)];
     }
 
     PXRCandidateConfig *config = [[PXRCandidateConfig alloc] init];

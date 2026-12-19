@@ -25,6 +25,26 @@ void runMiddlewareIntegrationTests(void (*check)(BOOL, NSString *)) {
     check([piiEvent[@"data"][@"email"] isEqualToString:email],
           @"pii sink preserved original");
     PXRPIIRedactedSink(nil)(piiEvent);
+    NSMutableDictionary<NSString *, id> *specTool = [PXRToolCreate(
+        @"custom", @"Custom tool", ^id(NSDictionary *arguments, NSError **error) {
+            return arguments;
+        }) mutableCopy];
+    specTool[@"parameters"] = @{ @"type": @"object" };
+    specTool[@"risk"] = @"read";
+    NSDictionary<NSString *, id> *providedSpec = PXRToolSpecProvider(specTool);
+    check([providedSpec[@"name"] isEqualToString:@"custom"] &&
+          [providedSpec[@"risk"] isEqualToString:@"read"] &&
+          [providedSpec[@"parameters"][@"type"] isEqualToString:@"object"],
+          @"tool spec provider metadata");
+    NSMutableDictionary<NSString *, id> *explicitTool = [PXRToolCreate(
+        @"explicit", @"Explicit tool", ^id(NSDictionary *arguments, NSError **error) {
+            return arguments;
+        }) mutableCopy];
+    explicitTool[@"spec"] = PXRToolSpecCreate(@"explicit", @"Explicit tool");
+    NSDictionary<NSString *, id> *explicitSpec = PXRToolSpecProvider(explicitTool);
+    check([explicitSpec[@"name"] isEqualToString:@"explicit"] &&
+          [explicitSpec[@"description"] isEqualToString:@"Explicit tool"],
+          @"tool explicit spec provider");
     __block NSUInteger models = 0;
     __block NSUInteger tools = 0;
     NSMutableArray *requests = [NSMutableArray array];
