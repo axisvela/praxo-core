@@ -44,6 +44,24 @@ class JsonSchemaTest(unittest.TestCase):
         number = Schema.from_dict({"type": "number", "enum": [1]})
         self.assertEqual(len(number.validate(True)), 1)
 
+    def test_malformed_schema_shapes_are_rejected(self) -> None:
+        invalid = [
+            "[]",
+            '{"type":42}',
+            '{"required":true}',
+            '{"properties":[]}',
+            '{"items":false}',
+            '{"minimum":"x"}',
+            '{"minLength":1.5}',
+            '{"properties":{"absent":{"type":42}}}',
+        ]
+        from praxo.jsonschema import from_json
+
+        for raw in invalid:
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    from_json(raw)
+
     def test_pattern_character_classes_are_ascii(self) -> None:
         word = Schema.from_dict({"type": "string", "pattern": r"^\w+$"})
         self.assertEqual(word.validate("abc_1"), [])
