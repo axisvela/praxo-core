@@ -40,7 +40,8 @@ static bool pattern_match(const char *pattern, const char *text) {
 }
 
 static bool enum_contains(PxValue *values, PxValue *data) {
-    if (values == NULL || values->type != PX_ARR) {
+    if (values == NULL || values->type != PX_ARR
+            || values->as.array.len == 0) {
         return true;
     }
     for (size_t index = 0; index < values->as.array.len; index++) {
@@ -49,6 +50,13 @@ static bool enum_contains(PxValue *values, PxValue *data) {
         }
     }
     return false;
+}
+
+static void check_enum(PxArena *arena, PxValue *schema, PxValue *data,
+        const char *path, PxValue *errors) {
+    if (!enum_contains(px_obj_get(schema, "enum"), data)) {
+        add_error(arena, errors, path, "enum");
+    }
 }
 
 void px_schema_validate(
@@ -64,10 +72,13 @@ void px_schema_validate(
     if (data == NULL || data->type == PX_NULL) {
         if (type != NULL) {
             add_error(arena, errors, path, "null");
+        } else {
+            check_enum(arena, schema, data, path, errors);
         }
         return;
     }
     if (type == NULL) {
+        check_enum(arena, schema, data, path, errors);
         return;
     }
     if (strcmp(type, "object") == 0) {
@@ -109,6 +120,7 @@ void px_schema_validate(
                 }
             }
         }
+        check_enum(arena, schema, data, path, errors);
         return;
     }
     if (strcmp(type, "array") == 0) {
@@ -125,6 +137,7 @@ void px_schema_validate(
                     arena, items, data->as.array.items[index], child, errors);
             }
         }
+        check_enum(arena, schema, data, path, errors);
         return;
     }
     if (strcmp(type, "string") == 0) {
