@@ -3,11 +3,15 @@ praxo_contract_version <- "0.3.0"
 praxo_contract_vectors <- function(root) {
   spec <- file.path(root, "spec")
   read_all <- function(path) paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  catalog <- json_parse(read_all(file.path(spec, "contract-versions.json")))
+  catalog_path <- file.path(spec, "contract-versions.json")
+  if (!file.exists(catalog_path)) stop("missing contract catalog", call. = FALSE)
+  catalog <- json_parse(read_all(catalog_path))
   if (!identical(catalog$schema, 1)) stop("unsupported contract catalog schema", call. = FALSE)
   versions <- catalog$versions
   if (!is.list(versions)) stop("missing contract versions", call. = FALSE)
-  active <- trimws(read_all(file.path(spec, "SPEC_VERSION")))
+  active_path <- file.path(spec, "SPEC_VERSION")
+  if (!file.exists(active_path)) stop("missing SPEC_VERSION", call. = FALSE)
+  active <- trimws(read_all(active_path))
   selected <- names(versions)[vapply(versions, function(entry) {
     is.list(entry) && identical(entry$status, "active")
   }, logical(1))]

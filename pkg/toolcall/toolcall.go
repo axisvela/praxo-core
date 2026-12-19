@@ -246,12 +246,45 @@ func parseInputJSON(raw string) (map[string]any, bool) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(raw)), &input); err == nil {
 		return input, true
 	}
-	escaped := strings.ReplaceAll(raw, `\`, `\\`)
+	escaped := escapeInvalidBackslashes(raw)
 	input = make(map[string]any)
 	if err := json.Unmarshal([]byte(strings.TrimSpace(escaped)), &input); err != nil {
 		return nil, false
 	}
 	return input, true
+}
+
+func escapeInvalidBackslashes(raw string) string {
+	var b strings.Builder
+	b.Grow(len(raw))
+	for i := 0; i < len(raw); i++ {
+		if raw[i] != '\\' {
+			b.WriteByte(raw[i])
+			continue
+		}
+		b.WriteByte('\\')
+		if !isJSONEscapeStart(raw[i+1:]) {
+			b.WriteByte('\\')
+		}
+	}
+	return b.String()
+}
+
+func isJSONEscapeStart(rest string) bool {
+	if rest == "" {
+		return false
+	}
+	switch rest[0] {
+	case '"', '\\', '/', 'b', 'f', 'n', 'r', 't':
+		return true
+	case 'u':
+		return len(rest) >= 5 && isHex(rest[1]) && isHex(rest[2]) && isHex(rest[3]) && isHex(rest[4])
+	}
+	return false
+}
+
+func isHex(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
 }
 
 func newID(prefix string) string {

@@ -69,7 +69,7 @@ stop(State) ->
 
 terminate_port(State) ->
     OsPid = maps:get(os_pid, State, undefined),
-    catch port_close(maps:get(port, State)),
+    _ = try port_close(maps:get(port, State)) catch _:_ -> ok end,
     kill_tree(OsPid, maps:get(process_group, State, false)),
     ok.
 
@@ -153,7 +153,7 @@ cancel(#{port := Port}, Id) ->
         <<"service">> => ?CONTROL_SERVICE,
         <<"method">> => <<"cancel">>
     },
-    catch Port ! {self(), {command, [praxo_json:encode(Frame), <<"\n">>]}},
+    _ = try Port ! {self(), {command, [praxo_json:encode(Frame), <<"\n">>]}} catch _:_ -> ok end,
     ok.
 
 normalize(Code) ->

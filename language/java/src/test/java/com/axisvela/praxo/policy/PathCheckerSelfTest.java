@@ -21,7 +21,7 @@ public final class PathCheckerSelfTest {
                 .resolve("inside-nonexistent").toString();
         require(current.check(inside, "read").allowed(),
                 "current directory descendant denied");
-        require(!current.check("/outside", "read").allowed(),
+        require(!current.allowed("/outside", "read"),
                 "current directory absolute target allowed");
         require(!current.check("../outside", "read").allowed(),
                 "current directory parent target allowed");

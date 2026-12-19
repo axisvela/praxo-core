@@ -147,6 +147,9 @@ func runFakePlugin() {
 		case req.Method == "echo":
 			resp.Payload = req.Payload
 			write(resp)
+		case req.Method == "bad_version":
+			resp.Version = ProtocolVersion + 1
+			write(resp)
 		case req.Method == "env":
 			resp.Payload = []byte(os.Getenv(string(req.Payload)))
 			write(resp)

@@ -19,6 +19,9 @@ import (
 // available; the production startup gate consults this before booting.
 func LimitsAvailable() error { return nil }
 
+// Containment reports the platform's plugin isolation strength.
+func Containment() ContainmentLevel { return ContainmentRlimits }
+
 // rlimitResourceHandle tracks a plugin process whose per-process rlimits were
 // installed by the production pre-exec launcher or, on development/seam paths,
 // after spawn. POSIX rlimits have no handle to release.

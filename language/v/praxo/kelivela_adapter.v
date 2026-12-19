@@ -1,9 +1,8 @@
 module praxo
 
-import time
-import x.json2
-
 $if kelivela ? {
+	import time
+	import x.json2
 	import kelivela
 
 	pub struct KelivelaSession {

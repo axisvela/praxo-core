@@ -65,6 +65,18 @@ func TestNoToolCall(t *testing.T) {
 	}
 }
 
+func TestParseInputJSONWindowsPathAndEscapes(t *testing.T) {
+	if input, ok := ParseInputJSON(`{"path": "C:\work\data"}`); !ok || input["path"] != `C:\work\data` {
+		t.Fatalf("windows path input = %v, ok=%v", input, ok)
+	}
+	if input, ok := ParseInputJSON(`{"s": "a\nb"}`); !ok || input["s"] != "a\nb" {
+		t.Fatalf("newline input = %v, ok=%v", input, ok)
+	}
+	if input, ok := ParseInputJSON(`{"s": "a\nb", "p": "C:\q"}`); !ok || input["s"] != "a\nb" || input["p"] != `C:\q` {
+		t.Fatalf("mixed input = %v, ok=%v", input, ok)
+	}
+}
+
 func TestParseJSONPreservesProviderCallID(t *testing.T) {
 	call := ParseToolCall(`{"call_id":"provider-1","name":"echo","input":{"text":"hi"}}`)
 	if call == nil || call.CallID != "provider-1" {
