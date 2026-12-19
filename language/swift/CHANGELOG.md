@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-19
+
+Source tag `swift/v0.17.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+
 ## 0.16.0 - 2026-12-18
 
 Source tag `swift/v0.16.0`.
