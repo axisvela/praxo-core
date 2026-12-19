@@ -6,6 +6,7 @@ import std/times
 
 import ./errors
 import ./jsonutil
+import ./middleware
 import ./models
 
 type
@@ -28,6 +29,12 @@ type
     grants*: seq[PathGrant]
 
 proc emit*(sink: Sink, event: Event) =
+  if sink.mode == "pii_redacted":
+    if not sink.target.isNil:
+      var redacted = event
+      redacted.data = redactValue(event.data)
+      sink.target.emit(redacted)
+    return
   if sink.mode == "filter":
     if sink.predicate.len == 0 or event.kind in sink.predicate:
       if not sink.target.isNil:
@@ -49,6 +56,9 @@ proc multiSink*(sinks: seq[Sink]): Sink =
 
 proc filterSink*(target: Sink, predicate: seq[string]): Sink =
   Sink(mode: "filter", target: target, predicate: predicate)
+
+proc piiRedactedSink*(target: Sink): Sink =
+  Sink(mode: "pii_redacted", target: target)
 
 proc newMemoryStore*(): MemoryStore =
   MemoryStore(records: initTable[string, seq[MemoryRecord]]())

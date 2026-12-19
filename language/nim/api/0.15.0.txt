@@ -151,6 +151,7 @@ parseToolCall
 pathAllowed
 patternMatches
 piiRedact
+piiRedactedSink
 project
 projection
 raisePraxo

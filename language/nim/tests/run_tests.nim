@@ -131,6 +131,22 @@ proc testPii() =
   assert piiRedact("call 415-555-2671") == "call [REDACTED:phone]"
   assert piiRedact("call +1 (415) 555-2671.") == "call [REDACTED:phone]."
   assert piiRedact("version 1.2.3") == "version 1.2.3"
+  let target = newSink()
+  var delivered: Event
+  var deliveredFlag = false
+  target.handler = proc(event: Event) =
+    delivered = event
+    deliveredFlag = true
+  let sink = piiRedactedSink(target)
+  let original = newEvent("tool.call", "s1", "r1",
+    %*{"email": "a@b.com", "nested": {"ssn": "123-45-6789"}})
+  sink.emit(original)
+  assert deliveredFlag
+  assert delivered.kind == "tool.call" and delivered.sessionId == "s1" and
+    delivered.runId == "r1"
+  assert delivered.data["email"].getStr() == "[REDACTED:email]"
+  assert delivered.data["nested"]["ssn"].getStr() == "[REDACTED:ssn]"
+  assert original.data["email"].getStr() == "a@b.com"
 
 proc testAgent() =
   let model = scriptedModel(@[
