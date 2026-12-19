@@ -338,6 +338,34 @@ let test_agent_loop root =
     check (Praxo_core.json_equal events expected) "agent events") (group root "agent-loop");
   print_endline "test_agent_loop passed"
 
+let test_pii_redacted_sink () =
+  let delivered = ref None in
+  let sink event = delivered := Some event in
+  let wrapped = Praxo_core.pii_redacted_sink sink in
+  let data = Praxo_core.Object [
+    ("email", Praxo_core.String "a@b.com");
+    ("nested", Praxo_core.Array [
+      Praxo_core.String "b@c.com";
+      Praxo_core.Object [("ssn", Praxo_core.String "123-45-6789")];
+    ]);
+  ] in
+  let event = Praxo_core.event_make "tool.call" "s1" (Some "run-1") data in
+  wrapped event;
+  (match !delivered with
+   | Some received ->
+       check (Praxo_core.json_equal received.Praxo_core.event_data
+         (Praxo_core.Object [
+           ("email", Praxo_core.String "[REDACTED:email]");
+           ("nested", Praxo_core.Array [
+             Praxo_core.String "[REDACTED:email]";
+             Praxo_core.Object [("ssn", Praxo_core.String "[REDACTED:ssn]")];
+           ]);
+         ])) "pii redacted sink data"
+   | None -> check false "pii redacted sink delivered");
+  check (Praxo_core.json_equal event.Praxo_core.event_data data)
+    "pii redacted sink preserves original";
+  print_endline "test_pii_redacted_sink passed"
+
 let test_pii_tool_args () =
   let live_args = ref None in
   let request = ref None in
@@ -1758,6 +1786,7 @@ let () =
   test_context root;
   test_middleware root;
   test_agent_loop root;
+  test_pii_redacted_sink ();
   test_pii_tool_args ();
   test_agent_middleware ();
   test_agent_failures ();

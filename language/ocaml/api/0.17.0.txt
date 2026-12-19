@@ -135,6 +135,7 @@ val truncate_to_tokens : string -> int -> string
 val compact_context : context_budget -> core_message list -> core_message list * bool
 val pii_redact : string -> string
 val redact_value : json -> json
+val pii_redacted_sink : sink -> sink
 val extract_json : string -> json option
 val structured_output : json -> int -> (string -> string) option -> structured_output
 val structured_apply : structured_output -> string -> string option * string

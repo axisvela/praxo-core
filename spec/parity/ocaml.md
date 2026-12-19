@@ -41,6 +41,7 @@ gate.
 | `agent/middleware.CallLimitMiddleware` | `Praxo_core.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo_core.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo_core.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo_core.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo_core.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo_core.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `interrupt` | parity | P2 |

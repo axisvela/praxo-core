@@ -342,6 +342,7 @@ val truncate_to_tokens : string -> int -> string [@@ocaml.doc "Truncate to an ap
 val compact_context : context_budget -> core_message list -> core_message list * bool [@@ocaml.doc "Keep system and recent messages within a budget; returns messages and whether it fit."]
 val pii_redact : string -> string [@@ocaml.doc "Mask email, US SSN, and 16-digit card-like patterns; best effort, not compliance."]
 val redact_value : json -> json [@@ocaml.doc "Recursively redact strings inside a JSON value."]
+val pii_redacted_sink : sink -> sink [@@ocaml.doc "Wrap a sink so event payload strings are recursively redacted before delivery."]
 val extract_json : string -> json option [@@ocaml.doc "Extract the first JSON object or array, including fenced blocks."]
 val structured_output : json -> int -> (string -> string) option -> structured_output [@@ocaml.doc "Build a structured-output policy with a schema and repair budget."]
 val structured_apply : structured_output -> string -> string option * string [@@ocaml.doc "Validate text, repairing up to the configured count; [Some text]/[\"\"] or [None]/code."]
