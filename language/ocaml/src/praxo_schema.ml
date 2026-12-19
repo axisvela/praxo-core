@@ -10,20 +10,19 @@ type predicate =
 
 let pattern_supported pattern =
   let n = String.length pattern in
-  n >= 2 && pattern.[0] = '^' && pattern.[n - 1] = '$' &&
   let rec check i =
     if i >= n then true
     else
       let c = pattern.[i] in
-      if Char.code c < 32 || Char.code c > 126 then false
+      if c = '\\' && i + 1 < n then
+        if pattern.[i + 1] >= '1' && pattern.[i + 1] <= '9' then false
+        else check (i + 2)
       else if c = '(' || c = ')' || c = '{' || c = '}' || c = '|' then false
-      else if c = '\\' && i + 1 < n && pattern.[i + 1] >= '1' && pattern.[i + 1] <= '9' then false
       else check (i + 1)
   in
   check 0
 
-let compile_pattern pattern =
-  let body = String.sub pattern 1 (String.length pattern - 2) in
+let compile_pattern body =
   let n = String.length body in
   let atom i =
     if i >= n then raise (Schema_error "unsupported pattern")
@@ -80,7 +79,14 @@ let predicate_matches predicate c =
 let pattern_matches pattern input =
   if not (pattern_supported pattern) then raise (Schema_error "unsupported pattern");
   if String.length input > 4096 then raise (Schema_error "pattern input exceeds limit");
-  let tokens = compile_pattern pattern in
+  let n = String.length pattern in
+  let anchored_start = n > 0 && pattern.[0] = '^' in
+  let anchored_end = n > 0 && pattern.[n - 1] = '$'
+    && (n < 2 || pattern.[n - 2] <> '\\') in
+  let start_index = if anchored_start then 1 else 0 in
+  let end_index = if anchored_end then n - 1 else n in
+  let body = String.sub pattern start_index (end_index - start_index) in
+  let tokens = compile_pattern body in
   let unique values = List.sort_uniq compare values in
   let one predicate position =
     if position < String.length input && predicate_matches predicate input.[position]
@@ -106,8 +112,20 @@ let pattern_matches pattern input =
       | _ -> raise (Schema_error "unsupported pattern")) positions
     |> unique
   in
-  let positions = List.fold_left (fun positions (predicate, quantifier) -> step predicate quantifier positions) [0] tokens in
-  List.mem (String.length input) positions
+  let matches_from start =
+    let positions = List.fold_left (fun positions (predicate, quantifier) ->
+      step predicate quantifier positions) [start] tokens in
+    if anchored_end then List.mem (String.length input) positions
+    else positions <> []
+  in
+  if anchored_start then matches_from 0
+  else
+    let rec search start =
+      if start > String.length input then false
+      else if matches_from start then true
+      else search (start + 1)
+    in
+    search 0
 
 let add_path paths path = paths @ [path]
 

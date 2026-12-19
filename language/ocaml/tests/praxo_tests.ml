@@ -102,6 +102,8 @@ let test_schema root =
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"number\",\"enum\":[1]}") (Praxo_core.parse_json "1.0") = []) "numeric enum";
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"object\",\"enum\":[{\"x\":1}]}") (Praxo_core.parse_json "{\"x\":1.0}") = []) "object enum";
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"null\"}") (Praxo_core.parse_json "null") = ["$"]) "unknown type rejects null";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"a\"}") (Praxo_core.parse_json "\"ba\"") = []) "unanchored pattern";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"^é$\"}") (Praxo_core.parse_json "\"é\"") = []) "unicode pattern";
   print_endline "test_schema passed"
 
 let test_manifest root =
