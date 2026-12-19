@@ -23,7 +23,7 @@ fn matchPattern(pattern: []const u8, text: []const u8) bool {
 
 fn checkEnum(schema: json.Json, data: json.Json, path: []const u8, errors: *std.array_list.Managed(ValidationError)) !void {
     const values = json.get(schema, "enum") orelse return;
-    if (values != .array) return;
+    if (values != .array or values.array.items.len == 0) return;
     for (values.array.items) |value| {
         if (json.equals(value, data)) return;
     }
@@ -37,6 +37,8 @@ fn visit(allocator: Allocator, schema: json.Json, data: json.Json, path: []const
         if (kind.len > 0) {
             const message = try std.fmt.allocPrint(allocator, "expected {s}, got null", .{kind});
             try add(errors, path, message);
+        } else {
+            try checkEnum(schema, data, path, errors);
         }
         return;
     }
@@ -72,6 +74,7 @@ fn visit(allocator: Allocator, schema: json.Json, data: json.Json, path: []const
                 }
             }
         }
+        try checkEnum(schema, data, path, errors);
         return;
     }
     if (std.mem.eql(u8, kind, "array")) {
@@ -79,11 +82,13 @@ fn visit(allocator: Allocator, schema: json.Json, data: json.Json, path: []const
             try add(errors, path, "expected array");
             return;
         }
-        const items = json.get(schema, "items") orelse return;
-        for (data.array.items, 0..) |value, index| {
-            const child_path = try std.fmt.allocPrint(allocator, "{s}[{d}]", .{ path, index });
-            try visit(allocator, items, value, child_path, errors);
+        if (json.get(schema, "items")) |items| {
+            for (data.array.items, 0..) |value, index| {
+                const child_path = try std.fmt.allocPrint(allocator, "{s}[{d}]", .{ path, index });
+                try visit(allocator, items, value, child_path, errors);
+            }
         }
+        try checkEnum(schema, data, path, errors);
         return;
     }
     if (std.mem.eql(u8, kind, "string")) {
@@ -153,7 +158,9 @@ fn visit(allocator: Allocator, schema: json.Json, data: json.Json, path: []const
             return;
         }
         try checkEnum(schema, data, path, errors);
+        return;
     }
+    if (kind.len == 0) try checkEnum(schema, data, path, errors);
 }
 
 pub fn validate(allocator: Allocator, schema: json.Json, data: json.Json) ![]ValidationError {
@@ -169,4 +176,17 @@ test "zig jsonschema" {
     const schema = try json.parse(arena.allocator(), "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"]}");
     const errors = try validate(arena.allocator(), schema, try json.parse(arena.allocator(), "{}"));
     try std.testing.expectEqual(@as(usize, 1), errors.len);
+    const untyped = try json.parse(arena.allocator(), "{\"enum\":[\"a\",null,{\"x\":1},[1]]}");
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), untyped, try json.parse(arena.allocator(), "\"a\""))).len);
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), untyped, try json.parse(arena.allocator(), "null"))).len);
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), untyped, try json.parse(arena.allocator(), "{\"x\":1.0}"))).len);
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), untyped, try json.parse(arena.allocator(), "[1.0]"))).len);
+    try std.testing.expectEqual(@as(usize, 1), (try validate(arena.allocator(), untyped, try json.parse(arena.allocator(), "\"b\""))).len);
+    const empty_enum = try json.parse(arena.allocator(), "{\"enum\":[]}");
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), empty_enum, try json.parse(arena.allocator(), "\"b\""))).len);
+    const number_enum = try json.parse(arena.allocator(), "{\"type\":\"number\",\"enum\":[1]}");
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), number_enum, try json.parse(arena.allocator(), "1.0"))).len);
+    try std.testing.expectEqual(@as(usize, 1), (try validate(arena.allocator(), number_enum, try json.parse(arena.allocator(), "true"))).len);
+    const object_enum = try json.parse(arena.allocator(), "{\"type\":\"object\",\"enum\":[{\"x\":1}]}");
+    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), object_enum, try json.parse(arena.allocator(), "{\"x\":1.0}"))).len);
 }
