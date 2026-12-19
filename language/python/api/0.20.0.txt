@@ -15,8 +15,15 @@ praxo.ContextCompactor
 praxo.ControllableRunner
 praxo.Decision
 praxo.Document
+praxo.EFFECT_CERTAINTY_VALUES
+praxo.EFFECT_COMMITTED
+praxo.EFFECT_NO_EFFECT
+praxo.EFFECT_UNKNOWN
+praxo.EXECUTION_STATE_VALUES
+praxo.EffectAssessment
 praxo.ErrorClass
 praxo.Event
+praxo.ExecutionOutcome
 praxo.FilterSink
 praxo.FuncHook
 praxo.FuncRetriever
@@ -58,9 +65,17 @@ praxo.Result
 praxo.Retriever
 praxo.RunState
 praxo.SPEC_VERSION
+praxo.STREAM_CHECKPOINT
+praxo.STREAM_DEBUG
+praxo.STREAM_KINDS
+praxo.STREAM_MESSAGES
+praxo.STREAM_TASKS
+praxo.STREAM_UPDATES
+praxo.STREAM_VALUES
 praxo.Session
 praxo.Sink
 praxo.SpecProvider
+praxo.StreamPart
 praxo.StructuredOutput
 praxo.SubagentManager
 praxo.SubagentMode
@@ -80,9 +95,13 @@ praxo.Usage
 praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
 praxo.classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
 praxo.default_pii_rules() -> 'list[PIIRule]'
+praxo.effects(*, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'EffectAssessment'
 praxo.estimate_tokens(messages: 'list[Message]') -> 'int'
 praxo.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
 praxo.load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
+praxo.metric_labels(labels: 'dict[str, Any]') -> 'dict[str, str]'
+praxo.metric_labels_from_error(error: 'Any') -> 'dict[str, str]'
+praxo.outcome(state: 'str', reason: 'str | None' = None, *, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'ExecutionOutcome'
 praxo.parse_tool_call(content: 'str') -> 'ToolCall | None'
 praxo.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
 praxo.strip_tool_call_markup(content: 'str') -> 'str'
@@ -124,6 +143,9 @@ praxo.agent.ROLE_SYSTEM
 praxo.agent.ROLE_TOOL
 praxo.agent.ROLE_USER
 praxo.agent.Result
+praxo.agent.STREAM_CHECKPOINT
+praxo.agent.STREAM_MESSAGES
+praxo.agent.STREAM_VALUES
 praxo.agent.Session
 praxo.agent.ToolScope
 praxo.agent.ToolScopeMode
@@ -181,6 +203,7 @@ praxo.errors.PolicyDeniedError
 praxo.errors.PolicyError
 praxo.errors.PraxoError
 praxo.errors.RubricFailedError
+praxo.errors.StreamDeliveryError
 praxo.errors.StructuredOutputError
 praxo.errors.SubagentUpdateUnsupportedError
 praxo.errors.ToolCallLimitError

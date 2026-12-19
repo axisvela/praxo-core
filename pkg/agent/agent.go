@@ -83,11 +83,16 @@ type Agent struct {
 	// OnDelta receives streamed text fragments when Model implements
 	// model.StreamingModel. It may be nil.
 	OnDelta func(delta string)
+	// Deadline bounds a run and propagates through the execution context.
+	Deadline time.Duration
+	// OutcomeLedger optionally records a bounded terminal outcome per run.
+	OutcomeLedger OutcomeLedger
 
-	governed      bool
-	governedTools map[string]struct{}
-	allowNoPolicy bool
-	validated     bool
+	governed            bool
+	governedTools       map[string]struct{}
+	governedToolBinding map[string]tool.Tool
+	allowNoPolicy       bool
+	validated           bool
 }
 
 // RunWithContext is Run with per-run context values.
@@ -103,13 +108,18 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		maxSteps = 8
 	}
 
+	if a.Deadline > 0 {
+		deadlineCtx, cancel := WithExecutionDeadline(ctx, a.Deadline)
+		defer cancel()
+		ctx = deadlineCtx
+	}
 	runID := fmt.Sprintf("run-%d", time.Now().UnixNano())
 	ctx = runid.With(ctx, runID)
 	entered := 0
 	admitted := false
 	defer func() {
-		if afterErr := a.afterRun(ctx, result, err, entered); afterErr != nil && err == nil {
-			err = afterErr
+		if afterErr := a.afterRun(ctx, result, err, entered); afterErr != nil {
+			err = WithSecondary(err, afterErr)
 		}
 		if !admitted {
 			return
@@ -118,17 +128,28 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		if err == nil && result != nil {
 			completed, err = a.completeRun(ctx, session.ID, result)
 		}
-		if err == nil {
-			return
+		if err != nil {
+			if !completed {
+				if errors.Is(err, context.Canceled) {
+					_ = a.stream(StreamPart{
+						RunID: runID, SessionID: session.ID, Kind: StreamValues,
+						Data: map[string]any{
+							"status": string(StatusCancelled),
+							"reason": "AGENT_CANCELLED",
+						},
+					})
+				}
+				_ = a.emit(ctx, event.Event{
+					Type: "run.failed", SessionID: session.ID, RunID: runID,
+					Data: map[string]any{"error": err.Error()},
+				})
+			}
+			if a.Hooks.OnRunError != nil {
+				a.Hooks.OnRunError(ctx, runID, err)
+			}
 		}
-		if !completed {
-			_ = a.emit(ctx, event.Event{
-				Type: "run.failed", SessionID: session.ID, RunID: runID,
-				Data: map[string]any{"error": err.Error()},
-			})
-		}
-		if a.Hooks.OnRunError != nil {
-			a.Hooks.OnRunError(ctx, runID, err)
+		if ledgerErr := a.recordOutcome(ctx, runID, session.ID, result, err); ledgerErr != nil {
+			err = WithSecondary(err, ledgerErr)
 		}
 	}()
 	if err = a.beforeRun(ctx, &RunState{RunID: runID, Session: &session, Prompt: &prompt}, &entered); err != nil {
@@ -342,10 +363,7 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 					return nil, err
 				}
 			}
-			if a.Tools == nil {
-				return nil, errors.New("agent: model requested a tool but no registry is configured")
-			}
-			t, err := a.Tools.Get(call.Name)
+			t, err := a.resolveTool(call.Name)
 			if err != nil {
 				return nil, err
 			}
@@ -430,11 +448,19 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		for i, outcome := range outcomes {
 			call := prepared[i].call
 			result := &ToolResult{Value: outcome.value, Err: outcome.err}
-			if err := a.afterTool(ctx, &ToolCall{RunID: runID, SessionID: session.ID, Call: &call}, result); err != nil {
-				if firstErr != nil {
-					return nil, firstErr
+			if result.Err != nil {
+				if firstErr == nil {
+					firstErr = result.Err
+				} else {
+					firstErr = WithSecondary(firstErr, result.Err)
 				}
-				return nil, err
+			}
+			if err := a.afterTool(ctx, &ToolCall{RunID: runID, SessionID: session.ID, Call: &call}, result); err != nil {
+				if firstErr == nil {
+					firstErr = err
+				} else {
+					firstErr = WithSecondary(firstErr, err)
+				}
 			}
 			taskData := map[string]any{"status": "end", "name": call.Name, "result": result.Value}
 			if result.Err != nil {
@@ -443,23 +469,22 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			if err := a.stream(StreamPart{
 				RunID: runID, SessionID: session.ID, Kind: StreamTasks, Step: step, Data: taskData,
 			}); err != nil {
-				if firstErr != nil {
-					return nil, firstErr
+				if firstErr == nil {
+					firstErr = err
+				} else {
+					firstErr = WithSecondary(firstErr, err)
 				}
-				return nil, err
 			}
 			if a.Hooks.OnToolResult != nil {
 				if err := a.Hooks.OnToolResult(ctx, runID, call, result.Value, result.Err); err != nil {
-					if firstErr != nil {
-						return nil, firstErr
+					if firstErr == nil {
+						firstErr = err
+					} else {
+						firstErr = WithSecondary(firstErr, err)
 					}
-					return nil, err
 				}
 			}
 			if result.Err != nil {
-				if firstErr == nil {
-					firstErr = result.Err
-				}
 				continue
 			}
 			if firstErr != nil {

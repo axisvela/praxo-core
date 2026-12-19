@@ -62,6 +62,9 @@ std::vector<ToolSpec> ToolRegistry::specs() const {
         (void)name;
         out.push_back(tool->spec());
     }
+    std::sort(out.begin(), out.end(), [](const ToolSpec& left, const ToolSpec& right) {
+        return left.name < right.name;
+    });
     return out;
 }
 

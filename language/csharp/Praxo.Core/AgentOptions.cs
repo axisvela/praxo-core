@@ -54,6 +54,8 @@ public class AgentOptions
 
     public IInterruptApproval? OnInterrupt { get; set; }
 
+    public Action<StreamPart>? OnStream { get; set; }
+
     public bool RequirePolicy { get; set; }
 
     public bool RequireToolScope { get; set; }
@@ -61,6 +63,10 @@ public class AgentOptions
     public bool AllowNoPolicy { get; set; }
 
     public ToolScope? Scope { get; set; }
+
+    public TimeSpan Deadline { get; set; }
+
+    public OutcomeLedger? OutcomeLedger { get; set; }
 
     internal bool LegacyMode { get; set; }
 

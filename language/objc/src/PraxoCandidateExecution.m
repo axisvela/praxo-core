@@ -71,6 +71,20 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
     config.limitRef = limit;
     NSDictionary<NSString *, id> *total = PXRUsageCreate(0, 0);
 
+    NSError *valuesError = nil;
+    if (![self emitStream:config
+                    runId:runId
+                sessionId:sessionId
+                     kind:@"values"
+                     step:0
+                     data:@{@"prompt": prompt ?: @"", @"messages": @(messages.count)}
+                    error:&valuesError]) {
+        return [self fail:config
+                sessionId:sessionId
+                    runId:runId
+                    error:valuesError
+                   target:error];
+    }
     NSError *emitError = nil;
     if (![self emit:config
               event:PXREventCreate(@"run.started", sessionId, runId, nil)
@@ -220,6 +234,21 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                                   @"model.invalid-response")
                         target:error];
         }
+        NSDictionary *message = response[@"message"];
+        NSError *messageError = nil;
+        if (![self emitStream:config
+                        runId:runId
+                    sessionId:sessionId
+                         kind:@"messages"
+                         step:step
+                         data:message
+                        error:&messageError]) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:messageError
+                       target:error];
+        }
         total = PXRUsageAdd(total, response[@"usage"] ?: PXRUsageCreate(0, 0));
         if (config.maxTokens > 0 &&
             PXRInteger(total[@"inputTokens"]) + PXRInteger(total[@"outputTokens"]) >
@@ -233,7 +262,6 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                                   @"run.execute")
                         target:error];
         }
-        NSDictionary *message = response[@"message"];
         NSArray<NSDictionary<NSString *, id> *> *calls = PXRArray(message[@"toolCalls"]);
         if (calls.count == 0) {
             [messages addObject:message];
@@ -266,6 +294,20 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                             error:PXRCancelledError()
                             target:error];
             }
+            NSError *checkpointError = nil;
+            if (![self emitStream:config
+                            runId:runId
+                        sessionId:sessionId
+                             kind:@"checkpoint"
+                             step:step
+                             data:result
+                            error:&checkpointError]) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:checkpointError
+                           target:error];
+            }
             NSError *completionError = nil;
             if (![self emit:config
                       event:PXREventCreate(@"run.completed", sessionId, runId, nil)
@@ -282,6 +324,8 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                                             calls:calls
                                             runId:runId
                                         sessionId:sessionId
+                                             step:step
+                                     baseMessages:(NSInteger)messages.count
                                             error:&toolFailure];
         if (invoked == nil) {
             return [self fail:config

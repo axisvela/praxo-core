@@ -3,7 +3,7 @@ if nargin < 3
     sessionId = [];
 end
 try
-    effective = prepare(source);
+    effective = praxo.CandidateInternal.prepare(source);
 catch err
     identifier = praxo.CandidateInternal.error_identifier(err);
     prefix = 'praxo:candidate:';
@@ -19,92 +19,6 @@ end
 result = execute(effective, prompt);
 end
 
-function effective = prepare(source)
-if ~isstruct(source) || ~isscalar(source)
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: options required');
-end
-model = praxo.CandidateInternal.opt(source, 'model', []);
-if isempty(model)
-    praxo.candidate_error('AGENT_MODEL_REQUIRED', 'run.validate', ...
-        'candidate: model required');
-end
-if ~isa(model, 'function_handle')
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: model must be a function handle');
-end
-allow_no_policy = praxo.CandidateInternal.flag(source, 'allowNoPolicy');
-allow_all_tools = praxo.CandidateInternal.flag(source, 'allowAllTools');
-require_policy = praxo.CandidateInternal.flag(source, 'requirePolicy');
-require_tool_scope = praxo.CandidateInternal.flag(source, 'requireToolScope');
-tools = praxo.CandidateInternal.opt(source, 'tools', {});
-if ~iscell(tools)
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: tools must be a cell array');
-end
-policy = praxo.CandidateInternal.opt(source, 'policy', []);
-if ~isempty(policy) && ~isa(policy, 'function_handle')
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: policy must be a function handle');
-end
-for name = {'onInterruptDecision', 'onInterrupt', 'onDelta', 'onEvent', ...
-        'streamingModel', 'cancellation', 'onToolResult', 'onBeforeComplete', 'cleanup'}
-    handler = praxo.CandidateInternal.opt(source, name{1}, []);
-    if ~isempty(handler) && ~isa(handler, 'function_handle')
-        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-            ['candidate: ' name{1} ' must be a function handle']);
-    end
-end
-validate_middleware(praxo.CandidateInternal.opt(source, 'modelMiddleware', {}), ...
-    'modelMiddleware');
-validate_middleware(praxo.CandidateInternal.opt(source, 'toolMiddleware', {}), ...
-    'toolMiddleware');
-max_steps = praxo.CandidateInternal.opt(source, 'maxSteps', 8);
-max_tokens = praxo.CandidateInternal.opt(source, 'maxTokens', 0);
-if ~praxo.CandidateInternal.valid_limit(max_steps) || max_steps < 1 || ~praxo.CandidateInternal.valid_limit(max_tokens)
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: invalid agent budget');
-end
-praxo.CandidateInternal.validate_tools(tools);
-scope = praxo.CandidateInternal.opt(source, 'scope', praxo.candidate_scope_omitted());
-[scope_names, explicit] = praxo.CandidateInternal.scope_names_of(scope);
-if allow_all_tools && explicit
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        'candidate: scope conflicts with all-tools opt-out');
-end
-if isempty(policy) && (~allow_no_policy || require_policy)
-    praxo.candidate_error('AGENT_POLICY_REQUIRED', 'run.validate', ...
-        'candidate: policy required');
-end
-if ~explicit && (~allow_all_tools || require_tool_scope)
-    praxo.candidate_error('AGENT_TOOL_SCOPE_REQUIRED', 'run.validate', ...
-        'candidate: tool scope required');
-end
-if explicit
-    resolved = scope_names;
-elseif allow_all_tools
-    if isfield(source, 'registeredSnapshot')
-        resolved = source.registeredSnapshot;
-    else
-        resolved = praxo.candidate_tool_names(tools);
-    end
-else
-    resolved = {};
-end
-legacy = praxo.CandidateInternal.legacy_names(praxo.CandidateInternal.opt(source, 'allowedTools', {}));
-if ~isempty(legacy)
-    resolved = resolved(ismember(resolved, legacy));
-end
-resolved = praxo.CandidateInternal.unique_stable(resolved);
-effective = source;
-effective.scope = resolved;
-effective.allowedTools = resolved;
-effective.requirePolicy = false;
-effective.requireToolScope = false;
-effective.allowNoPolicy = allow_no_policy;
-effective.allowAllTools = allow_all_tools;
-end
-
 function result = execute(effective, prompt)
 model = effective.model;
 policy = praxo.CandidateInternal.opt(effective, 'policy', []);
@@ -115,6 +29,7 @@ limit = praxo.CandidateInternal.opt(effective, 'callLimit', []);
 pii = logical(praxo.CandidateInternal.opt(effective, 'pii', false));
 structured = praxo.CandidateInternal.opt(effective, 'structuredOutput', []);
 on_delta = praxo.CandidateInternal.opt(effective, 'onDelta', []);
+on_stream = praxo.CandidateInternal.opt(effective, 'onStream', []);
 streaming = praxo.CandidateInternal.opt(effective, 'streamingModel', []);
 on_event = praxo.CandidateInternal.opt(effective, 'onEvent', []);
 on_decision = praxo.CandidateInternal.opt(effective, 'onInterruptDecision', []);
@@ -152,6 +67,8 @@ result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, .
     'runId', 'candidate-run-1', 'sessionId', session_id, 'events', {{}}, ...
     'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'failure', [], ...
     'outcome', [], 'secondaryFailures', {{}}, 'messages', {messages});
+praxo.CandidateInternal.emit_stream(on_stream, result.runId, session_id, 'values', 0, ...
+    struct('prompt', prompt, 'messages', numel(messages)));
 [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
     'run.started', [], []);
 if ~isempty(sink_failure)
@@ -182,6 +99,8 @@ if ~isempty(cancellation)
         return;
     end
 end
+praxo.CandidateInternal.emit_stream(on_stream, result.runId, session_id, ...
+    'checkpoint', result.steps, result);
 result.outcome = praxo.candidate_outcome([]);
 [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, result, ...
     'run.completed', [], []);
@@ -259,6 +178,8 @@ end
             finished = true;
             return;
         end
+        praxo.CandidateInternal.emit_stream(on_stream, result.runId, session_id, ...
+            'messages', step, response);
         result.steps = step;
         result.inputTokens = result.inputTokens + input_tokens;
         result.outputTokens = result.outputTokens + output_tokens;
@@ -305,13 +226,25 @@ end
                 value = item.result;
                 tool_failure = [];
             else
+                task_start = struct('status', 'start', 'name', item.call.name);
+                task_start.arguments = item.call.arguments;
+                praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
+                    session_id, 'tasks', step, task_start);
                 result.toolInvocations = result.toolInvocations + 1;
                 try
                     value = registry_tools{item.index}.invoke(item.call.arguments);
                     tool_failure = [];
+                    task_end = struct('status', 'end', 'name', item.call.name);
+                    task_end.result = value;
+                    praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
+                        session_id, 'tasks', step, task_end);
                 catch err
                     value = [];
                     tool_failure = praxo.candidate_classify(err, 'tool.invoke');
+                    task_end = struct('status', 'end', 'name', item.call.name, ...
+                        'result', praxo.json_make_null(), 'error', err.message);
+                    praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
+                        session_id, 'tasks', step, task_end);
                 end
             end
             if ~isempty(on_tool_result)
@@ -340,6 +273,9 @@ end
                 messages{end + 1} = struct('role', 'tool', 'content', content, ...
                     'toolId', item.call.id);
                 result.messages = messages;
+                praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
+                    session_id, 'updates', step, ...
+                    struct('messages', numel(messages), 'tool', item.call.name));
             end
         end
         if ~isempty(first_error)
@@ -512,20 +448,4 @@ valid = isstruct(call) && isscalar(call) && isfield(call, 'id') && ...
     isscalar(call.arguments) && isfield(call.arguments, 'kind') && ...
     ischar(call.arguments.kind) && strcmp(call.arguments.kind, 'object') && ...
     isfield(call.arguments, 'value');
-end
-
-function validate_middleware(middleware, name)
-if isempty(middleware)
-    return;
-end
-if ~iscell(middleware)
-    praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-        ['candidate: ' name ' must be a cell array']);
-end
-for i = 1:numel(middleware)
-    if ~isa(middleware{i}, 'function_handle')
-        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
-            ['candidate: ' name ' entries must be function handles']);
-    end
-end
 end

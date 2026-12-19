@@ -11,5 +11,6 @@ names = praxo.candidate_tool_names(tools);
 options.scope = names;
 options.allowAllTools = false;
 options.registeredSnapshot = names;
+options.toolSnapshot = praxo.CandidateInternal.snapshot_tools(tools);
 value = options;
 end

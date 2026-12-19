@@ -194,6 +194,62 @@ void runCandidateTests(void (*check)(BOOL, NSString *)) {
                    @"assembly snapshot excludes later registration");
     candidateCheck(lateCalls == 0, @"late registration is not permitted");
 
+    for (NSUInteger mode = 0; mode < 2; mode++) {
+        __block NSUInteger originalCalls = 0;
+        __block NSUInteger replacementCalls = 0;
+        __block NSArray *capturedSpecs = nil;
+        __block NSInteger bindingStep = 0;
+        PXRCandidateOptions *binding = [PXRCandidateOptions
+            optionsWithModel:^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+                if (bindingStep++ == 0) {
+                    capturedSpecs = request[@"tools"];
+                    *response = PXRResponseCreate(
+                        PXRMessageAssistant(@"", @[PXRToolCallCreate(@"c1", @"echo", @{})]),
+                        PXRUsageCreate(0, 0));
+                } else {
+                    *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                                  PXRUsageCreate(0, 0));
+                }
+                return YES;
+            }];
+        binding.allowWithoutPolicy = YES;
+        if (mode == 0) {
+            binding.toolScope = @[@"echo"];
+        } else {
+            binding.allowAllRegisteredTools = YES;
+        }
+        binding.legacyOptions[@"tools"] = @[
+            PXRToolCreate(@"echo", @"original",
+                          ^id(NSDictionary *arguments, NSError **toolError) {
+                              originalCalls++;
+                              return @"original";
+                          }),
+        ];
+        PXRCandidateRunner *bindingRunner =
+            [[PXRCandidateRunner alloc] initWithOptions:binding];
+        binding.legacyOptions[@"tools"] = @[
+            PXRToolCreate(@"echo", @"replacement",
+                          ^id(NSDictionary *arguments, NSError **toolError) {
+                              replacementCalls++;
+                              return @"replacement";
+                          }),
+        ];
+        error = nil;
+        result = [bindingRunner runSession:PXRSessionCreate(@"candidate", @[])
+                                    prompt:@"go"
+                                     error:&error];
+        candidateCheck(result != nil &&
+                       [result[@"output"] isEqualToString:@"done"],
+                       @"same-name replacement run completes");
+        candidateCheck(capturedSpecs.count == 1 &&
+                       [capturedSpecs[0][@"description"] isEqualToString:@"original"],
+                       @"bound tool spec stays original after same-name replacement");
+        candidateCheck(originalCalls == 1 && replacementCalls == 0,
+                       @"bound tool instance survives same-name replacement");
+    }
+
     PXRCandidateOptions *named = [PXRCandidateOptions
         optionsWithModel:candidateDoneModel(@"ok")];
     named.allowWithoutPolicy = YES;

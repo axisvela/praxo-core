@@ -99,6 +99,7 @@ mixed $batchToolInvoker
 mixed $cancellation
 mixed $onInterrupt
 mixed $onInterruptDecision
+mixed $onStream
 string $systemPrompt
 ### Praxo\Core\BaseMiddleware
 string name()
@@ -394,6 +395,14 @@ string $workspaceId
 Praxo\Core\Response generate(Praxo\Core\Request $request)
 StaticModel(string $content)
 ### Praxo\Core\StreamKinds
+### Praxo\Core\StreamPart
+?string $at
+StreamPart(string $runId, string $sessionId, string $kind, int $step, mixed $data, ?string $at)
+int $step
+mixed $data
+string $kind
+string $runId
+string $sessionId
 ### Praxo\Core\StructuredOutput
 $repairer
 StructuredOutput(array $schema, string $outputName, string $strategy, int $maxRepairs)

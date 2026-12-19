@@ -3,6 +3,7 @@ module praxo.agent;
 import std.algorithm : canFind, sort;
 import std.array : array, join;
 import std.conv : to;
+import std.datetime : Clock, UTC;
 import praxo.errors : ApprovalDeniedError, InterruptDecisionInvalidError,
     InterruptUnhandledError, PraxoError;
 import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT,
@@ -108,6 +109,7 @@ class AgentOptions {
     InterruptApproval onInterrupt;
     BeforeToolHandler[] beforeToolMiddleware;
     void delegate(string) onDelta;
+    void delegate(StreamPart) onStream;
     bool requirePolicy = false;
     bool requireToolScope = false;
 
@@ -148,6 +150,10 @@ class Agent {
         messages ~= Message.text(USER, prompt);
         Usage usage;
         try {
+            JSONValue[string] valuesData;
+            valuesData["prompt"] = JSONValue(prompt);
+            valuesData["messages"] = JSONValue(cast(long) messages.length);
+            emitStream(runId, session.id, "values", 0, JSONValue(valuesData));
             emit("run.started", session.id, runId);
             for (long step = 1; step <= maxSteps; step++) {
                 authorize(Action("model.generate", session.id));
@@ -168,18 +174,31 @@ class Agent {
                     }
                     response = streaming.generateStream(request, options.onDelta);
                 }
+                emitStream(runId, session.id, "messages", step, messageWire(response.message));
                 usage = usage.plus(response.usage);
                 if (options.maxTokens > 0 && usage.inputTokens + usage.outputTokens > options.maxTokens) {
                     throw new PraxoError("AGENT_MAX_TOKENS", "token budget");
                 }
                 messages ~= response.message;
                 if (response.message.toolCalls.length == 0) {
-                    emit("run.completed", session.id, runId);
-                    return RunResult(runId, response.message.content is null ? "" : response.message.content,
+                    auto result = RunResult(runId,
+                        response.message.content is null ? "" : response.message.content,
                         step, usage);
+                    emitStream(runId, session.id, "checkpoint", step,
+                        runResultWire(result));
+                    emit("run.completed", session.id, runId);
+                    return result;
                 }
                 foreach (call; response.message.toolCalls) {
-                    messages ~= invokeTool(call, runId, session.id);
+                    string effectiveName;
+                    auto toolMessage = invokeTool(call, runId, session.id, step,
+                        effectiveName);
+                    messages ~= toolMessage;
+                    JSONValue[string] updateData;
+                    updateData["messages"] = JSONValue(cast(long) messages.length);
+                    updateData["tool"] = JSONValue(effectiveName);
+                    emitStream(runId, session.id, "updates", step,
+                        JSONValue(updateData));
                 }
             }
             throw new PraxoError("AGENT_MAX_STEPS", "maximum steps");
@@ -193,7 +212,21 @@ class Agent {
         }
     }
 
-    private Message invokeTool(ToolCall call, string runId, string sessionId) {
+    private void emitStream(string runId, string sessionId, string kind,
+        long step, JSONValue data) {
+        if (options.onStream is null) return;
+        StreamPart part;
+        part.runId = runId;
+        part.sessionId = sessionId;
+        part.kind = kind;
+        part.step = step;
+        part.data = data;
+        part.at = Clock.currTime(UTC()).toISOString();
+        options.onStream(part);
+    }
+
+    private Message invokeTool(ToolCall call, string runId, string sessionId,
+        long step, out string effectiveName) {
         auto originalName = call.name;
         auto originalArguments = cloneJson(call.arguments);
         if (options.allowedTools.length > 0 && !options.allowedTools.canFind(originalName)) {
@@ -203,7 +236,15 @@ class Agent {
         foreach (handler; options.beforeToolMiddleware) handler(call, runId, sessionId);
         auto active = call;
         auto outcome = applyInterrupt(active, runId, sessionId);
-        if (outcome.skip) return Message.tool(stringify(JSONValue(outcome.response)), active.id);
+        effectiveName = active.name;
+        if (outcome.skip) {
+            JSONValue[string] endData;
+            endData["status"] = JSONValue("end");
+            endData["name"] = JSONValue(active.name);
+            endData["result"] = JSONValue(outcome.response);
+            emitStream(runId, sessionId, "tasks", step, JSONValue(endData));
+            return Message.tool(stringify(JSONValue(outcome.response)), active.id);
+        }
         if (options.allowedTools.length > 0 && !options.allowedTools.canFind(active.name)) {
             throw new PraxoError("AGENT_TOOL_NOT_ALLOWED", "tool not allowed");
         }
@@ -217,7 +258,28 @@ class Agent {
         data["name"] = JSONValue(active.name);
         data["arguments"] = cloneJson(active.arguments);
         emit("tool.call", sessionId, runId, JSONValue(data));
-        auto value = tool.invoke(active.arguments);
+        JSONValue[string] startData;
+        startData["status"] = JSONValue("start");
+        startData["name"] = JSONValue(active.name);
+        startData["arguments"] = cloneJson(active.arguments);
+        emitStream(runId, sessionId, "tasks", step, JSONValue(startData));
+        JSONValue value;
+        try {
+            value = tool.invoke(active.arguments);
+        } catch (Exception error) {
+            JSONValue[string] endData;
+            endData["status"] = JSONValue("end");
+            endData["name"] = JSONValue(active.name);
+            endData["result"] = JSONValue(null);
+            endData["error"] = JSONValue(error.msg);
+            emitStream(runId, sessionId, "tasks", step, JSONValue(endData));
+            throw error;
+        }
+        JSONValue[string] endData;
+        endData["status"] = JSONValue("end");
+        endData["name"] = JSONValue(active.name);
+        endData["result"] = cloneJson(value);
+        emitStream(runId, sessionId, "tasks", step, JSONValue(endData));
         return Message.tool(stringify(value), active.id);
     }
 

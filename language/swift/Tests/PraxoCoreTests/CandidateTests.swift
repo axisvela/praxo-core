@@ -57,6 +57,33 @@ private final class CandidateStreamingModel: StreamingModel {
     }
 }
 
+private final class CandidateTwoToolModel: Model {
+    var calls = 0
+
+    func generate(_ request: Request) throws -> Response {
+        calls += 1
+        if calls == 1 {
+            return Response(message: Message.assistant("", toolCalls: [
+                ToolCall(id: "c1", name: "fail"),
+                ToolCall(id: "c2", name: "ok"),
+            ]))
+        }
+        return Response(message: Message.assistant("done"))
+    }
+}
+
+private final class CandidateDeltaModel: StreamingModel {
+    func generate(_ request: Request) throws -> Response {
+        Response(message: Message.assistant("plain"))
+    }
+
+    func generateStream(_ request: Request, onDelta: (String) -> Void) throws -> Response {
+        onDelta("he")
+        onDelta("llo")
+        return Response(message: Message.assistant("streamed"))
+    }
+}
+
 private struct CandidateValue: Codable {
     let value: Int
 }
@@ -185,6 +212,38 @@ final class CandidateTests: XCTestCase {
         let runner = CandidateRunner(runnerOptions)
         assembled.register(FuncTool("later", "") { _ in "late" })
         XCTAssertEqual(failure(runner)?.code, "AGENT_TOOL_NOT_ALLOWED")
+    }
+
+    func testGovernedAssemblyBindsToolInstances() throws {
+        for allowAll in [false, true] {
+            let registry = ToolRegistry()
+            var originalCalls = 0
+            var replacementCalls = 0
+            registry.register(FuncTool("echo", "original") { _ in
+                originalCalls += 1
+                return "original"
+            })
+            let model = CandidateRequestingModel("echo")
+            let opts = CandidateOptions(model)
+            opts.policy = CandidateAllowAllPolicy()
+            opts.tools = registry
+            if allowAll {
+                opts.allowedTools = nil
+                opts.allowAllTools = true
+            } else {
+                opts.allowedTools = ["echo"]
+            }
+            let runner = CandidateRunner(opts)
+            registry.register(FuncTool("echo", "replacement") { _ in
+                replacementCalls += 1
+                return "replacement"
+            })
+            XCTAssertEqual(try runner.run(Session(id: "binding"), "go").output, "done")
+            XCTAssertEqual(model.requests.first?.tools.map { $0.name }, ["echo"])
+            XCTAssertEqual(model.requests.first?.tools.first?.description, "original")
+            XCTAssertEqual(originalCalls, 1)
+            XCTAssertEqual(replacementCalls, 0)
+        }
     }
 
     func testRunEntryRevalidatesAndFreezes() throws {
@@ -434,5 +493,123 @@ final class CandidateTests: XCTestCase {
         XCTAssertEqual(try agent.run(Session(id: "legacy"), "go").output, "legacy")
         XCTAssertEqual(Candidate.apiVersion, "0.17.0")
         XCTAssertEqual(Candidate.targetSpecVersion, "0.3.0")
+    }
+
+    func testTypedRunStreamParts() throws {
+        let registry = ToolRegistry()
+        registry.register(FuncTool("echo", "echo") { _ in "ok" })
+        let opts = CandidateOptions(CandidateRequestingModel("echo"))
+        opts.policy = CandidateAllowAllPolicy()
+        opts.allowedTools = ["echo"]
+        opts.tools = registry
+        var parts: [StreamPart] = []
+        opts.onStream = { parts.append($0) }
+        let result = try run(opts)
+        XCTAssertEqual(result.output, "done")
+        XCTAssertEqual(parts.map(\.kind), [
+            "values", "messages", "tasks", "tasks", "updates", "messages", "checkpoint",
+        ])
+        for part in parts {
+            XCTAssertFalse(part.runID.isEmpty)
+            XCTAssertEqual(part.sessionID, "candidate")
+            XCTAssertFalse((part.at ?? "").isEmpty)
+        }
+        XCTAssertEqual(parts[0].step, 0)
+        let values = parts[0].data as? [String: Any]
+        XCTAssertEqual(values?["prompt"] as? String, "go")
+        XCTAssertEqual(values?["messages"] as? Int, 1)
+        XCTAssertEqual((parts[1].data as? Message)?.role, Roles.assistant)
+        XCTAssertEqual((parts[1].data as? Message)?.toolCalls.count, 1)
+        XCTAssertEqual(parts[1].step, 1)
+        let start = parts[2].data as? [String: Any]
+        XCTAssertEqual(start?["status"] as? String, "start")
+        XCTAssertEqual(start?["name"] as? String, "echo")
+        XCTAssertNotNil(start?["arguments"] as? [String: Any])
+        let end = parts[3].data as? [String: Any]
+        XCTAssertEqual(end?["status"] as? String, "end")
+        XCTAssertEqual(end?["name"] as? String, "echo")
+        XCTAssertEqual(end?["result"] as? String, "ok")
+        XCTAssertNil(end?["error"])
+        let updates = parts[4].data as? [String: Any]
+        XCTAssertEqual(updates?["messages"] as? Int, 3)
+        XCTAssertEqual(updates?["tool"] as? String, "echo")
+        XCTAssertEqual((parts[5].data as? Message)?.content, "done")
+        XCTAssertEqual(parts[5].step, 2)
+        let checkpoint = parts[6].data as? RunResult
+        XCTAssertEqual(checkpoint?.output, "done")
+        XCTAssertEqual(checkpoint?.steps, 2)
+        XCTAssertEqual(parts[6].step, 2)
+    }
+
+    func testRunStreamCallbackFailureClassified() {
+        let model = CandidateCountingModel("done")
+        let opts = options(model)
+        let native = NSError(domain: "stream-delivery", code: 1)
+        opts.onStream = { _ in throw native }
+        let error = failure(opts)
+        XCTAssertEqual(error?.code, "STREAM_DELIVERY_FAILED")
+        XCTAssertEqual(error?.operation, "stream.deliver")
+        XCTAssertEqual((error?.cause as NSError?)?.domain, "stream-delivery")
+        XCTAssertEqual(model.count, 0)
+    }
+
+    func testRunStreamPrimaryErrorPrecedence() {
+        let native = NSError(domain: "primary-tool", code: 2)
+        let registry = ToolRegistry()
+        registry.register(FuncTool("fail", "fail") { _ in throw native })
+        registry.register(FuncTool("ok", "ok") { _ in "ok-result" })
+        let opts = options(CandidateTwoToolModel())
+        opts.allowedTools = ["fail", "ok"]
+        opts.tools = registry
+        opts.maxParallelTools = 2
+        opts.onStream = { part in
+            let data = part.data as? [String: Any]
+            if part.kind == "tasks", data?["status"] as? String == "end",
+               data?["name"] as? String == "ok" {
+                throw NSError(domain: "stream-delivery", code: 3)
+            }
+        }
+        let error = failure(opts)
+        XCTAssertEqual(error?.code, "TOOL_INVOCATION_FAILED")
+        XCTAssertEqual(error?.operation, "tool.invoke")
+        XCTAssertEqual((error?.cause as NSError?)?.domain, "primary-tool")
+    }
+
+    func testLegacyRunStreamPartsAndPropagation() throws {
+        let options = AgentOptions(StaticModel("legacy"))
+        var parts: [StreamPart] = []
+        options.onStream = { parts.append($0) }
+        let result = try Agent(options).run(Session(id: "legacy"), "go")
+        XCTAssertEqual(result.output, "legacy")
+        XCTAssertEqual(parts.map(\.kind), ["values", "messages", "checkpoint"])
+        let values = parts[0].data as? [String: Any]
+        XCTAssertEqual(values?["prompt"] as? String, "go")
+        XCTAssertEqual(values?["messages"] as? Int, 1)
+        XCTAssertEqual(parts[0].step, 0)
+        XCTAssertEqual((parts[1].data as? Message)?.content, "legacy")
+        let checkpoint = parts[2].data as? RunResult
+        XCTAssertEqual(checkpoint?.output, "legacy")
+        XCTAssertEqual(parts[2].step, 1)
+
+        let sentinel = NSError(domain: "legacy-stream", code: 4)
+        let failing = AgentOptions(StaticModel("unused"))
+        failing.onStream = { _ in throw sentinel }
+        XCTAssertThrowsError(try Agent(failing).run(Session(id: "legacy"), "go")) { error in
+            XCTAssertEqual((error as NSError).domain, "legacy-stream")
+        }
+    }
+}
+
+extension CandidateTests {
+    func testLegacyDeltaStillWorksWithRunStream() throws {
+        let options = AgentOptions(CandidateDeltaModel())
+        var deltas: [String] = []
+        var parts: [StreamPart] = []
+        options.onDelta = { deltas.append($0) }
+        options.onStream = { parts.append($0) }
+        let result = try Agent(options).run(Session(id: "s1"), "go")
+        XCTAssertEqual(result.output, "streamed")
+        XCTAssertEqual(deltas, ["he", "llo"])
+        XCTAssertTrue(parts.contains { $0.kind == "checkpoint" })
     }
 }

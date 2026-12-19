@@ -63,6 +63,7 @@ runCase target = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] "Record the requested target."
     count <- readIORef effects

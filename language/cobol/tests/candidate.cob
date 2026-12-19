@@ -17,11 +17,12 @@ procedure division.
     perform test-gov03
     perform test-gov04
     perform test-gov05
+    perform test-gov06
     perform test-classification
     perform test-streaming
     perform test-default-preserved
     if failures = 0
-        display "PASS: 8 native COBOL candidate cases"
+        display "PASS: 9 native COBOL candidate cases"
         move 0 to return-code
     else
         display "FAIL: " failures " candidate assertions"
@@ -289,6 +290,41 @@ test-gov05.
         perform fail-case
     end-if.
 
+test-gov06.
+    perform reset-case
+    move "gov06 tool program replacement isolated" to test-name
+    move spaces to px-policy-program
+    move 1 to px-cand-allow-no-policy
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move 1 to cs-mode
+    move 3 to cs-mutate-options
+    perform run-candidate
+    if px-result-error not = spaces
+        or px-result-output not = "done"
+        or cs-tool-count not = 1
+        or cs-last-tool not = "echo"
+        perform fail-case
+    end-if
+    perform reset-case
+    move "gov06 registered list replacement isolated" to test-name
+    move spaces to px-policy-program
+    move 1 to px-cand-allow-no-policy
+    move 1 to px-cand-allow-all-tools
+    move 1 to px-cand-registered-count
+    move "echo" to px-cand-registered-names(1)
+    move 1 to cs-mode
+    move 4 to cs-mutate-options
+    perform run-candidate
+    if px-result-error not = spaces
+        or px-result-output not = "done"
+        or cs-tool-count not = 1
+        or cs-last-tool not = "echo"
+        perform fail-case
+    end-if.
+
 test-classification.
     perform reset-case
     move "classify model failure" to test-name
@@ -448,6 +484,16 @@ procedure division using px-session px-response px-user-data px-status.
         set address of px-options to cs-options-pointer
         move spaces to px-policy-program
     end-if
+    if cs-mutate-options = 3
+        set address of px-options to cs-options-pointer
+        move "cand-replacement-tool" to px-tool-program
+    end-if
+    if cs-mutate-options = 4
+        set address of px-options to cs-options-pointer
+        move "cand-replacement-tool" to px-tool-program
+        set address of px-candidate-controls to cs-controls-pointer
+        move "replacement" to px-cand-registered-names(1)
+    end-if
     evaluate cs-mode
         when 0
             move "hello" to px-answer
@@ -501,6 +547,20 @@ procedure division using px-call px-tool-result px-user-data px-status.
     end-if
     goback.
 end program cand-tool.
+
+identification division.
+program-id. cand-replacement-tool recursive.
+data division.
+linkage section.
+copy "api.cpy".
+copy "candidate-state.cpy".
+procedure division using px-call px-tool-result px-user-data px-status.
+    add 1 to cs-tool-count
+    move "replacement" to cs-last-tool
+    move "replacement" to px-tool-output
+    move 11 to px-tool-output-length
+    goback.
+end program cand-replacement-tool.
 
 identification division.
 program-id. cand-policy recursive.

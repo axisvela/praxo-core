@@ -20,6 +20,7 @@ copy "tool-batch.cpy".
 01 token-total pic 9(17) comp-3.
 01 event-status pic x(64).
 01 stream-status pic x(64).
+01 ws-stream-kind pic x(16).
 01 cleanup-status pic x(64).
 01 first-cleanup-error pic x(64).
 01 original-tool-name pic x(64).
@@ -152,6 +153,14 @@ procedure division using px-options px-session px-prompt
             move px-answer-length to px-stream-data-length
             perform emit-stream
             perform after-run-hooks
+            if px-result-error = spaces
+                initialize px-stream-part
+                move "checkpoint" to px-stream-kind
+                move step-number to px-stream-step
+                move px-result-output to px-stream-data
+                move px-result-length to px-stream-data-length
+                perform emit-stream
+            end-if
             initialize px-event
             if px-result-error = spaces
                 move "run.completed" to px-event-kind
@@ -267,7 +276,6 @@ call-after-run-1.
     if cleanup-status not = spaces and first-cleanup-error = spaces
         move cleanup-status to first-cleanup-error
     end-if.
-
 call-after-run-2.
     move spaces to cleanup-status
     call px-after-run-program-2 using px-result px-user-data cleanup-status
@@ -276,7 +284,6 @@ call-after-run-2.
     if cleanup-status not = spaces and first-cleanup-error = spaces
         move cleanup-status to first-cleanup-error
     end-if.
-
 before-tool-hooks.
     if px-before-tool-program = spaces exit paragraph end-if
     move spaces to px-status
@@ -284,9 +291,7 @@ before-tool-hooks.
         on exception move "MIDDLEWARE_ERROR" to px-status
     end-call
     if px-status not = spaces move px-status to px-result-error end-if.
-
        copy "interrupt-hooks.cpy".
-
 check-cancelled.
     if px-cancel-program = spaces exit paragraph end-if
     initialize px-action
@@ -298,7 +303,6 @@ check-cancelled.
     if px-status not = spaces
         move "AGENT_CANCELLED" to px-result-error
     end-if.
-
 check-tool-allowed.
     move 1 to tool-allowed-flag
     if px-allowed-tool-count <= 0 exit paragraph end-if
@@ -310,7 +314,6 @@ check-tool-allowed.
             exit perform
         end-if
     end-perform.
-
 authorize-action.
     if px-policy-program = spaces exit paragraph end-if
     initialize px-status
@@ -320,7 +323,6 @@ authorize-action.
     if px-status not = spaces
         move "POLICY_ERROR" to px-result-error
     end-if.
-
 invoke-tool.
     perform check-tool-allowed
     if tool-allowed-flag = 0
@@ -367,6 +369,9 @@ invoke-tool.
     move "tool.call" to px-event-kind
     move px-tool-name to px-event-tool
     perform emit-event
+    move "tasks" to ws-stream-kind
+    perform emit-tool-projection
+    if px-result-error not = spaces exit paragraph end-if
     initialize px-tool-result px-status
     call px-tool-program using px-call px-tool-result
         px-user-data px-status
@@ -374,12 +379,18 @@ invoke-tool.
     end-call
     if px-status not = spaces
         move px-status to px-result-error
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
         exit paragraph
     end-if
     if px-tool-output-length < 0 or > 2048
         move "INVALID_REQUEST" to px-result-error
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
         exit paragraph
     end-if
+    move "tasks" to ws-stream-kind
+    perform emit-tool-projection
     add 1 to px-message-count of work-session
     move px-message-count of work-session to message-number
     initialize px-messages of work-session(message-number)
@@ -388,8 +399,9 @@ invoke-tool.
     move px-tool-output-length
         to px-content-length of work-session(message-number)
     move px-tool-id
-        to px-message-call-id of work-session(message-number).
-
+        to px-message-call-id of work-session(message-number)
+    move "updates" to ws-stream-kind
+    perform emit-tool-projection.
 record-effective-call.
     if call-number < 1
         or call-number > px-effective-call-count of work-session
@@ -403,7 +415,6 @@ record-effective-call.
         to px-effective-call-input of work-session(call-number)
     move px-tool-input-length
         to px-effective-call-input-length of work-session(call-number).
-
 prepare-batch-call.
     perform check-tool-allowed
     if tool-allowed-flag = 0
@@ -443,9 +454,16 @@ prepare-batch-call.
         perform authorize-action
     end-if
     perform record-effective-call.
-
        copy "agent-batch.cpy".
-
+emit-tool-projection.
+    if px-stream-program = spaces exit paragraph end-if
+    initialize px-stream-part
+    move ws-stream-kind to px-stream-kind
+    move step-number to px-stream-step
+    move px-tool-name to px-stream-data
+    move function length(function trim(px-tool-name))
+        to px-stream-data-length
+    perform emit-stream.
 emit-stream.
     if px-stream-program = spaces exit paragraph end-if
     move spaces to stream-status
@@ -455,7 +473,6 @@ emit-stream.
     if stream-status not = spaces
         move stream-status to px-result-error
     end-if.
-
 emit-event.
     if px-event-program = spaces exit paragraph end-if
     move spaces to event-status

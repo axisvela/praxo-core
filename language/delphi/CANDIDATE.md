@@ -62,6 +62,15 @@ current names. A scope and the all-tools opt-out cannot be combined. Scope names
 must be nonempty strings. An explicitly scoped but unregistered name still fails
 `AGENT_TOOL_NOT_ALLOWED` when a call attempts to use it.
 
+At run entry the governed path also snapshots tool bindings by calling
+`TPraxoAgentHost.ResolveTool(Name)` for every effective scope name. Invocation
+uses `TPraxoAgentHost.InvokeTool(Instance, Name, Arguments)` and the captured
+instance, so later same-name registry replacement on the host does not change
+the executed tool. The default `ResolveTool` returns `nil` and the default
+`InvokeTool` delegates to legacy `Invoke(Name, Arguments)`, preserving existing
+hosts. Host-owned tool objects remain caller-owned service dependencies and are
+not deep-cloned.
+
 ## Compatibility And Freeze
 
 `PraxoRunAgent` and `PraxoRunAgentSession` remain the shipped compatibility path:
@@ -152,9 +161,12 @@ covers the named EXEC-01 through EXEC-06 behaviors, and
 
 The released conformance command still runs exactly eleven `0.2.0` fixture
 groups. Execution-contract regressions run separately; no new fixture groups are
-implied. Remaining gaps stay explicit: scope names are a caller-supplied snapshot
-rather than a framework tool registry, service hooks remain caller-owned
-dependencies rather than deeply frozen runtime state, and full exporter privacy,
-execution deadlines, secondary-error storage, live provider verification and
-registry publication remain outside this release. No retry or zero-effects
-guarantee can be inferred from any code.
+implied. `tests/candidate_tests.lpr` includes `TestToolBinding`, which replaces
+the host's current same-name tool during model generation and verifies that the
+assembly-resolved original instance is invoked. Remaining gaps stay explicit:
+there is no framework-owned registry class; binding is supplied by the host
+through `ResolveTool` / `InvokeTool`. Service hooks and tool objects remain
+caller-owned dependencies rather than deeply frozen runtime state, and full
+exporter privacy, execution deadlines, secondary-error storage, live provider
+verification and registry publication remain outside this release. No retry or
+zero-effects guarantee can be inferred from any code.

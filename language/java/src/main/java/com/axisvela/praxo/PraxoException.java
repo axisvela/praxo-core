@@ -12,6 +12,12 @@ public class PraxoException extends RuntimeException {
         return new PraxoException("AGENT_ABORTED", "agent: aborted");
     }
 
+    public static PraxoException deadlineExceeded() {
+        return new PraxoException(
+                "AGENT_DEADLINE_EXCEEDED",
+                "agent: execution deadline exceeded");
+    }
+
     public static PraxoException maxSteps() {
         return new PraxoException("AGENT_MAX_STEPS", "agent: max steps exceeded");
     }

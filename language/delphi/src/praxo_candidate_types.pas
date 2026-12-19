@@ -66,6 +66,7 @@ type
     OnInterruptDecision: TPraxoAgentDecisionHook;
     OnInterrupt: TPraxoAgentApprovalHook;
     OnDelta: TPraxoAgentDeltaHook;
+    OnStream: TPraxoAgentStreamHook;
     Middleware: TPraxoMiddlewareArray;
     ModelMiddleware: TPraxoModelMiddlewareArray;
     Cancelled: TPraxoCancelledHook;
@@ -192,6 +193,7 @@ begin
   Result.OnInterruptDecision := nil;
   Result.OnInterrupt := nil;
   Result.OnDelta := nil;
+  Result.OnStream := nil;
   SetLength(Result.Middleware, 0);
   SetLength(Result.ModelMiddleware, 0);
   Result.Cancelled := nil;

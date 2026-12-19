@@ -237,6 +237,43 @@ local function governance_tests()
     "assembly snapshots registered names")
   check(assembled_count == 0, "late registration not permitted")
 
+  local binding_original_calls = 0
+  local binding_replacement_calls = 0
+  local binding_registry = agent.tool_registry()
+  agent.register_tool(binding_registry, agent.func_tool("echo", "original", function(args)
+    binding_original_calls = binding_original_calls + 1
+    return args
+  end))
+  local binding_seen = nil
+  local binding_step = 0
+  local binding = options({
+    generate = function(request)
+      if binding_step == 0 then binding_seen = request.tools end
+      binding_step = binding_step + 1
+      if binding_step == 1 then
+        return models.response({
+          message = models.message_assistant("", {
+            models.tool_call({ id = "c1", name = "echo", arguments = {} }),
+          }),
+        })
+      end
+      return models.response({ message = models.message_assistant("done") })
+    end,
+  })
+  binding.tools = binding_registry
+  candidate.all_registered_tools(binding)
+  agent.register_tool(binding_registry, agent.func_tool("echo", "replacement", function()
+    binding_replacement_calls = binding_replacement_calls + 1
+    return "replacement"
+  end))
+  check(candidate.run(binding, models.session({ id = "s1" }), "go").output == "done",
+    "assembly binding run completes")
+  check(#binding_seen == 1 and binding_seen[1].name == "echo"
+    and binding_seen[1].description == "original",
+    "assembly binding keeps original advertised spec")
+  check(binding_original_calls == 1 and binding_replacement_calls == 0,
+    "assembly binding invokes original tool instance")
+
   local direct = options(guarded)
   check(candidate.run(direct, models.session({ id = "s1" }), "go").output == "done",
     "direct candidate run")

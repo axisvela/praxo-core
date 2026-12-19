@@ -5,7 +5,7 @@ local outcome = require("praxo.candidate.outcome")
 
 local M = {}
 
-M.VERSION = "0.16.0"
+M.VERSION = "0.17.0"
 M.TARGET_SPEC_VERSION = "0.3.0"
 M.RELEASED_SPEC_VERSION = "0.3.0"
 M.EFFECT_CERTAINTY = outcome.EFFECT_CERTAINTY
@@ -22,11 +22,20 @@ end
 
 function M.all_registered_tools(options)
   local names = {}
+  local bound = {}
+  local specs = {}
   if options.tools and type(options.tools.tools) == "table" then
-    for name in pairs(options.tools.tools) do names[#names + 1] = name end
+    for name, tool in pairs(options.tools.tools) do
+      names[#names + 1] = name
+      bound[name] = tool
+    end
+    table.sort(names)
+    for _, spec in ipairs(agent.tool_specs(options.tools)) do
+      specs[spec.name] = spec
+    end
   end
-  table.sort(names)
   options.allowed_tools = names
+  options._praxo_assembly_tools = { tools = bound, specs = specs }
   return options
 end
 

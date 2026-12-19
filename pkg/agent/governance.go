@@ -63,6 +63,10 @@ func NewGoverned(opts Options) (*Agent, error) {
 	if err != nil {
 		return nil, err
 	}
+	bindings, err := bindToolScope(allowed, opts.Tools)
+	if err != nil {
+		return nil, err
+	}
 
 	opts.AllowedTools = nil
 	opts.RequirePolicy = false
@@ -73,8 +77,24 @@ func NewGoverned(opts Options) (*Agent, error) {
 	}
 	agent.governed = true
 	agent.governedTools = allowed
+	agent.governedToolBinding = bindings
 	agent.allowNoPolicy = opts.AllowNoPolicy
 	return agent, nil
+}
+
+func bindToolScope(allowed map[string]struct{}, registry *tool.Registry) (map[string]tool.Tool, error) {
+	bindings := make(map[string]tool.Tool, len(allowed))
+	if registry == nil {
+		return bindings, nil
+	}
+	for name := range allowed {
+		binding, err := registry.Get(name)
+		if err != nil {
+			return nil, fmt.Errorf("agent: scoped tool %q is not registered", name)
+		}
+		bindings[name] = binding
+	}
+	return bindings, nil
 }
 
 func resolveToolScope(scope *ToolScope, registry *tool.Registry) (map[string]struct{}, error) {

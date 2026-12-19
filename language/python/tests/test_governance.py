@@ -10,7 +10,7 @@ from praxo.agent import Agent, AgentOptions, Session, ToolScope, ToolScopeMode
 from praxo.context import ContextBudget
 from praxo.errors import ApprovalDeniedError, PolicyDeniedError
 from praxo.middleware import Middleware
-from praxo.model import Message, Response, ResponseFormat, ToolCall
+from praxo.model import Message, Response, ResponseFormat, ToolCall, ToolSpec
 from praxo.policy import Decision
 from praxo.tool import Registry
 
@@ -34,6 +34,25 @@ class RecordingTool:
     async def invoke(self, arguments):
         self.calls.append(arguments)
         return arguments
+
+
+class VersionedTool:
+    def __init__(self, name, version):
+        self.name = name
+        self.description = version
+        self.version = version
+        self.calls = []
+
+    def spec(self):
+        return ToolSpec(
+            name=self.name,
+            description=self.version,
+            parameters={"type": "object"},
+        )
+
+    async def invoke(self, arguments):
+        self.calls.append(arguments)
+        return self.version
 
 
 class AllowPolicy:
@@ -180,6 +199,33 @@ class GovernanceTest(unittest.IsolatedAsyncioTestCase):
             [spec.name for spec in agent.options.model.requests[0].tools], ["echo"]
         )
         self.assertEqual(tracked["echo"].calls, [])
+
+    async def test_governed_binds_tool_instances_at_assembly(self):
+        for scope in (
+            ToolScope(ToolScopeMode.NAMED, ["echo"]),
+            ToolScope(ToolScopeMode.ALL_REGISTERED),
+        ):
+            with self.subTest(scope=scope.mode):
+                original = VersionedTool("echo", "original")
+                replacement = VersionedTool("echo", "replacement")
+                tools = Registry()
+                tools.register(original)
+                model = ScriptModel([tool_call("echo"), content("done")])
+                agent = Agent(
+                    AgentOptions(
+                        model=model,
+                        tools=tools,
+                        governed=True,
+                        policy=AllowPolicy(),
+                        scope=scope,
+                    )
+                )
+                tools.register(replacement)
+                result = await agent.run(Session(id="s1"), "go")
+                self.assertEqual(result.output, "done")
+                self.assertEqual(model.requests[0].tools[0].description, "original")
+                self.assertEqual(len(original.calls), 1)
+                self.assertEqual(replacement.calls, [])
 
     def test_legacy_and_scope_conflict(self):
         tools, _ = registry("echo")

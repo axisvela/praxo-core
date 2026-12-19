@@ -17,7 +17,7 @@ from pathlib import Path
 
 from scripts.release.release_plan import ROOT, ReleaseEntry, load_plan
 
-DATE = "2026-12-19"
+DATE = "2026-12-20"
 SEED_FILE = "scripts/discovery/sync_language_registry_docs.py"
 METADATA_FILE = "language/registry-metadata.json"
 BINDINGS_FILE = "spec/implementation-bindings.json"
@@ -544,9 +544,13 @@ def _check_bindings(entries: list[ReleaseEntry], errors: list[str]) -> None:
             errors.append(f"{BINDINGS_FILE}: {key} is not bound to {entry.source_tag!r}")
 
 
-def _go_doc_updates(text: str, relative: str) -> str:
-    old_tag = "v2.17.0"
-    new_tag = "v2.18.0"
+def _go_doc_updates(text: str, relative: str, entries: list[ReleaseEntry]) -> str:
+    by_name = {entry.name: entry for entry in entries}
+    go = by_name.get("Go")
+    if go is None:
+        return text
+    old_tag = f"v{go.current}"
+    new_tag = f"v{go.target}"
     text = text.replace(
         f"Go `{old_tag}` is the current source release",
         f"Go `{new_tag}` is the current source release",
@@ -558,13 +562,30 @@ def _go_doc_updates(text: str, relative: str) -> str:
     text = re.sub(r"(source tag\s+)" + re.escape(old_tag), r"\g<1>" + new_tag, text)
     text = re.sub(r"(源码标签\s*`)" + re.escape(old_tag) + r"(`)", r"\g<1>" + new_tag + r"\g<2>", text)
     if relative.endswith("registry-status.md"):
-        text = text.replace(
-            "Go `2.17.0`, Python `0.18.0`, TypeScript `0.18.0`, Java `0.18.0`, and Rust\n`0.18.0`",
-            "Go `2.18.0`, Python `0.19.0`, TypeScript `0.19.0`, Java `0.19.0`, and Rust\n`0.19.0`",
-        )
+        names = ("Go", "Python", "TypeScript", "Java", "Rust")
+        if all(name in by_name for name in names):
+            current = [by_name[name].current for name in names]
+            target = [by_name[name].target for name in names]
+            old_line = (
+                f"Go `{current[0]}`, Python `{current[1]}`, TypeScript `{current[2]}`, "
+                f"Java `{current[3]}`, and Rust\n`{current[4]}`"
+            )
+            new_line = (
+                f"Go `{target[0]}`, Python `{target[1]}`, TypeScript `{target[2]}`, "
+                f"Java `{target[3]}`, and Rust\n`{target[4]}`"
+            )
+            text = text.replace(old_line, new_line)
     if relative.endswith("support.md"):
-        text = re.sub(r"^(\| Go \| )`v2\.17\.0`", r"\g<1>`v2.18.0`", text, flags=re.MULTILINE)
-        text = text.replace("source v2.17.0; registry v2.16.0", "source v2.18.0; registry v2.16.0")
+        text = re.sub(
+            r"^(\| Go \| )`v" + re.escape(go.current) + r"`",
+            r"\g<1>`" + new_tag + "`",
+            text,
+            flags=re.MULTILINE,
+        )
+        text = text.replace(
+            f"source {old_tag}; registry",
+            f"source {new_tag}; registry",
+        )
     if relative == "spec/languages.md":
         def go_row(match: re.Match[str]) -> str:
             row = match.group(0)
@@ -604,7 +625,7 @@ def _shared_docs(entries: list[ReleaseEntry], write: bool, errors: list[str]) ->
                             f"working source `{old}`", f"working source `{new}`"
                         )
             text = "".join(lines)
-        text = _go_doc_updates(text, relative)
+        text = _go_doc_updates(text, relative, entries)
         if write and text != original:
             path.write_text(text, encoding="utf-8")
 

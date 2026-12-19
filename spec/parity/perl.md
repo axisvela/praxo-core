@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`perl/v0.15.0` ships the core loop and the released execution contract 0.3.0
+`perl/v0.16.0` ships the core loop and the released execution contract 0.3.0
 governance and candidate path. The Core passes all eleven vector groups at
 `SPEC_VERSION` 0.3.0, its native test suite, and its public API snapshot, which
 now includes the previously candidate-only symbols. `partial` marks a surface

@@ -12,13 +12,25 @@ import {
   AbortError,
   ApprovalDeniedError,
   ContextBudgetError,
+  DeadlineExceededError,
   InterruptDecisionInvalidError,
   InterruptUnhandledError,
   MaxStepsError,
   MaxTokensError,
   PolicyDeniedError,
+  PraxoError,
+  StreamDeliveryError,
   ToolNotFoundError,
+  attachSecondaryError,
 } from "./errors";
+import { classifyError } from "./classify";
+import {
+  EFFECT_UNKNOWN,
+  OutcomeLedger,
+  OutcomeRecord,
+  deadlineExpired,
+  withDeadlineContext,
+} from "./execution";
 import { Event, Sink } from "./event";
 import {
   INTERRUPT_APPROVE,
@@ -66,6 +78,14 @@ import {
 import { cleanupRunScoped } from "./internal/runscope";
 import { copyOptions } from "./internal/agentoptions";
 import { Action, Decision, Hook } from "./policy";
+import {
+  STREAM_CHECKPOINT,
+  STREAM_MESSAGES,
+  STREAM_TASKS,
+  STREAM_UPDATES,
+  STREAM_VALUES,
+  StreamPart,
+} from "./stream";
 import { Registry, Tool } from "./tool";
 
 let runSequence = 0;
@@ -122,6 +142,7 @@ export interface AgentOptions {
   maxTokens?: number;
   maxParallelTools?: number;
   onDelta?: (delta: string) => void;
+  onStream?: (part: StreamPart) => void | Promise<void>;
   signal?: AbortSignal;
   interruptOn?: string[];
   onInterruptDecision?: InterruptHandler;
@@ -132,6 +153,8 @@ export interface AgentOptions {
   allowNoPolicy?: boolean;
   governed?: boolean;
   legacy?: boolean;
+  deadlineMs?: number;
+  outcomeLedger?: OutcomeLedger;
 }
 
 function resolveGoverned(options: AgentOptions): Set<string> {
@@ -177,6 +200,18 @@ function resolveGoverned(options: AgentOptions): Set<string> {
   throw new Error(`agent: unknown tool scope mode ${JSON.stringify(scope.mode)}`);
 }
 
+function bindGovernedTools(
+  tools: Registry | undefined,
+  names: Set<string>
+): Registry {
+  const bound = new Registry();
+  if (!tools) return bound;
+  for (const name of [...names].sort()) {
+    bound.register(tools.get(name));
+  }
+  return bound;
+}
+
 interface PreparedTool {
   toolCall: MiddlewareToolCall;
   active: ToolCall;
@@ -198,7 +233,9 @@ export class Agent {
   private readonly modelMiddleware: ModelMiddleware[];
   private readonly interruptOn: Set<string>;
   private readonly governedTools: Set<string> | null;
+  private readonly governedRegistry: Registry | null;
   private readonly executionOptions: AgentOptions;
+  private activeSignal?: AbortSignal;
 
   constructor(readonly options: AgentOptions) {
     options = copyOptions(options);
@@ -219,6 +256,10 @@ export class Agent {
     this.options = copyOptions(options);
     if ((options.governed ?? true) && !options.legacy) {
       this.governedTools = resolveGoverned(options);
+      this.governedRegistry = bindGovernedTools(
+        options.tools,
+        this.governedTools
+      );
     } else {
       if (options.requirePolicy && !options.policy) {
         throw new Error("agent: require policy: policy is required");
@@ -227,6 +268,7 @@ export class Agent {
         throw new Error("agent: require tool scope: allowedTools must not be empty");
       }
       this.governedTools = null;
+      this.governedRegistry = null;
     }
     this.interruptOn = new Set(options.interruptOn ?? []);
     const memory = loadAgentsMd(options.memoryFiles ?? []);
@@ -265,6 +307,41 @@ export class Agent {
   }
 
   async run(session: Session, prompt: string): Promise<Result> {
+    const deadlineMs = this.executionOptions.deadlineMs;
+    if (deadlineMs === undefined) {
+      return this.runCore(session, prompt);
+    }
+    if (deadlineMs <= 0) {
+      throw new DeadlineExceededError();
+    }
+    const controller = new AbortController();
+    const parent = this.executionOptions.signal;
+    const onParentAbort = () => controller.abort(parent?.reason);
+    if (parent) {
+      if (parent.aborted) controller.abort(parent.reason);
+      else parent.addEventListener("abort", onParentAbort, { once: true });
+    }
+    const timer = setTimeout(
+      () => controller.abort(new DeadlineExceededError()),
+      Math.max(0, deadlineMs)
+    );
+    const previous = this.activeSignal;
+    this.activeSignal = controller.signal;
+    try {
+      return await withDeadlineContext(deadlineMs, () => this.runCore(session, prompt));
+    } catch (error) {
+      if (deadlineExpired() && error instanceof AbortError) {
+        throw new DeadlineExceededError();
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      parent?.removeEventListener("abort", onParentAbort);
+      this.activeSignal = previous;
+    }
+  }
+
+  private async runCore(session: Session, prompt: string): Promise<Result> {
     const model = this.executionOptions.model;
     if (!model) throw new Error("agent: model is required");
     this.throwIfAborted();
@@ -296,7 +373,15 @@ export class Agent {
     }
     let afterRunInvoked = false;
     let completionStarted = false;
+    let outcomeRecorded = false;
     try {
+      await this.emitStream({
+        runId,
+        sessionId: session.id,
+        kind: STREAM_VALUES,
+        step: 0,
+        data: { prompt, messages: messages.length },
+      });
       await this.emit({ type: "run.started", sessionId: session.id, runId });
       for (let step = 1; step <= maxSteps; step += 1) {
         this.throwIfAborted();
@@ -315,7 +400,7 @@ export class Agent {
           tools: this.toolSpecs(),
           toolChoice: this.executionOptions.toolChoice,
           responseFormat: this.executionOptions.responseFormat,
-          signal: this.executionOptions.signal,
+          signal: this.activeSignal ?? this.executionOptions.signal,
         };
         const modelCall: ModelCall = {
           runId,
@@ -335,6 +420,13 @@ export class Agent {
           response = await this.generate(modelCall.request);
         }
         await this.afterModel(modelCall, response);
+        await this.emitStream({
+          runId,
+          sessionId: session.id,
+          kind: STREAM_MESSAGES,
+          step,
+          data: response.message,
+        });
         if (response.usage) {
           total = usage(
             total.inputTokens + response.usage.inputTokens,
@@ -371,18 +463,29 @@ export class Agent {
             throw cleanupError;
           }
           this.throwIfAborted();
+          await this.emitStream({
+            runId,
+            sessionId: session.id,
+            kind: STREAM_CHECKPOINT,
+            step: result.steps,
+            data: result,
+          });
           completionStarted = true;
           await this.emit({
             type: "run.completed",
             sessionId: session.id,
             runId,
           });
+          outcomeRecorded = true;
+          await this.recordOutcome(runId, session.id, "succeeded", "OK");
           return result;
         }
         const batch = await this.invokeTools(
           response.message.toolCalls,
           runId,
-          session.id
+          session.id,
+          step,
+          messages.length + 1
         );
         response.message.toolCalls = batch.calls;
         messages.push(response.message);
@@ -390,29 +493,104 @@ export class Agent {
       }
       throw new MaxStepsError();
     } catch (error) {
+      let finalError: unknown = error;
+      if (
+        deadlineExpired() &&
+        error instanceof Error &&
+        (error.name === "AbortError" ||
+          (error instanceof PraxoError && error.code === "AGENT_ABORTED"))
+      ) {
+        finalError = new DeadlineExceededError();
+      } else if (
+        this.isAborted() &&
+        error instanceof Error &&
+        error.name === "AbortError" &&
+        !(error instanceof AbortError)
+      ) {
+        const wrapped = new AbortError(error.message);
+        Object.defineProperty(wrapped, "cause", {
+          value: error,
+          configurable: true,
+          writable: true,
+          enumerable: false,
+        });
+        finalError = wrapped;
+      }
       if (!afterRunInvoked) {
-        try {
-          await this.afterRun(entered, null, error);
-        } catch {
-          // preserve the original run error
-        }
+        const cleanupError = await this.afterRun(entered, null, finalError);
+        if (cleanupError) attachSecondaryError(finalError, cleanupError);
       }
       if (!completionStarted) {
+        const cancelled =
+          finalError instanceof AbortError ||
+          (finalError instanceof Error && finalError.name === "AbortError");
+        if (cancelled) {
+          try {
+            await this.emitStream({
+              runId,
+              sessionId: session.id,
+              kind: STREAM_VALUES,
+              data: {
+                status: "cancelled",
+                reason: classifyError(finalError, "run.execute").code,
+              },
+            });
+          } catch {
+            // preserve the cancellation
+          }
+        }
         try {
           await this.emit({
             type: "run.failed",
             sessionId: session.id,
             runId,
-            data: { error: error instanceof Error ? error.message : String(error) },
+            data: {
+              error: finalError instanceof Error ? finalError.message : String(finalError),
+            },
           });
         } catch {
           // event sinks must not mask the run error
         }
       }
-      throw error;
+      if (!outcomeRecorded) {
+        outcomeRecorded = true;
+        try {
+          const cancelled =
+            finalError instanceof AbortError ||
+            (finalError instanceof Error && finalError.name === "AbortError");
+          const state = cancelled ? "cancelled" : "failed";
+          const reason = cancelled
+            ? classifyError(finalError, "run.execute").code
+            : classifyError(finalError, "run.execute").code;
+          await this.recordOutcome(runId, session.id, state, reason);
+        } catch (ledgerError) {
+          attachSecondaryError(finalError, ledgerError);
+        }
+      }
+      throw finalError;
     } finally {
       cleanupRunScoped(entered, runId);
     }
+  }
+
+  private async recordOutcome(
+    runId: string,
+    sessionId: string,
+    state: OutcomeRecord["state"],
+    reason: string
+  ): Promise<void> {
+    const ledger = this.executionOptions.outcomeLedger;
+    if (!ledger) return;
+    await maybeAwait(
+      ledger.recordOutcome({
+        runId,
+        sessionId,
+        state,
+        reason,
+        effectCertainty: EFFECT_UNKNOWN,
+        retryAuthorized: false,
+      })
+    );
   }
 
   private async compact(messages: Message[]): Promise<Message[]> {
@@ -431,10 +609,10 @@ export class Agent {
   }
 
   private toolSpecs(): ToolSpec[] {
-    const specs = this.executionOptions.tools?.specs() ?? [];
-    if (this.governedTools !== null) {
-      return specs.filter((spec) => this.governedTools!.has(spec.name));
+    if (this.governedRegistry !== null) {
+      return this.governedRegistry.specs();
     }
+    const specs = this.executionOptions.tools?.specs() ?? [];
     const allowed = this.executionOptions.allowedTools ?? [];
     if (!allowed.length) return specs;
     const set = new Set(allowed);
@@ -470,14 +648,22 @@ export class Agent {
   private async invokeTools(
     calls: ToolCall[],
     runId: string,
-    sessionId: string
+    sessionId: string,
+    step: number,
+    baseMessages: number
   ): Promise<{ messages: Message[]; calls: ToolCall[] }> {
     const limit = this.executionOptions.maxParallelTools ?? 1;
     if (limit <= 1 || calls.length <= 1) {
       const out: Message[] = [];
       const effective: ToolCall[] = [];
       for (const call of calls) {
-        const item = await this.invokeTool(call, runId, sessionId);
+        const item = await this.invokeTool(
+          call,
+          runId,
+          sessionId,
+          step,
+          baseMessages + out.length + 1
+        );
         out.push(item.message);
         effective.push(item.call);
       }
@@ -485,7 +671,7 @@ export class Agent {
     }
     const prepared: PreparedTool[] = [];
     for (const call of calls) {
-      prepared.push(await this.prepareTool(call, runId, sessionId));
+      prepared.push(await this.prepareTool(call, runId, sessionId, step));
     }
     const outcomes = new Array<ExecutedTool | undefined>(prepared.length);
     let next = 0;
@@ -511,11 +697,34 @@ export class Agent {
     const out = new Array<Message | undefined>(prepared.length);
     let firstError: unknown;
     let failed = false;
+    let successCount = 0;
     for (let index = 0; index < prepared.length; index += 1) {
       const outcome = outcomes[index];
       if (!outcome || !outcome.started) continue;
       try {
-        out[index] = await this.finishTool(prepared[index], outcome.result);
+        out[index] = await this.finishTool(
+          prepared[index],
+          outcome.result,
+          step
+        );
+        successCount += 1;
+        if (!failed) {
+          try {
+            await this.emitStream({
+              runId,
+              sessionId,
+              kind: STREAM_UPDATES,
+              step,
+              data: {
+                messages: baseMessages + successCount,
+                tool: prepared[index].active.name,
+              },
+            });
+          } catch (error) {
+            failed = true;
+            firstError = error;
+          }
+        }
       } catch (error) {
         if (!failed) {
           failed = true;
@@ -534,21 +743,31 @@ export class Agent {
   private async invokeTool(
     call: ToolCall,
     runId: string,
-    sessionId: string
+    sessionId: string,
+    step: number,
+    messageCount: number
   ): Promise<{ message: Message; call: ToolCall }> {
-    const prepared = await this.prepareTool(call, runId, sessionId);
+    const prepared = await this.prepareTool(call, runId, sessionId, step);
     const executed = await this.executePrepared(prepared);
     if (!executed.started) {
       throw executed.result.error ?? new AbortError();
     }
-    const message = await this.finishTool(prepared, executed.result);
+    const message = await this.finishTool(prepared, executed.result, step);
+    await this.emitStream({
+      runId,
+      sessionId,
+      kind: STREAM_UPDATES,
+      step,
+      data: { messages: messageCount, tool: prepared.active.name },
+    });
     return { message, call: prepared.active };
   }
 
   private async prepareTool(
     call: ToolCall,
     runId: string,
-    sessionId: string
+    sessionId: string,
+    step: number
   ): Promise<PreparedTool> {
     this.throwIfAborted();
     const originalName = call.name;
@@ -616,12 +835,25 @@ export class Agent {
       name: active.name,
       arguments: structuredClone(active.arguments),
     };
-    const tool = this.executionOptions.tools.get(execution.name);
+    const tool = (this.governedRegistry ?? this.executionOptions.tools).get(
+      execution.name
+    );
     await this.emit({
       type: "tool.call",
       sessionId,
       runId,
       data: {
+        name: execution.name,
+        arguments: structuredClone(execution.arguments),
+      },
+    });
+    await this.emitStream({
+      runId,
+      sessionId,
+      kind: STREAM_TASKS,
+      step,
+      data: {
+        status: "start",
         name: execution.name,
         arguments: structuredClone(execution.arguments),
       },
@@ -718,7 +950,8 @@ export class Agent {
 
   private async finishTool(
     prepared: PreparedTool,
-    result: ToolResult
+    result: ToolResult,
+    step: number
   ): Promise<Message> {
     const primaryError = result.error;
     let observerError: unknown;
@@ -735,11 +968,29 @@ export class Agent {
           ? primaryError
           : result.error;
       if (chosen !== undefined && chosen !== null) {
-        attachSecondary(chosen, observerError);
+        attachSecondaryError(chosen, observerError);
         throw chosen;
       }
       throw observerError;
     }
+    const taskData: Record<string, unknown> = {
+      status: "end",
+      name: prepared.execution.name,
+      result: result.value,
+    };
+    if (result.error !== undefined && result.error !== null) {
+      taskData.error =
+        result.error instanceof Error
+          ? result.error.message
+          : String(result.error);
+    }
+    await this.emitStream({
+      runId: prepared.toolCall.runId,
+      sessionId: prepared.toolCall.sessionId,
+      kind: STREAM_TASKS,
+      step,
+      data: taskData,
+    });
     if (result.error !== undefined && result.error !== null) {
       throw result.error;
     }
@@ -838,6 +1089,8 @@ export class Agent {
       } catch (caught) {
         if (firstError === null) {
           firstError = caught;
+        } else {
+          attachSecondaryError(firstError, caught);
         }
         if (error === null || error === undefined) {
           error = caught;
@@ -848,12 +1101,16 @@ export class Agent {
   }
 
   private isAborted(): boolean {
-    return Boolean(this.executionOptions.signal?.aborted);
+    return Boolean((this.activeSignal ?? this.executionOptions.signal)?.aborted);
   }
 
   private throwIfAborted(): void {
     if (this.isAborted()) {
+      if (deadlineExpired()) throw new DeadlineExceededError();
       throw new AbortError();
+    }
+    if (deadlineExpired()) {
+      throw new DeadlineExceededError();
     }
   }
 
@@ -876,29 +1133,26 @@ export class Agent {
       at: event.at ?? new Date().toISOString(),
     });
   }
-}
 
-function attachSecondary(primary: unknown, secondary: unknown): void {
-  if (!(primary instanceof Error) || primary === secondary) return;
-  if (primary.cause === undefined) {
-    Object.defineProperty(primary, "cause", {
-      value: secondary,
-      configurable: true,
-      writable: true,
-      enumerable: false,
-    });
-    return;
-  }
-  const existing = (primary as Error & { suppressed?: unknown[] }).suppressed;
-  if (Array.isArray(existing)) {
-    existing.push(secondary);
-  } else {
-    Object.defineProperty(primary, "suppressed", {
-      value: [secondary],
-      configurable: true,
-      writable: true,
-      enumerable: false,
-    });
+  private async emitStream(part: StreamPart): Promise<void> {
+    const callback = this.executionOptions.onStream;
+    if (!callback) return;
+    try {
+      await maybeAwait(
+        callback({
+          ...part,
+          at: part.at ?? new Date().toISOString(),
+        })
+      );
+    } catch (error) {
+      if (this.governedTools === null) throw error;
+      const message =
+        error instanceof Error ? error.message : String(error);
+      throw new StreamDeliveryError(
+        message || "stream delivery failed",
+        error
+      );
+    }
   }
 }
 

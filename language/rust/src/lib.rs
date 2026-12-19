@@ -7,6 +7,7 @@ pub mod context;
 pub mod delegation;
 pub mod errors;
 pub mod event;
+pub mod execution;
 pub mod hitl;
 pub mod jsonschema;
 pub mod memory;
@@ -27,5 +28,5 @@ pub mod toolcall;
 pub use adapters::{harmovela, mcp, openai_compat, otel};
 pub use classify::{classify_error, ErrorClass};
 
-pub const SDK_VERSION: &str = "0.20.0";
+pub const SDK_VERSION: &str = "0.21.0";
 pub const SPEC_VERSION: &str = "0.3.0";

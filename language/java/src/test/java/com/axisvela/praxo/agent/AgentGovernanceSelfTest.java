@@ -8,6 +8,7 @@ import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.Response;
 import com.axisvela.praxo.model.ResponseFormat;
 import com.axisvela.praxo.model.ToolCall;
+import com.axisvela.praxo.model.ToolSpec;
 import com.axisvela.praxo.policy.Decision;
 import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.tool.Tool;
@@ -29,6 +30,7 @@ public final class AgentGovernanceSelfTest {
         namedFilters();
         namedUnregistered();
         allRegisteredSnapshot();
+        governedBindsToolInstancesAtAssembly();
         legacyAndScopeConflict();
         policyConflict();
         emptyScopes();
@@ -112,6 +114,29 @@ public final class AgentGovernanceSelfTest {
         }
         check(rejected, "late tool rejected");
         check(late.calls == 0 && echo.calls == 0, "snapshot must not execute");
+    }
+
+    private static void governedBindsToolInstancesAtAssembly() throws Exception {
+        for (ToolScope scope : List.of(
+                ToolScope.named("echo"), ToolScope.allRegistered())) {
+            VersionedTool original = new VersionedTool("echo", "original");
+            VersionedTool replacement = new VersionedTool("echo", "replacement");
+            Registry tools = registry(original);
+            ScriptModel model = new ScriptModel(List.of(
+                    toolCall("echo"), content("done")));
+            AgentOptions options = new AgentOptions(model);
+            options.policy = action -> Decision.allow("");
+            options.scope = scope;
+            options.tools = tools;
+            Agent agent = new Agent(options);
+            tools.register(replacement);
+            Result result = agent.run(new Session("s1"), "go");
+            check(result.output.equals("done"), "bound tool output");
+            check(model.requests.get(0).tools().get(0).description()
+                    .equals("original"), "bound tool spec");
+            check(original.calls == 1 && replacement.calls == 0,
+                    "bound tool instance executed");
+        }
     }
 
     private static void legacyAndScopeConflict() {
@@ -326,6 +351,7 @@ public final class AgentGovernanceSelfTest {
 
     private static final class ScriptModel implements Model {
         private final List<Response> responses;
+        private final List<Request> requests = new ArrayList<>();
         private int index;
 
         ScriptModel(List<Response> responses) {
@@ -334,7 +360,39 @@ public final class AgentGovernanceSelfTest {
 
         @Override
         public Response generate(Request request) {
+            requests.add(request);
             return responses.get(index++);
+        }
+    }
+
+    private static final class VersionedTool implements Tool {
+        private final String name;
+        private final String version;
+        private int calls;
+
+        VersionedTool(String name, String version) {
+            this.name = name;
+            this.version = version;
+        }
+
+        @Override
+        public String name() {
+            return name;
+        }
+
+        @Override
+        public String description() {
+            return version;
+        }
+
+        public ToolSpec spec() {
+            return new ToolSpec(name, version, Map.of("type", "object"), null);
+        }
+
+        @Override
+        public Object invoke(Map<String, Object> arguments) {
+            calls += 1;
+            return version;
         }
     }
 

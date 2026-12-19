@@ -41,6 +41,7 @@ class OtelSinkTest(unittest.IsolatedAsyncioTestCase):
             service_name="praxo-test",
             transport=capture,
             allowed_data_keys=["name"],
+            include_correlation_ids=True,
         )
         await sink.emit(self.event())
         url, headers, body = capture.calls[0]
@@ -65,6 +66,20 @@ class OtelSinkTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(attributes["praxo.run.id"], "run-123")
         self.assertEqual(attributes["praxo.event.data.name"], "echo")
         self.assertNotIn("praxo.event.data.secret", attributes)
+
+    async def test_correlation_ids_are_omitted_by_default(self) -> None:
+        capture = Capture()
+        sink = OtelSink(transport=capture)
+        await sink.emit(self.event())
+        span = json.loads(capture.calls[0][2])["resourceSpans"][0][
+            "scopeSpans"
+        ][0]["spans"][0]
+        attributes = {
+            item["key"]: item["value"]["stringValue"]
+            for item in span["attributes"]
+        }
+        self.assertNotIn("praxo.session.id", attributes)
+        self.assertNotIn("praxo.run.id", attributes)
 
     async def test_ids_are_deterministic(self) -> None:
         capture = Capture()

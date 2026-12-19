@@ -23,3 +23,6 @@ pub struct StreamPart {
     pub data: Option<serde_json::Value>,
     pub at: Option<String>,
 }
+
+pub type StreamHandler =
+    std::sync::Arc<dyn Fn(&StreamPart) -> crate::errors::Result<()> + Send + Sync>;

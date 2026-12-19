@@ -22,8 +22,8 @@ ag, err := agent.New(agent.Options{
 Each event becomes a `praxo.<event.type>` span with attributes:
 
 - `praxo.event.type`
-- `praxo.session.id`
-- `praxo.run.id`
+- Optional `praxo.session.id` / `praxo.run.id` only when
+  `IncludeCorrelationIDs` is explicitly enabled (omitted by default)
 - `praxo.event.at`
 
 Empty session/run identifiers and a zero timestamp are omitted. The timestamp

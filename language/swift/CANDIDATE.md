@@ -35,12 +35,13 @@ missing Policy even with the Policy opt-out.
 
 `CandidateOptions.allRegisteredTools()` snapshots registry names when called. A
 runner assembled with `allowAllTools` and no explicit scope also snapshots
-registry names at construction. Later registrations do not expand that runner's
-authority, even if the snapshot was empty. Build another runner to refresh the
-snapshot. A scope and the all-tools opt-out cannot be combined. Scope names must
-be nonempty strings; an unregistered but explicitly scoped name fails lookup
-with `TOOL_NOT_FOUND` when used. This is a name snapshot, not a permanent binding
-to tool object identities.
+registry names at construction. Assembly also binds the tool instances present
+for the authorized scope. Later same-name registry replacement does not change
+the advertised specs or the executed tool instance, and later new-name
+registrations do not expand authority, even if the snapshot was empty. Build
+another runner to refresh the snapshot. A scope and the all-tools opt-out cannot
+be combined. Scope names must be nonempty strings; an unregistered but
+explicitly scoped name fails lookup with `TOOL_NOT_FOUND` when used.
 
 ## Compatibility And Freeze
 
@@ -50,12 +51,13 @@ constructor checks remain unchanged. Adopting `CandidateOptions` and
 `CandidateRunner` is explicit and can introduce earlier rejections. Candidate
 controls do not infer scope from legacy `allowedTools`.
 
-At candidate run entry the effective model, Policy/handler, callbacks, event
-sink/emitter, middleware lists, limits, context budget, system prompt, scope,
-registry entries and advertised specs are copied into a value-type
-configuration record. Mutating the source options during a run cannot swap those
-references, widen scope, replace registry entries or change the copied values.
-Later runs take a new configuration copy and repeat validation.
+At candidate assembly the runner snapshots registry entries and binds the
+authorized tool instances. At run entry the effective model, Policy/handler,
+callbacks, event sink/emitter, middleware lists, limits, context budget, system
+prompt, scope and advertised specs are copied into a value-type configuration
+record. Mutating the source options or registry during or between runs cannot
+swap those references, widen scope, replace bound registry entries or change the
+copied values. Later runs take a new configuration copy and repeat validation.
 
 Models, tools, policies, middleware, closures and sinks remain caller-owned
 service objects. Their internal mutable state is not deep-cloned or made

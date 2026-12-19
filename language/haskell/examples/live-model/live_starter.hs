@@ -96,6 +96,7 @@ main = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] prompt
     case result of

@@ -6,7 +6,7 @@
 
 #include "praxo.h"
 
-#define PRAXO_CORE_VERSION "0.22.0"
+#define PRAXO_CORE_VERSION "0.24.0"
 
 typedef struct {
     const char *session;
@@ -178,6 +178,17 @@ typedef const char *(*PxToolError)(const char *name, PxValue *arguments,
     void *ctx);
 
 typedef struct {
+    const char *run_id;
+    const char *session_id;
+    const char *kind;
+    int step;
+    PxValue *data;
+    const char *at;
+} PxStreamPart;
+
+typedef const char *(*PxStreamObserver)(const PxStreamPart *part, void *ctx);
+
+typedef struct {
     PxValue *(*generate)(PxArena *arena, PxValue *messages, PxValue *tools,
         void *ctx);
     PxValue *(*invoke)(PxArena *arena, const char *name, PxValue *arguments,
@@ -210,6 +221,8 @@ typedef struct {
     PxToolError tool_error;
     const char *(*deliver_event)(const char *kind, void *ctx);
     PxValue *tools;
+    PxStreamObserver on_stream;
+    void *stream_ctx;
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,

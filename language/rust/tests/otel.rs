@@ -55,6 +55,7 @@ fn posts_otlp_span_with_allowed_attributes() {
     let mut sink = Sink::with_transport("http://otel.test/v1/traces", capture.clone());
     sink.service_name = "praxo-test".to_string();
     sink.allowed_data_keys = vec!["name".to_string()];
+    sink.include_correlation_ids = true;
     sink.emit(&event()).expect("emit");
 
     let requests = capture.requests.lock().expect("requests");
@@ -90,6 +91,19 @@ fn posts_otlp_span_with_allowed_attributes() {
     assert_eq!(find("praxo.run.id"), Some(json!("run-123")));
     assert_eq!(find("praxo.event.data.name"), Some(json!("echo")));
     assert_eq!(find("praxo.event.data.secret"), None);
+}
+
+#[test]
+fn correlation_ids_are_omitted_by_default() {
+    let capture = Arc::new(Capture::new(200, ""));
+    let sink = Sink::with_transport("http://otel.test/v1/traces", capture.clone());
+    sink.emit(&event()).expect("emit");
+    let requests = capture.requests.lock().expect("requests");
+    let span = span(&requests[0].body);
+    let attributes = span["attributes"].as_array().expect("attributes");
+    assert!(attributes
+        .iter()
+        .all(|item| item["key"] != json!("praxo.session.id") && item["key"] != json!("praxo.run.id")));
 }
 
 #[test]

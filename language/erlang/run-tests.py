@@ -99,6 +99,22 @@ def main():
             "-pa",
             str(build),
             "-eval",
+            "praxo_candidate_binding_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
             "praxo_portable_config_tests:run().",
             "-s",
             "init",

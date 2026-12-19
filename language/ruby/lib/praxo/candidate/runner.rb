@@ -4,15 +4,35 @@ module Praxo
       def initialize(options)
         @options = options
         @assembly_error = nil
+        @assembly_tools = nil
+        @assembly_specs = []
         begin
-          @assembly_scope = if options.is_a?(Options) && options.allow_all_tools == true && options.allowed_tools.nil?
-                              copy(options.tools ? options.tools.specs.map(&:name) : [])
-                            else
-                              [].freeze
-                            end
+          if options.is_a?(Options)
+            registry = options.tools
+            if registry
+              specs = registry.specs
+              tools = {}
+              copied = specs.map do |spec|
+                name = spec.name
+                tools[name] = registry.get(name)
+                copy(spec)
+              end.sort_by(&:name).freeze
+              @assembly_tools = tools.freeze
+              @assembly_specs = copied
+            end
+            @assembly_scope = if options.allow_all_tools == true && options.allowed_tools.nil?
+                                copy(@assembly_specs.map(&:name))
+                              else
+                                [].freeze
+                              end
+          else
+            @assembly_scope = [].freeze
+          end
         rescue StandardError => error
           @assembly_error = error
           @assembly_scope = [].freeze
+          @assembly_tools = nil
+          @assembly_specs = []
         end
       end
 
@@ -53,10 +73,15 @@ module Praxo
         registry = source.tools
         names = source.allowed_tools || @assembly_scope
         effective.allowed_tools = copy(names)
-        if registry
-          tools = effective.allowed_tools.to_h { |name| [name, registry.get(name)] }
-          specs = copy(registry.specs.select { |spec| effective.allowed_tools.include?(spec.name) })
+        if @assembly_tools
+          tools = {}
+          effective.allowed_tools.each do |name|
+            tools[name] = @assembly_tools[name] if @assembly_tools.key?(name)
+          end
+          specs = copy(@assembly_specs.select { |spec| effective.allowed_tools.include?(spec.name) })
           effective.tools = RegistrySnapshot.new(tools, specs)
+        elsif registry
+          effective.tools = RegistrySnapshot.new({}, [])
         end
         effective.model = ModelBoundary.new(source.model)
         if source.on_delta
@@ -122,7 +147,7 @@ module Praxo
     class RegistrySnapshot
       def initialize(tools, specs)
         @tools = tools.freeze
-        @specs = specs
+        @specs = specs.sort_by(&:name).freeze
         freeze
       end
 

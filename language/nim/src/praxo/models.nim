@@ -1,4 +1,5 @@
 import std/json
+import std/times
 
 const
   ROLE_SYSTEM* = "system"
@@ -86,6 +87,14 @@ type
     runId*: string
     data*: JsonNode
 
+  StreamPart* = object
+    runId*: string
+    sessionId*: string
+    kind*: string
+    step*: int
+    data*: JsonNode
+    at*: string
+
 proc newToolCall*(id: string, name: string, arguments: JsonNode = nil): ToolCall =
   ToolCall(id: id, name: name, arguments: if arguments.isNil: newJObject() else: arguments)
 
@@ -145,6 +154,32 @@ proc newEvent*(kind: string, sessionId: string, runId: string = "",
                data: JsonNode = nil): Event =
   Event(kind: kind, sessionId: sessionId, runId: runId,
         data: if data.isNil: newJNull() else: data)
+
+proc newStreamPart*(runId: string, sessionId: string, kind: string,
+                    step: int = 0, data: JsonNode = nil,
+                    at: string = ""): StreamPart =
+  let stamp = if at.len > 0: at
+              else: getTime().utc.format("yyyy-MM-dd HH:mm:ss") & "Z"
+  return StreamPart(
+    runId: runId,
+    sessionId: sessionId,
+    kind: kind,
+    step: step,
+    data: if data.isNil: newJNull() else: data,
+    at: stamp
+  )
+
+proc runResultWire*(value: RunResult): JsonNode =
+  result = newJObject()
+  result["runId"] = %value.runId
+  result["output"] = %value.output
+  result["steps"] = %value.steps
+  result["inputTokens"] = %value.usage.inputTokens
+  result["outputTokens"] = %value.usage.outputTokens
+  var usage = newJObject()
+  usage["inputTokens"] = %value.usage.inputTokens
+  usage["outputTokens"] = %value.usage.outputTokens
+  result["usage"] = usage
 
 proc messageWire*(value: Message): JsonNode =
   result = newJObject()

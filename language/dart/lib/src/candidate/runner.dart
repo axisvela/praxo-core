@@ -10,19 +10,22 @@ class CandidateRunner {
   static int _runSequence = 0;
 
   final CandidateOptions options;
-  late final List<String> _assemblyScope;
+  _CandidateRegistry? _assemblyRegistry;
+  List<String> _assemblyScope = const <String>[];
   Object? _assemblyError;
 
   CandidateRunner(this.options) {
     try {
+      final tools = options.tools;
+      _assemblyRegistry = tools == null ? null : _CandidateRegistry(tools);
       _assemblyScope = List<String>.unmodifiable(
           options.allowAllRegisteredTools && options.scope == null
-              ? options.tools?.specs().map((spec) => spec.name) ?? <String>[]
+              ? _assemblyRegistry?.specs().map((spec) => spec.name) ??
+                  <String>[]
               : <String>[]);
     } catch (error) {
       if (error is! Exception && error is! Error) rethrow;
       _assemblyError = error;
-      _assemblyScope = const <String>[];
     }
   }
 
@@ -58,12 +61,12 @@ class CandidateRunner {
     }
     final assemblyError = _assemblyError;
     if (assemblyError != null) throw assemblyError;
-    final registry =
-        source.tools == null ? null : _CandidateRegistry(source.tools!);
+    final registry = _assemblyRegistry;
     final allowed = explicit != null
         ? List<String>.unmodifiable(explicit)
         : _assemblyScope;
     final onDelta = source.onDelta;
+    final onStream = source.onStream;
     return _Plan(
       model: source.model,
       registry: registry,
@@ -87,6 +90,10 @@ class CandidateRunner {
       onDelta: onDelta == null
           ? null
           : (delta) => Boundary.call('stream.deliver', () => onDelta(delta)),
+      onStream: onStream == null
+          ? null
+          : (StreamPart part) =>
+              Boundary.call('stream.deliver', () => onStream(part)),
     );
   }
 
@@ -111,6 +118,8 @@ class CandidateRunner {
           Boundary.call('hook.invoke', () => before(runId, prompt));
         }
       }
+      _emitStream(plan, runId, session.id, 'values', 0,
+          {'prompt': prompt, 'messages': messages.length});
       _emit(plan, 'run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
         _checkCancelled(plan);
@@ -143,6 +152,7 @@ class CandidateRunner {
               'model.generate', () => chain(kind, request, null));
         }
         _checkCancelled(plan);
+        _emitStream(plan, runId, session.id, 'messages', step, response.message);
         usage = usage.plus(response.usage);
         if (plan.maxTokens > 0 &&
             usage.inputTokens + usage.outputTokens > plan.maxTokens) {
@@ -163,12 +173,13 @@ class CandidateRunner {
           final cleanupError = _afterRun(entered, result, null);
           if (cleanupError != null) throw cleanupError;
           _checkCancelled(plan);
+          _emitStream(plan, runId, session.id, 'checkpoint', result.steps, result);
           suppressFailureEvent = true;
           _emit(plan, 'run.completed', session.id, runId);
           return result;
         }
-        final (toolMessages, effectiveCalls) =
-            _invokeTools(plan, calls, runId, session.id);
+        final (toolMessages, effectiveCalls) = _invokeTools(
+            plan, calls, runId, session.id, step, messages.length);
         messages.add(Message(
           role: message.role,
           content: message.content,
@@ -249,18 +260,41 @@ class CandidateRunner {
     List<ToolCall> calls,
     String runId,
     String sessionId,
+    int step,
+    int baseMessageCount,
   ) {
     if (plan.maxParallelTools > 1 && calls.length > 1) {
-      return _invokeBatch(plan, calls, runId, sessionId);
+      return _invokeBatch(
+          plan, calls, runId, sessionId, step, baseMessageCount);
     }
     final messages = <Message>[];
     final effective = <ToolCall>[];
     for (final call in calls) {
       _checkCancelled(plan);
-      final prepared = _prepareTool(plan, call, runId, sessionId);
-      final outcome = _executeTool(plan, prepared);
+      final prepared = _prepareTool(plan, call, runId, sessionId, step);
+      _ToolOutcome outcome;
+      try {
+        outcome = _executeTool(plan, prepared);
+      } catch (error) {
+        _emitStream(plan, runId, sessionId, 'tasks', step, {
+          'status': 'end',
+          'name': prepared.call.name,
+          'result': null,
+          'error': _streamErrorText(error),
+        });
+        rethrow;
+      }
+      _emitStream(plan, runId, sessionId, 'tasks', step, {
+        'status': 'end',
+        'name': prepared.call.name,
+        'result': outcome.value,
+      });
       messages.add(Message.tool(outcome.encoded, prepared.call.id));
       effective.add(prepared.call);
+      _emitStream(plan, runId, sessionId, 'updates', step, {
+        'messages': baseMessageCount + 1 + messages.length,
+        'tool': prepared.call.name,
+      });
       _checkCancelled(plan);
     }
     return (messages, effective);
@@ -271,9 +305,12 @@ class CandidateRunner {
     List<ToolCall> calls,
     String runId,
     String sessionId,
+    int step,
+    int baseMessageCount,
   ) {
     final prepared = <_PreparedTool>[
-      for (final call in calls) _prepareTool(plan, call, runId, sessionId),
+      for (final call in calls)
+        _prepareTool(plan, call, runId, sessionId, step),
     ];
     final messages = <Message>[];
     final effective = <ToolCall>[];
@@ -293,6 +330,17 @@ class CandidateRunner {
           error = caught;
         }
       }
+      try {
+        _emitStream(plan, runId, sessionId, 'tasks', step, {
+          'status': 'end',
+          'name': entry.call.name,
+          'result': value,
+          if (error != null) 'error': _streamErrorText(error),
+        });
+      } catch (_) {
+        if (firstError != null) break;
+        rethrow;
+      }
       final observer = plan.onToolResult;
       if (!entry.skip && observer != null) {
         try {
@@ -305,9 +353,19 @@ class CandidateRunner {
               ? error
               : Boundary.classify(error, 'tool.invoke');
         }
-      } else {
-        messages.add(Message.tool(outcome!.encoded, entry.call.id));
-        effective.add(entry.call);
+        continue;
+      }
+      if (firstError != null) continue;
+      messages.add(Message.tool(outcome!.encoded, entry.call.id));
+      effective.add(entry.call);
+      try {
+        _emitStream(plan, runId, sessionId, 'updates', step, {
+          'messages': baseMessageCount + 1 + messages.length,
+          'tool': entry.call.name,
+        });
+      } catch (_) {
+        if (firstError != null) break;
+        rethrow;
       }
     }
     if (firstError != null) throw firstError;
@@ -319,6 +377,7 @@ class CandidateRunner {
     ToolCall sourceCall,
     String runId,
     String sessionId,
+    int step,
   ) {
     final call = _copyCall(sourceCall);
     final originalName = call.name;
@@ -376,6 +435,11 @@ class CandidateRunner {
     }
     final tool = Boundary.call('tool.resolve', () => registry.get(resolved.name));
     _emit(plan, 'tool.call', sessionId, runId, {
+      'name': resolved.name,
+      'arguments': _copyArguments(resolvedArguments),
+    });
+    _emitStream(plan, runId, sessionId, 'tasks', step, {
+      'status': 'start',
       'name': resolved.name,
       'arguments': _copyArguments(resolvedArguments),
     });
@@ -495,6 +559,35 @@ class CandidateRunner {
       )),
     );
   }
+
+  void _emitStream(
+    _Plan plan,
+    String runId,
+    String sessionId,
+    String kind,
+    int step,
+    dynamic data,
+  ) {
+    final handler = plan.onStream;
+    if (handler == null) return;
+    handler(StreamPart(
+      runId: runId,
+      sessionId: sessionId,
+      kind: kind,
+      step: step,
+      data: data,
+      at: DateTime.now().toUtc().toIso8601String(),
+    ));
+  }
+
+  String _streamErrorText(Object error) {
+    if (error is CandidateError) {
+      final cause = error.cause;
+      if (cause != null) return cause.toString();
+      return error.code;
+    }
+    return error.toString();
+  }
 }
 
 ToolCall _copyCall(ToolCall call) => ToolCall(
@@ -542,6 +635,7 @@ class _Plan {
   final void Function(ToolCall call, dynamic value, Object? error)? onToolResult;
   final int maxParallelTools;
   final void Function(String)? onDelta;
+  final StreamHandler? onStream;
 
   const _Plan({
     required this.model,
@@ -563,6 +657,7 @@ class _Plan {
     required this.onToolResult,
     required this.maxParallelTools,
     required this.onDelta,
+    required this.onStream,
   });
 }
 

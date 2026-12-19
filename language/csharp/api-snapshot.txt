@@ -19,11 +19,13 @@ Praxo.Core.IModel FallbackModel { get; set; }
 Praxo.Core.IModel Model { get; }
 Praxo.Core.IPolicyHook Policy { get; set; }
 Praxo.Core.IToolSelector ToolSelector { get; set; }
+Praxo.Core.OutcomeLedger OutcomeLedger { get; set; }
 Praxo.Core.PiiRedactor PiiRedactor { get; set; }
 Praxo.Core.ResponseFormat ResponseFormat { get; set; }
 Praxo.Core.StructuredOutput StructuredOutput { get; set; }
 Praxo.Core.ToolRegistry Tools { get; set; }
 Praxo.Core.ToolScope Scope { get; set; }
+System.Action`1[Praxo.Core.StreamPart] OnStream { get; set; }
 System.Boolean AllowNoPolicy { get; set; }
 System.Boolean RequirePolicy { get; set; }
 System.Boolean RequireToolScope { get; set; }
@@ -40,6 +42,7 @@ System.Int64 MaxTokens { get; set; }
 System.String SystemPrompt { get; set; }
 System.String ToolChoice { get; set; }
 System.Threading.CancellationToken CancellationToken { get; set; }
+System.TimeSpan Deadline { get; set; }
 ### Praxo.Core.AgentOptions+Legacy
 Legacy(Praxo.Core.IModel model)
 ### Praxo.Core.AnthropicModel
@@ -141,6 +144,21 @@ System.String ParentSessionId { get; set; }
 System.Boolean Terminal(Praxo.Core.Delegation.SubagentStatus status)
 System.String Wire(Praxo.Core.Delegation.SubagentMode mode)
 System.String Wire(Praxo.Core.Delegation.SubagentStatus status)
+### Praxo.Core.EffectAssessment
+EffectAssessment(Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectAssessment <Clone>$()
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+System.Boolean Equals(Praxo.Core.EffectAssessment other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String ToString()
+System.Void Deconstruct(Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
+### Praxo.Core.EffectCertainty
+Praxo.Core.EffectCertainty Committed
+Praxo.Core.EffectCertainty NoEffect
+Praxo.Core.EffectCertainty Unknown
+System.Int32 value__
 ### Praxo.Core.ErrorClass
 ErrorClass(System.String Code, System.String Category, System.String Operation)
 Praxo.Core.ErrorClass <Clone>$()
@@ -163,6 +181,31 @@ System.String RunId { get; set; }
 System.String SessionId { get; set; }
 System.String Type { get; set; }
 System.Text.Json.Nodes.JsonObject Data { get; set; }
+### Praxo.Core.ExecutionDeadline
+System.Boolean Active { get; }
+System.Boolean Expired { get; }
+System.Boolean Owned { get; }
+System.IDisposable Enter(System.TimeSpan timeout)
+System.TimeSpan? Remaining { get; }
+### Praxo.Core.ExecutionEffects
+Praxo.Core.EffectAssessment Assess(System.Boolean effectVerified, System.Boolean preEffectVerified, System.Boolean retrySafe)
+### Praxo.Core.ExecutionMetricLabels
+System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] FromFailure(Praxo.Core.ErrorClass failure)
+System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] Project(System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] labels)
+System.String[] Fields
+### Praxo.Core.ExecutionOutcome
+ExecutionOutcome(System.String State, System.String Reason, Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+Praxo.Core.ExecutionOutcome <Clone>$()
+Praxo.Core.ExecutionOutcome FromEvidence(System.String state, System.String reason, System.Boolean effectVerified, System.Boolean preEffectVerified, System.Boolean retrySafe)
+System.Boolean Equals(Praxo.Core.ExecutionOutcome other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String Reason { get; set; }
+System.String State { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& State, System.String& Reason, Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
 ### Praxo.Core.FilterSink
 FilterSink(Praxo.Core.IEventSink sink, System.Func`2[Praxo.Core.Event,System.Boolean] predicate)
 System.Void Emit(Praxo.Core.Event event)
@@ -346,6 +389,14 @@ System.String Description { get; }
 System.String Name { get; }
 System.Text.Json.Nodes.JsonNode Invoke(System.Text.Json.Nodes.JsonObject arguments)
 System.Text.Json.Nodes.JsonObject Parameters { get; }
+### Praxo.Core.MemoryOutcomeLedger
+MemoryOutcomeLedger()
+Praxo.Core.OutcomeRecord LoadOutcome(System.String runId)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.OutcomeRecord] AllRecords()
+System.Collections.Generic.IReadOnlyList`1[System.Exception] SecondaryErrors(System.Exception error)
+System.Exception AttachSecondary(System.Exception primary, System.Exception secondary)
+System.Void RecordOutcome(Praxo.Core.OutcomeRecord record)
+System.Void ValidateOutcome(Praxo.Core.OutcomeRecord record)
 ### Praxo.Core.MemoryRecord
 MemoryRecord()
 System.String Content { get; set; }
@@ -427,6 +478,7 @@ OtelSink(Praxo.Core.OtelSinkOptions options, Praxo.Core.OtelTransport transport)
 System.Void Emit(Praxo.Core.Event event)
 ### Praxo.Core.OtelSinkOptions
 OtelSinkOptions()
+System.Boolean IncludeCorrelationIds { get; set; }
 System.Collections.Generic.List`1[System.String] AllowedDataKeys { get; set; }
 System.String Endpoint { get; set; }
 System.String ServiceName { get; set; }
@@ -436,6 +488,22 @@ OtelTransport(System.Object object, System.IntPtr method)
 Praxo.Core.OtelHttpResponse EndInvoke(System.IAsyncResult result)
 Praxo.Core.OtelHttpResponse Invoke(Praxo.Core.OtelHttpRequest request)
 System.IAsyncResult BeginInvoke(Praxo.Core.OtelHttpRequest request, System.AsyncCallback callback, System.Object object)
+### Praxo.Core.OutcomeLedger
+System.Void RecordOutcome(Praxo.Core.OutcomeRecord record)
+### Praxo.Core.OutcomeRecord
+OutcomeRecord(System.String RunId, System.String SessionId, System.String State, System.String Reason, Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+Praxo.Core.OutcomeRecord <Clone>$()
+System.Boolean Equals(Praxo.Core.OutcomeRecord other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String Reason { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.String State { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& RunId, System.String& SessionId, System.String& State, System.String& Reason, Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
 ### Praxo.Core.ParsedToolCall
 ParsedToolCall()
 System.String CallId { get; set; }
@@ -560,7 +628,9 @@ Praxo.Core.PraxoException ToolNotFound(System.String message)
 Praxo.Core.PraxoException ToolNotSelected()
 Praxo.Core.PraxoException TypeNotAllowed(System.String message)
 PraxoException(System.String code, System.String message)
+System.Collections.Generic.List`1[System.Exception] SecondaryErrors { get; }
 System.String Code { get; }
+System.Void AddSecondary(System.Exception error)
 ### Praxo.Core.Request
 Praxo.Core.Request Of(System.Collections.Generic.IEnumerable`1[Praxo.Core.Message] messages)
 Praxo.Core.ResponseFormat ResponseFormat { get; set; }

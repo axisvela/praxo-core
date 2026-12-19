@@ -26,9 +26,11 @@ cat(result$output)
 `candidate_run` entry observes later explicit mutations.
 `candidate_run(options, prompt, session, session_id)` validates the supplied
 options on every call. `candidate_runner(options)` snapshots the effective
-options when the runner is assembled and revalidates that retained copy on every
-call, so later mutations to the source cannot remove Policy, widen scope, or
-replace the snapshot. Build another runner to adopt a changed source.
+options, registered tool instances and advertised specs when the runner is
+assembled and revalidates that retained copy on every call, so later same-name
+tool replacement or source mutations cannot remove Policy, widen scope, change
+advertised specs, or replace the executed tool instance. Build another runner
+to adopt a changed source. Registry specs are sorted deterministically by name.
 
 For normal governed execution, provide `policy` and an explicit
 `scope = c("read_document")`. A missing Policy rejects with
@@ -79,15 +81,16 @@ legacy `allowed_tools`.
 
 ## Compatibility And Freeze
 
-Policy presence and tool scope are resolved when `candidate_runner` is
-assembled; the direct `candidate_run` entry resolves them from the supplied
-options on every call. At candidate run entry, the effective option record,
-scoped tool bindings, advertised specs, limits, callback references, model,
-Policy, sink, model middleware wrappers and tool-result observer are selected
-before middleware callbacks. Mutating the options environment during a run
-cannot swap those references, widen scope, replace boundary tools, or change the
-copied limits. A retained runner reuses its assembly snapshot; a direct
-`candidate_run` takes a new configuration copy and repeats validation.
+Policy presence, tool scope, registered tool instances and advertised specs are
+resolved when `candidate_runner` is assembled; the direct `candidate_run` entry
+resolves and snapshots them from the supplied options on every call. At
+candidate run entry, the effective option record, scoped tool bindings,
+advertised specs, limits, callback references, model, Policy, sink, model
+middleware wrappers and tool-result observer are selected before middleware
+callbacks. Mutating the options environment or tool registry during a run cannot
+swap those references, widen scope, replace boundary tools, or change the copied
+limits. A retained runner reuses its assembly snapshot; a direct `candidate_run`
+takes a new configuration copy and repeats validation.
 
 Configuration containers are copied; caller-owned service objects (models,
 tools, policies, middleware, selectors, redactors, closures and sinks) are not

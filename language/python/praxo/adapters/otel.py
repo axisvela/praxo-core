@@ -22,12 +22,14 @@ class OtelSink:
         transport: Transport | None = None,
         allowed_data_keys: list[str] | None = None,
         timeout: float = 30.0,
+        include_correlation_ids: bool = False,
     ) -> None:
         self.endpoint = endpoint
         self.service_name = service_name or "praxo-core"
         self.transport = transport
         self.allowed_data_keys = tuple(allowed_data_keys or ())
         self.timeout = timeout
+        self.include_correlation_ids = include_correlation_ids is True
 
     async def emit(self, event: Event) -> None:
         body = json.dumps(
@@ -75,10 +77,11 @@ class OtelSink:
         attributes = [
             _attribute("praxo.event.type", event.type),
         ]
-        if event.session_id:
-            attributes.append(_attribute("praxo.session.id", event.session_id))
-        if event.run_id:
-            attributes.append(_attribute("praxo.run.id", event.run_id))
+        if self.include_correlation_ids:
+            if event.session_id:
+                attributes.append(_attribute("praxo.session.id", event.session_id))
+            if event.run_id:
+                attributes.append(_attribute("praxo.run.id", event.run_id))
         attributes.append(_attribute("praxo.event.at", at.isoformat().replace("+00:00", "Z")))
         for name in self.allowed_data_keys:
             if name in event.data:

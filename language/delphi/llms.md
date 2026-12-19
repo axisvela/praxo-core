@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `PRAXO-CORE`
 - registry: [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases)
-- version: `0.16.0`
+- version: `0.17.0`
 - install: `Download Delphi assets from https://github.com/axisvela/praxo-core/releases`
 - install_source: `Source checkout: language/delphi (see README)`
-- source_tag: `delphi/v0.16.0`
+- source_tag: `delphi/v0.17.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/delphi/

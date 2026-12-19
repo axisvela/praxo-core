@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `fortran/v0.18.0`. All 63 vectors in eleven groups, native
+Released source tag `fortran/v0.19.0`. All 63 vectors in eleven groups, native
 regression tests, and the API declaration snapshot pass locally; the remote
 `fortran-conformance` job runs the same suite. `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook,

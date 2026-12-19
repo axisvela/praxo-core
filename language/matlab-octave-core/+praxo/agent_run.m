@@ -40,6 +40,10 @@ if ~isempty(on_interrupt) && ~isa(on_interrupt, 'function_handle')
 end
 selection = [];
 if isfield(options, 'toolSelection'), selection = options.toolSelection; end
+on_stream = option(options, 'onStream', []);
+if ~isempty(on_stream) && ~isa(on_stream, 'function_handle')
+    error('praxo:agent', 'Invalid stream observer');
+end
 pii = false;
 if isfield(options, 'pii'), pii = logical(options.pii); end
 structured = [];
@@ -70,6 +74,8 @@ messages{end+1} = struct('role', 'user', 'content', prompt);
 result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, ...
     'runId', 'run-1', 'sessionId', session_id, ...
     'events', {{'run.started'}}, 'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'messages', {messages});
+emit_stream(on_stream, result.runId, session_id, 'values', 0, ...
+    struct('prompt', prompt, 'messages', numel(messages)));
 for step = 1:max_steps
     advertised = specs;
     if ~isempty(allowed_tools)
@@ -110,6 +116,7 @@ for step = 1:max_steps
         result = fail(result, 'MODEL_ERROR', err.message);
         return;
     end
+    emit_stream(on_stream, result.runId, session_id, 'messages', step, response);
     result.steps = step;
     result.inputTokens = result.inputTokens + input_tokens;
     result.outputTokens = result.outputTokens + output_tokens;
@@ -129,6 +136,7 @@ for step = 1:max_steps
             end
         end
         result.output = output;
+        emit_stream(on_stream, result.runId, session_id, 'checkpoint', result.steps, result);
         result.events{end+1} = 'run.completed';
         return;
     end
@@ -252,18 +260,27 @@ for step = 1:max_steps
         end
         if ~skipped
             result.events{end+1} = 'tool.call';
+            emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
+                struct('status', 'start', 'name', call.name, 'arguments', call.arguments));
             result.toolInvocations = result.toolInvocations + 1;
             try
                 value = tools{index}.invoke(call.arguments);
                 if pii, value = praxo.redact_value(value); end
                 content = praxo.encode_json(value);
             catch err
+                emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
+                    struct('status', 'end', 'name', call.name, 'result', praxo.json_make_null(), ...
+                    'error', err.message));
                 result = fail(result, 'TOOL_ERROR', err.message);
                 return;
             end
+            emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
+                struct('status', 'end', 'name', call.name, 'result', value));
         end
         messages{end+1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
         result.messages = messages;
+        emit_stream(on_stream, result.runId, session_id, 'updates', step, ...
+            struct('messages', numel(messages), 'tool', call.name));
     end
 end
 result = fail(result, 'AGENT_MAX_STEPS', 'Maximum steps exceeded');
@@ -326,4 +343,13 @@ function result = fail(result, code, message)
 result.errorCode = code;
 result.errorMessage = message;
 result.events{end+1} = 'run.failed';
+end
+
+function emit_stream(handler, run_id, session_id, kind, step, data)
+if isempty(handler)
+    return;
+end
+part = struct('runId', run_id, 'sessionId', session_id, 'kind', kind, ...
+    'step', int32(step), 'data', data);
+handler(part);
 end

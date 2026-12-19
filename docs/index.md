@@ -70,8 +70,8 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.18.0` is the prepared source version; see the
-[2.18.0 release notes](releases/2.18.0.md) for changes and limitations. Install
+Go `v2.19.0` is the prepared source version; see the
+[2.19.0 release notes](releases/2.19.0.md) for changes and limitations. Install
 without a version pin with
 `go get github.com/axisvela/praxo-core/v2` (the registry may lag the source).
 See the [release overview](releases/index.md) for older versions.

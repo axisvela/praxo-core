@@ -1,4 +1,4 @@
-import { PraxoError } from "./errors";
+import { DeadlineExceededError, PraxoError } from "./errors";
 
 export interface ErrorClass {
   code: string;
@@ -16,6 +16,7 @@ const CANCELLABLE = new Set([
 const CODE_MAP: Record<string, [string, string]> = {
   AGENT_MAX_STEPS: ["resource", "run.execute"],
   AGENT_MAX_TOKENS: ["resource", "run.execute"],
+  STREAM_DELIVERY_FAILED: ["transport", "stream.deliver"],
   AGENT_CONTEXT_BUDGET: ["resource", "context.prepare"],
   AGENT_MODEL_CALL_LIMIT: ["resource", "model.generate"],
   AGENT_TOOL_CALL_LIMIT: ["resource", "tool.invoke"],
@@ -63,6 +64,12 @@ function boundary(operation: string): ErrorClass {
 }
 
 export function classifyError(error: unknown, operation: string): ErrorClass {
+  if (error instanceof DeadlineExceededError) {
+    if (CANCELLABLE.has(operation)) {
+      return { code: "AGENT_DEADLINE_EXCEEDED", category: "lifecycle", operation };
+    }
+    return boundary(operation);
+  }
   if (error instanceof PraxoError) {
     if (error.code === "AGENT_CANCELLED" && CANCELLABLE.has(operation)) {
       return { code: "AGENT_CANCELLED", category: "lifecycle", operation };

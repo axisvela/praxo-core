@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Source tag `cobol/v0.14.0` ships the native GnuCOBOL Core bound to execution
+Source tag `cobol/v0.15.0` ships the native GnuCOBOL Core bound to execution
 contract `SPEC_VERSION` 0.3.0. The Core passes all eleven active 0.3.0 vector
 groups, its native agent, candidate, behavior, execution-contract, JSON,
 contract-boundary, adapter and tooling tests, the released public API snapshot,

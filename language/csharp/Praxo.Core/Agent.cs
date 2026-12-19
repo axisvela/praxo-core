@@ -12,6 +12,7 @@ public sealed class Agent
     private readonly List<IMiddleware> _middleware;
     private readonly List<ModelMiddleware> _modelMiddleware;
     private readonly HashSet<string>? _governedTools;
+    private readonly Dictionary<string, ITool>? _governedToolBinding;
 
     public Agent(AgentOptions options)
     {
@@ -43,6 +44,7 @@ public sealed class Agent
                     "agent: explicit tool scope required");
             }
             _governedTools = ResolveScope(options.Scope, options.Tools);
+            _governedToolBinding = BindTools(_governedTools, options.Tools);
         }
         else
         {
@@ -101,6 +103,7 @@ public sealed class Agent
         string prompt,
         Action<string>? onDelta)
     {
+        using var deadlineScope = ExecutionDeadline.Enter(_options.Deadline);
         ThrowIfCancelled();
         var maxSteps = _options.MaxSteps > 0 ? _options.MaxSteps : 8;
         var runId = $"run-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-"
@@ -125,8 +128,14 @@ public sealed class Agent
         }
             var afterRunInvoked = false;
             var completionStarted = false;
+            var outcomeRecorded = false;
         try
         {
+            EmitStream(runId, session.Id, StreamKinds.Values, 0, new JsonObject
+            {
+                ["prompt"] = prompt,
+                ["messages"] = messages.Count,
+            });
             Emit("run.started", session.Id, runId, null);
             for (var step = 1; step <= maxSteps; step++)
             {
@@ -163,6 +172,7 @@ public sealed class Agent
                 }
                 ThrowIfCancelled();
                 AfterModel(call, response);
+                EmitStream(runId, session.Id, StreamKinds.Messages, step, Json.From(response.Message));
                 usage = usage.Plus(response.Usage);
                 if (_options.MaxTokens > 0
                     && usage.InputTokens + usage.OutputTokens > _options.MaxTokens)
@@ -186,12 +196,22 @@ public sealed class Agent
                         throw cleanupError;
                     }
                     ThrowIfCancelled();
+                    EmitStream(
+                        runId, session.Id, StreamKinds.Checkpoint, result.Steps, new JsonObject
+                        {
+                            ["runId"] = result.RunId,
+                            ["output"] = result.Output,
+                            ["steps"] = result.Steps,
+                            ["usage"] = Json.From(result.Usage),
+                        });
                     completionStarted = true;
                     Emit("run.completed", session.Id, runId, null);
+                    outcomeRecorded = true;
+                    RecordOutcome(runId, session.Id, "succeeded", "OK");
                     return result;
                 }
                 var batch = InvokeTools(
-                    response.Message.ToolCalls, runId, session.Id);
+                    response.Message.ToolCalls, runId, session.Id, step, messages.Count);
                 response.Message.ToolCalls = batch.Calls;
                 messages.Add(response.Message);
                 messages.AddRange(batch.Messages);
@@ -200,19 +220,71 @@ public sealed class Agent
         }
         catch (Exception error)
         {
+            var finalError = error;
+            if (ExecutionDeadline.Expired && error is OperationCanceledException)
+            {
+                finalError = new PraxoException(
+                    "AGENT_DEADLINE_EXCEEDED", "agent: execution deadline exceeded");
+                finalError.Data["praxo.cause"] = error;
+            }
             if (!afterRunInvoked)
             {
-                AfterRun(entered, null, AsPraxoException(error));
+                var cleanupError = AfterRun(entered, null, AsPraxoException(finalError));
+                if (cleanupError != null)
+                {
+                    MemoryOutcomeLedger.AttachSecondary(finalError, cleanupError);
+                }
             }
             if (!completionStarted)
             {
+                if (finalError is OperationCanceledException)
+                {
+                    try
+                    {
+                        EmitStream(runId, session.Id, StreamKinds.Values, 0, new JsonObject
+                        {
+                            ["status"] = "cancelled",
+                            ["reason"] = "AGENT_CANCELLED",
+                        });
+                    }
+                    catch (Exception)
+                    {
+                        // preserve the cancellation
+                    }
+                }
                 Emit("run.failed", session.Id, runId, new JsonObject
                 {
-                    ["error"] = error.Message,
+                    ["error"] = finalError.Message,
                 });
             }
-            throw;
+            if (!outcomeRecorded)
+            {
+                outcomeRecorded = true;
+                try
+                {
+                    var cancelled = finalError is OperationCanceledException;
+                    var state = cancelled ? "cancelled" : "failed";
+                    var reason = ErrorClassifier.Classify(finalError, "run.execute").Code;
+                    RecordOutcome(runId, session.Id, state, reason);
+                }
+                catch (Exception ledgerError)
+                {
+                    MemoryOutcomeLedger.AttachSecondary(finalError, ledgerError);
+                }
+            }
+            throw finalError;
         }
+    }
+
+    private void RecordOutcome(string runId, string sessionId, string state, string reason)
+    {
+        var ledger = _options.OutcomeLedger;
+        if (ledger == null)
+        {
+            return;
+        }
+        ledger.RecordOutcome(new OutcomeRecord(
+            runId, sessionId, state, reason, EffectCertainty.Unknown, false));
     }
 
     private List<Message> Compact(IReadOnlyList<Message> messages)
@@ -237,20 +309,59 @@ public sealed class Agent
 
     private List<ToolSpec> ToolSpecs()
     {
+        if (_governedToolBinding != null)
+        {
+            return _governedToolBinding.Values
+                .Select(BoundSpec)
+                .OrderBy(spec => spec.Name, StringComparer.Ordinal)
+                .ToList();
+        }
         if (_options.Tools == null)
         {
             return new List<ToolSpec>();
         }
         var specs = _options.Tools.Specs();
-        if (_governedTools != null)
-        {
-            return specs.Where(spec => _governedTools.Contains(spec.Name)).ToList();
-        }
         if (_options.AllowedTools.Count == 0)
         {
             return specs.ToList();
         }
         return specs.Where(spec => _options.AllowedTools.Contains(spec.Name)).ToList();
+    }
+
+    private static ToolSpec BoundSpec(ITool tool)
+        => tool is IToolSpecProvider provider
+            ? provider.Spec()
+            : new ToolSpec { Name = tool.Name, Description = tool.Description };
+
+    private ITool ResolveTool(string name)
+    {
+        if (_governedToolBinding != null)
+        {
+            if (_governedToolBinding.TryGetValue(name, out var bound))
+            {
+                return bound;
+            }
+            throw PraxoException.ToolNotFound($"tool not found: {name}");
+        }
+        var tools = _options.Tools
+            ?? throw PraxoException.ToolNotFound($"tool {name} is not registered");
+        return tools.Get(name);
+    }
+
+    private static Dictionary<string, ITool> BindTools(
+        HashSet<string> allowed,
+        ToolRegistry? tools)
+    {
+        var bindings = new Dictionary<string, ITool>(StringComparer.Ordinal);
+        if (tools == null)
+        {
+            return bindings;
+        }
+        foreach (var name in allowed)
+        {
+            bindings[name] = tools.Get(name);
+        }
+        return bindings;
     }
 
     private bool ToolAllowed(string name)
@@ -314,22 +425,57 @@ public sealed class Agent
     private (List<Message> Messages, List<ToolCall> Calls) InvokeTools(
         IReadOnlyList<ToolCall> calls,
         string runId,
-        string sessionId)
+        string sessionId,
+        int step,
+        int baseMessageCount)
     {
         if (_options.MaxParallelTools <= 1 || calls.Count <= 1)
         {
-            var sequentialMessages = new List<Message>();
-            var effective = new List<ToolCall>();
-            foreach (var call in calls)
-            {
-                var item = InvokeTool(call, runId, sessionId);
-                sequentialMessages.Add(item.Message);
-                effective.Add(item.Call);
-            }
-            return (sequentialMessages, effective);
+            return InvokeToolsSequential(calls, runId, sessionId, step, baseMessageCount);
         }
+        return InvokeToolsParallel(calls, runId, sessionId, step, baseMessageCount);
+    }
+
+    private (List<Message> Messages, List<ToolCall> Calls) InvokeToolsSequential(
+        IReadOnlyList<ToolCall> calls,
+        string runId,
+        string sessionId,
+        int step,
+        int baseMessageCount)
+    {
+        var sequentialMessages = new List<Message>();
+        var effective = new List<ToolCall>();
+        foreach (var call in calls)
+        {
+            var prepared = PrepareTool(call, runId, sessionId, step);
+            var result = ExecutePrepared(prepared);
+            AfterTool(prepared.MiddlewareCall, result);
+            EmitTaskEnd(prepared, result, runId, sessionId, step);
+            if (result.Error != null)
+            {
+                throw result.Error;
+            }
+            var message = Message.Tool(Json.Stringify(result.Value), prepared.Execution.Id);
+            sequentialMessages.Add(message);
+            effective.Add(prepared.Active);
+            EmitStream(runId, sessionId, StreamKinds.Updates, step, new JsonObject
+            {
+                ["messages"] = baseMessageCount + 1 + sequentialMessages.Count,
+                ["tool"] = prepared.Active.Name,
+            });
+        }
+        return (sequentialMessages, effective);
+    }
+
+    private (List<Message> Messages, List<ToolCall> Calls) InvokeToolsParallel(
+        IReadOnlyList<ToolCall> calls,
+        string runId,
+        string sessionId,
+        int step,
+        int baseMessageCount)
+    {
         var prepared = calls
-            .Select(call => PrepareTool(call, runId, sessionId))
+            .Select(call => PrepareTool(call, runId, sessionId, step))
             .ToList();
         var results = new ToolResult[prepared.Count];
         using var permits = new SemaphoreSlim(
@@ -353,13 +499,73 @@ public sealed class Agent
         Exception? firstError = null;
         for (var index = 0; index < prepared.Count; index++)
         {
+            var item = prepared[index];
+            var result = results[index];
+            Exception? stageError = null;
             try
             {
-                messages.Add(FinishTool(prepared[index], results[index]));
+                AfterTool(item.MiddlewareCall, result);
             }
             catch (Exception error)
             {
-                firstError ??= error;
+                stageError = error;
+            }
+            if (stageError == null)
+            {
+                try
+                {
+                    EmitTaskEnd(item, result, runId, sessionId, step);
+                }
+                catch (Exception error)
+                {
+                    stageError = error;
+                }
+            }
+            if (stageError != null)
+            {
+                if (firstError != null)
+                {
+                    MemoryOutcomeLedger.AttachSecondary(firstError, stageError);
+                    break;
+                }
+                firstError = stageError;
+                break;
+            }
+            if (result.Error != null)
+            {
+                if (firstError == null)
+                {
+                    firstError = result.Error;
+                }
+                else
+                {
+                    MemoryOutcomeLedger.AttachSecondary(firstError, result.Error);
+                }
+                continue;
+            }
+            if (firstError != null)
+            {
+                continue;
+            }
+            var message = Message.Tool(Json.Stringify(result.Value), item.Execution.Id);
+            messages.Add(message);
+            try
+            {
+                EmitStream(runId, sessionId, StreamKinds.Updates, step, new JsonObject
+                {
+                    ["messages"] = baseMessageCount + 1 + messages.Count,
+                    ["tool"] = item.Active.Name,
+                });
+            }
+            catch (Exception error)
+            {
+                if (firstError != null)
+                {
+                    MemoryOutcomeLedger.AttachSecondary(firstError, error);
+                    break;
+                }
+                firstError = error;
+                break;
             }
         }
         if (firstError != null)
@@ -369,17 +575,8 @@ public sealed class Agent
         return (messages, prepared.Select(item => item.Active).ToList());
     }
 
-    private (Message Message, ToolCall Call) InvokeTool(
-        ToolCall call,
-        string runId,
-        string sessionId)
-    {
-        var prepared = PrepareTool(call, runId, sessionId);
-        var message = FinishTool(prepared, ExecutePrepared(prepared));
-        return (message, prepared.Active);
-    }
-
-    private PreparedTool PrepareTool(ToolCall call, string runId, string sessionId)
+    private PreparedTool PrepareTool(
+        ToolCall call, string runId, string sessionId, int step)
     {
         ThrowIfCancelled();
         if (!ToolAllowed(call.Name))
@@ -457,11 +654,15 @@ public sealed class Agent
             Name = finalCall.Name,
             Arguments = (JsonObject)finalCall.Arguments.DeepClone(),
         };
-        var tools = _options.Tools
-            ?? throw PraxoException.ToolNotFound($"tool {execution.Name} is not registered");
-        var tool = tools.Get(execution.Name);
+        var tool = ResolveTool(execution.Name);
         Emit("tool.call", sessionId, runId, new JsonObject
         {
+            ["name"] = execution.Name,
+            ["arguments"] = execution.Arguments.DeepClone(),
+        });
+        EmitStream(runId, sessionId, StreamKinds.Tasks, step, new JsonObject
+        {
+            ["status"] = "start",
             ["name"] = execution.Name,
             ["arguments"] = execution.Arguments.DeepClone(),
         });
@@ -553,11 +754,10 @@ public sealed class Agent
         ThrowIfCancelled();
         try
         {
-            return new ToolResult
-            {
-                Value = prepared.Tool!.Invoke(
-                    (JsonObject)prepared.Execution.Arguments.DeepClone()),
-            };
+            var value = prepared.Tool!.Invoke(
+                (JsonObject)prepared.Execution.Arguments.DeepClone());
+            ThrowIfCancelled();
+            return new ToolResult { Value = value };
         }
         catch (OperationCanceledException)
         {
@@ -569,18 +769,33 @@ public sealed class Agent
         }
     }
 
-    private Message FinishTool(PreparedTool prepared, ToolResult result)
+    private void EmitTaskEnd(
+        PreparedTool prepared,
+        ToolResult result,
+        string runId,
+        string sessionId,
+        int step)
     {
-        AfterTool(prepared.MiddlewareCall, result);
+        var data = new JsonObject
+        {
+            ["status"] = "end",
+            ["name"] = prepared.Active.Name,
+            ["result"] = result.Value?.DeepClone(),
+        };
         if (result.Error != null)
         {
-            throw result.Error;
+            data["error"] = result.Error.Message;
         }
-        return Message.Tool(Json.Stringify(result.Value), prepared.Execution.Id);
+        EmitStream(runId, sessionId, StreamKinds.Tasks, step, data);
     }
 
     private void ThrowIfCancelled()
     {
+        if (ExecutionDeadline.Expired)
+        {
+            throw new PraxoException(
+                "AGENT_DEADLINE_EXCEEDED", "agent: execution deadline exceeded");
+        }
         if (_options.CancellationToken.IsCancellationRequested)
         {
             throw new OperationCanceledException(_options.CancellationToken);
@@ -670,7 +885,14 @@ public sealed class Agent
             }
             catch (Exception caught)
             {
-                firstError ??= caught;
+                if (firstError == null)
+                {
+                    firstError = caught;
+                }
+                else
+                {
+                    MemoryOutcomeLedger.AttachSecondary(firstError, caught);
+                }
                 if (error == null)
                 {
                     error = AsPraxoException(caught);
@@ -684,6 +906,43 @@ public sealed class Agent
     {
         _options.Events?.Emit(new Event(kind, sessionId).WithRun(runId)
             .WithData(data ?? new JsonObject()));
+    }
+
+    private void EmitStream(
+        string runId,
+        string sessionId,
+        string kind,
+        int step,
+        JsonNode? data)
+    {
+        var handler = _options.OnStream;
+        if (handler == null)
+        {
+            return;
+        }
+        var part = new StreamPart
+        {
+            RunId = runId,
+            SessionId = sessionId,
+            Kind = kind,
+            Step = step,
+            Data = data,
+            At = Clock.NowIso(),
+        };
+        if (_options.LegacyMode)
+        {
+            handler(part);
+            return;
+        }
+        try
+        {
+            handler(part);
+        }
+        catch (Exception error)
+        {
+            var classified = ErrorClassifier.Classify(error, "stream.deliver");
+            throw new PraxoException(classified.Code, error.Message);
+        }
     }
 
     private sealed class PreparedTool

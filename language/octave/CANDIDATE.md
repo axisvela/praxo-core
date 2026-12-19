@@ -40,13 +40,15 @@ resource limit. `options.requirePolicy` still prevents a missing Policy even
 with the Policy opt-out, and `options.requireToolScope` keeps the all-registered
 opt-out from standing in for an explicit scope.
 
-`'allowAllRegisteredTools', true` snapshots registered tool names when
-`praxo.candidate_agent` assembles the run. Later tool registration does not
-expand this agent's authority, even when the snapshot was empty. Mutating the
-assembled agent's `options.tools` with a new name does not grant it. A scope and
-the all-tools opt-out cannot be combined, and scope names must be nonempty
-strings. An unregistered but explicitly scoped name still fails lookup with
-`TOOL_NOT_FOUND` when used.
+`praxo.candidate_agent` snapshots registered tool names and binds authorized
+names to the tool instances present in `options.tools` when the agent is
+assembled. Later tool registration does not expand this agent's authority, even
+when the snapshot was empty, and replacing a same-name tool entry does not
+change the advertised spec or invoked instance. Mutating the assembled agent's
+`options.tools` with a new name does not grant it. A scope and the all-tools
+opt-out cannot be combined, and scope names must be nonempty strings. An
+unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
+when used. Advertised registry specs are sorted by tool name.
 
 ## Execution Semantics
 
@@ -117,7 +119,8 @@ Octave option structs are values, so `praxo.candidate_agent` stores a copy and
 `praxo.candidate_run` validates and copies it again at entry. Mutating the
 source options, or mutating the assembled agent's options between runs, cannot
 change a run that is already in progress; later runs take a new configuration
-copy and repeat validation. Models, tools, policies, gates, selectors,
+copy and repeat validation while retaining the assembly tool-instance binding
+snapshot. Models, tools, policies, gates, selectors,
 redactors, middleware, callbacks, observers and sinks remain caller-owned
 function handles whose internal state is not deep-cloned or made thread-safe.
 That limitation keeps GOV-04 `partial` rather than claiming a general immutable

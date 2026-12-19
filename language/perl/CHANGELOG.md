@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-20
+
+Source tag `perl/v0.16.0`.
+
 ## 0.15.0 - 2026-12-19
 
 Source tag `perl/v0.15.0`.

@@ -19,6 +19,7 @@ internal static class OtelSinkTests
                 Endpoint = "http://otel.test/v1/traces",
                 ServiceName = "praxo-test",
                 AllowedDataKeys = new List<string> { "name" },
+                IncludeCorrelationIds = true,
             },
             capture);
         sink.Emit(Event());
@@ -59,6 +60,27 @@ internal static class OtelSinkTests
         Check(attributes["praxo.run.id"] == "run-123", "otel run");
         Check(attributes["praxo.event.data.name"] == "echo", "otel allowed data");
         Check(!attributes.ContainsKey("praxo.event.data.secret"), "otel data excluded");
+
+        var defaultCalls = new List<OtelHttpRequest>();
+        var defaultSink = new OtelSink(
+            new OtelSinkOptions { Endpoint = "http://otel.test/v1/traces" },
+            request =>
+            {
+                defaultCalls.Add(request);
+                return new OtelHttpResponse { StatusCode = 200 };
+            });
+        defaultSink.Emit(Event());
+        var defaultPayload = Json.Parse(defaultCalls[0].Body)!;
+        var defaultSpan = Json.Array(Json.Get(
+            Json.Array(Json.Get(
+                Json.Array(Json.Get(defaultPayload, "resourceSpans"))[0]!,
+                "scopeSpans"))[0]!, "spans"))[0]!;
+        foreach (var item in Json.Array(Json.Get(defaultSpan, "attributes")))
+        {
+            var key = Json.GetString(item, "key");
+            Check(key != "praxo.session.id" && key != "praxo.run.id",
+                "otel correlation ids omitted by default");
+        }
 
         sink.Emit(Event());
         var second = Json.Parse(calls[1].Body)!;

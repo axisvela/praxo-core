@@ -2,6 +2,8 @@ module Models
 
 export ContentBlock, ToolCall, Message, ToolSpec, Usage, Request, Response
 export Session, RunResult, MemoryRecord, PathGrant, Action, Decision, Event, Roles, StreamKinds
+export StreamPart, STREAM_VALUES, STREAM_UPDATES, STREAM_MESSAGES, STREAM_TASKS
+export STREAM_DEBUG, STREAM_CHECKPOINT
 export AbstractModel, generate, message_dict, plus, message_text, message_assistant, message_tool
 
 module Roles
@@ -11,7 +13,34 @@ const ASSISTANT = "assistant"
 const TOOL = "tool"
 end
 
-const StreamKinds = ["values", "updates", "messages", "tasks", "debug", "checkpoint"]
+const STREAM_VALUES = "values"
+const STREAM_UPDATES = "updates"
+const STREAM_MESSAGES = "messages"
+const STREAM_TASKS = "tasks"
+const STREAM_DEBUG = "debug"
+const STREAM_CHECKPOINT = "checkpoint"
+
+const StreamKinds = [STREAM_VALUES, STREAM_UPDATES, STREAM_MESSAGES,
+                     STREAM_TASKS, STREAM_DEBUG, STREAM_CHECKPOINT]
+
+struct StreamPart
+    run_id::String
+    session_id::String
+    kind::String
+    step::Int
+    data::Any
+    at::String
+
+    function StreamPart(run_id::String, session_id::String, kind::String,
+                        step::Integer, data, at::Union{Nothing,String})
+        new(run_id, session_id, kind, Int(step), data,
+            at === nothing ? string(round(Int, time())) : at)
+    end
+end
+
+StreamPart(; run_id::String="", session_id::String="", kind::String="",
+           step::Integer=0, data=nothing, at::Union{Nothing,String}=nothing) =
+    StreamPart(run_id, session_id, kind, step, data, at)
 
 struct ContentBlock
     type::String

@@ -17,8 +17,9 @@ var ErrTracerRequired = errors.New("otel: tracer is required")
 
 // Sink implements event.Sink with OpenTelemetry spans.
 type Sink struct {
-	Tracer          trace.Tracer
-	AllowedDataKeys []string
+	Tracer                trace.Tracer
+	AllowedDataKeys       []string
+	IncludeCorrelationIDs bool
 }
 
 // New returns a sink using the provider's PRAXO-CORE tracer.
@@ -38,11 +39,13 @@ func (s Sink) Emit(ctx context.Context, ev event.Event) error {
 	defer span.End()
 
 	span.SetAttributes(attribute.String("praxo.event.type", ev.Type))
-	if ev.SessionID != "" {
-		span.SetAttributes(attribute.String("praxo.session.id", ev.SessionID))
-	}
-	if ev.RunID != "" {
-		span.SetAttributes(attribute.String("praxo.run.id", ev.RunID))
+	if s.IncludeCorrelationIDs {
+		if ev.SessionID != "" {
+			span.SetAttributes(attribute.String("praxo.session.id", ev.SessionID))
+		}
+		if ev.RunID != "" {
+			span.SetAttributes(attribute.String("praxo.run.id", ev.RunID))
+		}
 	}
 	if !ev.At.IsZero() {
 		span.SetAttributes(attribute.String("praxo.event.at", ev.At.UTC().Format(time.RFC3339Nano)))

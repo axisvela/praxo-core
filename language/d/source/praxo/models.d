@@ -105,6 +105,30 @@ struct RunResult {
     Usage usage;
 }
 
+struct StreamPart {
+    string runId = "";
+    string sessionId = "";
+    string kind = "";
+    long step = 0;
+    JSONValue data = JSONValue(null);
+    string at = "";
+}
+
+JSONValue runResultWire(RunResult result) {
+    JSONValue[string] usage;
+    usage["inputTokens"] = JSONValue(result.usage.inputTokens);
+    usage["outputTokens"] = JSONValue(result.usage.outputTokens);
+    if (result.usage.cachedTokens != 0) {
+        usage["cachedTokens"] = JSONValue(result.usage.cachedTokens);
+    }
+    JSONValue[string] item;
+    item["runId"] = JSONValue(result.runId);
+    item["output"] = JSONValue(result.output);
+    item["steps"] = JSONValue(result.steps);
+    item["usage"] = JSONValue(usage);
+    return JSONValue(item);
+}
+
 class MemoryRecord {
     string id = "";
     string frame = "";

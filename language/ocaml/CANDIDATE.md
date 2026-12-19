@@ -56,13 +56,15 @@ missing-model classification is introduced.
 
 ## Configuration Freeze
 
-At candidate run entry the effective option record, tool bindings, advertised
-specs, call limits, middleware lists, observers, cancellation predicate and
-cleanup callbacks are copied. The model, Policy, event sink, delta callback and
-approval callbacks are selected before the loop, so mutating source records or
-registry references during a run cannot swap them, widen scope or change the
-copied budgets. Each later run takes a new configuration copy and repeats
-validation.
+At candidate run entry the effective option record, bound in-scope tool
+instances, advertised specs, call limits, middleware lists, observers,
+cancellation predicate and cleanup callbacks are copied. Binding deduplicates
+same-name entries with the first registered instance and advertised specs are
+sorted deterministically by name. The model, Policy, event sink, delta callback
+and approval callbacks are selected before the loop, so mutating source records
+or registry references during a run cannot swap bound tools, advertise a
+same-name replacement, widen scope or change the copied budgets. Each later run
+takes a new configuration copy and repeats validation.
 
 Call limits are copied with fresh counters. Structured-output schema data is
 immutable; the repairer callback reference is selected at entry. Models, tools,

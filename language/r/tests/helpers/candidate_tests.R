@@ -328,5 +328,77 @@ candidate_test <- function() {
   stopifnot(identical(legacy$output, "legacy"))
 }
 
+candidate_binding_test <- function() {
+  for (all_at_assembly in c(FALSE, TRUE)) {
+    original <- candidate_counter()
+    replacement <- candidate_counter()
+    late <- candidate_counter()
+    registry <- new.env(parent = emptyenv())
+    registry$echo <- list(
+      name = "echo", description = "original",
+      invoke = function(arguments) {
+        original$n <- original$n + 1L
+        list(ok = TRUE)
+      })
+    captured <- new.env(parent = emptyenv())
+    captured$tools <- NULL
+    state <- candidate_counter()
+    model <- function(request) {
+      state$n <- state$n + 1L
+      if (state$n == 1L) {
+        captured$tools <- request$tools
+        response(message(roles$assistant, "", tool_calls = list(
+          tool_call("c1", "echo", list()))))
+      } else {
+        response(message(roles$assistant, "done"))
+      }
+    }
+    options <- candidate_options(
+      model, tools = registry, policy = candidate_allow,
+      scope = if (all_at_assembly) NULL else "echo",
+      allow_all_tools = all_at_assembly)
+    runner <- candidate_runner(options)
+    replacement_tool <- list(
+      name = "echo", description = "replacement",
+      invoke = function(arguments) {
+        replacement$n <- replacement$n + 1L
+        list(ok = TRUE)
+      })
+    registry$echo <- replacement_tool
+    registry$late <- list(
+      name = "late", description = "late",
+      invoke = function(arguments) {
+        late$n <- late$n + 1L
+        list(ok = TRUE)
+      })
+    options$tools <- list(replacement_tool)
+    result <- runner("go")
+    stopifnot(identical(result$output, "done"))
+    stopifnot(original$n == 1L, replacement$n == 0L, late$n == 0L)
+    stopifnot(length(captured$tools) == 1L)
+    stopifnot(identical(captured$tools[[1L]]$name, "echo"))
+    stopifnot(identical(captured$tools[[1L]]$description, "original"))
+  }
+
+  ordered <- new.env(parent = emptyenv())
+  ordered$tools <- NULL
+  order_model <- function(request) {
+    ordered$tools <- request$tools
+    response(message(roles$assistant, "done"))
+  }
+  order_options <- candidate_options(
+    order_model,
+    tools = list(
+      list(name = "zebra", description = "Zebra",
+           invoke = function(arguments) list()),
+      list(name = "alpha", description = "Alpha",
+           invoke = function(arguments) list())),
+    policy = candidate_allow, scope = c("zebra", "alpha"))
+  stopifnot(identical(candidate_run(order_options, "go")$output, "done"))
+  names <- vapply(ordered$tools, function(tool) tool$name, character(1))
+  stopifnot(identical(names, c("alpha", "zebra")))
+  cat("R candidate binding tests passed\n")
+}
+
 candidate_test()
-cat("R candidate tests passed\n")
+candidate_binding_test()

@@ -82,30 +82,44 @@ end
 struct Runner
     options::Options
     assembly_scope::Vector{String}
+    assembly_tools::Dict{String,AbstractTool}
+    assembly_specs::Vector{ToolSpec}
     assembly_error::Union{Nothing,Exception}
 
     function Runner(options::Options)
-        scope = try
-            options.allow_all_tools && options.scope === nothing &&
-            options.base.tools !== nothing ?
-            sort!(String[AgentRuntime.tool_name(tool)
-                         for tool in Base.values(options.base.tools.tools)]) : String[]
-        catch error
-            error isa Exception && !(error isa InterruptException) || rethrow()
-            return new(options, String[], error)
+        tools = Dict{String,AbstractTool}()
+        specs = ToolSpec[]
+        scope = String[]
+        if options.base.tools !== nothing
+            try
+                for (name, tool) in options.base.tools.tools
+                    tools[name] = tool
+                    push!(specs, AgentRuntime.tool_spec(tool))
+                end
+                sort!(specs, by = spec -> spec.name)
+                if options.allow_all_tools && options.scope === nothing
+                    scope = String[spec.name for spec in specs]
+                end
+            catch error
+                error isa Exception && !(error isa InterruptException) || rethrow()
+                return new(options, String[], tools, ToolSpec[], error)
+            end
         end
-        new(options, scope, nothing)
+        new(options, scope, tools, specs, nothing)
     end
 end
 
 function run(runner::Runner, session::Session, prompt::String)
     prepared = Boundary.call("run.validate") do
-        prepare(runner.options, runner.assembly_scope, runner.assembly_error)
+        prepare(runner.options, runner.assembly_scope, runner.assembly_tools,
+                runner.assembly_specs, runner.assembly_error)
     end
     execute(prepared, session, prompt)
 end
 
-function prepare(source::Options, assembly_scope::Vector{String}, assembly_error)
+function prepare(source::Options, assembly_scope::Vector{String},
+                 assembly_tools::Dict{String,AbstractTool},
+                 assembly_specs::Vector{ToolSpec}, assembly_error)
     base = source.base
     if base.policy === nothing && (!source.allow_no_policy || base.require_policy)
         throw(PraxoError("AGENT_POLICY_REQUIRED", "agent: policy is required"))
@@ -126,18 +140,12 @@ function prepare(source::Options, assembly_scope::Vector{String}, assembly_error
     end
     assembly_error === nothing || throw(assembly_error)
     scope = resolve_scope(source, assembly_scope)
-    registry = base.tools === nothing ? Dict{String,AbstractTool}() :
-        Dict{String,AbstractTool}(base.tools.tools)
     tools = Dict{String,AbstractTool}()
     for name in scope
-        haskey(registry, name) && (tools[name] = registry[name])
+        haskey(assembly_tools, name) && (tools[name] = assembly_tools[name])
     end
-    specs = ToolSpec[]
-    for name in scope
-        haskey(tools, name) || continue
-        tool = tools[name]
-        push!(specs, AgentRuntime.tool_spec(tool))
-    end
+    allowed = Set(scope)
+    specs = ToolSpec[spec for spec in assembly_specs if spec.name in allowed]
     sort!(specs, by = spec -> spec.name)
     effective = copy_options(source, scope)
     agent = Agent(effective)
@@ -186,6 +194,7 @@ function copy_options(source::Options, scope::Vector{String})
         wrap_hook(base.on_interrupt_decision),
         wrap_hook(base.on_interrupt),
         wrap_delta(base.on_delta),
+        wrap_stream(base.on_stream),
         false,
         false,
     )
@@ -207,6 +216,12 @@ wrap_delta(::Nothing) = nothing
 
 wrap_delta(handler::Function) = delta -> Boundary.call("stream.deliver") do
     handler(delta)
+end
+
+wrap_stream(::Nothing) = nothing
+
+wrap_stream(handler::Function) = part -> Boundary.call("stream.deliver") do
+    handler(part)
 end
 
 include("candidate/Execution.jl")

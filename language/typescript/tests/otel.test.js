@@ -34,6 +34,7 @@ test("OTel sink posts an OTLP span with allowed attributes", async () => {
     serviceName: "praxo-test",
     transport,
     allowedDataKeys: ["name"],
+    includeCorrelationIds: true,
   });
   await sink.emit(event());
   assert.equal(calls.length, 1);
@@ -58,6 +59,18 @@ test("OTel sink posts an OTLP span with allowed attributes", async () => {
   assert.equal(attributes["praxo.run.id"], "run-123");
   assert.equal(attributes["praxo.event.data.name"], "echo");
   assert.equal(attributes["praxo.event.data.secret"], undefined);
+});
+
+test("OTel sink omits correlation ids by default", async () => {
+  const { calls, transport } = capture();
+  const sink = new OtelSink({ transport });
+  await sink.emit(event());
+  const span = spanOf(calls[0]);
+  const attributes = Object.fromEntries(
+    span.attributes.map((item) => [item.key, item.value.stringValue])
+  );
+  assert.equal(attributes["praxo.session.id"], undefined);
+  assert.equal(attributes["praxo.run.id"], undefined);
 });
 
 test("OTel sink identifiers are deterministic", async () => {

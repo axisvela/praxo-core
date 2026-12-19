@@ -1,5 +1,6 @@
 package com.axisvela.praxo.agent;
 
+import com.axisvela.praxo.ExecutionLedger;
 import com.axisvela.praxo.context.ContextBudget;
 import com.axisvela.praxo.context.ContextCompactor;
 import com.axisvela.praxo.context.Offloader;
@@ -13,6 +14,7 @@ import com.axisvela.praxo.middleware.ToolSelector;
 import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.ResponseFormat;
 import com.axisvela.praxo.policy.Hook;
+import com.axisvela.praxo.stream.StreamHandler;
 import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.util.Json;
 
@@ -48,6 +50,7 @@ public final class AgentOptions {
     public long maxTokens;
     public int maxParallelTools = 1;
     public Consumer<String> onDelta;
+    public StreamHandler onStream;
     public CancellationToken cancellation;
     public List<String> interruptOn = new ArrayList<>();
     public InterruptHandler onInterruptDecision;
@@ -57,6 +60,8 @@ public final class AgentOptions {
     public ToolScope scope;
     public boolean allowNoPolicy;
     public boolean legacy;
+    public long deadlineMillis;
+    public ExecutionLedger.OutcomeLedger outcomeLedger;
 
     public AgentOptions(Model model) {
         this.model = model;
@@ -90,6 +95,7 @@ public final class AgentOptions {
         maxTokens = source.maxTokens;
         maxParallelTools = source.maxParallelTools;
         onDelta = source.onDelta;
+        onStream = source.onStream;
         cancellation = source.cancellation;
         interruptOn = new ArrayList<>(source.interruptOn);
         onInterruptDecision = source.onInterruptDecision;
@@ -99,6 +105,8 @@ public final class AgentOptions {
         scope = source.scope;
         allowNoPolicy = source.allowNoPolicy;
         legacy = source.legacy;
+        deadlineMillis = source.deadlineMillis;
+        outcomeLedger = source.outcomeLedger;
     }
 
     public static AgentOptions legacy(Model model) {

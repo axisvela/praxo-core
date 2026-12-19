@@ -63,6 +63,7 @@ internal static class Program
         _passed += PortableConfigTests.Run();
         _passed += ErrorClassifierTests.Run();
         _passed += LifecycleContractTests.Run();
+        _passed += StreamContractTests.Run();
         Console.WriteLine($"C# core tests passed ({_passed})");
         return 0;
     }

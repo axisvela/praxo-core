@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-20
+
+Source tag `matlab/v0.17.0`.
+
 ## 0.16.0 - 2026-12-19
 
 Source tag `matlab/v0.16.0`.

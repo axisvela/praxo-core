@@ -660,6 +660,73 @@ void main() {
     check(runResult.output == "done" && runResult.steps == 2 && invocations == 1, "agent loop");
     check(sink.types == ["run.started", "tool.call", "run.completed"], "agent events");
 
+    auto streamRegistry = new Registry();
+    size_t streamToolCalls = 0;
+    streamRegistry.register(new class Tool {
+        string getName() { return "echo"; }
+        string getDescription() { return "Echo"; }
+        JSONValue invoke(JSONValue arguments) {
+            streamToolCalls++;
+            return parse(`{"echoed":"hi"}`);
+        }
+    });
+    auto streamOptions = new AgentOptions(new TestModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{"value":"hi"}`))]),
+        Message.assistant("final"),
+    ]));
+    streamOptions.tools = streamRegistry;
+    StreamPart[] streamParts;
+    streamOptions.onStream = delegate void(StreamPart part) {
+        streamParts ~= part;
+    };
+    auto streamResult = runAgent(streamOptions, Session("stream-s1"), "go");
+    check(streamResult.output == "final" && streamToolCalls == 1,
+        "legacy stream run result");
+    string[] legacyKinds;
+    foreach (part; streamParts) {
+        legacyKinds ~= part.kind;
+        check(part.runId.length > 0 && part.sessionId == "stream-s1"
+            && part.at.length > 0, "legacy stream identity");
+    }
+    check(legacyKinds == ["values", "messages", "tasks", "tasks", "updates",
+        "messages", "checkpoint"], "legacy stream kind sequence");
+    check(getString(streamParts[0].data, "prompt") == "go"
+        && getInt(streamParts[0].data, "messages") == 1,
+        "legacy stream values data");
+    check(getString(streamParts[1].data, "content") == "",
+        "legacy stream first message data");
+    check(getString(streamParts[2].data, "status") == "start"
+        && getString(streamParts[2].data, "name") == "echo"
+        && getString(get(streamParts[2].data, "arguments"), "value") == "hi",
+        "legacy stream task start data");
+    check(getString(streamParts[3].data, "status") == "end"
+        && getString(streamParts[3].data, "name") == "echo"
+        && getString(get(streamParts[3].data, "result"), "echoed") == "hi",
+        "legacy stream task end data");
+    check(getInt(streamParts[4].data, "messages") == 3
+        && getString(streamParts[4].data, "tool") == "echo",
+        "legacy stream updates data");
+    check(getString(streamParts[5].data, "content") == "final",
+        "legacy stream final message data");
+    check(getString(streamParts[6].data, "output") == "final"
+        && getInt(streamParts[6].data, "steps") == 2
+        && getString(streamParts[6].data, "runId") == streamResult.runId,
+        "legacy stream checkpoint data");
+
+    auto failingStreamOptions = new AgentOptions(
+        new TestModel([Message.assistant("done")]));
+    failingStreamOptions.onStream = delegate void(StreamPart part) {
+        throw new Exception("legacy stream down");
+    };
+    bool legacyStreamFailed = false;
+    try {
+        runAgent(failingStreamOptions, Session("stream-fail"), "go");
+    } catch (Exception error) {
+        auto praxo = cast(PraxoError) error;
+        legacyStreamFailed = error.msg == "legacy stream down" && praxo is null;
+    }
+    check(legacyStreamFailed, "legacy stream callback error propagates");
+
     auto startupSink = new FailingSink();
     auto startupOptions = new AgentOptions(new TestModel([Message.assistant("done")]));
     startupOptions.events = startupSink;

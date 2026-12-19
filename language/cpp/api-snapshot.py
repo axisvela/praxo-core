@@ -19,7 +19,7 @@ FUNC_RE = re.compile(
 
 
 def snapshot(include_candidate: bool) -> str:
-    if include_candidate:
+    if include_candidate and json.loads(CANDIDATE.read_text(encoding="utf-8"))["status"] != "released":
         meta = json.loads(CANDIDATE.read_text(encoding="utf-8"))
         version = meta["candidateVersion"]
         spec = meta["targetSpecVersion"]
@@ -70,7 +70,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    if args.candidate:
+    if args.candidate and json.loads(CANDIDATE.read_text(encoding="utf-8"))["status"] != "released":
         meta = json.loads(CANDIDATE.read_text(encoding="utf-8"))
         target = ROOT / "api" / meta["snapshot"]
     else:

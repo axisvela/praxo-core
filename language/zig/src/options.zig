@@ -23,6 +23,7 @@ pub const Options = struct {
     on_interrupt_decision: ?agent.InterruptHandler = null,
     on_interrupt: ?agent.InterruptApproval = null,
     on_delta: ?agent.DeltaHandler = null,
+    on_stream: ?agent.StreamHandler = null,
     model_middleware: []const execution.ModelMiddleware = &.{},
     tool_middleware: []const execution.ToolMiddleware = &.{},
     on_tool_result: ?execution.ToolResultHandler = null,

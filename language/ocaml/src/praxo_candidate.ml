@@ -2,7 +2,37 @@ open Praxo_core
 
 include Praxo_candidate_contract
 
-let candidate_version = "0.18.0"
+let rec candidate_error_message error =
+  match error with
+  | Core_error (_, message) -> message
+  | Execution_failure failure -> candidate_error_message failure.failure_cause
+  | _ -> Printexc.to_string error
+
+let stream_timestamp () =
+  format_harmovela_timestamp
+    (int_of_float (Unix.gettimeofday () *. 1_000_000_000.))
+
+let make_stream_part run_id session_id kind step data = {
+  part_run_id = run_id;
+  part_session_id = session_id;
+  part_kind = kind;
+  part_step = step;
+  part_data = data;
+  part_at = stream_timestamp ();
+}
+
+let run_result_stream_data result =
+  Object [
+    ("run_id", String result.result_run_id);
+    ("output", String result.result_output);
+    ("steps", Number (float_of_int result.result_steps));
+    ("usage", Object [
+      ("input_tokens", Number (float_of_int result.result_usage.input_tokens));
+      ("output_tokens", Number (float_of_int result.result_usage.output_tokens));
+    ]);
+  ]
+
+let candidate_version = "0.19.0"
 let target_spec_version = "0.3.0"
 let released_spec_version = "0.3.0"
 
@@ -60,6 +90,19 @@ let copy_structured = function
       repairer = config.repairer;
     }
 
+let bind_tools scope tools =
+  let in_scope name = List.mem name scope in
+  let rec collect seen = function
+    | [] -> []
+    | tool :: rest ->
+        if not (in_scope tool.tool_name) || List.mem tool.tool_name seen then
+          collect seen rest
+        else
+          tool :: collect (tool.tool_name :: seen) rest
+  in
+  List.sort (fun left right -> compare left.tool_name right.tool_name)
+    (collect [] tools)
+
 let snapshot candidate =
   let base = candidate.base in
   if base.agent_policy = None && base.agent_action_policy = None &&
@@ -84,7 +127,7 @@ let snapshot candidate =
   in
   let effective = {
     base with
-    agent_tools = List.map (fun tool -> tool) base.agent_tools;
+    agent_tools = bind_tools scope base.agent_tools;
     agent_allowed_tools = scope;
     agent_tool_selection = base.agent_tool_selection;
     agent_interrupt_on = List.map (fun name -> name) base.agent_interrupt_on;
@@ -121,6 +164,7 @@ let execute candidate effective scope session prompt =
   let tools = effective.agent_tools in
   let call_limit = effective.agent_call_limit in
   let on_delta = effective.agent_on_delta in
+  let on_stream = effective.agent_on_stream in
   let events = effective.agent_events in
   let action_policy = effective.agent_action_policy in
   let policy = effective.agent_policy in
@@ -148,6 +192,13 @@ let execute candidate effective scope session prompt =
     | Some sink -> Boundary.call "sink.emit" (fun () ->
         sink (event_make event_type session.session_id (Some run_id) data))
     | None -> ()
+  in
+  let emit_stream kind step data =
+    match on_stream with
+    | None -> ()
+    | Some handler ->
+        let part = make_stream_part run_id session.session_id kind step data in
+        Boundary.call "stream.deliver" (fun () -> handler part)
   in
   let emit_failed error =
     if not !terminal then begin
@@ -257,6 +308,9 @@ let execute candidate effective scope session prompt =
   in
   let result = ref None in
   (try
+     emit_stream "values" 0 (Object [
+       ("prompt", String prompt);
+       ("messages", Number (float_of_int (List.length !messages)))]);
      emit_event "run.started" Null;
      let total = ref (usage_make 0 0) in
      let step = ref 0 in
@@ -268,10 +322,9 @@ let execute candidate effective scope session prompt =
        incr step;
        authorize "model.generate";
        let specs =
+         let specs = List.map tool_spec tools in
          let specs =
-           List.filter (fun tool -> List.mem tool.tool_name scope) tools in
-         let specs =
-           List.map tool_spec specs in
+           List.sort (fun left right -> compare left.spec_name right.spec_name) specs in
          match effective.agent_tool_selection with
          | None -> specs
          | Some selection -> select_tools selection specs
@@ -299,6 +352,7 @@ let execute candidate effective scope session prompt =
              Boundary.call "model.generate" (fun () ->
                validate_response (model.generate request))
        in
+       emit_stream "messages" !step (message_wire response.response_message);
        total := usage_add !total response.response_usage;
        if max_tokens > 0 &&
           (!total).input_tokens + (!total).output_tokens > max_tokens then
@@ -331,6 +385,28 @@ let execute candidate effective scope session prompt =
                 raise_core "AGENT_TOOL_CALL_LIMIT" "tool call limit"
           | _ -> ());
          let batch_primary = ref None in
+         let batch_stream kind step data =
+           try emit_stream kind step data
+           with error ->
+             match !batch_primary with
+             | Some earlier -> raise earlier
+             | None -> raise error
+         in
+         let update_data active = Object [
+           ("messages", Number (float_of_int (List.length !messages)));
+           ("tool", String active.invocation_name);
+         ] in
+         List.iter (fun (_, active, interrupt_response, tool) ->
+           match interrupt_response, tool with
+           | None, Some _ ->
+               emit_event "tool.call" (Object [
+                 ("name", String active.invocation_name);
+                 ("arguments", active.invocation_arguments)]);
+               batch_stream "tasks" !step (Object [
+                 ("status", String "start");
+                 ("name", String active.invocation_name);
+                 ("arguments", active.invocation_arguments)])
+           | _ -> ()) prepared;
          let observe active value error =
            match candidate.on_tool_result with
            | None -> ()
@@ -349,24 +425,31 @@ let execute candidate effective scope session prompt =
                let value = String text in
                messages := !messages @
                  [tool_message (encode_json value) active.invocation_id];
-               observe active value None
+               observe active value None;
+               batch_stream "updates" !step (update_data active)
            | None, Some tool ->
                (match call_limit with
                 | Some limit -> limit.tools_called <- limit.tools_called + 1
                 | None -> ());
-               emit_event "tool.call" (Object [
-                 ("name", String active.invocation_name);
-                 ("arguments", active.invocation_arguments)]);
                (match (try
                          Ok (Boundary.call "tool.invoke" (fun () ->
                                tool.tool_invoke active.invocation_arguments))
                        with error -> Error error) with
                 | Error error ->
                     let classified = Boundary.at "tool.invoke" error in
+                    batch_stream "tasks" !step (Object [
+                      ("status", String "end");
+                      ("name", String active.invocation_name);
+                      ("result", Null);
+                      ("error", String (candidate_error_message error))]);
+                    observe active Null (Some classified);
                     if !batch_primary = None then
-                      batch_primary := Some classified;
-                    observe active Null (Some classified)
+                      batch_primary := Some classified
                 | Ok raw ->
+                    batch_stream "tasks" !step (Object [
+                      ("status", String "end");
+                      ("name", String active.invocation_name);
+                      ("result", raw)]);
                     let redacted =
                       if effective.agent_pii then redact_value raw else raw in
                     (match (try
@@ -381,7 +464,8 @@ let execute candidate effective scope session prompt =
                      | Ok encoded ->
                          messages := !messages @
                            [tool_message encoded active.invocation_id];
-                         observe active raw None))
+                         observe active raw None;
+                         batch_stream "updates" !step (update_data active)))
            | None, None ->
                raise_core "INTERNAL" "agent: prepared tool is missing"
          ) prepared;
@@ -402,9 +486,19 @@ let execute candidate effective scope session prompt =
               (Core_error ("AGENT_CANCELLED", "candidate: cancelled")));
          (match !primary with Some error -> emit_failed error | None -> ())
        end else begin
-         terminal := true;
-         (try emit_event "run.completed" Null
-          with error -> record_primary error)
+         (match !result with
+          | Some value ->
+              (try
+                 emit_stream "checkpoint" value.result_steps
+                   (run_result_stream_data value)
+               with error -> record_primary error)
+          | None -> ());
+         (match !primary with
+          | Some error -> emit_failed error
+          | None ->
+              terminal := true;
+              (try emit_event "run.completed" Null
+               with error -> record_primary error))
        end);
   match !primary, !result with
   | Some error, _ -> raise error

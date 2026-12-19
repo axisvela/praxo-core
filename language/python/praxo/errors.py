@@ -9,6 +9,38 @@ class PraxoError(Exception):
     def __init__(self, message: str | None = None) -> None:
         super().__init__(message or self.code)
         self.message = message or self.code
+        self.secondary_errors: list[BaseException] = []
+
+    def add_secondary(self, error: BaseException) -> None:
+        if error is self or error is None:
+            return
+        if not any(existing is error for existing in self.secondary_errors):
+            self.secondary_errors.append(error)
+
+
+def attach_secondary(primary: BaseException, secondary: BaseException) -> BaseException:
+    if secondary is None or secondary is primary:
+        return primary
+    if isinstance(primary, PraxoError):
+        primary.add_secondary(secondary)
+        return primary
+    existing = getattr(primary, "__secondary_errors__", None)
+    if not isinstance(existing, list):
+        existing = []
+        try:
+            setattr(primary, "__secondary_errors__", existing)
+        except Exception:
+            return primary
+    if not any(item is secondary for item in existing):
+        existing.append(secondary)
+    return primary
+
+
+def secondary_errors(error: BaseException) -> list[BaseException]:
+    if isinstance(error, PraxoError):
+        return list(error.secondary_errors)
+    existing = getattr(error, "__secondary_errors__", None)
+    return list(existing) if isinstance(existing, list) else []
 
 
 class MaxStepsError(PraxoError):
@@ -17,6 +49,14 @@ class MaxStepsError(PraxoError):
 
 class MaxTokensError(PraxoError):
     code = "AGENT_MAX_TOKENS"
+
+
+class DeadlineExceededError(PraxoError):
+    code = "AGENT_DEADLINE_EXCEEDED"
+
+
+class StreamDeliveryError(PraxoError):
+    code = "STREAM_DELIVERY_FAILED"
 
 
 class ApprovalDeniedError(PraxoError):

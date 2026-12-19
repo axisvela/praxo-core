@@ -22,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) id onInterrupt;
 @property (nonatomic, strong, nullable) NSMutableSet<NSString *> *selection;
 @property (nonatomic, copy, nullable) void (^onDelta)(id _Nullable delta);
+@property (nonatomic, copy, nullable) PXRStreamHandler onStream;
 @property (nonatomic, assign) BOOL streamingSupported;
 @property (nonatomic, copy, nullable) NSArray<PXRModelMiddleware> *modelMiddleware;
 @property (nonatomic, assign) NSInteger maxParallelTools;
@@ -39,6 +40,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)emit:(PXRCandidateConfig *)config
        event:(NSDictionary<NSString *, id> *)event
        error:(NSError **)error;
+- (BOOL)emitStream:(PXRCandidateConfig *)config
+             runId:(NSString *)runId
+         sessionId:(NSString *)sessionId
+              kind:(NSString *)kind
+              step:(NSInteger)step
+              data:(id)data
+             error:(NSError **)error;
 - (NSDictionary *)fail:(PXRCandidateConfig *)config
              sessionId:(NSString *)sessionId
                  runId:(NSString *)runId
@@ -62,6 +70,7 @@ NS_ASSUME_NONNULL_BEGIN
                                    call:(NSDictionary<NSString *, id> *)call
                                   runId:(NSString *)runId
                               sessionId:(NSString *)sessionId
+                                   step:(NSInteger)step
                                   error:(NSError **)error;
 - (NSDictionary * _Nullable)runPreparedTool:(PXRCandidateConfig *)config
                                    prepared:(NSDictionary<NSString *, id> *)prepared
@@ -70,6 +79,8 @@ NS_ASSUME_NONNULL_BEGIN
                                   calls:(NSArray<NSDictionary<NSString *, id> *> *)calls
                                   runId:(NSString *)runId
                               sessionId:(NSString *)sessionId
+                                   step:(NSInteger)step
+                           baseMessages:(NSInteger)baseMessages
                                   error:(NSError **)error;
 @end
 

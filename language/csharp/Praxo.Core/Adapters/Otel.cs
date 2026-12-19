@@ -13,6 +13,8 @@ public sealed class OtelSinkOptions
 
     public List<string> AllowedDataKeys { get; set; } = new();
 
+    public bool IncludeCorrelationIds { get; set; }
+
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 }
 
@@ -81,13 +83,16 @@ public sealed class OtelSink : IEventSink
         {
             Attribute("praxo.event.type", @event.Type),
         };
-        if (!string.IsNullOrEmpty(@event.SessionId))
+        if (_options.IncludeCorrelationIds)
         {
-            attributes.Add(Attribute("praxo.session.id", @event.SessionId));
-        }
-        if (!string.IsNullOrEmpty(@event.RunId))
-        {
-            attributes.Add(Attribute("praxo.run.id", @event.RunId));
+            if (!string.IsNullOrEmpty(@event.SessionId))
+            {
+                attributes.Add(Attribute("praxo.session.id", @event.SessionId));
+            }
+            if (!string.IsNullOrEmpty(@event.RunId))
+            {
+                attributes.Add(Attribute("praxo.run.id", @event.RunId));
+            }
         }
         attributes.Add(Attribute("praxo.event.at", stamp));
         if (@event.Data != null)

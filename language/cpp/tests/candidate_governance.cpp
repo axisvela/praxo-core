@@ -82,4 +82,35 @@ void test_candidate_governance() {
         expect_failure(denied, "AGENT_POLICY_DENIED");
         check(calls == 0, "policy opt-out and all-tools cannot bypass supplied policy");
     }
+
+    for (bool all : {false, true}) {
+        int original_calls = 0;
+        int replacement_calls = 0;
+        auto bound_registry = std::make_shared<ToolRegistry>();
+        bound_registry->register_tool(std::make_shared<FuncTool>(
+            "echo", "original", [&](const Json&) {
+                ++original_calls;
+                return Json("original");
+            }));
+        auto requested = std::make_shared<GovernanceModel>();
+        AgentOptions governed(requested);
+        governed.tools = bound_registry;
+        governed.policy = [](const Action&) { return Decision{true, "ok"}; };
+        Runner bound(std::move(governed),
+            ExecutionControls(all ? std::nullopt
+                                  : std::optional<std::vector<std::string>>{{"echo"}},
+                              true, all));
+        bound_registry->register_tool(std::make_shared<FuncTool>(
+            "echo", "replacement", [&](const Json&) {
+                ++replacement_calls;
+                return Json("replacement");
+            }));
+        check(bound.run(Session{"governance", {}}, "go").output == "done",
+              "bound governed run completes");
+        check(requested->requests[0].tools.size() == 1 &&
+                  requested->requests[0].tools[0].description == "original",
+              "bound tool spec stays original after same-name replacement");
+        check(original_calls == 1 && replacement_calls == 0,
+              "bound tool instance survives same-name replacement");
+    }
 }

@@ -96,6 +96,7 @@ mutable struct AgentOptions
     on_interrupt_decision::Union{Nothing,Function}
     on_interrupt::Union{Nothing,Function}
     on_delta::Union{Nothing,Function}
+    on_stream::Union{Nothing,Function}
     require_policy::Bool
     require_tool_scope::Bool
 end
@@ -106,12 +107,13 @@ function AgentOptions(model::AbstractModel;
                       interrupt_on = String[],
                       on_interrupt_decision = nothing,
                       on_interrupt = nothing,
-                      on_delta = nothing)
+                      on_delta = nothing,
+                      on_stream = nothing)
     AgentOptions(model, nothing, nothing, nothing, "", nothing,
         AbstractMiddleware[], Function[], nothing, String[], nothing, nothing,
         0, 0, nothing, nothing, nothing, 8, 0, Set{String}(interrupt_on),
-        on_interrupt_decision, on_interrupt, on_delta, require_policy,
-        require_tool_scope)
+        on_interrupt_decision, on_interrupt, on_delta, on_stream,
+        require_policy, require_tool_scope)
 end
 
 mutable struct Agent
@@ -153,6 +155,8 @@ function run(agent::Agent, session::Session, prompt::String)
     before_run!(agent, RunState(run_id, prompt))
     after_run_invoked = false
     try
+        emit_stream(agent, run_id, session.id, STREAM_VALUES, 0,
+                    Dict{String,Any}("prompt" => prompt, "messages" => length(messages)))
         emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
             authorize(agent, Action("model.generate", session.id))
@@ -170,6 +174,8 @@ function run(agent::Agent, session::Session, prompt::String)
                     generate_chain_stream(agent, call.request, agent.options.on_delta)
             end
             after_model!(agent, call, response)
+            emit_stream(agent, run_id, session.id, STREAM_MESSAGES, step,
+                        response.message)
             usage = plus(usage, response.usage)
             if agent.options.max_tokens > 0 &&
                usage.input_tokens + usage.output_tokens > agent.options.max_tokens
@@ -180,11 +186,16 @@ function run(agent::Agent, session::Session, prompt::String)
                 result = RunResult(run_id, something(response.message.content, ""), step, usage)
                 after_run_invoked = true
                 after_run!(agent, result, nothing)
+                emit_stream(agent, run_id, session.id, STREAM_CHECKPOINT, result.steps,
+                            result)
                 emit_event(agent, "run.completed", session.id, run_id, nothing)
                 return result
             end
             for tool_call in response.message.tool_calls
-                push!(messages, invoke_tool(agent, tool_call, run_id, session.id))
+                push!(messages, invoke_tool(agent, tool_call, run_id, session.id, step))
+                emit_stream(agent, run_id, session.id, STREAM_UPDATES, step,
+                            Dict{String,Any}("messages" => length(messages),
+                                             "tool" => tool_call.name))
             end
         end
         throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
@@ -197,6 +208,14 @@ function run(agent::Agent, session::Session, prompt::String)
         end
         rethrow()
     end
+end
+
+function emit_stream(agent::Agent, run_id::String, session_id::String,
+                     kind::String, step::Integer, data)
+    handler = agent.options.on_stream
+    handler === nothing && return nothing
+    handler(StreamPart(run_id, session_id, kind, step, data, nothing))
+    nothing
 end
 
 function compact(agent::Agent, messages::Vector{Message})
@@ -247,7 +266,8 @@ struct InterruptOutcome
     edited::Bool
 end
 
-function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::String)
+function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::String,
+                     step::Integer=0)
     original_name = call.name
     original_arguments = deepcopy(call.arguments)
     (isempty(agent.options.allowed_tools) || original_name in agent.options.allowed_tools) ||
@@ -259,12 +279,14 @@ function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::S
     context = ToolCallContext(run_id, session_id, call)
     before_tool!(agent, context)
     if context.skip
-        return finish_tool(agent, context, context.result, context.error, context.call.id)
+        return finish_tool(agent, context, context.result, context.error,
+                           context.call.id, step)
     end
     outcome = apply_interrupt(agent, context.call, run_id, session_id)
     if outcome.skip
         context.call = outcome.call
-        return finish_tool(agent, context, outcome.response, nothing, outcome.call.id)
+        return finish_tool(agent, context, outcome.response, nothing,
+                           outcome.call.id, step)
     end
     active = outcome.call
     context.call = active
@@ -278,6 +300,9 @@ function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::S
     tool = get(agent.options.tools, active.name)
     emit_event(agent, "tool.call", session_id, run_id,
                Dict{String,Any}("name" => active.name, "arguments" => active.arguments))
+    emit_stream(agent, run_id, session_id, STREAM_TASKS, step,
+                Dict{String,Any}("status" => "start", "name" => active.name,
+                                 "arguments" => active.arguments))
     value = nothing
     error = nothing
     try
@@ -286,12 +311,19 @@ function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::S
         error = exception isa PraxoError ? exception :
             PraxoError("TOOL_ERROR", sprint(showerror, exception))
     end
-    finish_tool(agent, context, value, error, active.id)
+    finish_tool(agent, context, value, error, active.id, step)
 end
 
-function finish_tool(agent::Agent, context::ToolCallContext, value, error, tool_id::String)
+function finish_tool(agent::Agent, context::ToolCallContext, value, error,
+                     tool_id::String, step::Integer=0)
     result = ToolResult(value, error)
     after_tool!(agent, context, result)
+    task_data = Dict{String,Any}("status" => "end", "name" => context.call.name,
+                                 "result" => result.value)
+    result.error === nothing ||
+        (task_data["error"] = sprint(showerror, result.error))
+    emit_stream(agent, context.run_id, context.session_id, STREAM_TASKS, step,
+                task_data)
     result.error !== nothing && throw(result.error)
     Message(Roles.TOOL, Json.stringify(result.value), ContentBlock[], ToolCall[], tool_id)
 end

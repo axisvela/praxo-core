@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class AgentTasks {
@@ -30,10 +31,25 @@ final class AgentTasks {
 
     static Response generate(Request request, ExecutorService executor,
             AgentOptions options, List<Middleware.ModelMiddleware> middleware) throws Exception {
+        Consumer<String> onDelta = options.onDelta;
+        if (onDelta != null) {
+            Consumer<String> original = onDelta;
+            onDelta = delta -> {
+                try {
+                    original.accept(delta);
+                } catch (RuntimeException error) {
+                    if (options.legacy) {
+                        throw error;
+                    }
+                    throw Agent.classifyStreamFailure(error);
+                }
+            };
+        }
+        final Consumer<String> streamCallback = onDelta;
         Middleware.ModelHandler handler = req -> {
-            if (options.onDelta != null
+            if (streamCallback != null
                     && options.model instanceof StreamingModel streaming) {
-                return streaming.generateStream(req, options.onDelta);
+                return streaming.generateStream(req, streamCallback);
             }
             return options.model.generate(req);
         };
@@ -41,7 +57,8 @@ final class AgentTasks {
             handler = middleware.get(index).apply(handler);
         }
         Middleware.ModelHandler finalHandler = handler;
-        return await(executor.submit(() -> finalHandler.handle(request)), options.cancellation);
+        return await(executor.submit(ExecutionDeadline.wrap(
+                () -> finalHandler.handle(request))), options.cancellation);
     }
 
     static void close(ExecutorService executor) {
@@ -58,6 +75,10 @@ final class AgentTasks {
             while (true) {
                 if (future.isDone()) {
                     return getDone(future);
+                }
+                if (ExecutionDeadline.expired()) {
+                    future.cancel(true);
+                    throw PraxoException.deadlineExceeded();
                 }
                 if (Thread.currentThread().isInterrupted()
                         || (token != null && token.isCancelled())) {
@@ -81,10 +102,16 @@ final class AgentTasks {
                 }
             } catch (Exception ignored) {
             }
+            if (ExecutionDeadline.expired()) {
+                throw PraxoException.deadlineExceeded();
+            }
             throw PraxoException.aborted();
         } catch (ExecutionException error) {
             throw unwrap(error);
         } catch (CancellationException error) {
+            if (ExecutionDeadline.expired()) {
+                throw PraxoException.deadlineExceeded();
+            }
             throw PraxoException.aborted();
         }
     }
@@ -94,8 +121,9 @@ final class AgentTasks {
             Finisher<P, ToolResult, T> finish) throws Exception {
         AtomicBoolean began = new AtomicBoolean();
         AtomicReference<ToolResult> outcome = new AtomicReference<>();
-        Future<ToolResult> future = executor.submit(() -> {
+        Future<ToolResult> future = executor.submit(ExecutionDeadline.wrap(() -> {
             if (Thread.currentThread().isInterrupted()
+                    || ExecutionDeadline.expired()
                     || (token != null && token.isCancelled())) {
                 return null;
             }
@@ -111,7 +139,7 @@ final class AgentTasks {
                 outcome.set(result);
                 return result;
             }
-        });
+        }));
         boolean finishAttempted = false;
         try {
             ToolResult result = awaitOutcome(future, outcome, token);
@@ -155,13 +183,14 @@ final class AgentTasks {
                 started.add(began);
                 AtomicReference<ToolResult> resultRef = new AtomicReference<>();
                 results.add(resultRef);
-                futures.add(executor.submit(() -> {
+                futures.add(executor.submit(ExecutionDeadline.wrap(() -> {
                     boolean acquired = false;
                     try {
                         permits.acquire();
                         acquired = true;
                         if (stopped.get()
                                 || Thread.currentThread().isInterrupted()
+                                || ExecutionDeadline.expired()
                                 || (token != null && token.isCancelled())) {
                             return null;
                         }
@@ -187,7 +216,7 @@ final class AgentTasks {
                             permits.release();
                         }
                     }
-                }));
+                })));
             }
             Exception firstError = null;
             for (int index = 0; index < count; index++) {
@@ -212,6 +241,8 @@ final class AgentTasks {
                     if (firstError == null) {
                         firstError = error;
                         stopAndCancel(stopped, futures);
+                    } else if (firstError != error) {
+                        firstError.addSuppressed(error);
                     }
                 }
                 if (!startedItem || result == null) {
@@ -227,6 +258,8 @@ final class AgentTasks {
                     if (firstError == null) {
                         firstError = error;
                         stopAndCancel(stopped, futures);
+                    } else if (firstError != error) {
+                        firstError.addSuppressed(error);
                     }
                 }
             }

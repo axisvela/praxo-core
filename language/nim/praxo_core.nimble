@@ -1,4 +1,4 @@
-version = "0.16.0"
+version = "0.17.0"
 author = "AxisVela"
 description = "PRAXO-CORE (praxocore): embeddable MIT-licensed Nim AI agent framework with tools, policy, events, memory, middleware, and checkpoints"
 license = "MIT"

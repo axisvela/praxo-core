@@ -1,7 +1,7 @@
 # PRAXO-CORE Erlang Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Erlang Core with source tag `erlang/v0.18.0`. It passes all eleven shared
+native Erlang Core with source tag `erlang/v0.19.0`. It passes all eleven shared
 vector groups on Erlang/OTP 29 and includes the native agent loop, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
@@ -20,7 +20,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{praxo_core, "0.18.0", {pkg, praxo_core_erlang}}
+{praxo_core, "0.19.0", {pkg, praxo_core_erlang}}
 ```
 
 Then run the smallest deterministic example:
@@ -55,7 +55,7 @@ Runnable examples live under [`language/erlang/examples`](https://github.com/axi
 ## Install
 
 ```erlang
-{deps, [{praxo_core, "0.18.0", {pkg, praxo_core_erlang}}]}.
+{deps, [{praxo_core, "0.19.0", {pkg, praxo_core_erlang}}]}.
 ```
 
 - Local gate: eleven vector groups, native regression tests, API snapshot, and

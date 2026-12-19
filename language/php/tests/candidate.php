@@ -221,6 +221,33 @@ $emptySnapshot = new Agent($options, new ExecutionControls(allowAllRegisteredToo
 $options->tools->register(new FuncTool('later', '', static fn (): string => 'bad'));
 failure(static fn () => $emptySnapshot->run($session, 'go'), 'AGENT_TOOL_NOT_ALLOWED');
 
+foreach ([
+    'named' => new ExecutionControls(['echo', 'alpha'], allowWithoutPolicy: true),
+    'all' => new ExecutionControls(allowWithoutPolicy: true, allowAllRegisteredTools: true),
+] as $mode => $controls) {
+    $originalCalls = 0;
+    $replacementCalls = 0;
+    $registry = new ToolRegistry();
+    $registry->register(new FuncTool('echo', 'Original echo', static function () use (&$originalCalls): string {
+        $originalCalls++;
+        return 'original';
+    }));
+    $registry->register(new FuncTool('alpha', 'Alpha', static fn (): string => 'alpha'));
+    $options = new AgentOptions(toolModel());
+    $options->tools = $registry;
+    $bound = new Agent($options, $controls);
+    $registry->register(new FuncTool('echo', 'Replacement echo', static function () use (&$replacementCalls): string {
+        $replacementCalls++;
+        return 'replacement';
+    }));
+    $registry->register(new FuncTool('late', 'Late', static fn (): string => 'late'));
+    check($bound->run($session, 'go')->output === 'done', "{$mode} bound replacement run");
+    $names = array_map(static fn ($spec) => $spec->name, $options->model->requests[0]->tools);
+    check($names === ['alpha', 'echo'], "{$mode} bound specs sorted by name");
+    check($options->model->requests[0]->tools[1]->description === 'Original echo', "{$mode} bound spec frozen");
+    check($originalCalls === 1 && $replacementCalls === 0, "{$mode} bound invocation uses original");
+}
+
 $name = 'echo';
 $controls = new ExecutionControls([&$name]);
 $name = 'late';

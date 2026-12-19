@@ -20,7 +20,7 @@ defmodule Praxo.Candidate.Runner do
   defp snapshot(%Options{} = source) do
     validate!(source)
     names = source.allowed_tools || tool_names(source.tools)
-    tools = select_tools(source.tools, names)
+    tools = select_tools(source, names)
 
     %AgentOptions{
       model: source.model,
@@ -88,8 +88,33 @@ defmodule Praxo.Candidate.Runner do
   defp tool_names(tools) when is_list(tools), do: Enum.map(tools, fn tool -> tool.name end)
   defp tool_names(_), do: []
 
-  defp select_tools(tools, names) when is_list(tools) do
-    Enum.filter(tools, fn tool -> tool.name in names end)
+  defp select_tools(%Options{bound_tools: bound}, names) when is_map(bound) do
+    names
+    |> Enum.uniq()
+    |> Enum.flat_map(fn name ->
+      case Map.fetch(bound, name) do
+        {:ok, tool} -> [tool]
+        :error -> []
+      end
+    end)
+    |> Enum.sort_by(& &1.name)
+  end
+
+  defp select_tools(%Options{tools: tools}, names) when is_list(tools) do
+    wanted = MapSet.new(names)
+
+    {selected, _seen} =
+      Enum.reduce(tools, {[], MapSet.new()}, fn tool, {acc, seen} ->
+        if MapSet.member?(wanted, tool.name) and not MapSet.member?(seen, tool.name) do
+          {[tool | acc], MapSet.put(seen, tool.name)}
+        else
+          {acc, seen}
+        end
+      end)
+
+    selected
+    |> Enum.reverse()
+    |> Enum.sort_by(& &1.name)
   end
 
   defp select_tools(_, _), do: []

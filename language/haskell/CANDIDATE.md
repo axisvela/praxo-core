@@ -63,8 +63,11 @@ changes do not expand this Runner's authority, even if the snapshot was empty.
 Build another options value to refresh the snapshot. `CO.allRegisteredTools`
 records an explicit name snapshot. A scope and the all-tools opt-out cannot be
 combined. Scope names must be nonempty strings; an explicitly scoped but
-unregistered name still fails lookup with `TOOL_NOT_FOUND` when used. This is a
-name snapshot, not a binding to tool object identities.
+unregistered name still fails lookup with `TOOL_NOT_FOUND` when used. Scope
+snapshots are deduplicated and sorted deterministically by name. Because
+`AgentOptions` exposes one invoke function rather than a tool registry, the
+candidate surface remains a name snapshot; `Praxo.PortableConfig.Assembly`
+resolves and binds its `ToolBinding` map at assembly.
 
 The required typed `generate` function is unchanged; no nullable-model API or
 missing-model classification is introduced.

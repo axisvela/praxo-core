@@ -7,6 +7,17 @@ Source tag `v2.16.0`. Adds the internal portable-configuration loader under
 
 ## Unreleased
 
+## [2.19.0] - 2026-12-20
+
+Source tag `v2.19.0`. Completes the shared-core P0 parity wave without an
+active wire contract change: assembly-time tool registry binding and
+deterministic specs, typed OnStream projections across implementations,
+execution outcome/effect evidence with runtime deadline propagation, bounded
+outcome ledgers and secondary-error retention, OTel correlation-identifier
+privacy defaults, JSON Schema subset convergence, and provider adapter
+boundary hardening. The public Go API snapshot is refreshed for the additive
+execution-contract helpers.
+
 ## [2.18.0] - 2026-12-18
 
 Source tag `v2.18.0`. Hardens the Go

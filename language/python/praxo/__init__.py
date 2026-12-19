@@ -21,7 +21,33 @@ from .delegation import (
     SubagentTask,
     SubagentUpdateUnsupported,
 )
+from .errors import (
+    DeadlineExceededError,
+    attach_secondary,
+    secondary_errors,
+)
 from .event import Event, FilterSink, MultiSink, Sink
+from .execution import (
+    EFFECT_CERTAINTY_VALUES,
+    EFFECT_COMMITTED,
+    EFFECT_NO_EFFECT,
+    EFFECT_UNKNOWN,
+    EXECUTION_STATE_VALUES,
+    EffectAssessment,
+    ExecutionOutcome,
+    MemoryOutcomeLedger,
+    OutcomeLedger,
+    OutcomeRecord,
+    current_deadline,
+    deadline_expired,
+    deadline_owned,
+    deadline_scope,
+    effects,
+    metric_labels,
+    metric_labels_from_error,
+    outcome,
+    remaining_time,
+)
 from .hitl import (
     INTERRUPT_APPROVE,
     INTERRUPT_EDIT,
@@ -68,10 +94,20 @@ from .plugin_process import (
 )
 from .policy import Action, Decision, FuncHook, Hook, PathChecker, PathGrant
 from .retriever import Document, FuncRetriever, Retriever
+from .stream import (
+    STREAM_CHECKPOINT,
+    STREAM_DEBUG,
+    STREAM_KINDS,
+    STREAM_MESSAGES,
+    STREAM_TASKS,
+    STREAM_UPDATES,
+    STREAM_VALUES,
+    StreamPart,
+)
 from .tool import FuncTool, Gateway, GatewayInfo, GatewayTool, Registry, SpecProvider, Tool
 from .toolcall import parse_tool_call, strip_tool_call_markup
 
-__version__ = "0.20.0"
+__version__ = "0.21.0"
 SPEC_VERSION = "0.3.0"
 
 __all__ = [
@@ -87,10 +123,21 @@ __all__ = [
     "ControllableRunner",
     "ContextBudget",
     "ContextCompactor",
+    "DeadlineExceededError",
     "Decision",
     "Document",
     "ErrorClass",
+    "MemoryOutcomeLedger",
+    "OutcomeLedger",
+    "OutcomeRecord",
     "Event",
+    "EFFECT_CERTAINTY_VALUES",
+    "EFFECT_COMMITTED",
+    "EFFECT_NO_EFFECT",
+    "EFFECT_UNKNOWN",
+    "EXECUTION_STATE_VALUES",
+    "EffectAssessment",
+    "ExecutionOutcome",
     "FilterSink",
     "FuncHook",
     "FuncRetriever",
@@ -133,8 +180,16 @@ __all__ = [
     "Retriever",
     "RunState",
     "SPEC_VERSION",
+    "STREAM_CHECKPOINT",
+    "STREAM_DEBUG",
+    "STREAM_KINDS",
+    "STREAM_MESSAGES",
+    "STREAM_TASKS",
+    "STREAM_UPDATES",
+    "STREAM_VALUES",
     "Session",
     "Sink",
+    "StreamPart",
     "StructuredOutput",
     "SubagentManager",
     "SubagentMode",
@@ -151,10 +206,21 @@ __all__ = [
     "ToolScopeMode",
     "ToolSpec",
     "Usage",
+    "attach_secondary",
     "call_limit_middleware",
     "classify_error",
+    "current_deadline",
+    "deadline_expired",
+    "deadline_owned",
+    "deadline_scope",
     "default_pii_rules",
+    "effects",
     "estimate_tokens",
+    "metric_labels",
+    "metric_labels_from_error",
+    "outcome",
+    "remaining_time",
+    "secondary_errors",
     "fallback_model",
     "load_agents_md",
     "parse_tool_call",

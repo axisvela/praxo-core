@@ -27,13 +27,14 @@ public final class OtelSink implements Sink {
     private final String serviceName;
     private final Transport transport;
     private final List<String> allowedDataKeys;
+    private final boolean includeCorrelationIds;
 
     public OtelSink() {
-        this("http://127.0.0.1:4318/v1/traces", "praxo-core", null, List.of());
+        this("http://127.0.0.1:4318/v1/traces", "praxo-core", null, List.of(), false);
     }
 
     public OtelSink(String endpoint, Transport transport) {
-        this(endpoint, "praxo-core", transport, List.of());
+        this(endpoint, "praxo-core", transport, List.of(), false);
     }
 
     public OtelSink(
@@ -41,6 +42,15 @@ public final class OtelSink implements Sink {
             String serviceName,
             Transport transport,
             List<String> allowedDataKeys) {
+        this(endpoint, serviceName, transport, allowedDataKeys, false);
+    }
+
+    public OtelSink(
+            String endpoint,
+            String serviceName,
+            Transport transport,
+            List<String> allowedDataKeys,
+            boolean includeCorrelationIds) {
         this.endpoint = endpoint == null || endpoint.isEmpty()
                 ? "http://127.0.0.1:4318/v1/traces" : endpoint;
         this.serviceName = serviceName == null || serviceName.isEmpty()
@@ -48,6 +58,7 @@ public final class OtelSink implements Sink {
         this.transport = transport == null ? OtelSink::post : transport;
         this.allowedDataKeys = allowedDataKeys == null
                 ? List.of() : List.copyOf(allowedDataKeys);
+        this.includeCorrelationIds = includeCorrelationIds;
     }
 
     @Override
@@ -83,11 +94,13 @@ public final class OtelSink implements Sink {
 
         List<Map<String, Object>> attributes = new ArrayList<>();
         attributes.add(attribute("praxo.event.type", event.type()));
-        if (event.sessionId() != null && !event.sessionId().isEmpty()) {
-            attributes.add(attribute("praxo.session.id", event.sessionId()));
-        }
-        if (event.runId() != null && !event.runId().isEmpty()) {
-            attributes.add(attribute("praxo.run.id", event.runId()));
+        if (includeCorrelationIds) {
+            if (event.sessionId() != null && !event.sessionId().isEmpty()) {
+                attributes.add(attribute("praxo.session.id", event.sessionId()));
+            }
+            if (event.runId() != null && !event.runId().isEmpty()) {
+                attributes.add(attribute("praxo.run.id", event.runId()));
+            }
         }
         attributes.add(attribute("praxo.event.at", at.toString()));
         Map<String, Object> data = event.data() == null ? Map.of() : event.data();

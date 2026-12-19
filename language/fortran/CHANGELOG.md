@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-20
+
+Source tag `fortran/v0.19.0`.
+
 ## 0.18.0 - 2026-12-19
 
 Source tag `fortran/v0.18.0`.

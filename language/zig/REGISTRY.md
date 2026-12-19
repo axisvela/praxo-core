@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Zig, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only; not published to a registry. Current version `0.16.0`, source
-tag `zig/v0.16.0`. Registry pages are release snapshots; verify
+**Status:** source-only; not published to a registry. Current version `0.17.0`, source
+tag `zig/v0.17.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-zig` |
 | Registry | Source |
-| Version | `0.16.0` |
+| Version | `0.17.0` |
 | Install | not published |
 | Install (source/release prepared) | `Source build (see README)` |
-| Source tag | `zig/v0.16.0` |
+| Source tag | `zig/v0.17.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/zig/ |

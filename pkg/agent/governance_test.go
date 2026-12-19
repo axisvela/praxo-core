@@ -192,6 +192,53 @@ func TestNewGovernedAllRegisteredSnapshot(t *testing.T) {
 	}
 }
 
+type versionedTool struct {
+	name    string
+	version string
+	calls   int
+}
+
+func (t *versionedTool) Name() string        { return t.name }
+func (t *versionedTool) Description() string { return t.version }
+func (t *versionedTool) Spec() model.ToolSpec {
+	return model.ToolSpec{Name: t.name, Description: t.version, Parameters: map[string]any{"type": "object"}}
+}
+func (t *versionedTool) Invoke(context.Context, map[string]any) (any, error) {
+	t.calls++
+	return t.version, nil
+}
+
+func TestNewGovernedBindsToolInstancesAtAssembly(t *testing.T) {
+	for _, mode := range []ToolScopeMode{ToolScopeNamed, ToolScopeAllRegistered} {
+		t.Run(string(rune('0'+int(mode))), func(t *testing.T) {
+			original := &versionedTool{name: "echo", version: "original"}
+			replacement := &versionedTool{name: "echo", version: "replacement"}
+			tools := tool.NewRegistry()
+			tools.Register(original)
+			scope := &ToolScope{Mode: mode, Names: []string{"echo"}}
+			ag, err := NewGoverned(Options{
+				Model:  &namedCallModel{name: "echo"},
+				Policy: allowPolicy{},
+				Tools:  tools,
+				Scope:  scope,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			tools.Register(replacement)
+			if specs := ag.toolSpecs(); len(specs) != 1 || specs[0].Description != "original" {
+				t.Fatalf("specs after replacement = %+v", specs)
+			}
+			if _, err := ag.Run(context.Background(), Session{ID: "s1"}, "go"); err != nil {
+				t.Fatal(err)
+			}
+			if original.calls != 1 || replacement.calls != 0 {
+				t.Fatalf("original=%d replacement=%d, want 1/0", original.calls, replacement.calls)
+			}
+		})
+	}
+}
+
 func TestNewGovernedLegacyAllowedToolsBecomesNamed(t *testing.T) {
 	tools, tracked := governedRegistry("echo")
 	ag, err := NewGoverned(Options{

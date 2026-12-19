@@ -28,6 +28,8 @@ type
     CompletionDeliveryFailed: Boolean;
     Finalized: Boolean;
     Chain: TModelChain;
+    BoundToolNames: TPraxoAgentStringArray;
+    BoundToolInstances: array of TObject;
     constructor Create(AHost: TPraxoAgentHost;
       const AOptions: TPraxoCandidateOptions; AMessages: TJSONArray;
       const ARunId, ASessionId: UTF8String);
@@ -41,6 +43,7 @@ type
     procedure FinalizeFailure;
     function BuildFailure: EPraxoCandidateFailure;
     function Projection: TJSONObject;
+    function InvokeTool(const Name: UTF8String; Arguments: TJSONObject): TJSONData;
   end;
 
 implementation
@@ -59,6 +62,8 @@ end;
 constructor TRunContext.Create(AHost: TPraxoAgentHost;
   const AOptions: TPraxoCandidateOptions; AMessages: TJSONArray;
   const ARunId, ASessionId: UTF8String);
+var
+  I: Integer;
 begin
   Host := AHost;
   Options := AOptions;
@@ -74,6 +79,26 @@ begin
   CompletionDeliveryFailed := False;
   Finalized := False;
   Chain := TModelChain.Create(AHost, AOptions);
+  BoundToolNames := Copy(AOptions.AllowedTools);
+  SetLength(BoundToolInstances, Length(BoundToolNames));
+  for I := 0 to High(BoundToolNames) do
+    BoundToolInstances[I] := AHost.ResolveTool(BoundToolNames[I]);
+end;
+
+function TRunContext.InvokeTool(const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+var
+  Index: Integer;
+  Instance: TObject;
+begin
+  Instance := nil;
+  for Index := 0 to High(BoundToolNames) do
+    if BoundToolNames[Index] = Name then
+    begin
+      Instance := BoundToolInstances[Index];
+      Break;
+    end;
+  Result := Host.InvokeTool(Instance, Name, Arguments);
 end;
 
 destructor TRunContext.Destroy;

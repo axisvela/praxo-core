@@ -352,12 +352,13 @@ dependencies = [
 
 [[package]]
 name = "praxo-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "regex",
  "serde",
  "serde_json",
  "ureq",
+ "windows-sys",
 ]
 
 [[package]]

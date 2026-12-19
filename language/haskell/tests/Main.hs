@@ -38,7 +38,9 @@ import System.IO (hClose, openTempFile)
 main :: IO ()
 main = do
     agentTests
+    streamTests
     candidateTests
+    candidateToolBindingTest
     executionContractTests
     hitlTests
     runtimeTests
@@ -52,7 +54,7 @@ main = do
     seamTests
     pluginProcessTests
     PluginBoundaryTest.run
-    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.17.0")
+    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.18.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
     assert "unicode escape" (parseJson "\"\\u00e9\\ud83d\\ude00\"" == Right (JString "\x00e9\x1f600"))
@@ -134,7 +136,7 @@ agentTests = do
             n <- readIORef calls
             pure (Right (if n == 0 then A.Response "" [call] 2 1 else A.Response "done" [] 1 1))
         tool _ = modifyIORef' calls (+1) >> pure (Right JNull)
-        options = A.AgentOptions model tool sink 2 5 Nothing [] False False "run-test" "session-test" [] Nothing Nothing Nothing Nothing Nothing
+        options = A.AgentOptions model tool sink 2 5 Nothing [] False False "run-test" "session-test" [] Nothing Nothing Nothing Nothing Nothing Nothing
     result <- A.runAgent options [] "hello"
     assert "agent success and usage" (case result of Right r -> A.runSteps r == 2 && A.runInputTokens r == 3 && A.runOutputTokens r == 2; _ -> False)
     history <- readIORef requests
@@ -205,6 +207,142 @@ agentTests = do
     defaults <- A.runAgent options [] "x"
     assert "safe defaults preserve behavior" (case defaults of Right r -> A.runOutput r == "done"; _ -> False)
 
+streamTests :: IO ()
+streamTests = do
+    steps <- newIORef (0 :: Int)
+    partsRef <- newIORef ([] :: [A.StreamPart])
+    let call = A.ToolCall "c1" "echo" (JObject [("text", JString "hi")])
+        model _ = do
+            n <- readIORef steps
+            writeIORef steps (n + 1)
+            pure (Right (if n == 0
+                then A.Response "" [call] 0 0
+                else A.Response "final" [] 0 0))
+        tool _ = pure (Right (JObject [("ok", JBool True), ("text", JString "hi")]))
+        sink _ = pure (Right ())
+        options = (agentBase sink model tool)
+            { A.allowedTools = ["echo"]
+            , A.runId = "run-stream"
+            , A.sessionId = "stream-session"
+            , A.onStream = Just (\part -> modifyIORef' partsRef (++ [part]) >> pure (Right ()))
+            }
+    result <- A.runAgent options [] "go"
+    assert "stream run output" (case result of Right value -> A.runOutput value == "final" && A.runSteps value == 2; _ -> False)
+    parts <- readIORef partsRef
+    assert "stream part kinds"
+        (map A.streamPartKind parts == ["values", "messages", "tasks", "tasks", "updates", "messages", "checkpoint"])
+    assert "stream part identity"
+        (all (\part -> A.streamPartRunId part == "run-stream" && A.streamPartSessionId part == "stream-session" && not (null (A.streamPartAt part))) parts)
+    case parts of
+        [values, firstMessage, start, finished, update, finalMessage, checkpoint] -> do
+            assert "stream values data"
+                (A.streamPartStep values == 0 && A.streamPartData values == JObject [("prompt", JString "go"), ("messages", JNumber 1)])
+            assert "stream first message"
+                (A.streamPartStep firstMessage == 1 && asString (field "role" (A.streamPartData firstMessage)) == "assistant" && not (null (asArray (field "toolCalls" (A.streamPartData firstMessage)))))
+            assert "stream task start"
+                (A.streamPartStep start == 1 && asString (field "status" (A.streamPartData start)) == "start"
+                    && asString (field "name" (A.streamPartData start)) == "echo"
+                    && asString (field "text" (field "arguments" (A.streamPartData start))) == "hi")
+            assert "stream task end"
+                (A.streamPartStep finished == 1 && asString (field "status" (A.streamPartData finished)) == "end"
+                    && asString (field "name" (A.streamPartData finished)) == "echo"
+                    && field "ok" (field "result" (A.streamPartData finished)) == JBool True
+                    && field "error" (A.streamPartData finished) == JNull)
+            assert "stream update"
+                (A.streamPartStep update == 1
+                    && field "messages" (A.streamPartData update) == JNumber 3
+                    && asString (field "tool" (A.streamPartData update)) == "echo")
+            assert "stream final message"
+                (A.streamPartStep finalMessage == 2 && asString (field "content" (A.streamPartData finalMessage)) == "final")
+            assert "stream checkpoint"
+                (A.streamPartStep checkpoint == 2
+                    && asString (field "runId" (A.streamPartData checkpoint)) == "run-stream"
+                    && asString (field "output" (A.streamPartData checkpoint)) == "final"
+                    && field "steps" (A.streamPartData checkpoint) == JNumber 2)
+        _ -> fail "expected seven stream parts"
+
+    calls <- newIORef (0 :: Int)
+    let sentinel = A.AgentError "STREAM_DOWN" "stream down"
+        failingModel _ = modifyIORef' calls (+ 1) >> pure (Right (A.Response "done" [] 0 0))
+        failingOptions = (agentBase (\_ -> pure (Right ())) failingModel (\_ -> pure (Right JNull)))
+            { A.onStream = Just (\_ -> pure (Left sentinel))
+            }
+    legacyFailure <- A.runAgent failingOptions [] "go"
+    callCount <- readIORef calls
+    assert "legacy stream failure propagates" (legacyFailure == Left sentinel && callCount == 0)
+    thrown <- try (A.runAgent (failingOptions { A.onStream = Just (\_ -> ioError (userError "stream down")) }) [] "go") :: IO (Either IOException (Either A.AgentError A.RunResult))
+    assert "legacy stream exception propagates" (isLeft thrown)
+
+    governedCalls <- newIORef (0 :: Int)
+    let governedModel _ = modifyIORef' governedCalls (+ 1) >> pure (Right (A.Response "done" [] 0 0))
+        governedBase = (agentBase (\_ -> pure (Right ())) governedModel (\_ -> pure (Right JNull)))
+            { A.onStream = Just (\_ -> ioError (userError "stream down"))
+            }
+        governedOptions = (CO.defaultOptions governedBase)
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            }
+    governedOutcome <- CR.runCandidate (CR.newRunner governedOptions) [] "go"
+    governedCount <- readIORef governedCalls
+    case governedOutcome of
+        Left classified -> do
+            assert "governed stream failure classified"
+                (CE.classifiedCode classified == "STREAM_DELIVERY_FAILED"
+                    && CE.classifiedOperation classified == "stream.deliver"
+                    && case CE.classifiedExceptionCause classified of Just _ -> True; _ -> False)
+        Right _ -> fail "expected governed stream failure"
+    assert "governed stream failure aborts before model" (governedCount == 0)
+
+    let primary = A.AgentError "TOOL_INVOCATION_FAILED" "primary tool"
+        streamError = A.AgentError "STREAM_DOWN" "stream down"
+        boomCall = A.ToolCall "c1" "boom" JNull
+        okCall = A.ToolCall "c2" "ok" JNull
+        twoToolCallbacks part
+            | A.streamPartKind part == "tasks"
+                && asString (field "status" (A.streamPartData part)) == "end"
+                && asString (field "name" (A.streamPartData part)) == "ok" = pure (Left streamError)
+            | otherwise = pure (Right ())
+        runTwoTool run = do
+            boomCalls <- newIORef (0 :: Int)
+            okCalls <- newIORef (0 :: Int)
+            counter <- newIORef (0 :: Int)
+            let model _ = do
+                    n <- readIORef counter
+                    writeIORef counter (n + 1)
+                    pure (Right (if n == 0
+                        then A.Response "" [boomCall, okCall] 0 0
+                        else A.Response "done" [] 0 0))
+                tool call
+                    | A.toolCallName call == "boom" = modifyIORef' boomCalls (+ 1) >> pure (Left primary)
+                    | otherwise = modifyIORef' okCalls (+ 1) >> pure (Right (JString "ok-result"))
+                base = (agentBase (\_ -> pure (Right ())) model tool)
+                    { A.allowedTools = ["boom", "ok"]
+                    , A.runId = "run-stream-primary"
+                    , A.sessionId = "session-stream-primary"
+                    , A.onStream = Just twoToolCallbacks
+                    }
+            outcome <- run base
+            boomCount <- readIORef boomCalls
+            okCount <- readIORef okCalls
+            pure (outcome, boomCount, okCount)
+    (legacyPrecedence, legacyBoom, legacyOk) <- runTwoTool (\base -> A.runAgent base [] "go")
+    assert "legacy first primary error preserved"
+        (case legacyPrecedence of Left err -> err == primary; _ -> False)
+    assert "legacy started outcomes executed" (legacyBoom == 1 && legacyOk == 1)
+    (governedPrecedence, governedBoom, governedOk) <- runTwoTool (\base ->
+        let configured = (CO.defaultOptions base)
+                { CO.candidateAllowWithoutPolicy = True
+                , CO.candidateScope = Just ["boom", "ok"]
+                }
+        in CR.runCandidate (CR.newRunner configured) [] "go")
+    assert "governed first primary error preserved"
+        (case governedPrecedence of
+            Left classified -> CE.classifiedCode classified == "TOOL_INVOCATION_FAILED"
+                && CE.classifiedOperation classified == "tool.invoke"
+                && CE.classifiedAgentCause classified == Just primary
+            _ -> False)
+    assert "governed started outcomes executed" (governedBoom == 1 && governedOk == 1)
+
 candidateTests :: IO ()
 candidateTests = do
     accessed <- newIORef (0 :: Int)
@@ -231,6 +369,7 @@ candidateTests = do
             , A.beforeTool = Nothing
             , A.onDelta = Nothing
             , A.generateStream = Nothing
+            , A.onStream = Nothing
             }
         options = (CO.defaultOptions base)
             { CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value])) }
@@ -425,6 +564,36 @@ candidateTests = do
     legacyResult <- A.runAgent base [] "go"
     assert "candidate leaves legacy runAgent default unchanged" (case legacyResult of Right result -> A.runOutput result == "done"; _ -> False)
 
+candidateToolBindingTest :: IO ()
+candidateToolBindingTest = do
+    originalCalls <- newIORef (0 :: Int)
+    replacementCalls <- newIORef (0 :: Int)
+    step <- newIORef (0 :: Int)
+    let call = A.ToolCall "c1" "echo" JNull
+        model _ = do
+            current <- readIORef step
+            writeIORef step (current + 1)
+            pure (Right (if current == 0
+                then A.Response "" [call] 0 0
+                else A.Response "done" [] 0 0))
+        originalInvoke _ = modifyIORef' originalCalls (+1) >> pure (Right (JString "original"))
+        replacementInvoke _ = modifyIORef' replacementCalls (+1) >> pure (Right (JString "replacement"))
+        options = (CO.defaultOptions (agentBase (\_ -> pure (Right ())) model originalInvoke))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateAllowAllRegisteredTools = True
+            , CO.candidateRegisteredTools = ["zebra", "echo", "echo"]
+            }
+        runner = CR.newRunner options
+        _replacementOptions = options
+            { CO.candidateBase = (CO.candidateBase options) { A.invoke = replacementInvoke } }
+    assert "candidate scope snapshot sorted unique"
+        (A.allowedTools (CR.effectiveOptions options) == ["echo", "zebra"])
+    outcome <- CR.runCandidate runner [] "go"
+    assert "candidate binding output" (case outcome of Right result -> A.runOutput result == "done"; _ -> False)
+    original <- readIORef originalCalls
+    replacement <- readIORef replacementCalls
+    assert "candidate original tool invoked" (original == 1 && replacement == 0)
+
 agentBase :: (String -> IO (Either A.AgentError ())) -> ([A.Message] -> IO (Either A.AgentError A.Response)) -> (A.ToolCall -> IO (Either A.AgentError Json)) -> A.AgentOptions
 agentBase sink model tool = A.AgentOptions
     { A.generate = model
@@ -444,6 +613,7 @@ agentBase sink model tool = A.AgentOptions
     , A.beforeTool = Nothing
     , A.onDelta = Nothing
     , A.generateStream = Nothing
+    , A.onStream = Nothing
     }
 
 executionContractTests :: IO ()
@@ -753,6 +923,7 @@ hitlTests = do
             , A.beforeTool = Nothing
             , A.onDelta = Nothing
             , A.generateStream = Nothing
+            , A.onStream = Nothing
             }
 
     approveCalls <- newIORef []
@@ -1417,6 +1588,7 @@ portableConfigTests :: IO ()
 portableConfigTests = do
     fixtureManifestTests
     portableAssemblyTests
+    portableAssemblyBindingTest
 
 fixtureManifestTests :: IO ()
 fixtureManifestTests = do
@@ -1503,6 +1675,67 @@ portableAssemblyTests = do
             assert "portable assembly capability" (case capabilityResult of
                 Left items -> any ((== "CONFIG_CAPABILITY_UNSUPPORTED") . PC.diagnosticCode) items
                 Right _ -> False)
+
+portableAssemblyBindingTest :: IO ()
+portableAssemblyBindingTest = do
+    originalCalls <- newIORef (0 :: Int)
+    replacementCalls <- newIORef (0 :: Int)
+    registry <- newIORef [("echo", "original"), ("zebra", "zebra")]
+    let document = "{\"apiVersion\":\"praxo.config/v1\",\"contractVersion\":\"0.3.0\",\"agent\":{\"model\":{\"adapter\":\"test\",\"model\":\"demo\"},\"governance\":{\"policy\":{\"mode\":\"required\",\"binding\":\"policy.test.v1\"},\"toolScope\":{\"mode\":\"all-registered\"}},\"tools\":[{\"name\":\"zebra\",\"binding\":\"tool.zebra.v1\"},{\"name\":\"echo\",\"binding\":\"tool.echo.v1\"}]}}"
+    case PC.load False document of
+        Left diagnostics -> fail ("portable binding load: " ++ show (map PC.diagnosticCode diagnostics))
+        Right config -> do
+            step <- newIORef (0 :: Int)
+            let call = A.ToolCall "c1" "echo" JNull
+                model = PA.ModelBinding
+                    { PA.bindingGenerate = \_ -> do
+                        current <- readIORef step
+                        writeIORef step (current + 1)
+                        pure (Right (if current == 0
+                            then A.Response "" [call] 0 0
+                            else A.Response "done" [] 0 0))
+                    , PA.bindingGenerateStream = Nothing
+                    }
+                originalTool = PA.ToolBinding
+                    { PA.bindingToolInvoke = \_ -> do
+                        modifyIORef' originalCalls (+1)
+                        pure (Right (JString "original"))
+                    }
+                replacementTool = PA.ToolBinding
+                    { PA.bindingToolInvoke = \_ -> do
+                        modifyIORef' replacementCalls (+1)
+                        pure (Right (JString "replacement"))
+                    }
+                otherTool = PA.ToolBinding
+                    { PA.bindingToolInvoke = \_ -> pure (Right JNull)
+                    }
+                bindings = PA.Bindings
+                    { PA.bindingModel = \_ _ _ -> pure (Right model)
+                    , PA.bindingTool = \name _ -> do
+                        entries <- readIORef registry
+                        pure $ case lookup name entries of
+                            Just "original" -> Right originalTool
+                            Just "replacement" -> Right replacementTool
+                            Just _ -> Right otherTool
+                            Nothing -> Left (PC.Diagnostic "binding" "CONFIG_BINDING_UNRESOLVED" ["agent", "tools"] "missing tool binding")
+                    , PA.bindingPolicy = Just (\_ -> pure (Right (\_ -> True)))
+                    , PA.bindingCapabilities = []
+                    , PA.bindingExtensions = []
+                    , PA.bindingExtensionInstaller = Nothing
+                    }
+            assembled <- PA.assemble Nothing bindings config
+            case assembled of
+                Left diagnostics -> fail ("portable binding assemble: " ++ show (map PC.diagnosticCode diagnostics))
+                Right (options, _) -> do
+                    assert "portable binding sorted scope"
+                        (A.allowedTools options == ["echo", "zebra"])
+                    writeIORef registry [("echo", "replacement"), ("zebra", "zebra")]
+                    runResult <- A.runAgent options [] "go"
+                    assert "portable binding output"
+                        (case runResult of Right result -> A.runOutput result == "done"; _ -> False)
+                    original <- readIORef originalCalls
+                    replacement <- readIORef replacementCalls
+                    assert "portable binding original tool invoked" (original == 1 && replacement == 0)
 
 assert :: String -> Bool -> IO ()
 assert label condition = unless condition (fail label)

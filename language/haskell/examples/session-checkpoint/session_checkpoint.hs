@@ -123,6 +123,7 @@ options = AgentOptions
     , beforeTool = Nothing
     , onDelta = Nothing
     , generateStream = Nothing
+    , onStream = Nothing
     }
 
 main :: IO ()

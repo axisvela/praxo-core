@@ -63,13 +63,15 @@ impl Agent {
         mut result: Option<&mut RunResult>,
         error: Option<&PraxoError>,
     ) -> Option<PraxoError> {
-        let mut first_error = None;
+        let mut first_error: Option<PraxoError> = None;
         for index in entered {
             let Some(middleware) = self.middleware.get(*index) else {
                 continue;
             };
             if let Err(caught) = middleware.after_run(result.as_deref_mut(), error) {
-                if first_error.is_none() {
+                if let Some(existing) = &mut first_error {
+                    existing.attach_secondary(caught);
+                } else {
                     first_error = Some(caught);
                 }
             }

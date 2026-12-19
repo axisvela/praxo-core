@@ -93,6 +93,14 @@ type core_event = {
   event_run_id : string option;
   event_data : json;
 }
+type stream_part = {
+  part_run_id : string;
+  part_session_id : string;
+  part_kind : string;
+  part_step : int;
+  part_data : json;
+  part_at : string;
+}
 type context_budget = { budget_max_tokens : int; budget_keep_recent : int }
 type sink = core_event -> unit
 type memory_store = {
@@ -202,6 +210,7 @@ type agent_options = {
   agent_on_interrupt_decision : interrupt_handler option;
   agent_on_interrupt : interrupt_approval option;
   agent_on_delta : (string -> unit) option;
+  agent_on_stream : (stream_part -> unit) option;
   agent_require_policy : bool;
   agent_require_tool_scope : bool;
 }

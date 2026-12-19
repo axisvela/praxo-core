@@ -61,6 +61,7 @@ class Session
 class SpecProvider
 class StaticModel
 class StdioMcpTransport
+class StreamPart
 class StreamingModel
 class StructuredOutput
 class SubagentManager
@@ -91,6 +92,7 @@ function PluginProcessConfig
 function Request
 function Response
 function RunResult
+function StreamPart
 function StructuredOutput
 function SubagentRequest
 function SubagentResult
@@ -126,7 +128,6 @@ function _execute
 function _executeTool
 function _exists
 function _headers
-function _invokeTool
 function _isAbsolutePath
 function _isLoopback
 function _join
@@ -155,6 +156,7 @@ function _remaining
 function _resolvePath
 function _snapshot
 function _stableId
+function _streamErrorText
 function _text
 function _toolChoice
 function _toolMode
@@ -240,4 +242,5 @@ typedef OpenAISyncTransport
 typedef OtelClock
 typedef OtelTransport
 typedef Retriever
+typedef StreamHandler
 typedef SubagentRunner

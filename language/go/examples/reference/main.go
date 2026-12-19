@@ -121,7 +121,9 @@ func newEventSink(provider *sdktrace.TracerProvider) event.Sink {
 		}),
 	}
 	if provider != nil {
-		sinks = append(sinks, otelsink.New(provider))
+		otelSink := otelsink.New(provider)
+		otelSink.IncludeCorrelationIDs = true
+		sinks = append(sinks, otelSink)
 	}
 	return sinks
 }

@@ -26,11 +26,20 @@ DEFAULT_SUMMARY_PROMPT
 DEFAULT_TOOL_SELECTOR_PROMPT
 Decision
 Document
+EFFECT_CERTAINTY_VALUES
+EFFECT_COMMITTED
+EFFECT_NO_EFFECT
+EFFECT_UNKNOWN
 EVENT_KINDS
+EXECUTION_STATE_VALUES
+EffectAssessment
+EffectCertainty
 Envelope
 ErrorClass
 Event
 EventPredicate
+ExecutionOutcome
+ExecutionState
 FRAME_CONSTRAINT
 FRAME_DECISION
 FRAME_EVENT
@@ -69,6 +78,7 @@ InterruptHandler
 InterruptUnhandledError
 KINDS
 MAX_AGENTS_MD_BYTES
+METRIC_LABEL_FIELDS
 Manifest
 MaxStepsError
 MaxTokensError
@@ -163,6 +173,7 @@ Session
 Sink
 SpecProvider
 Store
+StreamDeliveryError
 StreamKind
 StreamPart
 StreamingModel
@@ -198,6 +209,7 @@ classifyError
 contentBlockFromWire
 contentBlockToWire
 defaultPiiRules
+effects
 estimateTokens
 eventToWire
 extractJson
@@ -210,9 +222,12 @@ mcpTools
 mergeMiddleware
 messageFromWire
 messageToWire
+metricLabels
+metricLabelsFromError
 newGatewayTools
 newPiiRule
 openAICompatibleConfig
+outcome
 parseInputJson
 parseManifest
 parseToolCall

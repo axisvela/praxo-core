@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -219,9 +220,35 @@ func (a *Agent) stream(part StreamPart) error {
 	return a.OnStream(part)
 }
 
+func (a *Agent) resolveTool(name string) (tool.Tool, error) {
+	if a.governed {
+		if bound, ok := a.governedToolBinding[name]; ok {
+			return bound, nil
+		}
+		return nil, fmt.Errorf("%w: %s", tool.ErrNotFound, name)
+	}
+	if a.Tools == nil {
+		return nil, errors.New("agent: model requested a tool but no registry is configured")
+	}
+	return a.Tools.Get(name)
+}
+
+func boundToolSpec(t tool.Tool) model.ToolSpec {
+	if provider, ok := t.(tool.SpecProvider); ok {
+		return provider.Spec()
+	}
+	return model.ToolSpec{Name: t.Name(), Description: t.Description()}
+}
+
 func (a *Agent) toolSpecs() []model.ToolSpec {
 	var specs []model.ToolSpec
-	if a.Tools != nil {
+	if a.governed {
+		specs = make([]model.ToolSpec, 0, len(a.governedToolBinding))
+		for _, bound := range a.governedToolBinding {
+			specs = append(specs, boundToolSpec(bound))
+		}
+		sort.Slice(specs, func(i, j int) bool { return specs[i].Name < specs[j].Name })
+	} else if a.Tools != nil {
 		specs = a.Tools.Specs()
 	}
 	if a.StructuredOutput != nil && a.StructuredOutput.Strategy == StructuredOutputTool {

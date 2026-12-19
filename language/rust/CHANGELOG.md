@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-20
+
+Source tag `rust/v0.21.0`.
+
 ## 0.20.0 - 2026-12-19
 
 Source tag `rust/v0.20.0`.

@@ -1,5 +1,8 @@
 package com.axisvela.praxo.agent;
 
+import com.axisvela.praxo.ErrorClassifier;
+import com.axisvela.praxo.ExecutionLedger;
+import com.axisvela.praxo.ExecutionOutcome;
 import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.context.ContextBudget;
 import com.axisvela.praxo.context.Contexts;
@@ -27,6 +30,8 @@ import com.axisvela.praxo.model.ToolSpec;
 import com.axisvela.praxo.model.Usage;
 import com.axisvela.praxo.policy.Action;
 import com.axisvela.praxo.policy.Decision;
+import com.axisvela.praxo.stream.Streams;
+import com.axisvela.praxo.tool.Registry;
 import com.axisvela.praxo.tool.Tool;
 import com.axisvela.praxo.util.Json;
 
@@ -75,6 +80,7 @@ public final class Agent {
     private final List<Middleware> middleware;
     private final List<Middleware.ModelMiddleware> modelMiddleware;
     private final Set<String> governedTools;
+    private final Registry governedRegistry;
 
     public Agent(AgentOptions options) {
         options = new AgentOptions(options);
@@ -90,8 +96,16 @@ public final class Agent {
                         "agent: require tool scope: allowedTools must not be empty");
             }
             this.governedTools = null;
+            this.governedRegistry = null;
         } else {
             this.governedTools = resolveGoverned(options);
+            Registry bound = new Registry();
+            if (options.tools != null) {
+                for (String name : this.governedTools) {
+                    bound.register(options.tools.get(name));
+                }
+            }
+            this.governedRegistry = bound;
         }
         this.options = options;
         String memory = Contexts.loadAgentsMd(options.memoryFiles);
@@ -129,6 +143,20 @@ public final class Agent {
     }
 
     public Result run(Session session, String prompt) throws Exception {
+        if (options.deadlineMillis <= 0) {
+            return runInternal(session, prompt);
+        }
+        try (ExecutionDeadline.Scope ignored =
+                ExecutionDeadline.enter(options.deadlineMillis)) {
+            if (ExecutionDeadline.expired()) {
+                throw PraxoException.deadlineExceeded();
+            }
+            return runInternal(session, prompt);
+        }
+    }
+
+    private Result runInternal(Session session, String prompt)
+            throws Exception {
         Model model = options.model;
         if (model == null) {
             throw new IllegalArgumentException("agent: model is required");
@@ -152,8 +180,13 @@ public final class Agent {
         }
             boolean afterRunInvoked = false;
             boolean completionStarted = false;
+            boolean outcomeRecorded = false;
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         try {
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("prompt", prompt);
+            values.put("messages", messages.size());
+            emitStream(runId, session.id, Streams.VALUES, 0, values);
             emit(new Event("run.started", session.id, runId, null, null));
             for (int step = 1; step <= maxSteps; step++) {
                 throwIfCancelled();
@@ -176,6 +209,8 @@ public final class Agent {
                             call.request, executor, options, modelMiddleware);
                 }
                 afterModel(call, response);
+                emitStream(runId, session.id, Streams.MESSAGES, step,
+                        response.message());
                 if (response.usage() == null) {
                     usageKnown = false;
                 } else {
@@ -208,13 +243,17 @@ public final class Agent {
                         throw new RuntimeException(cleanupError);
                     }
                     throwIfCancelled();
+                    emitStream(runId, session.id, Streams.CHECKPOINT,
+                            result.steps, result);
                     completionStarted = true;
                     emit(new Event("run.completed", session.id, runId, null, null));
+                    outcomeRecorded = true;
+                    recordOutcome(runId, session.id, "succeeded", "OK");
                     return result;
                 }
                 ToolBatch batch = invokeTools(
                         response.message().toolCalls(), runId, session.id,
-                        executor);
+                        step, messages.size() + 1, executor);
                 messages.add(new Message(
                         response.message().role(),
                         response.message().content(),
@@ -225,22 +264,72 @@ public final class Agent {
             }
             throw PraxoException.maxSteps();
         } catch (Exception error) {
+            Exception finalError = error;
+            if (ExecutionDeadline.expired()
+                    && ((error instanceof PraxoException praxo
+                            && "AGENT_ABORTED".equals(praxo.code))
+                            || error instanceof java.util.concurrent.CancellationException)) {
+                finalError = PraxoException.deadlineExceeded();
+                finalError.initCause(error);
+            }
             if (!afterRunInvoked) {
-                afterRun(entered, null, error);
+                Throwable cleanupError = afterRun(entered, null, finalError);
+                if (cleanupError != null && cleanupError != finalError) {
+                    finalError.addSuppressed(cleanupError);
+                }
             }
             if (!completionStarted) {
+                if (finalError instanceof PraxoException praxo
+                        && "AGENT_ABORTED".equals(praxo.code)) {
+                    try {
+                        Map<String, Object> status = new LinkedHashMap<>();
+                        status.put("status", "cancelled");
+                        status.put("reason", "AGENT_ABORTED");
+                        emitStream(runId, session.id, Streams.VALUES, 0, status);
+                    } catch (Exception ignored) {
+                        // preserve the cancellation
+                    }
+                }
                 try {
                     Map<String, Object> data = new LinkedHashMap<>();
-                    data.put("error", error.getMessage());
+                    data.put("error", finalError.getMessage());
                     emit(new Event("run.failed", session.id, runId, data, null));
                 } catch (Exception ignored) {
                     // event sinks must not mask the run error
                 }
             }
-            throw error;
+            if (!outcomeRecorded) {
+                outcomeRecorded = true;
+                try {
+                    boolean cancelled = finalError instanceof PraxoException praxo
+                            && "AGENT_ABORTED".equals(praxo.code);
+                    String state = cancelled ? "cancelled" : "failed";
+                    String reason = ErrorClassifier.classify(
+                            finalError, "run.execute").code();
+                    recordOutcome(runId, session.id, state, reason);
+                } catch (Exception ledgerError) {
+                    finalError.addSuppressed(ledgerError);
+                }
+            }
+            throw finalError;
         } finally {
             AgentTasks.close(executor);
         }
+    }
+
+    private void recordOutcome(String runId, String sessionId, String state,
+            String reason) throws Exception {
+        ExecutionLedger.OutcomeLedger ledger = options.outcomeLedger;
+        if (ledger == null) {
+            return;
+        }
+        ledger.recordOutcome(new ExecutionLedger.OutcomeRecord(
+                runId,
+                sessionId,
+                state,
+                reason,
+                ExecutionOutcome.EffectCertainty.UNKNOWN,
+                false));
     }
 
     private List<Message> compact(List<Message> messages) throws Exception {
@@ -330,19 +419,13 @@ public final class Agent {
     }
 
     private List<ToolSpec> toolSpecs() {
+        if (governedRegistry != null) {
+            return governedRegistry.specs();
+        }
         if (options.tools == null) {
             return List.of();
         }
         List<ToolSpec> specs = options.tools.specs();
-        if (governedTools != null) {
-            List<ToolSpec> out = new ArrayList<>();
-            for (ToolSpec spec : specs) {
-                if (governedTools.contains(spec.name())) {
-                    out.add(spec);
-                }
-            }
-            return out;
-        }
         if (options.allowedTools.isEmpty()) {
             return specs;
         }
@@ -374,26 +457,78 @@ public final class Agent {
     private record ToolOutcome(Message message, ToolCall call) {
     }
 
+    private static final class ToolStreamState {
+        private final int baseMessages;
+        private int successful;
+        private boolean failed;
+
+        private ToolStreamState(int baseMessages) {
+            this.baseMessages = baseMessages;
+        }
+    }
+
     private ToolBatch invokeTools(
-            List<ToolCall> calls, String runId, String sessionId,
-            ExecutorService executor) throws Exception {
-        if (options.maxParallelTools <= 1 || calls.size() <= 1) {
+            List<ToolCall> calls, String runId, String sessionId, int step,
+            int baseMessages, ExecutorService executor) throws Exception {
+        List<PreparedTool> prepared = new ArrayList<>();
+        for (ToolCall call : calls) {
+            prepared.add(prepareTool(call, runId, sessionId, step));
+        }
+        ToolStreamState state = new ToolStreamState(baseMessages);
+        AgentTasks.Finisher<PreparedTool, ToolResult, Message> finish =
+                (item, result) -> {
+                    try {
+                        Message message = finishTool(
+                                item, result, runId, sessionId, step);
+                        if (!state.failed) {
+                            state.successful += 1;
+                            Map<String, Object> data = new LinkedHashMap<>();
+                            data.put("messages",
+                                    state.baseMessages + state.successful);
+                            data.put("tool", item.active.name());
+                            emitStream(runId, sessionId, Streams.UPDATES,
+                                    step, data);
+                        }
+                        return message;
+                    } catch (Exception error) {
+                        state.failed = true;
+                        throw error;
+                    } catch (Error error) {
+                        state.failed = true;
+                        throw error;
+                    }
+                };
+        if (options.maxParallelTools <= 1 || prepared.size() <= 1) {
             List<Message> out = new ArrayList<>();
             List<ToolCall> effective = new ArrayList<>();
-            for (ToolCall call : calls) {
-                ToolOutcome item = invokeTool(call, runId, sessionId, executor);
-                out.add(item.message());
-                effective.add(item.call());
+            Exception firstError = null;
+            for (PreparedTool item : prepared) {
+                effective.add(item.active);
+                try {
+                    ToolOutcome outcome = AgentTasks.single(
+                            item, executor, options.cancellation,
+                            this::executePrepared,
+                            (current, result) -> new ToolOutcome(
+                                    finish.finish(current, result),
+                                    current.active));
+                    out.add(outcome.message());
+                } catch (Exception error) {
+                    state.failed = true;
+                    if (firstError == null) {
+                        firstError = error;
+                    } else if (firstError != error) {
+                        firstError.addSuppressed(error);
+                    }
+                }
+            }
+            if (firstError != null) {
+                throw firstError;
             }
             return new ToolBatch(out, effective);
         }
-        List<PreparedTool> prepared = new ArrayList<>();
-        for (ToolCall call : calls) {
-            prepared.add(prepareTool(call, runId, sessionId));
-        }
         List<Message> messages = AgentTasks.parallel(prepared,
                 options.maxParallelTools, executor, options.cancellation,
-                this::executePrepared, this::finishTool);
+                this::executePrepared, finish);
         List<ToolCall> effective = new ArrayList<>();
         for (PreparedTool item : prepared) {
             effective.add(item.active);
@@ -401,18 +536,9 @@ public final class Agent {
         return new ToolBatch(messages, effective);
     }
 
-    private ToolOutcome invokeTool(
-            ToolCall call, String runId, String sessionId,
-            ExecutorService executor) throws Exception {
-        PreparedTool prepared = prepareTool(call, runId, sessionId);
-        return AgentTasks.single(prepared, executor, options.cancellation,
-                this::executePrepared,
-                (item, result) -> new ToolOutcome(
-                        finishTool(item, result), item.active));
-    }
-
     private PreparedTool prepareTool(
-            ToolCall call, String runId, String sessionId) throws Exception {
+            ToolCall call, String runId, String sessionId, int step)
+            throws Exception {
         String originalName = call.name();
         Map<String, Object> originalArguments = copyArguments(call.arguments());
         if (!toolAllowed(originalName)) {
@@ -455,11 +581,18 @@ public final class Agent {
         }
         ToolCall execution = new ToolCall(
                 active.id(), active.name(), copyArguments(active.arguments()));
-        Tool tool = options.tools.get(execution.name());
+        Registry tools = governedRegistry != null
+                ? governedRegistry : options.tools;
+        Tool tool = tools.get(execution.name());
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("name", execution.name());
         data.put("arguments", copyArguments(execution.arguments()));
         emit(new Event("tool.call", sessionId, runId, data, null));
+        Map<String, Object> task = new LinkedHashMap<>();
+        task.put("status", "start");
+        task.put("name", execution.name());
+        task.put("arguments", copyArguments(execution.arguments()));
+        emitStream(runId, sessionId, Streams.TASKS, step, task);
         return new PreparedTool(
                 toolCall, active, execution, tool, false, null, null);
     }
@@ -528,8 +661,8 @@ public final class Agent {
         }
     }
 
-    private Message finishTool(PreparedTool prepared, ToolResult result)
-            throws Exception {
+    private Message finishTool(PreparedTool prepared, ToolResult result,
+            String runId, String sessionId, int step) throws Exception {
         Throwable primaryError = result.error;
         Throwable observerError = null;
         try {
@@ -560,6 +693,14 @@ public final class Agent {
             }
             throw new RuntimeException(observerError);
         }
+        Map<String, Object> task = new LinkedHashMap<>();
+        task.put("status", "end");
+        task.put("name", prepared.active.name());
+        task.put("result", result.value);
+        if (result.error != null) {
+            task.put("error", errorMessage(result.error));
+        }
+        emitStream(runId, sessionId, Streams.TASKS, step, task);
         if (result.error != null) {
             if (result.error instanceof RuntimeException runtime) {
                 throw runtime;
@@ -633,6 +774,8 @@ public final class Agent {
             } catch (Throwable caught) {
                 if (firstError == null) {
                     firstError = caught;
+                } else if (firstError != caught) {
+                    firstError.addSuppressed(caught);
                 }
                 if (error == null) {
                     error = caught;
@@ -656,6 +799,9 @@ public final class Agent {
     }
 
     private void throwIfCancelled() {
+        if (ExecutionDeadline.expired()) {
+            throw PraxoException.deadlineExceeded();
+        }
         if (options.cancellation != null && options.cancellation.isCancelled()) {
             throw PraxoException.aborted();
         }
@@ -669,5 +815,41 @@ public final class Agent {
                 ? new Event(event.type(), event.sessionId(), event.runId(),
                         event.data(), Instant.now().toString())
                 : event);
+    }
+
+    private void emitStream(String runId, String sessionId, String kind,
+            int step, Object data) throws Exception {
+        if (options.onStream == null) {
+            return;
+        }
+        Streams.StreamPart part = new Streams.StreamPart(
+                runId, sessionId, kind, step, data, Instant.now().toString());
+        try {
+            options.onStream.accept(part);
+        } catch (Exception error) {
+            if (options.legacy) {
+                throw error;
+            }
+            throw classifyStreamFailure(error);
+        }
+    }
+
+    static PraxoException classifyStreamFailure(Throwable error) {
+        ErrorClassifier.ErrorClass classified =
+                ErrorClassifier.classify(error, "stream.deliver");
+        if (error instanceof PraxoException praxo
+                && praxo.code.equals(classified.code())) {
+            return praxo;
+        }
+        PraxoException mapped = new PraxoException(
+                classified.code(), errorMessage(error));
+        mapped.initCause(error);
+        return mapped;
+    }
+
+    private static String errorMessage(Throwable error) {
+        String message = error.getMessage();
+        return message == null || message.isEmpty()
+                ? error.toString() : message;
     }
 }

@@ -1,11 +1,14 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 use crate::errors::{PraxoError, Result};
 use crate::middleware::ModelCall;
 use crate::model::{Message, Request, ROLE_SYSTEM, ROLE_USER, Usage};
 use crate::policy::Action;
+use crate::stream::{
+    STREAM_CHECKPOINT, STREAM_MESSAGES, STREAM_VALUES,
+};
 
 use super::types::{RunResult, Session};
 use super::Agent;
@@ -32,6 +35,9 @@ impl Agent {
         prompt: &str,
         mut on_delta: Option<&mut dyn FnMut(&str) -> Result<()>>,
     ) -> Result<RunResult> {
+        let _deadline_scope = crate::execution::enter_deadline(
+            std::time::Duration::from_millis(self.options.deadline_ms),
+        );
         self.throw_if_cancelled()?;
         let max_steps = if self.options.max_steps > 0 {
             self.options.max_steps
@@ -54,13 +60,25 @@ impl Agent {
         let mut usage = Usage::default();
 
         let mut entered = Vec::new();
-        if let Err(error) = self.before_run(&run_id, prompt, &mut entered) {
-            let _ = self.after_run_entered(&entered, None, Some(&error));
+        if let Err(mut error) = self.before_run(&run_id, prompt, &mut entered) {
+            if let Some(secondary) = self.after_run_entered(&entered, None, Some(&error)) {
+                error.attach_secondary(secondary);
+            }
             return Err(error);
         }
             let mut after_run_invoked = false;
             let mut completion_started = false;
         let outcome = (|| -> Result<RunResult> {
+            self.emit_stream(
+                &run_id,
+                &session.id,
+                STREAM_VALUES,
+                0,
+                Some(json!({
+                    "prompt": prompt,
+                    "messages": messages.len(),
+                })),
+            )?;
             self.emit("run.started", &session.id, &run_id, None)?;
             for step in 1..=max_steps {
                 self.throw_if_cancelled()?;
@@ -94,12 +112,24 @@ impl Agent {
                         )
                     })?
                 } else if let Some(callback) = on_delta.as_deref_mut() {
-                    self.generate_stream(&call.request, callback)?
+                    let mut delta = |value: &str| -> Result<()> {
+                        callback(value).map_err(|error| self.classify_stream_error(error))
+                    };
+                    self.generate_stream(&call.request, &mut delta)?
                 } else {
                     self.generate(&call.request)?
                 };
                 self.throw_if_cancelled()?;
                 self.after_model(&call, &response)?;
+                let message_data = serde_json::to_value(&response.message)
+                    .map_err(|error| PraxoError::new("PRAXO_ERROR", error.to_string()))?;
+                self.emit_stream(
+                    &run_id,
+                    &session.id,
+                    STREAM_MESSAGES,
+                    step,
+                    Some(message_data),
+                )?;
                 usage = usage.plus(response.usage);
                 if self.options.max_tokens > 0 {
                     if !usage.measured {
@@ -125,14 +155,29 @@ impl Agent {
                         return Err(error);
                     }
                     self.throw_if_cancelled()?;
+                    self.emit_stream(
+                        &run_id,
+                        &session.id,
+                        STREAM_CHECKPOINT,
+                        result.steps,
+                        Some(json!({
+                            "runId": result.run_id.clone(),
+                            "output": result.output.clone(),
+                            "steps": result.steps,
+                            "usage": result.usage,
+                        })),
+                    )?;
                     completion_started = true;
                     self.emit("run.completed", &session.id, &run_id, None)?;
                     return Ok(result);
                 }
+                let base_messages = messages.len() + 1;
                 let (tool_messages, effective_calls) = self.invoke_tools(
                     &response.message.tool_calls,
                     &run_id,
                     &session.id,
+                    step,
+                    base_messages,
                 )?;
                 response.message.tool_calls = effective_calls;
                 messages.push(response.message);
@@ -142,19 +187,76 @@ impl Agent {
         })();
 
         match outcome {
-            Ok(result) => Ok(result),
-            Err(error) => {
+            Ok(result) => {
+                self.record_outcome(&run_id, &session.id, "succeeded", "OK")?;
+                Ok(result)
+            }
+            Err(mut error) => {
+                if crate::execution::deadline_expired()
+                    && matches!(error.code, "AGENT_CANCELLED" | "AGENT_ABORTED")
+                {
+                    error = PraxoError::deadline_exceeded().with_secondary_error(error);
+                }
                 if !after_run_invoked {
-                    let _ = self.after_run_entered(&entered, None, Some(&error));
+                    if let Some(secondary) =
+                        self.after_run_entered(&entered, None, Some(&error))
+                    {
+                        error.attach_secondary(secondary);
+                    }
                 }
                 if !completion_started {
+                    if matches!(error.code, "AGENT_CANCELLED" | "AGENT_ABORTED") {
+                        let _ = self.emit_stream(
+                            &run_id,
+                            &session.id,
+                            STREAM_VALUES,
+                            0,
+                            Some(json!({
+                                "status": "cancelled",
+                                "reason": error.code,
+                            })),
+                        );
+                    }
                     let mut data = Map::new();
                     data.insert("error".to_string(), Value::String(error.message.clone()));
                     let _ = self.emit("run.failed", &session.id, &run_id, Some(data));
                 }
+                let cancelled = matches!(error.code, "AGENT_CANCELLED" | "AGENT_ABORTED");
+                let state = if cancelled { "cancelled" } else { "failed" };
+                let reason = if cancelled {
+                    error.code.to_string()
+                } else {
+                    crate::classify::classify_error(&error, "run.execute").code
+                };
+                if let Err(ledger_error) =
+                    self.record_outcome(&run_id, &session.id, state, &reason)
+                {
+                    error.attach_secondary(ledger_error);
+                }
                 Err(error)
             }
         }
+    }
+
+    fn record_outcome(
+        &self,
+        run_id: &str,
+        session_id: &str,
+        state: &str,
+        reason: &str,
+    ) -> Result<()> {
+        let Some(ledger) = &self.options.outcome_ledger else {
+            return Ok(());
+        };
+        let record = crate::execution::OutcomeRecord {
+            run_id: run_id.to_string(),
+            session_id: session_id.to_string(),
+            state: state.to_string(),
+            reason: reason.to_string(),
+            effect_certainty: crate::execution::EffectCertainty::Unknown,
+            retry_authorized: false,
+        };
+        ledger.record_outcome(&record)
     }
 
     fn compact(&self, messages: &[Message]) -> Result<Vec<Message>> {

@@ -32,6 +32,7 @@ trait AgentLifecycle
         $run = new self($options);
         $run->candidate = $this->candidate;
         $run->governedTools = $this->governedTools;
+        $run->governedToolBinding = $this->governedToolBinding;
         return $run->executeRun($session, $prompt, $onDelta);
     }
 

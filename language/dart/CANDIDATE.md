@@ -7,7 +7,9 @@ release is Dart package `0.11.0`, `SPEC_VERSION` is `0.3.0`, source tag
 `package:praxo_core/candidate.dart` remains the stable entry for governed
 execution. The name is retained for compatibility; it is no longer an unreleased
 opt-in. Missing Policy and omitted scope are rejected, explicit empty scope
-authorizes zero tools, and assembly snapshots registered tool names.
+authorizes zero tools, and assembly snapshots registered tool names and binds
+the corresponding tool instances. Later same-name replacement does not change
+advertised specs or execution, and later names do not widen scope.
 
 ## Migrate From 0.10.0
 
@@ -47,7 +49,8 @@ scope, and a name list for a bounded scope. Set `allowWithoutPolicy = true` or
 `allowAllRegisteredTools = true` only as independent explicit opt-outs. Neither
 disables a configured Policy, cancellation, approval, or the other control.
 
-Every `CandidateRunner.run` entry repeats validation and copies the effective
+`CandidateRunner` snapshots registry entries at assembly. Every
+`CandidateRunner.run` entry repeats validation and copies the effective
 configuration before callbacks.
 
 ## Execution Behavior

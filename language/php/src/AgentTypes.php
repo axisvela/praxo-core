@@ -163,6 +163,7 @@ final class AgentOptions
     public array $interruptOn = [];
     public mixed $onInterruptDecision = null;
     public mixed $onInterrupt = null;
+    public mixed $onStream = null;
     public bool $requirePolicy = false;
     public bool $requireToolScope = false;
 

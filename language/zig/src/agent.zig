@@ -15,6 +15,15 @@ pub const DeltaHandler = struct {
     }
 };
 
+pub const StreamHandler = struct {
+    ctx: *anyopaque,
+    emitFn: *const fn (ctx: *anyopaque, part: models.StreamPart) anyerror!void,
+
+    pub fn emit(self: StreamHandler, part: models.StreamPart) !void {
+        return self.emitFn(self.ctx, part);
+    }
+};
+
 pub const Model = struct {
     ctx: *anyopaque,
     generateFn: *const fn (ctx: *anyopaque, request: models.Request) anyerror!models.Response,
@@ -156,6 +165,7 @@ pub const AgentOptions = struct {
     on_interrupt_decision: ?InterruptHandler = null,
     on_interrupt: ?InterruptApproval = null,
     on_delta: ?DeltaHandler = null,
+    on_stream: ?StreamHandler = null,
     require_policy: bool = false,
     require_tool_scope: bool = false,
 };
@@ -196,10 +206,18 @@ pub const Agent = struct {
             try messages.insert(0, .{ .role = models.SYSTEM, .content = options.system_prompt });
         }
         try messages.append(.{ .role = models.USER, .content = prompt });
+        var values_data = std.json.ObjectMap.empty;
+        try values_data.put(allocator, "prompt", .{ .string = prompt });
+        try values_data.put(allocator, "messages", .{ .integer = @intCast(messages.items.len) });
+        self.emitStream(allocator, run_id, session.id, models.STREAM_VALUES, 0, .{ .object = values_data }) catch |error_value| {
+            self.emitFailure(session.id, run_id, error_value);
+            return error_value;
+        };
         var usage = models.Usage{};
         self.emit(.{ .type = "run.started", .session_id = session.id, .run_id = run_id });
         var step: i64 = 0;
         while (step < max_steps) : (step += 1) {
+            const step_number = step + 1;
             self.authorize(.{ .kind = "model.generate", .session_id = session.id }) catch |error_value| {
                 self.emitFailure(session.id, run_id, error_value);
                 return error_value;
@@ -230,6 +248,11 @@ pub const Agent = struct {
                     self.emitFailure(session.id, run_id, error_value);
                     return error_value;
                 };
+            const message_data = try models.messageWire(allocator, response.message);
+            self.emitStream(allocator, run_id, session.id, models.STREAM_MESSAGES, step_number, message_data) catch |error_value| {
+                self.emitFailure(session.id, run_id, error_value);
+                return error_value;
+            };
             usage = models.usagePlus(usage, response.usage);
             if (options.max_tokens > 0 and usage.input_tokens + usage.output_tokens > options.max_tokens) {
                 self.emitFailure(session.id, run_id, AgentError.AgentMaxTokens);
@@ -237,27 +260,40 @@ pub const Agent = struct {
             }
             try messages.append(response.message);
             if (response.message.tool_calls.len == 0) {
-                self.emit(.{ .type = "run.completed", .session_id = session.id, .run_id = run_id });
-                return .{
+                const result = models.RunResult{
                     .run_id = run_id,
                     .output = response.message.content orelse "",
-                    .steps = step + 1,
+                    .steps = step_number,
                     .usage = usage,
                 };
+                const checkpoint_data = try models.runResultWire(allocator, result);
+                self.emitStream(allocator, run_id, session.id, models.STREAM_CHECKPOINT, result.steps, checkpoint_data) catch |error_value| {
+                    self.emitFailure(session.id, run_id, error_value);
+                    return error_value;
+                };
+                self.emit(.{ .type = "run.completed", .session_id = session.id, .run_id = run_id });
+                return result;
             }
             for (response.message.tool_calls) |call| {
-                const message = self.invokeTool(allocator, call, run_id, session.id) catch |error_value| {
+                const message = self.invokeTool(allocator, call, run_id, session.id, step_number) catch |error_value| {
                     self.emitFailure(session.id, run_id, error_value);
                     return error_value;
                 };
                 try messages.append(message);
+                var updates_data = std.json.ObjectMap.empty;
+                try updates_data.put(allocator, "messages", .{ .integer = @intCast(messages.items.len) });
+                try updates_data.put(allocator, "tool", .{ .string = call.name });
+                self.emitStream(allocator, run_id, session.id, models.STREAM_UPDATES, step_number, .{ .object = updates_data }) catch |error_value| {
+                    self.emitFailure(session.id, run_id, error_value);
+                    return error_value;
+                };
             }
         }
         self.emitFailure(session.id, run_id, AgentError.AgentMaxSteps);
         return AgentError.AgentMaxSteps;
     }
 
-    fn invokeTool(self: *Agent, allocator: Allocator, call: models.ToolCall, run_id: []const u8, session_id: []const u8) !models.Message {
+    fn invokeTool(self: *Agent, allocator: Allocator, call: models.ToolCall, run_id: []const u8, session_id: []const u8, step: i64) !models.Message {
         if (!self.allowed(call.name)) return AgentError.AgentToolNotAllowed;
         try self.authorize(.{ .kind = "tool.invoke", .session_id = session_id, .tool_name = call.name, .arguments = call.arguments });
         const registry = self.options.tools orelse return AgentError.ToolNotFound;
@@ -279,7 +315,32 @@ pub const Agent = struct {
         try data.put(allocator, "name", .{ .string = active.name });
         try data.put(allocator, "arguments", active.arguments);
         self.emit(.{ .type = "tool.call", .session_id = session_id, .run_id = run_id, .data = .{ .object = data } });
+        var start_data = std.json.ObjectMap.empty;
+        try start_data.put(allocator, "status", .{ .string = "start" });
+        try start_data.put(allocator, "name", .{ .string = active.name });
+        try start_data.put(allocator, "arguments", active.arguments);
+        self.emitStream(allocator, run_id, session_id, models.STREAM_TASKS, step, .{ .object = start_data }) catch |error_value| {
+            self.emitFailure(session_id, run_id, error_value);
+            return error_value;
+        };
         const value = tool.invoke(active.arguments) catch |error_value| {
+            var end_data = std.json.ObjectMap.empty;
+            try end_data.put(allocator, "status", .{ .string = "end" });
+            try end_data.put(allocator, "name", .{ .string = active.name });
+            try end_data.put(allocator, "result", .{ .null = {} });
+            try end_data.put(allocator, "error", .{ .string = @errorName(error_value) });
+            self.emitStream(allocator, run_id, session_id, models.STREAM_TASKS, step, .{ .object = end_data }) catch {
+                self.emitFailure(session_id, run_id, error_value);
+                return error_value;
+            };
+            self.emitFailure(session_id, run_id, error_value);
+            return error_value;
+        };
+        var end_data = std.json.ObjectMap.empty;
+        try end_data.put(allocator, "status", .{ .string = "end" });
+        try end_data.put(allocator, "name", .{ .string = active.name });
+        try end_data.put(allocator, "result", value);
+        self.emitStream(allocator, run_id, session_id, models.STREAM_TASKS, step, .{ .object = end_data }) catch |error_value| {
             self.emitFailure(session_id, run_id, error_value);
             return error_value;
         };
@@ -362,6 +423,12 @@ pub const Agent = struct {
 
     fn emit(self: *Agent, event: models.Event) void {
         if (self.options.events) |sink| sink.emit(event);
+    }
+
+    fn emitStream(self: *Agent, allocator: Allocator, run_id: []const u8, session_id: []const u8, kind: []const u8, step: i64, data: json.Json) !void {
+        const handler = self.options.on_stream orelse return;
+        const part = try models.streamPart(allocator, run_id, session_id, kind, step, data);
+        try handler.emit(part);
     }
 
     fn emitFailure(self: *Agent, session_id: []const u8, run_id: []const u8, error_value: anyerror) void {

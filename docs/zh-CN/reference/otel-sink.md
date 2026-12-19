@@ -9,7 +9,10 @@ Core wire 状态机、采样器、Collector 或投递保证。
 - Sink 可以使用 OpenTelemetry SDK，也可以通过调用方提供的 transport 发送
   OTLP/HTTP JSON。Core 不依赖 OpenTelemetry SDK。
 - Event data 默认不导出；调用方可以显式 allowlist 单个 key。
-- Session 和 run 标识存在时会导出；应使用不透明标识，并限制遥测后端访问。
+- Session/run 关联标识默认不导出；调用方只有在遥测后端可信且标识不透明时，才可
+  显式启用对应 include correlation 选项。metric labels 仍只允许有界的 `code`、
+  `category`、`operation`，原始消息和关联标识永不作为 metric label。
+- trace/span 标识是单向哈希；默认导出属性不嵌入原始事件数据、消息或关联标识。
 
 ## OTLP/HTTP JSON
 
@@ -38,8 +41,6 @@ Core wire 状态机、采样器、Collector 或投递保证。
               "endTimeUnixNano": "1794294000000000000",
               "attributes": [
                 {"key": "praxo.event.type", "value": {"stringValue": "tool.call"}},
-                {"key": "praxo.session.id", "value": {"stringValue": "s1"}},
-                {"key": "praxo.run.id", "value": {"stringValue": "run-123"}},
                 {"key": "praxo.event.at", "value": {"stringValue": "2026-11-10T07:00:00Z"}}
               ]
             }
@@ -54,7 +55,7 @@ Core wire 状态机、采样器、Collector 或投递保证。
 - 标识符使用十六进制字符串：`traceId` 16 字节，`spanId` 8 字节。
 - `startTimeUnixNano` 和 `endTimeUnixNano` 是 Unix 纳秒。一个 span 表示一个
   event，不表示完整 run 的持续时间。
-- 空 session/run 标识和零时间戳会被省略。
+- 空 session/run 标识和零时间戳会被省略；关联标识默认省略，只有显式启用才导出。
 - 允许的 data key 会变成 `praxo.event.data.<key>` 字符串属性。选择 key 不会
   自动脱敏。
 
@@ -77,5 +78,5 @@ fixture 或内存 exporter 测试；不宣称 live Collector、采样策略或�
 ## 测试
 
 使用内存 exporter 或注入 transport。必需断言包括：span 名称、trace/span 标识
-形状、起止时间、session/run 属性、默认 data 排除、显式 allowlist、2xx 成功和
-非 2xx 错误。
+形状、起止时间、默认省略 session/run 关联属性、显式关联 opt-in、默认 data 排除、
+显式 allowlist、2xx 成功和非 2xx 错误。

@@ -292,9 +292,29 @@ final class Event
     }
 }
 
+final class StreamPart
+{
+    public function __construct(
+        public string $runId = '',
+        public string $sessionId = '',
+        public string $kind = '',
+        public int $step = 0,
+        public mixed $data = null,
+        public ?string $at = null,
+    ) {
+        $this->at ??= gmdate('Y-m-d\TH:i:s\Z');
+    }
+}
+
 final class StreamKinds
 {
-    public const ALL = ['values', 'updates', 'messages', 'tasks', 'debug', 'checkpoint'];
+    public const VALUES = 'values';
+    public const UPDATES = 'updates';
+    public const MESSAGES = 'messages';
+    public const TASKS = 'tasks';
+    public const DEBUG = 'debug';
+    public const CHECKPOINT = 'checkpoint';
+    public const ALL = [self::VALUES, self::UPDATES, self::MESSAGES, self::TASKS, self::DEBUG, self::CHECKPOINT];
 }
 
 function parseSseStream(string $text, callable $onDelta): Response

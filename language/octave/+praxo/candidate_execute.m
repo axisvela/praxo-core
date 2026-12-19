@@ -33,6 +33,10 @@ if ~iscell(interrupt_on)
 end
 on_decision = option(options, 'onInterruptDecision', []);
 on_interrupt = option(options, 'onInterrupt', []);
+on_stream = option(options, 'onStream', []);
+if ~isempty(on_stream) && ~isa(on_stream, 'function_handle')
+    invalid();
+end
 cancellation = option(options, 'cancellation', []);
 limit = [];
 if isfield(options, 'callLimit') && ~isempty(options.callLimit) && isstruct(options.callLimit)
@@ -53,6 +57,8 @@ started = false; after_run_done = false; terminal_attempted = false;
 try
     run_before_run(mw, run_id, session_id);
     check_cancelled(cancellation);
+    emit_stream(on_stream, run_id, session_id, 'values', 0, ...
+        struct('prompt', prompt, 'messages', numel(messages)));
     started = true;
     result.events{end + 1} = 'run.started';
     emit(options, 'run.started', session_id, run_id, []);
@@ -79,6 +85,7 @@ try
         end
         [response, input_tokens, output_tokens, calls] = praxo.candidate_model_call( ...
             options, request_messages, advertised, onDelta, mw.model);
+        emit_stream(on_stream, run_id, session_id, 'messages', step, response);
         result.steps = step;
         result.inputTokens = result.inputTokens + input_tokens;
         result.outputTokens = result.outputTokens + output_tokens;
@@ -100,6 +107,7 @@ try
             after_run_done = true;
             run_after_run(mw, result, []);
             check_cancelled(cancellation);
+            emit_stream(on_stream, run_id, session_id, 'checkpoint', result.steps, result);
             terminal_attempted = true;
             result.events{end + 1} = 'run.completed';
             emit(options, 'run.completed', session_id, run_id, []);
@@ -107,7 +115,7 @@ try
         end
         [messages, result, effective_calls, primary, limit] = run_batch(calls, messages, ...
             result, tools, governed, legacy, selection, interrupt_on, on_decision, ...
-            on_interrupt, options, pii, limit, mw, session_id, run_id);
+            on_interrupt, options, pii, limit, mw, session_id, run_id, step, on_stream);
         for j = numel(messages):-1:1
             if strcmp(messages{j}.role, 'assistant') && isfield(messages{j}, 'toolCalls') && ...
                     numel(messages{j}.toolCalls) == numel(calls)
@@ -144,7 +152,7 @@ end
 
 function [messages, result, effective, primary, limit] = run_batch(calls, messages, result, ...
         tools, governed, legacy, selection, interrupt_on, on_decision, on_interrupt, ...
-        options, pii, limit, mw, session_id, run_id)
+        options, pii, limit, mw, session_id, run_id, step, on_stream)
 effective = calls;
 primary = [];
 for i = 1:numel(calls)
@@ -210,6 +218,8 @@ for i = 1:numel(calls)
         continue;
     end
     result.events{end + 1} = 'tool.call';
+    emit_stream(on_stream, run_id, session_id, 'tasks', step, ...
+        struct('status', 'start', 'name', call.name, 'arguments', call.arguments));
     result.toolInvocations = result.toolInvocations + 1;
     failed = false;
     try
@@ -218,9 +228,14 @@ for i = 1:numel(calls)
             value = praxo.redact_value(value);
         end
         content = encode_result(value);
+        emit_stream(on_stream, run_id, session_id, 'tasks', step, ...
+            struct('status', 'end', 'name', call.name, 'result', value));
         observe(mw.observer, call, value, []);
     catch err
         failed = true;
+        emit_stream(on_stream, run_id, session_id, 'tasks', step, ...
+            struct('status', 'end', 'name', call.name, ...
+            'result', praxo.json_make_null(), 'error', err.message));
         observe(mw.observer, call, [], praxo.candidate_failure('info', err));
         if isempty(primary)
             primary = err;
@@ -229,7 +244,22 @@ for i = 1:numel(calls)
     if ~failed
         messages{end + 1} = struct('role', 'tool', 'content', content, 'toolId', call.id);
         result.messages = messages;
+        emit_stream(on_stream, run_id, session_id, 'updates', step, ...
+            struct('messages', numel(messages), 'tool', call.name));
     end
+end
+end
+
+function emit_stream(handler, run_id, session_id, kind, step, data)
+if isempty(handler)
+    return;
+end
+part = struct('runId', run_id, 'sessionId', session_id, 'kind', kind, ...
+    'step', int32(step), 'data', data);
+try
+    handler(part);
+catch err
+    praxo.candidate_failure('at', 'stream.deliver', err);
 end
 end
 

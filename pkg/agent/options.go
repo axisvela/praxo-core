@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/axisvela/praxo-core/v2/pkg/event"
 	"github.com/axisvela/praxo-core/v2/pkg/memory"
@@ -134,6 +135,10 @@ type Options struct {
 	Hooks     Hooks
 	OnStream  func(StreamPart) error
 	OnDelta   func(delta string)
+	// Deadline bounds a run and propagates through the execution context.
+	Deadline time.Duration
+	// OutcomeLedger optionally records a bounded terminal outcome per run.
+	OutcomeLedger OutcomeLedger
 }
 
 // newLegacy is the legacy permissive constructor. New delegates to NewGoverned;
@@ -230,6 +235,8 @@ func newLegacy(opts Options) (*Agent, error) {
 		Hooks:                 opts.Hooks,
 		OnStream:              opts.OnStream,
 		OnDelta:               opts.OnDelta,
+		Deadline:              opts.Deadline,
+		OutcomeLedger:         opts.OutcomeLedger,
 	}
 	agent.validated = true
 	return agent, nil

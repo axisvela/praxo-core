@@ -12,7 +12,8 @@ mod governance_tests;
 
 pub use types::{AgentOptions, CancellationToken, RunResult, Session, ToolScope, ToolScopeMode};
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
@@ -23,8 +24,10 @@ use crate::middleware::{
     fallback_model, merge_middleware, CallLimitMiddleware, Middleware, ModelMiddleware,
     PiiMiddleware, ToolSelectionMiddleware,
 };
+use crate::stream::StreamPart;
+use crate::tool::Tool;
 
-use governance::resolve_governed;
+use governance::{bind_governed, resolve_governed};
 
 pub struct Agent {
     options: AgentOptions,
@@ -32,11 +35,12 @@ pub struct Agent {
     middleware: Vec<Box<dyn Middleware>>,
     model_middleware: Vec<ModelMiddleware>,
     governed_tools: Option<HashSet<String>>,
+    governed_tool_binding: Option<HashMap<String, Arc<dyn Tool>>>,
 }
 
 impl Agent {
     pub fn new(mut options: AgentOptions) -> Result<Self> {
-        let governed_tools = if options.legacy {
+        let (governed_tools, governed_tool_binding) = if options.legacy {
             if options.require_policy && options.policy.is_none() {
                 return Err(PraxoError::new(
                     "AGENT_INVALID_OPTIONS",
@@ -49,9 +53,11 @@ impl Agent {
                     "agent: require tool scope: allowed_tools must not be empty",
                 ));
             }
-            None
+            (None, None)
         } else {
-            Some(resolve_governed(&options)?)
+            let allowed = resolve_governed(&options)?;
+            let binding = bind_governed(&allowed, options.tools.as_deref())?;
+            (Some(allowed), Some(binding))
         };
         let memory = load_agents_md(&options.memory_files)?;
         let system_prompt = if memory.is_empty() {
@@ -87,6 +93,7 @@ impl Agent {
             middleware: merge_middleware(middleware),
             model_middleware,
             governed_tools,
+            governed_tool_binding,
         })
     }
 
@@ -108,5 +115,42 @@ impl Agent {
             at: Some(now_iso()),
         };
         events.emit(&event)
+    }
+
+    pub(super) fn emit_stream(
+        &self,
+        run_id: &str,
+        session_id: &str,
+        kind: &str,
+        step: usize,
+        data: Option<Value>,
+    ) -> Result<()> {
+        let Some(handler) = &self.options.on_stream else {
+            return Ok(());
+        };
+        let part = StreamPart {
+            run_id: run_id.to_string(),
+            session_id: session_id.to_string(),
+            kind: kind.to_string(),
+            step,
+            data,
+            at: Some(now_iso()),
+        };
+        match handler(&part) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(self.classify_stream_error(error)),
+        }
+    }
+
+    pub(super) fn classify_stream_error(&self, error: PraxoError) -> PraxoError {
+        if self.options.legacy {
+            return error;
+        }
+        let classified = crate::classify::classify_error(&error, "stream.deliver");
+        if classified.code == error.code {
+            error
+        } else {
+            PraxoError::new("STREAM_DELIVERY_FAILED", error.message)
+        }
     }
 }

@@ -43,6 +43,12 @@ contains
     class(candidate_runner), intent(out) :: self
     type(candidate_options), intent(in) :: options
     self%options = options
+    if (associated(options%base%tools)) then
+      allocate(self%options%base%tools)
+      self%options%base%tools = options%base%tools
+    else
+      nullify(self%options%base%tools)
+    end if
     if (self%options%allow_all_tools .and. .not. self%options%scope_provided) then
       self%options%scope = snapshot_names(self%options%base%tools)
       self%options%scope_snapshot = .true.
@@ -72,6 +78,7 @@ contains
     type(run_result), intent(out) :: result
     type(candidate_failure), intent(out) :: failure
     type(agent_options) :: effective
+    type(registry), target :: bound_tools
     type(sdk_error) :: error
     type(candidate_failure), target :: recorded
     type(candidate_model), target :: wrapper
@@ -134,6 +141,10 @@ contains
     end if
 
     effective = options%base
+    if (associated(options%base%tools)) then
+      bound_tools = options%base%tools
+      effective%tools => bound_tools
+    end if
     call set_effective_scope(effective, names, options%base%allowed_tools)
     effective%require_policy = .false.
     effective%require_tool_scope = .false.

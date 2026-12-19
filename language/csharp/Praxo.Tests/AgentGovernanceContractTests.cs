@@ -23,8 +23,9 @@ internal static class AgentGovernanceContractTests
         PolicyMutationDuringRun();
         LegacyAllowedToolsOwned();
         LateToolCannotExecute();
+        ToolInstancesBoundAtAssembly();
         ResponseFormatOwned();
-        return 17;
+        return 18;
     }
 
     private static void GovernedRequiresPolicy()
@@ -300,6 +301,58 @@ internal static class AgentGovernanceContractTests
         Check(Capture(() => agent.Run(new Session("late"), "go"))
             is PraxoException { Code: "AGENT_TOOL_NOT_ALLOWED" }, "late tool execution rejected");
         Check(calls == 0, "late tool has no effect");
+    }
+
+    private static void ToolInstancesBoundAtAssembly()
+    {
+        foreach (var scope in new[] { ToolScope.Named("echo"), ToolScope.AllRegistered() })
+        {
+            var original = new VersionedTool("echo", "original");
+            var replacement = new VersionedTool("echo", "replacement");
+            var tools = new ToolRegistry();
+            tools.Register(original);
+            var step = 0;
+            var advertised = new List<string>();
+            var model = new TestModel(request =>
+            {
+                step++;
+                if (step > 1)
+                {
+                    return new Response { Message = Message.Assistant("done") };
+                }
+                advertised.AddRange(request.Tools
+                    .Select(tool => $"{tool.Name}:{tool.Description}"));
+                return ToolResponse("echo");
+            });
+            var agent = new Agent(new AgentOptions(model)
+            {
+                AllowNoPolicy = true,
+                Scope = scope,
+                Tools = tools,
+            });
+            tools.Register(replacement);
+            var result = agent.Run(new Session("binding"), "go");
+            Check(result.Output == "done", "bound tool run output");
+            Check(string.Join(",", advertised) == "echo:original",
+                "bound tool specs stay original");
+            Check(original.Calls == 1 && replacement.Calls == 0,
+                "bound tool invocation hits original");
+        }
+    }
+
+    private sealed class VersionedTool(string name, string description) : ITool
+    {
+        public string Name { get; } = name;
+
+        public string Description { get; } = description;
+
+        public int Calls { get; private set; }
+
+        public JsonNode? Invoke(JsonObject arguments)
+        {
+            Calls++;
+            return JsonValue.Create(Description);
+        }
     }
 
     private static Response ToolResponse(string name) => new()

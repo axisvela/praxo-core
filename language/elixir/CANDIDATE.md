@@ -33,8 +33,11 @@ before middleware, Policy, event sinks, model calls or tools.
 `allowed_tools: []` is valid and advertises and permits no tools.
 `allow_no_policy` and `allow_all_tools` are independent explicit opt-outs; they
 do not disable a configured Policy, approval, selector, cancellation or resource
-limit. `Options.all_registered_tools/1` snapshots the current tool names at
-assembly.
+limit. `Options.all_registered_tools/1` snapshots the current tool names and
+binds their tool instances at assembly. Later same-name replacement does not
+change advertised specs or the executed tool instance, and later names do not
+widen scope. Each `Runner.run/3` entry snapshots and sorts the selected bound
+tools before callbacks.
 
 ## Execution Contract Behavior
 

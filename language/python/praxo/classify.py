@@ -7,6 +7,7 @@ from .errors import (
     ApprovalDeniedError,
     BodyTooLargeError,
     ContextBudgetError,
+    DeadlineExceededError,
     DrainCanceledError,
     DrainTimeoutError,
     InterruptDecisionInvalidError,
@@ -18,6 +19,7 @@ from .errors import (
     NotActiveError,
     PolicyDeniedError,
     PolicyError,
+    StreamDeliveryError,
     StructuredOutputError,
     ToolCallLimitError,
     ToolNotFoundError,
@@ -58,10 +60,16 @@ def _boundary(operation: str) -> ErrorClass:
 
 
 def classify_error(error: BaseException, operation: str) -> ErrorClass:
+    if isinstance(error, StreamDeliveryError):
+        return ErrorClass("STREAM_DELIVERY_FAILED", "transport", "stream.deliver")
     if isinstance(error, MaxStepsError):
         return ErrorClass("AGENT_MAX_STEPS", "resource", "run.execute")
     if isinstance(error, MaxTokensError):
         return ErrorClass("AGENT_MAX_TOKENS", "resource", "run.execute")
+    if isinstance(error, DeadlineExceededError) and operation in _CANCELLABLE:
+        return ErrorClass("AGENT_DEADLINE_EXCEEDED", "lifecycle", operation)
+    if isinstance(error, TimeoutError) and not isinstance(error, DeadlineExceededError):
+        return _boundary(operation)
     if isinstance(error, ApprovalDeniedError):
         return ErrorClass("AGENT_APPROVAL_DENIED", "governance", "approval.decide")
     if isinstance(error, InterruptUnhandledError):

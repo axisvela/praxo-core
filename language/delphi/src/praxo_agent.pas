@@ -24,17 +24,33 @@ type
     Reason: UTF8String;
   end;
 
+  TPraxoStreamPart = record
+    RunId: UTF8String;
+    SessionId: UTF8String;
+    Kind: UTF8String;
+    Step: Integer;
+    Data: TJSONData;
+    At: UTF8String;
+  end;
+
   TPraxoAgentPolicyHook = function(const Kind: UTF8String): Boolean;
   TPraxoAgentAuthorizeHook = function(const Kind, ToolName: UTF8String; Arguments: TJSONObject): Boolean;
   TPraxoAgentDecisionHook = function(const Interrupt: TPraxoAgentInterrupt): TPraxoAgentDecision;
   TPraxoAgentApprovalHook = function(const Interrupt: TPraxoAgentInterrupt): Boolean;
   TPraxoAgentDeltaHook = procedure(const Delta: UTF8String) of object;
+  TPraxoAgentStreamHook = procedure(const Part: TPraxoStreamPart) of object;
 
 const
   PraxoInterruptApprove = 'approve';
   PraxoInterruptEdit = 'edit';
   PraxoInterruptReject = 'reject';
   PraxoInterruptRespond = 'respond';
+  PraxoStreamKindValues = 'values';
+  PraxoStreamKindUpdates = 'updates';
+  PraxoStreamKindMessages = 'messages';
+  PraxoStreamKindTasks = 'tasks';
+  PraxoStreamKindDebug = 'debug';
+  PraxoStreamKindCheckpoint = 'checkpoint';
 
 type
   EPraxoAgent = class(Exception)
@@ -48,6 +64,9 @@ type
     function Generate(Messages: TJSONArray): TJSONObject; virtual; abstract;
     function GenerateStream(Messages: TJSONArray; OnDelta: TPraxoAgentDeltaHook): TJSONObject; virtual;
     function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; virtual; abstract;
+    function ResolveTool(const Name: UTF8String): TObject; virtual;
+    function InvokeTool(Instance: TObject; const Name: UTF8String;
+      Arguments: TJSONObject): TJSONData; virtual;
     procedure Emit(const EventType: UTF8String); virtual; abstract;
     procedure EmitEvent(const EventType: UTF8String; Data: TJSONObject); virtual;
   end;
@@ -65,6 +84,7 @@ type
     OnInterruptDecision: TPraxoAgentDecisionHook;
     OnInterrupt: TPraxoAgentApprovalHook;
     OnDelta: TPraxoAgentDeltaHook;
+    OnStream: TPraxoAgentStreamHook;
   end;
 
   TPraxoAgentResult = record
@@ -76,6 +96,8 @@ type
   end;
 
 function PraxoAgentOptionsNew: TPraxoAgentOptions;
+function PraxoStreamPartNew(const RunId, SessionId, Kind: UTF8String; Step: Integer;
+  Data: TJSONData = nil; const At: UTF8String = ''): TPraxoStreamPart;
 function PraxoAgentToolSpec(const Name, Description: UTF8String; Parameters: TJSONData = nil; const Risk: UTF8String = ''): TJSONObject;
 function PraxoRunAgent(Host: TPraxoAgentHost; const Prompt: UTF8String; MaxSteps: Integer; MaxTokens: Int64; RequirePolicy: Boolean = False; Policy: TPraxoAgentPolicyHook = nil; RequireToolScope: Boolean = False; AllowedTools: TPraxoAgentStringArray = nil): TPraxoAgentResult;
 function PraxoRunAgentSession(Host: TPraxoAgentHost; PriorMessages: TJSONArray; const Prompt: UTF8String; const Options: TPraxoAgentOptions): TPraxoAgentResult;
@@ -100,6 +122,17 @@ end;
 procedure TPraxoAgentHost.EmitEvent(const EventType: UTF8String; Data: TJSONObject);
 begin
   Emit(EventType);
+end;
+
+function TPraxoAgentHost.ResolveTool(const Name: UTF8String): TObject;
+begin
+  Result := nil;
+end;
+
+function TPraxoAgentHost.InvokeTool(Instance: TObject; const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+begin
+  Result := Invoke(Name, Arguments);
 end;
 
 function TPraxoAgentHost.GenerateStream(Messages: TJSONArray;
@@ -131,6 +164,31 @@ begin
   Result.OnInterruptDecision := nil;
   Result.OnInterrupt := nil;
   Result.OnDelta := nil;
+  Result.OnStream := nil;
+end;
+
+function PraxoStreamPartNew(const RunId, SessionId, Kind: UTF8String; Step: Integer;
+  Data: TJSONData; const At: UTF8String): TPraxoStreamPart;
+begin
+  Result.RunId := RunId;
+  Result.SessionId := SessionId;
+  Result.Kind := Kind;
+  Result.Step := Step;
+  Result.Data := Data;
+  if At = '' then
+    Result.At := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss"Z"', Now)
+  else
+    Result.At := At;
+end;
+
+procedure EmitStream(OnStream: TPraxoAgentStreamHook;
+  const RunId, SessionId, Kind: UTF8String; Step: Integer; Data: TJSONData);
+var
+  Part: TPraxoStreamPart;
+begin
+  if not Assigned(OnStream) then Exit;
+  Part := PraxoStreamPartNew(RunId, SessionId, Kind, Step, Data, '');
+  OnStream(Part);
 end;
 
 function PraxoAgentToolSpec(const Name, Description: UTF8String;
@@ -274,7 +332,7 @@ function RunAgentCore(Host: TPraxoAgentHost; PriorMessages: TJSONArray; const Pr
   const Options: TPraxoAgentOptions): TPraxoAgentResult;
 var
   Messages, Calls: TJSONArray;
-  Response, Message, Call, Args, OwnedArgs, NewArgs: TJSONObject;
+  Response, Message, Call, Args, OwnedArgs, NewArgs, StreamData: TJSONObject;
   V, ToolResult: TJSONData;
   Step, I, P, MaxSteps: Integer;
   InputCount, OutputCount: Int64;
@@ -311,6 +369,14 @@ begin
       Message.Add('role', 'user');
       Message.Add('content', Prompt);
       Messages.Add(Message);
+      StreamData := TJSONObject.Create;
+      try
+        StreamData.Add('prompt', Prompt);
+        StreamData.Add('messages', Messages.Count);
+        EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindValues, 0, StreamData);
+      finally
+        StreamData.Free;
+      end;
       Host.EmitEvent('run.started', nil);
       for Step := 1 to MaxSteps do
       begin
@@ -341,11 +407,28 @@ begin
           Message.Add('role', 'assistant');
           Message.Add('content', Content);
           if Calls <> nil then Message.Add('toolCalls', Calls.Clone);
+          StreamData := TJSONObject(Message.Clone);
+          try
+            EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindMessages, Step, StreamData);
+          finally
+            StreamData.Free;
+          end;
           Messages.Add(Message);
           if (Calls = nil) or (Calls.Count = 0) then
           begin
             Result.Output := Content;
             Result.Steps := Step;
+            StreamData := TJSONObject.Create;
+            try
+              StreamData.Add('runId', RunId);
+              StreamData.Add('output', Result.Output);
+              StreamData.Add('steps', Result.Steps);
+              StreamData.Add('inputTokens', Result.InputTokens);
+              StreamData.Add('outputTokens', Result.OutputTokens);
+              EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindCheckpoint, Result.Steps, StreamData);
+            finally
+              StreamData.Free;
+            end;
             Host.EmitEvent('run.completed', nil);
             Result.Messages := Messages;
             Attached := True;
@@ -382,17 +465,76 @@ begin
                 end;
               end;
               if Outcome.Skip then
-                Encoded := Outcome.Content
+              begin
+                Encoded := Outcome.Content;
+                StreamData := TJSONObject.Create;
+                try
+                  StreamData.Add('status', 'end');
+                  StreamData.Add('name', Name);
+                  StreamData.Add('result', PraxoParseJSON(Encoded));
+                  EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindTasks, Step, StreamData);
+                finally
+                  StreamData.Free;
+                end;
+              end
               else
               begin
                 EmitToolData(Host, 'tool.call', Name, Args);
-                ToolResult := Host.Invoke(Name, Args);
-                if ToolResult = nil then
-                  raise EPraxoAgent.CreateCode('AGENT_INVALID_RESPONSE', 'Tool returned nil');
+                StreamData := TJSONObject.Create;
                 try
-                  Encoded := PraxoEncodeJSON(ToolResult);
+                  StreamData.Add('status', 'start');
+                  StreamData.Add('name', Name);
+                  StreamData.Add('arguments', Args.Clone);
+                  EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindTasks, Step, StreamData);
                 finally
-                  ToolResult.Free;
+                  StreamData.Free;
+                end;
+                ToolResult := nil;
+                try
+                  try
+                    ToolResult := Host.Invoke(Name, Args);
+                    if ToolResult = nil then
+                      raise EPraxoAgent.CreateCode('AGENT_INVALID_RESPONSE', 'Tool returned nil');
+                    Encoded := PraxoEncodeJSON(ToolResult);
+                  except
+                    on E: Exception do
+                    begin
+                      if ToolResult <> nil then
+                      begin
+                        ToolResult.Free;
+                        ToolResult := nil;
+                      end;
+                      StreamData := TJSONObject.Create;
+                      try
+                        StreamData.Add('status', 'end');
+                        StreamData.Add('name', Name);
+                        StreamData.Add('result', TJSONNull.Create);
+                        StreamData.Add('error', E.Message);
+                        try
+                          EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindTasks, Step, StreamData);
+                        except
+                        end;
+                      finally
+                        StreamData.Free;
+                      end;
+                      raise;
+                    end;
+                  end;
+                  StreamData := TJSONObject.Create;
+                  try
+                    StreamData.Add('status', 'end');
+                    StreamData.Add('name', Name);
+                    StreamData.Add('result', ToolResult.Clone);
+                    EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindTasks, Step, StreamData);
+                  finally
+                    StreamData.Free;
+                  end;
+                finally
+                  if ToolResult <> nil then
+                  begin
+                    ToolResult.Free;
+                    ToolResult := nil;
+                  end;
                 end;
               end;
               Message := TJSONObject.Create;
@@ -400,6 +542,14 @@ begin
               Message.Add('toolId', ID);
               Message.Add('content', Encoded);
               Messages.Add(Message);
+              StreamData := TJSONObject.Create;
+              try
+                StreamData.Add('messages', Messages.Count);
+                StreamData.Add('tool', Name);
+                EmitStream(Options.OnStream, RunId, SessionId, PraxoStreamKindUpdates, Step, StreamData);
+              finally
+                StreamData.Free;
+              end;
             finally
               OwnedArgs.Free;
             end;

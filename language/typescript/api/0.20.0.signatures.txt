@@ -51,6 +51,7 @@ maxSteps?: number | undefined
 maxTokens?: number | undefined
 maxParallelTools?: number | undefined
 onDelta?: ((delta: string) => void) | undefined
+onStream?: ((part: StreamPart) => void | Promise<void>) | undefined
 signal?: AbortSignal | undefined
 interruptOn?: string[] | undefined
 onInterruptDecision?: InterruptHandler | undefined
@@ -198,6 +199,30 @@ content: string
 metadata?: Record<string, string> | undefined
 score?: number | undefined
 
+## EFFECT_CERTAINTY_VALUES
+const EFFECT_CERTAINTY_VALUES: readonly ["committed", "no-effect", "unknown"]
+
+## EFFECT_COMMITTED
+const EFFECT_COMMITTED: "committed"
+
+## EFFECT_NO_EFFECT
+const EFFECT_NO_EFFECT: "no-effect"
+
+## EFFECT_UNKNOWN
+const EFFECT_UNKNOWN: "unknown"
+
+## EffectAssessment
+interface EffectAssessment
+effectCertainty: "committed" | "no-effect" | "unknown"
+retryAuthorized: boolean
+
+## EffectCertainty
+type EffectCertainty = "committed" | "no-effect" | "unknown"
+
+## effects
+function effects
+effects(options?: { effectVerified?: boolean; preEffectVerified?: boolean; retrySafe?: boolean; }): EffectAssessment
+
 ## Envelope
 interface Envelope
 type: string
@@ -230,6 +255,19 @@ type EventPredicate = EventPredicate
 ## eventToWire
 function eventToWire
 eventToWire(event: Event): Record<string, unknown>
+
+## EXECUTION_STATE_VALUES
+const EXECUTION_STATE_VALUES: readonly ["succeeded", "failed", "cancelled"]
+
+## ExecutionOutcome
+interface ExecutionOutcome
+state: "succeeded" | "failed" | "cancelled"
+reason: string
+effectCertainty: "committed" | "no-effect" | "unknown"
+retryAuthorized: boolean
+
+## ExecutionState
+type ExecutionState = "succeeded" | "failed" | "cancelled"
 
 ## extractJson
 function extractJson
@@ -625,6 +663,17 @@ messageFromWire(raw: Record<string, unknown>): Message
 function messageToWire
 messageToWire(message: Message): Record<string, unknown>
 
+## METRIC_LABEL_FIELDS
+const METRIC_LABEL_FIELDS: readonly ["code", "category", "operation"]
+
+## metricLabels
+function metricLabels
+metricLabels(labels: Record<string, unknown>): Record<(typeof METRIC_LABEL_FIELDS)[number], string>
+
+## metricLabelsFromError
+function metricLabelsFromError
+metricLabelsFromError(error: { code?: string; category?: string; operation?: string; }): Record<(typeof METRIC_LABEL_FIELDS)[number], string>
+
 ## Middleware
 interface Middleware
 name?: string | undefined
@@ -749,6 +798,10 @@ timeoutMs?: number | undefined
 
 ## OtelTransport
 type OtelTransport = OtelTransport
+
+## outcome
+function outcome
+outcome(state: string, reason: string | null | undefined, options?: { effectVerified?: boolean; preEffectVerified?: boolean; retrySafe?: boolean; }): ExecutionOutcome
 
 ## ParsedToolCall
 interface ParsedToolCall
@@ -1049,6 +1102,15 @@ const STREAM_UPDATES: "updates"
 
 ## STREAM_VALUES
 const STREAM_VALUES: "values"
+
+## StreamDeliveryError
+class StreamDeliveryError
+constructor(message?: string, cause?: unknown): StreamDeliveryError
+cause?: unknown
+code: string
+name: string
+message: string
+stack?: string | undefined
 
 ## StreamingModel
 interface StreamingModel

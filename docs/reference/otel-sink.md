@@ -10,8 +10,14 @@ or delivery guarantee.
 - The sink may use an OpenTelemetry SDK or emit OTLP/HTTP JSON through a
   caller-supplied transport. The Core does not require the OpenTelemetry SDK.
 - Event data is excluded by default. A caller may allowlist individual keys.
-- Session and run identifiers are exported when present; use opaque identifiers
-  and restrict access to the telemetry backend.
+- Session and run correlation identifiers are omitted by default. A caller may
+  explicitly enable `IncludeCorrelationIDs` / `include_correlation_ids` /
+  `includeCorrelationIds` / `includeCorrelationIds` (per implementation) when
+  the telemetry backend is trusted and identifiers are opaque. Metric labels
+  remain restricted to bounded `code`, `category`, and `operation` fields; raw
+  messages and correlation identifiers are never metric labels.
+- Trace and span identifiers are one-way hashes; raw event data, messages, and
+  correlation identifiers are not embedded in exported attributes by default.
 
 ## OTLP/HTTP JSON
 
@@ -40,8 +46,6 @@ or delivery guarantee.
               "endTimeUnixNano": "1794294000000000000",
               "attributes": [
                 {"key": "praxo.event.type", "value": {"stringValue": "tool.call"}},
-                {"key": "praxo.session.id", "value": {"stringValue": "s1"}},
-                {"key": "praxo.run.id", "value": {"stringValue": "run-123"}},
                 {"key": "praxo.event.at", "value": {"stringValue": "2026-11-10T07:00:00Z"}}
               ]
             }
@@ -57,7 +61,8 @@ or delivery guarantee.
   `spanId`.
 - `startTimeUnixNano` and `endTimeUnixNano` are Unix nanoseconds. One span
   represents one event, not the duration of a complete run.
-- Empty session/run identifiers and zero timestamps are omitted.
+- Empty session/run identifiers and zero timestamps are omitted. Correlation
+  identifiers are omitted unless explicitly enabled.
 - Allowed data keys become `praxo.event.data.<key>` string attributes. Selecting
   a key does not redact its value.
 
@@ -82,6 +87,6 @@ tests; no live collector, sampling policy, or vendor backend is claimed.
 ## Testing
 
 Use an in-memory exporter or an injected transport. Required assertions: span
-name, trace/span identifier shape, start and end timestamps, session/run
-attributes, default data exclusion, explicit allowlist behavior, 2xx success,
-and non-2xx error.
+name, trace/span identifier shape, start and end timestamps, default omission
+of session/run correlation attributes, explicit correlation opt-in, default
+data exclusion, explicit allowlist behavior, 2xx success, and non-2xx error.

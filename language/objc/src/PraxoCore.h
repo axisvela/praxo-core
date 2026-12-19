@@ -21,6 +21,8 @@ typedef BOOL (^PXRInterruptApproval)(NSDictionary<NSString *, id> *interrupt);
 typedef void (^PXRToolMiddleware)(NSString *runId,
                                   NSString *sessionId,
                                   NSMutableDictionary<NSString *, id> *call);
+typedef BOOL (^PXRStreamHandler)(NSDictionary<NSString *, id> *part,
+                                 NSError **error);
 
 extern NSString *const PXRInterruptApprove;
 extern NSString *const PXRInterruptEdit;
@@ -73,6 +75,11 @@ NSDictionary<NSString *, id> *PXREventCreate(NSString *type,
                                              NSString *sessionId,
                                              NSString * _Nullable runId,
                                              id _Nullable data);
+NSDictionary<NSString *, id> *PXRStreamPartCreate(NSString *runId,
+                                                  NSString *sessionId,
+                                                  NSString *kind,
+                                                  NSInteger step,
+                                                  id _Nullable data);
 NSDictionary<NSString *, id> *PXRContextBudgetCreate(NSInteger maxTokens, NSInteger keepRecent);
 NSDictionary<NSString *, id> *PXRMessageWire(NSDictionary<NSString *, id> *message);
 NSArray<NSString *> *PXRStreamKinds(void);

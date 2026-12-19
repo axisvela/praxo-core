@@ -69,10 +69,11 @@ begin
   Messages.Add(Message);
 end;
 
-procedure ExecuteBatch(Ctx: TRunContext; Calls: TJSONArray; Assistant: TJSONObject);
+procedure ExecuteBatch(Ctx: TRunContext; Calls: TJSONArray; Assistant: TJSONObject;
+  Step: Integer);
 var
   I, J: Integer;
-  RawCall, RawArgs: TJSONObject;
+  RawCall, RawArgs, StreamData: TJSONObject;
   Call: TPraxoEffectiveCall;
   V, ToolResult: TJSONData;
   Name, Id, Encoded, BeforeArgs, LocalCode: UTF8String;
@@ -123,15 +124,35 @@ begin
       if Call.Skip then
       begin
         Encoded := Call.SkipContent;
+        StreamData := TJSONObject.Create;
+        try
+          StreamData.Add('status', 'end');
+          StreamData.Add('name', Call.Name);
+          StreamData.Add('result', PraxoParseJSON(Encoded));
+          PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+            PraxoStreamKindTasks, Step, StreamData);
+        finally
+          StreamData.Free;
+        end;
         if Assigned(Ctx.Options.OnToolResult) then
           Ctx.Options.OnToolResult(Call.Id, Call.Name, Encoded, False, '');
       end
       else
       begin
+        StreamData := TJSONObject.Create;
+        try
+          StreamData.Add('status', 'start');
+          StreamData.Add('name', Call.Name);
+          StreamData.Add('arguments', Call.Arguments.Clone);
+          PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+            PraxoStreamKindTasks, Step, StreamData);
+        finally
+          StreamData.Free;
+        end;
         ToolResult := nil;
         try
           try
-            ToolResult := Ctx.Host.Invoke(Call.Name, Call.Arguments);
+            ToolResult := Ctx.InvokeTool(Call.Name, Call.Arguments);
             if ToolResult = nil then
             begin
               LocalCode := 'TOOL_INVOCATION_FAILED';
@@ -162,6 +183,22 @@ begin
         finally
           ToolResult.Free;
         end;
+        StreamData := TJSONObject.Create;
+        try
+          StreamData.Add('status', 'end');
+          StreamData.Add('name', Call.Name);
+          if CallFailed then
+          begin
+            StreamData.Add('result', TJSONNull.Create);
+            StreamData.Add('error', LocalCode);
+          end
+          else
+            StreamData.Add('result', PraxoParseJSON(Encoded));
+          PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+            PraxoStreamKindTasks, Step, StreamData);
+        finally
+          StreamData.Free;
+        end;
         if Assigned(Ctx.Options.OnToolResult) then
         begin
           if CallFailed then
@@ -171,7 +208,18 @@ begin
         end;
       end;
       if not CallFailed then
+      begin
         AddToolMessage(Ctx.Messages, Call.Id, Encoded);
+        StreamData := TJSONObject.Create;
+        try
+          StreamData.Add('messages', Ctx.Messages.Count);
+          StreamData.Add('tool', Call.Name);
+          PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+            PraxoStreamKindUpdates, Step, StreamData);
+        finally
+          StreamData.Free;
+        end;
+      end;
     finally
       Call.Free;
     end;
@@ -182,7 +230,7 @@ function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8Str
   Options: TPraxoCandidateOptions): TPraxoAgentResult;
 var
   Messages, Calls: TJSONArray;
-  Response, Message, Assistant: TJSONObject;
+  Response, Message, Assistant, StreamData: TJSONObject;
   V: TJSONData;
   Step, MaxSteps: Integer;
   InputCount, OutputCount: Int64;
@@ -227,6 +275,15 @@ begin
       Message.Add('content', Prompt);
       Messages.Add(Message);
       Ctx.RunBeforeRun;
+      StreamData := TJSONObject.Create;
+      try
+        StreamData.Add('prompt', Prompt);
+        StreamData.Add('messages', Messages.Count);
+        PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+          PraxoStreamKindValues, 0, StreamData);
+      finally
+        StreamData.Free;
+      end;
       Ctx.CurrentOperation := 'sink.emit';
       Ctx.Emit('run.started', nil);
       for Step := 1 to MaxSteps do
@@ -285,6 +342,14 @@ begin
           Assistant.Add('content', Content);
           if Calls <> nil then
             Assistant.Add('toolCalls', Calls.Clone);
+          StreamData := TJSONObject(Assistant.Clone);
+          try
+            PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+              PraxoStreamKindMessages, Step, StreamData);
+          finally
+            StreamData.Free;
+          end;
+          Ctx.CurrentOperation := Operation;
           Messages.Add(Assistant);
           if (Calls = nil) or (Calls.Count = 0) then
           begin
@@ -294,6 +359,18 @@ begin
             if Ctx.HasPrimary then
               raise EPraxoBatchAbort.Create('cleanup');
             Ctx.CheckCancelled('run.execute');
+            StreamData := TJSONObject.Create;
+            try
+              StreamData.Add('runId', Ctx.RunId);
+              StreamData.Add('output', Result.Output);
+              StreamData.Add('steps', Result.Steps);
+              StreamData.Add('inputTokens', Result.InputTokens);
+              StreamData.Add('outputTokens', Result.OutputTokens);
+              PraxoCandidateEmitStream(Ctx.Options, Ctx.RunId, Ctx.SessionId,
+                PraxoStreamKindCheckpoint, Result.Steps, StreamData);
+            finally
+              StreamData.Free;
+            end;
             Ctx.CurrentOperation := 'sink.emit';
             Ctx.TerminalAttempted := True;
             try
@@ -311,7 +388,7 @@ begin
             Attached := True;
             Exit;
           end;
-          ExecuteBatch(Ctx, Calls, Assistant);
+          ExecuteBatch(Ctx, Calls, Assistant, Step);
           if Ctx.HasPrimary then
             raise EPraxoBatchAbort.Create('batch');
         finally

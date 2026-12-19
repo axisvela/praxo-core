@@ -28,6 +28,28 @@ class RecordingTool {
   }
 }
 
+class VersionedTool {
+  constructor(name, version) {
+    this.name = name;
+    this.description = version;
+    this.version = version;
+    this.calls = [];
+  }
+
+  spec() {
+    return {
+      name: this.name,
+      description: this.version,
+      parameters: { type: "object" },
+    };
+  }
+
+  async invoke(args) {
+    this.calls.push(args);
+    return this.version;
+  }
+}
+
 function registry(...names) {
   const tools = new praxo.Registry();
   const tracked = {};
@@ -153,6 +175,32 @@ test("all-registered snapshot is frozen", async () => {
   assert.deepEqual(agent.options.model.requests[0].tools.map((spec) => spec.name), ["echo"]);
   assert.deepEqual(late.calls, []);
   assert.deepEqual(tracked.echo.calls, []);
+});
+
+test("governed binds tool instances at assembly", async () => {
+  for (const scope of [
+    { mode: "named", names: ["echo"] },
+    { mode: "all-registered" },
+  ]) {
+    const original = new VersionedTool("echo", "original");
+    const replacement = new VersionedTool("echo", "replacement");
+    const tools = new praxo.Registry();
+    tools.register(original);
+    const model = new ScriptModel([toolCall("echo"), content("done")]);
+    const agent = new praxo.Agent({
+      model,
+      tools,
+      governed: true,
+      policy: allowPolicy(),
+      scope,
+    });
+    tools.register(replacement);
+    const result = await agent.run({ id: "s1" }, "go");
+    assert.equal(result.output, "done");
+    assert.equal(model.requests[0].tools[0].description, "original");
+    assert.equal(original.calls.length, 1);
+    assert.deepEqual(replacement.calls, []);
+  }
 });
 
 test("legacy and scope conflict", () => {
