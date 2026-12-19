@@ -231,6 +231,45 @@ schema-cases.
     end-if
     move "schema empty enum" to assertion-label
     perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":[{"x":1},[1]]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '{"x":1}' to px-sch-data
+    move 7 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 0
+        move 0 to assertion-ok
+    end-if
+    move "schema object enum" to assertion-label
+    perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":[{"x":1},[1]]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '{"x":2}' to px-sch-data
+    move 7 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 1
+        move 0 to assertion-ok
+    end-if
+    move "schema object enum reject" to assertion-label
+    perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":[{"x":1},[1]]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '[1]' to px-sch-data
+    move 3 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 0
+        move 0 to assertion-ok
+    end-if
+    move "schema array enum" to assertion-label
+    perform assert-ok
     move '{"type":"string","enum":["x"]}' to px-sch-schema
     compute px-sch-schema-length = function length(
         function trim(px-sch-schema trailing))

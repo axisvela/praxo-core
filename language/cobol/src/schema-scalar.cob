@@ -34,6 +34,8 @@ copy "slice.cpy".
 01 saved-value pic x(2048).
 01 saved-length binary-long.
 01 saved-number usage comp-2.
+01 enum-canonical pic x(16384).
+01 enum-canonical-length binary-long.
 01 number-value usage comp-2.
 01 number-ok pic 9.
 01 code-index binary-long.
@@ -302,7 +304,40 @@ check-enum.
                         end-if
                     end-if
                 when "T" when "F" exit paragraph
-                when other exit paragraph
+                when other
+                    if saved-kind = "O" or saved-kind = "A"
+                        call "praxo-json-generate" using px-json-document
+                            px-json-output px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        move px-json-output(1:px-output-length)
+                            to enum-canonical
+                        move px-output-length to enum-canonical-length
+                        move px-scalar-data(1:px-scalar-data-length)
+                            to px-json-text
+                        move px-scalar-data-length to px-json-length
+                        call "praxo-json-parse" using px-json-input
+                            px-json-document px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        call "praxo-json-generate" using px-json-document
+                            px-json-output px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        if px-output-length = enum-canonical-length
+                            and px-json-output(1:px-output-length)
+                            = enum-canonical(1:enum-canonical-length)
+                            exit paragraph
+                        end-if
+                    else
+                        exit paragraph
+                    end-if
             end-evaluate
         end-if
     end-perform
