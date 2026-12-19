@@ -4,12 +4,14 @@ pub(crate) const RESPONSE_LIMIT: u64 = 16 << 20;
 pub(crate) const ERROR_LIMIT: u64 = 64 << 10;
 pub(crate) const STREAM_LIMIT: u64 = 64 << 20;
 
+#[cfg(any(feature = "http-ureq", test))]
 pub(crate) struct BoundedReader<R> {
     inner: R,
     limit: u64,
     read: u64,
 }
 
+#[cfg(any(feature = "http-ureq", test))]
 impl<R: Read> BoundedReader<R> {
     pub(crate) fn new(inner: R, limit: u64) -> Self {
         Self {
@@ -20,6 +22,7 @@ impl<R: Read> BoundedReader<R> {
     }
 }
 
+#[cfg(any(feature = "http-ureq", test))]
 impl<R: Read> Read for BoundedReader<R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         let remaining = self.limit.saturating_add(1).saturating_sub(self.read);
@@ -54,6 +57,7 @@ pub(crate) fn read_bounded<R: Read>(reader: R, limit: u64) -> io::Result<Vec<u8>
     Ok(output)
 }
 
+#[cfg(feature = "http-ureq")]
 pub(crate) fn read_bounded_string<R: Read>(reader: R, limit: u64) -> io::Result<String> {
     let bytes = read_bounded(reader, limit)?;
     String::from_utf8(bytes)
