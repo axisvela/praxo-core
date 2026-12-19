@@ -107,6 +107,24 @@ internal static class Program
             "schema numeric enum equality");
         Check(JsonSchema.Validate(Json.Parse("{\"type\":\"number\",\"minimum\":1.5}"), JsonValue.Create(1)).Count == 1,
             "schema fractional minimum");
+        foreach (var raw in new[]
+        {
+            "[]", "{\"type\":42}", "{\"required\":true}", "{\"properties\":[]}",
+            "{\"items\":false}", "{\"minimum\":\"x\"}", "{\"minLength\":1.5}",
+            "{\"properties\":{\"absent\":{\"type\":42}}}",
+        })
+        {
+            var rejected = false;
+            try
+            {
+                JsonSchema.Validate(Json.Parse(raw), null);
+            }
+            catch (ArgumentException)
+            {
+                rejected = true;
+            }
+            Check(rejected, $"malformed schema accepted: {raw}");
+        }
     }
 
     private static void TestContextEstimate()

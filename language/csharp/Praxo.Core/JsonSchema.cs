@@ -10,10 +10,84 @@ public static class JsonSchema
 {
     public static List<ValidationError> Validate(JsonNode? schema, JsonNode? data)
     {
+        if (schema != null)
+        {
+            ValidateSchemaShape(schema);
+        }
         var errors = new List<ValidationError>();
         Visit(schema as JsonObject ?? new JsonObject(), data, "$", errors);
         return errors;
     }
+
+    private static void ValidateSchemaShape(JsonNode schema)
+    {
+        if (schema is not JsonObject root)
+        {
+            throw new ArgumentException("schema must be an object");
+        }
+        foreach (var keyword in new[] { "type", "pattern", "description" })
+        {
+            var value = root[keyword];
+            if (value != null && !IsString(value))
+            {
+                throw new ArgumentException($"invalid schema {keyword}");
+            }
+        }
+        if (root["properties"] is { } properties)
+        {
+            if (properties is not JsonObject propertyMap)
+            {
+                throw new ArgumentException("invalid schema properties");
+            }
+            foreach (var pair in propertyMap)
+            {
+                if (pair.Value == null)
+                {
+                    continue;
+                }
+                ValidateSchemaShape(pair.Value);
+            }
+        }
+        if (root["items"] is { } items)
+        {
+            ValidateSchemaShape(items);
+        }
+        if (root["required"] is { } required)
+        {
+            if (required is not JsonArray names || names.Any(name => name == null || !IsString(name)))
+            {
+                throw new ArgumentException("invalid schema required");
+            }
+        }
+        if (root["enum"] is { } choices && choices is not JsonArray)
+        {
+            throw new ArgumentException("invalid schema enum");
+        }
+        foreach (var keyword in new[] { "minLength", "maxLength" })
+        {
+            if (root[keyword] is { } value && (value is not JsonValue scalar
+                || !scalar.TryGetValue<double>(out var length)
+                || !double.IsFinite(length) || Math.Floor(length) != length))
+            {
+                throw new ArgumentException($"invalid schema {keyword}");
+            }
+        }
+        foreach (var keyword in new[] { "minimum", "maximum" })
+        {
+            if (root[keyword] is { } value && (value is not JsonValue scalar
+                || !scalar.TryGetValue<double>(out var number)
+                || !double.IsFinite(number)))
+            {
+                throw new ArgumentException($"invalid schema {keyword}");
+            }
+        }
+    }
+
+    private static bool IsString(JsonNode value)
+        => value is JsonValue scalar && scalar.GetValueKind() == JsonValueKind.String;
+
+    private static bool IsNumber(JsonNode value)
+        => value is JsonValue scalar && scalar.GetValueKind() == JsonValueKind.Number;
 
     private static void Visit(JsonObject schema, JsonNode? data, string path, List<ValidationError> errors)
     {
