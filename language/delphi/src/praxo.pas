@@ -868,37 +868,13 @@ begin
   end;
 end;
 
-function PatternSupported(const Pattern: UTF8String): Boolean;
-var
-  i: Integer;
-  c: Char;
-begin
-  Result := False;
-  if (Length(Pattern) < 2) or (Pattern[1] <> '^') or (Pattern[Length(Pattern)] <> '$') then
-    Exit;
-  for i := 1 to Length(Pattern) do
-  begin
-    c := Pattern[i];
-    if (Ord(c) < 32) or (Ord(c) > 126) then
-      Exit;
-    if (c = '(') or (c = ')') or (c = '{') or (c = '}') or (c = '|') then
-      Exit;
-    if (c = '\') and (i < Length(Pattern)) and (Pattern[i + 1] in ['1'..'9']) then
-      Exit;
-  end;
-  Result := True;
-end;
-
 function PatternMatches(const Pattern, Value: UTF8String): Boolean;
 var
   regex: TRegExpr;
 begin
-  if Value = '' then
-    Exit(False);
   regex := TRegExpr.Create(Pattern);
   try
-    Result := regex.Exec(Value) and (regex.MatchPos[0] = 1) and
-      (regex.MatchLen[0] = Length(Value));
+    Result := regex.Exec(Value);
   finally
     regex.Free;
   end;
@@ -972,8 +948,13 @@ begin
   begin
     if data.JSONType <> jtString then
       raise EPraxoSchema.Create('Invalid pattern');
-    if not PatternSupported(TJSONString(data).AsString) then
-      raise EPraxoSchema.Create('Unsupported pattern');
+    try
+      if not PatternMatches(TJSONString(data).AsString, '') then
+        ;
+    except
+      on E: Exception do
+        raise EPraxoSchema.Create('Invalid pattern');
+    end;
   end;
   data := LastField(objectValue, 'description');
   if (data <> nil) and (data.JSONType <> jtString) then

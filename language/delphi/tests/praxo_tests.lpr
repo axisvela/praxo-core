@@ -293,12 +293,31 @@ begin
   finally
     schemaNode.Free;
   end;
+  schemaNode := PraxoParseJSON('{"type":"string","pattern":"^(a|b)+$"}');
   try
-    schemaNode := PraxoParseJSON('{"pattern":"(a)"}');
+    expectedData := PraxoParseJSON('"abab"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0,
+        'alternation pattern');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('"abc"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 1,
+        'alternation pattern reject');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  try
+    schemaNode := PraxoParseJSON('{"pattern":"("}');
     expectedData := PraxoParseJSON('"a"');
     try
       PraxoValidateSchema(schemaNode, expectedData);
-      Check(False, 'unsupported pattern accepted');
+      Check(False, 'invalid pattern accepted');
     except
       on E: EPraxoSchema do ;
     end;
