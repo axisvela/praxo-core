@@ -63,7 +63,7 @@ let anthropic_request ?(stream = false) config request =
     fields := !fields @ [("tools", Array (List.map (fun spec -> Object [
       ("name", String spec.spec_name);
       ("description", String spec.spec_description);
-      ("input_schema", Object [("type", String "object")]);
+      ("input_schema", spec.spec_parameters);
     ]) request.request_tools))];
     (match config.anthropic_tool_choice with
      | Some "auto" -> fields := !fields @ [("tool_choice", Object [("type", String "auto")])]

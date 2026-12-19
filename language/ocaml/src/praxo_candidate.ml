@@ -271,8 +271,7 @@ let execute candidate effective scope session prompt =
          let specs =
            List.filter (fun tool -> List.mem tool.tool_name scope) tools in
          let specs =
-           List.map (fun tool ->
-             tool_spec_make tool.tool_name tool.tool_description) specs in
+           List.map tool_spec specs in
          match effective.agent_tool_selection with
          | None -> specs
          | Some selection -> select_tools selection specs

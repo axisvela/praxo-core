@@ -721,6 +721,47 @@ let test_agent_hitl () =
   check (effects = 1) "hitl approval effects";
   print_endline "test_agent_hitl passed"
 
+let test_tool_spec_provider () =
+  let parameters = Praxo_core.Object [
+    ("type", Praxo_core.String "object");
+    ("required", Praxo_core.Array [Praxo_core.String "value"]);
+  ] in
+  let tool = Praxo_core.tool_make ~parameters ~risk:"read" "custom" "Custom"
+    (fun arguments -> arguments) in
+  let spec = Praxo_core.tool_spec tool in
+  check (spec.Praxo_core.spec_name = "custom" &&
+         spec.Praxo_core.spec_risk = "read") "tool spec provider metadata";
+  check (Praxo_core.json_equal spec.Praxo_core.spec_parameters parameters)
+    "tool spec provider parameters";
+  let plain = Praxo_core.tool_make "plain" "Plain" (fun arguments -> arguments) in
+  let plain_spec = Praxo_core.tool_spec plain in
+  check (Praxo_core.json_equal plain_spec.Praxo_core.spec_parameters
+    (Praxo_core.Object [("type", Praxo_core.String "object")]))
+    "tool spec provider default parameters";
+  check (plain_spec.Praxo_core.spec_risk = "") "tool spec provider default risk";
+  let seen = ref [] in
+  let model = {
+    Praxo_core.generate = (fun request ->
+      seen := request.Praxo_core.request_tools;
+      Praxo_core.response_make
+        (Praxo_core.assistant_message "done" [])
+        (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let options = { (Praxo_core.agent_options model) with
+                  Praxo_core.agent_tools = [tool] } in
+  let result = Praxo_core.run_agent options
+    (Praxo_core.session_make "s1" []) "go" in
+  check (result.Praxo_core.result_output = "done") "tool spec provider run";
+  (match !seen with
+   | [advertised] ->
+       check (advertised.Praxo_core.spec_name = "custom" &&
+              advertised.Praxo_core.spec_risk = "read") "advertised spec metadata";
+       check (Praxo_core.json_equal advertised.Praxo_core.spec_parameters parameters)
+         "advertised spec parameters"
+   | _ -> fail "advertised tool spec count");
+  print_endline "test_tool_spec_provider passed"
+
 let test_agent_safe_defaults () =
   let model = Praxo_core.static_model "ok" in
   let expect_code expected thunk =
@@ -1791,6 +1832,7 @@ let () =
   test_agent_middleware ();
   test_agent_failures ();
   test_agent_hitl ();
+  test_tool_spec_provider ();
   test_agent_safe_defaults ();
   test_mcp ();
   test_seams ();

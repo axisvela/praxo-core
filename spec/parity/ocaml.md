@@ -19,6 +19,7 @@ gate.
 | `model.Response` | `Praxo_core.response` | parity | P1 |
 | `model.Usage` | `Praxo_core.usage` | parity | P1 |
 | `tool.Tool` | `Praxo_core.tool` | parity | P1 |
+| `tool.SpecProvider` | `Praxo_core.tool_spec` | parity | P1 |
 | `tool.Registry` | `Praxo_core.agent_options` | partial | P1 |
 | `event.Event` | `Praxo_core.core_event` | parity | P1 |
 | `event.Sink` | `Praxo_core.sink` | parity | P1 |

@@ -26,11 +26,17 @@ let agent_options model = {
   agent_require_tool_scope = false;
 }
 
-let tool_make name description invoke = {
+let tool_make ?parameters ?risk name description invoke = {
   tool_name = name;
   tool_description = description;
+  tool_parameters = parameters;
+  tool_risk = risk;
   tool_invoke = invoke;
 }
+
+let tool_spec tool =
+  tool_spec_make ?parameters:tool.tool_parameters ?risk:tool.tool_risk
+    tool.tool_name tool.tool_description
 
 let find_tool tools name =
   let rec loop = function
@@ -142,7 +148,7 @@ let run_agent options session prompt =
       incr step;
       authorize "model.generate";
       let specs =
-        let specs = List.map (fun tool -> tool_spec_make tool.tool_name tool.tool_description) options.agent_tools in
+        let specs = List.map tool_spec options.agent_tools in
         let specs =
           match options.agent_allowed_tools with
           | [] -> specs

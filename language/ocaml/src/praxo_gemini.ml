@@ -67,7 +67,7 @@ let gemini_request ?(stream = false) config request =
       ("functionDeclarations", Array (List.map (fun spec -> Object [
         ("name", String spec.spec_name);
         ("description", String spec.spec_description);
-        ("parameters", Object [("type", String "object")]);
+        ("parameters", spec.spec_parameters);
       ]) request.request_tools));
     ]])];
     let mode = match config.gemini_tool_choice with

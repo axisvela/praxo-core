@@ -46,7 +46,7 @@ let openai_request ?(stream = false) config request =
       ("function", Object [
         ("name", String spec.spec_name);
         ("description", String spec.spec_description);
-        ("parameters", Object [("type", String "object")]);
+        ("parameters", spec.spec_parameters);
       ]);
     ]) request.request_tools))];
   (match config.openai_tool_choice with

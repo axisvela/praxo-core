@@ -63,7 +63,12 @@ type core_message = {
   message_tool_id : string option;
 }
 
-type core_tool_spec = { spec_name : string; spec_description : string }
+type core_tool_spec = {
+  spec_name : string;
+  spec_description : string;
+  spec_parameters : json;
+  spec_risk : string;
+}
 type usage = { input_tokens : int; output_tokens : int }
 type request = { request_messages : core_message list; request_tools : core_tool_spec list }
 type response = { response_message : core_message; response_usage : usage }
@@ -111,6 +116,8 @@ type structured_output = {
 type tool = {
   tool_name : string;
   tool_description : string;
+  tool_parameters : json option;
+  tool_risk : string option;
   tool_invoke : json -> json;
 }
 type model = {
@@ -262,7 +269,7 @@ val tool_invocation_make : string -> string -> json -> tool_invocation [@@ocaml.
 val text_message : string -> string -> core_message [@@ocaml.doc "Message with a role and plain content."]
 val assistant_message : string -> tool_invocation list -> core_message [@@ocaml.doc "Assistant message carrying optional tool calls."]
 val tool_message : string -> string -> core_message [@@ocaml.doc "Tool result tied to an invocation id."]
-val tool_spec_make : string -> string -> core_tool_spec [@@ocaml.doc "Tool description for a model request."]
+val tool_spec_make : ?parameters:json -> ?risk:string -> string -> string -> core_tool_spec [@@ocaml.doc "Tool description for a model request."]
 val usage_make : int -> int -> usage [@@ocaml.doc "Build a token usage value."]
 val usage_add : usage -> usage -> usage [@@ocaml.doc "Add two usage values."]
 val request_make : core_message list -> core_tool_spec list -> request [@@ocaml.doc "Build a model request."]
@@ -365,7 +372,8 @@ val interrupt_make : string -> string -> tool_invocation -> interrupt [@@ocaml.d
 val interrupt_decision_make :
   ?arguments:json -> ?response:string -> ?reason:string -> string -> interrupt_decision [@@ocaml.doc "Build an interrupt decision; [edit] requires optional arguments."]
 val agent_options : model -> agent_options [@@ocaml.doc "Defaults: no tools, eight steps, no policy or approvals."]
-val tool_make : string -> string -> (json -> json) -> tool [@@ocaml.doc "Build an in-process tool; [invoke] exceptions propagate."]
+val tool_make : ?parameters:json -> ?risk:string -> string -> string -> (json -> json) -> tool [@@ocaml.doc "Build an in-process tool; [invoke] exceptions propagate."]
+val tool_spec : tool -> core_tool_spec [@@ocaml.doc "Resolve provider metadata from a tool."]
 val find_tool : tool list -> string -> tool option [@@ocaml.doc "Find the first tool by name."]
 val run_agent : agent_options -> session -> string -> run_result [@@ocaml.doc "Run the bounded loop for one prompt; requires policy and tool scope when configured; does not persist history; callback errors propagate after best-effort [run.failed]."]
 

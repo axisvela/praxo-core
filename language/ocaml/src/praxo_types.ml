@@ -49,7 +49,12 @@ type core_message = {
   message_tool_id : string option;
 }
 
-type core_tool_spec = { spec_name : string; spec_description : string }
+type core_tool_spec = {
+  spec_name : string;
+  spec_description : string;
+  spec_parameters : json;
+  spec_risk : string;
+}
 type usage = { input_tokens : int; output_tokens : int }
 type request = { request_messages : core_message list; request_tools : core_tool_spec list }
 type response = { response_message : core_message; response_usage : usage }
@@ -97,6 +102,8 @@ type structured_output = {
 type tool = {
   tool_name : string;
   tool_description : string;
+  tool_parameters : json option;
+  tool_risk : string option;
   tool_invoke : json -> json;
 }
 type model = {
