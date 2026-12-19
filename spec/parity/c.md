@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `c/v0.21.0`. The C11 Core exercises all eleven vector groups through a
+Released source tag `c/v0.22.0`. The C11 Core exercises all eleven vector groups through a
 public Core API for memory, events, checkpoints, policy, context, middleware, and
 the agent loop. JSON remains the wire-level primitive; `partial` marks a surface
 that is narrower than the corresponding Go type or provider integration.
@@ -48,6 +48,7 @@ coverage does not imply parity for these unrepresented capabilities.
 | `agent/middleware.CallLimitMiddleware` | `px_call_limit_model` | partial | P1 |
 | `agent/middleware.FallbackModel` | `px_fallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `px_pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `px_sink_pii_redacted` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `px_apply_structured` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `px_select_tools` | parity | P1 |
 | `agent/hitl.Interrupt` | `PxInterruptDecision` | parity | P2 |

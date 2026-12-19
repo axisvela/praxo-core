@@ -358,6 +358,16 @@ int main(void) {
     PxSink *nil_filter = px_sink_filter(&arena, px_sink_new(&arena), NULL, 0);
     px_sink_emit(nil_filter, &event);
     assert(px_sink_kinds(nil_filter, &kinds) == 1);
+    PxSink *pii_target = px_sink_new(&arena);
+    PxSink *pii_sink = px_sink_pii_redacted(&arena, pii_target);
+    PxValue *pii_data = px_obj(&arena);
+    px_obj_set(&arena, pii_data, "email", px_str(&arena, "a@b.com"));
+    PxEvent pii_event = {"tool.call", "s1", "r1", pii_data};
+    px_sink_emit(pii_sink, &pii_event);
+    assert(px_sink_kinds(pii_sink, &kinds) == 1);
+    assert(strcmp(kinds[0], "tool.call") == 0);
+    assert(strcmp(px_get_str(pii_data, "email"), "a@b.com") == 0);
+    px_sink_emit(px_sink_pii_redacted(&arena, NULL), &pii_event);
 
     PxAllowlist allow;
     px_checkpoint_init(&allow);

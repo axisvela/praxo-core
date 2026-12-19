@@ -6,7 +6,7 @@
 
 #include "praxo.h"
 
-#define PRAXO_CORE_VERSION "0.21.0"
+#define PRAXO_CORE_VERSION "0.22.0"
 
 typedef struct {
     const char *session;
@@ -42,6 +42,7 @@ PxSink *px_sink_new(PxArena *arena);
 PxSink *px_sink_multi(PxArena *arena, PxSink **sinks, size_t count);
 PxSink *px_sink_filter(PxArena *arena, PxSink *target,
     const char **predicate, size_t count);
+PxSink *px_sink_pii_redacted(PxArena *arena, PxSink *target);
 void px_sink_emit(PxSink *sink, const PxEvent *event);
 size_t px_sink_kinds(const PxSink *sink, const char ***out);
 size_t px_sink_child_count(const PxSink *sink);

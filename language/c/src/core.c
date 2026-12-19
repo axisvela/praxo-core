@@ -172,6 +172,13 @@ PxSink *px_sink_filter(PxArena *arena, PxSink *target,
     return sink;
 }
 
+PxSink *px_sink_pii_redacted(PxArena *arena, PxSink *target) {
+    PxSink *sink = px_sink_new(arena);
+    sink->mode = 3;
+    sink->target = target;
+    return sink;
+}
+
 void px_sink_emit(PxSink *sink, const PxEvent *event) {
     if (sink->mode == 1) {
         for (size_t index = 0; index < sink->child_count; index++) {
@@ -181,6 +188,14 @@ void px_sink_emit(PxSink *sink, const PxEvent *event) {
         if (sink->predicate == NULL
                 || in_list(sink->predicate, sink->predicate_count, event->kind)) {
             px_sink_emit(sink->target, event);
+        }
+    } else if (sink->mode == 3) {
+        if (sink->target != NULL) {
+            PxEvent redacted = *event;
+            if (event->data != NULL) {
+                redacted.data = px_redact_value(sink->arena, event->data);
+            }
+            px_sink_emit(sink->target, &redacted);
         }
     } else {
         const char **next = px_arena_alloc(sink->arena, sizeof(char *) * (sink->kind_count + 1));
@@ -194,7 +209,7 @@ void px_sink_emit(PxSink *sink, const PxEvent *event) {
 }
 
 size_t px_sink_kinds(const PxSink *sink, const char ***out) {
-    if (sink->mode == 2) {
+    if (sink->mode == 2 || sink->mode == 3) {
         return px_sink_kinds(sink->target, out);
     }
     if (sink->mode == 1) {

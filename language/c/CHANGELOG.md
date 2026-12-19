@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-19
+
+Source version `0.22.0`.
+
+- Add `px_sink_pii_redacted` to wrap an event sink and redact copied event data before delivery.
+
 ## 0.21.0 - 2026-12-18
 
 Source version `0.21.0`.
