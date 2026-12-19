@@ -137,6 +137,24 @@ sub emit {
 }
 sub types { $_[0]{types} }
 
+package main;
+
+my $pii_target = TestSink->new;
+my $pii_sink = Praxo::Runtime::PiiRedactedSink->new($pii_target);
+my $pii_event = {
+    type => 'tool.call',
+    session_id => 's1',
+    run_id => 'run-1',
+    data => {
+        email => 'a@b.com',
+        nested => ['415-555-2671', { ssn => '123-45-6789' }],
+    },
+};
+$pii_sink->emit($pii_event);
+is($pii_target->events->[0]{data}{email}, '[REDACTED:email]', 'pii sink email');
+is($pii_target->events->[0]{data}{nested}[1]{ssn}, '[REDACTED:ssn]', 'pii sink nested');
+is($pii_event->{data}{email}, 'a@b.com', 'pii sink preserves original');
+
 package TestModel;
 sub new { bless { steps => $_[1], next => 0, requests => [] }, shift }
 sub generate {

@@ -110,6 +110,8 @@ Praxo::Runtime::MultiSink::new
 Praxo::Runtime::PathChecker::allowed
 Praxo::Runtime::PathChecker::check
 Praxo::Runtime::PathChecker::new
+Praxo::Runtime::PiiRedactedSink::emit
+Praxo::Runtime::PiiRedactedSink::new
 Praxo::Runtime::compact_context
 Praxo::Runtime::estimate_tokens
 Praxo::Runtime::truncate_to_tokens

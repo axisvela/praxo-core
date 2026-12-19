@@ -40,6 +40,7 @@ or provider adapter.
 | `agent/middleware.CallLimitMiddleware` | `Praxo::Middleware::CallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo::Middleware::fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo::Middleware::PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo::Runtime::PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo::Middleware::StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo::Middleware::ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo::Models::interrupt` | parity | P2 |
