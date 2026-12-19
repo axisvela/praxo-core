@@ -42,13 +42,22 @@ defmodule Praxo.PluginProcess do
         _ ->
           {resolved, args, false}
       end
+    token_key = String.upcase(token_env)
+
+    clear_env =
+      System.get_env()
+      |> Map.keys()
+      |> Enum.reject(&(String.upcase(&1) == token_key))
+      |> Enum.map(&{String.to_charlist(&1), false})
+
     port =
       Port.open({:spawn_executable, String.to_charlist(executable)}, [
         :binary,
         :exit_status,
         {:line, 8 * 1024 * 1024},
         {:args, Enum.map(launch_args, &String.to_charlist/1)},
-        {:env, [{String.to_charlist(token_env), String.to_charlist(token)}]}
+        {:env,
+         [{String.to_charlist(token_env), String.to_charlist(token)} | clear_env]}
       ])
 
     os_pid =

@@ -79,10 +79,12 @@ def payload(root=ROOT):
         mli = sdk / "src/experimental" / (module + ".mli")
         if mli.is_file():
             copy(mli, "src/" + mli.name)
+    copy(sdk / "src/praxo_plugin_io_stubs.c", "src/praxo_plugin_io_stubs.c")
     for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
         copy(sdk / name, name)
     copy(sdk / "api" / f"{version}.txt", f"api/{version}.txt")
-    for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml"):
+    for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml",
+                 "plugin_pipe.ml"):
         copy(sdk / "tests" / name, "tests/" + name)
     copy(sdk / "tests/process_plugin.ml", "tests/process_plugin.ml")
     if not (root / "spec/vectors").is_dir():
@@ -109,7 +111,7 @@ Provider HTTP transport is caller-owned; no HTTP client or credentials are bundl
 
 ## Get Started
 
-Requires OCaml >= 4.14 and Dune >= 3.0; tests run in bytecode mode.
+Requires OCaml >= 4.14, Dune >= 3.0, and its matching C compiler; tests run in bytecode mode.
 From this standalone source directory:
 
 ```sh
@@ -164,24 +166,42 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (wrapped false)
  (modules {modules})
  (private_modules {private_modules})
+ (flags (:standard -g))
+ (foreign_stubs
+  (language c)
+  (names praxo_plugin_io_stubs))
  (libraries unix))
 """.encode()
-    files["tests/dune"] = b"""(executable
+    files["tests/dune"] = b"""(env
+ (_ (flags (:standard -g))))
+
+(executable
  (name process_plugin)
+ (modes byte)
+ (link_flags (:standard -custom -g))
  (modules process_plugin)
  (libraries praxo-core unix))
 
 (test
  (name praxo_tests)
  (modes byte)
+ (link_flags (:standard -custom -g))
  (modules praxo_tests praxo_adapter_tests)
  (libraries praxo-core unix)
  (deps (source_tree spec) (source_tree tests))
  (action (run %{test} spec %{exe:process_plugin.exe})))
 
 (test
+ (name plugin_pipe)
+ (modes byte)
+ (link_flags (:standard -custom -g))
+ (modules plugin_pipe)
+ (libraries praxo-core unix))
+
+(test
  (name praxo_portable_shared_tests)
  (modes byte)
+ (link_flags (:standard -custom -g))
  (modules praxo_portable_shared_tests)
  (libraries praxo-core unix)
  (deps (source_tree spec))

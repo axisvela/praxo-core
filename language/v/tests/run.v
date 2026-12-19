@@ -1083,6 +1083,56 @@ fn test_mcp() {
 	client.close()
 }
 
+fn test_plugin_process() {
+	python := os.find_abs_path_of_executable('python3') or {
+		os.find_abs_path_of_executable('python') or { 'python' }
+	}
+	mut fixture := 'language/v/tests/fixtures/process_plugin.py'
+	if !os.exists(fixture) {
+		fixture = 'tests/fixtures/process_plugin.py'
+	}
+	mut host := praxo.start_plugin_process(praxo.PluginProcessConfig{
+		plugin_id: 'com.example.echo'
+		path: python
+		args: [fixture]
+		invoke_timeout: 2 * time.second
+		grace_period: 2 * time.second
+	}) or { panic(err) }
+	path_value := host.invoke('tool.provider', 'env', 'PATH'.bytes()) or { panic(err) }
+	assert path_value.len == 0
+	token_value := host.invoke('tool.provider', 'env', 'PRAXOVELA_PLUGIN_TOKEN'.bytes()) or { panic(err) }
+	assert token_value.len > 0
+	host.stop()
+	mut explicit_host := praxo.start_plugin_process(praxo.PluginProcessConfig{
+		plugin_id: 'com.example.echo'
+		path: python
+		args: [fixture]
+		env: { 'PRAXO_TEST_ENV': 'replaced' }
+		invoke_timeout: 2 * time.second
+		grace_period: 2 * time.second
+	}) or { panic(err) }
+	value := explicit_host.invoke('tool.provider', 'env', 'PRAXO_TEST_ENV'.bytes()) or { panic(err) }
+	assert value == 'replaced'.bytes()
+	parent := explicit_host.invoke('tool.provider', 'env', 'PATH'.bytes()) or { panic(err) }
+	assert parent.len == 0
+	explicit_host.stop()
+	mut slow_host := praxo.start_plugin_process(praxo.PluginProcessConfig{
+		plugin_id: 'com.example.echo'
+		path: python
+		args: [fixture]
+		invoke_timeout: 200 * time.millisecond
+		grace_period: 200 * time.millisecond
+	}) or { panic(err) }
+	mut timed_out := false
+	_ := slow_host.invoke('tool.provider', 'block', []) or {
+		timed_out = err.msg().contains('TIMEOUT')
+		[]u8{}
+	}
+	assert timed_out
+	assert !slow_host.active
+	slow_host.stop()
+}
+
 fn allow_all_policy(_kind string) bool {
 	return true
 }
@@ -2660,5 +2710,6 @@ fn main() {
 	test_retriever()
 	test_delegation()
 	test_mcp()
+	test_plugin_process()
 	println('v tests passed')
 }

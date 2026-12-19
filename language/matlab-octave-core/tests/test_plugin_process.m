@@ -14,6 +14,8 @@ host = praxo.PluginProcess(config);
 cleanup = onCleanup(@() host.stop());
 assert(strcmp(host.invoke('tool.provider', 'echo', '{"text":"hi"}'), ...
     '{"text":"hi"}'));
+assert(isempty(host.invoke('tool.provider', 'env', 'PATH')));
+assert(~isempty(host.invoke('tool.provider', 'env', 'PRAXOVELA_PLUGIN_TOKEN')));
 assert(strcmp(host.invoke('tool.provider', 'echo', 'hello'), 'hello'));
 try
     host.invoke('tool.provider', 'denied', '');

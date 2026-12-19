@@ -60,6 +60,10 @@
   `pkg/plugin/host/process/launcher_linux.go` 和 `limits_linux.go`。
 - **没有 WASM CPU fuel。** CPU 密集型 guest 依赖上下文取消和强制终止，
   而不是确定性的 fuel 计量。
+- **Julia Windows 环境运行时。** 插件宿主传入显式 token-only 环境，但 Julia 的
+  Windows/libuv 仍会保留系统及用户变量，包括 `PATH`、`SYSTEMROOT`、
+  `HOME`、`TEMP` 和 `USERPROFILE`。marker 隔离测试通过不能证明严格 token-only；
+  严格清空 Windows 环境仍需要操作系统级边界或 launcher 修改。
 - **HTTP 重定向。** `pkg/httpclient` 和内置 OpenAI 兼容适配器默认拒绝跨源及
   HTTPS 到 HTTP 的重定向，因此凭据与请求体不会被转发到其他 scheme、host 或
   端口。调用方自行设置 `CheckRedirect` 的 `*http.Client` 由其自行负责该策略。

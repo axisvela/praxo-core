@@ -56,6 +56,7 @@ public sealed class PluginProcessHost : IDisposable
 
     private readonly PluginProcessConfig _config;
     private readonly string _token;
+    private readonly SemaphoreSlim _exchangeGate = new(1, 1);
     private Process? _process;
     private long _sequence;
     private bool _active;
@@ -105,9 +106,9 @@ public sealed class PluginProcessHost : IDisposable
         {
             info.WorkingDirectory = _config.Dir;
         }
+        info.Environment.Clear();
         if (_config.Env != null)
         {
-            info.Environment.Clear();
             foreach (var (key, value) in _config.Env)
             {
                 info.Environment[key] = value;
@@ -171,101 +172,118 @@ public sealed class PluginProcessHost : IDisposable
     private async Task<byte[]> CallAsync(
         string service, string method, byte[] payload, TimeSpan timeout)
     {
-        var process = _process
-            ?? throw new PluginProcessException("INTERNAL", "plugin: process is closed");
-        var id = $"req-{Interlocked.Increment(ref _sequence)}";
-        var frame = new JsonObject
-        {
-            ["id"] = id,
-            ["version"] = ProtocolVersion,
-            ["plugin_id"] = _config.PluginId,
-            ["service"] = service,
-            ["method"] = method,
-            ["token"] = _token,
-            ["payload"] = Convert.ToBase64String(payload),
-        };
-        var encoded = frame.ToJsonString() + "\n";
-        if (Encoding.UTF8.GetByteCount(encoded) > _config.MaxFrameBytes)
-        {
-            throw new PluginProcessException(
-                "INVALID_REQUEST", "plugin: request frame too large");
-        }
         using var cancellation = new CancellationTokenSource(timeout);
-        var bytes = Encoding.UTF8.GetBytes(encoded);
+        var entered = false;
         try
         {
-            await process.StandardInput.BaseStream.WriteAsync(bytes, cancellation.Token)
-                .AsTask().WaitAsync(cancellation.Token);
-            await process.StandardInput.BaseStream.FlushAsync(cancellation.Token)
-                .WaitAsync(cancellation.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            Terminate();
-            throw new PluginProcessException("TIMEOUT", "plugin: invocation timed out");
-        }
-        catch (IOException)
-        {
-            Terminate();
-            throw new PluginProcessException("INTERNAL", "plugin: request write failed");
-        }
-        while (true)
-        {
-            string? line;
+            await _exchangeGate.WaitAsync(cancellation.Token);
+            entered = true;
+            var process = _process
+                ?? throw new PluginProcessException("INTERNAL", "plugin: process is closed");
+            var id = $"req-{Interlocked.Increment(ref _sequence)}";
+            var frame = new JsonObject
+            {
+                ["id"] = id,
+                ["version"] = ProtocolVersion,
+                ["plugin_id"] = _config.PluginId,
+                ["service"] = service,
+                ["method"] = method,
+                ["token"] = _token,
+                ["payload"] = Convert.ToBase64String(payload),
+            };
+            var encoded = frame.ToJsonString() + "\n";
+            if (Encoding.UTF8.GetByteCount(encoded) > _config.MaxFrameBytes)
+            {
+                throw new PluginProcessException(
+                    "INVALID_REQUEST", "plugin: request frame too large");
+            }
+            var bytes = Encoding.UTF8.GetBytes(encoded);
             try
             {
-                line = await ReadBoundedLineAsync(
-                    process.StandardOutput, _config.MaxFrameBytes, cancellation.Token);
+                await process.StandardInput.BaseStream.WriteAsync(bytes, cancellation.Token)
+                    .AsTask().WaitAsync(cancellation.Token);
+                await process.StandardInput.BaseStream.FlushAsync(cancellation.Token)
+                    .WaitAsync(cancellation.Token);
             }
             catch (OperationCanceledException)
             {
-                SendCancel(id);
                 Terminate();
-                throw new PluginProcessException(
-                    "TIMEOUT", "plugin: invocation timed out");
+                throw new PluginProcessException("TIMEOUT", "plugin: invocation timed out");
             }
             catch (IOException)
             {
                 Terminate();
-                throw new PluginProcessException(
-                    "INTERNAL", "plugin: response frame too large");
+                throw new PluginProcessException("INTERNAL", "plugin: request write failed");
             }
-            if (line == null)
+            while (true)
             {
-                var detail = StderrText;
-                Terminate();
-                throw new PluginProcessException(
-                    "INTERNAL", detail.Length == 0 ? "plugin: process exited" : detail);
-            }
+                string? line;
+                try
+                {
+                    line = await ReadBoundedLineAsync(
+                        process.StandardOutput, _config.MaxFrameBytes, cancellation.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    SendCancel(id);
+                    Terminate();
+                    throw new PluginProcessException(
+                        "TIMEOUT", "plugin: invocation timed out");
+                }
+                catch (IOException)
+                {
+                    Terminate();
+                    throw new PluginProcessException(
+                        "INTERNAL", "plugin: response frame too large");
+                }
+                if (line == null)
+                {
+                    var detail = StderrText;
+                    Terminate();
+                    throw new PluginProcessException(
+                        "INTERNAL", detail.Length == 0 ? "plugin: process exited" : detail);
+                }
 
-            JsonObject? response;
-            try
-            {
-                response = JsonNode.Parse(line) as JsonObject;
+                JsonObject? response;
+                try
+                {
+                    response = JsonNode.Parse(line) as JsonObject;
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    continue;
+                }
+                if (response == null ||
+                    response["id"]?.GetValue<string>() != id)
+                {
+                    continue;
+                }
+                if (response["ok"]?.GetValue<bool>() != true)
+                {
+                    var code = response["code"]?.GetValue<string>() ?? "INTERNAL";
+                    var message = response["message"]?.GetValue<string>() ?? "";
+                    throw new PluginProcessException(code, message);
+                }
+                var payloadText = response["payload"]?.GetValue<string>() ?? "";
+                try
+                {
+                    return Convert.FromBase64String(payloadText);
+                }
+                catch (FormatException)
+                {
+                    throw new PluginProcessException("INTERNAL", "plugin: invalid payload");
+                }
             }
-            catch (System.Text.Json.JsonException)
+        }
+        catch (OperationCanceledException) when (!entered)
+        {
+            throw new PluginProcessException("TIMEOUT", "plugin: invocation timed out");
+        }
+        finally
+        {
+            if (entered)
             {
-                continue;
-            }
-            if (response == null ||
-                response["id"]?.GetValue<string>() != id)
-            {
-                continue;
-            }
-            if (response["ok"]?.GetValue<bool>() != true)
-            {
-                var code = response["code"]?.GetValue<string>() ?? "INTERNAL";
-                var message = response["message"]?.GetValue<string>() ?? "";
-                throw new PluginProcessException(code, message);
-            }
-            var payloadText = response["payload"]?.GetValue<string>() ?? "";
-            try
-            {
-                return Convert.FromBase64String(payloadText);
-            }
-            catch (FormatException)
-            {
-                throw new PluginProcessException("INTERNAL", "plugin: invalid payload");
+                _exchangeGate.Release();
             }
         }
     }

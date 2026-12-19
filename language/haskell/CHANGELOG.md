@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Clear plugin active state and terminate the child after transport or invalid
+  response errors, while preserving ordinary business-denial behavior.
+- Default plugin environments no longer inherit parent variables. Supply
+  required variables with `pluginEnv` and use an absolute interpreter path.
+
 ## 0.16.0 - 2026-12-18
 
 Source tag `haskell/v0.16.0`.

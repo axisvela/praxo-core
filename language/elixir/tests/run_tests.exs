@@ -125,9 +125,15 @@ defmodule Praxo.Tests do
       args: [fixture],
       invoke_timeout: 2_000
     }
+    System.put_env("PRAXO_TEST_PARENT_ONLY", "parent")
     {:ok, host} = Praxo.PluginProcess.start(config)
     {:ok, payload} = Praxo.PluginProcess.invoke(host, "tool.provider", "echo", ~s({"text":"hi"}))
     check(payload == ~s({"text":"hi"}), "plugin process echo")
+    {:ok, parent_env} = Praxo.PluginProcess.invoke(host, "tool.provider", "env", "PRAXO_TEST_PARENT_ONLY")
+    check(parent_env == "", "plugin process default environment isolated")
+    {:ok, token_env} = Praxo.PluginProcess.invoke(host, "tool.provider", "env", "PRAXOVELA_PLUGIN_TOKEN")
+    check(token_env != "", "plugin process token environment present")
+    System.delete_env("PRAXO_TEST_PARENT_ONLY")
     {:error, denied} = Praxo.PluginProcess.invoke(host, "tool.provider", "denied", "")
     check(denied.code == "CAPABILITY_DENIED", "plugin process denied")
     :ok = Praxo.PluginProcess.stop(host)

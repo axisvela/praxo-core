@@ -9,6 +9,7 @@ import x.json2
 pub const plugin_process_protocol_version = 1
 pub const plugin_process_control_service = 'host.control'
 pub const plugin_process_default_token_env = 'PRAXOVELA_PLUGIN_TOKEN'
+const plugin_process_max_frame = 8 * 1024 * 1024
 
 pub struct PluginProcessConfig {
 pub mut:
@@ -59,10 +60,7 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 	process.use_pgroup = true
 	process.set_args(config.args)
 	process.set_redirect_stdio()
-	mut env := os.environ()
-	if config.env.len > 0 {
-		env = config.env.clone()
-	}
+	mut env := config.env.clone()
 	token_env := if config.token_env_var != '' {
 		config.token_env_var
 	} else {
@@ -78,7 +76,9 @@ pub fn start_plugin_process(config PluginProcessConfig) !&PluginProcessHost {
 		process: process
 	}
 	_ := host.call(plugin_process_control_service, 'health', '', config.start_timeout) or {
+		host.active = false
 		process.signal_pgkill()
+		process.close()
 		return error(err.msg())
 	}
 	host.active = true
@@ -116,16 +116,30 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 	frame['method'] = json2.Any(method)
 	frame['token'] = json2.Any(host.token)
 	frame['payload'] = json2.Any(payload)
-	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
 	deadline := time.now().add(timeout)
+	encoded := encode_json(json2.Any(frame)) + '\n'
+	if encoded.len > plugin_process_max_frame {
+		return PluginProcessError{ code: 'INVALID_REQUEST', message: 'plugin: request frame too large' }
+	}
+	plugin_process_write(mut host.process, encoded, deadline) or {
+		host.active = false
+		host.process.signal_pgkill()
+		return err
+	}
 	for {
 		if time.now() > deadline {
-			host.cancel(id)
+			host.active = false
 			host.process.signal_pgkill()
 			return PluginProcessError{ code: 'TIMEOUT', message: 'plugin: invocation timed out' }
 		}
 		if host.process.is_pending(.stdout) {
-			host.buffer += host.process.stdout_read()
+			chunk := host.process.stdout_read()
+			if host.buffer.len + chunk.len > plugin_process_max_frame {
+				host.active = false
+				host.process.signal_pgkill()
+				return PluginProcessError{ code: 'INTERNAL', message: 'plugin: response exceeds maximum frame size' }
+			}
+			host.buffer += chunk
 			for {
 				index := host.buffer.index('\n') or { -1 }
 				if index < 0 {
@@ -143,6 +157,11 @@ fn (mut host PluginProcessHost) call(service string, method string, payload stri
 				response := decoded as map[string]json2.Any
 				if get_string(response, 'id') or { '' } != id {
 					continue
+				}
+				if get_int(response, 'version', 0) != plugin_process_protocol_version {
+					host.active = false
+					host.process.signal_pgkill()
+					return PluginProcessError{ code: 'INTERNAL', message: 'plugin: invalid response version' }
 				}
 				if !get_bool(response, 'ok', false) {
 					code := get_string(response, 'code') or { 'INTERNAL' }
@@ -166,7 +185,11 @@ fn (mut host PluginProcessHost) cancel(id string) {
 	frame['service'] = json2.Any(plugin_process_control_service)
 	frame['method'] = json2.Any('cancel')
 	frame['token'] = json2.Any(host.token)
-	host.process.stdin_write(encode_json(json2.Any(frame)) + '\n')
+	plugin_process_write(mut host.process, encode_json(json2.Any(frame)) + '\n',
+		time.now().add(host.config.grace_period)) or {
+		host.active = false
+		host.process.signal_pgkill()
+	}
 }
 
 fn normalize_code(code string) string {

@@ -87,7 +87,7 @@ class ProcessHost:
     def start(self) -> None:
         if self._process is not None:
             raise PraxoError("plugin: host already started")
-        env = dict(os.environ if self.config.env is None else self.config.env)
+        env = dict(self.config.env or {})
         env[self.config.token_env_var] = self._token
         spawn_options: dict[str, object] = {}
         if os.name == "posix":

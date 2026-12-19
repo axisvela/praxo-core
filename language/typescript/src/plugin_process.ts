@@ -98,7 +98,7 @@ export class ProcessHost {
   async start(): Promise<void> {
     if (this.process) throw new PluginError("plugin: host already started");
     const env: NodeJS.ProcessEnv = {
-      ...(this.config.env ?? process.env),
+      ...(this.config.env ?? {}),
       [this.config.tokenEnvVar ?? PLUGIN_DEFAULT_TOKEN_ENV]: this.token,
     };
     const child = spawn(this.config.path, this.config.args ?? [], {

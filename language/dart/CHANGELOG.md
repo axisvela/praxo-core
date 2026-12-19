@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Bound plugin admission to 64 pending exchanges, include queue waiting in the
+  timeout, and reject invalid response versions. Queue overload returns
+  `INVALID_REQUEST`; expired queued requests are not sent to the plugin.
+- Plugin environments no longer inherit ambient variables. Pass required
+  variables explicitly in `PluginProcessConfig.env`.
+
 ## 0.14.0 - 2026-12-18
 
 Source tag `dart/v0.14.0`.

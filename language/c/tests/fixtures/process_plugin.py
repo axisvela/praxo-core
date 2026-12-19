@@ -47,6 +47,15 @@ for raw in sys.stdin.buffer:
             "ok": True,
             "payload": base64.b64encode(encoded).decode(),
         })
+    elif method == "env":
+        key = base64.b64decode(request.get("payload", "")).decode("utf-8")
+        value = os.environ.get(key, "")
+        respond({
+            "id": request.get("id", ""),
+            "version": 1,
+            "ok": True,
+            "payload": base64.b64encode(value.encode("utf-8")).decode("ascii"),
+        })
     elif method == "denied":
         respond({
             "id": request.get("id", ""),

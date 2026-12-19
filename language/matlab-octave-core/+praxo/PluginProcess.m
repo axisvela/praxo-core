@@ -41,6 +41,7 @@ classdef PluginProcess < handle
             end
             builder = javaObject('java.lang.ProcessBuilder', command);
             environment = builder.environment();
+            environment.clear();
             values = javaArray('java.lang.Object', 2);
             values(1) = javaObject('java.lang.String', 'PRAXOVELA_PLUGIN_TOKEN');
             values(2) = javaObject('java.lang.String', self.token);

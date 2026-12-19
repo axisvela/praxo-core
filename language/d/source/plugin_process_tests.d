@@ -21,6 +21,8 @@ void main() {
     scope (exit) host.stop();
     auto response = host.invoke("tool.provider", "echo", "{\"text\":\"hi\"}");
     assert(cast(string) response == "{\"text\":\"hi\"}");
+    assert(cast(string) host.invoke("tool.provider", "env", "PATH") == "");
+    assert(host.invoke("tool.provider", "env", "PRAXOVELA_PLUGIN_TOKEN").length > 0);
     auto started = MonoTime.currTime;
     bool timedOut = false;
     try {

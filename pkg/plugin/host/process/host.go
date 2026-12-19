@@ -39,7 +39,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"os"
 	"os/exec"
 	"sync"
 	"sync/atomic"
@@ -126,8 +125,8 @@ type Config struct {
 	Path string
 	Args []string
 	Dir  string
-	// Env, when non-nil, replaces the child environment base. The channel
-	// token is always appended by the host.
+	// Env is the complete child environment base; nil or empty starts with no
+	// parent variables. The channel token is always appended by the host.
 	Env []string
 	// Token overrides the channel token; empty generates a random one.
 	Token string
@@ -307,11 +306,7 @@ func (h *Host) Start(ctx context.Context) error {
 	if envVar == "" {
 		envVar = tokenEnvVar
 	}
-	if h.cfg.Env != nil {
-		cmd.Env = append([]string(nil), h.cfg.Env...)
-	} else {
-		cmd.Env = os.Environ()
-	}
+	cmd.Env = append([]string(nil), h.cfg.Env...)
 	cmd.Env = append(cmd.Env, envVar+"="+h.token)
 
 	stdin, err := cmd.StdinPipe()

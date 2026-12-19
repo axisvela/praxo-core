@@ -1254,9 +1254,17 @@ test_plugin_process() ->
         start_timeout => 2000,
         invoke_timeout => 2000
     },
+    os:putenv("PRAXO_TEST_PARENT_ONLY", "parent"),
     {ok, Host} = praxo_plugin_process:start(Config),
     {ok, <<"{\"text\":\"hi\"}">>} =
         praxo_plugin_process:invoke(Host, <<"tool.provider">>, <<"echo">>, <<"{\"text\":\"hi\"}">>),
+    {ok, ParentEnv} =
+        praxo_plugin_process:invoke(Host, <<"tool.provider">>, <<"env">>, <<"PRAXO_TEST_PARENT_ONLY">>),
+    check(ParentEnv == <<>>, <<"plugin process default environment isolated">>),
+    {ok, TokenEnv} =
+        praxo_plugin_process:invoke(Host, <<"tool.provider">>, <<"env">>, <<"PRAXOVELA_PLUGIN_TOKEN">>),
+    check(TokenEnv =/= <<>>, <<"plugin process token environment present">>),
+    os:unsetenv("PRAXO_TEST_PARENT_ONLY"),
     {error, {call_error, <<"CAPABILITY_DENIED">>, _}} =
         praxo_plugin_process:invoke(Host, <<"tool.provider">>, <<"denied">>, <<>>),
     ok = praxo_plugin_process:stop(Host),

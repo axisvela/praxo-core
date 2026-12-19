@@ -1398,9 +1398,12 @@ check(schema_spec.parameters['required'] == ['target'] && schema_spec.risk == 'w
       'tool schema')
 
 plugin_fixture = File.expand_path('fixtures/process_plugin.py', __dir__)
+python_path = ENV['PYTHON'] || ENV.fetch('PATH', '').split(File::PATH_SEPARATOR).flat_map do |dir|
+  %w[python3 python python3.exe python.exe].map { |name| File.join(dir, name) }
+end.find { |candidate| File.executable?(candidate) } || 'python'
 plugin_config = Praxo::PluginProcessConfig.new(
   plugin_id: 'com.example.echo',
-  path: ENV.fetch('PYTHON', 'python'),
+  path: python_path,
   args: [plugin_fixture],
   invoke_timeout: 2.0,
   grace_period: 2.0
@@ -1419,6 +1422,40 @@ end
 plugin_host.stop
 check(!plugin_host.active?, 'plugin process stopped')
 
+isolated_host = Praxo::PluginProcessHost.new(Praxo::PluginProcessConfig.new(
+  plugin_id: 'com.example.echo',
+  path: python_path,
+  args: [plugin_fixture],
+  invoke_timeout: 2.0,
+  grace_period: 2.0
+))
+isolated_host.start
+begin
+  check(isolated_host.invoke('tool.provider', 'env', 'PATH').empty?,
+        'plugin default environment isolated')
+  check(!isolated_host.invoke('tool.provider', 'env', 'PRAXOVELA_PLUGIN_TOKEN').empty?,
+        'plugin token environment present')
+ensure
+  isolated_host.stop
+end
+explicit_host = Praxo::PluginProcessHost.new(Praxo::PluginProcessConfig.new(
+  plugin_id: 'com.example.echo',
+  path: python_path,
+  args: [plugin_fixture],
+  env: { 'PRAXO_TEST_ENV' => 'replaced' },
+  invoke_timeout: 2.0,
+  grace_period: 2.0
+))
+explicit_host.start
+begin
+  check(explicit_host.invoke('tool.provider', 'env', 'PRAXO_TEST_ENV') == 'replaced',
+        'plugin explicit environment present')
+  check(explicit_host.invoke('tool.provider', 'env', 'PATH').empty?,
+        'plugin parent environment excluded')
+ensure
+  explicit_host.stop
+end
+
 idle_host = Praxo::PluginProcessHost.new(plugin_config)
 begin
   idle_host.invoke('tool.provider', 'echo')
@@ -1429,7 +1466,7 @@ end
 
 slow_host = Praxo::PluginProcessHost.new(Praxo::PluginProcessConfig.new(
   plugin_id: 'com.example.echo',
-  path: ENV.fetch('PYTHON', 'python'),
+  path: python_path,
   args: [plugin_fixture],
   invoke_timeout: 0.2,
   grace_period: 1.0

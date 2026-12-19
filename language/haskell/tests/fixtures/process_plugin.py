@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sys
@@ -35,6 +36,15 @@ for raw in sys.stdin.buffer:
             "ok": True,
             "payload": request.get("payload", ""),
         })
+    elif method == "env":
+        key = base64.b64decode(request.get("payload", "")).decode("utf-8")
+        value = os.environ.get(key, "")
+        respond({
+            "id": request.get("id", ""),
+            "version": 1,
+            "ok": True,
+            "payload": base64.b64encode(value.encode("utf-8")).decode("ascii"),
+        })
     elif method == "denied":
         respond({
             "id": request.get("id", ""),
@@ -43,6 +53,8 @@ for raw in sys.stdin.buffer:
             "code": "CAPABILITY_DENIED",
             "message": "denied",
         })
+    elif method == "close":
+        raise SystemExit(0)
     elif method == "block":
         time.sleep(30)
     elif method == "slow":

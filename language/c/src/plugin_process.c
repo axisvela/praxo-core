@@ -160,33 +160,10 @@ static unsigned char *px_b64_decode(const char *text, size_t *length) {
 #ifdef _WIN32
 
 static char *px_environment(const char *token) {
-    char *source = GetEnvironmentStringsA();
-    if (source == NULL) return NULL;
-    size_t total = 1;
-    for (char *p = source; *p != '\0'; p += strlen(p) + 1) {
-        if (strncmp(p, PX_PLUGIN_TOKEN_ENV "=",
-                strlen(PX_PLUGIN_TOKEN_ENV) + 1) == 0)
-            continue;
-        total += strlen(p) + 1;
-    }
-    total += strlen(PX_PLUGIN_TOKEN_ENV) + strlen(token) + 2;
-    char *block = malloc(total);
-    if (block == NULL) {
-        FreeEnvironmentStringsA(source);
-        return NULL;
-    }
-    char *target = block;
-    for (char *p = source; *p != '\0'; p += strlen(p) + 1) {
-        if (strncmp(p, PX_PLUGIN_TOKEN_ENV "=",
-                strlen(PX_PLUGIN_TOKEN_ENV) + 1) == 0)
-            continue;
-        size_t length = strlen(p) + 1;
-        memcpy(target, p, length);
-        target += length;
-    }
-    FreeEnvironmentStringsA(source);
-    target += sprintf(target, "%s=%s", PX_PLUGIN_TOKEN_ENV, token) + 1;
-    *target = '\0';
+    size_t total = strlen(PX_PLUGIN_TOKEN_ENV) + 1 + strlen(token) + 2;
+    char *block = calloc(total, 1);
+    if (block == NULL) return NULL;
+    snprintf(block, total, "%s=%s", PX_PLUGIN_TOKEN_ENV, token);
     return block;
 }
 

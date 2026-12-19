@@ -30,6 +30,37 @@ class ProcessHostTests(unittest.TestCase):
                 b'{"text":"hi"}',
             )
 
+    def test_environment_is_isolated_by_default_and_explicit(self) -> None:
+        import os
+
+        previous = os.environ.get("PRAXO_TEST_PARENT_ONLY")
+        os.environ["PRAXO_TEST_PARENT_ONLY"] = "parent"
+        try:
+            with praxo.ProcessHost(self.config()) as host:
+                self.assertEqual(
+                    host.invoke("tool.provider", "env", b"PRAXO_TEST_PARENT_ONLY"),
+                    b"",
+                )
+                self.assertTrue(
+                    host.invoke("tool.provider", "env", b"PRAXOVELA_PLUGIN_TOKEN")
+                )
+            with praxo.ProcessHost(
+                self.config(env={"PRAXO_TEST_ENV": "replaced"})
+            ) as host:
+                self.assertEqual(
+                    host.invoke("tool.provider", "env", b"PRAXO_TEST_ENV"),
+                    b"replaced",
+                )
+                self.assertEqual(
+                    host.invoke("tool.provider", "env", b"PRAXO_TEST_PARENT_ONLY"),
+                    b"",
+                )
+        finally:
+            if previous is None:
+                os.environ.pop("PRAXO_TEST_PARENT_ONLY", None)
+            else:
+                os.environ["PRAXO_TEST_PARENT_ONLY"] = previous
+
     def test_unknown_method_and_denied(self) -> None:
         with praxo.ProcessHost(self.config()) as host:
             with self.assertRaises(praxo.PluginCallError) as denied:

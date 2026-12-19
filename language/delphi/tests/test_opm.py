@@ -35,7 +35,11 @@ class PackageTests(unittest.TestCase):
         self.tree.write(self.root / DESCRIPTOR, encoding="utf-8")
 
     def test_current_inventory(self):
-        self.assertEqual(len(validate_package(self.root)), 21)
+        names = validate_package(self.root)
+        self.assertEqual(set(names), {
+            f"src/{source.name}" for source in self.src.glob("praxo*.pas")
+        })
+        self.assertIn("src/praxo_process_io.pas", names)
 
     def test_package_name_matches_descriptor(self):
         self.tree.getroot().find("Package/Name").set("Value", "wrong")
@@ -84,7 +88,7 @@ class PackageTests(unittest.TestCase):
 
     def test_removed_declaration(self):
         self.files.remove(self.files[-1])
-        self.files.set("Count", "20")
+        self.files.set("Count", str(len(self.files)))
         self.save()
         with self.assertRaisesRegex(ValueError, "unit inventory"):
             validate_package(self.root)
@@ -106,7 +110,7 @@ class PackageTests(unittest.TestCase):
             validate_package(self.root)
 
     def test_numbering(self):
-        self.files[-1].tag = "Item22"
+        self.files[-1].tag = f"Item{len(self.files) + 1}"
         self.save()
         with self.assertRaisesRegex(ValueError, "numbering"):
             validate_package(self.root)
@@ -204,8 +208,14 @@ class PackageTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which(os.environ.get("FPC", "fpc")), "FPC required")
     def test_artifact_declared_consumer_rejects_removed_unit(self):
-        self.files.remove(self.files[-1])
-        self.files.set("Count", "20")
+        candidate = next(
+            item for item in self.files
+            if item.find("UnitName").get("Value") == "praxo_candidate"
+        )
+        self.files.remove(candidate)
+        for index, item in enumerate(self.files, 1):
+            item.tag = f"Item{index}"
+        self.files.set("Count", str(len(self.files)))
         self.save()
         artifact = Path(self.temp.name) / "broken.zip"
         with zipfile.ZipFile(artifact, "w") as archive:

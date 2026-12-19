@@ -16,7 +16,7 @@
         <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
     </CompilerOptions>
-    <Files Count="21">
+    <Files Count="22">
       <Item1>
         <Filename Value="src/praxo.pas"/>
         <UnitName Value="praxo"/>
@@ -46,8 +46,8 @@
         <UnitName Value="praxo_harmovela"/>
       </Item7>
       <Item8>
-        <Filename Value="src/praxo_mcp.pas"/>
-        <UnitName Value="praxo_mcp"/>
+        <Filename Value="src/praxo_process_io.pas"/>
+        <UnitName Value="praxo_process_io"/>
       </Item8>
       <Item9>
         <Filename Value="src/praxo_anthropic.pas"/>
@@ -101,6 +101,10 @@
         <Filename Value="src/praxo_candidate.pas"/>
         <UnitName Value="praxo_candidate"/>
       </Item21>
+      <Item22>
+        <Filename Value="src/praxo_mcp.pas"/>
+        <UnitName Value="praxo_mcp"/>
+      </Item22>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

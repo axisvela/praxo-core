@@ -358,7 +358,7 @@ internal static class Program
         var config = new PluginProcessConfig
         {
             PluginId = "com.example.echo",
-            Path = Environment.GetEnvironmentVariable("PYTHON") ?? "python",
+            Path = PythonExecutable(),
             Args = new List<string> { fixture },
             InvokeTimeout = TimeSpan.FromSeconds(2),
             GracePeriod = TimeSpan.FromSeconds(2),
@@ -378,6 +378,59 @@ internal static class Program
             catch (PluginProcessException error)
             {
                 Check(error.Code == "CAPABILITY_DENIED", "plugin process denied");
+            }
+        }
+
+        var isolated = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = config.Args,
+            InvokeTimeout = TimeSpan.FromSeconds(2),
+            GracePeriod = TimeSpan.FromSeconds(2),
+        };
+        using (var host = new PluginProcessHost(isolated))
+        {
+            host.Start();
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PATH")).Length == 0,
+                "plugin default environment isolated");
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PRAXOVELA_PLUGIN_TOKEN")).Length > 0,
+                "plugin token environment present");
+        }
+        var explicitConfig = new PluginProcessConfig
+        {
+            PluginId = "com.example.echo",
+            Path = config.Path,
+            Args = config.Args,
+            Env = new Dictionary<string, string> { ["PRAXO_TEST_ENV"] = "replaced" },
+            InvokeTimeout = TimeSpan.FromSeconds(2),
+            GracePeriod = TimeSpan.FromSeconds(2),
+        };
+        using (var host = new PluginProcessHost(explicitConfig))
+        {
+            host.Start();
+            Check(Encoding.UTF8.GetString(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PRAXO_TEST_ENV"))) == "replaced",
+                "plugin explicit environment present");
+            Check(host.Invoke("tool.provider", "env",
+                Encoding.UTF8.GetBytes("PATH")).Length == 0,
+                "plugin parent environment excluded");
+        }
+        using (var host = new PluginProcessHost(isolated))
+        {
+            host.Start();
+            var tasks = Enumerable.Range(0, 8).Select(index => Task.Run(() =>
+            {
+                var payload = Encoding.UTF8.GetBytes($"{{\"text\":\"worker-{index}\"}}");
+                return (index, payload: host.Invoke("tool.provider", "echo", payload));
+            })).ToArray();
+            Check(Task.WaitAll(tasks, TimeSpan.FromSeconds(10)), "plugin concurrent calls bounded");
+            foreach (var task in tasks)
+            {
+                var expected = Encoding.UTF8.GetBytes($"{{\"text\":\"worker-{task.Result.index}\"}}");
+                Check(task.Result.payload.SequenceEqual(expected), "plugin concurrent response matched");
             }
         }
 
@@ -433,6 +486,31 @@ internal static class Program
             Check(started.Elapsed < TimeSpan.FromSeconds(2), "plugin write timeout bounded");
         }
     }
+    private static string PythonExecutable()
+    {
+        var configured = Environment.GetEnvironmentVariable("PYTHON");
+        if (!string.IsNullOrEmpty(configured))
+        {
+            return configured;
+        }
+        var names = OperatingSystem.IsWindows()
+            ? new[] { "python.exe", "python3.exe" }
+            : new[] { "python3", "python" };
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "")
+                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            foreach (var name in names)
+            {
+                var candidate = Path.Combine(directory, name);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+        return "python";
+    }
+
     private static void TestPolicy()
     {
         var root = Path.Combine(Path.GetTempPath(), $"praxo-test-{Guid.NewGuid():N}");

@@ -41,6 +41,20 @@ let handle_request request =
           ("ok", Bool true);
           ("payload", String (string_field "payload" request));
         ]
+    | "env_has_parent" ->
+        respond [
+          ("id", String id);
+          ("version", Number 1.0);
+          ("ok", Bool true);
+          ("payload", String (if Sys.getenv_opt "PRAXO_TEST_PARENT_ONLY" = None then "" else "eA=="));
+        ]
+    | "token_present" ->
+        respond [
+          ("id", String id);
+          ("version", Number 1.0);
+          ("ok", Bool true);
+          ("payload", String (if token = "" then "" else "eA=="));
+        ]
     | "denied" ->
         respond [
           ("id", String id);

@@ -33,6 +33,7 @@ type
     FProcess: TProcess;
     FSeq: Integer;
     FActive: Boolean;
+    FTimeoutMs: Cardinal;
     function Call(const Service, Method: string; const Payload: RawByteString): RawByteString;
   public
     constructor Create(const Config: TPraxoPluginProcessConfig);
@@ -45,6 +46,8 @@ type
   end;
 
 implementation
+
+uses praxo_process_io;
 
 procedure TerminateProcessTree(AProcess: TProcess);
 begin
@@ -96,6 +99,10 @@ begin
   FProcess.Environment.Add(PraxoPluginTokenEnv + '=' + FToken);
   FProcess.Execute;
   try
+    if FConfig.StartTimeoutMs = 0 then
+      FTimeoutMs := 10000
+    else
+      FTimeoutMs := FConfig.StartTimeoutMs;
     Call(PraxoPluginControlService, PraxoPluginHealth, '');
   except
     Stop;
@@ -111,6 +118,7 @@ begin
   if FActive then
   begin
     try
+      FTimeoutMs := 5000;
       Call(PraxoPluginControlService, PraxoPluginShutdown, '');
     except
     end;
@@ -124,16 +132,20 @@ function TPraxoPluginProcess.Call(const Service, Method: string;
   const Payload: RawByteString): RawByteString;
 var
   Frame: TJSONObject;
-  Line: string;
+  RequestId, Line: UTF8String;
   Data: TJSONData;
   Response: TJSONObject;
   Encoded: string;
-  Ch: Char;
+  Deadline: QWord;
+  TimeoutMs: Cardinal;
+  Accepted: Boolean;
+  Failure: string;
 begin
   Inc(FSeq);
+  RequestId := 'req-' + IntToStr(FSeq);
   Frame := TJSONObject.Create;
   try
-    Frame.Add('id', 'req-' + IntToStr(FSeq));
+    Frame.Add('id', RequestId);
     Frame.Add('version', PraxoPluginProtocolVersion);
     Frame.Add('plugin_id', FConfig.PluginId);
     Frame.Add('service', Service);
@@ -144,33 +156,67 @@ begin
   finally
     Frame.Free;
   end;
-  FProcess.Input.Write(Line[1], Length(Line));
-  Line := '';
-  repeat
-    Ch := #0;
-    if FProcess.Output.Read(Ch, 1) <> 1 then
-      raise EPraxoPluginProcess.Create('plugin: process closed the stream');
-    if Ch <> #10 then
-    begin
-      if Length(Line) >= 8 * 1024 * 1024 then
-        raise EPraxoPluginProcess.Create(
-          'plugin: response exceeds maximum frame size');
-      Line := Line + Ch;
-    end;
-  until Ch = #10;
-  Data := GetJSON(Line);
+  TimeoutMs := FTimeoutMs;
+  if TimeoutMs = 0 then TimeoutMs := 30000;
+  Deadline := GetTickCount64 + TimeoutMs;
   try
+    PraxoWriteProcess(FProcess, Line, Deadline);
+    Line := PraxoReadProcessLine(FProcess, Deadline, 8 * 1024 * 1024);
+  except
+    on Error: EPraxoProcessTimeout do
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create('plugin: invocation timed out');
+    end;
+    on Error: Exception do
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create(Error.Message);
+    end;
+  end;
+  Data := nil;
+  try
+    try
+    Data := GetJSON(Line);
     Response := Data as TJSONObject;
-    if not Response.Booleans['ok'] then
-      raise EPraxoPluginProcess.Create(Response.Strings['message']);
-    Encoded := Response.Strings['payload'];
-    if Encoded = '' then
-      Result := ''
+    if Response.Strings['id'] <> RequestId then
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create('plugin: mismatched response id');
+    end;
+    if Response.Integers['version'] <> PraxoPluginProtocolVersion then
+    begin
+      FActive := False;
+      TerminateProcessTree(FProcess);
+      raise EPraxoPluginProcess.Create('plugin: invalid response version');
+    end;
+    Accepted := Response.Booleans['ok'];
+    if not Accepted then
+      Failure := Response.Strings['message']
     else
-      Result := DecodeStringBase64(Encoded);
+    begin
+      Encoded := Response.Strings['payload'];
+      if Encoded = '' then
+        Result := ''
+      else
+        Result := DecodeStringBase64(Encoded);
+    end;
+    except
+      on Error: Exception do
+      begin
+        FActive := False;
+        TerminateProcessTree(FProcess);
+        raise EPraxoPluginProcess.Create(Error.Message);
+      end;
+    end;
   finally
     Data.Free;
   end;
+  if not Accepted then
+    raise EPraxoPluginProcess.Create(Failure);
 end;
 
 function TPraxoPluginProcess.Invoke(const Service, Method: string;
@@ -178,6 +224,8 @@ function TPraxoPluginProcess.Invoke(const Service, Method: string;
 begin
   if not FActive then
     raise EPraxoPluginProcess.Create('plugin: host is not active');
+  FTimeoutMs := FConfig.InvokeTimeoutMs;
+  if FTimeoutMs = 0 then FTimeoutMs := 30000;
   Result := Call(Service, Method, Payload);
 end;
 

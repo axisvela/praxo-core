@@ -1,7 +1,7 @@
 program mcp_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_mcp;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_mcp;
 
 type
   TFakeTransport = class(TPraxoMcpTransport)
@@ -51,12 +51,30 @@ begin
     raise Exception.Create(Detail);
 end;
 
+function PythonExecutable: UTF8String;
+var
+  Value: string;
+begin
+  Value := GetEnvironmentVariable('PRAXO_PYTHON');
+  if Value = '' then Value := GetEnvironmentVariable('PYTHON');
+  if Value = '' then
+  {$IFDEF WINDOWS}
+    Value := 'python';
+  {$ELSE}
+    Value := 'python3';
+  {$ENDIF}
+  Result := UTF8String(Value);
+end;
+
 var
   Fake: TFakeTransport;
   Client: TPraxoMcpClient;
+  Transport: TPraxoStdioMcpTransport;
+  Params, Dummy: TJSONObject;
   Tools: TJSONArray;
   Arguments, ResultData: TJSONData;
   Code: UTF8String;
+  Started: QWord;
 begin
   Fake := TFakeTransport.Create;
   Client := TPraxoMcpClient.Create(Fake, '2025-03-26');
@@ -98,6 +116,34 @@ begin
       Code := Error.Code;
   end;
   Check(Code = 'MCP_TRANSPORT', 'mcp https required');
+
+  Transport := TPraxoStdioMcpTransport.Create(PythonExecutable,
+    ['-c', 'import sys,time; sys.stdin.readline(); time.sleep(30)']);
+  Params := TJSONObject.Create;
+  try
+    Started := GetTickCount64;
+    Code := '';
+    try
+      Dummy := Transport.Request('initialize', Params, 200);
+      Dummy.Free;
+    except
+      on Error: EPraxoMcp do
+        Code := Error.Code;
+    end;
+    Check(Code = 'MCP_TIMEOUT', 'mcp stdio timeout code');
+    Check(GetTickCount64 - Started < 5000, 'mcp stdio timeout bounded');
+    Code := '';
+    try
+      Dummy := Transport.Request('initialize', Params, 200);
+      Dummy.Free;
+    except
+      on Error: EPraxoMcp do Code := Error.Code;
+    end;
+    Check(Code = 'MCP_CLOSED', 'mcp timeout prevents reopening');
+  finally
+    Params.Free;
+    Transport.Free;
+  end;
 
   WriteLn('MCP tests passed');
 end.
