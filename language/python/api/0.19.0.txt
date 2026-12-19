@@ -60,7 +60,6 @@ praxo.RunState
 praxo.SPEC_VERSION
 praxo.Session
 praxo.Sink
-praxo.SpecProvider
 praxo.StructuredOutput
 praxo.SubagentManager
 praxo.SubagentMode
@@ -368,7 +367,6 @@ praxo.tool.Gateway
 praxo.tool.GatewayInfo
 praxo.tool.GatewayTool
 praxo.tool.Registry
-praxo.tool.SpecProvider
 praxo.tool.Tool
 praxo.tool.new_gateway_tools(gateway: 'Gateway') -> 'list[Tool]'
 

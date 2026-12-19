@@ -428,12 +428,6 @@ bases: Protocol
 constructor(*args, **kwargs)
 method emit(event: 'Event') -> 'None'
 
-## SpecProvider
-class SpecProvider
-bases: Protocol
-constructor(*args, **kwargs)
-method spec() -> 'ToolSpec'
-
 ## StructuredOutput
 class StructuredOutput
 constructor(schema: 'dict[str, Any]' = <factory>, name: 'str' = '', strategy: 'str' = 'auto', max_repairs: 'int' = 0, validate: 'ValidateFunc | None' = None, repair: 'RepairFunc | None' = None) -> None
@@ -1927,12 +1921,6 @@ field _tools: dict[str, Tool] = <factory>
 method register(tool: 'Tool') -> 'None'
 method get(name: 'str') -> 'Tool'
 method specs() -> 'list[ToolSpec]'
-
-## SpecProvider
-class SpecProvider
-bases: Protocol
-constructor(*args, **kwargs)
-method spec() -> 'ToolSpec'
 
 ## Tool
 class Tool
