@@ -51,6 +51,7 @@ static void PXRVisitObject(NSDictionary<NSString *, id> *schema,
             }
         }
     }
+    PXRCheckEnum(schema, data, path, errors);
 }
 
 static void PXRVisitArray(NSDictionary<NSString *, id> *schema,
@@ -68,6 +69,7 @@ static void PXRVisitArray(NSDictionary<NSString *, id> *schema,
             PXRVisitSchema(items, array[i], PXRIndexPath(path, i), errors);
         }
     }
+    PXRCheckEnum(schema, data, path, errors);
 }
 
 static void PXRVisitString(NSDictionary<NSString *, id> *schema,
@@ -82,11 +84,11 @@ static void PXRVisitString(NSDictionary<NSString *, id> *schema,
     NSUInteger length = PXRCodePointCount(text);
     id minValue = schema[@"minLength"];
     id maxValue = schema[@"maxLength"];
-    if (PXRIsNumberValue(minValue) && [minValue doubleValue] != 0 &&
+    if (PXRIsNumberValue(minValue) && [minValue doubleValue] > 0 &&
         length < (NSUInteger)[minValue doubleValue]) {
         [errors addObject:path];
     }
-    if (PXRIsNumberValue(maxValue) && [maxValue doubleValue] != 0 &&
+    if (PXRIsNumberValue(maxValue) && [maxValue doubleValue] > 0 &&
         length > (NSUInteger)[maxValue doubleValue]) {
         [errors addObject:path];
     }
@@ -157,6 +159,8 @@ static void PXRVisitSchema(NSDictionary<NSString *, id> *schema,
     if (data == nil || data == [NSNull null]) {
         if (kind.length > 0) {
             [errors addObject:path];
+        } else {
+            PXRCheckEnum(schema, data ?: [NSNull null], path, errors);
         }
         return;
     }
@@ -171,6 +175,8 @@ static void PXRVisitSchema(NSDictionary<NSString *, id> *schema,
         PXRVisitNumber(schema, kind, data, path, errors);
     } else if ([kind isEqualToString:@"boolean"]) {
         PXRVisitBoolean(schema, data, path, errors);
+    } else if (kind.length == 0) {
+        PXRCheckEnum(schema, data, path, errors);
     }
 }
 
