@@ -1845,7 +1845,20 @@ type Config struct {
 	Limits plugin.ResourceLimits
 	RequireLimits bool
 
+	NetworkPermissions []plugin.NetworkPermission
+	NetworkPolicy      NetworkPolicy
+	RequireNetwork     bool
+
 }
+
+type ContainmentLevel string
+
+const (
+	ContainmentJobObject ContainmentLevel = "job-object"
+	ContainmentRlimits ContainmentLevel = "rlimits"
+	ContainmentNone ContainmentLevel = "none"
+)
+func Containment() ContainmentLevel
 
 type Host struct {
 }
@@ -1863,6 +1876,10 @@ func (h *Host) Invoke(ctx context.Context, service, method string, payload []byt
 func (h *Host) Start(ctx context.Context) error
 
 func (h *Host) Stop(ctx context.Context) error
+
+type NetworkPolicy interface {
+	Authorize(ctx context.Context, permissions []plugin.NetworkPermission) error
+}
 
 type Request struct {
 	ID       string `json:"id"`
