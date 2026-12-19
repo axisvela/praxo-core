@@ -51,6 +51,9 @@ do
   check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), 1.0) == 0, "schema numeric enum")
   check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), true) == 1, "schema bool enum reject")
   check(#jsonschema.validate(json.parse('{"type":"object","enum":[{"x":1}]}'), { x = 1.0 }) == 0, "schema object enum")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"^\\\\d+$"}'), "123") == 0, "schema digit pattern")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"^\\\\d+$"}'), "abc") == 1, "schema digit pattern reject")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"a\\\\.b"}'), "xxa.byy") == 0, "schema escaped pattern")
 end
 
 local manifest = plugin.parse_manifest(

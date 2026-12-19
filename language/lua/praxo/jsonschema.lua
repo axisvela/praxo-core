@@ -11,6 +11,36 @@ local function string_length(value)
   return ok and length or #value
 end
 
+local function to_lua_pattern(pattern)
+  local out = {}
+  local index = 1
+  while index <= #pattern do
+    local character = pattern:sub(index, index)
+    if character == "\\" and index < #pattern then
+      local escaped = pattern:sub(index + 1, index + 1)
+      local classes = { d = "%d", w = "%w", s = "%s", D = "%D", W = "%W", S = "%S" }
+      if classes[escaped] then
+        out[#out + 1] = classes[escaped]
+      elseif escaped == "n" then
+        out[#out + 1] = "\n"
+      elseif escaped == "r" then
+        out[#out + 1] = "\r"
+      elseif escaped == "t" then
+        out[#out + 1] = "\t"
+      elseif escaped:find("[%^%$%(%)%%%.%[%]%*%+%-%?]") then
+        out[#out + 1] = "%" .. escaped
+      else
+        out[#out + 1] = escaped
+      end
+      index = index + 2
+    else
+      out[#out + 1] = character
+      index = index + 1
+    end
+  end
+  return table.concat(out)
+end
+
 local function check_enum(schema, data, path, errors)
   if not json.is_array(schema.enum) or #schema.enum == 0 then return end
   for _, value in ipairs(schema.enum) do
@@ -69,7 +99,7 @@ local function visit_string(schema, data, path, errors)
     add(errors, path, "max length " .. max .. ", got " .. length)
   end
   if type(schema.pattern) == "string" then
-    local ok, regex = pcall(string.find, data, schema.pattern)
+    local ok, regex = pcall(string.find, data, to_lua_pattern(schema.pattern))
     if not ok then
       add(errors, path, "invalid pattern '" .. schema.pattern .. "'")
     elseif not regex then
