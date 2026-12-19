@@ -60,15 +60,26 @@ procedure division using px-visit-request px-schema-result.
     if px-sch-error not = spaces goback end-if
     perform load-data
     if px-sch-error not = spaces goback end-if
-    if schema-kind-length = 0 goback end-if
     if px-json-kind(1) = "Z"
-        move "typed value cannot be null" to message-text
-        perform add-error
+        if schema-kind-length > 0
+            move "typed value cannot be null" to message-text
+            perform add-error
+        else
+            perform delegate-scalar
+        end-if
+        goback
+    end-if
+    if schema-kind-length = 0
+        perform delegate-scalar
         goback
     end-if
     evaluate schema-kind(1:schema-kind-length)
-        when "object" perform validate-object
-        when "array" perform validate-array
+        when "object"
+            perform validate-object
+            if px-sch-error = spaces perform delegate-scalar end-if
+        when "array"
+            perform validate-array
+            if px-sch-error = spaces perform delegate-scalar end-if
         when other perform delegate-scalar
     end-evaluate
     goback.

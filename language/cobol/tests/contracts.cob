@@ -179,6 +179,58 @@ schema-cases.
     if px-sch-error-count not = 0 move 0 to assertion-ok end-if
     move "schema numeric enum" to assertion-label
     perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":["a",null]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '"a"' to px-sch-data
+    move 3 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 0
+        move 0 to assertion-ok
+    end-if
+    move "schema untyped enum string" to assertion-label
+    perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":["a",null]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move 'null' to px-sch-data
+    move 4 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 0
+        move 0 to assertion-ok
+    end-if
+    move "schema untyped enum null" to assertion-label
+    perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":["a"]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '"b"' to px-sch-data
+    move 3 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 1
+        move 0 to assertion-ok
+    end-if
+    move "schema untyped enum reject" to assertion-label
+    perform assert-ok
+    initialize px-schema-request px-schema-result
+    move '{"enum":[]}' to px-sch-schema
+    compute px-sch-schema-length = function length(
+        function trim(px-sch-schema trailing))
+    move '"b"' to px-sch-data
+    move 3 to px-sch-data-length
+    call "praxo-jsonschema" using px-schema-request px-schema-result
+    move 1 to assertion-ok
+    if px-sch-error not = spaces or px-sch-error-count not = 0
+        move 0 to assertion-ok
+    end-if
+    move "schema empty enum" to assertion-label
+    perform assert-ok
     move '{"type":"string","enum":["x"]}' to px-sch-schema
     compute px-sch-schema-length = function length(
         function trim(px-sch-schema trailing))
