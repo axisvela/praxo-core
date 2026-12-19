@@ -22,15 +22,21 @@ void _visit(dynamic schema, dynamic data, String path, List<ValidationError> err
   if (schema is! Map) return;
   final type = schema['type'] is String ? schema['type'] as String : '';
   if (data == null) {
-    if (type.isNotEmpty) errors.add(ValidationError(path, 'expected $type, got null'));
+    if (type.isNotEmpty) {
+      errors.add(ValidationError(path, 'expected $type, got null'));
+    } else {
+      _checkEnum(schema, data, path, errors);
+    }
     return;
   }
   switch (type) {
     case 'object':
       _visitObject(schema, data, path, errors);
+      if (data is Map) _checkEnum(schema, data, path, errors);
       break;
     case 'array':
       _visitArray(schema, data, path, errors);
+      if (data is List) _checkEnum(schema, data, path, errors);
       break;
     case 'string':
       _visitString(schema, data, path, errors);
@@ -41,6 +47,9 @@ void _visit(dynamic schema, dynamic data, String path, List<ValidationError> err
       break;
     case 'boolean':
       _visitBoolean(schema, data, path, errors);
+      break;
+    case '':
+      _checkEnum(schema, data, path, errors);
       break;
   }
 }
@@ -141,7 +150,28 @@ void _checkEnum(Map schema, dynamic data, String path, List<ValidationError> err
   final values = schema['enum'];
   if (values is! List || values.isEmpty) return;
   for (final value in values) {
-    if (Json.equals(value, data)) return;
+    if (_enumEquals(value, data)) return;
   }
   errors.add(ValidationError(path, 'value not in enum'));
+}
+
+bool _enumEquals(dynamic left, dynamic right) {
+  if (left == null || right == null) return left == null && right == null;
+  if (left is num && right is num) return left == right;
+  if (left is List && right is List) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (!_enumEquals(left[index], right[index])) return false;
+    }
+    return true;
+  }
+  if (left is Map && right is Map) {
+    if (left.length != right.length) return false;
+    for (final key in left.keys) {
+      if (!right.containsKey(key)) return false;
+      if (!_enumEquals(left[key], right[key])) return false;
+    }
+    return true;
+  }
+  return left.runtimeType == right.runtimeType && left == right;
 }

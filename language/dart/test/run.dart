@@ -86,6 +86,17 @@ Future<void> main() async {
   final errors = validate(schema, <String, dynamic>{});
   check(errors.length == 1 && errors.first.path == r'$.name', 'jsonschema');
   check(validate(schema, {'name': 'ok'}).isEmpty, 'jsonschema valid');
+  final untypedEnum = Json.parse('{"enum":["a",null,{"x":1},[1]]}');
+  check(validate(untypedEnum, 'a').isEmpty, 'jsonschema untyped enum string');
+  check(validate(untypedEnum, null).isEmpty, 'jsonschema untyped enum null');
+  check(validate(untypedEnum, {'x': 1.0}).isEmpty, 'jsonschema untyped enum object');
+  check(validate(untypedEnum, [1.0]).isEmpty, 'jsonschema untyped enum array');
+  check(validate(untypedEnum, 'b').length == 1, 'jsonschema untyped enum reject');
+  check(validate(Json.parse('{"enum":[]}'), 'b').isEmpty, 'jsonschema empty enum');
+  check(validate(Json.parse('{"type":"number","enum":[1]}'), 1.0).isEmpty,
+      'jsonschema numeric enum equality');
+  check(validate(Json.parse('{"type":"number","enum":[1]}'), true).length == 1,
+      'jsonschema boolean enum reject');
 
   final manifest = parseManifest(
       '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",'

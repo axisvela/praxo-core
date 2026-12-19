@@ -119,6 +119,7 @@ function _decodeChunked
 function _decodeHttp
 function _endpoint
 function _ensureConnected
+function _enumEquals
 function _errorCode
 function _eventId
 function _execute
