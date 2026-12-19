@@ -12,7 +12,7 @@ import ..Middleware: middleware_name
 import ..Middleware: before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!
 
 export AbstractModel, generate, StaticModel
-export AbstractTool, FuncTool, ToolRegistry
+export AbstractTool, FuncTool, ToolRegistry, tool_spec
 export AbstractPolicy, authorize
 export AgentOptions, Agent, run, toolspecs, RunState
 
@@ -32,15 +32,24 @@ struct FuncTool <: AbstractTool
     description::String
     func::Function
     parameters::Union{Nothing,Dict{String,Any}}
+    risk::Union{Nothing,String}
 end
 
 FuncTool(name::String, description::String, func::Function) =
-    FuncTool(name, description, func, nothing)
+    FuncTool(name, description, func, nothing, nothing)
+FuncTool(name::String, description::String, func::Function,
+         parameters::Union{Nothing,Dict{String,Any}}) =
+    FuncTool(name, description, func, parameters, nothing)
 
 tool_name(tool::FuncTool) = tool.name
 tool_description(tool::FuncTool) = tool.description
 tool_parameters(::AbstractTool) = nothing
 tool_parameters(tool::FuncTool) = tool.parameters
+tool_risk(::AbstractTool) = nothing
+tool_risk(tool::FuncTool) = tool.risk
+tool_spec(tool::AbstractTool) =
+    ToolSpec(tool_name(tool), tool_description(tool),
+             tool_parameters(tool), tool_risk(tool))
 invoke(tool::FuncTool, arguments::Dict{String,Any}) = tool.func(arguments)
 
 mutable struct ToolRegistry
@@ -55,8 +64,7 @@ get(registry::ToolRegistry, name::String) =
     throw(PraxoError("TOOL_NOT_FOUND", "tool not found: $(name)"))
 
 function specs(registry::ToolRegistry)
-    specs_list = [ToolSpec(tool_name(tool), tool_description(tool), tool_parameters(tool), nothing)
-                  for tool in Base.values(registry.tools)]
+    specs_list = [tool_spec(tool) for tool in Base.values(registry.tools)]
     sort!(specs_list, by = tool -> tool.name)
     specs_list
 end

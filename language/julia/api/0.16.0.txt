@@ -139,5 +139,6 @@ stop_plugin!
 subagent_request
 subagent_result
 subagent_run
+tool_spec
 truncate_to_tokens
 unmarshal

@@ -18,6 +18,7 @@ surface with no Julia equivalent claim.
 | `model.Response` | `Response` | parity | P1 |
 | `model.Usage` | `Usage` | parity | P1 |
 | `tool.Tool` | `AbstractTool` | parity | P1 |
+| `tool.SpecProvider` | `tool_spec` | parity | P1 |
 | `tool.Registry` | `ToolRegistry` | parity | P1 |
 | `event.Event` | `Event` | parity | P1 |
 | `event.Sink` | `AbstractSink` | parity | P1 |

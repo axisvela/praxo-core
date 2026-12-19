@@ -136,9 +136,7 @@ function prepare(source::Options, assembly_scope::Vector{String}, assembly_error
     for name in scope
         haskey(tools, name) || continue
         tool = tools[name]
-        push!(specs, ToolSpec(AgentRuntime.tool_name(tool),
-                              AgentRuntime.tool_description(tool),
-                              AgentRuntime.tool_parameters(tool), nothing))
+        push!(specs, AgentRuntime.tool_spec(tool))
     end
     sort!(specs, by = spec -> spec.name)
     effective = copy_options(source, scope)

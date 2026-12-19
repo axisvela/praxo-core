@@ -52,7 +52,7 @@ export OtelSink, otel_sink
 export Document, FuncRetriever, Retriever, func_retriever, retrieve_documents
 export SubagentRequest, SubagentResult, SubagentTask, SubagentRunner
 export subagent_request, subagent_result, subagent_run
-export ContextBudget, AgentOptions, Agent, StaticModel, FuncTool, ToolRegistry
+export ContextBudget, AgentOptions, Agent, StaticModel, FuncTool, ToolRegistry, tool_spec
 export AbstractPolicy, AbstractModel, AbstractMiddleware, PiiRedactor, PraxoError
 export INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT, INTERRUPT_RESPOND
 export Interrupt, InterruptDecision
