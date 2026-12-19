@@ -7,6 +7,8 @@ switch sink.mode
         end
     case 'filter'
         kinds = praxo.event_kinds(sink.target);
+    case 'pii_redacted'
+        kinds = praxo.event_kinds(sink.target);
     otherwise
         kinds = sink.kinds;
 end

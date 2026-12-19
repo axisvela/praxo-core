@@ -41,6 +41,7 @@ claim.
 | `agent/middleware.CallLimitMiddleware` | `praxo.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `praxo.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 
