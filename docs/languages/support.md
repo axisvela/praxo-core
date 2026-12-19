@@ -68,7 +68,7 @@ Go-specific optional adapters. These are demand-driven and may be omitted when
 a language runtime cannot support them or no product consumer needs them; a
 `planned` parity row for such a surface is not a conformance failure. Core
 priorities are shared contract gaps and the provider adapters an implementation
-actually exposes. See the [per-language parity guide](../../spec/parity/README.md#optional-go-reference-surfaces).
+actually exposes. See the [per-language parity guide](https://github.com/axisvela/praxo-core/blob/main/spec/parity/README.md#optional-go-reference-surfaces).
 
 ## Support Model
 
