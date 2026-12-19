@@ -21,6 +21,7 @@ apply every opt-in helper.
 | `model.Response` | `PraxoRunAgent` | partial | P1 |
 | `model.Usage` | `PraxoRunAgent` | partial | P1 |
 | `tool.Tool` | `PraxoRunAgent` | partial | P1 |
+| `tool.SpecProvider` | `PraxoAgentToolSpec` | parity | P1 |
 | `tool.Registry` | `PraxoSelectTools` | partial | P1 |
 | `event.Event` | `PraxoEventEmit` | parity | P1 |
 | `event.Sink` | `PraxoEventNew` | parity | P1 |
@@ -43,6 +44,7 @@ apply every opt-in helper.
 | `agent/middleware.CallLimitMiddleware` | `PraxoCallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `PraxoFallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PraxoPiiRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PraxoEventPiiRedacted` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `PraxoStructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `PraxoSelectTools` | parity | P1 |
 

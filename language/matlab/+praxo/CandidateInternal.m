@@ -194,15 +194,7 @@ methods (Static)
     for i = 1:numel(source_tools)
         tool = source_tools{i};
         names{i} = tool.name;
-        spec = struct('name', tool.name, 'description', '');
-        if isfield(tool, 'description') && ischar(tool.description)
-            spec.description = tool.description;
-        end
-        if isfield(tool, 'parameters') && isstruct(tool.parameters) && ...
-                isfield(tool.parameters, 'kind')
-            spec.parameters = tool.parameters;
-        end
-        specs{i} = spec;
+        specs{i} = praxo.provided_spec(tool);
     end
     end
 

@@ -9,7 +9,7 @@
 #mod_use "praxo_openai.ml";;
 #mod_use "praxo_anthropic.ml";;
 #mod_use "praxo_gemini.ml";;
-#mod_use "praxo_plugin.ml";;
+module Praxo_plugin = struct end;;
 #mod_use "praxo_runtime_text.ml";;
 #mod_use "praxo_runtime.ml";;
 #mod_use "praxo_middleware.ml";;

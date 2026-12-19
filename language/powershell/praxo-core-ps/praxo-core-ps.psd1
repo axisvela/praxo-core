@@ -117,6 +117,7 @@ Source and license (MIT):
         'Invoke-PraxoContextCompact',
         'New-PraxoPiiRedactor',
         'Invoke-PraxoPiiRedaction',
+        'New-PraxoPiiRedactedSink',
         'Get-PraxoStreamKinds',
         'New-PraxoHarmovelaSinkOptions',
         'New-PraxoHarmovelaSink',

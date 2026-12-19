@@ -1,6 +1,6 @@
 module praxo_openai
   use iso_fortran_env, only: int64, real64
-  use praxo_types, only: sdk_error, request, response, string_value
+  use praxo_types, only: sdk_error, request, response, string_value, tool_parameters_json
   use praxo_interfaces, only: model, delta_interface
   use praxo_json, only: json_document, parse_json, json_get, json_children, &
     json_kind, json_text, json_real
@@ -287,7 +287,7 @@ contains
           payload = payload//'{"type":"function","function":{"name":'// &
             quote(string_value(req%tools(i)%name))//',"description":'// &
             quote(string_value(req%tools(i)%description))// &
-            ',"parameters":{"type":"object"}}}'
+            ',"parameters":'//tool_parameters_json(req%tools(i))//'}}'
         end do
         payload = payload//']'
       end if

@@ -17,8 +17,12 @@ validateSchema schema = validate 0 "$" schema
             JObject _ -> do
                 checkShape depth definition
                 let kind = asString (field "type" definition)
-                if kind `notElem` ["", "object", "array", "string", "number", "integer", "boolean", "null"]
-                    then Left "SCHEMA_TYPE_UNSUPPORTED"
+                    choices = asArray (field "enum" definition)
+                    enumErrors = [ValidationError path "not in enum" | not (null choices) && not (any (equalJson value) choices)]
+                if kind == ""
+                    then pure enumErrors
+                    else if kind `notElem` ["object", "array", "string", "number", "integer", "boolean"]
+                        then pure (if value == JNull then [ValidationError path ("expected " ++ kind)] else [])
                     else if not (matches kind value) then pure [ValidationError path ("expected " ++ kind)] else do
                         details <- case value of
                             JObject properties -> do
@@ -40,8 +44,6 @@ validateSchema schema = validate 0 "$" schema
                                 pure (bounds definition path "minLength" "maxLength" (fromIntegral (length text)) ++ patternErrors)
                             JNumber number -> pure (bounds definition path "minimum" "maximum" number)
                             _ -> pure []
-                        let choices = asArray (field "enum" definition)
-                            enumErrors = [ValidationError path "not in enum" | not (null choices) && not (any (equalJson value) choices)]
                         pure (enumErrors ++ details)
             _ -> Left "SCHEMA_INVALID"
     requiredProperty value path (JString key)
@@ -58,7 +60,6 @@ validateSchema schema = validate 0 "$" schema
     matches "number" (JNumber _) = True
     matches "integer" (JNumber number) = denominator number == 1
     matches "boolean" (JBool _) = True
-    matches "null" JNull = True
     matches _ _ = False
     bounds definition path low high number =
         [ValidationError path "below minimum" | JNumber limit <- [field low definition], limit /= 0, number < limit] ++
@@ -81,7 +82,9 @@ validateSchema schema = validate 0 "$" schema
         | key == "properties" = case value of
             JObject values -> mapM_ (checkDefinition (level + 1) . snd) values
             _ -> Left "SCHEMA_INVALID_PROPERTIES"
-        | key == "items" = checkDefinition (level + 1) value
+        | key == "items" = case value of
+            JNull -> Right ()
+            _ -> checkDefinition (level + 1) value
         | key == "enum" = case value of
             JArray _ -> Right ()
             _ -> Left "SCHEMA_INVALID_ENUM"

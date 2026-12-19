@@ -40,6 +40,21 @@ check(#jsonschema.validate(unicode_schema, "你") == 1, "schema unicode one")
 local integer_schema = json.parse('{"type":"integer"}')
 check(#jsonschema.validate(integer_schema, 2) == 0, "schema integer")
 check(#jsonschema.validate(integer_schema, 2.5) == 1, "schema integer fraction")
+do
+  local untyped_enum = json.parse('{"enum":["a",null,{"x":1},[1]]}')
+  check(#jsonschema.validate(untyped_enum, "a") == 0, "schema untyped enum string")
+  check(#jsonschema.validate(untyped_enum, json.null) == 0, "schema untyped enum null")
+  check(#jsonschema.validate(untyped_enum, { x = 1.0 }) == 0, "schema untyped enum object")
+  check(#jsonschema.validate(untyped_enum, { 1.0 }) == 0, "schema untyped enum array")
+  check(#jsonschema.validate(untyped_enum, "b") == 1, "schema untyped enum reject")
+  check(#jsonschema.validate(json.parse('{"enum":[]}'), "b") == 0, "schema empty enum")
+  check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), 1.0) == 0, "schema numeric enum")
+  check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), true) == 1, "schema bool enum reject")
+  check(#jsonschema.validate(json.parse('{"type":"object","enum":[{"x":1}]}'), { x = 1.0 }) == 0, "schema object enum")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"^\\\\d+$"}'), "123") == 0, "schema digit pattern")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"^\\\\d+$"}'), "abc") == 1, "schema digit pattern reject")
+  check(#jsonschema.validate(json.parse('{"type":"string","pattern":"a\\\\.b"}'), "xxa.byy") == 0, "schema escaped pattern")
+end
 
 local manifest = plugin.parse_manifest(
   '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",' ..
@@ -97,6 +112,23 @@ check(redacted_history.messages[1].toolCalls[1].arguments.nested.ssn == "[REDACT
       "pii nested tool-call ssn")
 check(pii_history.messages[1].toolCalls[1].arguments.email == "a@b.com",
       "pii input unchanged")
+do
+  local pii_delivered = nil
+  local pii_target = { emit = function(event) pii_delivered = event end }
+  local pii_sink = runtime.pii_redacted_sink(pii_target)
+  local pii_event = models.event({
+    type = "tool.call",
+    session_id = "s1",
+    run_id = "run-1",
+    data = { email = "a@b.com", nested = { ssn = "123-45-6789" } },
+  })
+  pii_sink.emit(pii_event)
+  check(pii_delivered.type == "tool.call" and pii_delivered.session_id == "s1" and
+        pii_delivered.run_id == "run-1", "pii redacted sink metadata")
+  check(pii_delivered.data.email == "[REDACTED:email]" and
+        pii_delivered.data.nested.ssn == "[REDACTED:ssn]", "pii redacted sink data")
+  check(pii_event.data.email == "a@b.com", "pii redacted sink preserves original")
+end
 local structured_schema = json.parse(
   '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'
 )

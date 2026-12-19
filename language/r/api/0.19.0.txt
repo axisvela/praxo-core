@@ -169,6 +169,7 @@ path_check
 path_checker
 path_within
 pii_redact
+pii_redacted_sink
 plugin_as_int
 plugin_as_object
 plugin_as_string
@@ -205,6 +206,7 @@ subagent_run
 tool_call
 tool_selection
 tool_spec
+tool_spec_for
 toolcall_parse
 toolcall_parse_input
 toolcall_parse_json

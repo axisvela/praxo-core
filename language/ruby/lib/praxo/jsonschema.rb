@@ -16,7 +16,11 @@ module Praxo
       return unless schema.is_a?(Hash)
       type = schema['type'].is_a?(String) ? schema['type'] : ''
       if data.nil?
-        errors << ValidationError.new(path: path, message: "expected #{type}, got null") unless type.empty?
+        if type.empty?
+          check_enum(schema, data, path, errors)
+        else
+          errors << ValidationError.new(path: path, message: "expected #{type}, got null")
+        end
         return
       end
       case type
@@ -25,6 +29,7 @@ module Praxo
       when 'string' then visit_string(schema, data, path, errors)
       when 'number', 'integer' then visit_number(schema, type, data, path, errors)
       when 'boolean' then visit_boolean(schema, data, path, errors)
+      when '' then check_enum(schema, data, path, errors)
       end
     end
 
@@ -45,6 +50,7 @@ module Praxo
           visit(child, data[name], "#{path}.#{name}", errors) if data.key?(name)
         end
       end
+      check_enum(schema, data, path, errors)
     end
 
     def visit_array(schema, data, path, errors)
@@ -53,8 +59,10 @@ module Praxo
         return
       end
       items = schema['items']
-      return unless items.is_a?(Hash)
-      data.each_with_index { |value, index| visit(items, value, "#{path}[#{index}]", errors) }
+      if items.is_a?(Hash)
+        data.each_with_index { |value, index| visit(items, value, "#{path}[#{index}]", errors) }
+      end
+      check_enum(schema, data, path, errors)
     end
 
     def visit_string(schema, data, path, errors)

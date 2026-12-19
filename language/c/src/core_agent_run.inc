@@ -1,3 +1,22 @@
+static PxValue *agent_advertised_tools(PxArena *arena,
+        const PxAgentOptions *options) {
+    if (options->tools == NULL || options->tools->type != PX_ARR) {
+        return NULL;
+    }
+    PxValue *out = px_arr(arena);
+    for (size_t index = 0; index < options->tools->as.array.len; index++) {
+        PxValue *tool = options->tools->as.array.items[index];
+        if (tool == NULL || tool->type != PX_OBJ) {
+            continue;
+        }
+        const char *name = px_get_str(tool, "name");
+        if (name != NULL && agent_tool_allowed(options, name)) {
+            px_arr_push(arena, out, tool);
+        }
+    }
+    return out;
+}
+
 #if !defined(_WIN32)
 static void *agent_worker(void *raw) {
     CWorker *worker = raw;
@@ -66,6 +85,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
     px_obj_set(arena, user, "content", px_str(arena, prompt));
     px_arr_push(arena, messages, user);
     int limit = options->max_steps > 0 ? options->max_steps : 8;
+    PxValue *advertised_tools = agent_advertised_tools(arena, options);
     agent_emit(options, "run.started");
     for (int step = 1; step <= limit; step++) {
         cancelled = agent_cancel_code(options);
@@ -79,8 +99,8 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         }
         const char *stream_error = NULL;
         const char *(*on_delta)(const char *, void *) = options->on_delta;
-        PxValue *response = agent_model_chain(options, 0, arena, messages, NULL,
-            on_delta, &stream_error);
+        PxValue *response = agent_model_chain(options, 0, arena, messages,
+            advertised_tools, on_delta, &stream_error);
         if (stream_error != NULL) {
             return agent_fail_run(options, entered, stream_error);
         }

@@ -21,7 +21,12 @@ interface Tool
     public function invoke(array $arguments): mixed;
 }
 
-final class FuncTool implements Tool
+interface SpecProvider
+{
+    public function spec(): ToolSpec;
+}
+
+final class FuncTool implements Tool, SpecProvider
 {
     private \Closure $function;
 
@@ -29,6 +34,8 @@ final class FuncTool implements Tool
         private string $toolName,
         private string $toolDescription,
         callable $function,
+        private ?array $parameters = null,
+        private ?string $risk = null,
     ) {
         $this->function = \Closure::fromCallable($function);
     }
@@ -41,6 +48,16 @@ final class FuncTool implements Tool
     public function description(): string
     {
         return $this->toolDescription;
+    }
+
+    public function spec(): ToolSpec
+    {
+        return new ToolSpec(
+            $this->toolName,
+            $this->toolDescription,
+            $this->parameters,
+            $this->risk,
+        );
     }
 
     public function invoke(array $arguments): mixed
@@ -75,6 +92,9 @@ final class ToolRegistry
     {
         $specs = array_map(
             static function (Tool $tool): ToolSpec {
+                if ($tool instanceof SpecProvider) {
+                    return $tool->spec();
+                }
                 if (method_exists($tool, 'spec')) {
                     return $tool->spec();
                 }

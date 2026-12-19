@@ -28,7 +28,7 @@ Erlang/OTP 29. Toolchain and check instructions are recorded in
 | `model.Usage` | `Praxo.Usage` | parity | P1 |
 | `tool.Tool` | `Praxo.Tool` | parity | P1 |
 | `tool.Registry` | `Praxo.AgentOptions` | partial | P1 |
-| `tool.SpecProvider` | tool `parameters` | parity | P1 |
+| `tool.SpecProvider` | `Praxo.SpecProvider` | parity | P1 |
 | `event.Event` | `Praxo.Event` | parity | P1 |
 | `event.Sink` | `Praxo.Sink` | parity | P1 |
 | `policy.Decision` | `Praxo.Decision` | parity | P1 |
@@ -53,6 +53,7 @@ Erlang/OTP 29. Toolchain and check instructions are recorded in
 | `agent/middleware.CallLimitMiddleware` | `Praxo.Middleware.call_limit` (run-scoped) | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo.Agent.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo.Middleware.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo.PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo.StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo.Middleware.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo.Interrupt` | parity | P2 |

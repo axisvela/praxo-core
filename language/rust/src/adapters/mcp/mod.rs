@@ -143,4 +143,8 @@ impl Tool for McpToolAdapter {
     fn invoke(&self, args: &Map<String, Value>) -> Result<Value> {
         self.inner.call_tool(&self.tool.name, args.clone(), None)
     }
+
+    fn spec(&self) -> ToolSpec {
+        self.tool.spec()
+    }
 }

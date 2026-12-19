@@ -41,7 +41,14 @@ let assistant_message content calls =
 let tool_message content tool_id =
   { (text_message "tool" content) with message_tool_id = Some tool_id }
 
-let tool_spec_make name description = { spec_name = name; spec_description = description }
+let tool_spec_make ?parameters ?risk name description = {
+  spec_name = name;
+  spec_description = description;
+  spec_parameters = (match parameters with
+    | Some value -> value
+    | None -> Object [("type", String "object")]);
+  spec_risk = (match risk with Some value -> value | None -> "");
+}
 let usage_make input_tokens output_tokens = { input_tokens; output_tokens }
 let usage_add left right = usage_make
   (left.input_tokens + right.input_tokens)

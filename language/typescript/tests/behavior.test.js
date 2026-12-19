@@ -15,6 +15,23 @@ test("schema length counts Unicode code points", () => {
   assert.equal(praxo.validate(schema, "你").length, 1);
 });
 
+test("malformed schema shapes are rejected", () => {
+  const invalid = [
+    "[]",
+    '{"type":42}',
+    '{"required":true}',
+    '{"properties":[]}',
+    '{"items":false}',
+    '{"minimum":"x"}',
+    '{"minLength":1.5}',
+    '{"properties":{"absent":{"type":42}}}',
+  ];
+  for (const raw of invalid) {
+    assert.throws(() => praxo.fromJson(raw), /schema/);
+  }
+  assert.throws(() => praxo.validate(null, 1), /schema/);
+});
+
 test("model call limit fails closed", async () => {
   class Model {
     async generate() {

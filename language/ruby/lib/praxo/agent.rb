@@ -8,7 +8,20 @@ require_relative 'runtime'
 module Praxo
   module Agent
     ToolScope = Struct.new(:mode, :names)
+
+    module SpecProvider
+      def spec
+        Models.tool_spec(
+          name: name,
+          description: description,
+          parameters: respond_to?(:parameters) ? parameters : nil,
+          risk: respond_to?(:risk) ? risk : nil
+        )
+      end
+    end
+
     class FuncTool
+      include SpecProvider
       attr_reader :name, :description
 
       def initialize(name, description, function)

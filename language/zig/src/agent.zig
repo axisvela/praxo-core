@@ -40,10 +40,21 @@ pub const Tool = struct {
     ctx: *anyopaque,
     name: []const u8,
     description: []const u8,
+    parameters: ?json.Json = null,
+    risk: ?[]const u8 = null,
     invokeFn: *const fn (ctx: *anyopaque, arguments: json.Json) anyerror!json.Json,
 
     pub fn invoke(self: Tool, arguments: json.Json) !json.Json {
         return self.invokeFn(self.ctx, arguments);
+    }
+
+    pub fn spec(self: Tool) models.ToolSpec {
+        return .{
+            .name = self.name,
+            .description = self.description,
+            .parameters = self.parameters,
+            .risk = self.risk,
+        };
     }
 };
 
@@ -67,7 +78,7 @@ pub const Registry = struct {
         var out = std.array_list.Managed(models.ToolSpec).init(allocator);
         var iterator = self.tools.valueIterator();
         while (iterator.next()) |tool| {
-            try out.append(.{ .name = tool.name, .description = tool.description });
+            try out.append(tool.spec());
         }
         std.mem.sort(models.ToolSpec, out.items, {}, lessByName);
         return out.toOwnedSlice();

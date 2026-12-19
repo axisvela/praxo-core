@@ -19,6 +19,7 @@ claim.
 | `model.Response` | `praxo.response` | parity | P1 |
 | `model.Usage` | `praxo.usage` | parity | P1 |
 | `tool.Tool` | `praxo.tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo.provided_spec` | parity | P1 |
 | `tool.Registry` | `praxo.agent_options` | partial | P1 |
 | `event.Event` | `praxo.event` | parity | P1 |
 | `event.Sink` | `praxo.event_new` | parity | P1 |
@@ -41,6 +42,7 @@ claim.
 | `agent/middleware.CallLimitMiddleware` | `praxo.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `praxo.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 

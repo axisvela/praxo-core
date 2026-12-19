@@ -11,7 +11,7 @@ defmodule Praxo.Message do
 end
 
 defmodule Praxo.ToolSpec do
-  defstruct name: "", description: "", parameters: nil
+  defstruct name: "", description: "", parameters: nil, risk: nil
 end
 
 defmodule Praxo.Usage do
@@ -87,8 +87,8 @@ defmodule Praxo.Models do
     %Message{role: "tool", content: content, tool_id: tool_id}
   end
 
-  def tool_spec(name, description, parameters \\ nil) do
-    %ToolSpec{name: name, description: description, parameters: parameters}
+  def tool_spec(name, description, parameters \\ nil, risk \\ nil) do
+    %ToolSpec{name: name, description: description, parameters: parameters, risk: risk}
   end
 
   def usage(input_tokens \\ 0, output_tokens \\ 0) do

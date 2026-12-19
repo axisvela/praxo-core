@@ -87,6 +87,19 @@ end
         @test length(errors) == 1
         @test errors[1].path == "\$.name"
         @test isempty(JsonSchema.validate(schema, Dict("name" => "ok")))
+        untyped_enum = Json.parse_json("{\"enum\":[\"a\",null,{\"x\":1},[1]]}")
+        @test isempty(JsonSchema.validate(untyped_enum, "a"))
+        @test isempty(JsonSchema.validate(untyped_enum, nothing))
+        @test isempty(JsonSchema.validate(untyped_enum, Dict("x" => 1.0)))
+        @test isempty(JsonSchema.validate(untyped_enum, Any[1.0]))
+        @test length(JsonSchema.validate(untyped_enum, "b")) == 1
+        @test isempty(JsonSchema.validate(Json.parse_json("{\"enum\":[]}"), "b"))
+        number_enum = Json.parse_json("{\"type\":\"number\",\"enum\":[1]}")
+        @test isempty(JsonSchema.validate(number_enum, 1.0))
+        @test length(JsonSchema.validate(number_enum, true)) == 1
+        @test isempty(JsonSchema.validate(
+            Json.parse_json("{\"type\":\"object\",\"enum\":[{\"x\":1}]}"),
+            Dict("x" => 1.0)))
     end
 
     @testset "http response budget" begin
@@ -644,6 +657,24 @@ end
 
 struct AllowAllPolicy <: PraxoCore.AbstractPolicy end
 PraxoCore.authorize(::AllowAllPolicy, ::Action) = Decision(true, "")
+
+@testset "PraxoCore tool spec provider" begin
+    registry = ToolRegistry()
+    parameters = Dict{String,Any}("type" => "object",
+        "properties" => Dict{String,Any}("value" => Dict{String,Any}("type" => "string")))
+    PraxoCore.AgentRuntime.register!(registry, FuncTool(
+        "plain", "Plain", identity))
+    PraxoCore.AgentRuntime.register!(registry, FuncTool(
+        "custom", "Custom", identity, parameters, "read"))
+    specs = PraxoCore.AgentRuntime.specs(registry)
+    @test length(specs) == 2
+    @test specs[1].name == "custom"
+    @test specs[1].parameters == parameters
+    @test specs[1].risk == "read"
+    @test specs[2].name == "plain"
+    @test specs[2].parameters === nothing
+    @test specs[2].risk === nothing
+end
 
 @testset "PraxoCore agent safe defaults" begin
     model = StaticModel("ok")

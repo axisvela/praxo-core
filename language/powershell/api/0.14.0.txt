@@ -54,6 +54,7 @@ New-PraxoOtelSink
 New-PraxoOtelSinkOptions
 New-PraxoPathChecker
 New-PraxoPathGrant
+New-PraxoPiiRedactedSink
 New-PraxoPiiRedactor
 New-PraxoSession
 New-PraxoStaticModel

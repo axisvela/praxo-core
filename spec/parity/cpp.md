@@ -18,6 +18,7 @@ or provider adapter.
 | `model.Response` | `Response` | parity | P1 |
 | `model.Usage` | `Usage` | parity | P1 |
 | `tool.Tool` | `Tool` | parity | P1 |
+| `tool.SpecProvider` | `Tool::spec` | parity | P1 |
 | `tool.Registry` | `ToolRegistry` | parity | P1 |
 | `event.Event` | `Event` | parity | P1 |
 | `event.Sink` | `EventSink` | parity | P1 |

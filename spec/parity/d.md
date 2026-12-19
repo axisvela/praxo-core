@@ -16,6 +16,7 @@ requirement the D Core does not claim.
 | `model.Response` | `praxo.models.Response` | parity | P1 |
 | `model.Usage` | `praxo.models.Usage` | parity | P1 |
 | `tool.Tool` | `praxo.agent.Tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo.agent.SpecProvider` | parity | P1 |
 | `tool.Registry` | `praxo.agent.Registry` | parity | P1 |
 | `event.Event` | `praxo.models.Event` | parity | P1 |
 | `event.Sink` | `praxo.runtime.EventSink` | partial | P1 |

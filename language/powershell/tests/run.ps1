@@ -18,6 +18,16 @@ $info = Get-PraxoCoreInfo
 Assert-True ($info.Version -eq $expectedVersion) 'core version'
 Assert-True ($info.SpecVersion -eq '0.3.0') 'spec version'
 
+$specRegistry = New-PraxoToolRegistry
+$specParameters = ConvertFrom-PraxoJson '{"type":"object","required":["value"]}'
+$specTool = New-PraxoFuncTool -Name 'custom' -Description 'Custom tool' `
+    -Parameters $specParameters -Risk 'read' -Invoke { param($arguments) $arguments['value'] }
+Register-PraxoTool -Registry $specRegistry -Tool $specTool | Out-Null
+$specs = $specRegistry.Specs()
+Assert-True ($specs.Count -eq 1) 'tool spec provider count'
+Assert-True ($specs[0].Name -eq 'custom' -and $specs[0].Risk -eq 'read') 'tool spec provider metadata'
+Assert-True ($specs[0].Parameters['required'][0].ToString() -eq 'value') 'tool spec provider parameters'
+
 $call = Get-PraxoToolCall '{"name":"echo","input":{"text":"hi"}}'
 Assert-True ($call.Name -eq 'echo') 'toolcall name'
 Assert-True ($call.Input['text'].ToString() -eq 'hi') 'toolcall input'
@@ -27,6 +37,15 @@ $schema = ConvertFrom-PraxoJson '{"type":"object","properties":{"name":{"type":"
 $errors = Test-PraxoJsonSchema -Schema $schema -Data ([System.Text.Json.Nodes.JsonObject]::new())
 Assert-True ($errors.Count -eq 1) 'schema error count'
 Assert-True ($errors[0].Path -eq '$.name') 'schema path'
+$untypedSchema = [Praxo.Core.Json]::Parse('{"enum":["a",null,{"x":1},[1]]}')
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('"a"'))).Count -eq 0) 'schema untyped enum string'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ($null)).Count -eq 0) 'schema untyped enum null'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('{"x":1.0}'))).Count -eq 0) 'schema untyped enum object'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('[1.0]'))).Count -eq 0) 'schema untyped enum array'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('"b"'))).Count -eq 1) 'schema untyped enum reject'
+$numberEnumSchema = [Praxo.Core.Json]::Parse('{"type":"number","enum":[1]}')
+Assert-True ((Test-PraxoJsonSchema -Schema $numberEnumSchema -Data ([Praxo.Core.Json]::Parse('1.0'))).Count -eq 0) 'schema numeric enum'
+Assert-True ((Test-PraxoJsonSchema -Schema $numberEnumSchema -Data ([Praxo.Core.Json]::Parse('true'))).Count -eq 1) 'schema boolean enum reject'
 
 $manifest = Get-PraxoPluginManifest '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}'
 Assert-True ($manifest.Id -eq 'com.example.echo') 'plugin manifest'
@@ -749,6 +768,16 @@ public sealed class PraxoRecordingSink : IEventSink
     }
 }
 
+public sealed class PraxoPiiRecordingSink : IEventSink
+{
+    public Event? Last { get; private set; }
+
+    public void Emit(Event @event)
+    {
+        Last = @event;
+    }
+}
+
 public sealed class PraxoFailTerminalSink : IEventSink
 {
     public List<string> Types { get; } = new();
@@ -825,6 +854,19 @@ public sealed class PraxoDenyToolPolicy : IPolicyHook
     }
 }
 '@ -ReferencedAssemblies $references -CompilerOptions "/nowarn:1701"
+
+$piiTarget = [PraxoPiiRecordingSink]::new()
+$piiSink = New-PraxoPiiRedactedSink -Sink $piiTarget
+$piiData = [System.Text.Json.Nodes.JsonObject]::new()
+$piiData['email'] = 'a@b.com'
+$piiData['nested'] = [System.Text.Json.Nodes.JsonObject]::new()
+$piiData['nested']['ssn'] = '123-45-6789'
+$piiEvent = [Praxo.Core.Event]::new('tool.call', 's1').WithRun('r1')
+$piiEvent = $piiEvent.WithData($piiData)
+$piiSink.Emit($piiEvent)
+Assert-True ($piiTarget.Last.Type -eq 'tool.call' -and $piiTarget.Last.SessionId -eq 's1' -and $piiTarget.Last.RunId -eq 'r1') 'pii sink metadata'
+Assert-True ($piiTarget.Last.Data['email'].ToString() -eq '[REDACTED:email]' -and $piiTarget.Last.Data['nested']['ssn'].ToString() -eq '[REDACTED:ssn]') 'pii sink redaction'
+Assert-True ($piiData['email'].ToString() -eq 'a@b.com') 'pii sink preserves original'
 
 function Get-BaseError {
     param($ErrorRecord)

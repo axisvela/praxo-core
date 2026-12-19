@@ -8,6 +8,12 @@ switch sink.mode
         if isempty(sink.predicate) || any(strcmp(event.kind, sink.predicate))
             sink.target = praxo.event_emit(sink.target, event);
         end
+    case 'pii_redacted'
+        redacted = event;
+        if isfield(event, 'data')
+            redacted.data = praxo.redact_value(event.data);
+        end
+        sink.target = praxo.event_emit(sink.target, redacted);
     otherwise
         sink.kinds{end + 1} = event.kind;
 end

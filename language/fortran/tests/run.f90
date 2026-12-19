@@ -23,6 +23,7 @@ program core_tests
   type(run_result) :: result
   type(sdk_error) :: error
   type(filter_sink) :: filter
+  type(pii_redacted_sink) :: pii_sink
   type(multi_sink) :: multi
   type(memory_store) :: store
   type(memory_record), allocatable :: records(:)
@@ -315,6 +316,16 @@ program core_tests
   call multi%emit(item)
   call check(size(sink%items) == 2 .and. size(second%items) == 1, 'multi sink delivers to both')
   call check(sink%items(2)%run_id == 'r1', 'sink preserves event payload')
+  pii_sink%target => sink
+  item = event('tool.call', 's1', 'r1', 'lookup', &
+    '{"email":"a@b.com","nested":{"ssn":"123-45-6789"}}')
+  call pii_sink%emit(item)
+  call check(size(sink%items) == 3, 'pii sink delivers event')
+  call check(sink%items(3)%tool_name == 'lookup', 'pii sink preserves metadata')
+  call check(index(sink%items(3)%arguments, 'a@b.com') == 0, 'pii sink redacts email')
+  call check(index(sink%items(3)%arguments, '123-45-6789') == 0, 'pii sink redacts ssn')
+  call check(index(sink%items(3)%arguments, '[REDACTED:email]') > 0, 'pii sink placeholder')
+  call check(index(item%arguments, 'a@b.com') > 0, 'pii sink preserves original')
 
   call store%put('s1', memory_record('m1', 'event', 'Alpha', '2026-01-01T00:00:00Z'))
   call store%put('s2', memory_record('other', 'event', 'alpha', '2026-01-04T00:00:00Z'))

@@ -14,9 +14,80 @@ public final class JsonSchema {
 
     public static List<ValidationError> validate(
             Map<String, Object> schema, Object data) {
+        validateSchemaShape(schema);
         List<ValidationError> errors = new ArrayList<>();
         visit(schema, data, "$", errors);
         return errors;
+    }
+
+    private static void validateSchemaShape(Map<String, Object> schema) {
+        if (schema == null) {
+            throw new IllegalArgumentException("schema must be an object");
+        }
+        for (String keyword : List.of("type", "pattern", "description")) {
+            Object value = schema.get(keyword);
+            if (value != null && !(value instanceof String)) {
+                throw new IllegalArgumentException("invalid schema " + keyword);
+            }
+        }
+        Object properties = schema.get("properties");
+        if (properties != null) {
+            if (!(properties instanceof Map<?, ?>)) {
+                throw new IllegalArgumentException("invalid schema properties");
+            }
+            for (Object child : Json.asObject(properties).values()) {
+                if (child == null) {
+                    continue;
+                }
+                if (!(child instanceof Map<?, ?>)) {
+                    throw new IllegalArgumentException("invalid schema property");
+                }
+                validateSchemaShape(Json.asObject(child));
+            }
+        }
+        Object items = schema.get("items");
+        if (items != null) {
+            if (!(items instanceof Map<?, ?>)) {
+                throw new IllegalArgumentException("invalid schema items");
+            }
+            validateSchemaShape(Json.asObject(items));
+        }
+        Object required = schema.get("required");
+        if (required != null) {
+            if (!(required instanceof List<?> list)) {
+                throw new IllegalArgumentException("invalid schema required");
+            }
+            for (Object item : list) {
+                if (!(item instanceof String)) {
+                    throw new IllegalArgumentException("invalid schema required");
+                }
+            }
+        }
+        Object enumValues = schema.get("enum");
+        if (enumValues != null && !(enumValues instanceof List<?>)) {
+            throw new IllegalArgumentException("invalid schema enum");
+        }
+        for (String keyword : List.of("minLength", "maxLength")) {
+            Object value = schema.get(keyword);
+            if (value != null) {
+                if (!(value instanceof Number)) {
+                    throw new IllegalArgumentException("invalid schema " + keyword);
+                }
+                Json.integer(value);
+            }
+        }
+        for (String keyword : List.of("minimum", "maximum")) {
+            Object value = schema.get(keyword);
+            if (value != null) {
+                if (!(value instanceof Number)) {
+                    throw new IllegalArgumentException("invalid schema " + keyword);
+                }
+                double number = Json.number(value);
+                if (!Double.isFinite(number)) {
+                    throw new IllegalArgumentException("invalid schema " + keyword);
+                }
+            }
+        }
     }
 
     private static void visit(

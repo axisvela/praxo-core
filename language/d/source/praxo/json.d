@@ -44,16 +44,22 @@ JSONValue[] getArray(JSONValue node, string key) {
     return value.type == JSONType.array ? value.array : [];
 }
 
+private double numericValue(JSONValue value) {
+    if (value.type == JSONType.integer) return cast(double) value.integer;
+    if (value.type == JSONType.uinteger) return cast(double) value.uinteger;
+    return value.floating;
+}
+
+private bool isNumeric(JSONType kind) {
+    return kind == JSONType.integer || kind == JSONType.uinteger
+        || kind == JSONType.float_;
+}
+
 bool equals(JSONValue left, JSONValue right) {
-    if (left.type != right.type) {
-        if (left.type == JSONType.integer && right.type == JSONType.float_) {
-            return cast(double) left.integer == right.floating;
-        }
-        if (left.type == JSONType.float_ && right.type == JSONType.integer) {
-            return left.floating == cast(double) right.integer;
-        }
-        return false;
+    if (isNumeric(left.type) && isNumeric(right.type)) {
+        return numericValue(left) == numericValue(right);
     }
+    if (left.type != right.type) return false;
     switch (left.type) {
         case JSONType.null_:
             return true;
@@ -62,6 +68,7 @@ bool equals(JSONValue left, JSONValue right) {
             return left.boolean == right.boolean;
         case JSONType.integer:
             return left.integer == right.integer;
+        case JSONType.uinteger:
             return left.uinteger == right.uinteger;
         case JSONType.float_:
             return left.floating == right.floating;

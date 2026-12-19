@@ -7,6 +7,10 @@ export interface Tool {
   invoke(args: Record<string, unknown>): Promise<unknown> | unknown;
 }
 
+export interface SpecProvider {
+  spec(): ToolSpec;
+}
+
 export class FuncTool implements Tool {
   constructor(
     readonly name: string,
@@ -38,7 +42,7 @@ export class Registry {
     return [...this.tools.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((tool) => {
-        const provider = tool as { spec?: () => ToolSpec };
+        const provider = tool as Partial<SpecProvider>;
         if (typeof provider.spec === "function") {
           return provider.spec();
         }

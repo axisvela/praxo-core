@@ -159,6 +159,8 @@ procedure TestEvent;
 var Vectors: TJSONArray; I, J, Count: Integer; Vector, Input, Expect: TJSONObject;
   Events: array of TPraxoEvent; Sink: TPraxoEventSink; Multi: TPraxoEventSink;
   PerSink: TJSONArray; Kinds: TJSONArray; Delivered: TJSONData;
+  PiiSink: TPraxoEventSink; PiiTarget: TPraxoEventSink; PiiEvent: TPraxoEvent;
+  PiiData: TJSONObject;
 begin
   Vectors := Group('event');
   try
@@ -201,6 +203,24 @@ begin
     end;
   finally
     Vectors.Free;
+  end;
+  PiiTarget := PraxoEventNew;
+  PiiSink := PraxoEventPiiRedacted(PiiTarget);
+  PiiData := TJSONObject.Create;
+  PiiData.Add('email', 'a@b.com');
+  PiiEvent.Kind := 'tool.call';
+  PiiEvent.SessionId := 's1';
+  PiiEvent.RunId := 'r1';
+  PiiEvent.Data := PiiData;
+  try
+    PraxoEventEmit(PiiSink, PiiEvent);
+    Check(Length(PiiTarget.Kinds) = 1, 'pii sink delivered');
+    Check(PiiTarget.Kinds[0] = 'tool.call', 'pii sink kind');
+    Check(PiiData.Find('email').AsString = 'a@b.com', 'pii sink preserves original');
+    PraxoEventEmit(PraxoEventPiiRedacted(nil), PiiEvent);
+  finally
+    PiiEvent.Data := nil;
+    PiiData.Free;
   end;
   writeln('test_event passed');
 end;

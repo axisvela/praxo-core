@@ -127,10 +127,25 @@ contains
       call move_alloc(expanded, errors)
     end subroutine
 
+    subroutine check_enum(rule, node, path)
+      integer, intent(in) :: rule, node
+      character(*), intent(in) :: path
+      integer :: values, i
+      integer, allocatable :: entries(:)
+      values = json_get(rules, rule, 'enum')
+      if (json_kind(rules, values) /= 'A') return
+      entries = json_children(rules, values)
+      if (size(entries) == 0) return
+      do i = 1, size(entries)
+        if (json_equal(rules, entries(i), value, node)) return
+      end do
+      call add(path, 'value not in enum')
+    end subroutine
+
     recursive subroutine visit(rule, node, path)
       integer, intent(in) :: rule, node
       character(*), intent(in) :: path
-      integer :: property, required, item, i, child, values, bound
+      integer :: property, required, item, i, child, bound
       integer, allocatable :: entries(:), children(:)
       character(:), allocatable :: kind, name, text
       character(32) :: digits
@@ -141,7 +156,11 @@ contains
       allocate(entries(0), children(0))
       kind = json_text(rules, json_get(rules, rule, 'type'))
       if (json_kind(value, node) == 'Z') then
-        if (kind /= '') call add(path, 'typed value cannot be null')
+        if (kind /= '') then
+          call add(path, 'typed value cannot be null')
+        else
+          call check_enum(rule, node, path)
+        end if
         return
       end if
       select case (kind)
@@ -163,6 +182,7 @@ contains
           child = json_get(value, node, name)
           if (child > 0) call visit(entries(i), child, path//'.'//name)
         end do
+        call check_enum(rule, node, path)
         return
       case ('array')
         if (json_kind(value, node) /= 'A') then
@@ -175,6 +195,7 @@ contains
           write(digits, '(i0)') i - 1
           call visit(item, children(i), path//'['//trim(digits)//']')
         end do
+        call check_enum(rule, node, path)
         return
       case ('string')
         if (json_kind(value, node) /= 'S') then
@@ -223,16 +244,10 @@ contains
           return
         end if
       case default
+        if (kind == '') call check_enum(rule, node, path)
         return
       end select
-      values = json_get(rules, rule, 'enum')
-      if (json_kind(rules, values) /= 'A') return
-      entries = json_children(rules, values)
-      if (size(entries) == 0) return
-      do i = 1, size(entries)
-        if (json_equal(rules, entries(i), value, node)) return
-      end do
-      call add(path, 'value not in enum')
+      call check_enum(rule, node, path)
     end subroutine
   end subroutine
 end module

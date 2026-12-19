@@ -10,7 +10,7 @@ module Praxo.Gemini
 
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, stripPrefix)
-import Praxo.Agent (AgentError(..), Message(..), Response(..), ToolCall(..))
+import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
 import Praxo.OpenAICompatible (HttpRequest(..), HttpResponse(..), Transport(..))
 
@@ -19,6 +19,14 @@ data GeminiTool = GeminiTool
     , geminiToolDescription :: String
     , geminiToolParameters :: Json
     } deriving (Eq, Show)
+
+instance SpecProvider GeminiTool where
+    spec tool = ToolSpec
+        { toolSpecName = geminiToolName tool
+        , toolSpecDescription = geminiToolDescription tool
+        , toolSpecParameters = geminiToolParameters tool
+        , toolSpecRisk = ""
+        }
 
 data GeminiConfig = GeminiConfig
     { geminiBaseURL :: String

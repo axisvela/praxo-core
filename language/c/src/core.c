@@ -172,6 +172,13 @@ PxSink *px_sink_filter(PxArena *arena, PxSink *target,
     return sink;
 }
 
+PxSink *px_sink_pii_redacted(PxArena *arena, PxSink *target) {
+    PxSink *sink = px_sink_new(arena);
+    sink->mode = 3;
+    sink->target = target;
+    return sink;
+}
+
 void px_sink_emit(PxSink *sink, const PxEvent *event) {
     if (sink->mode == 1) {
         for (size_t index = 0; index < sink->child_count; index++) {
@@ -181,6 +188,14 @@ void px_sink_emit(PxSink *sink, const PxEvent *event) {
         if (sink->predicate == NULL
                 || in_list(sink->predicate, sink->predicate_count, event->kind)) {
             px_sink_emit(sink->target, event);
+        }
+    } else if (sink->mode == 3) {
+        if (sink->target != NULL) {
+            PxEvent redacted = *event;
+            if (event->data != NULL) {
+                redacted.data = px_redact_value(sink->arena, event->data);
+            }
+            px_sink_emit(sink->target, &redacted);
         }
     } else {
         const char **next = px_arena_alloc(sink->arena, sizeof(char *) * (sink->kind_count + 1));
@@ -194,7 +209,7 @@ void px_sink_emit(PxSink *sink, const PxEvent *event) {
 }
 
 size_t px_sink_kinds(const PxSink *sink, const char ***out) {
-    if (sink->mode == 2) {
+    if (sink->mode == 2 || sink->mode == 3) {
         return px_sink_kinds(sink->target, out);
     }
     if (sink->mode == 1) {
@@ -263,5 +278,24 @@ const char *px_checkpoint_unmarshal(PxArena *arena, const PxAllowlist *allow,
 }
 
 #include "core_path.inc"
+PxValue *px_tool_spec(PxArena *arena, const char *name,
+        const char *description, PxValue *parameters, const char *risk) {
+    PxValue *spec = px_obj(arena);
+    px_obj_set(arena, spec, "name", px_str(arena, name == NULL ? "" : name));
+    px_obj_set(arena, spec, "description",
+        px_str(arena, description == NULL ? "" : description));
+    if (parameters != NULL && parameters->type == PX_OBJ) {
+        px_obj_set(arena, spec, "parameters", parameters);
+    } else {
+        PxValue *defaults = px_obj(arena);
+        px_obj_set(arena, defaults, "type", px_str(arena, "object"));
+        px_obj_set(arena, spec, "parameters", defaults);
+    }
+    if (risk != NULL && risk[0] != '\0') {
+        px_obj_set(arena, spec, "risk", px_str(arena, risk));
+    }
+    return spec;
+}
+
 #include "core_agent.inc"
 #include "core_agent_run.inc"

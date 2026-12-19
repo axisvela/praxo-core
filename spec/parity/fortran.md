@@ -28,6 +28,7 @@ row remains partial. Native C++ build/runtime requirements are new.
 | `model.Response` | `praxo_types.response` | parity | P1 |
 | `model.Usage` | `praxo_types.usage` | parity | P1 |
 | `tool.Tool` | `praxo_interfaces.tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo_types.tool_parameters_json` | parity | P1 |
 | `tool.Registry` | `praxo_interfaces.registry` | parity | P1 |
 | `event.Event` | `praxo_types.event` | parity | P1 |
 | `event.Sink` | `praxo_interfaces.event_sink` | parity | P1 |
@@ -61,6 +62,7 @@ row remains partial. Native C++ build/runtime requirements are new.
 | `agent/middleware.FallbackModel` | `praxo_middleware.fallback_model` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo_middleware.structured_output`, `structured_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo_middleware.redact_pii`, `redact_json_pii`, agent options hook | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo_runtime.pii_redacted_sink` | parity | P1 |
 | `agent/hitl.Interrupt` | `agent_options` interrupt fields | parity | P2 |
 | `agent/hitl.InterruptDecision` | `agent_interrupt_hook` decision outputs | parity | P2 |
 | `agent/hitl.InterruptHandler` | `on_interrupt` procedure pointer | parity | P2 |

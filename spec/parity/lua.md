@@ -40,6 +40,7 @@ equivalent claim.
 | `agent/middleware.CallLimitMiddleware` | `middleware.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `middleware.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `middleware.redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `runtime.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `middleware.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `middleware.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `models.interrupt` | parity | P2 |

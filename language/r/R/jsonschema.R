@@ -12,7 +12,11 @@ schema_add <- function(errors, path, message) {
 schema_visit <- function(schema, data, path, errors) {
   kind <- if (is.list(schema)) json_string(schema, "type", "") else ""
   if (is.null(data) || is_json_null(data)) {
-    if (nzchar(kind)) errors <- schema_add(errors, path, paste0("expected ", kind, ", got null"))
+    if (nzchar(kind)) {
+      errors <- schema_add(errors, path, paste0("expected ", kind, ", got null"))
+    } else {
+      errors <- schema_enum(schema, data, path, errors)
+    }
     return(errors)
   }
   if (kind == "object") return(schema_object(schema, data, path, errors))
@@ -20,6 +24,7 @@ schema_visit <- function(schema, data, path, errors) {
   if (kind == "string") return(schema_string(schema, data, path, errors))
   if (kind == "number" || kind == "integer") return(schema_number(schema, kind, data, path, errors))
   if (kind == "boolean") return(schema_boolean(schema, data, path, errors))
+  if (!nzchar(kind)) return(schema_enum(schema, data, path, errors))
   errors
 }
 
@@ -40,7 +45,7 @@ schema_object <- function(schema, data, path, errors) {
       }
     }
   }
-  errors
+  schema_enum(schema, data, path, errors)
 }
 
 schema_array <- function(schema, data, path, errors) {
@@ -53,7 +58,7 @@ schema_array <- function(schema, data, path, errors) {
       errors <- schema_visit(items, data[[index]], paste0(path, "[", index - 1L, "]"), errors)
     }
   }
-  errors
+  schema_enum(schema, data, path, errors)
 }
 
 schema_string <- function(schema, data, path, errors) {

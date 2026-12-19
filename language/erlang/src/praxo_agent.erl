@@ -2,6 +2,7 @@
 -export([
     new_tool/2,
     new_tool/3,
+    new_tool/4,
     call/2,
     scripted_model/1,
     static_model/1,

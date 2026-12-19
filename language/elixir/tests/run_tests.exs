@@ -1,3 +1,20 @@
+defmodule Praxo.TestSpecTool do
+  defstruct name: "custom",
+            description: "Custom",
+            parameters: %{
+              "type" => "object",
+              "properties" => %{"value" => %{"type" => "string"}}
+            },
+            risk: "read",
+            invoke: nil
+end
+
+defimpl Praxo.SpecProvider, for: Praxo.TestSpecTool do
+  def spec(tool) do
+    Praxo.Models.tool_spec(tool.name, tool.description, tool.parameters, tool.risk)
+  end
+end
+
 defmodule Praxo.Tests do
   alias Praxo.{
     Agent,
@@ -24,10 +41,12 @@ defmodule Praxo.Tests do
     test_context()
     test_paths()
     test_pii()
+    test_pii_redacted_sink()
     test_agent()
     test_agent_guards()
     test_run_ids()
     test_agent_tool()
+    test_tool_spec_provider()
     test_agent_tool_selection()
     test_fallback_state()
     test_custom_model()
@@ -108,6 +127,16 @@ defmodule Praxo.Tests do
     integer = Json.parse!(~s({"type":"integer"}))
     check(JsonSchema.validate(integer, 2) == [], "schema integer")
     check(length(JsonSchema.validate(integer, 2.5)) == 1, "schema integer fraction")
+    untyped_enum = Json.parse!(~s({"enum":["a",null,{"x":1},[1]]}))
+    check(JsonSchema.validate(untyped_enum, "a") == [], "schema untyped enum string")
+    check(JsonSchema.validate(untyped_enum, :null) == [], "schema untyped enum null")
+    check(JsonSchema.validate(untyped_enum, %{"x" => 1.0}) == [], "schema untyped enum object")
+    check(JsonSchema.validate(untyped_enum, [1.0]) == [], "schema untyped enum array")
+    check(length(JsonSchema.validate(untyped_enum, "b")) == 1, "schema untyped enum reject")
+    check(JsonSchema.validate(Json.parse!(~s({"enum":[]})), "b") == [], "schema empty enum")
+    check(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), 1.0) == [], "schema numeric enum")
+    check(length(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), true)) == 1, "schema bool enum reject")
+    check(JsonSchema.validate(Json.parse!(~s({"type":"object","enum":[{"x":1}]})), %{"x" => 1.0}) == [], "schema object enum")
   end
 
   defp test_plugin do
@@ -184,6 +213,24 @@ defmodule Praxo.Tests do
     check(Middleware.pii_redact("ssn 123-45-6789") == "ssn [REDACTED:ssn]", "pii ssn")
     check(Middleware.pii_redact("call 415-555-2671") == "call [REDACTED:phone]", "pii phone")
     check(Middleware.pii_redact("version 1.2.3") == "version 1.2.3", "pii phone boundary")
+  end
+
+  defp test_pii_redacted_sink do
+    nested = %{
+      "email" => "a@b.com",
+      "items" => ["415-555-2671", %{"ssn" => "123-45-6789"}]
+    }
+    event = Models.event("tool.call", "s1", "run-1", nested)
+    redacted = Praxo.PiiRedactedSink.redact(event)
+    check(redacted.data["email"] == "[REDACTED:email]", "redacted sink email")
+    check(hd(redacted.data["items"]) == "[REDACTED:phone]", "redacted sink phone")
+    check(hd(tl(redacted.data["items"]))["ssn"] == "[REDACTED:ssn]", "redacted sink nested")
+    check(event.data["email"] == "a@b.com", "redacted sink preserves original")
+    raw = Sink.new()
+    wrapped = Praxo.PiiRedactedSink.new(raw)
+    returned = Sink.emit(wrapped, event)
+    check(returned.target.kinds == ["tool.call"], "redacted sink delegates kinds")
+    check(Praxo.PiiRedactedSink.new(nil) |> Sink.emit(event) |> Map.get(:target) == nil, "redacted sink nil target")
   end
 
   defp test_paths do
@@ -283,6 +330,54 @@ defmodule Praxo.Tests do
     check(result.output == "done", "agent tool output")
     check(hd(options.tools).calls == 1, "agent tool calls")
     check(options.events.kinds == ["run.started", "tool.call", "run.completed"], "agent tool events")
+  end
+
+  defp test_tool_spec_provider do
+    plain = Agent.new_tool("plain", "Plain")
+    plain_spec = Praxo.SpecProvider.spec(plain)
+    check(plain_spec.name == "plain" and plain_spec.description == "Plain", "provider fallback metadata")
+    check(plain_spec.parameters == %{} and plain_spec.risk == nil, "provider fallback defaults")
+
+    custom = %Praxo.TestSpecTool{}
+    custom_spec = Praxo.SpecProvider.spec(custom)
+    check(custom_spec.name == "custom" and custom_spec.risk == "read", "provider custom metadata")
+    check(custom_spec.parameters["properties"]["value"]["type"] == "string", "provider custom schema")
+
+    explicit = %{
+      name: "explicit",
+      description: "Explicit",
+      invoke: fn arguments -> arguments end,
+      spec: fn ->
+        Praxo.Models.tool_spec(
+          "explicit",
+          "Explicit",
+          %{"type" => "object", "properties" => %{"value" => %{"type" => "string"}}},
+          "write"
+        )
+      end
+    }
+
+    explicit_spec = Praxo.SpecProvider.spec(explicit)
+    check(explicit_spec.risk == "write" and explicit_spec.parameters["type"] == "object", "provider explicit spec")
+
+    parent = self()
+
+    model = fn request ->
+      send(parent, {:provider_specs, request.tools})
+      {:ok, Models.response(Models.message_assistant("done"))}
+    end
+
+    options = %{Agent.new_agent_options(model) | tools: [plain, custom]}
+    {:ok, result, _options} = Agent.run_agent(options, Models.session("s1"), "go")
+    check(result.output == "done", "provider agent output")
+
+    receive do
+      {:provider_specs, [plain_seen, custom_seen]} ->
+        check(plain_seen.risk == nil and custom_seen.risk == "read", "provider advertised metadata")
+        check(custom_seen.parameters["type"] == "object", "provider advertised schema")
+    after
+      1000 -> raise "missing provider specs"
+    end
   end
 
   defp test_agent_tool_selection do

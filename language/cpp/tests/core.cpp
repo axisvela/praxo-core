@@ -187,6 +187,37 @@ int main() {
         Json huge_length_schema = Json::parse(R"({"type":"string","minLength":1e100})");
         check(validate(huge_length_schema, Json("abc")).size() == 1,
               "schema huge min length");
+        Json untyped_enum = Json::parse(
+            R"({"enum":["a",null,{"x":1},[1]]})");
+        check(validate(untyped_enum, Json("a")).empty(), "schema untyped enum string");
+        check(validate(untyped_enum, Json()).empty(), "schema untyped enum null");
+        check(validate(untyped_enum, Json::parse(R"({"x":1.0})")).empty(),
+              "schema untyped enum object");
+        check(validate(untyped_enum, Json::parse("[1.0]")).empty(),
+              "schema untyped enum array");
+        check(validate(untyped_enum, Json("b")).size() == 1, "schema untyped enum reject");
+        check(validate(Json::parse(R"({"enum":[]})"), Json("b")).empty(),
+              "schema empty enum unset");
+        check(validate(Json::parse(R"({"type":"object","enum":[{"x":1}]})"),
+                       Json::parse(R"({"x":1.0})")).empty(), "schema object enum");
+        check(validate(Json::parse(R"({"type":"array","enum":[[1]]})"),
+                       Json::parse("[1.0]")).empty(), "schema array enum");
+        check(validate(Json::parse(R"({"type":"number","enum":[1]})"), Json(1.0)).empty(),
+              "schema numeric enum equality");
+        check(validate(Json::parse(R"({"type":"number","minimum":1.5})"), Json(1)).size() == 1,
+              "schema fractional minimum");
+        for (const char* raw : {
+                "[]", R"({"type":42})", R"({"required":true})", R"({"properties":[]})",
+                R"({"items":false})", R"({"minimum":"x"})", R"({"minLength":1.5})",
+                R"({"properties":{"absent":{"type":42}}})"}) {
+            bool rejected = false;
+            try {
+                (void)validate(Json::parse(raw), Json());
+            } catch (const std::invalid_argument&) {
+                rejected = true;
+            }
+            check(rejected, std::string("malformed schema accepted: ") + raw);
+        }
 
         bool bad_index_threw = false;
         try {
@@ -347,6 +378,31 @@ int main() {
         auto registry = std::make_shared<ToolRegistry>();
         registry->register_tool(std::make_shared<FuncTool>("echo", "Echo",
             [&](const Json& arguments) { ++invocations; return arguments; }));
+        class SpecTool : public Tool {
+        public:
+            std::string name() const override { return "custom"; }
+            std::string description() const override { return "Custom"; }
+            ToolSpec spec() const override {
+                ToolSpec value;
+                value.name = name();
+                value.description = description();
+                value.parameters = Json::parse(
+                    R"({"type":"object","properties":{"value":{"type":"string"}}})");
+                value.risk = "read";
+                return value;
+            }
+            Json invoke(const Json& arguments) override { return arguments; }
+        };
+        auto spec_registry = std::make_shared<ToolRegistry>();
+        spec_registry->register_tool(std::make_shared<FuncTool>(
+            "echo", "Echo", [](const Json& arguments) { return arguments; }));
+        spec_registry->register_tool(std::make_shared<SpecTool>());
+        const auto specs = spec_registry->specs();
+        check(specs.size() == 2, "tool spec count");
+        check(specs[0].name == "custom" && specs[0].risk == "read" &&
+              specs[0].parameters.is_object(), "tool spec provider metadata");
+        check(specs[1].name == "echo" && specs[1].description == "Echo" &&
+              specs[1].parameters.is_null(), "tool spec default metadata");
         AgentOptions options(std::make_shared<TestModel>(Json::parse(
             R"([{"content":"","toolCalls":[{"id":"c1","name":"echo","arguments":{"text":"hi"}}]},)"
             R"({"content":"done"}])")));

@@ -6,6 +6,7 @@ configuration section.
 repository. function all intrinsic.
 data division.
 local-storage section.
+copy "middleware.cpy".
 01 event-index binary-long.
 01 predicate-index binary-long.
 01 sink-index binary-long.
@@ -23,6 +24,7 @@ procedure division using px-event-request px-event-result.
     evaluate px-evt-op
         when "filter" perform filter-events
         when "multi" perform multicast
+        when "pii" perform redact-events
         when other move "INVALID_REQUEST" to px-evt-error
     end-evaluate
     goback.
@@ -57,5 +59,24 @@ multicast.
             move px-evt-events(event-index)
                 to px-evt-sink-types(sink-index, event-index)
         end-perform
+    end-perform.
+redact-events.
+    move 0 to px-evt-delivered-count
+    perform varying event-index from 1 by 1
+        until event-index > px-evt-count
+        initialize px-middleware-request px-middleware-result
+        move "pii" to px-mw-op
+        move px-evt-events(event-index) to px-mw-text
+        compute px-mw-text-length = function length(
+            function trim(px-evt-events(event-index) trailing))
+        call "praxo-middleware" using px-middleware-request
+            px-middleware-result
+        if px-mw-error not = spaces
+            move px-mw-error to px-evt-error
+            exit paragraph
+        end-if
+        add 1 to px-evt-delivered-count
+        move px-mw-result(1:px-mw-result-length)
+            to px-evt-delivered(px-evt-delivered-count)
     end-perform.
 end program praxo-event.

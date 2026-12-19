@@ -125,6 +125,7 @@ def send_cancel
 def session
 def set
 def snapshot
+def spec
 def specs
 def start
 def stderr_text
@@ -167,4 +168,5 @@ module Plugin
 module Praxo
 module Runtime
 module SSE
+module SpecProvider
 module Toolcall

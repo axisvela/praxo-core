@@ -209,6 +209,40 @@ begin
   Writeln('agent safe defaults passed');
 end;
 
+procedure TestToolSpec;
+var
+  Parameters: TJSONData;
+  Spec, Plain: TJSONObject;
+  Schema, Risk: TJSONData;
+begin
+  Parameters := PraxoParseJSON('{"type":"object","required":["value"]}');
+  try
+    Spec := PraxoAgentToolSpec('custom', 'Custom', Parameters, 'read');
+    try
+      Check(Spec.Get('name', '') = 'custom', 'tool spec name');
+      Check(Spec.Get('description', '') = 'Custom', 'tool spec description');
+      Check(Spec.Get('risk', '') = 'read', 'tool spec risk');
+      Schema := Spec.Find('parameters');
+      Check((Schema <> nil) and (Schema.JSONType = jtObject) and
+        (TJSONObject(Schema).Find('required') <> nil), 'tool spec parameters');
+    finally
+      Spec.Free;
+    end;
+    Plain := PraxoAgentToolSpec('plain', 'Plain');
+    try
+      Schema := Plain.Find('parameters');
+      Risk := Plain.Find('risk');
+      Check((Schema <> nil) and (Schema.JSONType = jtObject) and
+        (TJSONObject(Schema).Get('type', '') = 'object'), 'tool spec defaults');
+      Check(Risk = nil, 'tool spec default risk');
+    finally
+      Plain.Free;
+    end;
+  finally
+    Parameters.Free;
+  end;
+end;
+
 begin
   TestVectors(ParamStr(1));
   TestFailure('[]', 'model failure', '["run.started","run.failed"]', True, False, False);
@@ -219,5 +253,6 @@ begin
   TestFailure('[{"content":"x","outputTokens":-1}]', 'Invalid token count: outputTokens', '["run.started","run.failed"]', False, False, False);
   TestFailure('[{"content":"","toolCalls":{}}]', 'toolCalls must be an array', '["run.started","run.failed"]', False, False, False);
   TestSafeDefaults;
+  TestToolSpec;
   Writeln('agent error tests passed');
 end.

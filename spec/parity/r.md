@@ -18,7 +18,7 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `model.Usage` | `usage` | parity | P1 |
 | `tool.Tool` | `tool_spec` | partial | P1 |
 | `tool.Registry` | `agent_run` | partial | P1 |
-| `tool.SpecProvider` | `tool_spec` parameters | parity | P1 |
+| `tool.SpecProvider` | `tool_spec_for` | parity | P1 |
 | `event.Event` | `event` | parity | P1 |
 | `event.Sink` | `sink_emit` | partial | P1 |
 | `policy.Decision` | `path_check` | partial | P1 |
@@ -42,6 +42,7 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `agent/middleware.CallLimitMiddleware` | `call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `interrupt` | parity | P2 |

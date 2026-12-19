@@ -12,7 +12,10 @@ type InterruptHandler = Interrupt -> IO InterruptDecision
 data Message = Message { messageRole :: String, messageContent :: String, messageToolCalls :: [ToolCall], messageToolCallId :: String } deriving (Eq, Show)
 data Response = Response { responseContent :: String, responseToolCalls :: [ToolCall], inputTokens :: Integer, outputTokens :: Integer } deriving (Eq, Show)
 data RunResult = RunResult { runOutput :: String, runSteps :: Int, runInputTokens :: Integer, runOutputTokens :: Integer, runMessages :: [Message] } deriving (Eq, Show)
+class SpecProvider a where
+data Tool = Tool
 data ToolCall = ToolCall { toolCallId :: String, toolCallName :: String, toolCallArguments :: Json } deriving (Eq, Show)
+data ToolSpec = ToolSpec
 interruptApprove :: String
 interruptEdit :: String
 interruptReject :: String
@@ -149,6 +152,10 @@ newOtelSink :: String -> OtelTransport -> IO Integer -> OtelSink
 ## Praxo.Pattern
 matchPattern :: String -> String -> Either String Bool
 
+## Praxo.Pii
+piiRedact :: String -> String
+redactValue :: Json -> Json
+
 ## Praxo.Plugin
 parseManifest :: String -> Either String Json
 validateManifest :: Json -> Either String ()
@@ -205,7 +212,7 @@ data MemoryRecord = MemoryRecord
 data MemoryStore = MemoryStore
 newtype PathChecker = PathChecker [PathGrant] deriving (Eq, Show)
 data PathGrant = PathGrant { grantRoot :: String, grantAccess :: String } deriving (Eq, Show)
-data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] deriving (Eq, Show)
+data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] | PiiRedactedSink Sink deriving (Eq, Show)
 checkpointMarshal :: CheckpointAllowlist -> String -> Json -> Either String String
 checkpointUnmarshal :: CheckpointAllowlist -> String -> Either String Json
 compactContext :: ContextBudget -> [ContextMessage] -> ([ContextMessage], Bool)
@@ -223,6 +230,7 @@ normalizePath :: String -> String
 pathAllowed :: PathChecker -> String -> String -> IO Bool
 pathCheck :: PathChecker -> String -> String -> IO (Either String Decision)
 pathChecker :: [PathGrant] -> IO (Either String PathChecker)
+piiRedactedSink :: Sink -> Sink
 registerCheckpoint :: CheckpointAllowlist -> String -> Either String CheckpointAllowlist
 sinkKindLists :: Sink -> [[String]]
 sinkKinds :: Sink -> [String]

@@ -14,7 +14,7 @@ if ~strcmp(s.kind, 'object')
     error('praxo:schema', 'Schema must be an object');
 end
 [v, found] = field(s, 'type');
-if found && (~strcmp(v.kind, 'string') || ~any(strcmp(v.value, {'', 'object', 'array', 'string', 'number', 'integer', 'boolean'})))
+if found && ~strcmp(v.kind, 'string')
     error('praxo:schema', 'Invalid schema type');
 end
 names = {'properties', 'items', 'required', 'enum', 'minLength', 'maxLength', 'minimum', 'maximum', 'pattern', 'description'};
@@ -22,6 +22,9 @@ kinds = {'object', 'object', 'array', 'array', 'number', 'number', 'number', 'nu
 for i = 1:numel(names)
     [v, found] = field(s, names{i});
     if ~found
+        continue;
+    end
+    if strcmp(names{i}, 'items') && strcmp(v.kind, 'null')
         continue;
     end
     if ~strcmp(v.kind, kinds{i})
@@ -50,36 +53,30 @@ end
 end
 
 function check_pattern(p)
-if numel(p) > 128 || numel(p) < 2 || p(1) ~= '^' || p(end) ~= '$' || any(double(p) < 32 | double(p) > 126)
-    error('praxo:schema', 'Unsupported pattern');
+if numel(p) > 4096
+    error('praxo:schema', 'Pattern exceeds capacity');
 end
-body = p(2:end-1);
-if isempty(body)
+try
+    regexp('', p, 'once');
+catch
+    error('praxo:schema', 'Invalid pattern');
+end
+end
+
+function paths = check_enum(s, data, path, paths)
+[en, found] = field(s, 'enum');
+if ~found || isempty(en.value)
     return;
 end
-if any(body(end) == '*+?')
-    body = body(1:end-1);
-    if isempty(body)
-        error('praxo:schema', 'Unsupported pattern');
-    end
-    if body(1) ~= '[' && numel(body) ~= 1
-        error('praxo:schema', 'Unsupported pattern');
+matched = false;
+for i = 1:numel(en.value)
+    if praxo.json_equal(en.value{i}, data)
+        matched = true;
+        break;
     end
 end
-if body(1) == '['
-    if numel(body) < 3 || body(end) ~= ']' || isempty(regexp(body(2:end-1), '^[a-zA-Z0-9_-]+$', 'once'))
-        error('praxo:schema', 'Unsupported pattern');
-    end
-    chars = body(2:end-1);
-    for i = 1:numel(chars)
-        if chars(i) == '-' && (i == 1 || i == numel(chars) || chars(i-1) == '-' || chars(i+1) == '-' || chars(i-1) > chars(i+1))
-            error('praxo:schema', 'Unsupported pattern');
-        end
-    end
-else
-    if isempty(regexp(body, '^[a-zA-Z0-9_ -]+$', 'once'))
-        error('praxo:schema', 'Unsupported pattern');
-    end
+if ~matched
+    paths{end+1} = path;
 end
 end
 
@@ -87,9 +84,17 @@ function paths = visit(s, data, path)
 paths = {};
 [t, found] = field(s, 'type');
 if ~found || isempty(t.value)
+    paths = check_enum(s, data, path, paths);
     return;
 end
 type = t.value;
+if strcmp(data.kind, 'null')
+    paths = {path};
+    return;
+end
+if ~any(strcmp(type, {'object', 'array', 'string', 'number', 'integer', 'boolean'}))
+    return;
+end
 if strcmp(type, 'integer')
     valid = strcmp(data.kind, 'number') && data.value == fix(data.value);
 else
@@ -120,6 +125,7 @@ if strcmp(type, 'object')
             end
         end
     end
+    paths = check_enum(s, data, path, paths);
 elseif strcmp(type, 'array')
     [items, found] = field(s, 'items');
     if found
@@ -127,20 +133,9 @@ elseif strcmp(type, 'array')
             paths = [paths visit(items, data.value{i}, [path '[' num2str(i-1) ']'])];
         end
     end
+    paths = check_enum(s, data, path, paths);
 else
-    [en, found] = field(s, 'enum');
-    if found && ~isempty(en.value)
-        matched = false;
-        for i = 1:numel(en.value)
-            if isequal(en.value{i}, data)
-                matched = true;
-                break;
-            end
-        end
-        if ~matched
-            paths{end+1} = path;
-        end
-    end
+    paths = check_enum(s, data, path, paths);
     if strcmp(type, 'string')
         bytes = double(data.value);
         len = sum(bytes < 128 | bytes >= 192);
@@ -157,8 +152,8 @@ else
             if numel(bytes) > 4096
                 error('praxo:schema', 'Pattern input exceeds limit');
             end
-            [start, finish] = regexp(data.value, v.value, 'once');
-            if isempty(start) || start ~= 1 || finish ~= numel(bytes)
+            [start, ~] = regexp(data.value, translate_pattern(v.value), 'once');
+            if isempty(start)
                 paths{end+1} = path;
             end
         end
@@ -172,6 +167,31 @@ else
             paths{end+1} = path;
         end
     end
+end
+end
+
+function translated = translate_pattern(pattern)
+translated = '';
+in_class = false;
+i = 1;
+while i <= numel(pattern)
+    c = pattern(i);
+    if c == '\' && i < numel(pattern)
+        translated = [translated c pattern(i + 1)];
+        i = i + 2;
+        continue;
+    end
+    if c == '['
+        in_class = true;
+    elseif c == ']'
+        in_class = false;
+    elseif c == '$' && ~in_class
+        translated = [translated '\z'];
+        i = i + 1;
+        continue;
+    end
+    translated = [translated c];
+    i = i + 1;
 end
 end
 

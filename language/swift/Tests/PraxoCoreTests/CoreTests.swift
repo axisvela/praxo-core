@@ -119,6 +119,26 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try handler(Request()).message.content, "fallback")
     }
 
+    func testToolSpecProviderMetadata() throws {
+        let registry = ToolRegistry()
+        registry.register(FuncTool("plain", "Plain tool") { $0 })
+        registry.register(FuncTool(
+            spec: ToolSpec(
+                name: "custom",
+                description: "Custom tool",
+                parameters: [
+                    "type": "object",
+                    "properties": ["value": ["type": "string"]],
+                ],
+                risk: "read")) { $0 })
+        let specs = registry.specs()
+        XCTAssertEqual(specs.map(\.name), ["custom", "plain"])
+        XCTAssertEqual(specs[0].risk, "read")
+        XCTAssertEqual(specs[0].parameters?["type"] as? String, "object")
+        XCTAssertNil(specs[1].parameters)
+        XCTAssertEqual(specs[1].description, "Plain tool")
+    }
+
     func testAgentLoopRunsToolThenAnswers() throws {
         var invocations = 0
         let registry = ToolRegistry()

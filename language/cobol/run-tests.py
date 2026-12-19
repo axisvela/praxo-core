@@ -45,7 +45,7 @@ def main():
         "agent-loop": ["tests/agent-vector.cob", "src/agent.cob"],
         "checkpoint": ["src/checkpoint.cob", "src/slice.cob", *json_sources],
         "context": ["src/context.cob"],
-        "event": ["src/event.cob"],
+        "event": ["src/event.cob", "src/middleware.cob"],
         "jsonschema": ["src/schema.cob", "src/schema-visit.cob",
                        "src/schema-scalar.cob", "src/pattern.cob",
                        "src/slice.cob", *json_sources],

@@ -59,6 +59,21 @@ id PXRRedactValue(id value) {
     return value;
 }
 
+PXREventSink PXRPIIRedactedSink(PXREventSink target) {
+    PXREventSink copy = [target copy];
+    return [^(NSDictionary<NSString *, id> *event) {
+        if (copy == nil) {
+            return;
+        }
+        NSMutableDictionary<NSString *, id> *redacted = [event mutableCopy];
+        id data = event[@"data"];
+        if (data != nil && data != [NSNull null]) {
+            redacted[@"data"] = PXRRedactValue(data);
+        }
+        copy(redacted);
+    } copy];
+}
+
 static id PXRExtractJSON(NSString *text) {
     NSString *value = [text stringByTrimmingCharactersInSet:
         [NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -367,10 +382,26 @@ NSMutableDictionary<NSString *, id> *PXRAgentOptionsCreate(PXRModelGenerate mode
 static NSArray *PXRToolSpecs(NSArray<NSDictionary<NSString *, id> *> *tools) {
     NSMutableArray *specs = [NSMutableArray array];
     for (NSDictionary *tool in tools) {
-        [specs addObject:PXRToolSpecCreate(PXRString(tool[@"name"]),
-                                           PXRString(tool[@"description"]))];
+        [specs addObject:PXRToolSpecProvider(tool)];
     }
     return specs;
+}
+
+NSDictionary<NSString *, id> *PXRToolSpecProvider(NSDictionary<NSString *, id> *tool) {
+    id provided = tool[@"spec"];
+    if ([provided isKindOfClass:[NSDictionary class]]) {
+        return provided;
+    }
+    NSMutableDictionary *spec = [NSMutableDictionary dictionary];
+    spec[@"name"] = PXRString(tool[@"name"]);
+    spec[@"description"] = PXRString(tool[@"description"]);
+    if (tool[@"parameters"] != nil && tool[@"parameters"] != [NSNull null]) {
+        spec[@"parameters"] = tool[@"parameters"];
+    }
+    if (tool[@"risk"] != nil && tool[@"risk"] != [NSNull null]) {
+        spec[@"risk"] = PXRString(tool[@"risk"]);
+    }
+    return spec;
 }
 
 static NSDictionary *PXRFindTool(NSArray<NSDictionary<NSString *, id> *> *tools, NSString *name) {

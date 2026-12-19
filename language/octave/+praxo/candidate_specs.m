@@ -6,11 +6,7 @@ end
 for i = 1:numel(tools)
     tool = tools{i};
     if praxo.candidate_tool_allowed(scope, legacy, tool.name)
-        spec = struct('name', tool.name, 'description', option(tool, 'description', ''));
-        if isfield(tool, 'parameters') && isstruct(tool.parameters) && isfield(tool.parameters, 'kind')
-            spec.parameters = tool.parameters;
-        end
-        specs{end + 1} = spec;
+        specs{end + 1} = praxo.provided_spec(tool);
     end
 end
 end

@@ -92,6 +92,18 @@ let test_schema root =
   let data = Praxo_core.parse_json "\"a\\n\"" in
   check (Praxo_core.validate_schema schema data = ["$"]) "pattern newline";
   (try ignore (Praxo_core.validate_schema (Praxo_core.parse_json "{\"pattern\":\"(a)\"}") (Praxo_core.parse_json "\"a\"")); fail "unsupported pattern accepted" with Praxo_core.Schema_error _ -> ());
+  let untyped = Praxo_core.parse_json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}" in
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "\"a\"") = []) "untyped enum string";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "null") = []) "untyped enum null";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "{\"x\":1.0}") = []) "untyped enum object";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "[1.0]") = []) "untyped enum array";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "\"b\"") = ["$"]) "untyped enum reject";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"enum\":[]}") (Praxo_core.parse_json "\"b\"") = []) "empty enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"number\",\"enum\":[1]}") (Praxo_core.parse_json "1.0") = []) "numeric enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"object\",\"enum\":[{\"x\":1}]}") (Praxo_core.parse_json "{\"x\":1.0}") = []) "object enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"null\"}") (Praxo_core.parse_json "null") = ["$"]) "unknown type rejects null";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"a\"}") (Praxo_core.parse_json "\"ba\"") = []) "unanchored pattern";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"^é$\"}") (Praxo_core.parse_json "\"é\"") = []) "unicode pattern";
   print_endline "test_schema passed"
 
 let test_manifest root =
@@ -337,6 +349,34 @@ let test_agent_loop root =
     let expected = match field "events" expect with Some value -> value | None -> Praxo_core.Null in
     check (Praxo_core.json_equal events expected) "agent events") (group root "agent-loop");
   print_endline "test_agent_loop passed"
+
+let test_pii_redacted_sink () =
+  let delivered = ref None in
+  let sink event = delivered := Some event in
+  let wrapped = Praxo_core.pii_redacted_sink sink in
+  let data = Praxo_core.Object [
+    ("email", Praxo_core.String "a@b.com");
+    ("nested", Praxo_core.Array [
+      Praxo_core.String "b@b.com";
+      Praxo_core.Object [("ssn", Praxo_core.String "123-45-6789")];
+    ]);
+  ] in
+  let event = Praxo_core.event_make "tool.call" "s1" (Some "run-1") data in
+  wrapped event;
+  (match !delivered with
+   | Some received ->
+       check (Praxo_core.json_equal received.Praxo_core.event_data
+         (Praxo_core.Object [
+           ("email", Praxo_core.String "[REDACTED:email]");
+           ("nested", Praxo_core.Array [
+             Praxo_core.String "[REDACTED:email]";
+             Praxo_core.Object [("ssn", Praxo_core.String "[REDACTED:ssn]")];
+           ]);
+         ])) "pii redacted sink data"
+   | None -> check false "pii redacted sink delivered");
+  check (Praxo_core.json_equal event.Praxo_core.event_data data)
+    "pii redacted sink preserves original";
+  print_endline "test_pii_redacted_sink passed"
 
 let test_pii_tool_args () =
   let live_args = ref None in
@@ -692,6 +732,47 @@ let test_agent_hitl () =
    | Error (code, _) -> fail ("hitl approval failed: " ^ code));
   check (effects = 1) "hitl approval effects";
   print_endline "test_agent_hitl passed"
+
+let test_tool_spec_provider () =
+  let parameters = Praxo_core.Object [
+    ("type", Praxo_core.String "object");
+    ("required", Praxo_core.Array [Praxo_core.String "value"]);
+  ] in
+  let tool = Praxo_core.tool_make ~parameters ~risk:"read" "custom" "Custom"
+    (fun arguments -> arguments) in
+  let spec = Praxo_core.tool_spec tool in
+  check (spec.Praxo_core.spec_name = "custom" &&
+         spec.Praxo_core.spec_risk = "read") "tool spec provider metadata";
+  check (Praxo_core.json_equal spec.Praxo_core.spec_parameters parameters)
+    "tool spec provider parameters";
+  let plain = Praxo_core.tool_make "plain" "Plain" (fun arguments -> arguments) in
+  let plain_spec = Praxo_core.tool_spec plain in
+  check (Praxo_core.json_equal plain_spec.Praxo_core.spec_parameters
+    (Praxo_core.Object [("type", Praxo_core.String "object")]))
+    "tool spec provider default parameters";
+  check (plain_spec.Praxo_core.spec_risk = "") "tool spec provider default risk";
+  let seen = ref [] in
+  let model = {
+    Praxo_core.generate = (fun request ->
+      seen := request.Praxo_core.request_tools;
+      Praxo_core.response_make
+        (Praxo_core.assistant_message "done" [])
+        (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let options = { (Praxo_core.agent_options model) with
+                  Praxo_core.agent_tools = [tool] } in
+  let result = Praxo_core.run_agent options
+    (Praxo_core.session_make "s1" []) "go" in
+  check (result.Praxo_core.result_output = "done") "tool spec provider run";
+  (match !seen with
+   | [advertised] ->
+       check (advertised.Praxo_core.spec_name = "custom" &&
+              advertised.Praxo_core.spec_risk = "read") "advertised spec metadata";
+       check (Praxo_core.json_equal advertised.Praxo_core.spec_parameters parameters)
+         "advertised spec parameters"
+   | _ -> fail "advertised tool spec count");
+  print_endline "test_tool_spec_provider passed"
 
 let test_agent_safe_defaults () =
   let model = Praxo_core.static_model "ok" in
@@ -1758,10 +1839,12 @@ let () =
   test_context root;
   test_middleware root;
   test_agent_loop root;
+  test_pii_redacted_sink ();
   test_pii_tool_args ();
   test_agent_middleware ();
   test_agent_failures ();
   test_agent_hitl ();
+  test_tool_spec_provider ();
   test_agent_safe_defaults ();
   test_mcp ();
   test_seams ();

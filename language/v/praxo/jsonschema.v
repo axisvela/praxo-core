@@ -34,6 +34,8 @@ fn visit_schema(schema json2.Any, data json2.Any, path string, mut errors []Vali
 	if is_null(data) {
 		if kind != '' {
 			add_error(mut errors, path, 'expected ${kind}, got null')
+		} else {
+			check_enum(schema, data, path, mut errors)
 		}
 		return
 	}
@@ -55,6 +57,7 @@ fn visit_schema(schema json2.Any, data json2.Any, path string, mut errors []Vali
 				visit_schema(child, object[name] or { json2.null }, '${path}.${name}', mut errors)
 			}
 		}
+		check_enum(schema, data, path, mut errors)
 		return
 	}
 	if kind == 'array' {
@@ -71,6 +74,7 @@ fn visit_schema(schema json2.Any, data json2.Any, path string, mut errors []Vali
 				visit_schema(legacy_items[0], value, '${path}[${index}]', mut errors)
 			}
 		}
+		check_enum(schema, data, path, mut errors)
 		return
 	}
 	if kind == 'string' {
@@ -90,6 +94,7 @@ fn visit_schema(schema json2.Any, data json2.Any, path string, mut errors []Vali
 		if pattern := get_string(schema, 'pattern') {
 			mut expression := regex.regex_opt(pattern) or {
 				add_error(mut errors, path, "invalid pattern '${pattern}'")
+				check_enum(schema, data, path, mut errors)
 				return
 			}
 			start, _ := expression.find(value)
@@ -129,6 +134,10 @@ fn visit_schema(schema json2.Any, data json2.Any, path string, mut errors []Vali
 			add_error(mut errors, path, 'expected boolean')
 			return
 		}
+		check_enum(schema, data, path, mut errors)
+		return
+	}
+	if kind == '' {
 		check_enum(schema, data, path, mut errors)
 	}
 }

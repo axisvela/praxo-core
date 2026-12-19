@@ -90,10 +90,22 @@ main = do
     assert "pattern start anchor" (matchPattern "^ab" "xxab" == Right False)
     assert "pattern negated class" (matchPattern "^[^0-9]+$" "abc" == Right True)
     assert "pattern escaped digit" (matchPattern "^\\d+$" "123" == Right True)
+    assert "pattern unicode literal" (matchPattern "^é$" "é" == Right True)
     assert "pattern rejects unsupported groups" (isLeft (matchPattern "(a|b)" "a"))
     assert "pattern bounded work" (isLeft (matchPattern "a*" (replicate 10000 'a')))
-    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"pattern\":\"(a)\"}") (JString "a")))
+    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"type\":\"string\",\"pattern\":\"(a)\"}") (JString "a")))
     assert "schema rejects non-object" (isLeft (validateSchema JNull JNull))
+    let untypedEnum = json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}"
+    assert "schema untyped enum string" (either (const False) null (validateSchema untypedEnum (JString "a")))
+    assert "schema untyped enum null" (either (const False) null (validateSchema untypedEnum JNull))
+    assert "schema untyped enum object" (either (const False) null (validateSchema untypedEnum (json "{\"x\":1.0}")))
+    assert "schema untyped enum array" (either (const False) null (validateSchema untypedEnum (json "[1.0]")))
+    assert "schema untyped enum reject" (either (const False) (not . null) (validateSchema untypedEnum (JString "b")))
+    assert "schema untyped ignores constraints" (either (const False) null (validateSchema (json "{\"minLength\":5}") (JString "a")))
+    assert "schema empty enum unset" (either (const False) null (validateSchema (json "{\"enum\":[]}") (JString "b")))
+    assert "schema numeric enum equality" (either (const False) null (validateSchema (json "{\"type\":\"number\",\"enum\":[1]}") (JNumber 1)))
+    assert "schema object enum" (either (const False) null (validateSchema (json "{\"type\":\"object\",\"enum\":[{\"x\":1}]}") (json "{\"x\":1.0}")))
+    assert "schema unknown type rejects null" (either (const False) (not . null) (validateSchema (json "{\"type\":\"null\"}") JNull))
     forM_ ["{\"type\":42}", "{\"required\":true}", "{\"properties\":[]}", "{\"items\":false}", "{\"minimum\":\"x\"}", "{\"minLength\":-1}", "{\"properties\":{\"absent\":{\"type\":42}}}"] $ \definition ->
         assert "schema rejects malformed declarations" (isLeft (validateSchema (json definition) JNull))
     let base = json "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}"
@@ -848,6 +860,11 @@ runtimeTests = do
         multi = foldl emitSink (multiSink [newSink, newSink]) events
     assert "event filter" (sinkKinds filtered == ["b"])
     assert "event multi" (sinkKindLists multi == [["a", "b"], ["a", "b"]])
+    let redacted = foldl emitSink (piiRedactedSink newSink)
+            [Event "tool" "s1" Nothing (JObject [("email", JString "a@b.com")])]
+        expectedRedacted = PiiRedactedSink (RecordSink ["tool"])
+    assert "pii redacted sink kinds" (sinkKinds redacted == ["tool"])
+    assert "pii redacted sink wrapper" (redacted == expectedRedacted)
     assert "stream kinds" (streamKinds == ["values", "updates", "messages", "tasks", "debug", "checkpoint"])
     let allow = either error id (registerCheckpoint newCheckpoint "spec.payload")
     case checkpointMarshal allow "spec.payload" (json "{\"value\":\"x\"}") of
@@ -943,6 +960,22 @@ middlewareTests = do
 
 adapterTests :: IO ()
 adapterTests = do
+    let parameters = json "{\"type\":\"object\",\"required\":[\"value\"]}"
+        customTool = A.Tool "custom" "Custom" (Just parameters) (Just "read")
+        customSpec = A.spec customTool
+        plainSpec = A.spec (A.Tool "plain" "Plain" Nothing Nothing)
+        openAISpec = A.spec (O.OpenAITool "provider" "Provider" parameters)
+    assert "tool spec provider metadata"
+        (A.toolSpecName customSpec == "custom" &&
+         A.toolSpecDescription customSpec == "Custom" &&
+         A.toolSpecRisk customSpec == "read" &&
+         equalJson (A.toolSpecParameters customSpec) parameters)
+    assert "tool spec provider defaults"
+        (equalJson (A.toolSpecParameters plainSpec) (JObject [("type", JString "object")]) &&
+         A.toolSpecRisk plainSpec == "")
+    assert "provider tool spec adapter"
+        (A.toolSpecName openAISpec == "provider" &&
+         equalJson (A.toolSpecParameters openAISpec) parameters)
     captured <- newIORef Nothing
     let responseBody = "{\"choices\":[{\"message\":{\"content\":\"done\",\"tool_calls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"echo\",\"arguments\":\"{\\\"text\\\":\\\"hi\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2}}"
         transport request = do

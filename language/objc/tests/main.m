@@ -524,6 +524,39 @@ int main(int argc, const char *argv[]) {
                 }
             }
         }
+        {
+            id untyped = nil;
+            id numberEnum = nil;
+            id objectEnum = nil;
+            NSError *schemaError = nil;
+            check(PXRParseJSONText(@"{\"enum\":[\"a\",null,{\"x\":1},[1]]}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"a").count == 0
+                  && PXRValidateSchema(untyped, [NSNull null]).count == 0
+                  && PXRValidateSchema(untyped, @{@"x": @1.0}).count == 0
+                  && PXRValidateSchema(untyped, @[@1.0]).count == 0
+                  && PXRValidateSchema(untyped, @"b").count == 1,
+                  @"schema untyped enum");
+            check(PXRParseJSONText(@"{\"enum\":[]}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"b").count == 0,
+                  @"schema empty enum");
+            check(PXRParseJSONText(@"{\"type\":\"number\",\"enum\":[1]}", &numberEnum, &schemaError)
+                  && PXRValidateSchema(numberEnum, @1.0).count == 0
+                  && PXRValidateSchema(numberEnum, @YES).count == 1,
+                  @"schema numeric enum");
+            check(PXRParseJSONText(@"{\"type\":\"object\",\"enum\":[{\"x\":1}]}", &objectEnum, &schemaError)
+                  && PXRValidateSchema(objectEnum, @{@"x": @1.0}).count == 0,
+                  @"schema object enum");
+            check(PXRParseJSONText(@"{\"type\":\"string\",\"minLength\":-1}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"a").count == 0,
+                  @"schema negative length ignored");
+            check(PXRParseJSONText(@"{\"type\":\"string\",\"pattern\":\"^(a|b)+$\"}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"abab").count == 0
+                  && PXRValidateSchema(untyped, @"abc").count == 1,
+                  @"schema alternation pattern");
+            check(PXRParseJSONText(@"{\"type\":\"string\",\"pattern\":\"^é$\"}", &untyped, &schemaError)
+                  && PXRValidateSchema(untyped, @"é").count == 0,
+                  @"schema unicode pattern");
+        }
         runJSONResultTests(check);
         runPortableConfigTests(check);
         runPortableSharedTests(check);

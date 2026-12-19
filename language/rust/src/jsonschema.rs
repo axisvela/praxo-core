@@ -23,12 +23,87 @@ impl Schema {
                 "schema must be an object",
             ));
         }
+        validate_shape(&value, 0)?;
         Ok(Self { value })
     }
 
     pub fn validate(&self, data: &Value) -> Vec<ValidationError> {
         validate(&self.value, data)
     }
+}
+
+fn validate_shape(schema: &Value, depth: usize) -> Result<()> {
+    if depth > 64 {
+        return Err(PraxoError::new("SCHEMA_INVALID", "schema nesting exceeds capacity"));
+    }
+    let object = schema
+        .as_object()
+        .ok_or_else(|| PraxoError::new("SCHEMA_INVALID", "schema must be an object"))?;
+    for keyword in ["type", "pattern", "description"] {
+        if let Some(value) = object.get(keyword) {
+            if !value.is_null() && !value.is_string() {
+                return Err(PraxoError::new(
+                    "SCHEMA_INVALID",
+                    format!("invalid schema {keyword}"),
+                ));
+            }
+        }
+    }
+    if let Some(properties) = object.get("properties") {
+        if !properties.is_null() {
+            let map = properties.as_object().ok_or_else(|| {
+                PraxoError::new("SCHEMA_INVALID", "invalid schema properties")
+            })?;
+            for child in map.values() {
+                if !child.is_null() {
+                    validate_shape(child, depth + 1)?;
+                }
+            }
+        }
+    }
+    if let Some(items) = object.get("items") {
+        if !items.is_null() {
+            validate_shape(items, depth + 1)?;
+        }
+    }
+    if let Some(required) = object.get("required") {
+        if !required.is_null() {
+            let list = required.as_array().ok_or_else(|| {
+                PraxoError::new("SCHEMA_INVALID", "invalid schema required")
+            })?;
+            if !list.iter().all(Value::is_string) {
+                return Err(PraxoError::new("SCHEMA_INVALID", "invalid schema required"));
+            }
+        }
+    }
+    if let Some(values) = object.get("enum") {
+        if !values.is_null() && !values.is_array() {
+            return Err(PraxoError::new("SCHEMA_INVALID", "invalid schema enum"));
+        }
+    }
+    for keyword in ["minLength", "maxLength"] {
+        if let Some(value) = object.get(keyword) {
+            if !value.is_null() && value.as_i64().is_none() {
+                return Err(PraxoError::new(
+                    "SCHEMA_INVALID",
+                    format!("invalid schema {keyword}"),
+                ));
+            }
+        }
+    }
+    for keyword in ["minimum", "maximum"] {
+        if let Some(value) = object.get(keyword) {
+            if !value.is_null()
+                && !value.as_f64().is_some_and(f64::is_finite)
+            {
+                return Err(PraxoError::new(
+                    "SCHEMA_INVALID",
+                    format!("invalid schema {keyword}"),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn validate(schema: &Value, data: &Value) -> Vec<ValidationError> {

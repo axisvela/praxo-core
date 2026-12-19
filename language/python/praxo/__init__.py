@@ -68,7 +68,7 @@ from .plugin_process import (
 )
 from .policy import Action, Decision, FuncHook, Hook, PathChecker, PathGrant
 from .retriever import Document, FuncRetriever, Retriever
-from .tool import FuncTool, Gateway, GatewayInfo, GatewayTool, Registry, Tool
+from .tool import FuncTool, Gateway, GatewayInfo, GatewayTool, Registry, SpecProvider, Tool
 from .toolcall import parse_tool_call, strip_tool_call_markup
 
 __version__ = "0.19.0"
@@ -126,6 +126,7 @@ __all__ = [
     "ProcessHost",
     "PathGrant",
     "Registry",
+    "SpecProvider",
     "Request",
     "Response",
     "Result",

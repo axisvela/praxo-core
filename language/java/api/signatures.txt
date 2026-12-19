@@ -227,6 +227,7 @@ com.axisvela.praxo.adapters.McpTool :: public java.lang.String com.axisvela.prax
 com.axisvela.praxo.adapters.McpTool :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.McpTool.annotations()
 com.axisvela.praxo.adapters.McpTool :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.adapters.McpTool.inputSchema()
 com.axisvela.praxo.adapters.McpToolAdapter :: extends java.lang.Object
+com.axisvela.praxo.adapters.McpToolAdapter :: implements com.axisvela.praxo.tool.SpecProvider
 com.axisvela.praxo.adapters.McpToolAdapter :: implements com.axisvela.praxo.tool.Tool
 com.axisvela.praxo.adapters.McpToolAdapter :: public com.axisvela.praxo.adapters.McpTool com.axisvela.praxo.adapters.McpToolAdapter.tool()
 com.axisvela.praxo.adapters.McpToolAdapter :: public com.axisvela.praxo.adapters.McpToolAdapter(com.axisvela.praxo.adapters.McpClient,com.axisvela.praxo.adapters.McpTool)
@@ -957,6 +958,8 @@ com.axisvela.praxo.tool.Registry :: public synchronized com.axisvela.praxo.tool.
 com.axisvela.praxo.tool.Registry :: public synchronized int com.axisvela.praxo.tool.Registry.size()
 com.axisvela.praxo.tool.Registry :: public synchronized java.util.List<com.axisvela.praxo.model.ToolSpec> com.axisvela.praxo.tool.Registry.specs()
 com.axisvela.praxo.tool.Registry :: public synchronized void com.axisvela.praxo.tool.Registry.register(com.axisvela.praxo.tool.Tool)
+com.axisvela.praxo.tool.SpecProvider :: public abstract com.axisvela.praxo.model.ToolSpec com.axisvela.praxo.tool.SpecProvider.spec()
+com.axisvela.praxo.tool.SpecProvider :: public abstract interface com.axisvela.praxo.tool.SpecProvider
 com.axisvela.praxo.tool.Tool :: public abstract interface com.axisvela.praxo.tool.Tool
 com.axisvela.praxo.tool.Tool :: public abstract java.lang.Object com.axisvela.praxo.tool.Tool.invoke(java.util.Map<java.lang.String, java.lang.Object>) throws java.lang.Exception
 com.axisvela.praxo.tool.Tool :: public abstract java.lang.String com.axisvela.praxo.tool.Tool.description()

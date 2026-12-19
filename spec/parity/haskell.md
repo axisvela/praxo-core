@@ -18,7 +18,8 @@ every optional Go hook or provider adapter.
 | `model.Request` | `Praxo.Agent.AgentOptions` | partial | P1 |
 | `model.Response` | `Praxo.Agent.Response` | parity | P1 |
 | `model.Usage` | `Praxo.Agent.Response` | partial | P1 |
-| `tool.Tool` | `Praxo.Agent.AgentOptions` | partial | P1 |
+| `tool.Tool` | `Praxo.Agent.Tool` | partial | P1 |
+| `tool.SpecProvider` | `Praxo.Agent.SpecProvider` | parity | P1 |
 | `tool.Registry` | `Praxo.Agent.AgentOptions` | partial | P1 |
 | `event.Event` | `Praxo.Runtime.Event` | parity | P1 |
 | `event.Sink` | `Praxo.Runtime.Sink` | parity | P1 |
@@ -43,6 +44,7 @@ every optional Go hook or provider adapter.
 | `agent/middleware.CallLimitMiddleware` | `Praxo.Middleware.callLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo.Middleware.fallbackEither` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo.Middleware.piiRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo.Runtime.piiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo.Middleware.structuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo.Middleware.toolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo.Agent.Interrupt` | parity | P2 |

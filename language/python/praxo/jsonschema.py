@@ -29,23 +29,28 @@ class Schema:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any] | None) -> Schema:
-        raw = raw or {}
+        if raw is None:
+            raw = {}
+        _validate_schema_shape(raw)
         items = raw.get("items")
+        properties = raw.get("properties")
+        required = raw.get("required")
+        enum = raw.get("enum")
         return cls(
-            type=raw.get("type", ""),
+            type=raw.get("type") or "",
             properties={
                 key: cls.from_dict(value)
-                for key, value in (raw.get("properties") or {}).items()
+                for key, value in (properties or {}).items()
             },
-            required=list(raw.get("required") or []),
+            required=list(required or []),
             items=cls.from_dict(items) if isinstance(items, dict) else None,
-            enum=list(raw.get("enum") or []),
-            min_length=int(raw.get("minLength") or 0),
-            max_length=int(raw.get("maxLength") or 0),
+            enum=list(enum or []),
+            min_length=raw.get("minLength") or 0,
+            max_length=raw.get("maxLength") or 0,
             minimum=float(raw.get("minimum") or 0),
             maximum=float(raw.get("maximum") or 0),
-            pattern=raw.get("pattern", ""),
-            description=raw.get("description", ""),
+            pattern=raw.get("pattern") or "",
+            description=raw.get("description") or "",
         )
 
     def validate(self, data: Any) -> list[ValidationError]:
@@ -200,10 +205,59 @@ def _json_value_equal(left: Any, right: Any) -> bool:
     return type(left) is type(right) and left == right
 
 
+def _validate_schema_shape(raw: Any) -> None:
+    if raw is None:
+        return
+    if not isinstance(raw, dict):
+        raise ValueError("schema must be an object")
+    for keyword in ("type", "pattern", "description"):
+        value = raw.get(keyword)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"invalid schema {keyword}")
+    properties = raw.get("properties")
+    if properties is not None:
+        if not isinstance(properties, dict):
+            raise ValueError("invalid schema properties")
+        for child in properties.values():
+            if child is not None and not isinstance(child, dict):
+                raise ValueError("invalid schema property")
+            _validate_schema_shape(child)
+    items = raw.get("items")
+    if items is not None:
+        if not isinstance(items, dict):
+            raise ValueError("invalid schema items")
+        _validate_schema_shape(items)
+    required = raw.get("required")
+    if required is not None:
+        if not isinstance(required, list) or any(
+            not isinstance(item, str) for item in required
+        ):
+            raise ValueError("invalid schema required")
+    enum = raw.get("enum")
+    if enum is not None and not isinstance(enum, list):
+        raise ValueError("invalid schema enum")
+    for keyword in ("minLength", "maxLength"):
+        value = raw.get(keyword)
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, int)
+        ):
+            raise ValueError(f"invalid schema {keyword}")
+    for keyword in ("minimum", "maximum"):
+        value = raw.get(keyword)
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, (int, float))
+        ):
+            raise ValueError(f"invalid schema {keyword}")
+
+
 def from_json(raw: str | bytes) -> Schema:
     if isinstance(raw, bytes):
         raw = raw.decode("utf-8")
-    return Schema.from_dict(json.loads(raw))
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"invalid schema JSON: {error}") from error
+    return Schema.from_dict(parsed)
 
 
 def validate(schema: Schema | dict[str, Any], data: Any) -> list[ValidationError]:

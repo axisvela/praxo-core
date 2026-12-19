@@ -196,6 +196,91 @@ begin
   finally
     data.Free;
   end;
+  schemaNode := PraxoParseJSON('{"enum":["a",null,{"x":1},[1]]}');
+  try
+    expectedData := PraxoParseJSON('"a"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'untyped enum string');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('null');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'untyped enum null');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('{"x":1.0}');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'untyped enum object');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('[1.0]');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'untyped enum array');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('"b"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 1, 'untyped enum reject');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"enum":[]}');
+  try
+    expectedData := PraxoParseJSON('"b"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'empty enum');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"type":"number","enum":[1]}');
+  try
+    expectedData := PraxoParseJSON('1.0');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'numeric enum');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('true');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 1, 'bool enum reject');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"type":"object","enum":[{"x":1}]}');
+  try
+    expectedData := PraxoParseJSON('{"x":1.0}');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0, 'object enum');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"type":"null"}');
+  try
+    expectedData := PraxoParseJSON('null');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 1, 'unknown type rejects null');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
   schemaNode := PraxoParseJSON('{"type":"string","pattern":"^a+$"}');
   try
     expectedData := PraxoParseJSON('"a\n"');
@@ -208,12 +293,31 @@ begin
   finally
     schemaNode.Free;
   end;
+  schemaNode := PraxoParseJSON('{"type":"string","pattern":"^(a|b)+$"}');
   try
-    schemaNode := PraxoParseJSON('{"pattern":"(a)"}');
+    expectedData := PraxoParseJSON('"abab"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 0,
+        'alternation pattern');
+    finally
+      expectedData.Free;
+    end;
+    expectedData := PraxoParseJSON('"abc"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, expectedData)) = 1,
+        'alternation pattern reject');
+    finally
+      expectedData.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  try
+    schemaNode := PraxoParseJSON('{"pattern":"("}');
     expectedData := PraxoParseJSON('"a"');
     try
       PraxoValidateSchema(schemaNode, expectedData);
-      Check(False, 'unsupported pattern accepted');
+      Check(False, 'invalid pattern accepted');
     except
       on E: EPraxoSchema do ;
     end;

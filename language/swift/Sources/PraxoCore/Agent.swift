@@ -14,14 +14,36 @@ public protocol Tool {
     func invoke(_ arguments: [String: Any]) throws -> Any
 }
 
-public final class FuncTool: Tool {
+public protocol SpecProvider {
+    var spec: ToolSpec { get }
+}
+
+extension Tool {
+    var registrySpec: ToolSpec {
+        if let provider = self as? SpecProvider {
+            return provider.spec
+        }
+        return ToolSpec(name: name, description: description)
+    }
+}
+
+public final class FuncTool: Tool, SpecProvider {
     public let name: String
     public let description: String
+    public let spec: ToolSpec
     private let function: ([String: Any]) throws -> Any
 
     public init(_ name: String, _ description: String, _ function: @escaping ([String: Any]) throws -> Any) {
         self.name = name
         self.description = description
+        self.spec = ToolSpec(name: name, description: description)
+        self.function = function
+    }
+
+    public init(spec: ToolSpec, _ function: @escaping ([String: Any]) throws -> Any) {
+        self.name = spec.name
+        self.description = spec.description
+        self.spec = spec
         self.function = function
     }
 
@@ -45,7 +67,7 @@ public final class ToolRegistry {
     }
 
     public func specs() -> [ToolSpec] {
-        tools.values.map { ToolSpec(name: $0.name, description: $0.description) }
+        tools.values.map(\.registrySpec)
             .sorted { $0.name < $1.name }
     }
 

@@ -60,10 +60,7 @@ std::vector<ToolSpec> ToolRegistry::specs() const {
     std::vector<ToolSpec> out;
     for (const auto& [name, tool] : tools_) {
         (void)name;
-        ToolSpec spec;
-        spec.name = tool->name();
-        spec.description = tool->description();
-        out.push_back(spec);
+        out.push_back(tool->spec());
     }
     return out;
 }

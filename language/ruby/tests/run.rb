@@ -29,6 +29,16 @@ check(Praxo::JsonSchema.validate(unicode_schema, '你').length == 1, 'schema uni
 integer_schema = J.parse('{"type":"integer"}')
 check(Praxo::JsonSchema.validate(integer_schema, 2).empty?, 'schema integer')
 check(Praxo::JsonSchema.validate(integer_schema, 2.5).length == 1, 'schema integer fraction')
+untyped_enum = J.parse('{"enum":["a",null,{"x":1},[1]]}')
+check(Praxo::JsonSchema.validate(untyped_enum, 'a').empty?, 'schema untyped enum string')
+check(Praxo::JsonSchema.validate(untyped_enum, nil).empty?, 'schema untyped enum null')
+check(Praxo::JsonSchema.validate(untyped_enum, { 'x' => 1.0 }).empty?, 'schema untyped enum object')
+check(Praxo::JsonSchema.validate(untyped_enum, [1.0]).empty?, 'schema untyped enum array')
+check(Praxo::JsonSchema.validate(untyped_enum, 'b').length == 1, 'schema untyped enum reject')
+check(Praxo::JsonSchema.validate(J.parse('{"enum":[]}'), 'b').empty?, 'schema empty enum')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), 1.0).empty?, 'schema numeric enum')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), true).length == 1, 'schema bool enum reject')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"object","enum":[{"x":1}]}'), { 'x' => 1.0 }).empty?, 'schema object enum')
 
 manifest = Praxo::Plugin.parse_manifest(
   '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",' \
@@ -1396,6 +1406,27 @@ end.new)
 schema_spec = schema_registry.specs.first
 check(schema_spec.parameters['required'] == ['target'] && schema_spec.risk == 'write',
       'tool schema')
+
+provider_registry = Praxo::Agent::ToolRegistry.new
+provider_registry.register(Praxo::Agent::FuncTool.new('plain', 'Plain tool', ->(_args) { 'ok' }))
+provider_tool = Class.new do
+  include Praxo::Agent::SpecProvider
+  def name = 'custom'
+  def description = 'Custom tool'
+  def parameters = {
+    'type' => 'object',
+    'properties' => { 'value' => { 'type' => 'string' } }
+  }
+  def risk = 'read'
+  def invoke(_arguments) = 'custom'
+end.new
+provider_registry.register(provider_tool)
+provider_specs = provider_registry.specs
+check(provider_specs.map(&:name) == %w[custom plain], 'spec provider order')
+check(provider_specs[0].parameters['properties']['value']['type'] == 'string', 'spec provider parameters')
+check(provider_specs[0].risk == 'read', 'spec provider risk')
+check(provider_specs[1].parameters.nil? && provider_specs[1].description == 'Plain tool',
+      'spec provider default')
 
 plugin_fixture = File.expand_path('fixtures/process_plugin.py', __dir__)
 python_path = ENV['PYTHON'] || ENV.fetch('PATH', '').split(File::PATH_SEPARATOR).flat_map do |dir|

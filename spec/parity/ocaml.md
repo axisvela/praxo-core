@@ -19,6 +19,7 @@ gate.
 | `model.Response` | `Praxo_core.response` | parity | P1 |
 | `model.Usage` | `Praxo_core.usage` | parity | P1 |
 | `tool.Tool` | `Praxo_core.tool` | parity | P1 |
+| `tool.SpecProvider` | `Praxo_core.tool_spec` | parity | P1 |
 | `tool.Registry` | `Praxo_core.agent_options` | partial | P1 |
 | `event.Event` | `Praxo_core.core_event` | parity | P1 |
 | `event.Sink` | `Praxo_core.sink` | parity | P1 |
@@ -41,6 +42,7 @@ gate.
 | `agent/middleware.CallLimitMiddleware` | `Praxo_core.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo_core.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo_core.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo_core.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo_core.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo_core.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `interrupt` | parity | P2 |

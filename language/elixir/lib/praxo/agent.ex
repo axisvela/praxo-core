@@ -1,5 +1,5 @@
 defmodule Praxo.Tool do
-  defstruct name: "", description: "", parameters: %{}, calls: 0, invoke: nil
+  defstruct name: "", description: "", parameters: %{}, risk: nil, calls: 0, invoke: nil
 end
 
 defmodule Praxo.Model do
@@ -45,11 +45,18 @@ defmodule Praxo.AgentOptions do
 end
 
 defmodule Praxo.Agent do
-  alias Praxo.{AgentOptions, Json, Middleware, Model, Models, Runtime, Sink, Tool, ToolSpec, Usage}
+  alias Praxo.{AgentOptions, Json, Middleware, Model, Models, Runtime, Sink, SpecProvider, Tool, Usage}
 
-  def new_tool(name, description, invoke \\ nil) do
+  def new_tool(name, description, invoke \\ nil, parameters \\ nil, risk \\ nil) do
     invoke = invoke || fn arguments -> arguments end
-    %Tool{name: name, description: description, invoke: invoke}
+
+    %Tool{
+      name: name,
+      description: description,
+      parameters: parameters || %{},
+      risk: risk,
+      invoke: invoke
+    }
   end
 
   def call(%Tool{} = tool, arguments) do
@@ -575,9 +582,7 @@ defmodule Praxo.Agent do
   end
 
   defp tool_specs(tools) do
-    Enum.map(tools, fn tool ->
-      %ToolSpec{name: tool.name, description: tool.description, parameters: tool.parameters}
-    end)
+    Enum.map(tools, &SpecProvider.spec/1)
   end
 
   defp emit(options, kind, run_id, data) do

@@ -11,6 +11,36 @@ local function string_length(value)
   return ok and length or #value
 end
 
+local function to_lua_pattern(pattern)
+  local out = {}
+  local index = 1
+  while index <= #pattern do
+    local character = pattern:sub(index, index)
+    if character == "\\" and index < #pattern then
+      local escaped = pattern:sub(index + 1, index + 1)
+      local classes = { d = "%d", w = "%w", s = "%s", D = "%D", W = "%W", S = "%S" }
+      if classes[escaped] then
+        out[#out + 1] = classes[escaped]
+      elseif escaped == "n" then
+        out[#out + 1] = "\n"
+      elseif escaped == "r" then
+        out[#out + 1] = "\r"
+      elseif escaped == "t" then
+        out[#out + 1] = "\t"
+      elseif escaped:find("[%^%$%(%)%%%.%[%]%*%+%-%?]") then
+        out[#out + 1] = "%" .. escaped
+      else
+        out[#out + 1] = escaped
+      end
+      index = index + 2
+    else
+      out[#out + 1] = character
+      index = index + 1
+    end
+  end
+  return table.concat(out)
+end
+
 local function check_enum(schema, data, path, errors)
   if not json.is_array(schema.enum) or #schema.enum == 0 then return end
   for _, value in ipairs(schema.enum) do
@@ -38,6 +68,7 @@ local function visit_object(schema, data, path, errors)
       if data[name] ~= nil then visit(child, data[name], path .. "." .. name, errors) end
     end
   end
+  check_enum(schema, data, path, errors)
 end
 
 local function visit_array(schema, data, path, errors)
@@ -50,6 +81,7 @@ local function visit_array(schema, data, path, errors)
       visit(schema.items, value, path .. "[" .. (index - 1) .. "]", errors)
     end
   end
+  check_enum(schema, data, path, errors)
 end
 
 local function visit_string(schema, data, path, errors)
@@ -67,7 +99,7 @@ local function visit_string(schema, data, path, errors)
     add(errors, path, "max length " .. max .. ", got " .. length)
   end
   if type(schema.pattern) == "string" then
-    local ok, regex = pcall(string.find, data, schema.pattern)
+    local ok, regex = pcall(string.find, data, to_lua_pattern(schema.pattern))
     if not ok then
       add(errors, path, "invalid pattern '" .. schema.pattern .. "'")
     elseif not regex then
@@ -107,7 +139,11 @@ visit = function(schema, data, path, errors)
   if type(schema) ~= "table" then return end
   local kind = type(schema.type) == "string" and schema.type or ""
   if data == nil or json.is_null(data) then
-    if kind ~= "" then add(errors, path, "expected " .. kind .. ", got null") end
+    if kind ~= "" then
+      add(errors, path, "expected " .. kind .. ", got null")
+    else
+      check_enum(schema, data, path, errors)
+    end
     return
   end
   if kind == "object" then visit_object(schema, data, path, errors)
@@ -115,6 +151,7 @@ visit = function(schema, data, path, errors)
   elseif kind == "string" then visit_string(schema, data, path, errors)
   elseif kind == "number" or kind == "integer" then visit_number(schema, kind, data, path, errors)
   elseif kind == "boolean" then visit_boolean(schema, data, path, errors)
+  elseif kind == "" then check_enum(schema, data, path, errors)
   end
 end
 

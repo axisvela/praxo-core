@@ -1104,7 +1104,7 @@ type(document), allocatable :: documents(:)
 end interface declaration
 
 module praxo_runtime
-public :: filter_sink, memory_record, memory_store, multi_sink, recording_sink
+public :: filter_sink, memory_record, memory_store, multi_sink, pii_redacted_sink, recording_sink
 type, extends(event_sink) :: recording_sink
 type(event), allocatable :: items(:)
 contains
@@ -1115,6 +1115,11 @@ class(event_sink), pointer :: target => null()
 character(:), allocatable :: kinds(:)
 contains
 procedure :: emit => filter_event
+end type
+type, extends(event_sink) :: pii_redacted_sink
+class(event_sink), pointer :: target => null()
+contains
+procedure :: emit => emit_pii_redacted
 end type
 type, extends(event_sink) :: multi_sink
 private
@@ -1139,6 +1144,10 @@ type(event), intent(in) :: item
 end interface declaration
 subroutine filter_event(self, item)
 class(filter_sink), intent(inout) :: self
+type(event), intent(in) :: item
+end interface declaration
+subroutine emit_pii_redacted(self, item)
+class(pii_redacted_sink), intent(inout) :: self
 type(event), intent(in) :: item
 end interface declaration
 subroutine add_sink(self, target)
@@ -1224,7 +1233,7 @@ character(:), allocatable :: output, name, closing
 end interface declaration
 
 module praxo_types
-public :: action, decision, event, message, request, response, run_result, same_string, sdk_error, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_spec, usage
+public :: action, decision, event, message, request, response, run_result, same_string, sdk_error, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
 type :: string_item
 character(:), allocatable :: value
 end type
@@ -1245,6 +1254,7 @@ type(tool_call), allocatable :: tool_calls(:)
 end type
 type :: tool_spec
 character(:), allocatable :: name, description
+character(:), allocatable :: parameters, risk
 end type
 type :: request
 type(message), allocatable :: messages(:)
@@ -1284,6 +1294,10 @@ class(sdk_error), intent(in) :: self
 end interface declaration
 function string_value(value) result(text)
 character(:), allocatable, intent(in) :: value
+character(:), allocatable :: text
+end interface declaration
+function tool_parameters_json(spec) result(text)
+type(tool_spec), intent(in) :: spec
 character(:), allocatable :: text
 end interface declaration
 function text_message(role, content, call_id) result(item)

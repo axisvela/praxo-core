@@ -20,6 +20,7 @@ Objective-C equivalent claim.
 | `model.Response` | `PXRResponseCreate` | parity | P1 |
 | `model.Usage` | `PXRUsageCreate` | parity | P1 |
 | `tool.Tool` | `PXRToolCreate` | parity | P1 |
+| `tool.SpecProvider` | `PXRToolSpecProvider` | parity | P1 |
 | `tool.Registry` | `PXRAgentOptionsCreate` | partial | P1 |
 | `event.Event` | `PXREventCreate` | parity | P1 |
 | `event.Sink` | `PXREventSink` | parity | P1 |
@@ -42,6 +43,7 @@ Objective-C equivalent claim.
 | `agent/middleware.CallLimitMiddleware` | `PXRCallLimitCreate` | parity | P1 |
 | `agent/middleware.FallbackModel` | `PXRModelCreateFallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PXRPIIRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PXRPIIRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `PXRStructuredOutputCreate` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `PXRToolSelectionCreate` | parity | P1 |
 

@@ -59,6 +59,9 @@ function equals(left, right)
         end
         return true
     end
+    if left isa Bool || right isa Bool
+        return left isa Bool && right isa Bool && left == right
+    end
     if left isa Number && right isa Number
         return left == right
     end

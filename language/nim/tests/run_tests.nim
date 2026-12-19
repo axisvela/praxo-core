@@ -48,6 +48,24 @@ proc testJsonschema() =
   let pattern = parseJsonText("""{"type":"string","pattern":"^a+$"}""")
   assert validateSchema(pattern, %"aaa").len == 0
   assert validateSchema(pattern, %"b").len == 1
+  let untypedEnum = parseJsonText("""{"enum":["a",null,{"x":1},[1]]}""")
+  assert validateSchema(untypedEnum, %"a").len == 0
+  assert validateSchema(untypedEnum, newJNull()).len == 0
+  assert validateSchema(untypedEnum, parseJsonText("""{"x":1.0}""")).len == 0
+  assert validateSchema(untypedEnum, parseJsonText("""[1.0]""")).len == 0
+  assert validateSchema(untypedEnum, %"b").len == 1
+  assert validateSchema(parseJsonText("""{"enum":[]}"""), %"b").len == 0
+  let numberEnum = parseJsonText("""{"type":"number","enum":[1]}""")
+  assert validateSchema(numberEnum, %1.0).len == 0
+  assert validateSchema(numberEnum, %true).len == 1
+  assert validateSchema(parseJsonText("""{"type":"object","enum":[{"x":1}]}"""),
+    parseJsonText("""{"x":1.0}""")).len == 0
+  assert validateSchema(parseJsonText("""{"type":"number","minimum":1.5}"""), %1).len == 1
+  let digit = parseJsonText("""{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}""")
+  assert validateSchema(digit, %"2026-12-19").len == 0
+  assert validateSchema(digit, %"2026-12").len == 1
+  let invalid = parseJsonText("""{"type":"string","pattern":"("}""")
+  assert validateSchema(invalid, %"a")[0].message.contains("invalid pattern")
 
 proc testPlugin() =
   let raw = """{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":["echo"],"permissions":{},"limits":{},"health":{},"isolation":"process"}"""
@@ -131,6 +149,22 @@ proc testPii() =
   assert piiRedact("call 415-555-2671") == "call [REDACTED:phone]"
   assert piiRedact("call +1 (415) 555-2671.") == "call [REDACTED:phone]."
   assert piiRedact("version 1.2.3") == "version 1.2.3"
+  let target = newSink()
+  var delivered: Event
+  var deliveredFlag = false
+  target.handler = proc(event: Event) =
+    delivered = event
+    deliveredFlag = true
+  let sink = piiRedactedSink(target)
+  let original = newEvent("tool.call", "s1", "r1",
+    %*{"email": "a@b.com", "nested": {"ssn": "123-45-6789"}})
+  sink.emit(original)
+  assert deliveredFlag
+  assert delivered.kind == "tool.call" and delivered.sessionId == "s1" and
+    delivered.runId == "r1"
+  assert delivered.data["email"].getStr() == "[REDACTED:email]"
+  assert delivered.data["nested"]["ssn"].getStr() == "[REDACTED:ssn]"
+  assert original.data["email"].getStr() == "a@b.com"
 
 proc testAgent() =
   let model = scriptedModel(@[
@@ -1070,6 +1104,23 @@ proc testAgentSafeDefaults() =
   assert runAgent(defaults, newSession("s1"), "hello").output == "ok"
 
 testAgentSafeDefaults()
+
+proc testToolSpecProvider() =
+  var seen: seq[ToolSpec] = @[]
+  let model = callbackModel(proc(request: Request): Response =
+    seen = request.tools
+    return newResponse(newMessageAssistant("done")))
+  let tool = newTool("custom", "Custom", parameters = %*{"type": "object"},
+    risk = "read")
+  var options = newAgentOptions(model)
+  options.tools = @[tool]
+  assert runAgent(options, newSession("s1"), "go").output == "done"
+  assert seen.len == 1
+  assert seen[0].name == "custom"
+  assert seen[0].parameters["type"].getStr() == "object"
+  assert seen[0].risk == "read"
+
+testToolSpecProvider()
 
 testOpenAICompatible()
 testAnthropicCompatible()

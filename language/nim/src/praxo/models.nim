@@ -30,6 +30,8 @@ type
   ToolSpec* = object
     name*: string
     description*: string
+    parameters*: JsonNode
+    risk*: string
 
   Usage* = object
     inputTokens*: int
@@ -96,8 +98,10 @@ proc newMessageAssistant*(content: string, toolCalls: seq[ToolCall] = @[]): Mess
 proc newMessageTool*(content: string, toolId: string): Message =
   Message(role: ROLE_TOOL, content: content, toolId: toolId)
 
-proc newToolSpec*(name: string, description: string): ToolSpec =
-  ToolSpec(name: name, description: description)
+proc newToolSpec*(name: string, description: string,
+                  parameters: JsonNode = nil, risk: string = ""): ToolSpec =
+  ToolSpec(name: name, description: description,
+    parameters: parameters, risk: risk)
 
 proc newUsage*(inputTokens: int = 0, outputTokens: int = 0): Usage =
   Usage(inputTokens: inputTokens, outputTokens: outputTokens)

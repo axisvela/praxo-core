@@ -58,7 +58,7 @@ begin
   Messages := TJSONArray(PraxoParseJSON(
     '[{"role":"system","content":"be brief"},{"role":"user","content":"hi"}]'));
   Tools := TJSONArray(PraxoParseJSON(
-    '[{"name":"echo","description":"Echo"}]'));
+    '[{"name":"echo","description":"Echo","parameters":{"type":"object","required":["text"]},"risk":"read"}]'));
   try
     AnthropicFake := TFakeTransport.Create;
     AnthropicFake.PathPart := '/v1/messages';
@@ -78,6 +78,8 @@ begin
         Check(TJSONObject(Calls.Items[0]).Find('id').AsString = 'tool-1',
           'anthropic call id');
         Check(Response.Find('inputTokens').AsInt64 = 3, 'anthropic usage');
+        Check(Pos('"required":["text"]', StringReplace(AnthropicFake.CapturedBody,
+          ' ', '', [rfReplaceAll])) > 0, 'anthropic tool parameters');
       finally
         Response.Free;
       end;
@@ -144,6 +146,8 @@ begin
         Check(TJSONObject(Calls.Items[0]).Find('name').AsString = 'echo',
           'gemini call name');
         Check(Response.Find('inputTokens').AsInt64 = 3, 'gemini usage');
+        Check(Pos('"required":["text"]', StringReplace(GeminiFake.CapturedBody,
+          ' ', '', [rfReplaceAll])) > 0, 'gemini tool parameters');
       finally
         Response.Free;
       end;

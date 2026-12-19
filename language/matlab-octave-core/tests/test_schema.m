@@ -28,11 +28,23 @@ check('{"type":"string","pattern":"^[a-z]+$"}', '"abc"', {});
 check('{"type":"string","pattern":"^a+$"}', '"a\n"', {'$'});
 check('{"type":"boolean","enum":[true]}', 'false', {'$'});
 check('{}', 'null', {});
-bad = {'[a-z]+', '^(a+)+$', '^a{2}$', '^[z-a]$', '^a|b$', '^\\d+$'};
-for i = 1:numel(bad)
-    s = struct('kind', 'object', 'value', {{'pattern', struct('kind', 'string', 'value', bad{i})}});
-    must_fail(@() praxo.validate_schema(s, praxo.parse_json('null')));
-end
+check('{"enum":["a",null,{"x":1},[1]]}', '"a"', {});
+check('{"enum":["a",null,{"x":1},[1]]}', 'null', {});
+check('{"enum":["a",null,{"x":1},[1]]}', '{"x":1.0}', {});
+check('{"enum":["a",null,{"x":1},[1]]}', '[1.0]', {});
+check('{"enum":["a",null,{"x":1},[1]]}', '"b"', {'$'});
+check('{"enum":[]}', '"b"', {});
+check('{"type":"number","enum":[1]}', '1.0', {});
+check('{"type":"number","enum":[1]}', 'true', {'$'});
+check('{"type":"object","enum":[{"x":1}]}', '{"x":1.0}', {});
+check('{"type":"null"}', 'null', {'$'});
+check('{"type":"string","items":null}', '"x"', {});
+check('{"type":"string","pattern":"^(a|b)+$"}', '"abab"', {});
+check('{"type":"string","pattern":"^(a|b)+$"}', '"abc"', {'$'});
+check('{"type":"string","pattern":"a"}', '"ba"', {});
+check('{"type":"string","pattern":"\\d{4}"}', '"x2026y"', {});
+s = struct('kind', 'object', 'value', {{'pattern', struct('kind', 'string', 'value', '[')}});
+must_fail(@() praxo.validate_schema(s, praxo.parse_json('null')));
 must_fail(@() praxo.validate_schema(praxo.parse_json('{"type":"string","pattern":"^a+$"}'), struct('kind', 'string', 'value', repmat('a', 1, 4097))));
 must_fail(@() praxo.validate_schema(praxo.parse_json('{"properties":{"x":{"pattern":"["}}}'), praxo.parse_json('{}')));
 disp('test_schema passed');

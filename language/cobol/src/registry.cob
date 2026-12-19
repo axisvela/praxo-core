@@ -28,10 +28,13 @@ local-storage section.
    05 swap-name-length binary-long.
    05 swap-description pic x(256).
    05 swap-description-length binary-long.
+   05 swap-parameters pic x(2048).
+   05 swap-parameters-length binary-long.
    05 swap-program pic x(64).
    05 swap-program-length binary-long.
    05 swap-risk pic x(16).
    05 swap-risk-length binary-long.
+01 spec-position binary-long.
 linkage section.
 copy "registry-state.cpy".
 copy "registry.cpy".
@@ -50,6 +53,7 @@ procedure division using px-registry-state
         until entry-index > entry-count
         if stored-name-length(entry-index) < 0 or > 64
             or stored-description-length(entry-index) < 0 or > 256
+            or stored-parameters-length(entry-index) < 0 or > 2048
             or stored-program-length(entry-index) < 0 or > 64
             or stored-risk-length(entry-index) < 0 or > 16
             move "INVALID_REQUEST" to px-reg-error
@@ -59,6 +63,7 @@ procedure division using px-registry-state
     evaluate px-reg-op
         when "register" perform register-entry
         when "get" perform get-entry
+        when "spec" perform spec-entry
         when "list" perform list-entries
         when other move "INVALID_REQUEST" to px-reg-error
     end-evaluate
@@ -66,6 +71,7 @@ procedure division using px-registry-state
 register-entry.
     if px-reg-name-length < 0 or > 64
         or px-reg-description-length < 0 or > 256
+        or px-reg-parameters-length < 0 or > 2048
         or px-reg-program-length < 0 or > 64
         or px-reg-risk-length < 0 or > 16
         move "INVALID_REQUEST" to px-reg-error
@@ -92,6 +98,8 @@ register-entry.
     move px-reg-name-length to stored-name-length(found-index)
     move px-reg-description to stored-description(found-index)
     move px-reg-description-length to stored-description-length(found-index)
+    move px-reg-parameters to stored-parameters(found-index)
+    move px-reg-parameters-length to stored-parameters-length(found-index)
     move px-reg-program to stored-program(found-index)
     move px-reg-program-length to stored-program-length(found-index)
     move px-reg-risk to stored-risk(found-index)
@@ -120,11 +128,69 @@ get-entry.
     move stored-description(found-index) to px-reg-entry-description(1)
     move stored-description-length(found-index)
         to px-reg-entry-description-length(1)
+    move stored-parameters(found-index)
+        to px-reg-entry-parameters(1)
+    move stored-parameters-length(found-index)
+        to px-reg-entry-parameters-length(1)
     move stored-program(found-index) to px-reg-entry-program(1)
     move stored-program-length(found-index)
         to px-reg-entry-program-length(1)
     move stored-risk(found-index) to px-reg-entry-risk(1)
     move stored-risk-length(found-index) to px-reg-entry-risk-length(1).
+spec-entry.
+    if px-reg-name-length < 0 or > 64
+        move "INVALID_REQUEST" to px-reg-error
+        exit paragraph
+    end-if
+    move 0 to found-index
+    perform varying entry-index from 1 by 1
+        until entry-index > entry-count
+        perform name-match
+        if name-matches = 1
+            move entry-index to found-index
+            exit perform
+        end-if
+    end-perform
+    if found-index = 0
+        move "TOOL_NOT_FOUND" to px-reg-error
+        exit paragraph
+    end-if
+    move spaces to px-reg-spec
+    move 1 to spec-position
+    string '{"name":"' delimited by size
+        function trim(stored-name(found-index)) delimited by size
+        into px-reg-spec with pointer spec-position
+    end-string
+    string '","description":"' delimited by size
+        function trim(stored-description(found-index))
+            delimited by size
+        into px-reg-spec with pointer spec-position
+    end-string
+    string '","parameters":' delimited by size
+        into px-reg-spec with pointer spec-position
+    end-string
+    if stored-parameters-length(found-index) > 0
+        string function trim(stored-parameters(found-index))
+            delimited by size
+            into px-reg-spec with pointer spec-position
+        end-string
+    else
+        string '{"type":"object"}' delimited by size
+            into px-reg-spec with pointer spec-position
+        end-string
+    end-if
+    if stored-risk-length(found-index) > 0
+        string ',"risk":"' delimited by size
+            function trim(stored-risk(found-index)) delimited by size
+            '"}' delimited by size
+            into px-reg-spec with pointer spec-position
+        end-string
+    else
+        string '"}' delimited by size
+            into px-reg-spec with pointer spec-position
+        end-string
+    end-if
+    compute px-reg-spec-length = spec-position - 1.
 list-entries.
     move entry-count to px-reg-count
     perform varying entry-index from 1 by 1
@@ -136,6 +202,10 @@ list-entries.
             to px-reg-entry-description(entry-index)
         move stored-description-length(entry-index)
             to px-reg-entry-description-length(entry-index)
+        move stored-parameters(entry-index)
+            to px-reg-entry-parameters(entry-index)
+        move stored-parameters-length(entry-index)
+            to px-reg-entry-parameters-length(entry-index)
         move stored-program(entry-index) to px-reg-entry-program(entry-index)
         move stored-program-length(entry-index)
             to px-reg-entry-program-length(entry-index)
@@ -158,6 +228,10 @@ list-entries.
                 to swap-description
             move px-reg-entry-description-length(search-index - 1)
                 to swap-description-length
+            move px-reg-entry-parameters(search-index - 1)
+                to swap-parameters
+            move px-reg-entry-parameters-length(search-index - 1)
+                to swap-parameters-length
             move px-reg-entry-program(search-index - 1)
                 to swap-program
             move px-reg-entry-program-length(search-index - 1)
@@ -173,6 +247,10 @@ list-entries.
                 to px-reg-entry-description(search-index - 1)
             move px-reg-entry-description-length(search-index)
                 to px-reg-entry-description-length(search-index - 1)
+            move px-reg-entry-parameters(search-index)
+                to px-reg-entry-parameters(search-index - 1)
+            move px-reg-entry-parameters-length(search-index)
+                to px-reg-entry-parameters-length(search-index - 1)
             move px-reg-entry-program(search-index)
                 to px-reg-entry-program(search-index - 1)
             move px-reg-entry-program-length(search-index)
@@ -186,6 +264,9 @@ list-entries.
             move swap-description to px-reg-entry-description(search-index)
             move swap-description-length
                 to px-reg-entry-description-length(search-index)
+            move swap-parameters to px-reg-entry-parameters(search-index)
+            move swap-parameters-length
+                to px-reg-entry-parameters-length(search-index)
             move swap-program to px-reg-entry-program(search-index)
             move swap-program-length
                 to px-reg-entry-program-length(search-index)

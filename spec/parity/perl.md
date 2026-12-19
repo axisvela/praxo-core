@@ -18,7 +18,7 @@ or provider adapter.
 | `model.Usage` | `Praxo::Models::usage` | parity | P1 |
 | `tool.Tool` | `Praxo::Agent::FuncTool` | parity | P1 |
 | `tool.Registry` | `Praxo::Agent::ToolRegistry` | parity | P1 |
-| `tool.SpecProvider` | `Praxo::Agent::FuncTool` parameters/risk | partial | P1 |
+| `tool.SpecProvider` | `Praxo::Agent::ToolRegistry` `spec` method | parity | P1 |
 | `event.Event` | `Praxo::Models::event` | parity | P1 |
 | `event.Sink` | `Praxo::Runtime::MultiSink` | partial | P1 |
 | `policy.Decision` | `Praxo::Models::decision` | parity | P1 |
@@ -40,6 +40,7 @@ or provider adapter.
 | `agent/middleware.CallLimitMiddleware` | `Praxo::Middleware::CallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo::Middleware::fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo::Middleware::PiiRedactor` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo::Runtime::PiiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo::Middleware::StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo::Middleware::ToolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo::Models::interrupt` | parity | P2 |

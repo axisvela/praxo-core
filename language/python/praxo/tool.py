@@ -15,6 +15,11 @@ class Tool(Protocol):
     async def invoke(self, args: dict[str, Any]) -> Any: ...
 
 
+@runtime_checkable
+class SpecProvider(Protocol):
+    def spec(self) -> ToolSpec: ...
+
+
 class FuncTool:
     def __init__(
         self,
@@ -85,9 +90,8 @@ class Registry:
     def specs(self) -> list[ToolSpec]:
         specs: list[ToolSpec] = []
         for tool in sorted(self._tools.values(), key=lambda item: item.name):
-            spec = getattr(tool, "spec", None)
-            if callable(spec):
-                specs.append(spec())
+            if isinstance(tool, SpecProvider):
+                specs.append(tool.spec())
                 continue
             specs.append(
                 ToolSpec(

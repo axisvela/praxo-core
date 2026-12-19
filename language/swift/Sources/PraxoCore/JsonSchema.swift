@@ -30,20 +30,26 @@ public enum JsonSchema {
         if data == nil || (data as? NSNull) != nil {
             if !kind.isEmpty {
                 errors.append(ValidationError(path: path, message: "expected \(kind), got null"))
+            } else {
+                checkEnum(schema, data ?? NSNull(), path, &errors)
             }
             return
         }
         switch kind {
         case "object":
             visitObject(schema, data, path, &errors)
+            checkEnum(schema, data, path, &errors)
         case "array":
             visitArray(schema, data, path, &errors)
+            checkEnum(schema, data, path, &errors)
         case "string":
             visitString(schema, data, path, &errors)
         case "number", "integer":
             visitNumber(schema, kind, data, path, &errors)
         case "boolean":
             visitBoolean(schema, data, path, &errors)
+        case "":
+            checkEnum(schema, data, path, &errors)
         default:
             break
         }
@@ -106,8 +112,8 @@ public enum JsonSchema {
             return
         }
         let length = text.unicodeScalars.count
-        let min = (schema["minLength"] as? NSNumber)?.intValue ?? 0
-        let max = (schema["maxLength"] as? NSNumber)?.intValue ?? 0
+        let min = schemaNumber(schema, "minLength")?.intValue ?? 0
+        let max = schemaNumber(schema, "maxLength")?.intValue ?? 0
         if min > 0 && length < min {
             errors.append(ValidationError(path: path, message: "min length \(min), got \(length)"))
         }
@@ -143,11 +149,11 @@ public enum JsonSchema {
             return
         }
         checkEnum(schema, data, path, &errors)
-        if let minimum = schema["minimum"] as? NSNumber, minimum.doubleValue != 0,
+        if let minimum = schemaNumber(schema, "minimum"), minimum.doubleValue != 0,
            number.doubleValue < minimum.doubleValue {
             errors.append(ValidationError(path: path, message: "value below minimum"))
         }
-        if let maximum = schema["maximum"] as? NSNumber, maximum.doubleValue != 0,
+        if let maximum = schemaNumber(schema, "maximum"), maximum.doubleValue != 0,
            number.doubleValue > maximum.doubleValue {
             errors.append(ValidationError(path: path, message: "value above maximum"))
         }
@@ -179,6 +185,13 @@ public enum JsonSchema {
             return
         }
         errors.append(ValidationError(path: path, message: "value not in enum"))
+    }
+
+    private static func schemaNumber(_ schema: [String: Any], _ key: String) -> NSNumber? {
+        guard let number = schema[key] as? NSNumber, !isBoolean(number) else {
+            return nil
+        }
+        return number
     }
 
     private static func isBoolean(_ number: NSNumber) -> Bool {

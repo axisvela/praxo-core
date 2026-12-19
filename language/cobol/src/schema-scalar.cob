@@ -34,6 +34,8 @@ copy "slice.cpy".
 01 saved-value pic x(2048).
 01 saved-length binary-long.
 01 saved-number usage comp-2.
+01 enum-canonical pic x(16384).
+01 enum-canonical-length binary-long.
 01 number-value usage comp-2.
 01 number-ok pic 9.
 01 code-index binary-long.
@@ -59,22 +61,19 @@ procedure division using px-scalar-request px-scalar-result.
         goback
     end-if
     if px-json-kind(1) not = "O" goback end-if
+    move spaces to kind-text
+    move 0 to kind-length
     move "type" to search-name
     move 4 to search-name-length
     move 1 to node-index
     perform find-member
-    if found-node = 0 or px-json-kind(found-node) not = "S"
-        goback
-    end-if
-    if px-json-value-length(found-node) > 16
-        move "SCHEMA_UNSUPPORTED" to px-scalar-error
-        goback
-    end-if
-    move px-json-value(found-node) to kind-text
-    move px-json-value-length(found-node) to kind-length
-    if kind-text(1:kind-length) = "object"
-        or kind-text(1:kind-length) = "array"
-        goback
+    if found-node > 0 and px-json-kind(found-node) = "S"
+        if px-json-value-length(found-node) > 16
+            move "SCHEMA_UNSUPPORTED" to px-scalar-error
+            goback
+        end-if
+        move px-json-value(found-node) to kind-text
+        move px-json-value-length(found-node) to kind-length
     end-if
     move "minLength" to search-name
     move 9 to search-name-length
@@ -162,11 +161,21 @@ procedure division using px-scalar-request px-scalar-result.
         goback
     end-if
     if px-json-kind(1) = "Z"
-        move "typed value cannot be null" to message-text
-        perform add-error
+        if kind-length > 0
+            move "typed value cannot be null" to message-text
+            perform add-error
+        else
+            perform check-enum
+        end-if
+        goback
+    end-if
+    if kind-length = 0
+        perform check-enum
         goback
     end-if
     evaluate kind-text(1:kind-length)
+        when "object" perform check-enum
+        when "array" perform check-enum
         when "string" perform check-string
         when "number" perform check-number
         when "integer" perform check-integer
@@ -263,7 +272,7 @@ check-boolean.
     end-if
     perform check-enum.
 check-enum.
-    if enum-present = 0 exit paragraph end-if
+    if enum-present = 0 or enum-count = 0 exit paragraph end-if
     move px-json-kind(1) to saved-kind
     move px-json-value(1) to saved-value
     move px-json-value-length(1) to saved-length
@@ -295,7 +304,40 @@ check-enum.
                         end-if
                     end-if
                 when "T" when "F" exit paragraph
-                when other exit paragraph
+                when other
+                    if saved-kind = "O" or saved-kind = "A"
+                        call "praxo-json-generate" using px-json-document
+                            px-json-output px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        move px-json-output(1:px-output-length)
+                            to enum-canonical
+                        move px-output-length to enum-canonical-length
+                        move px-scalar-data(1:px-scalar-data-length)
+                            to px-json-text
+                        move px-scalar-data-length to px-json-length
+                        call "praxo-json-parse" using px-json-input
+                            px-json-document px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        call "praxo-json-generate" using px-json-document
+                            px-json-output px-json-error
+                        if px-json-error not = spaces
+                            move px-json-error to px-scalar-error
+                            exit paragraph
+                        end-if
+                        if px-output-length = enum-canonical-length
+                            and px-json-output(1:px-output-length)
+                            = enum-canonical(1:enum-canonical-length)
+                            exit paragraph
+                        end-if
+                    else
+                        exit paragraph
+                    end-if
             end-evaluate
         end-if
     end-perform

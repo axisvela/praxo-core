@@ -15,7 +15,7 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, stripPrefix)
 import qualified Data.Map.Strict as Map
 
-import Praxo.Agent (AgentError(..), Message(..), Response(..), ToolCall(..))
+import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
 
 data HttpRequest = HttpRequest
@@ -39,6 +39,14 @@ data OpenAITool = OpenAITool
     , openAIToolDescription :: String
     , openAIToolParameters :: Json
     } deriving (Eq, Show)
+
+instance SpecProvider OpenAITool where
+    spec tool = ToolSpec
+        { toolSpecName = openAIToolName tool
+        , toolSpecDescription = openAIToolDescription tool
+        , toolSpecParameters = openAIToolParameters tool
+        , toolSpecRisk = ""
+        }
 
 data OpenAIConfig = OpenAIConfig
     { openAIBaseURL :: String

@@ -61,13 +61,14 @@ typedef struct {
     bool tool_loop;
     bool request_cancel_on_start;
     bool cancel_requested;
+    PxValue *seen_tools;
 } AgentBoundary;
 
 static PxValue *boundary_model(PxArena *arena, PxValue *messages, PxValue *tools,
         void *ctx) {
     (void)messages;
-    (void)tools;
     AgentBoundary *state = ctx;
+    state->seen_tools = tools;
     state->generate_calls++;
     PxValue *response = px_obj(arena);
     px_obj_set(arena, response, "content", px_str(arena, "ok"));
@@ -358,6 +359,16 @@ int main(void) {
     PxSink *nil_filter = px_sink_filter(&arena, px_sink_new(&arena), NULL, 0);
     px_sink_emit(nil_filter, &event);
     assert(px_sink_kinds(nil_filter, &kinds) == 1);
+    PxSink *pii_target = px_sink_new(&arena);
+    PxSink *pii_sink = px_sink_pii_redacted(&arena, pii_target);
+    PxValue *pii_data = px_obj(&arena);
+    px_obj_set(&arena, pii_data, "email", px_str(&arena, "a@b.com"));
+    PxEvent pii_event = {"tool.call", "s1", "r1", pii_data};
+    px_sink_emit(pii_sink, &pii_event);
+    assert(px_sink_kinds(pii_sink, &kinds) == 1);
+    assert(strcmp(kinds[0], "tool.call") == 0);
+    assert(strcmp(px_get_str(pii_data, "email"), "a@b.com") == 0);
+    px_sink_emit(px_sink_pii_redacted(&arena, NULL), &pii_event);
 
     PxAllowlist allow;
     px_checkpoint_init(&allow);
@@ -473,6 +484,40 @@ int main(void) {
     PxAgentResult result;
     assert(px_agent_run(&arena, &options, NULL, "hello", &result) == NULL);
     assert(result.steps == 1 && strcmp(result.output, "ok") == 0);
+
+    PxValue *spec_parameters = px_parse(&arena,
+        "{\"type\":\"object\",\"required\":[\"value\"]}");
+    PxValue *custom_spec = px_tool_spec(&arena, "custom", "Custom",
+        spec_parameters, "read");
+    assert(strcmp(px_get_str(custom_spec, "name"), "custom") == 0);
+    assert(strcmp(px_get_str(custom_spec, "description"), "Custom") == 0);
+    assert(strcmp(px_get_str(custom_spec, "risk"), "read") == 0);
+    assert(px_equals(px_obj_get(custom_spec, "parameters"), spec_parameters));
+    PxValue *plain_spec = px_tool_spec(&arena, "plain", "Plain", NULL, NULL);
+    PxValue *plain_parameters = px_obj_get(plain_spec, "parameters");
+    assert(plain_parameters != NULL && plain_parameters->type == PX_OBJ);
+    assert(strcmp(px_get_str(plain_parameters, "type"), "object") == 0);
+    assert(px_obj_get(plain_spec, "risk") == NULL);
+    PxValue *tool_specs = px_arr(&arena);
+    px_arr_push(&arena, tool_specs, custom_spec);
+    px_arr_push(&arena, tool_specs, plain_spec);
+    AgentBoundary tool_boundary = {0};
+    const char *tool_names[] = {"custom"};
+    PxAgentOptions tool_options = {
+        boundary_model, boundary_invoke, boundary_emit, &tool_boundary, 2, 0
+    };
+    tool_options.allowed_tools = tool_names;
+    tool_options.allowed_tools_count = 1;
+    tool_options.tools = tool_specs;
+    assert(px_agent_run(&arena, &tool_options, NULL, "hello", &result) == NULL);
+    assert(result.steps == 1 && strcmp(result.output, "ok") == 0);
+    assert(tool_boundary.seen_tools != NULL
+        && tool_boundary.seen_tools->type == PX_ARR
+        && tool_boundary.seen_tools->as.array.len == 1);
+    PxValue *seen_spec = tool_boundary.seen_tools->as.array.items[0];
+    assert(strcmp(px_get_str(seen_spec, "name"), "custom") == 0);
+    assert(strcmp(px_get_str(seen_spec, "risk"), "read") == 0);
+    assert(px_equals(px_obj_get(seen_spec, "parameters"), spec_parameters));
 
     int step = 0;
     PxAgentOptions history = {history_model, history_tool, NULL, &step, 2, 0};

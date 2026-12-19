@@ -83,10 +83,12 @@ proc payload(adapter: AnthropicCompatible, request: Request): JsonNode =
   if request.tools.len > 0:
     var tools = newJArray()
     for item in request.tools:
+      let parameters = if item.parameters.isNil: %*{"type": "object"}
+                       else: item.parameters
       tools.add(%*{
         "name": item.name,
         "description": item.description,
-        "input_schema": {"type": "object"},
+        "input_schema": parameters,
       })
     result["tools"] = tools
     if request.toolChoice == "auto":

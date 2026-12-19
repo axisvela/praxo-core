@@ -35,6 +35,9 @@ public final class Registry {
     }
 
     private static ToolSpec specOf(Tool tool) {
+        if (tool instanceof SpecProvider provider) {
+            return provider.spec();
+        }
         try {
             Method method = tool.getClass().getMethod("spec");
             Object value = method.invoke(tool);

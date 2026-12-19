@@ -23,6 +23,7 @@ run() ->
     test_fallback_state(),
     test_custom_model(),
     test_custom_model_error(),
+    test_tool_spec_provider(),
     test_agent_pii(),
     test_agent_structured(),
     test_agent_structured_repair_cleanup(),
@@ -1228,7 +1229,20 @@ test_jsonschema() ->
     check(length(praxo_jsonschema:validate(Unicode, <<"你"/utf8>>)) == 1, <<"schema unicode one">>),
     {ok, Integer} = praxo_json:parse(<<"{\"type\":\"integer\"}">>),
     check(praxo_jsonschema:validate(Integer, 2) == [], <<"schema integer">>),
-    check(length(praxo_jsonschema:validate(Integer, 2.5)) == 1, <<"schema integer fraction">>).
+    check(length(praxo_jsonschema:validate(Integer, 2.5)) == 1, <<"schema integer fraction">>),
+    {ok, Untyped} = praxo_json:parse(<<"{\"enum\":[\"a\",null,{\"x\":1},[1]]}">>),
+    check(praxo_jsonschema:validate(Untyped, <<"a">>) == [], <<"schema untyped enum string">>),
+    check(praxo_jsonschema:validate(Untyped, null) == [], <<"schema untyped enum null">>),
+    check(praxo_jsonschema:validate(Untyped, #{<<"x">> => 1.0}) == [], <<"schema untyped enum object">>),
+    check(praxo_jsonschema:validate(Untyped, [1.0]) == [], <<"schema untyped enum array">>),
+    check(length(praxo_jsonschema:validate(Untyped, <<"b">>)) == 1, <<"schema untyped enum reject">>),
+    {ok, EmptyEnum} = praxo_json:parse(<<"{\"enum\":[]}">>),
+    check(praxo_jsonschema:validate(EmptyEnum, <<"b">>) == [], <<"schema empty enum">>),
+    {ok, NumberEnum} = praxo_json:parse(<<"{\"type\":\"number\",\"enum\":[1]}">>),
+    check(praxo_jsonschema:validate(NumberEnum, 1.0) == [], <<"schema numeric enum">>),
+    check(length(praxo_jsonschema:validate(NumberEnum, true)) == 1, <<"schema bool enum reject">>),
+    {ok, ObjectEnum} = praxo_json:parse(<<"{\"type\":\"object\",\"enum\":[{\"x\":1}]}">>),
+    check(praxo_jsonschema:validate(ObjectEnum, #{<<"x">> => 1.0}) == [], <<"schema object enum">>).
 
 test_plugin() ->
     Raw = <<"{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[\"echo\"],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}">>,
@@ -1439,7 +1453,30 @@ test_event() ->
     check(praxo_sink:kinds(Filtered2) == [<<"b">>], <<"sink filter">>),
     Multi = praxo_sink:multi([praxo_sink:new(), praxo_sink:new()]),
     Multi1 = praxo_sink:emit(Multi, praxo_models:event(<<"a">>, <<"s1">>)),
-    check(praxo_sink:kinds(Multi1) == [[<<"a">>], [<<"a">>]], <<"sink multi">>).
+    check(praxo_sink:kinds(Multi1) == [[<<"a">>], [<<"a">>]], <<"sink multi">>),
+    Delivered = self(),
+    RawTarget = (praxo_sink:new())#{
+        handler => fun(Event) -> Delivered ! {redacted_event, Event} end
+    },
+    RedactedSink = praxo_sink:pii_redacted(RawTarget),
+    Data = #{
+        <<"email">> => <<"a@b.com">>,
+        <<"nested">> => [<<"415-555-2671">>, #{<<"ssn">> => <<"123-45-6789">>}]
+    },
+    Event = praxo_models:event(<<"tool.call">>, <<"s1">>, <<"run-1">>, Data),
+    RedactedFinal = praxo_sink:emit(RedactedSink, Event),
+    check(praxo_sink:kinds(RedactedFinal) == [<<"tool.call">>], <<"redacted sink kinds">>),
+    receive
+        {redacted_event, DeliveredEvent} ->
+            DeliveredData = maps:get(data, DeliveredEvent),
+            check(maps:get(<<"email">>, DeliveredData) == <<"[REDACTED:email]">>,
+                <<"redacted sink email">>),
+            check(hd(maps:get(<<"nested">>, DeliveredData)) == <<"[REDACTED:phone]">>,
+                <<"redacted sink phone">>),
+            check(maps:get(<<"ssn">>, hd(tl(maps:get(<<"nested">>, DeliveredData)))) ==
+                <<"[REDACTED:ssn]">>, <<"redacted sink nested">>)
+    after 1000 -> erlang:error(<<"missing redacted event">>) end,
+    check(maps:get(<<"email">>, Data) == <<"a@b.com">>, <<"redacted sink preserves original">>).
 
 test_structured() ->
     Schema = #{
@@ -1730,6 +1767,35 @@ test_custom_model_error() ->
         <<"use">>
     ),
     check(maps:get(output, Result) == <<"recovered">>, <<"custom model fallback">>).
+
+test_tool_spec_provider() ->
+    Parent = self(),
+    Model = fun(Request) ->
+        Parent ! {spec_tools, maps:get(tools, Request)},
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"done">>)),
+            praxo_agent:failing_model()}
+    end,
+    Parameters = #{<<"type">> => <<"object">>},
+    Spec = #{
+        name => <<"custom">>,
+        description => <<"Custom">>,
+        parameters => Parameters,
+        risk => <<"read">>
+    },
+    Tool = praxo_agent:new_tool(<<"custom">>, <<"Custom">>,
+        fun(Arguments) -> Arguments end, Spec),
+    Options = (praxo_agent:new_agent_options(Model))#{tools => [Tool]},
+    {ok, _, _} = praxo_agent:run_agent(
+        Options, praxo_models:session(<<"s1">>), <<"go">>
+    ),
+    receive
+        {spec_tools, [Returned]} ->
+            check(maps:get(parameters, Returned) == Parameters,
+                <<"spec provider parameters">>),
+            check(maps:get(risk, Returned) == <<"read">>,
+                <<"spec provider risk">>)
+    after 1000 -> erlang:error(missing_spec_tools)
+    end.
 
 test_agent_pii() ->
     Parent = self(),

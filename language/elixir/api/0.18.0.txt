@@ -182,6 +182,9 @@ Praxo.OtelSink.emit
 Praxo.OtelSink.new
 Praxo.PathChecker
 Praxo.PathGrant
+Praxo.PiiRedactedSink
+Praxo.PiiRedactedSink.new
+Praxo.PiiRedactedSink.redact
 Praxo.Plugin
 Praxo.Plugin.parse_manifest
 Praxo.PluginProcess
@@ -213,6 +216,8 @@ Praxo.Sink.emit
 Praxo.Sink.filter
 Praxo.Sink.multi
 Praxo.Sink.new
+Praxo.SpecProvider
+Praxo.SpecProvider.spec
 Praxo.StreamPart
 Praxo.StructuredOutput
 Praxo.SubagentManager

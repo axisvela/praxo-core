@@ -74,6 +74,47 @@ int main(void) {
     px_schema_validate(&arena, unicode_schema, px_str(&arena, "你"), "$", short_errors);
     assert(short_errors->as.array.len == 1);
 
+    PxValue *untyped_enum = px_parse(&arena,
+        "{\"enum\":[\"a\",null,{\"x\":1},[1]]}");
+    PxValue *enum_errors = px_arr(&arena);
+    px_schema_validate(&arena, untyped_enum, px_str(&arena, "a"), "$", enum_errors);
+    px_schema_validate(&arena, untyped_enum, px_null(&arena), "$", enum_errors);
+    px_schema_validate(&arena, untyped_enum, px_parse(&arena, "{\"x\":1.0}"), "$", enum_errors);
+    px_schema_validate(&arena, untyped_enum, px_parse(&arena, "[1.0]"), "$", enum_errors);
+    assert(enum_errors->as.array.len == 0);
+    px_schema_validate(&arena, untyped_enum, px_str(&arena, "b"), "$", enum_errors);
+    assert(enum_errors->as.array.len == 1);
+    PxValue *empty_enum = px_parse(&arena, "{\"enum\":[]}");
+    PxValue *empty_enum_errors = px_arr(&arena);
+    px_schema_validate(&arena, empty_enum, px_str(&arena, "b"), "$", empty_enum_errors);
+    assert(empty_enum_errors->as.array.len == 0);
+    PxValue *number_enum = px_parse(&arena, "{\"type\":\"number\",\"enum\":[1]}");
+    PxValue *number_enum_errors = px_arr(&arena);
+    px_schema_validate(&arena, number_enum, px_parse(&arena, "1.0"), "$", number_enum_errors);
+    assert(number_enum_errors->as.array.len == 0);
+    PxValue *object_enum = px_parse(&arena, "{\"type\":\"object\",\"enum\":[{\"x\":1}]}");
+    PxValue *object_enum_errors = px_arr(&arena);
+    px_schema_validate(&arena, object_enum, px_parse(&arena, "{\"x\":1.0}"), "$", object_enum_errors);
+    assert(object_enum_errors->as.array.len == 0);
+    PxValue *digit_schema = px_parse(&arena, "{\"type\":\"string\",\"pattern\":\"^\\\\d+$\"}");
+    PxValue *pattern_errors = px_arr(&arena);
+    px_schema_validate(&arena, digit_schema, px_str(&arena, "123"), "$", pattern_errors);
+    assert(pattern_errors->as.array.len == 0);
+    px_schema_validate(&arena, digit_schema, px_str(&arena, "abc"), "$", pattern_errors);
+    assert(pattern_errors->as.array.len == 1);
+    PxValue *class_schema = px_parse(&arena, "{\"type\":\"string\",\"pattern\":\"^[a-z]+[0-9]?$\"}");
+    PxValue *class_errors = px_arr(&arena);
+    px_schema_validate(&arena, class_schema, px_str(&arena, "abc2"), "$", class_errors);
+    assert(class_errors->as.array.len == 0);
+    PxValue *search_schema = px_parse(&arena, "{\"type\":\"string\",\"pattern\":\"a\"}");
+    PxValue *search_errors = px_arr(&arena);
+    px_schema_validate(&arena, search_schema, px_str(&arena, "ba"), "$", search_errors);
+    assert(search_errors->as.array.len == 0);
+    PxValue *invalid_schema = px_parse(&arena, "{\"type\":\"string\",\"pattern\":\"(\"}");
+    PxValue *invalid_errors = px_arr(&arena);
+    px_schema_validate(&arena, invalid_schema, px_str(&arena, "a"), "$", invalid_errors);
+    assert(invalid_errors->as.array.len == 1);
+
     PxValue *manifest = px_parse(
         &arena,
         "{\"schemaVersion\":1,\"id\":\"com.example.echo\","

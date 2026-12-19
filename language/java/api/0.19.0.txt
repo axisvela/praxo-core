@@ -746,6 +746,8 @@ tool.Registry.get
 tool.Registry.register
 tool.Registry.size
 tool.Registry.specs
+tool.SpecProvider
+tool.SpecProvider.spec
 tool.Tool
 tool.Tool.description
 tool.Tool.invoke

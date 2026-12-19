@@ -15,6 +15,30 @@ void check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+class _SpecTool implements Tool, SpecProvider {
+  @override
+  String get name => 'custom';
+
+  @override
+  String get description => 'Custom tool';
+
+  @override
+  ToolSpec get spec => const ToolSpec(
+        name: 'custom',
+        description: 'Custom tool',
+        parameters: {
+          'type': 'object',
+          'properties': {
+            'value': {'type': 'string'},
+          },
+        },
+        risk: 'read',
+      );
+
+  @override
+  dynamic invoke(Map<String, dynamic> arguments) => arguments;
+}
+
 String _pythonExecutable() {
   final configured = Platform.environment['PYTHON'];
   if (configured != null && configured.isNotEmpty) return configured;
@@ -62,6 +86,17 @@ Future<void> main() async {
   final errors = validate(schema, <String, dynamic>{});
   check(errors.length == 1 && errors.first.path == r'$.name', 'jsonschema');
   check(validate(schema, {'name': 'ok'}).isEmpty, 'jsonschema valid');
+  final untypedEnum = Json.parse('{"enum":["a",null,{"x":1},[1]]}');
+  check(validate(untypedEnum, 'a').isEmpty, 'jsonschema untyped enum string');
+  check(validate(untypedEnum, null).isEmpty, 'jsonschema untyped enum null');
+  check(validate(untypedEnum, {'x': 1.0}).isEmpty, 'jsonschema untyped enum object');
+  check(validate(untypedEnum, [1.0]).isEmpty, 'jsonschema untyped enum array');
+  check(validate(untypedEnum, 'b').length == 1, 'jsonschema untyped enum reject');
+  check(validate(Json.parse('{"enum":[]}'), 'b').isEmpty, 'jsonschema empty enum');
+  check(validate(Json.parse('{"type":"number","enum":[1]}'), 1.0).isEmpty,
+      'jsonschema numeric enum equality');
+  check(validate(Json.parse('{"type":"number","enum":[1]}'), true).length == 1,
+      'jsonschema boolean enum reject');
 
   final manifest = parseManifest(
       '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",'
@@ -245,6 +280,16 @@ Future<void> main() async {
     throw const PraxoError('PRIMARY_FAILED', 'primary');
   });
   check(handler(const Request()).message.content == 'fallback', 'fallback');
+
+  final specRegistry = Registry()
+    ..register(FuncTool('echo', 'Echo', (arguments) => arguments))
+    ..register(_SpecTool());
+  final specs = specRegistry.specs();
+  check(specs.length == 2, 'tool spec count');
+  check(specs[0].name == 'custom' && specs[0].risk == 'read' &&
+      specs[0].parameters?['type'] == 'object', 'tool spec provider metadata');
+  check(specs[1].name == 'echo' && specs[1].description == 'Echo' &&
+      specs[1].parameters == null, 'tool spec default metadata');
 
   var invocations = 0;
   final registry = Registry();

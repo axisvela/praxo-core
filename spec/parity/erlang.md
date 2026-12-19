@@ -22,6 +22,7 @@ effects remain application responsibilities.
 | `model.Response` | `praxo_models.response/2` | parity | P1 |
 | `model.Usage` | `praxo_models.usage/2` | parity | P1 |
 | `tool.Tool` | `praxo_agent.new_tool/3` | parity | P1 |
+| `tool.SpecProvider` | `praxo_agent.new_tool/4` | parity | P1 |
 | `tool.Registry` | `praxo_agent.new_agent_options/1` | partial | P1 |
 | `event.Event` | `praxo_models.event/4` | parity | P1 |
 | `event.Sink` | `praxo_sink.new/0` | parity | P1 |
@@ -44,6 +45,7 @@ effects remain application responsibilities.
 | `agent/middleware.CallLimitMiddleware` | `praxo_middleware.call_limit/2` | parity | P1 |
 | `agent/middleware.FallbackModel` | `praxo_agent.fallback_model/2` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo_middleware.pii_redact/1` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo_sink.pii_redacted/1` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo_middleware.structured_output/3` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo_middleware.tool_selection/1` | parity | P1 |
 | `agent/hitl.Interrupt` | `praxo_agent.run_agent/3` | parity | P2 |

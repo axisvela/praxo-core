@@ -139,6 +139,21 @@ options = struct('requirePolicy', false, 'requireToolScope', false);
 result = praxo.agent_run('x', scripted({struct('content', 'ok')}), {}, options);
 assert(isempty(result.errorCode) && strcmp(result.output, 'ok'));
 
+spec_tool = praxo.tool('custom', 'Custom', @(args) args, ...
+    praxo.parse_json('{"type":"object"}'), 'read');
+provided = praxo.provided_spec(spec_tool);
+assert(strcmp(provided.name, 'custom') && strcmp(provided.risk, 'read'));
+provided_type = praxo.json_field(provided.parameters, 'type');
+assert(strcmp(provided_type.value, 'object'));
+explicit_tool = struct('name', 'explicit', 'description', 'Explicit', ...
+    'invoke', @(args) args, 'spec', @() struct('name', 'explicit', ...
+    'description', 'Explicit', 'parameters', praxo.parse_json('{"type":"object"}'), ...
+    'risk', 'write'));
+explicit_spec = praxo.provided_spec(explicit_tool);
+assert(strcmp(explicit_spec.name, 'explicit') && strcmp(explicit_spec.risk, 'write'));
+explicit_type = praxo.json_field(explicit_spec.parameters, 'type');
+assert(strcmp(explicit_type.value, 'object'));
+
 disp('test_agent passed');
 end
 

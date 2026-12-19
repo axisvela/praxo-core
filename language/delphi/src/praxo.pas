@@ -868,37 +868,13 @@ begin
   end;
 end;
 
-function PatternSupported(const Pattern: UTF8String): Boolean;
-var
-  i: Integer;
-  c: Char;
-begin
-  Result := False;
-  if (Length(Pattern) < 2) or (Pattern[1] <> '^') or (Pattern[Length(Pattern)] <> '$') then
-    Exit;
-  for i := 1 to Length(Pattern) do
-  begin
-    c := Pattern[i];
-    if (Ord(c) < 32) or (Ord(c) > 126) then
-      Exit;
-    if (c = '(') or (c = ')') or (c = '{') or (c = '}') or (c = '|') then
-      Exit;
-    if (c = '\') and (i < Length(Pattern)) and (Pattern[i + 1] in ['1'..'9']) then
-      Exit;
-  end;
-  Result := True;
-end;
-
 function PatternMatches(const Pattern, Value: UTF8String): Boolean;
 var
   regex: TRegExpr;
 begin
-  if Value = '' then
-    Exit(False);
   regex := TRegExpr.Create(Pattern);
   try
-    Result := regex.Exec(Value) and (regex.MatchPos[0] = 1) and
-      (regex.MatchLen[0] = Length(Value));
+    Result := regex.Exec(Value);
   finally
     regex.Free;
   end;
@@ -925,8 +901,7 @@ begin
   data := LastField(objectValue, 'type');
   if data <> nil then
   begin
-    if (data.JSONType <> jtString) or not StrIn(TJSONString(data).AsString,
-      ['', 'object', 'array', 'string', 'number', 'integer', 'boolean']) then
+    if data.JSONType <> jtString then
       raise EPraxoSchema.Create('Invalid schema type');
   end;
   data := LastField(objectValue, 'properties');
@@ -938,7 +913,7 @@ begin
       CheckSchemaShape(TJSONObject(data).Items[i], Depth + 1);
   end;
   data := LastField(objectValue, 'items');
-  if data <> nil then
+  if (data <> nil) and (data.JSONType <> jtNull) then
     CheckSchemaShape(data, Depth + 1);
   data := LastField(objectValue, 'required');
   if data <> nil then
@@ -973,12 +948,38 @@ begin
   begin
     if data.JSONType <> jtString then
       raise EPraxoSchema.Create('Invalid pattern');
-    if not PatternSupported(TJSONString(data).AsString) then
-      raise EPraxoSchema.Create('Unsupported pattern');
+    try
+      if not PatternMatches(TJSONString(data).AsString, '') then
+        ;
+    except
+      on E: Exception do
+        raise EPraxoSchema.Create('Invalid pattern');
+    end;
   end;
   data := LastField(objectValue, 'description');
   if (data <> nil) and (data.JSONType <> jtString) then
     raise EPraxoSchema.Create('Invalid description');
+end;
+
+procedure CheckEnumNode(Schema: TJSONObject; Data: TJSONData;
+  const Path: UTF8String; var Paths: TPraxoStringArray);
+var
+  keyword: TJSONData;
+  i: Integer;
+  matched: Boolean;
+begin
+  keyword := LastField(Schema, 'enum');
+  if keyword = nil then Exit;
+  if TJSONArray(keyword).Count = 0 then Exit;
+  matched := False;
+  for i := 0 to TJSONArray(keyword).Count - 1 do
+    if JsonEqual(TJSONArray(keyword).Items[i], Data) then
+    begin
+      matched := True;
+      Break;
+    end;
+  if not matched then
+    AddPath(Paths, Path);
 end;
 
 procedure ValidateNode(Schema, Data: TJSONData; const Path: UTF8String; Depth: Integer;
@@ -987,8 +988,7 @@ var
   objectValue, dataObject, properties: TJSONObject;
   schemaType, key, pattern: UTF8String;
   typeData, keyword: TJSONData;
-  i, j, codePoints: Integer;
-  matched, found: Boolean;
+  i, codePoints: Integer;
   number: TJSONNumber;
   text: UTF8String;
 begin
@@ -1004,11 +1004,16 @@ begin
   if Data.JSONType = jtNull then
   begin
     if schemaType <> '' then
-      AddPath(Paths, Path);
+      AddPath(Paths, Path)
+    else
+      CheckEnumNode(objectValue, Data, Path, Paths);
     Exit;
   end;
   if schemaType = '' then
+  begin
+    CheckEnumNode(objectValue, Data, Path, Paths);
     Exit;
+  end;
   if schemaType = 'object' then
   begin
     if Data.JSONType <> jtObject then
@@ -1037,6 +1042,7 @@ begin
         if keyword <> nil then
           ValidateNode(properties.Items[i], keyword, Path + '.' + key, Depth + 1, Paths);
       end;
+    CheckEnumNode(objectValue, Data, Path, Paths);
   end
   else if schemaType = 'array' then
   begin
@@ -1049,6 +1055,7 @@ begin
     if keyword <> nil then
       for i := 0 to TJSONArray(Data).Count - 1 do
         ValidateNode(keyword, TJSONArray(Data).Items[i], Path + '[' + IntToStr(i) + ']', Depth + 1, Paths);
+    CheckEnumNode(objectValue, Data, Path, Paths);
   end
   else if schemaType = 'string' then
   begin
@@ -1072,19 +1079,7 @@ begin
       if not PatternMatches(pattern, text) then
         AddPath(Paths, Path);
     end;
-    keyword := LastField(objectValue, 'enum');
-    if keyword <> nil then
-    begin
-      matched := False;
-      for i := 0 to TJSONArray(keyword).Count - 1 do
-        if JsonEqual(TJSONArray(keyword).Items[i], Data) then
-        begin
-          matched := True;
-          Break;
-        end;
-      if not matched then
-        AddPath(Paths, Path);
-    end;
+    CheckEnumNode(objectValue, Data, Path, Paths);
   end
   else if (schemaType = 'number') or (schemaType = 'integer') then
   begin
@@ -1099,19 +1094,7 @@ begin
       AddPath(Paths, Path);
       Exit;
     end;
-    keyword := LastField(objectValue, 'enum');
-    if keyword <> nil then
-    begin
-      matched := False;
-      for i := 0 to TJSONArray(keyword).Count - 1 do
-        if JsonEqual(TJSONArray(keyword).Items[i], Data) then
-        begin
-          matched := True;
-          Break;
-        end;
-      if not matched then
-        AddPath(Paths, Path);
-    end;
+    CheckEnumNode(objectValue, Data, Path, Paths);
     keyword := LastField(objectValue, 'minimum');
     if (keyword <> nil) and (TJSONNumber(keyword).AsFloat <> 0) and
       (number.AsFloat < TJSONNumber(keyword).AsFloat) then
@@ -1128,26 +1111,8 @@ begin
       AddPath(Paths, Path);
       Exit;
     end;
-    keyword := LastField(objectValue, 'enum');
-    if keyword <> nil then
-    begin
-      matched := False;
-      for i := 0 to TJSONArray(keyword).Count - 1 do
-        if JsonEqual(TJSONArray(keyword).Items[i], Data) then
-        begin
-          matched := True;
-          Break;
-        end;
-      if not matched then
-        AddPath(Paths, Path);
-    end;
+    CheckEnumNode(objectValue, Data, Path, Paths);
   end;
-  found := False;
-  for i := 0 to objectValue.Count - 1 do
-    if objectValue.Names[i] = 'type' then
-      found := True;
-  if not found then
-    Exit;
 end;
 
 function PraxoValidateSchema(Schema, Data: TJSONData): TPraxoStringArray;

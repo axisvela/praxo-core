@@ -43,6 +43,16 @@ for i = 1:numel(vectors)
         assert(praxo.json_equal(delivered, node_or(expect, 'delivered')));
     end
 end
+target = praxo.event_new();
+wrapped = praxo.pii_redacted_sink(target);
+data = praxo.json_make_object({'email', praxo.json_make_string('a@b.com'), ...
+    'nested', praxo.json_make_object({'ssn', praxo.json_make_string('123-45-6789')})});
+item = struct('kind', 'tool.call', 'sessionId', 's1', 'runId', 'r1', 'data', data);
+wrapped = praxo.event_emit(wrapped, item);
+kinds = praxo.event_kinds(wrapped);
+assert(numel(kinds) == 1 && strcmp(kinds{1}, 'tool.call'));
+assert(isempty(praxo.event_kinds(target)));
+assert(strcmp(item.data.value{1, 2}.value, 'a@b.com'));
 disp('test_event passed');
 end
 

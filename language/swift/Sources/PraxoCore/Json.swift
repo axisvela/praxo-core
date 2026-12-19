@@ -103,7 +103,7 @@ public enum Json {
         if let left = left as? String, let right = right as? String {
             return left == right
         }
-        return String(describing: left) == String(describing: right)
+        return false
     }
 
     private static func isBoolNumber(_ number: NSNumber) -> Bool {

@@ -14,13 +14,15 @@ defmodule Praxo.JsonSchema do
 
     cond do
       Json.is_null(data) ->
-        if kind == "", do: errors, else: add(errors, path, "expected #{kind}, got null")
+        if kind == "", do: check_enum(schema, data, path, errors), else: add(errors, path, "expected #{kind}, got null")
 
       kind == "object" ->
-        visit_object(schema, data, path, errors)
+        errors = visit_object(schema, data, path, errors)
+        if is_map(data), do: check_enum(schema, data, path, errors), else: errors
 
       kind == "array" ->
-        visit_array(schema, data, path, errors)
+        errors = visit_array(schema, data, path, errors)
+        if is_list(data), do: check_enum(schema, data, path, errors), else: errors
 
       kind == "string" ->
         visit_string(schema, data, path, errors)
@@ -30,6 +32,9 @@ defmodule Praxo.JsonSchema do
 
       kind == "boolean" ->
         visit_boolean(schema, data, path, errors)
+
+      kind == "" ->
+        check_enum(schema, data, path, errors)
 
       true ->
         errors

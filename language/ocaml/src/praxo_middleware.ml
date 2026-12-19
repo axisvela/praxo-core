@@ -1,5 +1,8 @@
 open Praxo_types
 open Praxo_message
+let pii_redacted_sink sink event =
+  sink { event with event_data = Praxo_runtime_text.redact_value event.event_data }
+
 let call_limit model_limit tool_limit = {
   model_limit;
   tool_limit;

@@ -48,6 +48,8 @@ NSDictionary<NSString *, id> *PXRToolCallCreate(NSString *identifier,
                                                 NSString *name,
                                                 NSDictionary<NSString *, id> *arguments);
 NSDictionary<NSString *, id> *PXRToolSpecCreate(NSString *name, NSString *description);
+FOUNDATION_EXPORT NSDictionary<NSString *, id> *PXRToolSpecProvider(
+    NSDictionary<NSString *, id> *tool);
 NSDictionary<NSString *, id> *PXRUsageCreate(NSInteger inputTokens, NSInteger outputTokens);
 NSDictionary<NSString *, id> *PXRUsageAdd(NSDictionary<NSString *, id> *left,
                                           NSDictionary<NSString *, id> *right);
@@ -77,6 +79,7 @@ NSArray<NSString *> *PXRStreamKinds(void);
 
 PXREventSink PXRMultiSink(NSArray<PXREventSink> *sinks);
 PXREventSink PXRFilterSink(PXREventSink target, NSArray<NSString *> *predicateTypes);
+FOUNDATION_EXPORT PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target);
 void PXREmit(PXREventSink _Nullable sink, NSDictionary<NSString *, id> *event);
 
 NSMutableDictionary<NSString *, id> *PXRMemoryStoreCreate(void);

@@ -67,6 +67,37 @@ final class ToolModel implements Model
     }
 }
 
+final class SpecProviderTool implements Tool, \Praxo\Core\SpecProvider
+{
+    public function name(): string
+    {
+        return 'custom';
+    }
+
+    public function description(): string
+    {
+        return 'Custom tool';
+    }
+
+    public function spec(): \Praxo\Core\ToolSpec
+    {
+        return new \Praxo\Core\ToolSpec(
+            'custom',
+            'Custom tool',
+            [
+                'type' => 'object',
+                'properties' => ['value' => ['type' => 'string']],
+            ],
+            'read',
+        );
+    }
+
+    public function invoke(array $arguments): mixed
+    {
+        return $arguments;
+    }
+}
+
 final class SchemaTool implements Tool
 {
     public array $parameters = [
@@ -325,6 +356,20 @@ check(count(JsonSchema::validate($unicodeSchema, '你')) === 1, 'schema unicode 
 $integerSchema = Json::decode('{"type":"integer"}');
 check(JsonSchema::validate($integerSchema, 2) === [], 'schema integer');
 check(count(JsonSchema::validate($integerSchema, 2.5)) === 1, 'schema integer fraction');
+$untypedEnum = Json::decode('{"enum":["a",null,{"x":1},[1]]}');
+check(JsonSchema::validate($untypedEnum, 'a') === [], 'schema untyped enum string');
+check(JsonSchema::validate($untypedEnum, null) === [], 'schema untyped enum null');
+check(JsonSchema::validate($untypedEnum, ['x' => 1.0]) === [], 'schema untyped enum object');
+check(JsonSchema::validate($untypedEnum, [1.0]) === [], 'schema untyped enum array');
+check(count(JsonSchema::validate($untypedEnum, 'b')) === 1, 'schema untyped enum reject');
+check(JsonSchema::validate(Json::decode('{"enum":[]}'), 'b') === [], 'schema empty enum');
+$numberEnum = Json::decode('{"type":"number","enum":[1]}');
+check(JsonSchema::validate($numberEnum, 1.0) === [], 'schema numeric enum');
+check(count(JsonSchema::validate($numberEnum, true)) === 1, 'schema bool enum reject');
+check(JsonSchema::validate(Json::decode('{"type":"object","enum":[{"x":1}]}'), ['x' => 1.0]) === [], 'schema object enum');
+check(count(JsonSchema::validate(Json::decode('{"type":"object"}'), [1, 2])) === 1, 'schema object rejects list');
+check(count(JsonSchema::validate(Json::decode('{"type":"array"}'), ['x' => 1])) === 1, 'schema array rejects object');
+check(count(JsonSchema::validate(Json::decode('{"type":"string","pattern":"("}'), 'x')) === 1, 'schema invalid pattern');
 
 $messages = [
     Message::text(Roles::SYSTEM, 'sys'),
@@ -1647,7 +1692,29 @@ check($invalid?->praxoCode === 'SUBAGENT_INVALID', 'delegation invalid');
 
 $schemaRegistry = new ToolRegistry();
 $schemaRegistry->register(new SchemaTool());
-$schemaSpec = $schemaRegistry->specs()[0];
+$schemaRegistry->register(new SpecProviderTool());
+$schemaRegistry->register(new FuncTool(
+    'plain',
+    'Plain tool',
+    static fn(array $arguments): array => $arguments,
+    ['type' => 'object', 'properties' => ['text' => ['type' => 'string']]],
+    'read',
+));
+$schemaSpecs = $schemaRegistry->specs();
+check(count($schemaSpecs) === 3, 'tool spec count');
+check(
+    $schemaSpecs[0]->name === 'custom'
+        && $schemaSpecs[0]->parameters['properties']['value']['type'] === 'string'
+        && $schemaSpecs[0]->risk === 'read',
+    'tool spec provider',
+);
+check(
+    $schemaSpecs[1]->name === 'plain'
+        && $schemaSpecs[1]->parameters['properties']['text']['type'] === 'string'
+        && $schemaSpecs[1]->risk === 'read',
+    'func tool spec provider',
+);
+$schemaSpec = $schemaSpecs[2];
 check(
     $schemaSpec->parameters['required'] === ['target'] && $schemaSpec->risk === 'write',
     'tool schema',
