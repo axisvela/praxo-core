@@ -43,6 +43,7 @@ every optional Go hook or provider adapter.
 | `agent/middleware.CallLimitMiddleware` | `Praxo.Middleware.callLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `Praxo.Middleware.fallbackEither` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `Praxo.Middleware.piiRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `Praxo.Runtime.piiRedactedSink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `Praxo.Middleware.structuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `Praxo.Middleware.toolSelection` | parity | P1 |
 | `agent/hitl.Interrupt` | `Praxo.Agent.Interrupt` | parity | P2 |

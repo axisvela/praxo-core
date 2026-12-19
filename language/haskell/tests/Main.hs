@@ -848,6 +848,11 @@ runtimeTests = do
         multi = foldl emitSink (multiSink [newSink, newSink]) events
     assert "event filter" (sinkKinds filtered == ["b"])
     assert "event multi" (sinkKindLists multi == [["a", "b"], ["a", "b"]])
+    let redacted = foldl emitSink (piiRedactedSink newSink)
+            [Event "tool" "s1" Nothing (JObject [("email", JString "a@b.com")])]
+        expectedRedacted = PiiRedactedSink (RecordSink ["tool"])
+    assert "pii redacted sink kinds" (sinkKinds redacted == ["tool"])
+    assert "pii redacted sink wrapper" (redacted == expectedRedacted)
     assert "stream kinds" (streamKinds == ["values", "updates", "messages", "tasks", "debug", "checkpoint"])
     let allow = either error id (registerCheckpoint newCheckpoint "spec.payload")
     case checkpointMarshal allow "spec.payload" (json "{\"value\":\"x\"}") of

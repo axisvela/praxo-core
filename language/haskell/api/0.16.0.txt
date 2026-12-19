@@ -149,6 +149,10 @@ newOtelSink :: String -> OtelTransport -> IO Integer -> OtelSink
 ## Praxo.Pattern
 matchPattern :: String -> String -> Either String Bool
 
+## Praxo.Pii
+piiRedact :: String -> String
+redactValue :: Json -> Json
+
 ## Praxo.Plugin
 parseManifest :: String -> Either String Json
 validateManifest :: Json -> Either String ()
@@ -205,7 +209,7 @@ data MemoryRecord = MemoryRecord
 data MemoryStore = MemoryStore
 newtype PathChecker = PathChecker [PathGrant] deriving (Eq, Show)
 data PathGrant = PathGrant { grantRoot :: String, grantAccess :: String } deriving (Eq, Show)
-data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] deriving (Eq, Show)
+data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] | PiiRedactedSink Sink deriving (Eq, Show)
 checkpointMarshal :: CheckpointAllowlist -> String -> Json -> Either String String
 checkpointUnmarshal :: CheckpointAllowlist -> String -> Either String Json
 compactContext :: ContextBudget -> [ContextMessage] -> ([ContextMessage], Bool)
@@ -223,6 +227,7 @@ normalizePath :: String -> String
 pathAllowed :: PathChecker -> String -> String -> IO Bool
 pathCheck :: PathChecker -> String -> String -> IO (Either String Decision)
 pathChecker :: [PathGrant] -> IO (Either String PathChecker)
+piiRedactedSink :: Sink -> Sink
 registerCheckpoint :: CheckpointAllowlist -> String -> Either String CheckpointAllowlist
 sinkKindLists :: Sink -> [[String]]
 sinkKinds :: Sink -> [String]

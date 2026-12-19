@@ -1,6 +1,6 @@
 module Praxo.Runtime
     ( MemoryRecord(..), MemoryStore, newMemoryStore, memoryPut, memorySearch
-    , Event(..), Sink(..), newSink, multiSink, filterSink, emitSink, sinkKinds, sinkKindLists
+    , Event(..), Sink(..), newSink, multiSink, filterSink, piiRedactedSink, emitSink, sinkKinds, sinkKindLists
     , streamKinds
     , newCheckpoint, registerCheckpoint, checkpointMarshal, checkpointUnmarshal
     , PathGrant(..), PathChecker(..), Decision(..), normalizePath, pathChecker, pathCheck, pathAllowed
@@ -15,6 +15,7 @@ import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 import Data.Ord (comparing)
 import Praxo.Json (Json(..), asString, encodeJson, field, parseJson)
+import Praxo.Pii (redactValue)
 import System.Directory (canonicalizePath, doesPathExist, getCurrentDirectory, getSymbolicLinkTarget, pathIsSymbolicLink)
 import System.FilePath (isAbsolute, takeDirectory, takeFileName, (</>))
 import System.Info (os)
@@ -60,7 +61,7 @@ data Event = Event
     , eventData :: Json
     } deriving (Eq, Show)
 
-data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] deriving (Eq, Show)
+data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] | PiiRedactedSink Sink deriving (Eq, Show)
 
 newSink :: Sink
 newSink = RecordSink []
@@ -71,16 +72,22 @@ multiSink = MultiSink
 filterSink :: Sink -> [String] -> Sink
 filterSink = FilterSink
 
+piiRedactedSink :: Sink -> Sink
+piiRedactedSink = PiiRedactedSink
+
 emitSink :: Sink -> Event -> Sink
 emitSink (MultiSink sinks) event = MultiSink (map (`emitSink` event) sinks)
 emitSink (FilterSink target predicate) event
     | null predicate || eventKind event `elem` predicate = FilterSink (emitSink target event) predicate
     | otherwise = FilterSink target predicate
+emitSink (PiiRedactedSink target) event =
+    PiiRedactedSink (emitSink target (event { eventData = redactValue (eventData event) }))
 emitSink (RecordSink kinds) event = RecordSink (kinds ++ [eventKind event])
 
 sinkKinds :: Sink -> [String]
 sinkKinds (RecordSink kinds) = kinds
 sinkKinds (FilterSink target _) = sinkKinds target
+sinkKinds (PiiRedactedSink target) = sinkKinds target
 sinkKinds (MultiSink _) = []
 
 sinkKindLists :: Sink -> [[String]]
