@@ -46,6 +46,7 @@ provided. `praxo.callback_model` accepts a synchronous consumer function from
 | `agent/middleware.CallLimitMiddleware` | `praxo.call_limit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `praxo.fallback_model` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo.pii_redact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo.pii_redacted_sink` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `praxo.StructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 | `agent/hitl.Interrupt` | `praxo.Interrupt` | parity | P2 |

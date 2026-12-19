@@ -29,6 +29,18 @@ pub mut:
 }
 
 pub fn (mut s Sink) emit(event Event) {
+	if s.mode == 'pii_redacted' {
+		if s.target != unsafe { nil } {
+			redacted := Event{
+				kind: event.kind
+				session_id: event.session_id
+				run_id: event.run_id
+				data: redact_value(event.data)
+			}
+			s.target.emit(redacted)
+		}
+		return
+	}
 	if s.mode == 'filter' {
 		if s.predicate.len == 0 || event.kind in s.predicate {
 			if s.target != unsafe { nil } {
@@ -56,6 +68,10 @@ pub fn multi_sink(sinks []&Sink) &Sink {
 
 pub fn filter_sink(target &Sink, predicate []string) &Sink {
 	return &Sink{mode: 'filter', target: target, predicate: predicate}
+}
+
+pub fn pii_redacted_sink(target &Sink) &Sink {
+	return &Sink{mode: 'pii_redacted', target: target}
 }
 
 pub struct MemoryStore {

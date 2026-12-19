@@ -26,10 +26,15 @@ __global (
 	shared_hint_credential_env string
 	shared_hint_timeout_ms int
 	shared_extension_events []string
+	pii_captured []praxo.Event
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
 	candidate_captured << event
+}
+
+fn pii_capture_event(event praxo.Event) ! {
+	pii_captured << event
 }
 
 fn candidate_failing_event(event praxo.Event) ! {
@@ -191,6 +196,29 @@ fn test_pii() {
 	assert praxo.pii_redact('call 415-555-2671') == 'call [REDACTED:phone]'
 	assert praxo.pii_redact('call +1 (415) 555-2671.') == 'call [REDACTED:phone].'
 	assert praxo.pii_redact('version 1.2.3') == 'version 1.2.3'
+	pii_captured = []praxo.Event{}
+	target := &praxo.Sink{handler: pii_capture_event}
+	mut sink := praxo.pii_redacted_sink(target)
+	original := praxo.Event{
+		kind: 'tool.call'
+		session_id: 's1'
+		run_id: 'r1'
+		data: json2.Any({
+			'email': json2.Any('a@b.com')
+			'nested': json2.Any({
+				'ssn': json2.Any('123-45-6789')
+			})
+		})
+	}
+	sink.emit(original)
+	assert pii_captured.len == 1
+	assert pii_captured[0].kind == 'tool.call'
+	assert pii_captured[0].session_id == 's1'
+	assert pii_captured[0].run_id == 'r1'
+	assert (praxo.get_string(pii_captured[0].data, 'email') or { '' }) == '[REDACTED:email]'
+	nested := praxo.get_object(pii_captured[0].data, 'nested')
+	assert (praxo.get_string(nested, 'ssn') or { '' }) == '[REDACTED:ssn]'
+	assert (praxo.get_string(original.data, 'email') or { '' }) == 'a@b.com'
 }
 
 fn test_agent() {
