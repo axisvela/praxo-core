@@ -97,6 +97,61 @@ func TestInvokeContextCancel(t *testing.T) {
 	}
 }
 
+func TestInvokePreCanceledContextDoesNotTerminateHost(t *testing.T) {
+	h := startFake(t)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := h.Invoke(ctx, "tool.provider", "echo", nil)
+	var callErr *plugin.CallError
+	if !errors.As(err, &callErr) || callErr.Code() != CodeCanceled {
+		t.Fatalf("pre-canceled invoke error = %v, want CallError CANCELED", err)
+	}
+
+	if err := h.Healthy(context.Background()); err != nil {
+		t.Fatalf("host unhealthy after pre-send cancel: %v", err)
+	}
+	if _, err := h.Invoke(context.Background(), "tool.provider", "echo", []byte("ok")); err != nil {
+		t.Fatalf("follow-up invoke after pre-send cancel failed: %v", err)
+	}
+}
+
+type networkPolicyFunc func(context.Context, []plugin.NetworkPermission) error
+
+func (f networkPolicyFunc) Authorize(ctx context.Context, perms []plugin.NetworkPermission) error {
+	return f(ctx, perms)
+}
+
+func TestRequireNetworkWithoutPolicyFailsClosed(t *testing.T) {
+	cfg := fakeConfig(t)
+	cfg.RequireNetwork = true
+	cfg.NetworkPermissions = []plugin.NetworkPermission{{Host: "example.com", Port: 443}}
+	if _, err := New(cfg); err == nil {
+		t.Fatal("New with RequireNetwork and permissions but no policy succeeded, want error")
+	}
+}
+
+func TestNetworkPolicyAuthorizeCalledOnStart(t *testing.T) {
+	called := false
+	cfg := fakeConfig(t)
+	cfg.NetworkPermissions = []plugin.NetworkPermission{{Host: "example.com", Port: 443}}
+	cfg.NetworkPolicy = networkPolicyFunc(func(ctx context.Context, perms []plugin.NetworkPermission) error {
+		called = true
+		return nil
+	})
+	h, err := New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := h.Start(context.Background()); err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	defer func() { _ = h.Stop(context.Background()) }()
+	if !called {
+		t.Fatal("network policy not called during Start")
+	}
+}
+
 func TestBadTokenRejected(t *testing.T) {
 	h, err := New(fakeConfig(t, "FAKE_EXPECT_TOKEN=not-the-host-token"))
 	if err != nil {

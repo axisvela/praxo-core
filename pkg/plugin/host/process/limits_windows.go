@@ -18,6 +18,9 @@ import (
 // available; the production startup gate consults this before booting.
 func LimitsAvailable() error { return nil }
 
+// Containment reports the platform's plugin isolation strength.
+func Containment() ContainmentLevel { return ContainmentJobObject }
+
 // jobResourceHandle owns the Job Object that contains one plugin process tree.
 // Closing it (or killing the host) terminates every process still in the job.
 type jobResourceHandle struct {

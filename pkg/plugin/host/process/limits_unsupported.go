@@ -12,6 +12,9 @@ import (
 // this platform, so a production startup gate must fail closed.
 func LimitsAvailable() error { return ErrLimitsUnsupported }
 
+// Containment reports the platform's plugin isolation strength.
+func Containment() ContainmentLevel { return ContainmentNone }
+
 // assignLimits fails closed on platforms without a resource-limit supervisor.
 // Whatever limits are requested (even none), there is no containment to
 // install, so a RequireLimits host refuses to start rather than running with

@@ -30,6 +30,18 @@ func TestResponseFrameBoundedBelowInitialBuffer(t *testing.T) {
 	}
 }
 
+func TestResponseFrameWrongVersionIgnored(t *testing.T) {
+	h := startFake(t)
+	_, err := h.Invoke(context.Background(), "tool.provider", "bad_version", nil)
+	var callErr *plugin.CallError
+	if !errors.As(err, &callErr) {
+		t.Fatalf("Invoke(bad_version) error = %v, want CallError", err)
+	}
+	if callErr.Code() != plugin.CodeTimeout {
+		t.Fatalf("Invoke(bad_version) code = %s, want TIMEOUT (wrong-version frame must be dropped)", callErr.Code())
+	}
+}
+
 func TestResponseChannelFailureStopsAdmission(t *testing.T) {
 	for _, method := range []string{"close_stdout", "oversized"} {
 		t.Run(method, func(t *testing.T) {
