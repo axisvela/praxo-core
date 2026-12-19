@@ -46,8 +46,12 @@ V Linux 语义检查通过，但不等于原生 Linux 运行验证。
 
 后续 hosted Linux 检查已通过：V/OCaml 对应 `f003f0dc`，
 Delphi 对应 `001e65ba`。新的 V/OCaml 管道 I/O 路径已通过本地 Windows 检查。
-最新修改的 Windows hosted 及隔离包验收仍须等待新增定向 workflow；
-汇总 PR gate 不能替代失败的语言或打包检查。
+`53b2d98e` 的 V 和 OCaml hosted Windows 定向检查均已通过
+（[run 50428533448](https://github.com/axisvela/praxo-core/actions/runs/50428533448)）。
+OCaml Linux 4.14.2 和 5.5.0 包检查也已通过，包含 Dune、源码包安装及外部消费者
+（[run 50428533680](https://github.com/axisvela/praxo-core/actions/runs/50428533680)）。
+这些结果关闭了受测源码的 Windows 阻塞写入后续项，
+不构成独立安全签核或注册包发布验收。汇总 PR gate 不能替代失败的语言或打包检查。
 
 ## 兼容性与限制
 

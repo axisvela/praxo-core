@@ -57,9 +57,14 @@ semantic check passed, but is not native Linux runtime verification.
 
 Hosted Linux checks subsequently passed for V/OCaml at `f003f0dc` and Delphi at
 `001e65ba`. Local Windows checks passed for the new V/OCaml pipe-I/O paths.
-Windows hosted and isolated-package acceptance of the latest changes remains
-open until the new targeted workflow completes. A passing aggregate PR gate
-must not replace failed language or packaging checks.
+At `53b2d98e`, targeted hosted Windows checks passed for both V and OCaml
+([run 50428533448](https://github.com/axisvela/praxo-core/actions/runs/50428533448)).
+OCaml package checks also passed on Linux with 4.14.2 and 5.5.0, including Dune,
+source-package installation, and an external consumer
+([run 50428533680](https://github.com/axisvela/praxo-core/actions/runs/50428533680)).
+These results close the Windows blocking-write follow-up for the tested source;
+they do not establish independent security sign-off or registry publication.
+A passing aggregate PR gate must not replace failed language or packaging checks.
 
 ## Compatibility and Limits
 
