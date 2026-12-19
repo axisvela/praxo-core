@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-19
+
+Source tag `delphi/v0.16.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+- Add an optional PII-redacted event sink.
+
 - Replace plugin/MCP exchange worker threads and unbounded joins with
   nonblocking pipe writes and deadline-polled, bounded response reads.
 - Keep failed transports inactive, prevent reopening a timed-out MCP

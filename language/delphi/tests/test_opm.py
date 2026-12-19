@@ -81,9 +81,9 @@ class PackageTests(unittest.TestCase):
         self.assertIn("Lazarus lazbuild not found", result.stderr)
 
     def test_release_api_keeps_previous_declarations(self):
-        previous = (ROOT / "api" / "0.14.0.txt").read_text(encoding="utf-8").splitlines()
-        current = (ROOT / "api" / "0.15.0.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.15.0")
+        previous = (ROOT / "api" / "0.15.0.txt").read_text(encoding="utf-8").splitlines()
+        current = (ROOT / "api" / "0.16.0.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.16.0")
         self.assertTrue(set(previous[1:]).issubset(set(current[1:])))
 
     def test_removed_declaration(self):
@@ -143,7 +143,7 @@ class PackageTests(unittest.TestCase):
     def test_source_version(self):
         source = self.src / "praxo.pas"
         source.write_text(source.read_text(encoding="utf-8").replace(
-            "PraxoSdkVersion = '0.15.0'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
+            "PraxoSdkVersion = '0.16.0'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "source/VERSION"):
             validate_package(self.root)
 
@@ -180,14 +180,14 @@ class PackageTests(unittest.TestCase):
             "PackageData0": {"RepositoryFileName": artifact.name,
                              "RepositoryFileSize": len(content),
                              "RepositoryFileHash": hashlib.md5(content).hexdigest()},
-            "PackageFiles0": [{"Name": DESCRIPTOR, "VersionAsString": "0.15.0.0"}],
+            "PackageFiles0": [{"Name": DESCRIPTOR, "VersionAsString": "0.16.0.0"}],
         }
         for failure in (None, "JSON version", "ZIP name/size/hash"):
             with self.subTest(failure=failure):
                 if failure == "JSON version":
                     metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.0.0"
                 elif failure == "ZIP name/size/hash":
-                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.15.0.0"
+                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.16.0.0"
                     metadata["PackageData0"]["RepositoryFileSize"] += 1
                 artifact.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
                 result = subprocess.run(
