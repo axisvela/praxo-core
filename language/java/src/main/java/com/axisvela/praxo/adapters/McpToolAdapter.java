@@ -1,11 +1,12 @@
 package com.axisvela.praxo.adapters;
 
 import com.axisvela.praxo.model.ToolSpec;
+import com.axisvela.praxo.tool.SpecProvider;
 import com.axisvela.praxo.tool.Tool;
 
 import java.util.Map;
 
-public final class McpToolAdapter implements Tool {
+public final class McpToolAdapter implements Tool, SpecProvider {
     private final McpClient client;
     private final McpTool tool;
 
