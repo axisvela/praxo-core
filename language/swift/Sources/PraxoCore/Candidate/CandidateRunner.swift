@@ -85,7 +85,7 @@ public final class CandidateRunner {
         let specs: [ToolSpec]
         if let toolMap = toolMap {
             specs = toolMap.values
-                .map { ToolSpec(name: $0.name, description: $0.description) }
+                .map { $0.registrySpec }
                 .filter { names.contains($0.name) }
                 .sorted { $0.name < $1.name }
         } else {
