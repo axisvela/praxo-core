@@ -38,6 +38,7 @@ local function visit_object(schema, data, path, errors)
       if data[name] ~= nil then visit(child, data[name], path .. "." .. name, errors) end
     end
   end
+  check_enum(schema, data, path, errors)
 end
 
 local function visit_array(schema, data, path, errors)
@@ -50,6 +51,7 @@ local function visit_array(schema, data, path, errors)
       visit(schema.items, value, path .. "[" .. (index - 1) .. "]", errors)
     end
   end
+  check_enum(schema, data, path, errors)
 end
 
 local function visit_string(schema, data, path, errors)
@@ -107,7 +109,11 @@ visit = function(schema, data, path, errors)
   if type(schema) ~= "table" then return end
   local kind = type(schema.type) == "string" and schema.type or ""
   if data == nil or json.is_null(data) then
-    if kind ~= "" then add(errors, path, "expected " .. kind .. ", got null") end
+    if kind ~= "" then
+      add(errors, path, "expected " .. kind .. ", got null")
+    else
+      check_enum(schema, data, path, errors)
+    end
     return
   end
   if kind == "object" then visit_object(schema, data, path, errors)
@@ -115,6 +121,7 @@ visit = function(schema, data, path, errors)
   elseif kind == "string" then visit_string(schema, data, path, errors)
   elseif kind == "number" or kind == "integer" then visit_number(schema, kind, data, path, errors)
   elseif kind == "boolean" then visit_boolean(schema, data, path, errors)
+  elseif kind == "" then check_enum(schema, data, path, errors)
   end
 end
 

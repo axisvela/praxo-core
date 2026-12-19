@@ -40,6 +40,18 @@ check(#jsonschema.validate(unicode_schema, "你") == 1, "schema unicode one")
 local integer_schema = json.parse('{"type":"integer"}')
 check(#jsonschema.validate(integer_schema, 2) == 0, "schema integer")
 check(#jsonschema.validate(integer_schema, 2.5) == 1, "schema integer fraction")
+do
+  local untyped_enum = json.parse('{"enum":["a",null,{"x":1},[1]]}')
+  check(#jsonschema.validate(untyped_enum, "a") == 0, "schema untyped enum string")
+  check(#jsonschema.validate(untyped_enum, json.null) == 0, "schema untyped enum null")
+  check(#jsonschema.validate(untyped_enum, { x = 1.0 }) == 0, "schema untyped enum object")
+  check(#jsonschema.validate(untyped_enum, { 1.0 }) == 0, "schema untyped enum array")
+  check(#jsonschema.validate(untyped_enum, "b") == 1, "schema untyped enum reject")
+  check(#jsonschema.validate(json.parse('{"enum":[]}'), "b") == 0, "schema empty enum")
+  check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), 1.0) == 0, "schema numeric enum")
+  check(#jsonschema.validate(json.parse('{"type":"number","enum":[1]}'), true) == 1, "schema bool enum reject")
+  check(#jsonschema.validate(json.parse('{"type":"object","enum":[{"x":1}]}'), { x = 1.0 }) == 0, "schema object enum")
+end
 
 local manifest = plugin.parse_manifest(
   '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",' ..
