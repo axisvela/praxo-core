@@ -100,6 +100,19 @@ fn test_jsonschema() {
 	assert array_errors.len == 2
 	assert array_errors[0].path == '$[0].values[1]'
 	assert array_errors[1].path == '$[1].values'
+	untyped := praxo.parse_json('{"enum":["a",null,{"x":1},[1]]}') or { panic(err) }
+	assert praxo.validate_schema(untyped, json2.Any('a')).len == 0
+	assert praxo.validate_schema(untyped, json2.null).len == 0
+	assert praxo.validate_schema(untyped, praxo.parse_json('{"x":1.0}') or { panic(err) }).len == 0
+	assert praxo.validate_schema(untyped, praxo.parse_json('[1.0]') or { panic(err) }).len == 0
+	assert praxo.validate_schema(untyped, json2.Any('b')).len == 1
+	empty_enum := praxo.parse_json('{"enum":[]}') or { panic(err) }
+	assert praxo.validate_schema(empty_enum, json2.Any('b')).len == 0
+	number_enum := praxo.parse_json('{"type":"number","enum":[1]}') or { panic(err) }
+	assert praxo.validate_schema(number_enum, json2.Any(1.0)).len == 0
+	assert praxo.validate_schema(number_enum, json2.Any(true)).len == 1
+	object_enum := praxo.parse_json('{"type":"object","enum":[{"x":1}]}') or { panic(err) }
+	assert praxo.validate_schema(object_enum, praxo.parse_json('{"x":1.0}') or { panic(err) }).len == 0
 }
 
 fn test_plugin() {
