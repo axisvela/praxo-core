@@ -67,6 +67,37 @@ final class ToolModel implements Model
     }
 }
 
+final class SpecProviderTool implements Tool, \Praxo\Core\SpecProvider
+{
+    public function name(): string
+    {
+        return 'custom';
+    }
+
+    public function description(): string
+    {
+        return 'Custom tool';
+    }
+
+    public function spec(): \Praxo\Core\ToolSpec
+    {
+        return new \Praxo\Core\ToolSpec(
+            'custom',
+            'Custom tool',
+            [
+                'type' => 'object',
+                'properties' => ['value' => ['type' => 'string']],
+            ],
+            'read',
+        );
+    }
+
+    public function invoke(array $arguments): mixed
+    {
+        return $arguments;
+    }
+}
+
 final class SchemaTool implements Tool
 {
     public array $parameters = [
@@ -1647,7 +1678,29 @@ check($invalid?->praxoCode === 'SUBAGENT_INVALID', 'delegation invalid');
 
 $schemaRegistry = new ToolRegistry();
 $schemaRegistry->register(new SchemaTool());
-$schemaSpec = $schemaRegistry->specs()[0];
+$schemaRegistry->register(new SpecProviderTool());
+$schemaRegistry->register(new FuncTool(
+    'plain',
+    'Plain tool',
+    static fn(array $arguments): array => $arguments,
+    ['type' => 'object', 'properties' => ['text' => ['type' => 'string']]],
+    'read',
+));
+$schemaSpecs = $schemaRegistry->specs();
+check(count($schemaSpecs) === 3, 'tool spec count');
+check(
+    $schemaSpecs[0]->name === 'custom'
+        && $schemaSpecs[0]->parameters['properties']['value']['type'] === 'string'
+        && $schemaSpecs[0]->risk === 'read',
+    'tool spec provider',
+);
+check(
+    $schemaSpecs[1]->name === 'plain'
+        && $schemaSpecs[1]->parameters['properties']['text']['type'] === 'string'
+        && $schemaSpecs[1]->risk === 'read',
+    'func tool spec provider',
+);
+$schemaSpec = $schemaSpecs[2];
 check(
     $schemaSpec->parameters['required'] === ['target'] && $schemaSpec->risk === 'write',
     'tool schema',
