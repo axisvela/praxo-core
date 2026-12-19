@@ -206,6 +206,7 @@ subagent_run
 tool_call
 tool_selection
 tool_spec
+tool_spec_for
 toolcall_parse
 toolcall_parse_input
 toolcall_parse_json

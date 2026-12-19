@@ -66,6 +66,38 @@ unicode_schema <- json_parse('{"type":"string","minLength":2,"maxLength":2}')
 stopifnot(length(schema_validate(unicode_schema, "你好")) == 0L)
 stopifnot(length(schema_validate(unicode_schema, "你")) == 1L)
 
+spec_parameters <- json_parse('{"type":"object","properties":{"value":{"type":"string"}}}')
+spec_tool <- list(
+  name = "custom",
+  description = "Custom",
+  parameters = spec_parameters,
+  risk = "read",
+  invoke = function(arguments) arguments
+)
+spec_value <- tool_spec_for(spec_tool)
+stopifnot(identical(spec_value$name, "custom"))
+stopifnot(identical(spec_value$description, "Custom"))
+stopifnot(identical(spec_value$risk, "read"))
+stopifnot(identical(spec_value$parameters$type, "object"))
+explicit_tool <- list(
+  name = "explicit",
+  description = "Explicit",
+  invoke = function(arguments) arguments,
+  spec = function() {
+    tool_spec("explicit", "Explicit",
+              json_parse('{"type":"object","required":["value"]}'), "write")
+  }
+)
+explicit_value <- tool_spec_for(explicit_tool)
+stopifnot(identical(explicit_value$name, "explicit"))
+stopifnot(identical(explicit_value$risk, "write"))
+stopifnot(identical(explicit_value$parameters$required[[1L]], "value"))
+plain_value <- tool_spec_for(list(name = "plain", description = "Plain",
+                                  invoke = function(arguments) arguments))
+stopifnot(identical(plain_value$name, "plain"))
+stopifnot(is.null(plain_value$risk))
+stopifnot(is.null(plain_value$parameters))
+
 limit <- call_limit(1L, 1L)
 stopifnot(is.null(call_limit_model(limit)))
 expect_code(call_limit_model(limit), "AGENT_MODEL_CALL_LIMIT")

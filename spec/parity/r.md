@@ -18,7 +18,7 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `model.Usage` | `usage` | parity | P1 |
 | `tool.Tool` | `tool_spec` | partial | P1 |
 | `tool.Registry` | `agent_run` | partial | P1 |
-| `tool.SpecProvider` | `tool_spec` parameters | parity | P1 |
+| `tool.SpecProvider` | `tool_spec_for` | parity | P1 |
 | `event.Event` | `event` | parity | P1 |
 | `event.Sink` | `sink_emit` | partial | P1 |
 | `policy.Decision` | `path_check` | partial | P1 |

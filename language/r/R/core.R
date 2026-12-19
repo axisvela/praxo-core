@@ -26,10 +26,33 @@ tool_call <- function(id = "", name = "", arguments = list()) {
   list(id = id, name = name, arguments = arguments)
 }
 
-tool_spec <- function(name, description = "", parameters = NULL) {
+tool_spec <- function(name, description = "", parameters = NULL, risk = NULL) {
   value <- list(name = name, description = description)
   if (!is.null(parameters)) value$parameters <- parameters
+  if (!is.null(risk) && nzchar(risk)) value$risk <- risk
   value
+}
+
+tool_spec_for <- function(tool) {
+  if (is.environment(tool)) tool <- as.list(tool, all.names = TRUE)
+  explicit <- tool$spec
+  if (is.function(explicit)) {
+    explicit <- if (length(formals(explicit)) == 0L) explicit() else explicit(tool)
+  }
+  if (is.list(explicit) && !is.null(explicit$name)) {
+    return(tool_spec(
+      explicit$name,
+      explicit$description %||% "",
+      explicit$parameters %||% NULL,
+      explicit$risk %||% NULL
+    ))
+  }
+  tool_spec(
+    tool$name %||% "",
+    tool$description %||% "",
+    tool$parameters %||% NULL,
+    tool$risk %||% NULL
+  )
 }
 
 usage <- function(input = 0L, output = 0L) list(inputTokens = input, outputTokens = output)
@@ -496,9 +519,7 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     for (step in seq_len(max_steps)) {
       check_cancel()
       authorize(list(kind = "model.generate", sessionId = session_id))
-      specs <- lapply(tools, function(tool) {
-        tool_spec(tool$name, tool$description %||% "", tool$parameters %||% NULL)
-      })
+      specs <- lapply(tools, tool_spec_for)
       request_value <- request(messages, specs)
       result <- model_call(request_value)
       check_cancel()
