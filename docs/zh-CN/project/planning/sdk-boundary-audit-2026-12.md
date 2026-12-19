@@ -35,7 +35,8 @@
 后续修改覆盖 Julia 依赖声明、Haskell 错误状态清理、Dart 有界准入和
 包含排队时间的 deadline，以及 Rust 测试解释器路径解析。
 Delphi 改用非阻塞写入和按 deadline 轮询读取，不再依赖后台 worker 或无界 join。
-V 和 OCaml 在 POSIX 使用非阻塞写入；Windows 同步写入限制仍未关闭。
+V 和 OCaml 在 POSIX 使用非阻塞写入。后续 Windows 修改使用 `PIPE_NOWAIT`
+及有界进展循环，不创建后台 writer；OCaml 通过 Dune 打包原生管道辅助代码。
 V 的内部帧上限不扩展公共 API。
 
 本地 Windows 已通过 Julia 包加载及插件测试、Dart 核心及队列回归、
@@ -43,8 +44,10 @@ Haskell 回归及 conformance vectors、Rust 七项插件测试、
 Delphi 插件/MCP 测试及 V 运行/API 检查。
 V Linux 语义检查通过，但不等于原生 Linux 运行验证。
 
-Windows V/OCaml 可中断写入及新的 hosted 平台证据仍未验收，
-其中包括本轮 I/O 修改的 POSIX 原生运行。汇总 PR gate 不能替代失败的语言或打包检查。
+后续 hosted Linux 检查已通过：V/OCaml 对应 `f003f0dc`，
+Delphi 对应 `001e65ba`。新的 V/OCaml 管道 I/O 路径已通过本地 Windows 检查。
+最新修改的 Windows hosted 及隔离包验收仍须等待新增定向 workflow；
+汇总 PR gate 不能替代失败的语言或打包检查。
 
 ## 兼容性与限制
 
@@ -53,6 +56,8 @@ Windows V/OCaml 可中断写入及新的 hosted 平台证据仍未验收，
 - Julia 的 Windows/libuv 即使接收显式环境，仍可能保留系统及用户环境变量。
   marker 隔离测试不能证明该平台是严格 token-only 环境。
 - 未原生运行 MATLAB；Octave 结果不能作为 MATLAB 验证。
+- OCaml 源码构建现在需要匹配的 C 编译器以构建原生管道辅助代码；
+  Dune 自动处理，手工链接字节码时须将该代码加入 custom runtime。
 - Swift 的取消既不是通过，也不是已确认的代码失败。Hosted OCaml、C++、
   Nim 和 Zig 通过仅能补充其实际受测版本的本地工具链证据缺口。
 - 未重新发布含本轮修复的注册包。源码检查、版本一致或上传成功均不代表包验收。

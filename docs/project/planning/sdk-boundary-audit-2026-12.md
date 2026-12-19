@@ -45,17 +45,21 @@ Follow-up changes address Julia dependency declaration, Haskell error-state
 cleanup, Dart bounded admission and queue-inclusive deadlines, and Rust's test
 interpreter resolution. Delphi now uses nonblocking writes and deadline-polled
 reads rather than background workers and unbounded joins. V and OCaml use
-nonblocking writes on POSIX; their Windows synchronous write limitation remains
-open. V's internal frame limit does not expand the public API.
+nonblocking writes on POSIX. Their follow-up Windows changes use `PIPE_NOWAIT`
+and bounded progress loops, without background writers; OCaml packages its
+native pipe helper through Dune. V's internal frame limit does not expand the
+public API.
 
 Local Windows checks passed for Julia package loading and plugin tests, Dart's
 core and queue regressions, Haskell regressions and conformance vectors, Rust's
 seven plugin tests, Delphi plugin/MCP tests, and V runtime/API checks. V's Linux
 semantic check passed, but is not native Linux runtime verification.
 
-Acceptance remains open for Windows V/OCaml interruptible writes and fresh
-hosted-platform evidence, including native POSIX execution of the changed I/O.
-A passing aggregate PR gate must not replace failed language or packaging checks.
+Hosted Linux checks subsequently passed for V/OCaml at `f003f0dc` and Delphi at
+`001e65ba`. Local Windows checks passed for the new V/OCaml pipe-I/O paths.
+Windows hosted and isolated-package acceptance of the latest changes remains
+open until the new targeted workflow completes. A passing aggregate PR gate
+must not replace failed language or packaging checks.
 
 ## Compatibility and Limits
 
@@ -66,6 +70,9 @@ A passing aggregate PR gate must not replace failed language or packaging checks
   despite an explicit environment. Marker isolation tests do not prove strict
   token-only environments on that platform.
 - MATLAB has not been run natively; Octave results are not MATLAB verification.
+- OCaml source builds now require the matching C compiler for the packaged
+  native pipe helper; Dune builds it automatically. Manually linked bytecode
+  needs that helper in its custom runtime.
 - Swift cancellation is neither a pass nor a confirmed code failure. Hosted
   OCaml, C++, Nim, and Zig passes supplement local toolchain limitations only
   for the revisions actually tested.
