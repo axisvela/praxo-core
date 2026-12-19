@@ -20,16 +20,82 @@ export interface ValidationError {
 }
 
 export function fromJson(raw: string): Schema {
-  return JSON.parse(raw) as Schema;
+  const parsed: unknown = JSON.parse(raw);
+  if (parsed === null) return {};
+  validateSchemaShape(parsed);
+  return parsed as Schema;
 }
 
 export function validate(
   schema: Schema | Record<string, unknown>,
   data: unknown
 ): ValidationError[] {
+  if (schema === null || schema === undefined) {
+    throw new Error("schema must be an object");
+  }
+  validateSchemaShape(schema);
   const errors: ValidationError[] = [];
   visit(schema as Schema, data, "$", errors);
   return errors;
+}
+
+function validateSchemaShape(raw: unknown): void {
+  if (raw === null || raw === undefined) return;
+  if (!isObject(raw)) throw new Error("schema must be an object");
+  for (const keyword of ["type", "pattern", "description"]) {
+    const value = raw[keyword];
+    if (value !== null && value !== undefined && typeof value !== "string") {
+      throw new Error(`invalid schema ${keyword}`);
+    }
+  }
+  const properties = raw.properties;
+  if (properties !== null && properties !== undefined) {
+    if (!isObject(properties)) throw new Error("invalid schema properties");
+    for (const child of Object.values(properties)) {
+      if (child !== null && child !== undefined && !isObject(child)) {
+        throw new Error("invalid schema property");
+      }
+      validateSchemaShape(child);
+    }
+  }
+  const items = raw.items;
+  if (items !== null && items !== undefined) {
+    if (!isObject(items)) throw new Error("invalid schema items");
+    validateSchemaShape(items);
+  }
+  const required = raw.required;
+  if (required !== null && required !== undefined) {
+    if (
+      !Array.isArray(required) ||
+      !required.every((item) => typeof item === "string")
+    ) {
+      throw new Error("invalid schema required");
+    }
+  }
+  const enumValues = raw.enum;
+  if (enumValues !== null && enumValues !== undefined && !Array.isArray(enumValues)) {
+    throw new Error("invalid schema enum");
+  }
+  for (const keyword of ["minLength", "maxLength"]) {
+    const value = raw[keyword];
+    if (
+      value !== null &&
+      value !== undefined &&
+      (typeof value !== "number" || !Number.isInteger(value))
+    ) {
+      throw new Error(`invalid schema ${keyword}`);
+    }
+  }
+  for (const keyword of ["minimum", "maximum"]) {
+    const value = raw[keyword];
+    if (
+      value !== null &&
+      value !== undefined &&
+      (typeof value !== "number" || !Number.isFinite(value))
+    ) {
+      throw new Error(`invalid schema ${keyword}`);
+    }
+  }
 }
 
 function visit(
