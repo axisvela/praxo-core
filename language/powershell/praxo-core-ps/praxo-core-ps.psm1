@@ -63,6 +63,58 @@ namespace Praxo.Core
 '@ -ReferencedAssemblies $script:PraxoCoreDll -CompilerOptions "/nowarn:1701"
 }
 
+function Initialize-PraxoSpecToolInterop {
+    if ('Praxo.Core.PowerShellSpecTool' -as [type]) {
+        return
+    }
+    Add-Type -TypeDefinition @'
+#nullable enable
+using System;
+using System.Text.Json.Nodes;
+using Praxo.Core;
+
+namespace Praxo.Core
+{
+    public sealed class PowerShellSpecTool : ITool, IToolSpecProvider
+    {
+        private readonly Func<JsonObject, JsonNode?> _invoke;
+        private readonly ToolSpec _spec;
+
+        public string Name => _spec.Name;
+
+        public string Description => _spec.Description;
+
+        public PowerShellSpecTool(
+            string name,
+            string description,
+            Func<JsonObject, JsonNode?> invoke,
+            JsonObject? parameters,
+            string? risk)
+        {
+            _invoke = invoke;
+            _spec = new ToolSpec
+            {
+                Name = name,
+                Description = description,
+                Parameters = parameters,
+                Risk = risk,
+            };
+        }
+
+        public JsonNode? Invoke(JsonObject arguments) => _invoke(arguments);
+
+        public ToolSpec Spec() => new()
+        {
+            Name = _spec.Name,
+            Description = _spec.Description,
+            Parameters = _spec.Parameters,
+            Risk = _spec.Risk,
+        };
+    }
+}
+'@ -ReferencedAssemblies @($script:PraxoCoreDll, [System.Text.Json.Nodes.JsonNode].Assembly.Location) -CompilerOptions "/nowarn:1701"
+}
+
 function Get-PraxoCoreInfo {
     Import-PraxoCoreAssembly
     $versionPath = Join-Path $PSScriptRoot '../VERSION'
@@ -237,14 +289,29 @@ function New-PraxoFuncTool {
     param(
         [Parameter(Mandatory = $true)][string]$Name,
         [string]$Description = '',
-        [Parameter(Mandatory = $true)][scriptblock]$Invoke
+        [Parameter(Mandatory = $true)][scriptblock]$Invoke,
+        [AllowNull()]$Parameters,
+        [string]$Risk = ''
     )
     Import-PraxoCoreAssembly
+    Initialize-PraxoSpecToolInterop
     $function = [System.Management.Automation.LanguagePrimitives]::ConvertTo(
         $Invoke,
         [System.Func[System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonNode]]
     )
-    [Praxo.Core.FuncTool]::new($Name, $Description, $function)
+    $parametersNode = $null
+    if ($null -ne $Parameters) {
+        if ($Parameters -is [System.Text.Json.Nodes.JsonObject]) {
+            $parametersNode = $Parameters
+        } elseif ($Parameters -is [string]) {
+            $parametersNode = [System.Text.Json.Nodes.JsonNode]::Parse($Parameters).AsObject()
+        } else {
+            $json = ConvertTo-Json -InputObject $Parameters -Compress -Depth 20
+            $parametersNode = [System.Text.Json.Nodes.JsonNode]::Parse($json).AsObject()
+        }
+    }
+    $riskValue = if ([string]::IsNullOrEmpty($Risk)) { $null } else { $Risk }
+    [Praxo.Core.PowerShellSpecTool]::new($Name, $Description, $function, $parametersNode, $riskValue)
 }
 
 function Register-PraxoTool {

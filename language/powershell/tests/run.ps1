@@ -18,6 +18,16 @@ $info = Get-PraxoCoreInfo
 Assert-True ($info.Version -eq $expectedVersion) 'core version'
 Assert-True ($info.SpecVersion -eq '0.3.0') 'spec version'
 
+$specRegistry = New-PraxoToolRegistry
+$specParameters = ConvertFrom-PraxoJson '{"type":"object","required":["value"]}'
+$specTool = New-PraxoFuncTool -Name 'custom' -Description 'Custom tool' `
+    -Parameters $specParameters -Risk 'read' -Invoke { param($arguments) $arguments['value'] }
+Register-PraxoTool -Registry $specRegistry -Tool $specTool | Out-Null
+$specs = $specRegistry.Specs()
+Assert-True ($specs.Count -eq 1) 'tool spec provider count'
+Assert-True ($specs[0].Name -eq 'custom' -and $specs[0].Risk -eq 'read') 'tool spec provider metadata'
+Assert-True ($specs[0].Parameters['required'][0].ToString() -eq 'value') 'tool spec provider parameters'
+
 $call = Get-PraxoToolCall '{"name":"echo","input":{"text":"hi"}}'
 Assert-True ($call.Name -eq 'echo') 'toolcall name'
 Assert-True ($call.Input['text'].ToString() -eq 'hi') 'toolcall input'

@@ -10,6 +10,7 @@ wrapper binds to `SPEC_VERSION` 0.3.0 through the released C# Core.
 
 | Go symbol | PowerShell symbol | Status | Phase |
 | --- | --- | --- | --- |
+| `tool.SpecProvider` | `New-PraxoFuncTool -Parameters -Risk` | parity | P1 |
 | `toolcall.ParseToolCall` | `Get-PraxoToolCall` | parity | P1 |
 | `toolcall.StripToolCallMarkup` | `Remove-PraxoToolCallMarkup` | parity | P1 |
 | `tool/jsonschema.Schema` | `Test-PraxoJsonSchema` | parity | P1 |
