@@ -1,6 +1,6 @@
 module praxo_anthropic
   use iso_fortran_env, only: int64, real64
-  use praxo_types, only: sdk_error, request, response, string_value, tool_call, message
+  use praxo_types, only: sdk_error, request, response, string_value, tool_call, message, tool_parameters_json
   use praxo_interfaces, only: model, delta_interface
   use praxo_json, only: json_document, parse_json, json_get, json_children, &
     json_kind, json_text, json_real
@@ -286,7 +286,7 @@ contains
           if (i > 1) payload = payload//','
           payload = payload//'{"name":'//quote(string_value(req%tools(i)%name))// &
             ',"description":'//quote(string_value(req%tools(i)%description))// &
-            ',"input_schema":{"type":"object"}}'
+            ',"input_schema":'//tool_parameters_json(req%tools(i))//'}'
         end do
         payload = payload//']'
       end if

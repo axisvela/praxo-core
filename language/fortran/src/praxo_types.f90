@@ -4,7 +4,7 @@ module praxo_types
   private
   public :: sdk_error, usage, tool_call, message, tool_spec, request, response
   public :: session, event, action, decision, run_result, text_message, string_value
-  public :: string_item, same_string, tool_batch_result
+  public :: string_item, same_string, tool_batch_result, tool_parameters_json
 
   type :: string_item
     character(:), allocatable :: value
@@ -31,6 +31,7 @@ module praxo_types
 
   type :: tool_spec
     character(:), allocatable :: name, description
+    character(:), allocatable :: parameters, risk
   end type
 
   type :: request
@@ -87,6 +88,13 @@ contains
     character(:), allocatable :: text
     text = ''
     if (allocated(value)) text = value
+  end function
+
+  function tool_parameters_json(spec) result(text)
+    type(tool_spec), intent(in) :: spec
+    character(:), allocatable :: text
+    text = string_value(spec%parameters)
+    if (len_trim(text) == 0) text = '{"type":"object"}'
   end function
 
   function text_message(role, content, call_id) result(item)

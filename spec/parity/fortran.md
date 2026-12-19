@@ -28,6 +28,7 @@ row remains partial. Native C++ build/runtime requirements are new.
 | `model.Response` | `praxo_types.response` | parity | P1 |
 | `model.Usage` | `praxo_types.usage` | parity | P1 |
 | `tool.Tool` | `praxo_interfaces.tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo_types.tool_parameters_json` | parity | P1 |
 | `tool.Registry` | `praxo_interfaces.registry` | parity | P1 |
 | `event.Event` | `praxo_types.event` | parity | P1 |
 | `event.Sink` | `praxo_interfaces.event_sink` | parity | P1 |

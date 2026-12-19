@@ -23,6 +23,7 @@ contains
     if (version /= '2023-06-01') error%code = 'TEST_VERSION'
     if (index(payload, '"system":"be brief"') == 0) error%code = 'TEST_SYSTEM'
     if (index(payload, '"input_schema"') == 0) error%code = 'TEST_TOOLS'
+    if (index(payload, '"required":["text"]') == 0) error%code = 'TEST_TOOL_PARAMETERS'
     body = '{"content":[{"type":"text","text":"hello"},'// &
       '{"type":"tool_use","id":"tool-1","name":"echo","input":{"text":"hi"}}],'// &
       '"stop_reason":"end_turn",'// &
@@ -37,6 +38,7 @@ contains
     if (api_key /= 'ak') error%code = 'TEST_KEY'
     if (version /= '2023-06-01') error%code = 'TEST_VERSION'
     if (index(payload, '"stream":true') == 0) error%code = 'TEST_STREAM'
+    if (index(payload, '"required":["text"]') == 0) error%code = 'TEST_TOOL_PARAMETERS'
     body = 'data: {"type":"message_start","message":{"usage":'// &
       '{"input_tokens":4,"cache_read_input_tokens":1}}}'//achar(10)// &
       'data: {"type":"content_block_start","index":0,'// &
@@ -66,6 +68,7 @@ contains
     if (index(url, '/chat/completions') == 0) error%code = 'TEST_URL'
     if (api_key /= 'sk') error%code = 'TEST_KEY'
     if (index(payload, '"stream":true') == 0) error%code = 'TEST_STREAM'
+    if (index(payload, '"required":["text"]') == 0) error%code = 'TEST_TOOL_PARAMETERS'
     body = 'data: {"choices":[{"delta":{"content":"he"}}]}'//achar(10)// &
       'data: {"choices":[{"delta":{"content":"llo"}}]}'//achar(10)// &
       'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1",'// &
@@ -85,6 +88,7 @@ contains
     if (api_key /= 'gk') error%code = 'TEST_KEY'
     if (index(payload, '"system_instruction"') == 0) error%code = 'TEST_SYSTEM'
     if (index(payload, '"functionDeclarations"') == 0) error%code = 'TEST_TOOLS'
+    if (index(payload, '"required":["text"]') == 0) error%code = 'TEST_TOOL_PARAMETERS'
     body = '{"candidates":[{"content":{"parts":['// &
       '{"text":"hello"},{"functionCall":{"name":"echo","args":{"text":"hi"}}}]},'// &
       '"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":3,'// &
@@ -98,6 +102,7 @@ contains
     if (index(url, ':streamGenerateContent?alt=sse') == 0) error%code = 'TEST_URL'
     if (api_key /= 'gk') error%code = 'TEST_KEY'
     if (index(payload, '"contents"') == 0) error%code = 'TEST_PAYLOAD'
+    if (index(payload, '"required":["text"]') == 0) error%code = 'TEST_TOOL_PARAMETERS'
     body = 'data: {"candidates":[{"content":{"parts":[{"text":"he"}]}}]}'// & 
       achar(10)// &
       'data: {"candidates":[{"content":{"parts":[{"text":"llo"},'// &
@@ -129,6 +134,14 @@ contains
     allocate(req%tools(1))
     req%tools(1)%name = 'echo'
     req%tools(1)%description = 'Echo'
+    req%tools(1)%parameters = '{"type":"object","required":["text"]}'
+    req%tools(1)%risk = 'read'
+    call check(tool_parameters_json(req%tools(1)) == &
+      '{"type":"object","required":["text"]}', 'tool spec parameters')
+    req%tools(1)%parameters = ''
+    call check(tool_parameters_json(req%tools(1)) == '{"type":"object"}', &
+      'tool spec default parameters')
+    req%tools(1)%parameters = '{"type":"object","required":["text"]}'
 
     claude%base_url = 'https://example.test'
     claude%model_name = 'claude-test'

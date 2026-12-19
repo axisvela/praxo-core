@@ -1233,7 +1233,7 @@ character(:), allocatable :: output, name, closing
 end interface declaration
 
 module praxo_types
-public :: action, decision, event, message, request, response, run_result, same_string, sdk_error, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_spec, usage
+public :: action, decision, event, message, request, response, run_result, same_string, sdk_error, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
 type :: string_item
 character(:), allocatable :: value
 end type
@@ -1254,6 +1254,7 @@ type(tool_call), allocatable :: tool_calls(:)
 end type
 type :: tool_spec
 character(:), allocatable :: name, description
+character(:), allocatable :: parameters, risk
 end type
 type :: request
 type(message), allocatable :: messages(:)
@@ -1293,6 +1294,10 @@ class(sdk_error), intent(in) :: self
 end interface declaration
 function string_value(value) result(text)
 character(:), allocatable, intent(in) :: value
+character(:), allocatable :: text
+end interface declaration
+function tool_parameters_json(spec) result(text)
+type(tool_spec), intent(in) :: spec
 character(:), allocatable :: text
 end interface declaration
 function text_message(role, content, call_id) result(item)
