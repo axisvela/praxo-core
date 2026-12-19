@@ -16,6 +16,7 @@ praxo_agent.generate_stream/3
 praxo_agent.new_agent_options/1
 praxo_agent.new_tool/2
 praxo_agent.new_tool/3
+praxo_agent.new_tool/4
 praxo_agent.run_agent/3
 praxo_agent.scripted_model/1
 praxo_agent.static_model/1

@@ -23,6 +23,7 @@ run() ->
     test_fallback_state(),
     test_custom_model(),
     test_custom_model_error(),
+    test_tool_spec_provider(),
     test_agent_pii(),
     test_agent_structured(),
     test_agent_structured_repair_cleanup(),
@@ -1753,6 +1754,35 @@ test_custom_model_error() ->
         <<"use">>
     ),
     check(maps:get(output, Result) == <<"recovered">>, <<"custom model fallback">>).
+
+test_tool_spec_provider() ->
+    Parent = self(),
+    Model = fun(Request) ->
+        Parent ! {spec_tools, maps:get(tools, Request)},
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"done">>)),
+            praxo_agent:failing_model()}
+    end,
+    Parameters = #{<<"type">> => <<"object">>},
+    Spec = #{
+        name => <<"custom">>,
+        description => <<"Custom">>,
+        parameters => Parameters,
+        risk => <<"read">>
+    },
+    Tool = praxo_agent:new_tool(<<"custom">>, <<"Custom">>,
+        fun(Arguments) -> Arguments end, Spec),
+    Options = (praxo_agent:new_agent_options(Model))#{tools => [Tool]},
+    {ok, _, _} = praxo_agent:run_agent(
+        Options, praxo_models:session(<<"s1">>), <<"go">>
+    ),
+    receive
+        {spec_tools, [Returned]} ->
+            check(maps:get(parameters, Returned) == Parameters,
+                <<"spec provider parameters">>),
+            check(maps:get(risk, Returned) == <<"read">>,
+                <<"spec provider risk">>)
+    after 1000 -> erlang:error(missing_spec_tools)
+    end.
 
 test_agent_pii() ->
     Parent = self(),

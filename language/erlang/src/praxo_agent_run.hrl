@@ -9,6 +9,9 @@ new_tool(Name, Description, Invoke) ->
         invoke => Invoke
     }.
 
+new_tool(Name, Description, Invoke, Spec) ->
+    (new_tool(Name, Description, Invoke))#{spec => Spec}.
+
 call(Tool, Arguments) ->
     Updated = Tool#{calls => maps:get(calls, Tool) + 1},
     {Updated, (maps:get(invoke, Tool))(Arguments)}.
@@ -418,10 +421,26 @@ redact_message(Message) ->
     }.
 
 tool_specs(Tools) ->
-    [
-        praxo_models:tool_spec(maps:get(name, Tool), maps:get(description, Tool))
-     || Tool <- Tools
-    ].
+    [tool_spec_for(Tool) || Tool <- Tools].
+
+tool_spec_for(Tool) ->
+    case maps:get(spec, Tool, undefined) of
+        Fun when is_function(Fun, 0) ->
+            Fun();
+        Spec when is_map(Spec) ->
+            Spec;
+        _ ->
+            Base = praxo_models:tool_spec(maps:get(name, Tool), maps:get(description, Tool)),
+            WithParameters =
+                case maps:find(parameters, Tool) of
+                    {ok, Parameters} -> Base#{parameters => Parameters};
+                    error -> Base
+                end,
+            case maps:find(risk, Tool) of
+                {ok, Risk} -> WithParameters#{risk => Risk};
+                error -> WithParameters
+            end
+    end.
 
 unique_run_id() ->
     Nanos = erlang:system_time(nanosecond),

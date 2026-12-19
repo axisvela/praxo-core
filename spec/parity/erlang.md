@@ -22,6 +22,7 @@ effects remain application responsibilities.
 | `model.Response` | `praxo_models.response/2` | parity | P1 |
 | `model.Usage` | `praxo_models.usage/2` | parity | P1 |
 | `tool.Tool` | `praxo_agent.new_tool/3` | parity | P1 |
+| `tool.SpecProvider` | `praxo_agent.new_tool/4` | parity | P1 |
 | `tool.Registry` | `praxo_agent.new_agent_options/1` | partial | P1 |
 | `event.Event` | `praxo_models.event/4` | parity | P1 |
 | `event.Sink` | `praxo_sink.new/0` | parity | P1 |
