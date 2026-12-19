@@ -14,7 +14,7 @@ if ~strcmp(s.kind, 'object')
     error('praxo:schema', 'Schema must be an object');
 end
 [v, found] = field(s, 'type');
-if found && (~strcmp(v.kind, 'string') || ~any(strcmp(v.value, {'', 'object', 'array', 'string', 'number', 'integer', 'boolean'})))
+if found && ~strcmp(v.kind, 'string')
     error('praxo:schema', 'Invalid schema type');
 end
 names = {'properties', 'items', 'required', 'enum', 'minLength', 'maxLength', 'minimum', 'maximum', 'pattern', 'description'};
@@ -22,6 +22,9 @@ kinds = {'object', 'object', 'array', 'array', 'number', 'number', 'number', 'nu
 for i = 1:numel(names)
     [v, found] = field(s, names{i});
     if ~found
+        continue;
+    end
+    if strcmp(names{i}, 'items') && strcmp(v.kind, 'null')
         continue;
     end
     if ~strcmp(v.kind, kinds{i})
@@ -83,13 +86,38 @@ else
 end
 end
 
+function paths = check_enum(s, data, path, paths)
+[en, found] = field(s, 'enum');
+if ~found || isempty(en.value)
+    return;
+end
+matched = false;
+for i = 1:numel(en.value)
+    if praxo.json_equal(en.value{i}, data)
+        matched = true;
+        break;
+    end
+end
+if ~matched
+    paths{end+1} = path;
+end
+end
+
 function paths = visit(s, data, path)
 paths = {};
 [t, found] = field(s, 'type');
 if ~found || isempty(t.value)
+    paths = check_enum(s, data, path, paths);
     return;
 end
 type = t.value;
+if strcmp(data.kind, 'null')
+    paths = {path};
+    return;
+end
+if ~any(strcmp(type, {'object', 'array', 'string', 'number', 'integer', 'boolean'}))
+    return;
+end
 if strcmp(type, 'integer')
     valid = strcmp(data.kind, 'number') && data.value == fix(data.value);
 else
@@ -120,6 +148,7 @@ if strcmp(type, 'object')
             end
         end
     end
+    paths = check_enum(s, data, path, paths);
 elseif strcmp(type, 'array')
     [items, found] = field(s, 'items');
     if found
@@ -127,20 +156,9 @@ elseif strcmp(type, 'array')
             paths = [paths visit(items, data.value{i}, [path '[' num2str(i-1) ']'])];
         end
     end
+    paths = check_enum(s, data, path, paths);
 else
-    [en, found] = field(s, 'enum');
-    if found && ~isempty(en.value)
-        matched = false;
-        for i = 1:numel(en.value)
-            if isequal(en.value{i}, data)
-                matched = true;
-                break;
-            end
-        end
-        if ~matched
-            paths{end+1} = path;
-        end
-    end
+    paths = check_enum(s, data, path, paths);
     if strcmp(type, 'string')
         bytes = double(data.value);
         len = sum(bytes < 128 | bytes >= 192);
