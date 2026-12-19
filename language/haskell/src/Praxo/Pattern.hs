@@ -9,7 +9,6 @@ type Token = (Char -> Bool, Char)
 matchPattern :: String -> String -> Either String Bool
 matchPattern patternText input
     | length patternText > 256 || (toInteger (length patternText) + 1) * (toInteger (length input) + 1) ^ (2 :: Int) > 2000000 = Left "SCHEMA_PATTERN_CAPACITY"
-    | not (all isAscii patternText) = Left "SCHEMA_PATTERN_UNSUPPORTED"
     | otherwise = do
         let (atStart, body) = case patternText of '^':rest -> (True, rest); _ -> (False, patternText)
         (tokens, atEnd) <- compile body

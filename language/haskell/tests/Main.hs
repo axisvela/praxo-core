@@ -90,6 +90,7 @@ main = do
     assert "pattern start anchor" (matchPattern "^ab" "xxab" == Right False)
     assert "pattern negated class" (matchPattern "^[^0-9]+$" "abc" == Right True)
     assert "pattern escaped digit" (matchPattern "^\\d+$" "123" == Right True)
+    assert "pattern unicode literal" (matchPattern "^é$" "é" == Right True)
     assert "pattern rejects unsupported groups" (isLeft (matchPattern "(a|b)" "a"))
     assert "pattern bounded work" (isLeft (matchPattern "a*" (replicate 10000 'a')))
     assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"type\":\"string\",\"pattern\":\"(a)\"}") (JString "a")))
