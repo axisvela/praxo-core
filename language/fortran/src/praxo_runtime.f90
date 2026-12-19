@@ -1,9 +1,10 @@
 module praxo_runtime
   use praxo_types
   use praxo_interfaces, only: event_sink
+  use praxo_middleware, only: redact_json_pii, redact_pii
   implicit none
   private
-  public :: recording_sink, filter_sink, multi_sink, memory_record, memory_store
+  public :: recording_sink, filter_sink, pii_redacted_sink, multi_sink, memory_record, memory_store
 
   type, extends(event_sink) :: recording_sink
     type(event), allocatable :: items(:)
@@ -16,6 +17,12 @@ module praxo_runtime
     character(:), allocatable :: kinds(:)
   contains
     procedure :: emit => filter_event
+  end type
+
+  type, extends(event_sink) :: pii_redacted_sink
+    class(event_sink), pointer :: target => null()
+  contains
+    procedure :: emit => emit_pii_redacted
   end type
 
   type :: sink_entry
@@ -68,6 +75,27 @@ contains
       if (.not. any(self%kinds == string_value(item%kind))) return
     end if
     call self%target%emit(item)
+  end subroutine
+
+  subroutine emit_pii_redacted(self, item)
+    class(pii_redacted_sink), intent(inout) :: self
+    type(event), intent(in) :: item
+    type(event) :: redacted
+    type(sdk_error) :: error
+    character(:), allocatable :: output
+    if (.not. associated(self%target)) return
+    redacted = item
+    if (allocated(item%arguments)) then
+      if (len(item%arguments) > 0) then
+        output = redact_json_pii(item%arguments, error)
+        if (error%failed()) then
+          redacted%arguments = redact_pii(item%arguments)
+        else
+          redacted%arguments = output
+        end if
+      end if
+    end if
+    call self%target%emit(redacted)
   end subroutine
 
   subroutine add_sink(self, target)
