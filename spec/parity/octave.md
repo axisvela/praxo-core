@@ -19,6 +19,7 @@ claim.
 | `model.Response` | `praxo.response` | parity | P1 |
 | `model.Usage` | `praxo.usage` | parity | P1 |
 | `tool.Tool` | `praxo.tool` | parity | P1 |
+| `tool.SpecProvider` | `praxo.provided_spec` | parity | P1 |
 | `tool.Registry` | `praxo.agent_options` | partial | P1 |
 | `event.Event` | `praxo.event` | parity | P1 |
 | `event.Sink` | `praxo.event_new` | parity | P1 |
