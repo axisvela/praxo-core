@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`lua/v0.1.0` ships the core loop; `lua/v0.15.0` releases the `0.3.0` execution
+`lua/v0.1.0` ships the core loop; `lua/v0.16.0` releases the `0.3.0` execution
 contract. The Core passes all eleven vector groups, its core and execution
 tests, its public API snapshot, and an isolated packaged consumer. `partial`
 marks a surface that covers the vector behavior and common path but not every
