@@ -345,7 +345,7 @@ let test_pii_redacted_sink () =
   let data = Praxo_core.Object [
     ("email", Praxo_core.String "a@b.com");
     ("nested", Praxo_core.Array [
-      Praxo_core.String "b@c.com";
+      Praxo_core.String "b@b.com";
       Praxo_core.Object [("ssn", Praxo_core.String "123-45-6789")];
     ]);
   ] in
