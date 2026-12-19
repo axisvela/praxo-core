@@ -109,6 +109,16 @@ defmodule Praxo.Tests do
     integer = Json.parse!(~s({"type":"integer"}))
     check(JsonSchema.validate(integer, 2) == [], "schema integer")
     check(length(JsonSchema.validate(integer, 2.5)) == 1, "schema integer fraction")
+    untyped_enum = Json.parse!(~s({"enum":["a",null,{"x":1},[1]]}))
+    check(JsonSchema.validate(untyped_enum, "a") == [], "schema untyped enum string")
+    check(JsonSchema.validate(untyped_enum, :null) == [], "schema untyped enum null")
+    check(JsonSchema.validate(untyped_enum, %{"x" => 1.0}) == [], "schema untyped enum object")
+    check(JsonSchema.validate(untyped_enum, [1.0]) == [], "schema untyped enum array")
+    check(length(JsonSchema.validate(untyped_enum, "b")) == 1, "schema untyped enum reject")
+    check(JsonSchema.validate(Json.parse!(~s({"enum":[]})), "b") == [], "schema empty enum")
+    check(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), 1.0) == [], "schema numeric enum")
+    check(length(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), true)) == 1, "schema bool enum reject")
+    check(JsonSchema.validate(Json.parse!(~s({"type":"object","enum":[{"x":1}]})), %{"x" => 1.0}) == [], "schema object enum")
   end
 
   defp test_plugin do
