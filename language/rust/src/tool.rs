@@ -10,6 +10,15 @@ pub trait Tool: Send + Sync {
     fn name(&self) -> &str;
     fn description(&self) -> &str;
     fn invoke(&self, args: &Map<String, Value>) -> Result<Value>;
+
+    fn spec(&self) -> ToolSpec {
+        ToolSpec {
+            name: self.name().to_string(),
+            description: self.description().to_string(),
+            parameters: None,
+            risk: None,
+        }
+    }
 }
 
 pub struct FuncTool<F>
@@ -73,16 +82,7 @@ impl Registry {
     }
 
     pub fn specs(&self) -> Vec<ToolSpec> {
-        let mut specs: Vec<ToolSpec> = self
-            .tools
-            .values()
-            .map(|tool| ToolSpec {
-                name: tool.name().to_string(),
-                description: tool.description().to_string(),
-                parameters: None,
-                risk: None,
-            })
-            .collect();
+        let mut specs: Vec<ToolSpec> = self.tools.values().map(|tool| tool.spec()).collect();
         specs.sort_by(|left, right| left.name.cmp(&right.name));
         specs
     }

@@ -12,10 +12,12 @@ use praxo_core::middleware::{
     PiiMiddleware, PiiRedactedSink, PiiRedactor,
     RunState, StructuredOutput,
 };
-use praxo_core::model::{Message, Model, Request, Response, StreamingModel, ToolCall, Usage};
+use praxo_core::model::{
+    Message, Model, Request, Response, StreamingModel, ToolCall, ToolSpec, Usage,
+};
 use praxo_core::plugin::parse_manifest;
 use praxo_core::policy::{Action, Decision, Hook, PathChecker, PathGrant};
-use praxo_core::tool::{gateway_tools, FuncTool, Gateway, GatewayInfo, Registry};
+use praxo_core::tool::{gateway_tools, FuncTool, Gateway, GatewayInfo, Registry, Tool};
 use serde_json::{json, Map, Value};
 use std::io::Cursor;
 
@@ -532,6 +534,50 @@ fn gateway_tools_are_sorted_and_dispatch() {
         gateway.calls.lock().expect("calls").as_slice(),
         &[("a.tool".to_string(), String::new())]
     );
+}
+
+#[test]
+fn registry_uses_tool_spec_provider() {
+    struct SpecTool;
+
+    impl Tool for SpecTool {
+        fn name(&self) -> &str {
+            "named"
+        }
+
+        fn description(&self) -> &str {
+            "Named tool."
+        }
+
+        fn invoke(&self, _args: &Map<String, Value>) -> praxo_core::errors::Result<Value> {
+            Ok(Value::Null)
+        }
+
+        fn spec(&self) -> ToolSpec {
+            ToolSpec {
+                name: self.name().to_string(),
+                description: self.description().to_string(),
+                parameters: Some(Map::from_iter([("type".to_string(), json!("object"))])),
+                risk: Some("read".to_string()),
+            }
+        }
+    }
+
+    let mut registry = Registry::new();
+    registry.register(Arc::new(SpecTool));
+    registry.register(Arc::new(FuncTool::new("fallback", "Fallback", |_| {
+        Ok(Value::Null)
+    })));
+    let specs = registry.specs();
+    assert_eq!(specs.len(), 2);
+    assert_eq!(specs[0].name, "fallback");
+    assert_eq!(specs[0].parameters, None);
+    assert_eq!(specs[1].name, "named");
+    assert_eq!(
+        specs[1].parameters,
+        Some(Map::from_iter([("type".to_string(), json!("object"))]))
+    );
+    assert_eq!(specs[1].risk.as_deref(), Some("read"));
 }
 
 #[test]
