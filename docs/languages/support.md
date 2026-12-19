@@ -58,6 +58,18 @@ behavior evidence.
 See the [Behavior Lab matrix](behavior-lab-matrix.md) for every cell and
 evidence type. Contract maturity does not imply full behavior parity.
 
+## Optional Go Reference Surfaces
+
+The Go reference includes optional host and integration capabilities that are
+not shared Core contract requirements: `pkg/vfs`/`localfs`/`vfstools`,
+`pkg/sandbox`, WASM plugin hosts, plugin bridge/TCK tooling, evaluation, prompt
+templates, flow orchestration, formatter, scheduler, shared HTTP client, and
+Go-specific optional adapters. These are demand-driven and may be omitted when
+a language runtime cannot support them or no product consumer needs them; a
+`planned` parity row for such a surface is not a conformance failure. Core
+priorities are shared contract gaps and the provider adapters an implementation
+actually exposes. See the [per-language parity guide](../../spec/parity/README.md#optional-go-reference-surfaces).
+
 ## Support Model
 
 The project is maintenance-oriented: security, correctness, compatibility,

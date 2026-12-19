@@ -45,7 +45,7 @@ release; the matrix notes and the declared scope decide what the release claims.
 | --- | --- | --- | --- | --- | --- |
 | `pkg/model` | model, provider, messages, usage | partial | partial | partial | P1 |
 | `pkg/tool` | tool, registry, gateway, middleware, retry | partial | partial | partial | P1 |
-| `tool.SpecProvider` | tool spec and parameter schema | partial | partial | parity | P1 |
+| `tool.SpecProvider` | tool spec and parameter schema | parity | parity | parity | P1 |
 | `pkg/tool/jsonschema` | JSON Schema subset | partial | partial | partial | P1 |
 | `pkg/toolcall` | tool-call parsing | parity | parity | parity | P1 |
 | `pkg/agent` | agent loop and options | partial | partial | partial | P1 |
@@ -55,14 +55,14 @@ release; the matrix notes and the declared scope decide what the release claims.
 | `pkg/agent/middleware` | call limits, fallback, PII, structured output, tool selection, todos | partial | partial | partial | P1 |
 | `pkg/agent/hitl` | interrupt decisions | parity | parity | parity | P2 |
 | `pkg/agent/evaluation` | rubric evaluation | planned | planned | planned | P2 |
-| `pkg/agent/delegation` | subagent manager | planned | planned | planned | P2 |
+| `pkg/agent/delegation` | subagent manager | partial | partial | partial | P2 |
 | `pkg/event` | event envelope and sinks | partial | partial | partial | P1 |
 | `pkg/memory` | memory store and context assembler | partial | partial | partial | P1 |
 | `pkg/checkpoint` | checkpoint store and allowlist | partial | partial | partial | P1 |
 | `pkg/policy` | authorization and path containment | parity | parity | parity | P1 |
 | `pkg/prompt` | prompt templates | planned | planned | planned | P2 |
 | `pkg/flow` | runnable, chain, parallel | planned | planned | planned | P2 |
-| `pkg/retriever` | document retrieval contract | planned | planned | planned | P2 |
+| `pkg/retriever` | document retrieval contract | parity | parity | parity | P2 |
 | `pkg/httpclient` | retry-capable HTTP transport | planned | planned | planned | P2 |
 | `pkg/sandbox` | sandbox and interpreter seam | planned | planned | planned | P2 |
 | `pkg/vfs` | virtual filesystem backend | planned | planned | planned | P2 |
@@ -70,15 +70,24 @@ release; the matrix notes and the declared scope decide what the release claims.
 | `pkg/vfs/vfstools` | `fs.*` tools | planned | planned | planned | P2 |
 | `pkg/formatter` | formatter registry | planned | planned | planned | P3 |
 | `pkg/scheduler` | schedule contract and engine | planned | planned | planned | P3 |
-| `pkg/plugin` | Manifest v1, lifecycle, registry | planned | planned | planned | P3 |
+| `pkg/plugin` | Manifest v1, lifecycle, registry | partial | partial | partial | P3 |
 | `pkg/plugin/bridge` | host to provider adapters | planned | planned | planned | P3 |
-| `pkg/plugin/host/process` | process host and envelopes | planned | planned | planned | P3 |
+| `pkg/plugin/host/process` | process host and envelopes | partial | partial | partial | P3 |
 | `pkg/plugin/host/wasm` | WASM host and guest ABI | planned | planned | planned | P4 |
 | `pkg/plugin/tck` | host conformance kit | n/a | n/a | n/a | P3 |
 | `pkg/conformance` | reusable Go contract checks | n/a | n/a | n/a | n/a |
 
 `pkg/conformance` and `pkg/plugin/tck` are Go harnesses. Each Core implementation ships its own
 runner over `spec/vectors`; a Go-only harness is not a parity gap.
+
+The Go reference also contains optional host/integration surfaces such as
+`pkg/vfs`, `pkg/sandbox`, `pkg/plugin/host/wasm`, `pkg/plugin/bridge`,
+`pkg/agent/evaluation`, `pkg/prompt`, `pkg/flow`, `pkg/formatter`, and
+`pkg/scheduler`. A `planned` row for one of these means only that the optional
+Go surface is outside that implementation's current scope; it is not a
+requirement for Core conformance and need not be implemented when the runtime
+cannot support it or no consumer needs it. See
+[the per-language parity guide](parity/README.md#optional-go-reference-surfaces).
 
 ## Seed Symbol Inventory
 
