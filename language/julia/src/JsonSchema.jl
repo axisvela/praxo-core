@@ -20,6 +20,8 @@ function visit(schema, data, path::String, errors::Vector{ValidationError})
     if data === nothing
         if !isempty(kind)
             push!(errors, ValidationError(path, "expected $(kind), got null"))
+        else
+            check_enum(schema, data, path, errors)
         end
         return
     end
@@ -33,6 +35,8 @@ function visit(schema, data, path::String, errors::Vector{ValidationError})
         visit_number(schema, kind, data, path, errors)
     elseif kind == "boolean"
         visit_boolean(schema, data, path, errors)
+    elseif isempty(kind)
+        check_enum(schema, data, path, errors)
     end
 end
 
@@ -48,12 +52,14 @@ function visit_object(schema, data, path::String, errors::Vector{ValidationError
         end
     end
     properties = Json.getvalue(schema, "properties", nothing)
-    properties isa AbstractDict || return
-    for (name, child) in properties
-        if haskey(data, name) && child isa AbstractDict
-            visit(child, data[name], "$(path).$(name)", errors)
+    if properties isa AbstractDict
+        for (name, child) in properties
+            if haskey(data, name) && child isa AbstractDict
+                visit(child, data[name], "$(path).$(name)", errors)
+            end
         end
     end
+    check_enum(schema, data, path, errors)
 end
 
 function visit_array(schema, data, path::String, errors::Vector{ValidationError})
@@ -62,10 +68,12 @@ function visit_array(schema, data, path::String, errors::Vector{ValidationError}
         return
     end
     items = Json.getvalue(schema, "items", nothing)
-    items isa AbstractDict || return
-    for (index, value) in enumerate(data)
-        visit(items, value, "$(path)[$(index - 1)]", errors)
+    if items isa AbstractDict
+        for (index, value) in enumerate(data)
+            visit(items, value, "$(path)[$(index - 1)]", errors)
+        end
     end
+    check_enum(schema, data, path, errors)
 end
 
 function visit_string(schema, data, path::String, errors::Vector{ValidationError})
