@@ -749,6 +749,16 @@ public sealed class PraxoRecordingSink : IEventSink
     }
 }
 
+public sealed class PraxoPiiRecordingSink : IEventSink
+{
+    public Event? Last { get; private set; }
+
+    public void Emit(Event @event)
+    {
+        Last = @event;
+    }
+}
+
 public sealed class PraxoFailTerminalSink : IEventSink
 {
     public List<string> Types { get; } = new();
@@ -825,6 +835,19 @@ public sealed class PraxoDenyToolPolicy : IPolicyHook
     }
 }
 '@ -ReferencedAssemblies $references -CompilerOptions "/nowarn:1701"
+
+$piiTarget = [PraxoPiiRecordingSink]::new()
+$piiSink = New-PraxoPiiRedactedSink -Sink $piiTarget
+$piiData = [System.Text.Json.Nodes.JsonObject]::new()
+$piiData['email'] = 'a@b.com'
+$piiData['nested'] = [System.Text.Json.Nodes.JsonObject]::new()
+$piiData['nested']['ssn'] = '123-45-6789'
+$piiEvent = [Praxo.Core.Event]::new('tool.call', 's1').WithRun('r1')
+$piiEvent = $piiEvent.WithData($piiData)
+$piiSink.Emit($piiEvent)
+Assert-True ($piiTarget.Last.Type -eq 'tool.call' -and $piiTarget.Last.SessionId -eq 's1' -and $piiTarget.Last.RunId -eq 'r1') 'pii sink metadata'
+Assert-True ($piiTarget.Last.Data['email'].ToString() -eq '[REDACTED:email]' -and $piiTarget.Last.Data['nested']['ssn'].ToString() -eq '[REDACTED:ssn]') 'pii sink redaction'
+Assert-True ($piiData['email'].ToString() -eq 'a@b.com') 'pii sink preserves original'
 
 function Get-BaseError {
     param($ErrorRecord)

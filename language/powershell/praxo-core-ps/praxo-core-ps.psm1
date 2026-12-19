@@ -440,6 +440,18 @@ function Invoke-PraxoPiiRedaction {
     $Redactor.Redact($Text)
 }
 
+function New-PraxoPiiRedactedSink {
+    param(
+        [Parameter(Mandatory = $true)]$Sink,
+        $Redactor
+    )
+    Import-PraxoCoreAssembly
+    if ($null -eq $Redactor) {
+        $Redactor = [Praxo.Core.PiiRedactor]::Defaults()
+    }
+    [Praxo.Core.PiiRedactedSink]::new($Sink, $Redactor)
+}
+
 function Get-PraxoStreamKinds {
     Import-PraxoCoreAssembly
     [Praxo.Core.StreamKinds]::All
@@ -628,6 +640,7 @@ Export-ModuleMember -Function (@(
     'Invoke-PraxoContextCompact',
     'New-PraxoPiiRedactor',
     'Invoke-PraxoPiiRedaction',
+    'New-PraxoPiiRedactedSink',
     'Get-PraxoStreamKinds',
     'New-PraxoHarmovelaSinkOptions',
     'New-PraxoHarmovelaSink',
