@@ -161,7 +161,6 @@ sizeof
 skip
 snprintf
 source_value
-spec
 spec_value
 specs
 start
