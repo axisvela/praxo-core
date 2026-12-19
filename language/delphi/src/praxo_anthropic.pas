@@ -119,6 +119,7 @@ var
   Root, Group, Item, Tool: TJSONObject;
   WireMessages, WireTools, Content, Pending: TJSONArray;
   SystemText, Role: UTF8String;
+  Value: TJSONData;
   I: Integer;
 begin
   Root := TJSONObject.Create;
@@ -188,9 +189,15 @@ begin
         Tool := TJSONObject.Create;
         Tool.Add('name', FieldString(TJSONObject(Tools.Items[I]), 'name'));
         Tool.Add('description', FieldString(TJSONObject(Tools.Items[I]), 'description'));
-        Item := TJSONObject.Create;
-        Item.Add('type', 'object');
-        Tool.Add('input_schema', Item);
+        Value := LastField(TJSONObject(Tools.Items[I]), 'parameters');
+        if (Value <> nil) and (Value.JSONType = jtObject) then
+          Tool.Add('input_schema', Value.Clone)
+        else
+        begin
+          Item := TJSONObject.Create;
+          Item.Add('type', 'object');
+          Tool.Add('input_schema', Item);
+        end;
         WireTools.Add(Tool);
       end;
       Root.Add('tools', WireTools);

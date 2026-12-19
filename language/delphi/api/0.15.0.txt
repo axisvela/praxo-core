@@ -14,6 +14,7 @@ function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; virt
 procedure Emit(const EventType: UTF8String); virtual; abstract;
 procedure EmitEvent(const EventType: UTF8String; Data: TJSONObject); virtual;
 function PraxoAgentOptionsNew: TPraxoAgentOptions;
+function PraxoAgentToolSpec(const Name, Description: UTF8String; Parameters: TJSONData = nil; const Risk: UTF8String = ''): TJSONObject;
 function PraxoRunAgent(Host: TPraxoAgentHost; const Prompt: UTF8String; MaxSteps: Integer; MaxTokens: Int64; RequirePolicy: Boolean = False; Policy: TPraxoAgentPolicyHook = nil; RequireToolScope: Boolean = False; AllowedTools: TPraxoAgentStringArray = nil): TPraxoAgentResult;
 function PraxoRunAgentSession(Host: TPraxoAgentHost; PriorMessages: TJSONArray; const Prompt: UTF8String; const Options: TPraxoAgentOptions): TPraxoAgentResult;
 function PraxoMemoryNew: TPraxoMemoryStore;

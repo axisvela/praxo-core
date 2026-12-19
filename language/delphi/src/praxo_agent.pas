@@ -76,6 +76,7 @@ type
   end;
 
 function PraxoAgentOptionsNew: TPraxoAgentOptions;
+function PraxoAgentToolSpec(const Name, Description: UTF8String; Parameters: TJSONData = nil; const Risk: UTF8String = ''): TJSONObject;
 function PraxoRunAgent(Host: TPraxoAgentHost; const Prompt: UTF8String; MaxSteps: Integer; MaxTokens: Int64; RequirePolicy: Boolean = False; Policy: TPraxoAgentPolicyHook = nil; RequireToolScope: Boolean = False; AllowedTools: TPraxoAgentStringArray = nil): TPraxoAgentResult;
 function PraxoRunAgentSession(Host: TPraxoAgentHost; PriorMessages: TJSONArray; const Prompt: UTF8String; const Options: TPraxoAgentOptions): TPraxoAgentResult;
 
@@ -130,6 +131,25 @@ begin
   Result.OnInterruptDecision := nil;
   Result.OnInterrupt := nil;
   Result.OnDelta := nil;
+end;
+
+function PraxoAgentToolSpec(const Name, Description: UTF8String;
+  Parameters: TJSONData; const Risk: UTF8String): TJSONObject;
+var
+  Defaults: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('name', Name);
+  Result.Add('description', Description);
+  if (Parameters <> nil) and (Parameters.JSONType = jtObject) then
+    Result.Add('parameters', Parameters.Clone)
+  else
+  begin
+    Defaults := TJSONObject.Create;
+    Defaults.Add('type', 'object');
+    Result.Add('parameters', Defaults);
+  end;
+  if Risk <> '' then Result.Add('risk', Risk);
 end;
 
 function StringValue(Obj: TJSONObject; const Name: UTF8String): UTF8String;

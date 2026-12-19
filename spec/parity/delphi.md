@@ -21,6 +21,7 @@ apply every opt-in helper.
 | `model.Response` | `PraxoRunAgent` | partial | P1 |
 | `model.Usage` | `PraxoRunAgent` | partial | P1 |
 | `tool.Tool` | `PraxoRunAgent` | partial | P1 |
+| `tool.SpecProvider` | `PraxoAgentToolSpec` | parity | P1 |
 | `tool.Registry` | `PraxoSelectTools` | partial | P1 |
 | `event.Event` | `PraxoEventEmit` | parity | P1 |
 | `event.Sink` | `PraxoEventNew` | parity | P1 |

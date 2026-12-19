@@ -114,6 +114,7 @@ var
   Root, Group, Item, Tool, Config, Calling, ResponseObject: TJSONObject;
   Contents, Parts, Pending, Declarations, ToolGroups, SystemParts: TJSONArray;
   SystemText, Role, Mode: UTF8String;
+  Value: TJSONData;
   I: Integer;
 begin
   Root := TJSONObject.Create;
@@ -200,9 +201,15 @@ begin
         Tool := TJSONObject.Create;
         Tool.Add('name', FieldString(TJSONObject(Tools.Items[I]), 'name'));
         Tool.Add('description', FieldString(TJSONObject(Tools.Items[I]), 'description'));
-        Item := TJSONObject.Create;
-        Item.Add('type', 'object');
-        Tool.Add('parameters', Item);
+        Value := LastField(TJSONObject(Tools.Items[I]), 'parameters');
+        if (Value <> nil) and (Value.JSONType = jtObject) then
+          Tool.Add('parameters', Value.Clone)
+        else
+        begin
+          Item := TJSONObject.Create;
+          Item.Add('type', 'object');
+          Tool.Add('parameters', Item);
+        end;
         Declarations.Add(Tool);
       end;
       Group := TJSONObject.Create;
