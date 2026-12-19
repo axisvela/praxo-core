@@ -20,6 +20,8 @@ procedure division.
     move all "p" to px-reg-program
     move 256 to px-reg-description-length
     move all "d" to px-reg-description
+    move '{"type":"object","required":["value"]}' to px-reg-parameters
+    move 38 to px-reg-parameters-length
     move 16 to px-reg-risk-length
     move all "r" to px-reg-risk
     perform scoped-a
@@ -33,8 +35,24 @@ procedure division.
     perform scoped-a
     if px-reg-count not = 1 or px-reg-entry-name(1) not = px-reg-name
         or px-reg-entry-description(1) not = px-reg-description
+        or px-reg-entry-parameters-length(1) not = 38
         or px-reg-entry-program(1) not = px-reg-program
         or px-reg-entry-risk(1) not = px-reg-risk
+        perform fail-case
+    end-if
+    move "spec" to px-reg-op
+    perform scoped-a
+    if px-reg-error not = spaces or px-reg-spec-length not > 0
+        perform fail-case
+    end-if
+    if px-reg-spec-length not = 426
+        or px-reg-spec(1:9) not = '{"name":"'
+        or px-reg-spec(74:17) not = '","description":"'
+        or px-reg-spec(347:15) not = '","parameters":'
+        or px-reg-spec(362:38) not =
+            '{"type":"object","required":["value"]}'
+        or px-reg-spec(400:9) not = ',"risk":"'
+        or px-reg-spec(425:2) not = '"}'
         perform fail-case
     end-if
     move "clear" to px-reg-op

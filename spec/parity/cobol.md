@@ -24,6 +24,7 @@ middleware, and capacity behavior.
 | `model.Response` | `px-response` | partial | P1 |
 | `model.Usage` | `px-input-tokens`, `px-output-tokens` | partial | P1 |
 | `tool.Tool` | tool dispatcher callback, `px-call`, `px-tool-result` | partial | P1 |
+| `tool.SpecProvider` | `praxo-registry` spec operation and `px-reg-entry-parameters` | parity | P1 |
 | `event.Event` | `px-event` | partial | P1 |
 | `event.Sink` | event callback program | partial | P1 |
 | `event.FilterSink` | `praxo-event` filter operation | partial | P1 |
