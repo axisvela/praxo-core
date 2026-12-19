@@ -111,13 +111,19 @@ let pattern_matches pattern input =
 
 let add_path paths path = paths @ [path]
 
+let enum_errors fields data path =
+  match find_last_field "enum" fields with
+  | Some (Array choices) when choices <> [] ->
+      if List.exists (fun choice -> json_equal choice data) choices then [] else [path]
+  | _ -> []
+
 let rec check_schema_shape schema depth =
   if depth > max_depth then raise (Schema_error "schema nesting exceeds capacity");
   match schema with
   | Object fields ->
       begin match find_last_field "type" fields with
       | None -> ()
-      | Some (String kind) when List.mem kind [""; "object"; "array"; "string"; "number"; "integer"; "boolean"] -> ()
+      | Some (String _) -> ()
       | _ -> raise (Schema_error "invalid schema type")
       end;
       begin match find_last_field "properties" fields with
@@ -126,7 +132,7 @@ let rec check_schema_shape schema depth =
       | _ -> raise (Schema_error "invalid properties")
       end;
       begin match find_last_field "items" fields with
-      | None -> ()
+      | None | Some Null -> ()
       | Some value -> check_schema_shape value (depth + 1)
       end;
       begin match find_last_field "required" fields with
@@ -168,11 +174,11 @@ let rec validate_node schema data path depth =
       | Null ->
           begin match find_last_field "type" fields with
           | Some (String kind) when kind <> "" -> [path]
-          | _ -> []
+          | _ -> enum_errors fields data path
           end
       | _ ->
           let kind = match find_last_field "type" fields with Some (String kind) -> kind | _ -> "" in
-          if kind = "" then []
+          if kind = "" then enum_errors fields data path
           else if kind = "object" then
             begin match data with
             | Object values ->
@@ -193,17 +199,19 @@ let rec validate_node schema data path depth =
                         | None -> []) properties
                   | _ -> []
                 in
-                required_errors @ property_errors
+                required_errors @ property_errors @ enum_errors fields data path
             | _ -> [path]
             end
           else if kind = "array" then
             begin match data with
             | Array values ->
-                begin match find_last_field "items" fields with
-                | Some item_schema ->
-                    List.concat (List.mapi (fun index value -> validate_node item_schema value (Printf.sprintf "%s[%d]" path index) (depth + 1)) values)
-                | None -> []
-                end
+                let item_errors =
+                  match find_last_field "items" fields with
+                  | Some item_schema ->
+                      List.concat (List.mapi (fun index value -> validate_node item_schema value (Printf.sprintf "%s[%d]" path index) (depth + 1)) values)
+                  | _ -> []
+                in
+                item_errors @ enum_errors fields data path
             | _ -> [path]
             end
           else if kind = "string" then
@@ -224,23 +232,14 @@ let rec validate_node schema data path depth =
                   | Some (String pattern) -> if pattern_matches pattern value then [] else [path]
                   | _ -> []
                 in
-                let enum =
-                  match find_last_field "enum" fields with
-                  | Some (Array choices) -> if List.exists (fun choice -> json_equal choice data) choices then [] else [path]
-                  | _ -> []
-                in
-                bounds @ pattern @ enum
+                bounds @ pattern @ enum_errors fields data path
             | _ -> [path]
             end
           else if kind = "number" || kind = "integer" then
             begin match data with
             | Number number when kind = "integer" && not (Float.is_integer number) -> [path]
             | Number number ->
-                let enum =
-                  match find_last_field "enum" fields with
-                  | Some (Array choices) -> if List.exists (fun choice -> json_equal choice data) choices then [] else [path]
-                  | _ -> []
-                in
+                let enum = enum_errors fields data path in
                 let minimum =
                   match find_last_field "minimum" fields with
                   | Some (Number limit) when limit <> 0.0 && number < limit -> [path]
@@ -256,11 +255,7 @@ let rec validate_node schema data path depth =
             end
           else if kind = "boolean" then
             begin match data with
-            | Bool _ ->
-                begin match find_last_field "enum" fields with
-                | Some (Array choices) -> if List.exists (fun choice -> json_equal choice data) choices then [] else [path]
-                | _ -> []
-                end
+            | Bool _ -> enum_errors fields data path
             | _ -> [path]
             end
           else [path]

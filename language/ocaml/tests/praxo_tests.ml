@@ -92,6 +92,16 @@ let test_schema root =
   let data = Praxo_core.parse_json "\"a\\n\"" in
   check (Praxo_core.validate_schema schema data = ["$"]) "pattern newline";
   (try ignore (Praxo_core.validate_schema (Praxo_core.parse_json "{\"pattern\":\"(a)\"}") (Praxo_core.parse_json "\"a\"")); fail "unsupported pattern accepted" with Praxo_core.Schema_error _ -> ());
+  let untyped = Praxo_core.parse_json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}" in
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "\"a\"") = []) "untyped enum string";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "null") = []) "untyped enum null";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "{\"x\":1.0}") = []) "untyped enum object";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "[1.0]") = []) "untyped enum array";
+  check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "\"b\"") = ["$"]) "untyped enum reject";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"enum\":[]}") (Praxo_core.parse_json "\"b\"") = []) "empty enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"number\",\"enum\":[1]}") (Praxo_core.parse_json "1.0") = []) "numeric enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"object\",\"enum\":[{\"x\":1}]}") (Praxo_core.parse_json "{\"x\":1.0}") = []) "object enum";
+  check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"null\"}") (Praxo_core.parse_json "null") = ["$"]) "unknown type rejects null";
   print_endline "test_schema passed"
 
 let test_manifest root =
