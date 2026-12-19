@@ -1,5 +1,3 @@
-import 'json.dart';
-
 /// The ValidationError API.
 class ValidationError {
   /// The path value.

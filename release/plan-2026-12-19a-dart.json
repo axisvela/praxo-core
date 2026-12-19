@@ -1,0 +1,17 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-19",
+  "note": "Patch source release plan for Dart after pub.dev validation rejected 0.15.0 for an unused import warning. Source tags are created only after this fix is merged.",
+  "languages": {
+    "Dart": {
+      "current": "0.15.0",
+      "target": "0.15.1",
+      "source_tag": "dart/v0.15.1",
+      "mirror_repo": "axisvela/praxo-core-dart",
+      "mirror_tag": "v0.15.1",
+      "registry_workflow": "release-dart.yml",
+      "bump": "patch"
+    }
+  }
+}

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.1 - 2026-12-19
+
+Source tag `dart/v0.15.1`.
+
+- Remove an unused import flagged by pub.dev package validation.
+
 ## 0.15.0 - 2026-12-19
 
 Source tag `dart/v0.15.0`.
