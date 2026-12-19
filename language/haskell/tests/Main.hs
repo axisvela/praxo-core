@@ -92,8 +92,19 @@ main = do
     assert "pattern escaped digit" (matchPattern "^\\d+$" "123" == Right True)
     assert "pattern rejects unsupported groups" (isLeft (matchPattern "(a|b)" "a"))
     assert "pattern bounded work" (isLeft (matchPattern "a*" (replicate 10000 'a')))
-    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"pattern\":\"(a)\"}") (JString "a")))
+    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"type\":\"string\",\"pattern\":\"(a)\"}") (JString "a")))
     assert "schema rejects non-object" (isLeft (validateSchema JNull JNull))
+    let untypedEnum = json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}"
+    assert "schema untyped enum string" (either (const False) null (validateSchema untypedEnum (JString "a")))
+    assert "schema untyped enum null" (either (const False) null (validateSchema untypedEnum JNull))
+    assert "schema untyped enum object" (either (const False) null (validateSchema untypedEnum (json "{\"x\":1.0}")))
+    assert "schema untyped enum array" (either (const False) null (validateSchema untypedEnum (json "[1.0]")))
+    assert "schema untyped enum reject" (either (const False) (not . null) (validateSchema untypedEnum (JString "b")))
+    assert "schema untyped ignores constraints" (either (const False) null (validateSchema (json "{\"minLength\":5}") (JString "a")))
+    assert "schema empty enum unset" (either (const False) null (validateSchema (json "{\"enum\":[]}") (JString "b")))
+    assert "schema numeric enum equality" (either (const False) null (validateSchema (json "{\"type\":\"number\",\"enum\":[1]}") (JNumber 1)))
+    assert "schema object enum" (either (const False) null (validateSchema (json "{\"type\":\"object\",\"enum\":[{\"x\":1}]}") (json "{\"x\":1.0}")))
+    assert "schema unknown type rejects null" (either (const False) (not . null) (validateSchema (json "{\"type\":\"null\"}") JNull))
     forM_ ["{\"type\":42}", "{\"required\":true}", "{\"properties\":[]}", "{\"items\":false}", "{\"minimum\":\"x\"}", "{\"minLength\":-1}", "{\"properties\":{\"absent\":{\"type\":42}}}"] $ \definition ->
         assert "schema rejects malformed declarations" (isLeft (validateSchema (json definition) JNull))
     let base = json "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}"
