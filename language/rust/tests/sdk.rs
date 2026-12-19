@@ -593,6 +593,17 @@ fn schema_parses_and_validates() {
     );
     assert!(Schema::from_json("[]").is_err());
     assert!(Schema::from_json("not json").is_err());
+    for raw in [
+        r#"{"type":42}"#,
+        r#"{"required":true}"#,
+        r#"{"properties":[]}"#,
+        r#"{"items":false}"#,
+        r#"{"minimum":"x"}"#,
+        r#"{"minLength":1.5}"#,
+        r#"{"properties":{"absent":{"type":42}}}"#,
+    ] {
+        assert!(Schema::from_json(raw).is_err(), "{raw}");
+    }
 }
 
 #[test]
