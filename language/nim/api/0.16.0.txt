@@ -51,6 +51,7 @@ Retriever
 RunResult
 Session
 Sink
+StreamPart
 StructuredOutput
 SubagentClock
 SubagentRequest
@@ -135,6 +136,7 @@ newResponse
 newRunResult
 newSession
 newSink
+newStreamPart
 newSubagentRequest
 newSubagentResult
 newTool
@@ -161,6 +163,7 @@ register
 retrieveDocuments
 runAgent
 runCandidate
+runResultWire
 scriptedModel
 selectTools
 start

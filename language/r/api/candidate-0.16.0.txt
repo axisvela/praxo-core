@@ -37,4 +37,5 @@ candidate_wrap_model_middleware
 candidate_wrap_observer
 candidate_wrap_policy
 candidate_wrap_sink
+candidate_wrap_stream
 candidate_wrap_tools

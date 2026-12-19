@@ -46,6 +46,8 @@ export PluginManifest, Plugin
 export ProcessConfig, ProcessHost, start_plugin!, invoke_plugin, stop_plugin!, close_plugin!
 export ContentBlock, ToolCall, Message, ToolSpec, Usage, Request, Response, message_dict
 export Session, RunResult, MemoryRecord, PathGrant, Action, Decision, Event, Roles, StreamKinds
+export StreamPart, STREAM_VALUES, STREAM_UPDATES, STREAM_MESSAGES, STREAM_TASKS
+export STREAM_DEBUG, STREAM_CHECKPOINT
 export AbstractSink, MultiSink, FilterSink, MemoryStore, CheckpointAllowlist, PathChecker
 export HarmovelaSink, harmovela_sink
 export OtelSink, otel_sink

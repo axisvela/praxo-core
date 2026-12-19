@@ -20,6 +20,9 @@ invoke-tool-batch.
         move "tool.call" to px-event-kind
         move px-tool-name to px-event-tool
         perform emit-event
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
+        if px-result-error not = spaces exit paragraph end-if
     end-perform
     if px-result-error not = spaces exit paragraph end-if
     move spaces to px-tool-batch-status
@@ -38,6 +41,9 @@ invoke-tool-batch.
     perform varying call-number from 1 by 1
         until call-number > px-tb-count
             or px-result-error not = spaces
+        move px-tb-call-name(call-number) to px-tool-name
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
         if px-tb-result-id(call-number) not = px-tb-call-id(call-number)
             move "INVALID_REQUEST" to px-result-error
             exit perform
@@ -61,4 +67,6 @@ invoke-tool-batch.
             to px-content-length of work-session(message-number)
         move px-tb-call-id(call-number)
             to px-message-call-id of work-session(message-number)
+        move "updates" to ws-stream-kind
+        perform emit-tool-projection
     end-perform.

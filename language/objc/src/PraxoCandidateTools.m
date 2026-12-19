@@ -50,6 +50,25 @@ static id PXRDeepCopy(id value) {
     }
     return PXRMutableValue(value);
 }
+static NSDictionary<NSString *, id> *PXRTaskEndData(
+    NSDictionary<NSString *, id> *prepared,
+    NSDictionary<NSString *, id> * _Nullable outcome,
+    NSError * _Nullable executionError) {
+    NSDictionary *call = [prepared[@"call"] isKindOfClass:[NSDictionary class]]
+        ? prepared[@"call"] : @{};
+    NSString *name = PXRString(call[@"name"]);
+    id value = outcome != nil ? (outcome[@"value"] ?: [NSNull null]) : [NSNull null];
+    NSMutableDictionary *data = [@{@"status": @"end",
+                                   @"name": name,
+                                   @"result": value} mutableCopy];
+    if (executionError != nil) {
+        NSString *code = PXRCodeFromError(executionError);
+        NSString *message = executionError.localizedDescription;
+        data[@"error"] = message.length > 0
+            ? message : (code.length > 0 ? code : @"tool failed");
+    }
+    return data;
+}
 
 @implementation PXRCandidateRunner (Tools)
 
@@ -57,6 +76,7 @@ static id PXRDeepCopy(id value) {
                                    call:(NSDictionary<NSString *, id> *)call
                                   runId:(NSString *)runId
                               sessionId:(NSString *)sessionId
+                                   step:(NSInteger)step
                                   error:(NSError **)error {
     NSString *originalName = PXRString(call[@"name"]);
     NSDictionary *originalArguments =
@@ -268,6 +288,21 @@ static id PXRDeepCopy(id value) {
         }
         return nil;
     }
+    NSError *startError = nil;
+    if (![self emitStream:config
+                    runId:runId
+                sessionId:sessionId
+                     kind:@"tasks"
+                     step:step
+                     data:@{@"status": @"start",
+                            @"name": activeName,
+                            @"arguments": activeArguments}
+                    error:&startError]) {
+        if (error != NULL) {
+            *error = startError;
+        }
+        return nil;
+    }
     return @{@"call": active,
              @"tool": tool,
              @"skip": @NO,
@@ -326,6 +361,8 @@ static id PXRDeepCopy(id value) {
                                   calls:(NSArray<NSDictionary<NSString *, id> *> *)calls
                                   runId:(NSString *)runId
                               sessionId:(NSString *)sessionId
+                                   step:(NSInteger)step
+                           baseMessages:(NSInteger)baseMessages
                                   error:(NSError **)error {
     NSInteger parallel = config.maxParallelTools > 0 ? config.maxParallelTools : 1;
     if (parallel > 1 && calls.count > 1) {
@@ -337,6 +374,7 @@ static id PXRDeepCopy(id value) {
                                                  call:call
                                                 runId:runId
                                             sessionId:sessionId
+                                                 step:step
                                                 error:&prepareError];
             if (prepared == nil) {
                 if (error != NULL) {
@@ -356,6 +394,25 @@ static id PXRDeepCopy(id value) {
             NSDictionary *outcome = [self runPreparedTool:config
                                                 prepared:prepared
                                                    error:&executionError];
+            if (outcome == nil && firstError == nil) {
+                firstError = executionError;
+            }
+            NSError *streamError = nil;
+            if (![self emitStream:config
+                            runId:runId
+                        sessionId:sessionId
+                             kind:@"tasks"
+                             step:step
+                             data:PXRTaskEndData(prepared, outcome, executionError)
+                            error:&streamError]) {
+                if (firstError == nil) {
+                    firstError = streamError;
+                }
+                if (error != NULL) {
+                    *error = firstError;
+                }
+                return nil;
+            }
             if (![prepared[@"skip"] boolValue] && config.onToolResult != nil) {
                 @try {
                     config.onToolResult(prepared[@"call"],
@@ -364,15 +421,26 @@ static id PXRDeepCopy(id value) {
                 } @catch (NSException *exception) {
                 }
             }
-            if (outcome == nil) {
-                if (firstError == nil) {
-                    firstError = executionError;
-                }
-            } else {
-                [effective addObject:prepared[@"call"]];
+            if (outcome != nil && firstError == nil) {
+                NSDictionary *call = prepared[@"call"];
+                [effective addObject:call];
                 [toolMessages addObject:PXRMessageTool(
                     outcome[@"content"],
-                    PXRString(prepared[@"call"][@"id"]))];
+                    PXRString(call[@"id"]))];
+                if (![self emitStream:config
+                                runId:runId
+                            sessionId:sessionId
+                                 kind:@"updates"
+                                 step:step
+                                 data:@{@"messages": @(baseMessages + 1 +
+                                                      (NSInteger)toolMessages.count),
+                                        @"tool": PXRString(call[@"name"])}
+                                error:&streamError]) {
+                    if (error != NULL) {
+                        *error = streamError;
+                    }
+                    return nil;
+                }
             }
         }
         if (firstError != nil) {
@@ -393,6 +461,7 @@ static id PXRDeepCopy(id value) {
                                              call:call
                                             runId:runId
                                         sessionId:sessionId
+                                             step:step
                                             error:&prepareError];
         if (prepared == nil) {
             if (error != NULL) {
@@ -404,6 +473,19 @@ static id PXRDeepCopy(id value) {
         NSDictionary *outcome = [self runPreparedTool:config
                                             prepared:prepared
                                                error:&executionError];
+        NSError *streamError = nil;
+        if (![self emitStream:config
+                        runId:runId
+                    sessionId:sessionId
+                         kind:@"tasks"
+                         step:step
+                         data:PXRTaskEndData(prepared, outcome, executionError)
+                        error:&streamError]) {
+            if (error != NULL) {
+                *error = outcome == nil ? executionError : streamError;
+            }
+            return nil;
+        }
         if (![prepared[@"skip"] boolValue] && config.onToolResult != nil) {
             @try {
                 config.onToolResult(prepared[@"call"],
@@ -418,10 +500,25 @@ static id PXRDeepCopy(id value) {
             }
             return nil;
         }
-        [effective addObject:prepared[@"call"]];
+        NSDictionary *preparedCall = prepared[@"call"];
+        [effective addObject:preparedCall];
         [toolMessages addObject:PXRMessageTool(
             outcome[@"content"],
-            PXRString(prepared[@"call"][@"id"]))];
+            PXRString(preparedCall[@"id"]))];
+        if (![self emitStream:config
+                        runId:runId
+                    sessionId:sessionId
+                         kind:@"updates"
+                         step:step
+                         data:@{@"messages": @(baseMessages + 1 +
+                                              (NSInteger)toolMessages.count),
+                                @"tool": PXRString(preparedCall[@"name"])}
+                        error:&streamError]) {
+            if (error != NULL) {
+                *error = streamError;
+            }
+            return nil;
+        }
     }
     return @{@"calls": effective, @"messages": toolMessages};
 }

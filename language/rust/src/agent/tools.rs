@@ -7,22 +7,22 @@ use crate::errors::{PraxoError, Result};
 use crate::middleware::{MiddlewareToolCall, ToolResult};
 use crate::model::{Message, ToolCall, ToolSpec};
 use crate::policy::Action;
+use crate::stream::{STREAM_TASKS, STREAM_UPDATES};
 use crate::tool::Tool;
 
 use super::Agent;
 
 impl Agent {
     pub(super) fn tool_specs(&self) -> Vec<ToolSpec> {
+        if let Some(bindings) = &self.governed_tool_binding {
+            let mut specs: Vec<ToolSpec> = bindings.values().map(|tool| tool.spec()).collect();
+            specs.sort_by(|left, right| left.name.cmp(&right.name));
+            return specs;
+        }
         let Some(tools) = &self.options.tools else {
             return Vec::new();
         };
         let specs = tools.specs();
-        if let Some(governed) = &self.governed_tools {
-            return specs
-                .into_iter()
-                .filter(|spec| governed.contains(&spec.name))
-                .collect();
-        }
         if self.options.allowed_tools.is_empty() {
             return specs;
         }
@@ -40,53 +40,87 @@ impl Agent {
             || self.options.allowed_tools.iter().any(|item| item == name)
     }
 
+    fn resolve_tool(&self, name: &str) -> Result<Arc<dyn Tool>> {
+        if let Some(bindings) = &self.governed_tool_binding {
+            return bindings
+                .get(name)
+                .cloned()
+                .ok_or_else(|| PraxoError::tool_not_found(format!("tool not found: {name}")));
+        }
+        let tools = self.options.tools.as_ref().ok_or_else(|| {
+            PraxoError::tool_not_found(format!("tool {name} is not registered"))
+        })?;
+        tools.get(name)
+    }
+
     pub(super) fn invoke_tools(
         &self,
         calls: &[ToolCall],
         run_id: &str,
         session_id: &str,
+        step: usize,
+        base_messages: usize,
     ) -> Result<(Vec<Message>, Vec<ToolCall>)> {
-        if self.options.max_parallel_tools <= 1 || calls.len() <= 1 {
-            let mut out = Vec::new();
-            let mut effective = Vec::new();
-            for call in calls {
-                let (message, active) = self.invoke_tool(call, run_id, session_id)?;
-                out.push(message);
-                effective.push(active);
-            }
-            return Ok((out, effective));
-        }
-        let mut prepared = Vec::new();
+        let mut prepared = Vec::with_capacity(calls.len());
         for call in calls {
-            prepared.push(self.prepare_tool(call, run_id, session_id)?);
+            prepared.push(self.prepare_tool(call, run_id, session_id, step)?);
         }
-        let workers = self.options.max_parallel_tools.min(prepared.len());
-        let next = AtomicUsize::new(0);
-        let results: Mutex<Vec<Option<ToolResult>>> =
-            Mutex::new((0..prepared.len()).map(|_| None).collect());
-        std::thread::scope(|scope| {
-            for _ in 0..workers {
-                scope.spawn(|| loop {
-                    let index = next.fetch_add(1, Ordering::SeqCst);
-                    if index >= prepared.len() {
-                        break;
-                    }
-                    let result = self.execute_prepared(&prepared[index]);
-                    results.lock().expect("tool results")[index] = Some(result);
-                });
-            }
-        });
+        let results: Vec<ToolResult> = if self.options.max_parallel_tools <= 1
+            || prepared.len() <= 1
+        {
+            prepared
+                .iter()
+                .map(|item| self.execute_prepared(item))
+                .collect()
+        } else {
+            let workers = self.options.max_parallel_tools.min(prepared.len());
+            let next = AtomicUsize::new(0);
+            let collected: Mutex<Vec<Option<ToolResult>>> =
+                Mutex::new((0..prepared.len()).map(|_| None).collect());
+            std::thread::scope(|scope| {
+                for _ in 0..workers {
+                    scope.spawn(|| loop {
+                        let index = next.fetch_add(1, Ordering::SeqCst);
+                        if index >= prepared.len() {
+                            break;
+                        }
+                        let result = self.execute_prepared(&prepared[index]);
+                        collected.lock().expect("tool results")[index] = Some(result);
+                    });
+                }
+            });
+            let mut guard = collected.lock().expect("tool results");
+            guard
+                .iter_mut()
+                .map(|slot| slot.take().expect("tool result"))
+                .collect()
+        };
         let mut out = Vec::new();
-        let mut first_error = None;
-        for (index, item) in prepared.iter().enumerate() {
-            let result = results
-                .lock()
-                .expect("tool results")
-                .get_mut(index)
-                .and_then(Option::take)
-                .expect("tool result");
-            match self.finish_tool(item, result) {
-                Ok(message) => out.push(message),
+        let mut first_error: Option<PraxoError> = None;
+        let mut successful = 0usize;
+        for (item, result) in prepared.iter().zip(results.into_iter()) {
+            match self.finish_tool(item, result, run_id, session_id, step) {
+                Ok(message) => {
+                    if first_error.is_none() {
+                        successful += 1;
+                        let data = serde_json::json!({
+                            "messages": base_messages + successful,
+                            "tool": item.active.name,
+                        });
+                        match self.emit_stream(
+                            run_id,
+                            session_id,
+                            STREAM_UPDATES,
+                            step,
+                            Some(data),
+                        ) {
+                            Ok(()) => out.push(message),
+                            Err(error) => {
+                                first_error = Some(error);
+                            }
+                        }
+                    }
+                }
                 Err(error) => {
                     first_error.get_or_insert(error);
                 }
@@ -96,24 +130,12 @@ impl Agent {
         first_error.map_or(Ok((out, effective)), Err)
     }
 
-    fn invoke_tool(
-        &self,
-        call: &ToolCall,
-        run_id: &str,
-        session_id: &str,
-    ) -> Result<(Message, ToolCall)> {
-        let prepared = self.prepare_tool(call, run_id, session_id)?;
-        let active = prepared.active.clone();
-        let result = self.execute_prepared(&prepared);
-        let message = self.finish_tool(&prepared, result)?;
-        Ok((message, active))
-    }
-
     fn prepare_tool(
         &self,
         call: &ToolCall,
         run_id: &str,
         session_id: &str,
+        step: usize,
     ) -> Result<PreparedTool> {
         self.throw_if_cancelled()?;
         let original_name = call.name.clone();
@@ -178,10 +200,7 @@ impl Agent {
                 arguments: Some(active.arguments.clone()),
             })?;
         }
-        let tools = self.options.tools.as_ref().ok_or_else(|| {
-            PraxoError::tool_not_found(format!("tool {} is not registered", active.name))
-        })?;
-        let tool = tools.get(&active.name)?;
+        let tool = self.resolve_tool(&active.name)?;
         let mut data = Map::new();
         data.insert("name".to_string(), Value::String(active.name.clone()));
         data.insert(
@@ -189,6 +208,20 @@ impl Agent {
             Value::Object(active.arguments.clone()),
         );
         self.emit("tool.call", session_id, run_id, Some(data))?;
+        let mut task = Map::new();
+        task.insert("status".to_string(), Value::String("start".to_string()));
+        task.insert("name".to_string(), Value::String(active.name.clone()));
+        task.insert(
+            "arguments".to_string(),
+            Value::Object(active.arguments.clone()),
+        );
+        self.emit_stream(
+            run_id,
+            session_id,
+            STREAM_TASKS,
+            step,
+            Some(Value::Object(task)),
+        )?;
         Ok(PreparedTool {
             middleware_call,
             active,
@@ -222,12 +255,39 @@ impl Agent {
         }
     }
 
-    fn finish_tool(&self, prepared: &PreparedTool, mut result: ToolResult) -> Result<Message> {
+    fn finish_tool(
+        &self,
+        prepared: &PreparedTool,
+        mut result: ToolResult,
+        run_id: &str,
+        session_id: &str,
+        step: usize,
+    ) -> Result<Message> {
         let observer_error = self.after_tool(&prepared.middleware_call, &mut result).err();
-        if let Some(error) = result.error.take() {
-            return Err(with_secondary_diagnostic(error, observer_error));
+        if observer_error.is_some() {
+            if let Some(error) = result.error.take() {
+                return Err(with_secondary_diagnostic(error, observer_error));
+            }
+            return Err(observer_error.expect("observer error"));
         }
-        if let Some(error) = observer_error {
+        let mut task = Map::new();
+        task.insert("status".to_string(), Value::String("end".to_string()));
+        task.insert(
+            "name".to_string(),
+            Value::String(prepared.active.name.clone()),
+        );
+        task.insert("result".to_string(), result.value.clone());
+        if let Some(error) = &result.error {
+            task.insert("error".to_string(), Value::String(error.message.clone()));
+        }
+        self.emit_stream(
+            run_id,
+            session_id,
+            STREAM_TASKS,
+            step,
+            Some(Value::Object(task)),
+        )?;
+        if let Some(error) = result.error.take() {
             return Err(error);
         }
         let mut content = serde_json::to_string(&result.value)
@@ -266,6 +326,7 @@ fn with_secondary_diagnostic(
     secondary: Option<PraxoError>,
 ) -> PraxoError {
     if let Some(secondary) = secondary {
+        primary.attach_secondary(secondary.clone());
         primary.message = format!(
             "{}; after_tool observer failed: {}: {}",
             primary.message, secondary.code, secondary.message

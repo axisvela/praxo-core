@@ -42,15 +42,17 @@ opt-out, and `requireToolScope` still prevents an omitted scope even with the
 all-tools opt-out.
 
 `praxo.candidate_options(model, 'allowAllTools', true, 'tools', tools)` snapshots
-registry names when the options are assembled. Later registrations do not expand
-that run's authority, even when the snapshot was empty. Build new options to
-refresh the snapshot. A scope and the all-tools opt-out cannot be combined.
-Scope names must be nonempty strings; an unregistered but explicitly scoped name
-fails lookup with `TOOL_NOT_FOUND` when requested. This is a name snapshot, not a
-permanent binding to tool object identities.
+registry names and binds those names to the tool instances present when the
+options are assembled. Later registrations do not expand that run's authority,
+even when the snapshot was empty, and replacing a same-name tool entry does not
+change the advertised spec or invoked instance. Build new options to refresh the
+snapshot. A scope and the all-tools opt-out cannot be combined. Scope names must
+be nonempty strings; an unregistered but explicitly scoped name fails lookup
+with `TOOL_NOT_FOUND` when requested. Advertised registry specs are sorted by
+tool name.
 
 `praxo.candidate_all_registered_tools(options)` stores the current registry names
-as an explicit scope snapshot.
+and tool instances as an explicit scope snapshot.
 
 ## Execution Behavior
 
@@ -85,9 +87,9 @@ error identities and `requirePolicy`/`requireToolScope` behavior are unchanged.
 Adopting `candidate_run` is explicit and can introduce earlier rejections.
 
 At candidate run entry, the effective option record, resolved scope names,
-registry membership and specs, budgets, StructuredOutput configuration, approval
-handlers, sink, streaming, middleware, observer, cleanup and cancellation handles
-are copied. MATLAB struct value semantics mean mutating the source options during
+assembly tool-instance snapshot, registry membership and specs, budgets,
+StructuredOutput configuration, approval handlers, sink, streaming, middleware,
+observer, cleanup and cancellation handles are copied. MATLAB struct value semantics mean mutating the source options during
 a run cannot swap these references, widen scope, replace registry entries, or
 change the copied budgets. `candidate_runner` revalidates on each invocation;
 pass a function handle provider when the source options must be re-read per call.

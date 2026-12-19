@@ -27,8 +27,8 @@ program candidate_tests
   use candidate_fixtures
   implicit none
   type(scripted_model), target :: provider, replacement
-  type(echo_tool) :: echo, later
-  type(registry), target :: tools, late_tools
+  type(echo_tool) :: echo, later, original_echo, replacement_echo
+  type(registry), target :: tools, late_tools, binding_tools
   type(deny_policy), target :: gate_allow, gate_deny
   type(candidate_options) :: options
   type(candidate_runner) :: runner
@@ -38,7 +38,7 @@ program candidate_tests
   type(sdk_error) :: error
   type(event) :: item
   character(:), allocatable :: projection
-  integer, target :: echo_calls, later_calls
+  integer, target :: echo_calls, later_calls, original_calls, replacement_calls
   integer :: failures, checks
   logical :: ok
 
@@ -213,6 +213,34 @@ program candidate_tests
   options%allow_no_policy = .false.
   call runner%run(state, 'go', 'gov04', result, failure)
   call check(.not. failure%failed() .and. result%output == 'original', 'GOV-04 effective configuration frozen')
+
+  original_calls = 0
+  replacement_calls = 0
+  original_echo%spec = tool_spec('echo', 'original')
+  original_echo%calls => original_calls
+  replacement_echo%spec = tool_spec('echo', 'replacement')
+  replacement_echo%calls => replacement_calls
+  call binding_tools%register(original_echo, error)
+  call check(.not. error%failed(), 'GOV-06 original tool registered')
+  call tool_then_done(provider, 'echo', 'done')
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%gate => gate_allow
+  options%base%tools => binding_tools
+  options%scope_provided = .true.
+  allocate(character(len=4) :: options%scope(1))
+  options%scope(1) = 'echo'
+  call runner%init(options)
+  call binding_tools%register(replacement_echo, error)
+  call check(.not. error%failed(), 'GOV-06 replacement tool registered')
+  call runner%run(state, 'go', 'gov06', result, failure)
+  call check(.not. failure%failed() .and. result%output == 'done', &
+    'GOV-06 assembly binding run completes')
+  call check(size(provider%last_request%tools) == 1 .and. &
+    provider%last_request%tools(1)%description == 'original', &
+    'GOV-06 assembly keeps original advertised spec')
+  call check(original_calls == 1 .and. replacement_calls == 0, &
+    'GOV-06 assembly invokes original tool instance')
 
   call check(PRAXO_CANDIDATE_TARGET_SPEC_VERSION == '0.3.0', 'candidate targets 0.3.0')
   call check(PRAXO_CANDIDATE_VERSION == '0.15.0', 'candidate version metadata')

@@ -23,6 +23,12 @@ if ~isstruct(controls) || ~isscalar(controls) || ~isfield(controls, 'toolScope')
     invalid();
 end
 options = source;
+if isfield(agent, 'boundTools')
+    if ~iscell(agent.boundTools)
+        invalid();
+    end
+    options.tools = agent.boundTools;
+end
 if ~isfield(source, 'model') || isempty(source.model) || ~isa(source.model, 'function_handle')
     praxo.candidate_failure('throw', 'AGENT_MODEL_REQUIRED', 'configuration', 'run.validate', []);
 end

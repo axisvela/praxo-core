@@ -3,12 +3,14 @@ use std::sync::Arc;
 
 use crate::context::{ContextBudget, ContextCompactor, Offloader};
 use crate::event::Sink;
+use crate::execution::OutcomeLedger;
 use crate::hitl::{InterruptApproval, InterruptHandler};
 use crate::middleware::{
     Middleware, ModelMiddleware, PiiRedactor, StructuredOutput, ToolSelector,
 };
 use crate::model::{Message, Model, ResponseFormat, StreamingModel, Usage};
 use crate::policy::Hook;
+use crate::stream::StreamHandler;
 use crate::tool::Registry;
 
 pub struct Session {
@@ -100,11 +102,14 @@ pub struct AgentOptions {
     pub interrupt_on: Vec<String>,
     pub on_interrupt_decision: Option<InterruptHandler>,
     pub on_interrupt: Option<InterruptApproval>,
+    pub on_stream: Option<StreamHandler>,
     pub require_policy: bool,
     pub require_tool_scope: bool,
     pub scope: Option<ToolScope>,
     pub allow_no_policy: bool,
     pub legacy: bool,
+    pub deadline_ms: u64,
+    pub outcome_ledger: Option<Arc<dyn OutcomeLedger>>,
 }
 
 impl AgentOptions {
@@ -139,11 +144,14 @@ impl AgentOptions {
             interrupt_on: Vec::new(),
             on_interrupt_decision: None,
             on_interrupt: None,
+            on_stream: None,
             require_policy: false,
             require_tool_scope: false,
             scope: None,
             allow_no_policy: false,
             legacy: false,
+            deadline_ms: 0,
+            outcome_ledger: None,
         }
     }
 

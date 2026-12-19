@@ -63,6 +63,7 @@ const Effective = struct {
     on_interrupt_decision: ?agent.InterruptHandler,
     on_interrupt: ?agent.InterruptApproval,
     on_delta: ?agent.DeltaHandler,
+    on_stream: ?agent.StreamHandler,
     model_middleware: []const ModelMiddleware,
     tool_middleware: []const ToolMiddleware,
     on_tool_result: ?ToolResultHandler,
@@ -80,6 +81,7 @@ pub const Candidate = struct {
     options: Options,
     registered_snapshot: ?[]const []const u8 = null,
     frozen_scope: []const []const u8 = &.{},
+    frozen_tools: []const ToolBinding = &.{},
     frozen_allow_no_policy: bool = false,
     frozen_require_policy: bool = false,
     frozen_allow_all_registered_tools: bool = false,
@@ -98,6 +100,7 @@ pub const Candidate = struct {
         var self = Candidate{
             .options = options,
             .frozen_scope = frozen_scope,
+            .frozen_tools = try snapshotTools(allocator, options.tools, frozen_scope),
             .frozen_allow_no_policy = options.allow_no_policy,
             .frozen_require_policy = options.require_policy,
             .frozen_allow_all_registered_tools = options.allow_all_registered_tools,
@@ -146,7 +149,7 @@ pub const Candidate = struct {
         const scope = try intersectNames(allocator, requested, self.frozen_scope);
         return .{ .effective = .{
             .model = options.model,
-            .tools = try snapshotTools(allocator, options.tools, scope),
+            .tools = try scopedTools(allocator, self.frozen_tools, scope),
             .events = options.events,
             .policy = options.policy,
             .policy_ctx = options.policy_ctx,
@@ -159,6 +162,7 @@ pub const Candidate = struct {
             .on_interrupt_decision = options.on_interrupt_decision,
             .on_interrupt = options.on_interrupt,
             .on_delta = options.on_delta,
+            .on_stream = options.on_stream,
             .model_middleware = try allocator.dupe(ModelMiddleware, options.model_middleware),
             .tool_middleware = try allocator.dupe(ToolMiddleware, options.tool_middleware),
             .on_tool_result = options.on_tool_result,
@@ -216,6 +220,15 @@ fn snapshotTools(allocator: Allocator, registry: ?*agent.Registry, scope: []cons
     return bindings.toOwnedSlice();
 }
 
+fn scopedTools(allocator: Allocator, bindings: []const ToolBinding, scope: []const []const u8) ![]const ToolBinding {
+    var out = std.array_list.Managed(ToolBinding).init(allocator);
+    for (bindings) |binding| {
+        if (!allowed(scope, binding.name)) continue;
+        try out.append(.{ .name = try allocator.dupe(u8, binding.name), .tool = binding.tool });
+    }
+    return out.toOwnedSlice();
+}
+
 fn lessBinding(_: void, left: ToolBinding, right: ToolBinding) bool {
     return std.mem.order(u8, left.name, right.name) == .lt;
 }
@@ -241,10 +254,17 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
         try messages.insert(0, .{ .role = models.SYSTEM, .content = effective.system_prompt });
     }
     try messages.append(.{ .role = models.USER, .content = prompt });
+    var values_data = std.json.ObjectMap.empty;
+    try values_data.put(allocator, "prompt", .{ .string = prompt });
+    try values_data.put(allocator, "messages", .{ .integer = @intCast(messages.items.len) });
+    if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_VALUES, 0, .{ .object = values_data })) |failure| {
+        return failedOutcome(allocator, effective, session.id, run_id, failure);
+    }
     var usage = models.Usage{};
     emitEvent(effective, .{ .type = "run.started", .session_id = session.id, .run_id = run_id });
     var step: i64 = 0;
     while (step < max_steps) : (step += 1) {
+        const step_number = step + 1;
         if (cancelled(effective)) return cancelledOutcome(allocator, effective, session.id, run_id);
         if (authorize(effective, .{ .kind = "model.generate", .session_id = session.id })) |failure| {
             return failedOutcome(allocator, effective, session.id, run_id, failure);
@@ -267,6 +287,10 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
             const boundary: Boundary = if (effective.on_delta != null) .model_stream_failure else .model_failure;
             return failedOutcome(allocator, effective, session.id, run_id, classify(boundary, err));
         };
+        const message_data = try models.messageWire(allocator, response.message);
+        if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_MESSAGES, step_number, message_data)) |failure| {
+            return failedOutcome(allocator, effective, session.id, run_id, failure);
+        }
         usage = models.usagePlus(usage, response.usage);
         if (effective.max_tokens > 0 and usage.input_tokens + usage.output_tokens > effective.max_tokens) {
             return failedOutcome(allocator, effective, session.id, run_id, classify(.token_limit, null));
@@ -276,7 +300,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
             return finishRun(allocator, effective, session.id, run_id, .{
                 .run_id = run_id,
                 .output = response.message.content orelse "",
-                .steps = step + 1,
+                .steps = step_number,
                 .usage = usage,
             });
         }
@@ -302,6 +326,12 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
                 if (first_failure == null) {
                     const content = try json.stringify(allocator, item.result orelse json.Json{ .null = {} });
                     try messages.append(.{ .role = models.TOOL, .content = content, .tool_id = item.call.id });
+                    var updates_data = std.json.ObjectMap.empty;
+                    try updates_data.put(allocator, "messages", .{ .integer = @intCast(messages.items.len) });
+                    try updates_data.put(allocator, "tool", .{ .string = item.call.name });
+                    if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_UPDATES, step_number, .{ .object = updates_data })) |failure| {
+                        return failedOutcome(allocator, effective, session.id, run_id, failure);
+                    }
                 }
                 continue;
             }
@@ -310,16 +340,47 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
             try data.put(allocator, "name", .{ .string = item.call.name });
             try data.put(allocator, "arguments", item.call.arguments);
             emitEvent(effective, .{ .type = "tool.call", .session_id = session.id, .run_id = run_id, .data = .{ .object = data } });
+            var start_data = std.json.ObjectMap.empty;
+            try start_data.put(allocator, "status", .{ .string = "start" });
+            try start_data.put(allocator, "name", .{ .string = item.call.name });
+            try start_data.put(allocator, "arguments", item.call.arguments);
+            if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_TASKS, step_number, .{ .object = start_data })) |failure| {
+                if (first_failure) |existing| return failedOutcome(allocator, effective, session.id, run_id, existing);
+                return failedOutcome(allocator, effective, session.id, run_id, failure);
+            }
             const invoked = tool.invoke(item.call.arguments);
             if (invoked) |value| {
+                var end_data = std.json.ObjectMap.empty;
+                try end_data.put(allocator, "status", .{ .string = "end" });
+                try end_data.put(allocator, "name", .{ .string = item.call.name });
+                try end_data.put(allocator, "result", value);
+                if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_TASKS, step_number, .{ .object = end_data })) |failure| {
+                    if (first_failure) |existing| return failedOutcome(allocator, effective, session.id, run_id, existing);
+                    return failedOutcome(allocator, effective, session.id, run_id, failure);
+                }
                 observeTool(effective, item.call, value, null);
                 if (first_failure == null) {
                     const content = try json.stringify(allocator, value);
                     try messages.append(.{ .role = models.TOOL, .content = content, .tool_id = item.call.id });
+                    var updates_data = std.json.ObjectMap.empty;
+                    try updates_data.put(allocator, "messages", .{ .integer = @intCast(messages.items.len) });
+                    try updates_data.put(allocator, "tool", .{ .string = item.call.name });
+                    if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_UPDATES, step_number, .{ .object = updates_data })) |failure| {
+                        return failedOutcome(allocator, effective, session.id, run_id, failure);
+                    }
                 }
             } else |err| {
-                observeTool(effective, item.call, null, err);
                 if (first_failure == null) first_failure = classify(.tool_failure, err);
+                var end_data = std.json.ObjectMap.empty;
+                try end_data.put(allocator, "status", .{ .string = "end" });
+                try end_data.put(allocator, "name", .{ .string = item.call.name });
+                try end_data.put(allocator, "result", .{ .null = {} });
+                try end_data.put(allocator, "error", .{ .string = @errorName(err) });
+                if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_TASKS, step_number, .{ .object = end_data })) |failure| {
+                    if (first_failure) |existing| return failedOutcome(allocator, effective, session.id, run_id, existing);
+                    return failedOutcome(allocator, effective, session.id, run_id, failure);
+                }
+                observeTool(effective, item.call, null, err);
             }
         }
         if (first_failure) |failure| {
@@ -476,6 +537,21 @@ fn emitEvent(effective: Effective, event: models.Event) void {
     if (effective.events) |sink| sink.emit(event);
 }
 
+fn emitStream(
+    allocator: Allocator,
+    effective: Effective,
+    run_id: []const u8,
+    session_id: []const u8,
+    kind: []const u8,
+    step: i64,
+    data: json.Json,
+) !?Failure {
+    const handler = effective.on_stream orelse return null;
+    const part = try models.streamPart(allocator, run_id, session_id, kind, step, data);
+    handler.emit(part) catch |err| return classify(.stream_delivery_failure, err);
+    return null;
+}
+
 fn cancelled(effective: Effective) bool {
     if (effective.cancel) |token| return token.isCancelled();
     return false;
@@ -489,6 +565,10 @@ fn cancelledOutcome(allocator: Allocator, effective: Effective, session_id: []co
 
 fn finishRun(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8, result: models.RunResult) !Outcome {
     if (cancelled(effective)) return cancelledOutcome(allocator, effective, session_id, run_id);
+    const checkpoint_data = try models.runResultWire(allocator, result);
+    if (try emitStream(allocator, effective, run_id, session_id, models.STREAM_CHECKPOINT, result.steps, checkpoint_data)) |failure| {
+        return failedOutcome(allocator, effective, session_id, run_id, failure);
+    }
     const event = models.Event{ .type = "run.completed", .session_id = session_id, .run_id = run_id };
     if (effective.completion_sink) |sink| {
         sink.emit(event) catch |err| {

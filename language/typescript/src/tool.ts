@@ -25,6 +25,20 @@ export class FuncTool implements Tool {
   }
 }
 
+function compareCodePoints(left: string, right: string): number {
+  const leftPoints = Array.from(left);
+  const rightPoints = Array.from(right);
+  const length = Math.min(leftPoints.length, rightPoints.length);
+  for (let index = 0; index < length; index += 1) {
+    const leftPoint = leftPoints[index].codePointAt(0) ?? 0;
+    const rightPoint = rightPoints[index].codePointAt(0) ?? 0;
+    if (leftPoint !== rightPoint) {
+      return leftPoint < rightPoint ? -1 : 1;
+    }
+  }
+  return leftPoints.length - rightPoints.length;
+}
+
 export class Registry {
   private readonly tools = new Map<string, Tool>();
 
@@ -40,7 +54,7 @@ export class Registry {
 
   specs(): ToolSpec[] {
     return [...this.tools.values()]
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => compareCodePoints(a.name, b.name))
       .map((tool) => {
         const provider = tool as Partial<SpecProvider>;
         if (typeof provider.spec === "function") {
@@ -102,6 +116,6 @@ export function newGatewayTools(gateway: Gateway): Tool[] {
   return gateway
     .listTools()
     .slice()
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => compareCodePoints(a.name, b.name))
     .map((info) => new GatewayTool(gateway, info));
 }

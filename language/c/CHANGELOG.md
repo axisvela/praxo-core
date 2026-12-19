@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-20
+
+Source version `0.24.0`.
+
+## 0.23.0 - 2026-12-19
+
+Source version `0.23.0`.
+
+- Add `PxStreamPart`, `PxStreamObserver`, and `PxAgentOptions.on_stream` typed run-stream projections (values, messages, tasks, updates, checkpoint) with `STREAM_DELIVERY_FAILED` classification in the governed path.
+
 ## 0.22.0 - 2026-12-19
 
 Source version `0.22.0`.

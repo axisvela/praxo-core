@@ -25,6 +25,22 @@ func TestRegistrySpecsUseSpecProvider(t *testing.T) {
 	}
 }
 
+func TestRegistrySpecsDeterministicOrder(t *testing.T) {
+	r := NewRegistry()
+	for _, name := range []string{"zebra", "alpha", "middle"} {
+		r.Register(echoTool{name: name})
+	}
+	r.Register(echoTool{name: "alpha"})
+	specs := r.Specs()
+	if len(specs) != 3 || specs[0].Name != "alpha" || specs[1].Name != "middle" || specs[2].Name != "zebra" {
+		t.Fatalf("specs = %+v", specs)
+	}
+	specs[0].Name = "mutated"
+	if again := r.Specs(); again[0].Name != "alpha" {
+		t.Fatalf("registry mutated through returned specs: %+v", again)
+	}
+}
+
 func TestWrapMiddleware(t *testing.T) {
 	called := false
 	mw := MiddlewareFunc("wrapped", "wrapped tool", func(_ context.Context, args map[string]any) (any, error) {

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
 func (a *Agent) snapshot() (*Agent, error) {
@@ -25,6 +26,13 @@ func (a *Agent) snapshot() (*Agent, error) {
 	run.AllowedTools = slices.Clone(run.AllowedTools)
 	run.InterruptOn = maps.Clone(run.InterruptOn)
 	run.governedTools = maps.Clone(run.governedTools)
+	if run.governedToolBinding != nil {
+		bindings := make(map[string]tool.Tool, len(run.governedToolBinding))
+		for name, bound := range run.governedToolBinding {
+			bindings[name] = bound
+		}
+		run.governedToolBinding = bindings
+	}
 	if run.Context != nil {
 		budget := *run.Context
 		run.Context = &budget

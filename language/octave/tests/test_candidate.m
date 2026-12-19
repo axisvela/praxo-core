@@ -18,6 +18,8 @@ test_exec05_primary_error_precedence();
 test_exec06_completion_delivery_failure();
 test_err03_effect_certainty();
 test_obs01_metric_labels();
+test_tool_binding();
+test_on_stream();
 disp('test_candidate passed');
 end
 
@@ -904,6 +906,34 @@ model = @next;
 function response = next(request)
 error(id, '%s', message);
 end
+end
+
+function test_on_stream()
+[model, counter] = scripted({struct('content', 'done')});
+parts = containers.Map('KeyType', 'double', 'ValueType', 'any');
+count = containers.Map('KeyType', 'char', 'ValueType', 'double');
+count('n') = 0;
+options = praxo.agent_options(model);
+options.policy = @(action) true;
+options.onStream = @(part) record_stream_part(parts, count, part);
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {}));
+result = praxo.candidate_run('go', agent);
+assert(isempty(result.errorCode) && strcmp(result.output, 'done'));
+assert(counter('calls') == 1);
+assert(count('n') == 3);
+assert(strcmp(parts(1).kind, 'values') && strcmp(parts(1).data.prompt, 'go'));
+assert(strcmp(parts(2).kind, 'messages'));
+assert(strcmp(parts(3).kind, 'checkpoint') && strcmp(parts(3).data.output, 'done'));
+options.onStream = @(part) error('native:stream', 'stream down');
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {}));
+expect_failure('STREAM_DELIVERY_FAILED', 'stream.deliver', ...
+    @() praxo.candidate_run('go', agent));
+end
+
+function record_stream_part(parts, count, part)
+next = count('n') + 1;
+count('n') = next;
+parts(next) = part;
 end
 
 function [model, counter, seen] = scripted(steps)

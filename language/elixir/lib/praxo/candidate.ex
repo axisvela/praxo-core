@@ -5,7 +5,7 @@ defmodule Praxo.Candidate do
   The shipped `Praxo.Agent` path and `SPEC_VERSION` binding remain unchanged.
   """
 
-  def version, do: "0.19.0"
+  def version, do: "0.20.0"
 
   def target_spec_version, do: "0.3.0"
 end
@@ -46,7 +46,8 @@ defmodule Praxo.Candidate.Options do
             model_middleware: [],
             on_tool_result: nil,
             allow_no_policy: false,
-            allow_all_tools: false
+            allow_all_tools: false,
+            bound_tools: nil
 
   def all_registered_tools(%__MODULE__{} = options) do
     names =
@@ -55,6 +56,20 @@ defmodule Praxo.Candidate.Options do
         _ -> []
       end
 
-    %{options | allowed_tools: names}
+    %{options | allowed_tools: names, bound_tools: bind_tools(options.tools, names)}
   end
+
+  defp bind_tools(tools, names) when is_list(tools) do
+    wanted = MapSet.new(names)
+
+    Enum.reduce(tools, %{}, fn tool, acc ->
+      if MapSet.member?(wanted, tool.name) and not Map.has_key?(acc, tool.name) do
+        Map.put(acc, tool.name, tool)
+      else
+        acc
+      end
+    end)
+  end
+
+  defp bind_tools(_tools, _names), do: %{}
 end

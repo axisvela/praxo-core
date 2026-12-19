@@ -49,5 +49,49 @@ module CandidateTests
     rescue Interrupt => error
       check(error.equal?(interrupt), 'interrupt not captured')
     end
+    binding_tests
+  end
+
+  def self.binding_tests
+    [false, true].each do |allow_all|
+      registry = A::ToolRegistry.new
+      original_calls = 0
+      replacement_calls = 0
+      registry.register(A::FuncTool.new('echo', 'original', lambda do |_args|
+        original_calls += 1
+        'original'
+      end))
+      advertised = []
+      step = 0
+      model = model do |request|
+        advertised << request.tools.map { |spec| [spec.name, spec.description] }
+        step += 1
+        if step == 1
+          M.response(message: M.message_assistant('', [
+            M.tool_call(id: 'c1', name: 'echo', arguments: {})
+          ]))
+        else
+          M.response(message: M.message_assistant('done'))
+        end
+      end
+      source = C::Options.new(model)
+      source.policy = ->(_action) { M::Decision.new(allowed: true) }
+      source.tools = registry
+      if allow_all
+        source.allowed_tools = nil
+        source.allow_all_tools = true
+      else
+        source.allowed_tools = ['echo']
+      end
+      runner = C::Runner.new(source)
+      registry.register(A::FuncTool.new('echo', 'replacement', lambda do |_args|
+        replacement_calls += 1
+        'replacement'
+      end))
+      result = runner.run(M.session(id: 'binding'), 'go')
+      check(result.output == 'done', 'binding output')
+      check(advertised.first == [['echo', 'original']], 'binding specs stay original')
+      check(original_calls == 1 && replacement_calls.zero?, 'binding invokes original')
+    end
   end
 end

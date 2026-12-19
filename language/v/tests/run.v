@@ -1410,6 +1410,16 @@ fn candidate_late_tool_model(request praxo.Request) !praxo.Response {
 	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}), praxo.usage(0, 0))
 }
 
+fn candidate_binding_model(request praxo.Request) !praxo.Response {
+	tool_spec_seen = request.tools.clone()
+	if request.messages.len == 1 {
+		return praxo.response(praxo.message_assistant('', [
+			praxo.tool_call('c1', 'echo', {}),
+		]), praxo.usage(0, 0))
+	}
+	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}), praxo.usage(0, 0))
+}
+
 fn candidate_secret_model(_request praxo.Request) !praxo.Response {
 	return praxo.praxo_error('MODEL_ERROR', 'secret')
 }
@@ -1541,6 +1551,34 @@ fn test_candidate_snapshot() {
 	}
 	assert code == 'AGENT_TOOL_NOT_ALLOWED'
 	assert late.calls == 1
+}
+
+fn test_candidate_tool_binding() {
+	for all_tools in [false, true] {
+		original := praxo.func_tool('echo', 'Original echo')
+		replacement := praxo.func_tool('echo', 'Replacement echo')
+		alpha := praxo.func_tool('alpha', 'Alpha')
+		mut opts := praxo.agent_options(praxo.callback_model(candidate_binding_model))
+		opts.tools = [original, alpha]
+		opts.policy = allow_all_policy
+		controls := if all_tools {
+			candidate.candidate_controls(none, false, true)
+		} else {
+			candidate.candidate_controls(['echo', 'alpha'], false, false)
+		}
+		assembled := candidate.assemble_candidate(opts, controls) or { panic(err) }
+		opts.tools = [replacement, alpha]
+		opts.tools << praxo.func_tool('late', 'Late')
+		tool_spec_seen = []praxo.ToolSpec{}
+		result := assembled.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+		assert result.output == 'done'
+		assert tool_spec_seen.len == 2
+		assert tool_spec_seen[0].name == 'alpha'
+		assert tool_spec_seen[1].name == 'echo'
+		assert tool_spec_seen[1].description == 'Original echo'
+		assert original.calls == 1
+		assert replacement.calls == 0
+	}
 }
 
 fn test_candidate_entry_copy() {
@@ -2749,6 +2787,7 @@ fn main() {
 	test_agent_hitl_invalid()
 	test_candidate_governance()
 	test_candidate_snapshot()
+	test_candidate_tool_binding()
 	test_candidate_entry_copy()
 	test_candidate_opt_outs()
 	test_candidate_errors()

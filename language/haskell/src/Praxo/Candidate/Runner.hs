@@ -8,6 +8,7 @@ module Praxo.Candidate.Runner
 
 import Control.Exception (SomeException, throwIO, try)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
+import Data.List (nub, sort)
 import Data.Maybe (isJust, isNothing)
 
 import qualified Praxo.Agent as A
@@ -44,7 +45,8 @@ runCandidate (Runner options) history prompt =
                             snapshot <- readIORef state
                             let fallback = classifyAgentError RunExecute err
                                 chosen = case runPrimary snapshot of
-                                    Just primary | classifiedCode primary == A.errorCode err -> primary
+                                    Just primary | classifiedCode primary == A.errorCode err
+                                        || classifiedAgentCause primary == Just err -> primary
                                     _ -> fallback
                             pure (Left (applyEvidence snapshot chosen))
                         Right (Right result) -> pure (Right result)
@@ -72,7 +74,7 @@ effectiveOptions options =
         names = case candidateScope options of
             Just scoped -> scoped
             Nothing -> candidateRegisteredTools options
-        restricted = if null legacy then names else filter (`elem` legacy) names
+        restricted = sort (nub (if null legacy then names else filter (`elem` legacy) names))
     in base
         { A.allowedTools = restricted
         , A.requirePolicy = False
@@ -88,6 +90,7 @@ prepare options state base =
         , A.beforeTool = Just (scopeGate state (A.allowedTools base) (A.beforeTool base))
         , A.onDelta = fmap (wrapDelta state) (A.onDelta base)
         , A.generateStream = fmap (\stream -> wrapStream options state (applyModelStream (candidateModelMiddleware options) stream)) (A.generateStream base)
+        , A.onStream = fmap (wrapStreamPart state) (A.onStream base)
         , A.onInterruptDecision = fmap (wrapDecision state) (A.onInterruptDecision base)
         , A.onInterrupt = fmap (wrapInterrupt state) (A.onInterrupt base)
         }
@@ -205,6 +208,20 @@ wrapDelta state handler delta = do
             recordPrimary state classified
             throwIO (CandidateFailure classified)
         Right () -> pure ()
+
+wrapStreamPart :: IORef RunState -> (A.StreamPart -> IO (Either A.AgentError ())) -> A.StreamPart -> IO (Either A.AgentError ())
+wrapStreamPart state handler part = do
+    outcome <- try (handler part) :: IO (Either SomeException (Either A.AgentError ()))
+    case outcome of
+        Left exception -> do
+            let classified = classifyException StreamDeliver exception
+            recordPrimary state classified
+            pure (Left (toAgentError classified))
+        Right (Left err) -> do
+            let classified = classifyAgentError StreamDeliver err
+            recordPrimary state classified
+            pure (Left (toAgentError classified))
+        Right (Right ()) -> pure (Right ())
 
 wrapDecision :: IORef RunState -> A.InterruptHandler -> A.InterruptHandler
 wrapDecision state handler interrupt = do

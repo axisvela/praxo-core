@@ -219,4 +219,5 @@ baseOptions generateFn invokeFn emitFn = AgentOptions
     , beforeTool = Nothing
     , onDelta = Nothing
     , generateStream = Nothing
+    , onStream = Nothing
     }

@@ -55,3 +55,73 @@ fn all_registered_rejects_actual_late_registration() {
     assert!(error.message.contains("not allowed"), "{error:?}");
     assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
+
+struct BindingCheckModel {
+    step: AtomicUsize,
+}
+
+impl Model for BindingCheckModel {
+    fn generate(&self, request: &Request) -> Result<Response> {
+        let step = self.step.fetch_add(1, Ordering::SeqCst);
+        if step == 0 {
+            assert_eq!(request.tools.len(), 1);
+            assert_eq!(request.tools[0].name, "echo");
+            assert_eq!(request.tools[0].description, "original");
+            return Ok(Response {
+                message: Message::assistant(
+                    "",
+                    vec![ToolCall {
+                        id: "binding-call".to_string(),
+                        name: "echo".to_string(),
+                        arguments: Map::new(),
+                    }],
+                ),
+                usage: Default::default(),
+                finish_reason: None,
+            });
+        }
+        Ok(Response {
+            message: Message::assistant("done", Vec::new()),
+            usage: Default::default(),
+            finish_reason: None,
+        })
+    }
+}
+
+#[test]
+fn governed_assembly_binds_tool_instances() {
+    for mode in [ToolScopeMode::Named, ToolScopeMode::AllRegistered] {
+        let original_calls = Arc::new(AtomicUsize::new(0));
+        let replacement_calls = Arc::new(AtomicUsize::new(0));
+        let mut registry = Registry::new();
+        let tracked = original_calls.clone();
+        registry.register(Arc::new(FuncTool::new("echo", "original", move |_| {
+            tracked.fetch_add(1, Ordering::SeqCst);
+            Ok(Value::String("original".to_string()))
+        })));
+        let names = if mode == ToolScopeMode::Named {
+            vec!["echo".to_string()]
+        } else {
+            Vec::new()
+        };
+        let mut options = AgentOptions::new(Arc::new(BindingCheckModel {
+            step: AtomicUsize::new(0),
+        }));
+        options.allow_no_policy = true;
+        options.scope = Some(ToolScope { mode, names });
+        options.tools = Some(Arc::new(registry));
+        let mut agent = Agent::new(options).expect("agent");
+        let tracked = replacement_calls.clone();
+        Arc::get_mut(agent.options.tools.as_mut().expect("registry"))
+            .expect("exclusive registry")
+            .register(Arc::new(FuncTool::new("echo", "replacement", move |_| {
+                tracked.fetch_add(1, Ordering::SeqCst);
+                Ok(Value::String("replacement".to_string()))
+            })));
+
+        let result = agent.run(&Session::new("s"), "go").expect("run");
+        assert_eq!(result.output, "done");
+        assert_eq!(original_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(replacement_calls.load(Ordering::SeqCst), 0);
+    }
+}

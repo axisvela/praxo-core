@@ -252,6 +252,82 @@ test "candidate all-registered scope snapshots names at assembly" {
     try testing.expectEqual(@as(usize, 1), calls);
 }
 
+const VersionedTool = struct {
+    calls: usize = 0,
+    version: []const u8,
+};
+
+fn versionedInvoke(ctx: *anyopaque, _: json.Json) anyerror!json.Json {
+    const self: *VersionedTool = @ptrCast(@alignCast(ctx));
+    self.calls += 1;
+    return .{ .string = self.version };
+}
+
+const BindingModel = struct {
+    allocator: Allocator,
+    step: usize = 0,
+    seen_description: []const u8 = "",
+
+    fn model(self: *BindingModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, request: models.Request) anyerror!models.Response {
+        const self: *BindingModel = @ptrCast(@alignCast(ctx));
+        if (request.tools.len > 0) self.seen_description = request.tools[0].description;
+        self.step += 1;
+        if (self.step > 1) {
+            return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+        }
+        const calls = try self.allocator.alloc(models.ToolCall, 1);
+        calls[0] = .{ .id = "call-1", .name = "echo", .arguments = .{ .object = .empty } };
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "", .tool_calls = calls } };
+    }
+};
+
+test "candidate binds tool instances at assembly" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    for ([_]bool{ false, true }) |allow_all| {
+        var original = VersionedTool{ .version = "original" };
+        var replacement = VersionedTool{ .version = "replacement" };
+        var registry = agent.Registry.init(allocator);
+        try registry.register(.{
+            .ctx = &original,
+            .name = "echo",
+            .description = "original",
+            .invokeFn = versionedInvoke,
+        });
+        var scope_names = [_][]const u8{"echo"};
+        var model = BindingModel{ .allocator = allocator };
+        const tool_scope: candidate.ToolScope = if (allow_all)
+            .omitted
+        else
+            .{ .explicit = &scope_names };
+        var instance = try candidate.Candidate.init(allocator, .{
+            .model = model.model(),
+            .tools = &registry,
+            .policy = allowPolicy,
+            .policy_ctx = @ptrCast(&policy_context),
+            .tool_scope = tool_scope,
+            .allow_all_registered_tools = allow_all,
+        });
+        try registry.register(.{
+            .ctx = &replacement,
+            .name = "echo",
+            .description = "replacement",
+            .invokeFn = versionedInvoke,
+        });
+        const result = try expectSuccess(try instance.run(allocator, .{ .id = "binding" }, "go"));
+        try testing.expectEqualStrings("done", result.output);
+        try testing.expectEqualStrings("original", model.seen_description);
+        try testing.expectEqual(@as(usize, 1), original.calls);
+        try testing.expectEqual(@as(usize, 0), replacement.calls);
+    }
+}
+
 test "candidate copies effective scope at run entry" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -483,6 +559,157 @@ test "candidate all-tools opt-out does not bypass policy denial" {
     try testing.expectEqualStrings("AGENT_POLICY_DENIED", failure.code);
     try testing.expectEqualStrings("policy.authorize", failure.operation);
     try testing.expectEqual(@as(usize, 0), calls);
+}
+
+const StreamRecorder = struct {
+    allocator: Allocator,
+    parts: std.array_list.Managed(models.StreamPart),
+    fail_kind: ?[]const u8 = null,
+    fail_status: ?[]const u8 = null,
+
+    fn init(allocator: Allocator) StreamRecorder {
+        return .{ .allocator = allocator, .parts = std.array_list.Managed(models.StreamPart).init(allocator) };
+    }
+
+    fn handler(self: *StreamRecorder) agent.StreamHandler {
+        return .{ .ctx = self, .emitFn = emitFn };
+    }
+
+    fn emitFn(ctx: *anyopaque, part: models.StreamPart) anyerror!void {
+        const self: *StreamRecorder = @ptrCast(@alignCast(ctx));
+        try self.parts.append(part);
+        if (self.fail_kind) |kind| {
+            if (std.mem.eql(u8, part.kind, kind)) {
+                if (self.fail_status) |status| {
+                    if (std.mem.eql(u8, json.string(part.data, "status") orelse "", status)) return error.StreamDown;
+                } else {
+                    return error.StreamDown;
+                }
+            }
+        }
+    }
+};
+
+fn failingInvoke(_: *anyopaque, _: json.Json) anyerror!json.Json {
+    return error.NativeBoom;
+}
+
+test "candidate streams typed projections with Go data" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    var calls: usize = 0;
+    var registry = agent.Registry.init(allocator);
+    try registerTool(&registry, "echo", &calls);
+    const scope_names: []const []const u8 = &[_][]const u8{"echo"};
+    var recorder_model = RecorderModel{ .allocator = allocator, .call_name = "echo" };
+    var stream = StreamRecorder.init(allocator);
+    const options = candidate.Options{
+        .model = recorder_model.model(),
+        .tools = &registry,
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = scope_names },
+        .on_stream = stream.handler(),
+    };
+    const result = try expectSuccess(try candidate.runCandidate(allocator, options, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("done", result.output);
+    try testing.expectEqual(@as(i64, 2), result.steps);
+    try testing.expectEqual(@as(usize, 1), calls);
+    const parts = stream.parts.items;
+    try testing.expectEqual(@as(usize, 7), parts.len);
+    for (parts) |part| {
+        try testing.expectEqualStrings(result.run_id, part.run_id);
+        try testing.expectEqualStrings("s1", part.session_id);
+        try testing.expect(part.at.len > 0);
+    }
+    try testing.expectEqualStrings(models.STREAM_VALUES, parts[0].kind);
+    try testing.expectEqualStrings("go", json.string(parts[0].data, "prompt").?);
+    try testing.expectEqual(@as(i64, 1), json.integer(parts[0].data, "messages", 0));
+    try testing.expectEqualStrings(models.STREAM_MESSAGES, parts[1].kind);
+    try testing.expectEqual(@as(i64, 1), parts[1].step);
+    try testing.expectEqualStrings(models.STREAM_TASKS, parts[2].kind);
+    try testing.expectEqualStrings("start", json.string(parts[2].data, "status").?);
+    try testing.expectEqualStrings("echo", json.string(parts[2].data, "name").?);
+    try testing.expectEqualStrings(models.STREAM_TASKS, parts[3].kind);
+    try testing.expectEqualStrings("end", json.string(parts[3].data, "status").?);
+    try testing.expectEqualStrings("ok", json.string(parts[3].data, "result").?);
+    try testing.expectEqualStrings(models.STREAM_UPDATES, parts[4].kind);
+    try testing.expectEqual(@as(i64, 3), json.integer(parts[4].data, "messages", 0));
+    try testing.expectEqualStrings("echo", json.string(parts[4].data, "tool").?);
+    try testing.expectEqualStrings(models.STREAM_MESSAGES, parts[5].kind);
+    try testing.expectEqual(@as(i64, 2), parts[5].step);
+    try testing.expectEqualStrings(models.STREAM_CHECKPOINT, parts[6].kind);
+    try testing.expectEqual(@as(i64, 2), parts[6].step);
+    try testing.expectEqualStrings(result.run_id, json.string(parts[6].data, "runId").?);
+    try testing.expectEqualStrings("done", json.string(parts[6].data, "output").?);
+}
+
+test "candidate stream callback failure classifies delivery failure" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var static_model = agent.StaticModel{ .content = "ok" };
+    var stream = StreamRecorder.init(allocator);
+    stream.fail_kind = models.STREAM_MESSAGES;
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = static_model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .on_stream = stream.handler(),
+    }, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("STREAM_DELIVERY_FAILED", failure.code);
+    try testing.expectEqualStrings("transport", failure.category);
+    try testing.expectEqualStrings("stream.deliver", failure.operation);
+    try testing.expect(failure.cause.? == error.StreamDown);
+    try testing.expectEqual(@as(usize, 2), stream.parts.items.len);
+
+    var checkpoint_stream = StreamRecorder.init(allocator);
+    checkpoint_stream.fail_kind = models.STREAM_CHECKPOINT;
+    const checkpoint_failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = static_model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .on_stream = checkpoint_stream.handler(),
+    }, .{ .id = "s2" }, "go"));
+    try testing.expectEqualStrings("STREAM_DELIVERY_FAILED", checkpoint_failure.code);
+    try testing.expectEqualStrings("stream.deliver", checkpoint_failure.operation);
+}
+
+test "candidate preserves first primary tool error over stream failure" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    var calls: usize = 0;
+    var registry = agent.Registry.init(allocator);
+    try registry.register(.{
+        .ctx = &calls,
+        .name = "fail",
+        .description = "",
+        .invokeFn = failingInvoke,
+    });
+    const scope_names: []const []const u8 = &[_][]const u8{"fail"};
+    var recorder_model = RecorderModel{ .allocator = allocator, .call_name = "fail" };
+    var stream = StreamRecorder.init(allocator);
+    stream.fail_kind = models.STREAM_TASKS;
+    stream.fail_status = "end";
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = recorder_model.model(),
+        .tools = &registry,
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = scope_names },
+        .on_stream = stream.handler(),
+    }, .{ .id = "s1" }, "go"));
+    try testing.expectEqualStrings("TOOL_INVOCATION_FAILED", failure.code);
+    try testing.expectEqualStrings("tool.invoke", failure.operation);
+    try testing.expect(failure.cause.? == error.NativeBoom);
 }
 
 test "candidate retained options cannot remove policy after construction" {

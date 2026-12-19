@@ -428,6 +428,54 @@ static NSDictionary *PXRAgentFail(NSMutableDictionary<NSString *, id> *options,
     return nil;
 }
 
+static BOOL PXRStreamEmit(NSMutableDictionary<NSString *, id> *options,
+                          NSString *sessionId,
+                          NSString *runId,
+                          NSString *kind,
+                          NSInteger step,
+                          id data,
+                          NSError **streamError) {
+    PXRStreamHandler handler = options[@"onStream"];
+    if (handler == nil) {
+        return YES;
+    }
+    NSDictionary<NSString *, id> *part =
+        PXRStreamPartCreate(runId, sessionId, kind, step, data);
+    NSError *failure = nil;
+    BOOL ok = NO;
+    @try {
+        ok = handler(part, &failure);
+    } @catch (NSException *exception) {
+        failure = PXRCoreError(@"STREAM_ERROR",
+                               exception.reason ?: exception.name ?: @"stream callback failed");
+        ok = NO;
+    }
+    if (ok) {
+        return YES;
+    }
+    if (streamError != NULL) {
+        *streamError = failure ?: PXRCoreError(@"STREAM_ERROR", @"stream callback failed");
+    }
+    return NO;
+}
+
+static NSDictionary *PXRAgentStreamFail(NSMutableDictionary<NSString *, id> *options,
+                                        NSString *sessionId,
+                                        NSString *runId,
+                                        NSError *failure,
+                                        NSError **error) {
+    NSString *code = PXRCodeFromError(failure);
+    NSString *message = failure.localizedDescription.length > 0
+        ? failure.localizedDescription : (code.length > 0 ? code : @"stream failed");
+    PXREventSink sink = options[@"events"];
+    PXREmit(sink, PXREventCreate(@"run.failed", sessionId, runId,
+                                 @{@"error": message ?: @""}));
+    if (error != NULL) {
+        *error = failure ?: PXRCoreError(@"STREAM_ERROR", @"stream callback failed");
+    }
+    return nil;
+}
+
 NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *options,
                                           NSDictionary<NSString *, id> *session,
                                           NSString *prompt,
@@ -462,6 +510,12 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         [messages insertObject:PXRMessageCreate(@"system", systemPrompt) atIndex:0];
     }
     [messages addObject:PXRMessageCreate(@"user", prompt ?: @"")];
+    NSError *valuesError = nil;
+    if (!PXRStreamEmit(options, sessionId, runId, @"values", 0,
+                       @{@"prompt": prompt ?: @"", @"messages": @(messages.count)},
+                       &valuesError)) {
+        return PXRAgentStreamFail(options, sessionId, runId, valuesError, error);
+    }
     NSInteger maxSteps = PXRInteger(options[@"maxSteps"]);
     if (maxSteps <= 0) {
         maxSteps = 8;
@@ -479,6 +533,7 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
     NSDictionary *total = PXRUsageCreate(0, 0);
     PXREmit(sink, PXREventCreate(@"run.started", sessionId, runId, nil));
     for (NSInteger step = 1; step <= maxSteps; step++) {
+        NSError *streamError = nil;
         NSDictionary *response = nil;
         NSError *modelError = nil;
         if (!PXRCallLimitModel(limit, &modelError)) {
@@ -538,12 +593,16 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
             return PXRAgentFail(options, sessionId, runId, PXRCodeFromError(modelError),
                                 modelError.localizedDescription ?: @"model failed", error);
         }
+        NSDictionary *message = response[@"message"] ?: @{};
+        if (!PXRStreamEmit(options, sessionId, runId, @"messages", step, message,
+                           &streamError)) {
+            return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+        }
         total = PXRUsageAdd(total, response[@"usage"] ?: PXRUsageCreate(0, 0));
         if (maxTokens > 0 &&
             PXRInteger(total[@"inputTokens"]) + PXRInteger(total[@"outputTokens"]) > maxTokens) {
             return PXRAgentFail(options, sessionId, runId, @"AGENT_MAX_TOKENS", @"token budget exceeded", error);
         }
-        NSDictionary *message = response[@"message"] ?: @{};
         [messages addObject:message];
         NSArray *calls = PXRArray(message[@"toolCalls"]);
         if (calls.count == 0) {
@@ -556,8 +615,13 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                                         structuredError.localizedDescription, error);
                 }
             }
+            NSDictionary *result = PXRRunResultCreate(runId, output, step, total);
+            if (!PXRStreamEmit(options, sessionId, runId, @"checkpoint", step, result,
+                               &streamError)) {
+                return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+            }
             PXREmit(sink, PXREventCreate(@"run.completed", sessionId, runId, nil));
-            return PXRRunResultCreate(runId, output, step, total);
+            return result;
         }
         for (NSDictionary *call in calls) {
             NSString *originalName = PXRString(call[@"name"]);
@@ -650,8 +714,21 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                 }
             }
             if (skip) {
+                NSDictionary *endData = @{@"status": @"end",
+                                          @"name": activeName ?: @"",
+                                          @"result": response ?: [NSNull null]};
+                if (!PXRStreamEmit(options, sessionId, runId, @"tasks", step, endData,
+                                   &streamError)) {
+                    return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+                }
                 [messages addObject:PXRMessageTool(PXRJSONStringValue(response),
                                                    PXRString(active[@"id"]))];
+                if (!PXRStreamEmit(options, sessionId, runId, @"updates", step,
+                                   @{@"messages": @(messages.count),
+                                     @"tool": activeName ?: @""},
+                                   &streamError)) {
+                    return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+                }
                 continue;
             }
             if (!PXRNameAllowed(allowedTools, PXRString(active[@"name"]))) {
@@ -694,17 +771,45 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
             PXREmit(sink, PXREventCreate(@"tool.call", sessionId, runId,
                                         @{@"name": PXRString(active[@"name"]),
                                           @"arguments": active[@"arguments"] ?: @{}}));
+            if (!PXRStreamEmit(options, sessionId, runId, @"tasks", step,
+                               @{@"status": @"start",
+                                 @"name": activeName ?: @"",
+                                 @"arguments": active[@"arguments"] ?: @{}},
+                               &streamError)) {
+                return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+            }
             PXRToolInvoke invoke = tool[@"invoke"];
             NSError *toolError = nil;
             id value = invoke != nil ? invoke(active[@"arguments"] ?: @{}, &toolError)
                                      : active[@"arguments"];
+            id resultValue = toolError != nil ? [NSNull null] : (value ?: [NSNull null]);
+            NSMutableDictionary *endData = [@{@"status": @"end",
+                                              @"name": activeName ?: @"",
+                                              @"result": resultValue} mutableCopy];
+            if (toolError != nil) {
+                NSString *code = PXRCodeFromError(toolError);
+                NSString *messageText = toolError.localizedDescription;
+                endData[@"error"] = messageText.length > 0
+                    ? messageText : (code.length > 0 ? code : @"tool failed");
+            }
+            if (!PXRStreamEmit(options, sessionId, runId, @"tasks", step, endData,
+                               &streamError)) {
+                if (toolError == nil) {
+                    return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+                }
+            }
             if (toolError != nil) {
                 return PXRAgentFail(options, sessionId, runId, PXRCodeFromError(toolError),
                                     toolError.localizedDescription ?: @"tool failed", error);
             }
-            id resultValue = value ?: [NSNull null];
             NSString *content = PXRJSONText(pii ? PXRRedactValue(resultValue) : resultValue, NULL) ?: @"null";
             [messages addObject:PXRMessageTool(content, PXRString(active[@"id"]))];
+            if (!PXRStreamEmit(options, sessionId, runId, @"updates", step,
+                               @{@"messages": @(messages.count),
+                                 @"tool": activeName ?: @""},
+                               &streamError)) {
+                return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+            }
         }
     }
     return PXRAgentFail(options, sessionId, runId, @"AGENT_MAX_STEPS", @"maximum steps exceeded", error);

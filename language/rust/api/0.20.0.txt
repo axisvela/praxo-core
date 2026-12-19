@@ -156,6 +156,16 @@ impl SubagentStatus
 method pub fn terminal(&self) -> bool
 method pub fn wire(&self) -> &'static str
 
+## enum praxo_core::execution::EffectCertainty
+pub enum EffectCertainty { Committed, NoEffect, Unknown, }
+impl Clone for EffectCertainty
+impl Copy for EffectCertainty
+impl Debug for EffectCertainty
+impl EffectCertainty
+impl Eq for EffectCertainty
+impl PartialEq for EffectCertainty
+method pub fn as_str(self) -> &'static str
+
 ## enum praxo_core::hitl::InterruptAction
 pub enum InterruptAction { Approve, Edit, Reject, Respond, }
 impl Clone for InterruptAction
@@ -192,6 +202,33 @@ pub fn truncate_to_tokens(value: &str, tokens: usize) -> String
 
 ## fn praxo_core::event::now_iso
 pub fn now_iso() -> String
+
+## fn praxo_core::execution::current_deadline
+pub fn current_deadline() -> Option<Instant>
+
+## fn praxo_core::execution::deadline_expired
+pub fn deadline_expired() -> bool
+
+## fn praxo_core::execution::deadline_owned
+pub fn deadline_owned() -> bool
+
+## fn praxo_core::execution::effects
+pub fn effects( effect_verified: bool, pre_effect_verified: bool, retry_safe: bool, ) -> Result<EffectAssessment>
+
+## fn praxo_core::execution::enter_deadline
+pub fn enter_deadline(timeout: Duration) -> DeadlineScope
+
+## fn praxo_core::execution::metric_labels
+pub fn metric_labels( labels: &BTreeMap<String, String>, ) -> Result<BTreeMap<String, String>>
+
+## fn praxo_core::execution::outcome
+pub fn outcome( state: &str, reason: &str, effect_verified: bool, pre_effect_verified: bool, retry_safe: bool, ) -> Result<ExecutionOutcome>
+
+## fn praxo_core::execution::remaining_time
+pub fn remaining_time() -> Option<Duration>
+
+## fn praxo_core::execution::validate_outcome_record
+pub fn validate_outcome_record(record: &OutcomeRecord) -> Result<()>
 
 ## fn praxo_core::jsonschema::validate
 pub fn validate(schema: &Value, data: &Value) -> Vec<ValidationError>
@@ -263,6 +300,8 @@ pub fn strip_markup(content: &str) -> String
 ## module praxo_core::errors
 
 ## module praxo_core::event
+
+## module praxo_core::execution
 
 ## module praxo_core::hitl
 
@@ -398,7 +437,7 @@ method pub fn spec(&self) -> ToolSpec
 method pub fn tool(&self) -> &McpTool
 
 ## struct praxo_core::adapters::otel::Sink
-pub struct Sink { pub endpoint: String, pub service_name: String, pub allowed_data_keys: Vec<String>, /* private fields */ }
+pub struct Sink { pub endpoint: String, pub service_name: String, pub allowed_data_keys: Vec<String>, pub include_correlation_ids: bool, /* private fields */ }
 impl Sink
 impl Sink for Sink
 method pub fn emit(&self, event: &Event) -> Result<()>
@@ -413,7 +452,7 @@ method pub fn run(&self, session: &Session, prompt: &str) -> Result<RunResult>
 method pub fn run_stream( &self, session: &Session, prompt: &str, on_delta: &mut dyn FnMut(&str) -> Result<()>, ) -> Result<RunResult>
 
 ## struct praxo_core::agent::AgentOptions
-pub struct AgentOptions { pub model: Arc<dyn Model>, pub tools: Option<Arc<Registry>>, pub events: Option<Arc<dyn Sink>>, pub policy: Option<Arc<dyn Hook>>, pub system_prompt: String, pub memory_files: Vec<String>, pub context: Option<ContextBudget>, pub compactor: Option<Arc<dyn ContextCompactor>>, pub offloader: Option<Arc<dyn Offloader>>, pub offload_threshold_bytes: usize, pub middleware: Vec<Box<dyn Middleware>>, pub model_middleware: Vec<ModelMiddleware>, pub structured_output: Option<StructuredOutput>, pub allowed_tools: Vec<String>, pub tool_selector: Option<Arc<dyn ToolSelector>>, pub pii_redactor: Option<PiiRedactor>, pub model_call_limit: usize, pub tool_call_limit: usize, pub fallback_model: Option<Arc<dyn Model>>, pub tool_choice: Option<String>, pub response_format: Option<ResponseFormat>, pub max_steps: usize, pub max_parallel_tools: usize, pub cancellation: Option<CancellationToken>, pub streaming_model: Option<Arc<dyn StreamingModel>>, pub max_tokens: i64, pub interrupt_on: Vec<String>, pub on_interrupt_decision: Option<InterruptHandler>, pub on_interrupt: Option<InterruptApproval>, pub require_policy: bool, pub require_tool_scope: bool, pub scope: Option<ToolScope>, pub allow_no_policy: bool, pub legacy: bool, }
+pub struct AgentOptions { pub model: Arc<dyn Model>, pub tools: Option<Arc<Registry>>, pub events: Option<Arc<dyn Sink>>, pub policy: Option<Arc<dyn Hook>>, pub system_prompt: String, pub memory_files: Vec<String>, pub context: Option<ContextBudget>, pub compactor: Option<Arc<dyn ContextCompactor>>, pub offloader: Option<Arc<dyn Offloader>>, pub offload_threshold_bytes: usize, pub middleware: Vec<Box<dyn Middleware>>, pub model_middleware: Vec<ModelMiddleware>, pub structured_output: Option<StructuredOutput>, pub allowed_tools: Vec<String>, pub tool_selector: Option<Arc<dyn ToolSelector>>, pub pii_redactor: Option<PiiRedactor>, pub model_call_limit: usize, pub tool_call_limit: usize, pub fallback_model: Option<Arc<dyn Model>>, pub tool_choice: Option<String>, pub response_format: Option<ResponseFormat>, pub max_steps: usize, pub max_parallel_tools: usize, pub cancellation: Option<CancellationToken>, pub streaming_model: Option<Arc<dyn StreamingModel>>, pub max_tokens: i64, pub interrupt_on: Vec<String>, pub on_interrupt_decision: Option<InterruptHandler>, pub on_interrupt: Option<InterruptApproval>, pub on_stream: Option<StreamHandler>, pub require_policy: bool, pub require_tool_scope: bool, pub scope: Option<ToolScope>, pub allow_no_policy: bool, pub legacy: bool, pub deadline_ms: u64, pub outcome_ledger: Option<Arc<dyn OutcomeLedger>>, }
 impl AgentOptions
 method pub fn legacy(model: Arc<dyn Model>) -> Self
 method pub fn new(model: Arc<dyn Model>) -> Self
@@ -512,7 +551,7 @@ impl Clone for SubagentTask
 impl Debug for SubagentTask
 
 ## struct praxo_core::errors::PraxoError
-pub struct PraxoError { pub code: &'static str, pub message: String, }
+pub struct PraxoError { pub code: &'static str, pub message: String, pub secondary: Vec<PraxoError>, }
 impl Clone for PraxoError
 impl Debug for PraxoError
 impl Display for PraxoError
@@ -520,8 +559,10 @@ impl Error for PraxoError
 impl PraxoError
 method pub fn aborted() -> Self
 method pub fn approval_denied(message: impl Into<String>) -> Self
+method pub fn attach_secondary(&mut self, error: PraxoError)
 method pub fn checkpoint(message: impl Into<String>) -> Self
 method pub fn context_budget() -> Self
+method pub fn deadline_exceeded() -> Self
 method pub fn interrupt_decision_invalid(message: impl Into<String>) -> Self
 method pub fn interrupt_unhandled() -> Self
 method pub fn max_steps() -> Self
@@ -540,11 +581,13 @@ method pub fn model_call_limit() -> Self
 method pub fn new(code: &'static str, message: impl Into<String>) -> Self
 method pub fn plugin(message: impl Into<String>) -> Self
 method pub fn policy(message: impl Into<String>) -> Self
+method pub fn secondary_errors(&self) -> &[PraxoError]
 method pub fn structured_output(message: impl Into<String>) -> Self
 method pub fn tool_call_limit() -> Self
 method pub fn tool_not_found(message: impl Into<String>) -> Self
 method pub fn tool_not_selected() -> Self
 method pub fn type_not_allowed(message: impl Into<String>) -> Self
+method pub fn with_secondary_error(self, error: PraxoError) -> Self
 
 ## struct praxo_core::event::Event
 pub struct Event { pub kind: String, pub session_id: String, pub run_id: Option<String>, pub data: Option<Map<String, Value>>, pub at: Option<String>, }
@@ -568,6 +611,40 @@ pub struct MultiSink { /* private fields */ }
 impl MultiSink
 impl Sink for MultiSink
 method pub fn new(sinks: Vec<Arc<dyn Sink>>) -> Self
+
+## struct praxo_core::execution::DeadlineScope
+pub struct DeadlineScope { /* private fields */ }
+impl Drop for DeadlineScope
+
+## struct praxo_core::execution::EffectAssessment
+pub struct EffectAssessment { pub effect_certainty: EffectCertainty, pub retry_authorized: bool, }
+impl Clone for EffectAssessment
+impl Debug for EffectAssessment
+impl Eq for EffectAssessment
+impl PartialEq for EffectAssessment
+
+## struct praxo_core::execution::ExecutionOutcome
+pub struct ExecutionOutcome { pub state: String, pub reason: String, pub effect_certainty: EffectCertainty, pub retry_authorized: bool, }
+impl Clone for ExecutionOutcome
+impl Debug for ExecutionOutcome
+impl Eq for ExecutionOutcome
+impl PartialEq for ExecutionOutcome
+
+## struct praxo_core::execution::MemoryOutcomeLedger
+pub struct MemoryOutcomeLedger { /* private fields */ }
+impl Default for MemoryOutcomeLedger
+impl MemoryOutcomeLedger
+impl OutcomeLedger for MemoryOutcomeLedger
+method pub fn all_records(&self) -> Vec<OutcomeRecord>
+method pub fn load_outcome(&self, run_id: &str) -> Option<OutcomeRecord>
+method pub fn new() -> Self
+
+## struct praxo_core::execution::OutcomeRecord
+pub struct OutcomeRecord { pub run_id: String, pub session_id: String, pub state: String, pub reason: String, pub effect_certainty: EffectCertainty, pub retry_authorized: bool, }
+impl Clone for OutcomeRecord
+impl Debug for OutcomeRecord
+impl Eq for OutcomeRecord
+impl PartialEq for OutcomeRecord
 
 ## struct praxo_core::hitl::Interrupt
 pub struct Interrupt { pub run_id: String, pub session_id: String, pub call: ToolCall, }
@@ -912,6 +989,9 @@ pub trait SubagentRunner: Send + Sync { fn run(&self, request: &SubagentRequest)
 ## trait praxo_core::event::Sink
 pub trait Sink: Send + Sync { fn emit(&self, event: &Event) -> Result<()>; }
 
+## trait praxo_core::execution::OutcomeLedger
+pub trait OutcomeLedger: Send + Sync { fn record_outcome(&self, record: &OutcomeRecord) -> Result<()>; }
+
 ## trait praxo_core::memory::Store
 pub trait Store: Send + Sync { fn put(&self, session_id: &str, record: MemoryRecord) -> Result<()>; fn search( &self, session_id: &str, query: &str, limit: usize, ) -> Result<Vec<MemoryRecord>>; }
 
@@ -942,6 +1022,9 @@ pub trait Tool: Send + Sync { fn name(&self) -> &str; fn description(&self) -> &
 ## type praxo_core::errors::Result
 pub type Result<T> = Result<T, PraxoError>;
 
+## type praxo_core::execution::SharedOutcomeLedger
+pub type SharedOutcomeLedger = Arc<dyn OutcomeLedger>;
+
 ## type praxo_core::hitl::InterruptApproval
 pub type InterruptApproval = Arc<dyn Fn(&Interrupt) -> Result<bool> + Send + Sync>;
 
@@ -953,3 +1036,6 @@ pub type ModelHandler = Box<dyn Fn(&Request) -> Result<Response> + Send + Sync>;
 
 ## type praxo_core::middleware::ModelMiddleware
 pub type ModelMiddleware = Box<dyn Fn(ModelHandler) -> ModelHandler + Send + Sync>;
+
+## type praxo_core::stream::StreamHandler
+pub type StreamHandler = Arc<dyn Fn(&StreamPart) -> Result<()> + Send + Sync>;

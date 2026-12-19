@@ -4,9 +4,19 @@ public sealed class PraxoException : Exception
 {
     public string Code { get; }
 
+    public List<Exception> SecondaryErrors { get; } = new();
+
     public PraxoException(string code, string message) : base(message)
     {
         Code = code;
+    }
+
+    public void AddSecondary(Exception error)
+    {
+        if (!ReferenceEquals(this, error) && !SecondaryErrors.Contains(error))
+        {
+            SecondaryErrors.Add(error);
+        }
     }
 
     public static PraxoException ModelCallLimit()

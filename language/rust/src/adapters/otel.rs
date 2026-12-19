@@ -11,6 +11,7 @@ pub struct Sink {
     pub endpoint: String,
     pub service_name: String,
     pub allowed_data_keys: Vec<String>,
+    pub include_correlation_ids: bool,
     transport: Arc<dyn Transport>,
 }
 
@@ -24,6 +25,7 @@ impl Sink {
             endpoint: endpoint.into(),
             service_name: "praxo-core".to_string(),
             allowed_data_keys: Vec::new(),
+            include_correlation_ids: false,
             transport,
         }
     }
@@ -54,12 +56,14 @@ impl Sink {
         let span_id = format!("{:016x}", fnv1a(&format!("{key}|span"), 0x100000001b3));
 
         let mut attributes = vec![attribute("praxo.event.type", &event.kind)];
-        if !event.session_id.is_empty() {
-            attributes.push(attribute("praxo.session.id", &event.session_id));
-        }
-        if let Some(run_id) = &event.run_id {
-            if !run_id.is_empty() {
-                attributes.push(attribute("praxo.run.id", run_id));
+        if self.include_correlation_ids {
+            if !event.session_id.is_empty() {
+                attributes.push(attribute("praxo.session.id", &event.session_id));
+            }
+            if let Some(run_id) = &event.run_id {
+                if !run_id.is_empty() {
+                    attributes.push(attribute("praxo.run.id", run_id));
+                }
             }
         }
         if let Some(at) = &event.at {

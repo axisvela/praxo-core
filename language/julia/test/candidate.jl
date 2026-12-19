@@ -374,3 +374,59 @@ end
     candidate_failure("AGENT_POLICY_REQUIRED", "run.validate",
         () -> cand_run(frozen))
 end
+
+@testset "Julia candidate binds tools at assembly" begin
+    for all_at_assembly in (false, true)
+        original_calls = Ref(0)
+        replacement_calls = Ref(0)
+        late_calls = Ref(0)
+        registry = ToolRegistry()
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("echo", "original",
+                     arguments -> (original_calls[] += 1; "original")))
+        captured = Ref{Any}(nothing)
+        model = CandModel((request, call) -> begin
+            call == 1 && (captured[] = request)
+            if call == 1
+                Response(CandModels.message_assistant("",
+                    [ToolCall("c1", "echo", Dict{String,Any}())]))
+            else
+                Response(CandModels.message_assistant("done"))
+            end
+        end)
+        options = cand_options(model; policy=CandPolicy(true),
+                               scope=all_at_assembly ? nothing : ["echo"],
+                               allow_all_tools=all_at_assembly,
+                               tools=registry)
+        runner = Candidate.Runner(options)
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("echo", "replacement",
+                     arguments -> (replacement_calls[] += 1; "replacement")))
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("late", "late",
+                     arguments -> (late_calls[] += 1; "late")))
+        result = Candidate.run(runner, Session("binding"), "go")
+        @test result.output == "done"
+        @test original_calls[] == 1
+        @test replacement_calls[] == 0
+        @test late_calls[] == 0
+        @test [spec.name for spec in captured[].tools] == ["echo"]
+        @test captured[].tools[1].description == "original"
+    end
+
+    order_registry = ToolRegistry()
+    PraxoCore.AgentRuntime.register!(order_registry,
+        FuncTool("zebra", "Zebra", arguments -> "zebra"))
+    PraxoCore.AgentRuntime.register!(order_registry,
+        FuncTool("alpha", "Alpha", arguments -> "alpha"))
+    ordered = Ref{Any}(nothing)
+    order_model = CandModel((request, call) -> begin
+        ordered[] = request.tools
+        Response(CandModels.message_assistant("done"))
+    end)
+    order_options = cand_options(order_model; policy=CandPolicy(true),
+                                 scope=["zebra", "alpha"], tools=order_registry)
+    @test Candidate.run(Candidate.Runner(order_options),
+                        Session("binding-order"), "go").output == "done"
+    @test [spec.name for spec in ordered[]] == ["alpha", "zebra"]
+end

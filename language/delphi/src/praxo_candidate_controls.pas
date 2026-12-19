@@ -14,6 +14,8 @@ type
 
 procedure PraxoCandidateEmitSink(Host: TPraxoAgentHost; const EventType: UTF8String;
   Data: TJSONObject);
+procedure PraxoCandidateEmitStream(const Options: TPraxoCandidateOptions;
+  const RunId, SessionId, Kind: UTF8String; Step: Integer; Data: TJSONData);
 procedure PraxoCandidateEmitToolData(Host: TPraxoAgentHost; const EventType, Name: UTF8String;
   Arguments: TJSONObject);
 procedure PraxoCandidateAuthorize(const Options: TPraxoCandidateOptions;
@@ -42,6 +44,25 @@ begin
         else
           PraxoCandidateFailAt(E, 'stream.deliver');
     end;
+end;
+
+procedure PraxoCandidateEmitStream(const Options: TPraxoCandidateOptions;
+  const RunId, SessionId, Kind: UTF8String; Step: Integer; Data: TJSONData);
+var
+  Part: TPraxoStreamPart;
+begin
+  if not Assigned(Options.OnStream) then
+    Exit;
+  Part := PraxoStreamPartNew(RunId, SessionId, Kind, Step, Data, '');
+  try
+    Options.OnStream(Part);
+  except
+    on E: Exception do
+      if E is EPraxoCandidateFailure then
+        raise
+      else
+        PraxoCandidateFailAt(E, 'stream.deliver');
+  end;
 end;
 
 procedure PraxoCandidateEmitSink(Host: TPraxoAgentHost; const EventType: UTF8String;

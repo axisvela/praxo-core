@@ -42,6 +42,7 @@ fn missing_model_callback(_request Request) !Response {
 }
 
 pub type DeltaHandler = fn (delta string)
+pub type StreamHandler = fn (part StreamPart) !
 pub type ModelHandler = fn (kind string, request_value Request) !Response
 pub type ModelMiddleware = fn (next ModelHandler) ModelHandler
 pub type ToolResultHandler = fn (call_value ToolCall, value json2.Any, failure string)
@@ -187,6 +188,7 @@ pub mut:
 	policy_action ?PolicyActionHook
 	allowed_tools []string
 	on_delta      DeltaHandler = noop_delta
+	on_stream     ?StreamHandler
 	streaming     bool
 	interrupt_on  []string
 	on_interrupt_decision ?InterruptDecisionHandler
@@ -247,6 +249,56 @@ fn emit_event_checked(events &Sink, kind string, session_id string, run_id strin
 	sink.last_error = ''
 	sink.emit(Event{kind: kind, session_id: session_id, run_id: run_id, data: data})
 	return sink.last_error
+}
+
+fn emit_stream(options AgentOptions, run_id string, session_id string, kind string,
+	step int, data json2.Any) ! {
+	handler := options.on_stream or { return }
+	part := stream_part(run_id, session_id, kind, step, data, time.now().str())
+	handler(part)!
+}
+
+fn stream_values_data(prompt string, count int) json2.Any {
+	mut data := map[string]json2.Any{}
+	data['prompt'] = json2.Any(prompt)
+	data['messages'] = json2.Any(f64(count))
+	return json2.Any(data)
+}
+
+fn stream_updates_data(count int, tool string) json2.Any {
+	mut data := map[string]json2.Any{}
+	data['messages'] = json2.Any(f64(count))
+	data['tool'] = json2.Any(tool)
+	return json2.Any(data)
+}
+
+fn stream_task_start_data(name string, arguments map[string]json2.Any) json2.Any {
+	mut data := map[string]json2.Any{}
+	data['status'] = json2.Any('start')
+	data['name'] = json2.Any(name)
+	data['arguments'] = json2.Any(arguments.clone())
+	return json2.Any(data)
+}
+
+fn stream_task_end_data(name string, result_value json2.Any, failure string) json2.Any {
+	mut data := map[string]json2.Any{}
+	data['status'] = json2.Any('end')
+	data['name'] = json2.Any(name)
+	data['result'] = result_value
+	if failure != '' {
+		data['error'] = json2.Any(failure)
+	}
+	return json2.Any(data)
+}
+
+fn stream_result_data(result_value RunResult) json2.Any {
+	mut data := map[string]json2.Any{}
+	data['runId'] = json2.Any(result_value.run_id)
+	data['output'] = json2.Any(result_value.output)
+	data['steps'] = json2.Any(f64(result_value.steps))
+	data['inputTokens'] = json2.Any(f64(result_value.usage.input_tokens))
+	data['outputTokens'] = json2.Any(f64(result_value.usage.output_tokens))
+	return json2.Any(data)
 }
 
 fn is_cancelled(options AgentOptions) bool {
@@ -342,8 +394,11 @@ fn apply_interrupt(options AgentOptions, call ToolCall, run_id string,
 	return InterruptResult{call: call}
 }
 
-fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
+fn run_agent_inner(options AgentOptions, session_value Session, run_id string, prompt string,
 	mut messages []Message) !RunResult {
+	emit_stream(options, run_id, session_value.id, 'values', 0,
+		stream_values_data(prompt, messages.len)) or { return err }
+	emit_event(options.events, 'run.started', session_value.id, run_id, json2.null)
 	max_steps := if options.max_steps > 0 { options.max_steps } else { 8 }
 	mut total := usage(0, 0)
 	mut limit := call_limit(options.model_call_limit, options.tool_call_limit)
@@ -392,6 +447,8 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 		}
 		kind := if options.streaming { 'stream' } else { 'generate' }
 		result := model_call(kind, request(model_messages, specs)) or { return err }
+		emit_stream(options, run_id, session_value.id, 'messages', step,
+			json2.Any(message_wire(result.message))) or { return err }
 		total = usage_plus(total, result.usage)
 		if options.max_tokens > 0 && total.input_tokens + total.output_tokens > options.max_tokens {
 			return praxo_error('AGENT_MAX_TOKENS', 'token budget exceeded')
@@ -410,6 +467,7 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 		mut effective_calls := []ToolCall{cap: result.message.tool_calls.len}
 		mut tool_messages := []Message{cap: result.message.tool_calls.len}
 		mut first_error := ''
+		existing_count := messages.len + 1
 		for call_value in result.message.tool_calls {
 			mut active := call_value
 			if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
@@ -444,8 +502,22 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 				authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()))!
 			}
 			if skip {
+				emit_stream(options, run_id, session_value.id, 'tasks', step,
+					stream_task_end_data(active.name, json2.Any(response), '')) or {
+					if first_error != '' {
+						return error(first_error)
+					}
+					return err
+				}
 				tool_messages << message_tool(encode_json(json2.Any(response)), active.id)
 				observe_tool_result(options, active, json2.Any(response), '')
+				emit_stream(options, run_id, session_value.id, 'updates', step,
+					stream_updates_data(existing_count + tool_messages.len, active.name)) or {
+					if first_error != '' {
+						return error(first_error)
+					}
+					return err
+				}
 				continue
 			}
 			index := find_tool_index(options.tools, active.name)
@@ -456,6 +528,13 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 			data['name'] = json2.Any(active.name)
 			data['arguments'] = json2.Any(active.arguments)
 			emit_event(options.events, 'tool.call', session_value.id, run_id, json2.Any(data))
+			emit_stream(options, run_id, session_value.id, 'tasks', step,
+				stream_task_start_data(active.name, active.arguments)) or {
+				if first_error != '' {
+					return error(first_error)
+				}
+				return err
+			}
 			mut tool := options.tools[index]
 			mut failure_text := ''
 			mut value := tool.call_result(active.arguments) or {
@@ -468,13 +547,31 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string,
 				if first_error == '' {
 					first_error = classified.msg()
 				}
+				emit_stream(options, run_id, session_value.id, 'tasks', step,
+					stream_task_end_data(active.name, json2.null, classified.msg())) or {
+					return error(first_error)
+				}
 				continue
+			}
+			emit_stream(options, run_id, session_value.id, 'tasks', step,
+				stream_task_end_data(active.name, value, '')) or {
+				if first_error != '' {
+					return error(first_error)
+				}
+				return err
 			}
 			if options.pii_redaction {
 				value = redact_value(value)
 			}
 			tool_messages << message_tool(encode_json(value), active.id)
 			observe_tool_result(options, active, value, '')
+			emit_stream(options, run_id, session_value.id, 'updates', step,
+				stream_updates_data(existing_count + tool_messages.len, active.name)) or {
+				if first_error != '' {
+					return error(first_error)
+				}
+				return err
+			}
 		}
 		messages << Message{
 			role: role_assistant
@@ -507,8 +604,7 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 		messages.insert(0, message(role_system, options.system_prompt))
 	}
 	messages << message(role_user, prompt)
-	emit_event(options.events, 'run.started', session_value.id, run_id, json2.null)
-	result := run_agent_inner(options, session_value, run_id, mut messages) or {
+	result := run_agent_inner(options, session_value, run_id, prompt, mut messages) or {
 		_ := call_after_run(options, RunResult{}, err.msg())
 		mut data := map[string]json2.Any{}
 		data['error'] = json2.Any(err.msg())
@@ -528,6 +624,13 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 		data['error'] = json2.Any(cleanup_error)
 		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
 		return error(cleanup_error)
+	}
+	emit_stream(options, run_id, session_value.id, 'checkpoint', result.steps,
+		stream_result_data(result)) or {
+		mut data := map[string]json2.Any{}
+		data['error'] = json2.Any(err.msg())
+		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
+		return err
 	}
 	delivery_error := emit_event_checked(options.events, 'run.completed', session_value.id, run_id,
 		json2.null)

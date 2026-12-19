@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-20
+
+Source tag `ruby/v0.20.0`.
+
 ## 0.19.0 - 2026-12-19
 
 Source tag `ruby/v0.19.0`.

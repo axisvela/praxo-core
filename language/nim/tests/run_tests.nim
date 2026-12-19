@@ -1358,6 +1358,43 @@ proc testCandidateRetainedGovernance() =
   assert runCandidate(widened, newSession("c1"), "go").output == "done"
   assert evilCalls == 1
 
+proc testCandidateToolBinding() =
+  for allTools in [false, true]:
+    var originalCalls = 0
+    var replacementCalls = 0
+    let original = newTool("echo", "Original echo", proc(arguments: JsonNode): JsonNode =
+      inc originalCalls
+      return %"original")
+    let replacement = newTool("echo", "Replacement echo", proc(arguments: JsonNode): JsonNode =
+      inc replacementCalls
+      return %"replacement")
+    let alpha = newTool("alpha", "Alpha")
+    var seen: seq[ToolSpec] = @[]
+    var step = 0
+    var options = newCandidateOptions(callbackModel(proc(request: Request): Response =
+      seen = request.tools
+      inc step
+      if step == 1:
+        return newResponse(newMessageAssistant("", @[
+          newToolCall("c1", "echo", newJObject())]))
+      return newResponse(newMessageAssistant("done"))))
+    options.allowNoPolicy = true
+    options.options.tools = @[original, alpha]
+    if allTools:
+      options.allowAllTools = true
+    else:
+      options.toolScope = some(@["echo", "alpha"])
+    let runner = newCandidateAgent(options)
+    options.options.tools = @[replacement, alpha]
+    options.options.tools.add(newTool("late", "Late"))
+    let result = runCandidate(runner, newSession("c1"), "go")
+    assert result.output == "done"
+    assert seen.len == 2
+    assert seen[0].name == "alpha"
+    assert seen[1].name == "echo" and seen[1].description == "Original echo"
+    assert originalCalls == 1
+    assert replacementCalls == 0
+
 proc testCandidateErrors() =
   let nativePolicy: ref CatchableError = newException(ValueError, "credential-policy")
   var policyOptions = candidateBase()
@@ -1935,6 +1972,7 @@ proc testPortableConfig() =
 
 testCandidateGovernance()
 testCandidateRetainedGovernance()
+testCandidateToolBinding()
 testCandidateErrors()
 testExec01EffectiveCallHistory()
 testExec02ModelMiddlewareOrdering()

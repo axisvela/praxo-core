@@ -125,6 +125,7 @@ runGeneration fixture simulateFailure = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] "Generate bounded tests for the fixed fixture."
     reads <- readIORef readsRef

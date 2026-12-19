@@ -14,7 +14,8 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
                               messages = NULL, allow_no_policy = FALSE,
                               allow_all_tools = FALSE, require_policy = FALSE,
                               require_tool_scope = FALSE,
-                              model_middleware = list(), on_tool_result = NULL) {
+                              model_middleware = list(), on_tool_result = NULL,
+                              on_stream = NULL) {
   options <- new.env(parent = emptyenv())
   options$model <- model
   options$tools <- tools
@@ -40,6 +41,7 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
   options$require_tool_scope <- require_tool_scope
   options$model_middleware <- model_middleware
   options$on_tool_result <- on_tool_result
+  options$on_stream <- on_stream
   options$registered_snapshot <- if (isTRUE(allow_all_tools) && is.null(scope)) {
     candidate_tool_names(tools)
   } else {
@@ -71,6 +73,8 @@ candidate_registry <- function(tools) {
   for (tool in tools) {
     name <- tool$name
     if (is.character(name) && length(name) == 1L && !is.na(name) && nzchar(name)) {
+      if (is.environment(tool)) tool <- as.list(tool, all.names = TRUE)
+      tool$spec <- tool_spec_for(tool)
       registry[[name]] <- tool
     }
   }
@@ -155,6 +159,11 @@ candidate_wrap_policy <- function(policy) {
 candidate_wrap_delta <- function(handler) {
   if (is.null(handler)) return(NULL)
   function(delta) candidate_call("stream.deliver", handler(delta))
+}
+
+candidate_wrap_stream <- function(handler) {
+  if (is.null(handler)) return(NULL)
+  function(part) candidate_call("stream.deliver", handler(part))
 }
 
 candidate_wrap_decision <- function(handler) {
@@ -248,6 +257,8 @@ candidate_prepare <- function(source) {
   }
   if (length(legacy) > 0L) resolved <- resolved[resolved %in% legacy]
   resolved <- unique(resolved)
+  if (length(resolved) > 1L) resolved <- sort(resolved, method = "radix")
+  bound_tools <- candidate_registry(source$tools)
   delta <- candidate_wrap_delta(source$on_delta)
   streaming <- NULL
   if (!is.null(source$on_delta)) {
@@ -272,7 +283,7 @@ candidate_prepare <- function(source) {
       candidate_call("model.generate", candidate_validate_response(model_fn(request)))
     },
     prompt = NULL,
-    tools = candidate_wrap_tools(source$tools, resolved),
+    tools = candidate_wrap_tools(bound_tools, resolved),
     events = candidate_wrap_sink(source$events),
     max_steps = source$max_steps %||% 8L,
     max_tokens = source$max_tokens %||% 0L,
@@ -296,7 +307,8 @@ candidate_prepare <- function(source) {
     tool_serializer = function(value) {
       candidate_call("tool.result", json_encode(value))
     },
-    error_projector = candidate_projection
+    error_projector = candidate_projection,
+    on_stream = candidate_wrap_stream(source$on_stream)
   )
 }
 
@@ -322,7 +334,8 @@ candidate_runner <- function(options) {
       allow_all_tools = options$allow_all_tools,
       require_policy = options$require_policy,
       require_tool_scope = options$require_tool_scope,
-      registered_snapshot = options$registered_snapshot
+      registered_snapshot = options$registered_snapshot,
+      tools = candidate_registry(options$tools)
     )
   }
   function(prompt, session = NULL, session_id = NULL) {

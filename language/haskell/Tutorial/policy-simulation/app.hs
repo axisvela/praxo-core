@@ -125,6 +125,7 @@ runSimulation scenario simulateFailure = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] "Simulate the fixed population and draft a review-only report."
     reads <- readIORef readsRef

@@ -101,6 +101,7 @@ public final class AgentOptions {
     public var onInterruptDecision: InterruptHandler?
     public var onInterrupt: InterruptApproval?
     public var onDelta: ((String) -> Void)?
+    public var onStream: ((StreamPart) throws -> Void)?
     public var requirePolicy: Bool = false
     public var requireToolScope: Bool = false
 
@@ -135,8 +136,10 @@ public final class Agent {
         }
         messages.append(Message.text(Roles.user, prompt))
         var usage = Usage()
-        emit("run.started", session.id, runID)
         do {
+            try emitStream(runID, session.id, "values", 0,
+                           ["prompt": prompt, "messages": messages.count])
+            emit("run.started", session.id, runID)
             for step in 1...maxSteps {
                 try authorize(Action(kind: "model.generate", sessionID: session.id))
                 if let budget = options.context {
@@ -157,28 +160,40 @@ public final class Agent {
                 } else {
                     response = try options.model.generate(request)
                 }
+                try emitStream(runID, session.id, "messages", step, response.message)
                 usage = usage.plus(response.usage)
                 if options.maxTokens > 0 && usage.inputTokens + usage.outputTokens > options.maxTokens {
                     throw PraxoError("AGENT_MAX_TOKENS", "token budget")
                 }
                 messages.append(response.message)
                 if response.message.toolCalls.isEmpty {
+                    let result = RunResult(
+                        runID: runID,
+                        output: response.message.content ?? "",
+                        steps: step,
+                        usage: usage
+                    )
+                    try emitStream(runID, session.id, "checkpoint", result.steps, result)
                     emit("run.completed", session.id, runID)
-                    return RunResult(runID: runID, output: response.message.content ?? "", steps: step, usage: usage)
+                    return result
                 }
                 for call in response.message.toolCalls {
-                    messages.append(try invokeTool(call, runID, session.id))
+                    let (message, name) = try invokeTool(call, runID, session.id, step)
+                    messages.append(message)
+                    try emitStream(runID, session.id, "updates", step,
+                                   ["messages": messages.count, "tool": name])
                 }
             }
             throw PraxoError("AGENT_MAX_STEPS", "maximum steps")
         } catch {
             let praxo = error as? PraxoError
             emit("run.failed", session.id, runID, ["error": praxo?.message ?? "\(error)"])
-            throw PraxoError(praxo?.code ?? "", praxo?.message ?? "\(error)")
+            throw error
         }
     }
 
-    private func invokeTool(_ call: ToolCall, _ runID: String, _ sessionID: String) throws -> Message {
+    private func invokeTool(_ call: ToolCall, _ runID: String, _ sessionID: String,
+                            _ step: Int) throws -> (Message, String) {
         let originalName = call.name
         let originalArguments = call.arguments
         if !toolAllowed(originalName) {
@@ -199,7 +214,7 @@ public final class Agent {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED", "agent: tool \(active.name) is not allowed")
         }
         if let response = try applyInterrupt(&active, runID, sessionID) {
-            return Message.tool(try Json.stringify(response), toolID: active.id)
+            return (Message.tool(try Json.stringify(response), toolID: active.id), active.name)
         }
         if !toolAllowed(active.name) {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED", "agent: tool \(active.name) is not allowed")
@@ -210,8 +225,37 @@ public final class Agent {
         }
         let tool = try tools.get(active.name)
         emit("tool.call", sessionID, runID, ["name": active.name, "arguments": active.arguments])
-        let value = try tool.invoke(active.arguments)
-        return Message.tool(try Json.stringify(value), toolID: active.id)
+        try emitStream(runID, sessionID, "tasks", step,
+                       ["status": "start", "name": active.name, "arguments": active.arguments])
+        let value: Any
+        do {
+            value = try tool.invoke(active.arguments)
+        } catch {
+            try emitStream(runID, sessionID, "tasks", step, [
+                "status": "end",
+                "name": active.name,
+                "result": NSNull(),
+                "error": "\(error)",
+            ])
+            throw error
+        }
+        try emitStream(runID, sessionID, "tasks", step,
+                       ["status": "end", "name": active.name, "result": value])
+        return (Message.tool(try Json.stringify(value), toolID: active.id), active.name)
+    }
+
+    private func emitStream(_ runID: String, _ sessionID: String, _ kind: String,
+                            _ step: Int, _ data: Any? = nil) throws {
+        guard let onStream = options.onStream else { return }
+        let part = StreamPart(
+            runID: runID,
+            sessionID: sessionID,
+            kind: kind,
+            step: step,
+            data: data,
+            at: streamNow()
+        )
+        try onStream(part)
     }
 
     private func applyInterrupt(_ call: inout ToolCall, _ runID: String, _ sessionID: String) throws -> Any? {

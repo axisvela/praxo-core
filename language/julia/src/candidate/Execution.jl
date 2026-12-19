@@ -53,6 +53,8 @@ function execute(prepared::Prepared, session::Session, prompt::String)
             AgentRuntime.before_run!(agent, RunState(run_id, prompt))
         end
         entered = true
+        AgentRuntime.emit_stream(agent, run_id, session.id, STREAM_VALUES, 0,
+            Dict{String,Any}("prompt" => prompt, "messages" => length(messages)))
         AgentRuntime.emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
             ensure_not_cancelled(cancellation)
@@ -83,6 +85,8 @@ function execute(prepared::Prepared, session::Session, prompt::String)
             Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
                 AgentRuntime.after_model!(agent, call, response)
             end
+            AgentRuntime.emit_stream(agent, run_id, session.id, STREAM_MESSAGES,
+                                     step, response.message)
             usage = plus(usage, response.usage)
             if options.max_tokens > 0 &&
                usage.input_tokens + usage.output_tokens > options.max_tokens
@@ -96,6 +100,8 @@ function execute(prepared::Prepared, session::Session, prompt::String)
                     AgentRuntime.after_run!(agent, result, nothing)
                 end
                 ensure_not_cancelled(cancellation)
+                AgentRuntime.emit_stream(agent, run_id, session.id,
+                                         STREAM_CHECKPOINT, result.steps, result)
                 terminal_commit(cancellation)
                 terminal_attempted = true
                 AgentRuntime.emit_event(agent, "run.completed", session.id, run_id,
@@ -103,18 +109,39 @@ function execute(prepared::Prepared, session::Session, prompt::String)
                 return result
             end
             outcomes = ToolOutcome[
-                invoke_tool(prepared, agent, tool_call, run_id, session.id)
+                invoke_tool(prepared, agent, tool_call, run_id, session.id, step)
                 for tool_call in response.message.tool_calls
             ]
-            for outcome in outcomes
-                notify_tool_result(prepared.on_tool_result, outcome)
-            end
             push!(messages, effective_assistant_message(response.message, outcomes))
+            first_error = nothing
             for outcome in outcomes
-                outcome.message === nothing || push!(messages, outcome.message)
+                task_data = Dict{String,Any}("status" => "end",
+                                             "name" => outcome.call.name,
+                                             "result" => outcome.value)
+                outcome.error === nothing ||
+                    (task_data["error"] = sprint(showerror, outcome.error))
+                try
+                    AgentRuntime.emit_stream(agent, run_id, session.id,
+                                             STREAM_TASKS, step, task_data)
+                catch stream_error
+                    first_error === nothing || throw(first_error)
+                    throw(stream_error)
+                end
+                notify_tool_result(prepared.on_tool_result, outcome)
+                if outcome.error !== nothing
+                    first_error === nothing && (first_error = outcome.error)
+                    continue
+                end
+                first_error === nothing || continue
+                outcome.message === nothing && continue
+                push!(messages, outcome.message)
+                AgentRuntime.emit_stream(agent, run_id, session.id,
+                                         STREAM_UPDATES, step,
+                                         Dict{String,Any}(
+                                             "messages" => length(messages),
+                                             "tool" => outcome.call.name))
             end
-            failure = first_outcome_error(outcomes)
-            failure === nothing || throw(failure)
+            first_error === nothing || throw(first_error)
         end
         throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
     catch error
@@ -163,7 +190,7 @@ function stream_response(agent::Agent, request::Request)
 end
 
 function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
-                     run_id::String, session_id::String)
+                     run_id::String, session_id::String, step::Integer=0)
     working = ToolCall(call.id, call.name, deepcopy(call.arguments))
     original_name = working.name
     original_arguments = deepcopy(working.arguments)
@@ -178,14 +205,15 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
     end
     if context.skip
         return finish_tool(agent, context, context.result, context.error,
-                           context.call.id)
+                           context.call.id, step)
     end
     outcome = Boundary.call("approval.decide") do
         AgentRuntime.apply_interrupt(agent, context.call, run_id, session_id)
     end
     if outcome.skip
         context.call = outcome.call
-        return finish_tool(agent, context, outcome.response, nothing, outcome.call.id)
+        return finish_tool(agent, context, outcome.response, nothing,
+                           outcome.call.id, step)
     end
     active = outcome.call
     context.call = active
@@ -201,6 +229,10 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
     AgentRuntime.emit_event(agent, "tool.call", session_id, run_id,
                             Dict{String,Any}("name" => active.name,
                                              "arguments" => active.arguments))
+    AgentRuntime.emit_stream(agent, run_id, session_id, STREAM_TASKS, step,
+                             Dict{String,Any}("status" => "start",
+                                              "name" => active.name,
+                                              "arguments" => active.arguments))
     value = nothing
     caught = nothing
     try
@@ -211,7 +243,7 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
         caught = exception
     end
     caught === nothing &&
-        return finish_tool(agent, context, value, nothing, active.id)
+        return finish_tool(agent, context, value, nothing, active.id, step)
     proxy = caught isa PraxoError ? caught :
         PraxoError(caught isa ExecutionFailure ? caught.code : "TOOL_INVOCATION_FAILED",
                    "agent: tool invocation failed")
@@ -226,7 +258,7 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
 end
 
 function finish_tool(agent::Agent, context::ToolCallContext, value, error,
-                     tool_id::String)
+                     tool_id::String, step::Integer=0)
     result = ToolResult(value, error)
     Boundary.call("middleware.invoke"; also=["tool.invoke"]) do
         AgentRuntime.after_tool!(agent, context, result)

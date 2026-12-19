@@ -35,12 +35,14 @@ missing Policy even with the Policy opt-out, and `require_tool_scope` still
 prevents an omitted scope even with the all-tools opt-out.
 
 `Candidate.all_registered_tools!(options)` snapshots registry names at assembly
-time. Later registrations do not expand this candidate's authority, even if the
-snapshot was empty. Build another `Options` to refresh the snapshot. A scope and
-the all-tools opt-out cannot be combined. Scope names must be nonempty strings;
-an unregistered but explicitly scoped name still fails lookup with
-`TOOL_NOT_FOUND` when used. This is a name snapshot, not a permanent binding to
-tool object identities.
+time. `Candidate.Runner(options)` also snapshots registered tool instances and
+advertised specs for the authorized scope at assembly. Later same-name registry
+replacement does not change the advertised specs or the executed tool instance,
+and later registrations do not expand this candidate's authority, even if the
+snapshot was empty. Build another `Options`/`Runner` to refresh the snapshot. A
+scope and the all-tools opt-out cannot be combined. Scope names must be nonempty
+strings; an unregistered but explicitly scoped name still fails lookup with
+`TOOL_NOT_FOUND` when used. Registry specs are sorted deterministically by name.
 
 ## Compatibility And Freeze
 
@@ -51,14 +53,15 @@ Adopting `PraxoCore.Candidate` is explicit and can introduce earlier rejections.
 Candidate controls do not infer scope from legacy `allowed_tools`; a nonempty
 legacy list only further restricts candidate scope.
 
-At candidate run entry, the effective option record, scoped registry membership,
-advertised specs, `ContextBudget`, response-format data and
-`StructuredOutput` configuration are copied. Middleware lists, limits, approval
-callbacks, model, Policy, sink and other dependency references are selected
-before callbacks. Mutating the source options during a run cannot swap these
-references, widen scope, replace registry entries, or change the copied
-budgets/request configuration. Later runs take a new configuration copy and
-repeat validation.
+At candidate runner assembly, registered tool instances and their advertised
+specs are snapshotted. At candidate run entry, the effective option record,
+scoped registry membership, advertised specs, `ContextBudget`, response-format
+data and `StructuredOutput` configuration are copied. Middleware lists, limits,
+approval callbacks, model, Policy, sink and other dependency references are
+selected before callbacks. Mutating the source options or registry during or
+between runs cannot swap these references, widen scope, replace bound registry
+entries, or change the copied budgets/request configuration. Later runs take a
+new configuration copy and repeat validation.
 
 Configuration containers are copied; caller-owned service objects (models,
 tools, policies, middleware, selectors, redactors, closures and sinks) are not

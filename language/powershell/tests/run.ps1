@@ -430,7 +430,7 @@ $otelTransport = {
     $response
 }
 $otelOptions = New-PraxoOtelSinkOptions -Endpoint 'http://otel.test/v1/traces' `
-    -ServiceName 'praxo-test' -AllowedDataKeys @('name')
+    -ServiceName 'praxo-test' -AllowedDataKeys @('name') -IncludeCorrelationIds
 $otelSink = New-PraxoOtelSink -Options $otelOptions -Transport $otelTransport
 $otelEvent = [Praxo.Core.Event]::new('tool.call', 's1')
 $otelEvent.RunId = 'run-123'
@@ -464,6 +464,13 @@ Assert-True ($otelSpanAttributes['praxo.session.id'] -eq 's1') 'otel session'
 Assert-True ($otelSpanAttributes['praxo.run.id'] -eq 'run-123') 'otel run'
 Assert-True ($otelSpanAttributes['praxo.event.data.name'] -eq 'echo') 'otel allowed data'
 Assert-True (-not $otelSpanAttributes.ContainsKey('praxo.event.data.secret')) 'otel data excluded'
+$defaultOtelOptions = New-PraxoOtelSinkOptions -Endpoint 'http://otel.test/v1/traces' -AllowedDataKeys @('name')
+$defaultOtelSink = New-PraxoOtelSink -Options $defaultOtelOptions -Transport $otelTransport
+Send-PraxoOtelEvent -Sink $defaultOtelSink -Event $otelEvent
+$defaultOtelPayload = ConvertFrom-PraxoJson $script:otelCalls[$script:otelCalls.Count - 1].Body
+$defaultOtelSpan = $defaultOtelPayload['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+$defaultKeys = @($defaultOtelSpan['attributes'] | ForEach-Object { $_['key'].ToString() })
+Assert-True (-not ($defaultKeys -contains 'praxo.session.id') -and -not ($defaultKeys -contains 'praxo.run.id')) 'otel correlation ids omitted by default'
 
 $otelFailingSink = New-PraxoOtelSink -Options $otelOptions -Transport {
     param($request)
@@ -717,6 +724,53 @@ public sealed class PraxoAcceptTool : ITool
             throw new InvalidOperationException("tool failed");
         }
         return JsonValue.Create(Name);
+    }
+}
+
+public sealed class PraxoVersionedTool : ITool
+{
+    public PraxoVersionedTool(string name, string description)
+    {
+        Name = name;
+        Description = description;
+    }
+
+    public string Name { get; }
+    public string Description { get; }
+    public int Calls { get; private set; }
+
+    public JsonNode? Invoke(JsonObject arguments)
+    {
+        Calls++;
+        return JsonValue.Create(Description);
+    }
+}
+
+public sealed class PraxoBindingCheckModel : IModel
+{
+    private int _step;
+
+    public List<string> Advertised { get; } = new();
+
+    public Response Generate(Request request)
+    {
+        _step++;
+        if (_step > 1)
+        {
+            return new Response { Message = Message.Assistant("done") };
+        }
+        Advertised.Clear();
+        foreach (var tool in request.Tools)
+        {
+            Advertised.Add($"{tool.Name}:{tool.Description}");
+        }
+        return new Response
+        {
+            Message = Message.Assistant("", new ToolCall[]
+            {
+                new ToolCall { Id = "bind-1", Name = "echo", Arguments = new JsonObject() },
+            }),
+        };
     }
 }
 
@@ -1000,6 +1054,45 @@ function Test-Gov05IndependentOptOuts {
     Assert-True ($tool.Calls -eq 0) 'GOV-05 policy denial prevents effects'
 }
 
+function Test-Gov06ToolInstanceBinding {
+    foreach ($mode in @('Named', 'AllRegistered')) {
+        $model = [PraxoBindingCheckModel]::new()
+        $original = [PraxoVersionedTool]::new('echo', 'original')
+        $replacement = [PraxoVersionedTool]::new('echo', 'replacement')
+        $registry = New-PraxoToolRegistry
+        Register-PraxoTool -Registry $registry -Tool $original | Out-Null
+        $options = New-PraxoAgentOptions -Model $model -Governed
+        $options.AllowNoPolicy = $true
+        $options.Tools = $registry
+        if ($mode -eq 'Named') {
+            $options.Scope = New-PraxoToolScope -Mode Named -Names @('echo')
+        } else {
+            $options.Scope = New-PraxoToolScope -Mode AllRegistered
+        }
+        $agent = New-PraxoAgent -Options $options
+        Register-PraxoTool -Registry $registry -Tool $replacement | Out-Null
+        $result = Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id "gov06-$mode") -Prompt 'go'
+        Assert-True ($result.Output -eq 'done') "GOV-06 $mode run output"
+        Assert-True ($model.Advertised.Count -eq 1 -and $model.Advertised[0] -eq 'echo:original') "GOV-06 $mode advertised spec stays original"
+        Assert-True ($original.Calls -eq 1 -and $replacement.Calls -eq 0) "GOV-06 $mode invocation hits original tool"
+    }
+}
+
+function Test-Gov07OnStreamProjections {
+    $parts = [System.Collections.ArrayList]::new()
+    $options = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done') -OnStream {
+        param($part)
+        [void]$parts.Add($part)
+    }
+    $agent = New-PraxoAgent -Options $options
+    $result = Invoke-PraxoAgent -Agent $agent -Session (New-PraxoSession -Id 'gov07') -Prompt 'go'
+    Assert-True ($result.Output -eq 'done') 'GOV-07 stream result'
+    $kinds = ($parts | ForEach-Object { $_.Kind }) -join ','
+    Assert-True ($kinds -eq 'values,messages,checkpoint') "GOV-07 stream kinds $kinds"
+    Assert-True ([Praxo.Core.Json]::GetString($parts[0].Data, 'prompt') -eq 'go') 'GOV-07 values prompt'
+    Assert-True ([Praxo.Core.Json]::GetString($parts[2].Data, 'output') -eq 'done') 'GOV-07 checkpoint output'
+}
+
 function Test-Exec01FinalAuthorizedHistory {
     $model = [PraxoExecModel]::new()
     $tool = [PraxoAcceptTool]::new('echo')
@@ -1155,9 +1248,14 @@ function Test-Err03EffectCertaintyBlocked {
     $class = Get-PraxoErrorClass -Exception ([Praxo.Core.PraxoException]::new('AGENT_CANCELLED', 'cancelled')) -Operation 'run.execute'
     Assert-True ($class.Code -eq 'AGENT_CANCELLED') 'ERR-03 cancellation code'
     Assert-True ($class.Category -eq 'lifecycle') 'ERR-03 cancellation category'
-    $names = @($class.PSObject.Properties.Name)
-    Assert-True (-not ($names -contains 'EffectCertainty') -and -not ($names -contains 'RetrySafe')) 'ERR-03 effect certainty surface absent'
-    Write-Output 'ERR-03 BLOCKED: C# ErrorClass exposes code/category/operation only; committed/no-effect/unknown certainty and retry safety are not observable through the wrapper'
+    $unknown = New-PraxoEffectAssessment
+    Assert-True ($unknown.EffectCertainty.ToString() -eq 'Unknown' -and -not $unknown.RetryAuthorized) 'ERR-03 unknown effect certainty'
+    $committed = New-PraxoEffectAssessment -EffectVerified -RetrySafe
+    Assert-True ($committed.EffectCertainty.ToString() -eq 'Committed' -and $committed.RetryAuthorized) 'ERR-03 committed effect'
+    $noEffect = New-PraxoEffectAssessment -PreEffectVerified
+    Assert-True ($noEffect.EffectCertainty.ToString() -eq 'NoEffect' -and -not $noEffect.RetryAuthorized) 'ERR-03 no-effect certainty'
+    $outcome = New-PraxoExecutionOutcome -State 'failed' -Reason 'AGENT_DEADLINE_EXCEEDED' -EffectVerified -RetrySafe
+    Assert-True ($outcome.State -eq 'failed' -and $outcome.Reason -eq 'AGENT_DEADLINE_EXCEEDED' -and $outcome.EffectCertainty.ToString() -eq 'Committed' -and $outcome.RetryAuthorized) 'ERR-03 execution outcome independent fields'
 }
 
 function Test-Obs01BoundedMetricLabels {
@@ -1168,6 +1266,15 @@ function Test-Obs01BoundedMetricLabels {
     Assert-True ($class.Operation -eq 'policy.authorize') 'OBS-01 operation'
     $names = @($class.PSObject.Properties.Name)
     Assert-True ($names.Count -eq 3 -and $names -contains 'Code' -and $names -contains 'Category' -and $names -contains 'Operation') 'OBS-01 bounded label set'
+    $labels = Get-PraxoMetricLabels -Labels @{ code = $class.Code; category = $class.Category; operation = $class.Operation }
+    Assert-True ($labels['code'] -eq 'AGENT_POLICY_DENIED' -and $labels['category'] -eq 'governance' -and $labels['operation'] -eq 'policy.authorize' -and $labels.Count -eq 3) 'OBS-01 projected labels'
+    $rejected = $false
+    try {
+        Get-PraxoMetricLabels -Labels @{ code = $class.Code; category = $class.Category; operation = $class.Operation; run_id = 'run-1' } | Out-Null
+    } catch {
+        $rejected = $true
+    }
+    Assert-True $rejected 'OBS-01 rejects correlation label'
     Assert-True ($class.Code -eq $other.Code -and $class.Category -eq $other.Category -and $class.Operation -eq $other.Operation) 'OBS-01 messages do not create labels'
 }
 
@@ -1176,6 +1283,8 @@ Test-Gov02ScopeRequired
 Test-Gov03AllRegisteredSnapshot
 Test-Gov04RunEntryFreeze
 Test-Gov05IndependentOptOuts
+Test-Gov06ToolInstanceBinding
+Test-Gov07OnStreamProjections
 Test-Exec01FinalAuthorizedHistory
 Test-Exec02SharedModelMiddleware
 Test-Exec03BatchOutcomeObservation

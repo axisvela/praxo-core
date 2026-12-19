@@ -64,6 +64,10 @@ public static class ErrorClassifier
             {
                 return new ErrorClass("AGENT_CANCELLED", "lifecycle", operation);
             }
+            if (praxo.Code == "AGENT_DEADLINE_EXCEEDED" && Cancellable(operation))
+            {
+                return new ErrorClass("AGENT_DEADLINE_EXCEEDED", "lifecycle", operation);
+            }
             if (Known.TryGetValue(praxo.Code, out var known))
             {
                 return new ErrorClass(praxo.Code, known.Category, known.Operation);

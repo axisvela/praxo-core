@@ -53,6 +53,7 @@ type
     allowedTools*: seq[string]
     middleware*: seq[ToolMiddleware]
     onDelta*: proc(delta: string) {.closure.}
+    onStream*: proc(part: StreamPart) {.closure.}
     interruptOn*: seq[string]
     onInterruptDecision*: InterruptHandler
     onInterrupt*: InterruptApproval
@@ -142,6 +143,36 @@ proc copyJson(value: JsonNode): JsonNode =
     return nil
   return parseJson(encodeJson(value))
 
+proc emitStream(options: AgentOptions, runId, sessionId, kind: string,
+                step: int, data: JsonNode) =
+  if options.onStream.isNil:
+    return
+  options.onStream(newStreamPart(runId, sessionId, kind, step, data))
+
+proc streamValuesData(prompt: string, count: int): JsonNode =
+  result = newJObject()
+  result["prompt"] = %prompt
+  result["messages"] = %count
+
+proc streamUpdatesData(count: int, tool: string): JsonNode =
+  result = newJObject()
+  result["messages"] = %count
+  result["tool"] = %tool
+
+proc streamTaskStartData(name: string, arguments: JsonNode): JsonNode =
+  result = newJObject()
+  result["status"] = %"start"
+  result["name"] = %name
+  result["arguments"] = if arguments.isNil: newJObject() else: copyJson(arguments)
+
+proc streamTaskEndData(name: string, value: JsonNode, error: string): JsonNode =
+  result = newJObject()
+  result["status"] = %"end"
+  result["name"] = %name
+  result["result"] = if value.isNil: newJNull() else: value
+  if error.len > 0:
+    result["error"] = %error
+
 proc toolAllowed(options: AgentOptions, name: string): bool =
   return options.allowedTools.len == 0 or name in options.allowedTools
 
@@ -211,6 +242,8 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
     messages.insert(newMessage(ROLE_SYSTEM, options.systemPrompt), 0)
   messages.add(newMessage(ROLE_USER, prompt))
   try:
+    emitStream(options, runId, session.id, "values", 0,
+      streamValuesData(prompt, messages.len))
     emitEvent(options.events, "run.started", session.id, runId, newJNull())
     let maxSteps = if options.maxSteps > 0: options.maxSteps else: 8
     var total = newUsage()
@@ -250,6 +283,8 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           options.model.generate(newRequest(modelMessages, specs))
         else:
           options.model.generateStream(newRequest(modelMessages, specs), options.onDelta)
+      emitStream(options, runId, session.id, "messages", step,
+        messageWire(response.message))
       total = addUsage(total, response.usage)
       if options.maxTokens > 0 and total.inputTokens + total.outputTokens > options.maxTokens:
         raisePraxo("AGENT_MAX_TOKENS", "token budget exceeded")
@@ -261,8 +296,11 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           if checked.code.len > 0:
             raisePraxo(checked.code, "structured output validation failed")
           output = checked.output
+        let result = newRunResult(runId, output, step, total)
+        emitStream(options, runId, session.id, "checkpoint", result.steps,
+          runResultWire(result))
         emitEvent(options.events, "run.completed", session.id, runId, newJNull())
-        return newRunResult(runId, output, step, total)
+        return result
       for call in response.message.toolCalls:
         let originalName = call.name
         let originalArguments = copyJson(call.arguments)
@@ -277,7 +315,11 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           raisePraxo("AGENT_TOOL_NOT_ALLOWED", "agent: tool " & active.name & " is not allowed")
         let outcome = applyInterrupt(options, active, runId, session.id)
         if outcome.skip:
+          emitStream(options, runId, session.id, "tasks", step,
+            streamTaskEndData(active.name, %outcome.response, ""))
           messages.add(newMessageTool(encodeJson(%outcome.response), active.id))
+          emitStream(options, runId, session.id, "updates", step,
+            streamUpdatesData(messages.len, active.name))
           continue
         if not toolAllowed(options, active.name):
           raisePraxo("AGENT_TOOL_NOT_ALLOWED", "agent: tool " & active.name & " is not allowed")
@@ -294,8 +336,24 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
         data["name"] = %active.name
         data["arguments"] = if active.arguments.isNil: newJObject() else: copyJson(active.arguments)
         emitEvent(options.events, "tool.call", session.id, runId, data)
-        let value = options.tools[index].call(active.arguments)
-        messages.add(newMessageTool(encodeJson(if options.pii: redactValue(value) else: value), active.id))
+        emitStream(options, runId, session.id, "tasks", step,
+          streamTaskStartData(active.name, active.arguments))
+        var value: JsonNode
+        try:
+          value = options.tools[index].call(active.arguments)
+        except CatchableError as toolError:
+          let endData = streamTaskEndData(active.name, newJNull(), toolError.msg)
+          try:
+            emitStream(options, runId, session.id, "tasks", step, endData)
+          except CatchableError:
+            discard
+          raise
+        emitStream(options, runId, session.id, "tasks", step,
+          streamTaskEndData(active.name, value, ""))
+        let storedValue = if options.pii: redactValue(value) else: value
+        messages.add(newMessageTool(encodeJson(storedValue), active.id))
+        emitStream(options, runId, session.id, "updates", step,
+          streamUpdatesData(messages.len, active.name))
     raisePraxo("AGENT_MAX_STEPS", "maximum steps exceeded")
   except CatchableError as error:
     var data = newJObject()

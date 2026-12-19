@@ -36,6 +36,7 @@ type
   CandidateAgent* = ref object
     options*: CandidateOptions
     assembledTools: Option[seq[string]]
+    assembledToolBindings: Option[seq[Tool]]
 
   Effective = object
     model: Model
@@ -52,6 +53,7 @@ type
     toolCallLimit: int
     middleware: seq[ToolMiddleware]
     onDelta: proc(delta: string) {.closure.}
+    onStream: proc(part: StreamPart) {.closure.}
     interruptOn: seq[string]
     onInterruptDecision: InterruptHandler
     onInterrupt: InterruptApproval
@@ -91,14 +93,39 @@ proc allRegisteredTools*(candidate: CandidateOptions) =
     names.add(tool.name)
   candidate.toolScope = some(names)
 
+proc sortToolsByName(tools: var seq[Tool]) =
+  for index in 1 ..< tools.len:
+    let current = tools[index]
+    var position = index
+    while position > 0 and tools[position - 1].name > current.name:
+      tools[position] = tools[position - 1]
+      dec position
+    tools[position] = current
+
 proc newCandidateAgent*(options: CandidateOptions): CandidateAgent =
   var assembled = none(seq[string])
-  if not options.isNil and options.allowAllTools and options.toolScope.isNone:
-    var names: seq[string] = @[]
-    for tool in options.options.tools:
-      names.add(tool.name)
-    assembled = some(names)
-  return CandidateAgent(options: options, assembledTools: assembled)
+  var bindings = none(seq[Tool])
+  if not options.isNil:
+    var scopeNames: seq[string] = @[]
+    var hasScope = false
+    if options.toolScope.isSome:
+      hasScope = true
+      for name in options.toolScope.get():
+        scopeNames.add(name)
+    elif options.allowAllTools:
+      hasScope = true
+      for tool in options.options.tools:
+        scopeNames.add(tool.name)
+      assembled = some(scopeNames)
+    if hasScope:
+      var bound: seq[Tool] = @[]
+      for tool in options.options.tools:
+        if tool.name in scopeNames:
+          bound.add(tool)
+      sortToolsByName(bound)
+      bindings = some(bound)
+  return CandidateAgent(options: options, assembledTools: assembled,
+                        assembledToolBindings: bindings)
 
 proc copyJsonNode(value: JsonNode): JsonNode =
   if value.isNil:
@@ -152,6 +179,36 @@ proc emitEvent(events: Sink, kind, sessionId, runId: string, data: JsonNode) =
     return
   boundary("sink.emit"):
     events.emit(newEvent(kind, sessionId, runId, data))
+
+proc emitStream(eff: Effective, runId, sessionId, kind: string, step: int,
+                data: JsonNode) =
+  if eff.onStream.isNil:
+    return
+  eff.onStream(newStreamPart(runId, sessionId, kind, step, data))
+
+proc streamValuesData(prompt: string, count: int): JsonNode =
+  result = newJObject()
+  result["prompt"] = %prompt
+  result["messages"] = %count
+
+proc streamUpdatesData(count: int, tool: string): JsonNode =
+  result = newJObject()
+  result["messages"] = %count
+  result["tool"] = %tool
+
+proc streamTaskStartData(name: string, arguments: JsonNode): JsonNode =
+  result = newJObject()
+  result["status"] = %"start"
+  result["name"] = %name
+  result["arguments"] = if arguments.isNil: newJObject() else: copyJsonNode(arguments)
+
+proc streamTaskEndData(name: string, value: JsonNode, error: string): JsonNode =
+  result = newJObject()
+  result["status"] = %"end"
+  result["name"] = %name
+  result["result"] = if value.isNil: newJNull() else: value
+  if error.len > 0:
+    result["error"] = %error
 
 proc reportFailure(eff: Effective, sessionId, runId: string,
                    error: CandidateError) =
@@ -226,8 +283,12 @@ proc snapshot(agent: CandidateAgent): Effective =
       fail("AGENT_INVALID_OPTIONS", "configuration", "run.validate")
   result.model = source.model
   result.tools = @[]
-  for tool in source.tools:
-    result.tools.add(tool)
+  if agent.assembledToolBindings.isSome:
+    for tool in agent.assembledToolBindings.get():
+      result.tools.add(tool)
+  else:
+    for tool in source.tools:
+      result.tools.add(tool)
   result.scope = scope
   result.policy = source.policy
   result.events = source.events
@@ -259,6 +320,11 @@ proc snapshot(agent: CandidateAgent): Effective =
     result.onDelta = proc(delta: string) =
       boundary("stream.deliver"):
         handler(delta)
+  if source.onStream != nil:
+    let handler = source.onStream
+    result.onStream = proc(part: StreamPart) =
+      boundary("stream.deliver"):
+        handler(part)
   if source.onInterruptDecision != nil:
     let handler = source.onInterruptDecision
     result.onInterruptDecision = proc(interrupt: Interrupt): InterruptDecision =
@@ -321,7 +387,7 @@ proc generateResponse(eff: Effective, messages: seq[Message],
   return handler(request)
 
 proc prepareTool(eff: Effective, call: ToolCall, runId, sessionId: string,
-                 limits: CallLimit): PreparedTool =
+                 step: int, limits: CallLimit): PreparedTool =
   let originalName = call.name
   let originalArguments = copyJsonNode(call.arguments)
   if originalName notin eff.scope:
@@ -360,6 +426,8 @@ proc prepareTool(eff: Effective, call: ToolCall, runId, sessionId: string,
   data["arguments"] = if active.arguments.isNil: newJObject()
                       else: copyJsonNode(active.arguments)
   emitEvent(eff.events, "tool.call", sessionId, runId, data)
+  emitStream(eff, runId, sessionId, "tasks", step,
+    streamTaskStartData(active.name, active.arguments))
   return PreparedTool(toolIndex: index, call: active, skip: false)
 
 proc executeTask(eff: Effective, item: PreparedTool): ToolOutcome =
@@ -393,7 +461,8 @@ proc observeOutcome(eff: Effective, outcome: ToolOutcome): CandidateError =
     return asCandidate(error, "hook.invoke")
 
 proc executeToolCalls(eff: Effective, calls: seq[ToolCall], runId,
-                      sessionId: string, limits: CallLimit): tuple[
+                      sessionId: string, step, baseMessageCount: int,
+                      limits: CallLimit): tuple[
                         effective: seq[ToolCall], messages: seq[Message]] =
   let parallel = if eff.maxParallelTools > 0: eff.maxParallelTools else: 1
   var position = 0
@@ -402,12 +471,22 @@ proc executeToolCalls(eff: Effective, calls: seq[ToolCall], runId,
     let ending = min(position + parallel, calls.len)
     var prepared: seq[PreparedTool] = @[]
     for index in position ..< ending:
-      prepared.add(prepareTool(eff, calls[index], runId, sessionId, limits))
+      prepared.add(prepareTool(eff, calls[index], runId, sessionId, step, limits))
     var outcomes: seq[ToolOutcome] = @[]
     for item in prepared:
       outcomes.add(executeTask(eff, item))
+    var streamError: CandidateError = nil
     var observationError: CandidateError = nil
     for outcome in outcomes:
+      let endData = if outcome.error.isNil:
+        streamTaskEndData(outcome.call.name, outcome.value, "")
+      else:
+        streamTaskEndData(outcome.call.name, newJNull(), outcome.error.code)
+      try:
+        emitStream(eff, runId, sessionId, "tasks", step, endData)
+      except CatchableError as error:
+        if streamError.isNil:
+          streamError = asCandidate(error, "stream.deliver")
       let failure = observeOutcome(eff, outcome)
       if failure != nil and observationError.isNil:
         observationError = failure
@@ -418,11 +497,16 @@ proc executeToolCalls(eff: Effective, calls: seq[ToolCall], runId,
         break
     if firstError.isNil:
       firstError = observationError
+    if firstError.isNil:
+      firstError = streamError
     if firstError != nil:
       raise firstError
     for outcome in outcomes:
       result.effective.add(outcome.call)
       result.messages.add(outcome.message)
+      emitStream(eff, runId, sessionId, "updates", step,
+        streamUpdatesData(baseMessageCount + result.messages.len,
+          outcome.call.name))
     position = ending
 
 proc finishSuccess(eff: Effective, control: RunControl, sessionId, runId: string,
@@ -436,6 +520,8 @@ proc finishSuccess(eff: Effective, control: RunControl, sessionId, runId: string
     raise asCandidate(error, "middleware.invoke")
   control.afterRunDone = true
   checkCancelled(eff)
+  emitStream(eff, runId, sessionId, "checkpoint", runResult.steps,
+    runResultWire(runResult))
   try:
     emitEvent(eff.events, "run.completed", sessionId, runId, newJNull())
   except CatchableError:
@@ -454,6 +540,8 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
   let control = RunControl()
   try:
+    emitStream(eff, runId, session.id, "values", 0,
+      streamValuesData(prompt, messages.len))
     emitEvent(eff.events, "run.started", session.id, runId, newJNull())
     let maxSteps = if eff.maxSteps > 0: eff.maxSteps else: 8
     var total = newUsage()
@@ -466,6 +554,8 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       boundary("policy.authorize"):
         authorizeEffective(eff, newAction("model.generate", session.id))
       var response = generateResponse(eff, modelMessages, specs, limits)
+      emitStream(eff, runId, session.id, "messages", step,
+        messageWire(response.message))
       total = addUsage(total, response.usage)
       if eff.maxTokens > 0 and total.inputTokens + total.outputTokens > eff.maxTokens:
         fail("AGENT_MAX_TOKENS", "resource", "run.execute")
@@ -481,7 +571,7 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
         let result = newRunResult(runId, output, step, total)
         return finishSuccess(eff, control, session.id, runId, result)
       let calls = executeToolCalls(eff, response.message.toolCalls, runId,
-                                   session.id, limits)
+                                   session.id, step, messages.len + 1, limits)
       var assistant = response.message
       assistant.toolCalls = calls.effective
       messages.add(assistant)

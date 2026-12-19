@@ -4,9 +4,9 @@ import std.string : indexOf;
 import praxo.agent : Model, Registry, StreamingModel, Tool;
 import praxo.candidate;
 import praxo.errors : PraxoError;
-import praxo.json : JSONType, JSONValue, get, getString, parse, stringify;
+import praxo.json : JSONType, JSONValue, get, getInt, getString, parse, stringify;
 import praxo.models : Action, Decision, Event, Message, Request, Response,
-    Session, ToolCall;
+    Session, StreamPart, ToolCall;
 import praxo.runtime : EventSink;
 
 void check(bool condition, string message) {
@@ -48,6 +48,41 @@ class CaptureSink : EventSink {
 
     void emit(Event event) {
         events ~= event;
+    }
+}
+
+class RequestCaptureModel : Model {
+    Request[] requests;
+    private size_t step = 0;
+
+    Response generate(Request request) {
+        requests ~= Request(request.messages.dup, request.tools.dup);
+        if (step++ == 0) {
+            return Response(Message.assistant("", [
+                ToolCall("c1", "echo", parse(`{}`)),
+            ]));
+        }
+        return Response(Message.assistant("done"));
+    }
+}
+
+class DescriptionTool : Tool {
+    private string name;
+    private string description;
+    private size_t* count;
+
+    this(string name, string description, size_t* count) {
+        this.name = name;
+        this.description = description;
+        this.count = count;
+    }
+
+    string getName() { return name; }
+    string getDescription() { return description; }
+
+    JSONValue invoke(JSONValue arguments) {
+        if (count !is null) (*count)++;
+        return JSONValue(description);
     }
 }
 
@@ -370,6 +405,90 @@ void runCandidateTests() {
         && deliveryError.category == "transport"
         && deliveryError.operation == "stream.deliver", "candidate stream delivery failure");
 
+    auto callbackRegistry = new Registry();
+    callbackRegistry.register(new NamedTool("echo"));
+    auto callbackOptions = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{"value":"hi"}`))]),
+        Message.assistant("done"),
+    ]));
+    callbackOptions.tools = callbackRegistry;
+    callbackOptions.toolScope = ["echo"];
+    StreamPart[] callbackParts;
+    callbackOptions.onStream = delegate void(StreamPart part) {
+        callbackParts ~= part;
+    };
+    auto callbackResult = (new Runner(callbackOptions)).run(
+        Session("cand-stream"), "go");
+    check(callbackResult.output == "done", "candidate stream callback run");
+    string[] candidateKinds;
+    foreach (part; callbackParts) {
+        candidateKinds ~= part.kind;
+        check(part.runId.length > 0 && part.sessionId == "cand-stream"
+            && part.at.length > 0, "candidate stream identity");
+    }
+    check(candidateKinds == ["values", "messages", "tasks", "tasks", "updates",
+        "messages", "checkpoint"], "candidate stream kind sequence");
+    check(getString(callbackParts[0].data, "prompt") == "go"
+        && getInt(callbackParts[0].data, "messages") == 1,
+        "candidate stream values data");
+    check(getString(callbackParts[1].data, "content") == "",
+        "candidate stream first message data");
+    check(getString(callbackParts[2].data, "status") == "start"
+        && getString(callbackParts[2].data, "name") == "echo"
+        && getString(get(callbackParts[2].data, "arguments"), "value") == "hi",
+        "candidate stream task start data");
+    check(getString(callbackParts[3].data, "status") == "end"
+        && getString(callbackParts[3].data, "name") == "echo"
+        && getString(get(callbackParts[3].data, "result"), "value") == "hi",
+        "candidate stream task end data");
+    check(getInt(callbackParts[4].data, "messages") == 3
+        && getString(callbackParts[4].data, "tool") == "echo",
+        "candidate stream updates data");
+    check(getString(callbackParts[5].data, "content") == "done",
+        "candidate stream final message data");
+    check(getString(callbackParts[6].data, "output") == "done"
+        && getInt(callbackParts[6].data, "steps") == 2
+        && getString(callbackParts[6].data, "runId") == callbackResult.runId,
+        "candidate stream checkpoint data");
+
+    auto callbackFailOptions = baseOptions(
+        new StepModel([Message.assistant("done")]));
+    callbackFailOptions.onStream = delegate void(StreamPart part) {
+        throw new Exception("stream down");
+    };
+    auto callbackFailure = capture(() {
+        (new Runner(callbackFailOptions)).run(Session("cand-fail"), "go");
+    }, "candidate stream callback failure");
+    check(callbackFailure.code == "STREAM_DELIVERY_FAILED"
+        && callbackFailure.category == "transport"
+        && callbackFailure.operation == "stream.deliver",
+        "candidate stream callback failure classified");
+
+    auto preserveRegistry = new Registry();
+    preserveRegistry.register(new FailingTool());
+    preserveRegistry.register(new NamedTool("ok"));
+    auto preserveOptions = baseOptions(new StepModel([
+        Message.assistant("", [
+            ToolCall("f1", "boom", parse(`{}`)),
+            ToolCall("f2", "ok", parse(`{}`)),
+        ]),
+        Message.assistant("done"),
+    ]));
+    preserveOptions.tools = preserveRegistry;
+    preserveOptions.toolScope = ["boom", "ok"];
+    preserveOptions.onStream = delegate void(StreamPart part) {
+        if (part.kind == "tasks" && getString(part.data, "status") == "end"
+                && getString(part.data, "name") == "ok") {
+            throw new Exception("late stream down");
+        }
+    };
+    auto preserved = capture(() {
+        (new Runner(preserveOptions)).run(Session("cand-preserve"), "go");
+    }, "candidate stream preserves first primary");
+    check(preserved.code == "TOOL_INVOCATION_FAILED"
+        && preserved.operation == "tool.invoke",
+        "candidate stream preserves first primary");
+
     auto reporting = baseOptions(new StepModel(new Exception("model down")));
     reporting.events = new ReportingFailSink();
     auto reportingError = capture(() {
@@ -389,4 +508,32 @@ void runCandidateTests() {
         "candidate completion delivery failure classified");
     check(completionSink.types == ["run.started", "run.completed"],
         "candidate completion delivery has no opposite failed event");
+
+    foreach (allTools; [false, true]) {
+        auto bindingRegistry = new Registry();
+        size_t originalCalls = 0;
+        size_t replacementCalls = 0;
+        bindingRegistry.register(new DescriptionTool("echo", "original", &originalCalls));
+        auto bindingModel = new RequestCaptureModel();
+        auto binding = new Options(bindingModel);
+        binding.allowNoPolicy = true;
+        binding.tools = bindingRegistry;
+        if (allTools) {
+            binding.allowAllTools = true;
+        } else {
+            binding.toolScopeProvided = true;
+            binding.toolScope = ["echo"];
+        }
+        auto bindingRunner = new Runner(binding);
+        bindingRegistry.register(new DescriptionTool("echo", "replacement", &replacementCalls));
+        check(bindingRunner.run(Session("s1"), "go").output == "done",
+            "candidate assembly binding run completes");
+        check(bindingModel.requests.length == 2
+            && bindingModel.requests[0].tools.length == 1
+            && bindingModel.requests[0].tools[0].name == "echo"
+            && bindingModel.requests[0].tools[0].description == "original",
+            "candidate assembly binding keeps original advertised spec");
+        check(originalCalls == 1 && replacementCalls == 0,
+            "candidate assembly binding executes original tool instance");
+    }
 }

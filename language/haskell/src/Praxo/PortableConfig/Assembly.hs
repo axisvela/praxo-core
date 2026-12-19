@@ -12,6 +12,7 @@ module Praxo.PortableConfig.Assembly
   ) where
 
 import Control.Exception (SomeException, try)
+import Data.List (nub, sort)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 
@@ -282,6 +283,7 @@ buildOptions config model toolMap policyHook =
     , A.beforeTool = Nothing
     , A.onDelta = Nothing
     , A.generateStream = bindingGenerateStream model
+    , A.onStream = Nothing
     }
   where
     invokeTool tools call =
@@ -294,8 +296,8 @@ buildOptions config model toolMap policyHook =
       Just policy -> policyMode policy == "required"
       Nothing -> False
     declaredNames = map toolSpecName (agentTools (portableAgent config))
-    scopedTools = case toolScopeMode scope of
+    scopedTools = sort (nub (case toolScopeMode scope of
       "named" -> toolScopeNames scope
       "all-registered" -> declaredNames
       "none" -> [emptyScopeSentinel]
-      _ -> [emptyScopeSentinel]
+      _ -> [emptyScopeSentinel]))

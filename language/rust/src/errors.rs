@@ -4,6 +4,7 @@ use std::fmt;
 pub struct PraxoError {
     pub code: &'static str,
     pub message: String,
+    pub secondary: Vec<PraxoError>,
 }
 
 impl PraxoError {
@@ -11,7 +12,34 @@ impl PraxoError {
         Self {
             code,
             message: message.into(),
+            secondary: Vec::new(),
         }
+    }
+
+    pub fn attach_secondary(&mut self, error: PraxoError) {
+        if error.code == self.code && error.message == self.message {
+            return;
+        }
+        if self
+            .secondary
+            .iter()
+            .all(|item| item.code != error.code || item.message != error.message)
+        {
+            self.secondary.push(error);
+        }
+    }
+
+    pub fn secondary_errors(&self) -> &[PraxoError] {
+        &self.secondary
+    }
+
+    pub fn with_secondary_error(mut self, error: PraxoError) -> Self {
+        self.attach_secondary(error);
+        self
+    }
+
+    pub fn deadline_exceeded() -> Self {
+        Self::new("AGENT_DEADLINE_EXCEEDED", "agent: execution deadline exceeded")
     }
 
     pub fn aborted() -> Self {

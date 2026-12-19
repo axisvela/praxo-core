@@ -335,6 +335,7 @@ test_exec05_primary_error_precedence();
 test_exec06_completion_delivery_failure();
 test_err03_effect_certainty();
 test_obs01_metric_labels();
+tool_binding_tests();
 
 disp('candidate_tests passed');
 end

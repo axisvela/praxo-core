@@ -7,10 +7,12 @@ void candidateTests() {
   candidateMetadataTests();
   _scopeTests();
   _snapshotTests();
+  _bindingTests();
   _freezeTests();
   _errorTests();
   _approvalTests();
   _legacyTests();
+  _streamTests();
   print('dart candidate regressions passed');
 }
 
@@ -223,6 +225,50 @@ void _snapshotTests() {
   }
 }
 
+void _bindingTests() {
+  for (final allowAll in [false, true]) {
+    final registry = Registry();
+    var originalCalls = 0;
+    var replacementCalls = 0;
+    registry.register(FuncTool('echo', 'original', (arguments) {
+      originalCalls++;
+      return 'original';
+    }));
+    final captured = <Request>[];
+    final model = _CapturingModel(
+      [_toolCall('echo'), Response(message: Message.assistant('done'))],
+      captured,
+    );
+    final options = CandidateOptions(model);
+    options.policy = (_) => const Decision(allowed: true);
+    options.tools = registry;
+    if (allowAll) {
+      options.scope = null;
+      options.allowedTools = const [];
+      options.allowAllRegisteredTools = true;
+    } else {
+      options.scope = const ['echo'];
+      options.allowedTools = const ['echo'];
+      options.allowAllRegisteredTools = false;
+    }
+    final runner = CandidateRunner(options);
+    registry.register(FuncTool('echo', 'replacement', (arguments) {
+      replacementCalls++;
+      return 'replacement';
+    }));
+    final result = runner.run(const Session(id: 'binding'), 'go');
+    _check(result.output == 'done', 'binding output');
+    _check(originalCalls == 1, 'assembly binds original tool instance');
+    _check(replacementCalls == 0, 'replacement tool instance not invoked');
+    _check(
+        captured.isNotEmpty &&
+            captured.first.tools.length == 1 &&
+            captured.first.tools.first.name == 'echo' &&
+            captured.first.tools.first.description == 'original',
+        'advertised specs bound at assembly');
+  }
+}
+
 void _freezeTests() {
   final direct = _options(_CountingModel(() {}));
   final runner = CandidateRunner(direct);
@@ -422,6 +468,130 @@ void _legacyTests() {
     legacy.run(const Session(id: 'legacy'), 'go').output == 'legacy',
     'legacy permissive default unchanged',
   );
+}
+
+void _streamTests() {
+  final registry = Registry()
+    ..register(FuncTool('echo', 'echo', (arguments) => 'ok'));
+  final options = _options(
+    _ScriptedModel(
+        [_toolCall('echo'), Response(message: Message.assistant('done'))]),
+  );
+  options.scope = const <String>['echo'];
+  options.tools = registry;
+  final parts = <StreamPart>[];
+  options.onStream = parts.add;
+  final result = _run(options);
+  _check(result.output == 'done', 'stream output');
+  _check(
+    parts.map((part) => part.kind).join(',') ==
+        'values,messages,tasks,tasks,updates,messages,checkpoint',
+    'stream kinds',
+  );
+  for (final part in parts) {
+    _check(
+      part.runId.isNotEmpty &&
+          part.sessionId == 'candidate' &&
+          (part.at ?? '').isNotEmpty,
+      'stream identity',
+    );
+  }
+  final values = parts[0].data as Map;
+  _check(parts[0].step == 0, 'values step');
+  _check(values['prompt'] == 'go' && values['messages'] == 1, 'values data');
+  _check(
+    parts[1].step == 1 &&
+        (parts[1].data as Message).role == roleAssistant &&
+        (parts[1].data as Message).toolCalls.length == 1,
+    'messages data',
+  );
+  final start = parts[2].data as Map;
+  _check(
+    parts[2].step == 1 &&
+        start['status'] == 'start' &&
+        start['name'] == 'echo' &&
+        start['arguments'] is Map,
+    'task start data',
+  );
+  final end = parts[3].data as Map;
+  _check(
+    end['status'] == 'end' &&
+        end['name'] == 'echo' &&
+        end['result'] == 'ok' &&
+        !end.containsKey('error'),
+    'task end data',
+  );
+  final updates = parts[4].data as Map;
+  _check(
+    parts[4].step == 1 &&
+        updates['messages'] == 3 &&
+        updates['tool'] == 'echo',
+    'updates data',
+  );
+  _check(
+    parts[5].step == 2 && (parts[5].data as Message).content == 'done',
+    'final message data',
+  );
+  final checkpoint = parts[6].data as RunResult;
+  _check(
+    parts[6].step == 2 &&
+        checkpoint.output == 'done' &&
+        checkpoint.steps == 2,
+    'checkpoint data',
+  );
+
+  final modelCalls = <int>[0];
+  final delivery = _options(_CountingModel(() => modelCalls[0] += 1));
+  final secret = StateError('credential=stream');
+  delivery.onStream = (_) => throw secret;
+  final deliveryError = _failure(
+    'STREAM_DELIVERY_FAILED',
+    'stream.deliver',
+    () => _run(delivery),
+  );
+  _check(identical(deliveryError.cause, secret), 'stream native cause');
+  _check(modelCalls[0] == 0, 'stream failure aborts before model');
+
+  final primary = StateError('primary tool');
+  var failCalls = 0;
+  var okCalls = 0;
+  final failRegistry = Registry()
+    ..register(FuncTool('fail', 'fail', (arguments) {
+      failCalls++;
+      throw primary;
+    }))
+    ..register(FuncTool('ok', 'ok', (arguments) {
+      okCalls++;
+      return 'ok-result';
+    }));
+  final batchOptions = _options(_ScriptedModel([
+    Response(
+      message: Message.assistant('', const [
+        ToolCall(id: 'c1', name: 'fail'),
+        ToolCall(id: 'c2', name: 'ok'),
+      ]),
+    ),
+    Response(message: Message.assistant('done')),
+  ]));
+  batchOptions.scope = const <String>['fail', 'ok'];
+  batchOptions.tools = failRegistry;
+  batchOptions.maxParallelTools = 2;
+  batchOptions.onStream = (part) {
+    final data = part.data;
+    if (part.kind == 'tasks' &&
+        data is Map &&
+        data['status'] == 'end' &&
+        data['name'] == 'ok') {
+      throw StateError('stream delivery failed');
+    }
+  };
+  final batchError = _failure(
+    'TOOL_INVOCATION_FAILED',
+    'tool.invoke',
+    () => _run(batchOptions),
+  );
+  _check(identical(batchError.cause, primary), 'primary error preserved');
+  _check(failCalls == 1 && okCalls == 1, 'batch tools executed once');
 }
 
 class _CountingModel implements Model {

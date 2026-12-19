@@ -133,7 +133,7 @@ async def check_governance() -> None:
 
 
 async def main() -> None:
-    assert praxo.__version__ == "0.20.0"
+    assert praxo.__version__ == "0.21.0"
     assert praxo.SPEC_VERSION == "0.3.0"
     assert importlib.metadata.version("praxo-core") == praxo.__version__
     assert importlib.metadata.metadata("praxo-core")["License-Expression"] == "MIT"

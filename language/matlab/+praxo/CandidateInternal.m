@@ -38,6 +38,115 @@ methods (Static)
     end
     end
 
+    function effective = prepare(source)
+    if ~isstruct(source) || ~isscalar(source)
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: options required');
+    end
+    model = praxo.CandidateInternal.opt(source, 'model', []);
+    if isempty(model)
+        praxo.candidate_error('AGENT_MODEL_REQUIRED', 'run.validate', ...
+            'candidate: model required');
+    end
+    if ~isa(model, 'function_handle')
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: model must be a function handle');
+    end
+    allow_no_policy = praxo.CandidateInternal.flag(source, 'allowNoPolicy');
+    allow_all_tools = praxo.CandidateInternal.flag(source, 'allowAllTools');
+    require_policy = praxo.CandidateInternal.flag(source, 'requirePolicy');
+    require_tool_scope = praxo.CandidateInternal.flag(source, 'requireToolScope');
+    if isfield(source, 'toolSnapshot')
+        tools = source.toolSnapshot;
+    else
+        tools = praxo.CandidateInternal.opt(source, 'tools', {});
+    end
+    if ~iscell(tools)
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: tools must be a cell array');
+    end
+    policy = praxo.CandidateInternal.opt(source, 'policy', []);
+    if ~isempty(policy) && ~isa(policy, 'function_handle')
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: policy must be a function handle');
+    end
+    for name = {'onInterruptDecision', 'onInterrupt', 'onDelta', 'onStream', 'onEvent', ...
+            'streamingModel', 'cancellation', 'onToolResult', 'onBeforeComplete', 'cleanup'}
+        handler = praxo.CandidateInternal.opt(source, name{1}, []);
+        if ~isempty(handler) && ~isa(handler, 'function_handle')
+            praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+                ['candidate: ' name{1} ' must be a function handle']);
+        end
+    end
+    praxo.CandidateInternal.validate_middleware( ...
+        praxo.CandidateInternal.opt(source, 'modelMiddleware', {}), 'modelMiddleware');
+    praxo.CandidateInternal.validate_middleware( ...
+        praxo.CandidateInternal.opt(source, 'toolMiddleware', {}), 'toolMiddleware');
+    max_steps = praxo.CandidateInternal.opt(source, 'maxSteps', 8);
+    max_tokens = praxo.CandidateInternal.opt(source, 'maxTokens', 0);
+    if ~praxo.CandidateInternal.valid_limit(max_steps) || max_steps < 1 || ...
+            ~praxo.CandidateInternal.valid_limit(max_tokens)
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: invalid agent budget');
+    end
+    praxo.CandidateInternal.validate_tools(tools);
+    scope = praxo.CandidateInternal.opt(source, 'scope', praxo.candidate_scope_omitted());
+    [scope_names, explicit] = praxo.CandidateInternal.scope_names_of(scope);
+    if allow_all_tools && explicit
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: scope conflicts with all-tools opt-out');
+    end
+    if isempty(policy) && (~allow_no_policy || require_policy)
+        praxo.candidate_error('AGENT_POLICY_REQUIRED', 'run.validate', ...
+            'candidate: policy required');
+    end
+    if ~explicit && (~allow_all_tools || require_tool_scope)
+        praxo.candidate_error('AGENT_TOOL_SCOPE_REQUIRED', 'run.validate', ...
+            'candidate: tool scope required');
+    end
+    if explicit
+        resolved = scope_names;
+    elseif allow_all_tools
+        if isfield(source, 'registeredSnapshot')
+            resolved = source.registeredSnapshot;
+        else
+            resolved = praxo.candidate_tool_names(tools);
+        end
+    else
+        resolved = {};
+    end
+    legacy = praxo.CandidateInternal.legacy_names( ...
+        praxo.CandidateInternal.opt(source, 'allowedTools', {}));
+    if ~isempty(legacy)
+        resolved = resolved(ismember(resolved, legacy));
+    end
+    resolved = praxo.CandidateInternal.unique_stable(resolved);
+    effective = source;
+    effective.tools = tools;
+    effective.scope = resolved;
+    effective.allowedTools = resolved;
+    effective.requirePolicy = false;
+    effective.requireToolScope = false;
+    effective.allowNoPolicy = allow_no_policy;
+    effective.allowAllTools = allow_all_tools;
+    end
+
+    function validate_middleware(middleware, name)
+    if isempty(middleware)
+        return;
+    end
+    if ~iscell(middleware)
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            ['candidate: ' name ' must be a cell array']);
+    end
+    for i = 1:numel(middleware)
+        if ~isa(middleware{i}, 'function_handle')
+            praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+                ['candidate: ' name ' entries must be function handles']);
+        end
+    end
+    end
+
     function [call, failure] = apply_tool_middleware(middleware, call)
     failure = [];
     if isempty(middleware)
@@ -89,6 +198,22 @@ methods (Static)
     catch err
         failure = praxo.candidate_classify(err, 'stream.deliver');
         praxo.candidate_error(failure.code, failure.operation, praxo.CandidateInternal.failure_message(failure));
+    end
+    end
+
+    function emit_stream(handler, run_id, session_id, kind, step, data)
+    if isempty(handler)
+        return;
+    end
+    part = struct('runId', run_id, 'sessionId', session_id, 'kind', kind, ...
+        'step', int32(step), 'data', data, ...
+        'at', datestr(now, 'yyyy-mm-ddTHH:MM:SSZ'));
+    try
+        handler(part);
+    catch err
+        failure = praxo.candidate_classify(err, 'stream.deliver');
+        praxo.candidate_error(failure.code, failure.operation, ...
+            praxo.CandidateInternal.failure_message(failure));
     end
     end
 
@@ -187,6 +312,17 @@ methods (Static)
     failure.cause = cause;
     end
 
+    function tools = snapshot_tools(source)
+    if iscell(source)
+        tools = cell(size(source));
+        for i = 1:numel(source)
+            tools{i} = source{i};
+        end
+    else
+        tools = source;
+    end
+    end
+
     function [names, tools, specs] = snapshot_registry(source_tools)
     tools = source_tools;
     names = cell(1, numel(source_tools));
@@ -195,6 +331,11 @@ methods (Static)
         tool = source_tools{i};
         names{i} = tool.name;
         specs{i} = praxo.provided_spec(tool);
+    end
+    if numel(names) > 1
+        [names, order] = sort(names);
+        tools = tools(order);
+        specs = specs(order);
     end
     end
 

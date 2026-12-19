@@ -62,6 +62,7 @@ runScenario session decision = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] "Write a note."
     count <- readIORef effects

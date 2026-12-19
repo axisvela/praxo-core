@@ -9,6 +9,11 @@ for i = 1:numel(tools)
         specs{end + 1} = praxo.provided_spec(tool);
     end
 end
+if numel(specs) > 1
+    names = cellfun(@(spec) spec.name, specs, 'UniformOutput', false);
+    [~, order] = sort(names);
+    specs = specs(order);
+end
 end
 
 function value = option(record, name, fallback)

@@ -80,9 +80,16 @@ Retriever
 Roles
 RunResult
 RunState
+STREAM_CHECKPOINT
+STREAM_DEBUG
+STREAM_MESSAGES
+STREAM_TASKS
+STREAM_UPDATES
+STREAM_VALUES
 Session
 StaticModel
 StreamKinds
+StreamPart
 StructuredOutput
 SubagentRequest
 SubagentResult

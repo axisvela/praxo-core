@@ -31,6 +31,7 @@ public final class AnthropicModel implements StreamingModel {
         this.config = config;
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(config.timeoutSeconds()))
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .version(HttpClient.Version.HTTP_1_1)
                 .build();
     }

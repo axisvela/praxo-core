@@ -9,6 +9,29 @@ public enum Roles {
 
 public let streamKinds = ["values", "updates", "messages", "tasks", "debug", "checkpoint"]
 
+public struct StreamPart {
+    public var runID: String
+    public var sessionID: String
+    public var kind: String
+    public var step: Int
+    public var data: Any?
+    public var at: String?
+
+    public init(runID: String = "", sessionID: String = "", kind: String = "", step: Int = 0,
+                data: Any? = nil, at: String? = nil) {
+        self.runID = runID
+        self.sessionID = sessionID
+        self.kind = kind
+        self.step = step
+        self.data = data
+        self.at = at
+    }
+}
+
+func streamNow() -> String {
+    ISO8601DateFormatter().string(from: Date())
+}
+
 public struct ContentBlock {
     public var type: String
     public var text: String?

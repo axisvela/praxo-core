@@ -54,6 +54,7 @@ candidate_wrap_model_middleware
 candidate_wrap_observer
 candidate_wrap_policy
 candidate_wrap_sink
+candidate_wrap_stream
 candidate_wrap_tools
 check_tool_selected
 checkpoint_allowlist
@@ -198,6 +199,7 @@ select_tools
 session
 sink_emit
 stream_kinds
+stream_part
 structured_apply
 structured_output
 subagent_request

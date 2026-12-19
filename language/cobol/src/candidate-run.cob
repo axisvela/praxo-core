@@ -28,6 +28,7 @@ copy "effective.cpy".
 01 ws-code pic x(64).
 01 ws-boundary pic x(32).
 01 ws-status pic x(64).
+01 ws-stream-kind pic x(16).
 01 model-boundary pic x(32).
 01 ws-terminal pic x(32).
 01 tool-error-boundary pic x(32).
@@ -165,6 +166,14 @@ procedure division using px-options px-candidate-controls px-session
             end-if
             perform after-run-hooks
             if px-cand-code = spaces
+                initialize px-stream-part
+                move "checkpoint" to px-stream-kind
+                move step-number to px-stream-step
+                move px-result-output to px-stream-data
+                move px-result-length to px-stream-data-length
+                perform emit-stream
+            end-if
+            if px-cand-code = spaces
                 move "run.completed" to ws-terminal
             else
                 move "run.failed" to ws-terminal
@@ -203,7 +212,6 @@ procedure division using px-options px-candidate-controls px-session
     end-if
     perform finish-failure
     goback.
-
 append-assistant.
     add 1 to px-message-count of work-session
     move px-message-count of work-session to message-number
@@ -225,7 +233,6 @@ append-assistant.
         move px-call-input-length(call-number)
             to px-effective-call-input-length of work-session(call-number)
     end-perform.
-
 call-model.
     move spaces to ws-status model-boundary
     call "praxo-candidate-model-call" using work-session px-response
@@ -236,7 +243,6 @@ call-model.
         move model-boundary to ws-boundary
         perform classify-status
     end-if.
-
 after-run-hooks.
     if cleanup-done = 1 exit paragraph end-if
     move 1 to cleanup-done
@@ -264,20 +270,17 @@ after-run-hooks.
             perform classify-status
         end-if
     end-if.
-
 finish-failure.
     perform after-run-hooks
     move "run.failed" to ws-terminal
     perform emit-terminal
     move px-cand-code to px-result-error.
-
 emit-terminal.
     if terminal-emitted = 1 exit paragraph end-if
     move 1 to terminal-emitted
     initialize px-event
     move ws-terminal to px-event-kind
     perform emit-event.
-
 check-cancelled.
     if px-ef-cancel-program = spaces exit paragraph end-if
     initialize px-action
@@ -292,13 +295,11 @@ check-cancelled.
         move 1 to cancel-accepted
         perform classify-status
     end-if.
-
 authorize-model.
     if px-ef-policy-program = spaces exit paragraph end-if
     initialize px-action
     move "model.generate" to px-action-kind
     perform call-policy.
-
 authorize-tool.
     if px-ef-policy-program = spaces exit paragraph end-if
     initialize px-action
@@ -307,7 +308,6 @@ authorize-tool.
     move px-tool-input to px-action-input
     move px-tool-input-length to px-action-input-length
     perform call-policy.
-
 call-policy.
     move spaces to ws-status
     call px-ef-policy-program using px-action px-user-data ws-status
@@ -318,7 +318,6 @@ call-policy.
         move "policy.authorize" to ws-boundary
         perform classify-status
     end-if.
-
 check-tool-allowed.
     move 0 to tool-allowed-flag
     if px-ef-scope-count <= 0 exit paragraph end-if
@@ -330,7 +329,6 @@ check-tool-allowed.
             exit perform
         end-if
     end-perform.
-
 invoke-tool.
     move 0 to tool-error-flag tool-succeeded
     move spaces to tool-error-boundary tool-error-code ws-status
@@ -378,6 +376,8 @@ invoke-tool.
         perform record-tool-error
         exit paragraph
     end-if
+    move "tasks" to ws-stream-kind
+    perform emit-tool-projection
     initialize px-tool-result
     move spaces to ws-status
     call px-ef-tool-program using px-call px-tool-result
@@ -388,6 +388,8 @@ invoke-tool.
         move ws-status to ws-code
         move "tool.invoke" to ws-boundary
         perform classify-status
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
         perform observe-tool
         perform record-tool-error
         exit paragraph
@@ -396,10 +398,14 @@ invoke-tool.
         move spaces to ws-code
         move "tool.result" to ws-boundary
         perform classify-status
+        move "tasks" to ws-stream-kind
+        perform emit-tool-projection
         perform observe-tool
         perform record-tool-error
         exit paragraph
     end-if
+    move "tasks" to ws-stream-kind
+    perform emit-tool-projection
     add 1 to px-message-count of work-session
     move px-message-count of work-session to message-number
     initialize px-messages of work-session(message-number)
@@ -410,8 +416,9 @@ invoke-tool.
     move px-tool-id
         to px-message-call-id of work-session(message-number)
     move 1 to tool-succeeded
+    move "updates" to ws-stream-kind
+    perform emit-tool-projection
     perform observe-tool.
-
 record-tool-error.
     move 1 to tool-error-flag
     if tool-error-boundary = spaces
@@ -420,7 +427,6 @@ record-tool-error.
     if tool-error-code = spaces
         move ws-code to tool-error-code
     end-if.
-
 observe-tool.
     if px-ef-tool-observer = spaces exit paragraph end-if
     initialize obs-record
@@ -444,7 +450,15 @@ observe-tool.
     end-if
     call px-ef-tool-observer using obs-record px-user-data
     end-call.
-
+emit-tool-projection.
+    if px-ef-stream-program = spaces exit paragraph end-if
+    initialize px-stream-part
+    move ws-stream-kind to px-stream-kind
+    move step-number to px-stream-step
+    move px-tool-name to px-stream-data
+    move function length(function trim(px-tool-name))
+        to px-stream-data-length
+    perform emit-stream.
 emit-stream.
     if px-ef-stream-program = spaces exit paragraph end-if
     move spaces to ws-status
@@ -456,7 +470,6 @@ emit-stream.
         move "stream.deliver" to ws-boundary
         perform classify-status
     end-if.
-
 emit-event.
     if px-ef-event-program = spaces exit paragraph end-if
     move spaces to ws-status
@@ -468,7 +481,6 @@ emit-event.
         move "sink.emit" to ws-boundary
         perform classify-status
     end-if.
-
 classify-status.
     if px-cand-code not = spaces exit paragraph end-if
     move ws-code to px-ccr-code

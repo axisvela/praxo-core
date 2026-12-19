@@ -182,14 +182,22 @@ function New-PraxoToolScope {
 function New-PraxoAgentOptions {
     param(
         [Parameter(Mandatory = $true)]$Model,
-        [switch]$Governed
+        [switch]$Governed,
+        [scriptblock]$OnStream
     )
     Import-PraxoCoreAssembly
     if ($Governed) {
-        [Praxo.Core.AgentOptions]::new($Model)
+        $options = [Praxo.Core.AgentOptions]::new($Model)
     } else {
-        [Praxo.Core.AgentOptions+Legacy]::new($Model)
+        $options = [Praxo.Core.AgentOptions+Legacy]::new($Model)
     }
+    if ($null -ne $OnStream) {
+        $options.OnStream = [System.Management.Automation.LanguagePrimitives]::ConvertTo(
+            $OnStream,
+            [System.Action[Praxo.Core.StreamPart]]
+        )
+    }
+    $options
 }
 
 function New-PraxoInterruptDecision {
@@ -647,6 +655,52 @@ function Connect-PraxoMcp {
     $client
 }
 
+function New-PraxoEffectAssessment {
+    param(
+        [switch]$EffectVerified,
+        [switch]$PreEffectVerified,
+        [switch]$RetrySafe
+    )
+    Import-PraxoCoreAssembly
+    [Praxo.Core.ExecutionEffects]::Assess(
+        [bool]$EffectVerified,
+        [bool]$PreEffectVerified,
+        [bool]$RetrySafe
+    )
+}
+
+function New-PraxoExecutionOutcome {
+    param(
+        [Parameter(Mandatory = $true)][string]$State,
+        [Parameter(Mandatory = $true)][string]$Reason,
+        [switch]$EffectVerified,
+        [switch]$PreEffectVerified,
+        [switch]$RetrySafe
+    )
+    Import-PraxoCoreAssembly
+    [Praxo.Core.ExecutionOutcome]::FromEvidence(
+        $State,
+        $Reason,
+        [bool]$EffectVerified,
+        [bool]$PreEffectVerified,
+        [bool]$RetrySafe
+    )
+}
+
+function Get-PraxoMetricLabels {
+    param(
+        [Parameter(Mandatory = $true)][System.Collections.IDictionary]$Labels
+    )
+    Import-PraxoCoreAssembly
+    $dictionary = [System.Collections.Generic.Dictionary[string, string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($key in $Labels.Keys) {
+        $dictionary[[string]$key] = [string]$Labels[$key]
+    }
+    [Praxo.Core.ExecutionMetricLabels]::Project($dictionary)
+}
+
 function Get-PraxoMcpTools {
     param([Parameter(Mandatory = $true)]$Client)
     $Client.ListTools()
@@ -671,6 +725,9 @@ function Close-PraxoMcp {
 Export-ModuleMember -Function (@(
     'Get-PraxoCoreInfo',
     'Get-PraxoErrorClass',
+    'New-PraxoEffectAssessment',
+    'New-PraxoExecutionOutcome',
+    'Get-PraxoMetricLabels',
     'New-PraxoStaticModel',
     'New-PraxoSession',
     'New-PraxoToolScope',

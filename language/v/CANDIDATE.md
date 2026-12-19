@@ -43,9 +43,9 @@ references when the candidate is assembled. Later registration does not expand
 that candidate's authority, even when the snapshot was empty. Build another
 candidate to refresh the snapshot. Explicit scope names are snapshotted the same
 way; an unregistered but explicitly scoped name still fails lookup with
-`TOOL_NOT_FOUND` when used. The `praxo` tool and model structs are caller-owned
-mutable references, so the snapshot pins references rather than deep-cloning
-their internals.
+`TOOL_NOT_FOUND` when used. Governed tool specs are ordered by tool name. The
+`praxo` tool and model structs are caller-owned mutable references, so the
+snapshot pins references rather than deep-cloning their internals.
 
 Each `run` revalidates the controls and required Policy/scope, then builds an
 effective option copy with the pinned tools, copied tool names, copied

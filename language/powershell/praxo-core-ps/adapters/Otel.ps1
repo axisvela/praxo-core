@@ -3,12 +3,14 @@ function New-PraxoOtelSinkOptions {
         [string]$Endpoint = 'http://127.0.0.1:4318/v1/traces',
         [string]$ServiceName = 'praxo-core',
         [string[]]$AllowedDataKeys = @(),
+        [switch]$IncludeCorrelationIds,
         [int]$TimeoutSeconds = 30
     )
     Import-PraxoCoreAssembly
     $options = [Praxo.Core.OtelSinkOptions]::new()
     $options.Endpoint = $Endpoint
     $options.ServiceName = $ServiceName
+    $options.IncludeCorrelationIds = [bool]$IncludeCorrelationIds
     $options.Timeout = [TimeSpan]::FromSeconds($TimeoutSeconds)
     foreach ($key in $AllowedDataKeys) {
         $options.AllowedDataKeys.Add($key)

@@ -11,6 +11,35 @@ static PxValue *agent_fail(const PxAgentOptions *options, const char *code) {
     return (PxValue *)code;
 }
 
+static void agent_stream_time(char *out, size_t size) {
+    time_t now = time(NULL);
+    struct tm value;
+#if defined(_WIN32)
+    gmtime_s(&value, &now);
+#else
+    gmtime_r(&now, &value);
+#endif
+    strftime(out, size, "%Y-%m-%dT%H:%M:%SZ", &value);
+}
+
+static const char *agent_stream(const PxAgentOptions *options,
+        const char *kind, int step, PxValue *data) {
+    if (options->on_stream == NULL) {
+        return NULL;
+    }
+    char at[32];
+    agent_stream_time(at, sizeof(at));
+    PxStreamPart part = {
+        .run_id = "run-1",
+        .session_id = "",
+        .kind = kind,
+        .step = step,
+        .data = data,
+        .at = at,
+    };
+    return options->on_stream(&part, options->stream_ctx);
+}
+
 typedef struct {
     const PxAgentOptions *options;
     size_t index;

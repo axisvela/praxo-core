@@ -18,6 +18,7 @@ Get-PraxoKelivelaEntries
 Get-PraxoKelivelaSessionId
 Get-PraxoKelivelaTools
 Get-PraxoMcpTools
+Get-PraxoMetricLabels
 Get-PraxoPluginManifest
 Get-PraxoStreamKinds
 Get-PraxoTokenEstimate
@@ -35,6 +36,8 @@ New-PraxoAgentOptions
 New-PraxoCheckpointAllowlist
 New-PraxoContextBudget
 New-PraxoDocument
+New-PraxoEffectAssessment
+New-PraxoExecutionOutcome
 New-PraxoFuncRetriever
 New-PraxoFuncSubagentRunner
 New-PraxoFuncTool

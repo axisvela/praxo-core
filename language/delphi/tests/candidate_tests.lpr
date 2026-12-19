@@ -40,6 +40,26 @@ type
     HasNative: Boolean;
   end;
 
+  TBoundTool = class
+  public
+    Name, Version: UTF8String;
+    Calls: Integer;
+    constructor Create(const AName, AVersion: UTF8String);
+  end;
+
+  TBindingHost = class(TTestHost)
+  public
+    Current: TBoundTool;
+    Original, Replacement: TBoundTool;
+    ResolvedCalls: Integer;
+    constructor Create;
+    destructor Destroy; override;
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+    function ResolveTool(const Name: UTF8String): TObject; override;
+    function InvokeTool(Instance: TObject; const Name: UTF8String;
+      Arguments: TJSONObject): TJSONData; override;
+  end;
+
 constructor TTestHost.Create;
 begin
   inherited Create;
@@ -98,6 +118,51 @@ begin
   end;
   if (EventType = 'run.completed') and FailCompleted then
     raise Exception.Create('completed sink');
+end;
+
+constructor TBoundTool.Create(const AName, AVersion: UTF8String);
+begin
+  inherited Create;
+  Name := AName;
+  Version := AVersion;
+end;
+
+constructor TBindingHost.Create;
+begin
+  inherited Create;
+  Original := TBoundTool.Create('echo', 'original');
+  Replacement := TBoundTool.Create('echo', 'replacement');
+  Current := Original;
+end;
+
+destructor TBindingHost.Destroy;
+begin
+  Original.Free;
+  Replacement.Free;
+  inherited Destroy;
+end;
+
+function TBindingHost.Generate(Messages: TJSONArray): TJSONObject;
+begin
+  Result := inherited Generate(Messages);
+  if GenerateCalls = 1 then
+    Current := Replacement;
+end;
+
+function TBindingHost.ResolveTool(const Name: UTF8String): TObject;
+begin
+  Inc(ResolvedCalls);
+  Result := Current;
+end;
+
+function TBindingHost.InvokeTool(Instance: TObject; const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+var
+  Tool: TBoundTool;
+begin
+  Tool := TBoundTool(Instance);
+  Inc(Tool.Calls);
+  Result := PraxoParseJSON('"' + Tool.Version + '"');
 end;
 
 procedure TDeltaConsumer.Deliver(const Delta: UTF8String);
@@ -799,6 +864,34 @@ begin
   Writeln('candidate failed sink precedence passed');
 end;
 
+procedure TestToolBinding;
+var
+  Host: TBindingHost;
+  Options: TPraxoCandidateOptions;
+  R: TPraxoAgentResult;
+  Info: TFailureInfo;
+begin
+  Host := TBindingHost.Create;
+  try
+    SetScript(Host, '[{"content":"","toolCalls":[{"id":"1","name":"echo","arguments":{}}]},{"content":"done"}]');
+    Options := PraxoCandidateOptionsNew;
+    Options.AllowWithoutPolicy := True;
+    Options.HasToolScope := True;
+    SetLength(Options.AllowedTools, 1);
+    Options.AllowedTools[0] := 'echo';
+    RunCandidate(Host, Options, R, Info);
+    FreeResult(R);
+    Check(Info.Code = '', 'tool binding code: ' + Info.Code);
+    Check(R.Output = 'done', 'tool binding output');
+    Check(Host.ResolvedCalls = 1, 'tool binding resolve calls');
+    Check(Host.Original.Calls = 1, 'tool binding original calls');
+    Check(Host.Replacement.Calls = 0, 'tool binding replacement calls');
+  finally
+    Host.Free;
+  end;
+  Writeln('candidate tool binding passed');
+end;
+
 procedure TestProjectionUnknown;
 var
   E: Exception;
@@ -840,6 +933,7 @@ begin
   TestStreamingBoundaries;
   TestCompletionDelivery;
   TestFailedSinkPrecedence;
+  TestToolBinding;
   TestProjectionUnknown;
   Writeln('Delphi candidate tests passed');
 end.

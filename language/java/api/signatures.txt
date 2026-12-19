@@ -12,6 +12,60 @@ com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axi
 com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.code()
 com.axisvela.praxo.ErrorClassifier$ErrorClass :: public java.lang.String com.axisvela.praxo.ErrorClassifier$ErrorClass.operation()
 com.axisvela.praxo.ErrorClassifier$ErrorClass :: public static final record com.axisvela.praxo.ErrorClassifier$ErrorClass
+com.axisvela.praxo.ExecutionLedger :: extends java.lang.Object
+com.axisvela.praxo.ExecutionLedger :: public final class com.axisvela.praxo.ExecutionLedger
+com.axisvela.praxo.ExecutionLedger :: public static java.util.List<java.lang.Throwable> com.axisvela.praxo.ExecutionLedger.secondaryErrors(java.lang.Throwable)
+com.axisvela.praxo.ExecutionLedger :: public static void com.axisvela.praxo.ExecutionLedger.validate(com.axisvela.praxo.ExecutionLedger$OutcomeRecord)
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: extends java.lang.Object
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: implements com.axisvela.praxo.ExecutionLedger$OutcomeLedger
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: public com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger()
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: public static final class com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: public synchronized com.axisvela.praxo.ExecutionLedger$OutcomeRecord com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger.loadOutcome(java.lang.String)
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: public synchronized java.util.List<com.axisvela.praxo.ExecutionLedger$OutcomeRecord> com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger.allRecords()
+com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger :: public synchronized void com.axisvela.praxo.ExecutionLedger$MemoryOutcomeLedger.recordOutcome(com.axisvela.praxo.ExecutionLedger$OutcomeRecord)
+com.axisvela.praxo.ExecutionLedger$OutcomeLedger :: public abstract static interface com.axisvela.praxo.ExecutionLedger$OutcomeLedger
+com.axisvela.praxo.ExecutionLedger$OutcomeLedger :: public abstract void com.axisvela.praxo.ExecutionLedger$OutcomeLedger.recordOutcome(com.axisvela.praxo.ExecutionLedger$OutcomeRecord) throws java.lang.Exception
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: extends java.lang.Record
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public boolean com.axisvela.praxo.ExecutionLedger$OutcomeRecord.retryAuthorized()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public com.axisvela.praxo.ExecutionLedger$OutcomeRecord(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.axisvela.praxo.ExecutionOutcome$EffectCertainty,boolean)
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionLedger$OutcomeRecord.effectCertainty()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public final boolean com.axisvela.praxo.ExecutionLedger$OutcomeRecord.equals(java.lang.Object)
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public final int com.axisvela.praxo.ExecutionLedger$OutcomeRecord.hashCode()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public final java.lang.String com.axisvela.praxo.ExecutionLedger$OutcomeRecord.toString()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public java.lang.String com.axisvela.praxo.ExecutionLedger$OutcomeRecord.reason()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public java.lang.String com.axisvela.praxo.ExecutionLedger$OutcomeRecord.runId()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public java.lang.String com.axisvela.praxo.ExecutionLedger$OutcomeRecord.sessionId()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public java.lang.String com.axisvela.praxo.ExecutionLedger$OutcomeRecord.state()
+com.axisvela.praxo.ExecutionLedger$OutcomeRecord :: public static final record com.axisvela.praxo.ExecutionLedger$OutcomeRecord
+com.axisvela.praxo.ExecutionMetricLabels :: extends java.lang.Object
+com.axisvela.praxo.ExecutionMetricLabels :: public final class com.axisvela.praxo.ExecutionMetricLabels
+com.axisvela.praxo.ExecutionMetricLabels :: public static final java.util.List<java.lang.String> com.axisvela.praxo.ExecutionMetricLabels.FIELDS
+com.axisvela.praxo.ExecutionMetricLabels :: public static java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.ExecutionMetricLabels.fromError(com.axisvela.praxo.ErrorClassifier$ErrorClass)
+com.axisvela.praxo.ExecutionMetricLabels :: public static java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.ExecutionMetricLabels.project(java.util.Map<java.lang.String, java.lang.String>)
+com.axisvela.praxo.ExecutionOutcome :: extends java.lang.Object
+com.axisvela.praxo.ExecutionOutcome :: public boolean com.axisvela.praxo.ExecutionOutcome.retryAuthorized()
+com.axisvela.praxo.ExecutionOutcome :: public com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome.effectCertainty()
+com.axisvela.praxo.ExecutionOutcome :: public final class com.axisvela.praxo.ExecutionOutcome
+com.axisvela.praxo.ExecutionOutcome :: public java.lang.String com.axisvela.praxo.ExecutionOutcome.reason()
+com.axisvela.praxo.ExecutionOutcome :: public java.lang.String com.axisvela.praxo.ExecutionOutcome.state()
+com.axisvela.praxo.ExecutionOutcome :: public static com.axisvela.praxo.ExecutionOutcome com.axisvela.praxo.ExecutionOutcome.fromEvidence(java.lang.String,java.lang.String,boolean,boolean,boolean)
+com.axisvela.praxo.ExecutionOutcome :: public static com.axisvela.praxo.ExecutionOutcome$EffectAssessment com.axisvela.praxo.ExecutionOutcome.effects(boolean,boolean,boolean)
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: extends java.lang.Record
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public boolean com.axisvela.praxo.ExecutionOutcome$EffectAssessment.retryAuthorized()
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public com.axisvela.praxo.ExecutionOutcome$EffectAssessment(com.axisvela.praxo.ExecutionOutcome$EffectCertainty,boolean)
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome$EffectAssessment.effectCertainty()
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public final boolean com.axisvela.praxo.ExecutionOutcome$EffectAssessment.equals(java.lang.Object)
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public final int com.axisvela.praxo.ExecutionOutcome$EffectAssessment.hashCode()
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public final java.lang.String com.axisvela.praxo.ExecutionOutcome$EffectAssessment.toString()
+com.axisvela.praxo.ExecutionOutcome$EffectAssessment :: public static final record com.axisvela.praxo.ExecutionOutcome$EffectAssessment
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: extends java.lang.Enum<com.axisvela.praxo.ExecutionOutcome$EffectCertainty>
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public java.lang.String com.axisvela.praxo.ExecutionOutcome$EffectCertainty.wire()
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome$EffectCertainty.valueOf(java.lang.String)
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static com.axisvela.praxo.ExecutionOutcome$EffectCertainty[] com.axisvela.praxo.ExecutionOutcome$EffectCertainty.values()
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static final com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome$EffectCertainty.COMMITTED
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static final com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome$EffectCertainty.NO_EFFECT
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static final com.axisvela.praxo.ExecutionOutcome$EffectCertainty com.axisvela.praxo.ExecutionOutcome$EffectCertainty.UNKNOWN
+com.axisvela.praxo.ExecutionOutcome$EffectCertainty :: public static final enum com.axisvela.praxo.ExecutionOutcome$EffectCertainty
 com.axisvela.praxo.PraxoException :: extends java.lang.RuntimeException
 com.axisvela.praxo.PraxoException :: public class com.axisvela.praxo.PraxoException
 com.axisvela.praxo.PraxoException :: public com.axisvela.praxo.PraxoException(java.lang.String,java.lang.String)
@@ -20,6 +74,7 @@ com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoExcep
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.approvalDenied(java.lang.String)
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.checkpoint(java.lang.String)
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.contextBudget()
+com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.deadlineExceeded()
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.interruptDecisionInvalid(java.lang.String)
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.interruptUnhandled()
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.maxSteps()
@@ -44,7 +99,7 @@ com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoExcep
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.typeNotAllowed(java.lang.String)
 com.axisvela.praxo.Version :: extends java.lang.Object
 com.axisvela.praxo.Version :: public final class com.axisvela.praxo.Version
-com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.20.0"
+com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.21.0"
 com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SPEC_VERSION = "0.3.0"
 com.axisvela.praxo.adapters.AnthropicConfig :: extends java.lang.Record
 com.axisvela.praxo.adapters.AnthropicConfig :: public com.axisvela.praxo.adapters.AnthropicConfig(java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,long,java.util.Map<java.lang.String, java.lang.String>)
@@ -267,6 +322,7 @@ com.axisvela.praxo.adapters.OtelSink :: implements com.axisvela.praxo.event.Sink
 com.axisvela.praxo.adapters.OtelSink :: public com.axisvela.praxo.adapters.OtelSink()
 com.axisvela.praxo.adapters.OtelSink :: public com.axisvela.praxo.adapters.OtelSink(java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
 com.axisvela.praxo.adapters.OtelSink :: public com.axisvela.praxo.adapters.OtelSink(java.lang.String,java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport,java.util.List<java.lang.String>)
+com.axisvela.praxo.adapters.OtelSink :: public com.axisvela.praxo.adapters.OtelSink(java.lang.String,java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport,java.util.List<java.lang.String>,boolean)
 com.axisvela.praxo.adapters.OtelSink :: public final class com.axisvela.praxo.adapters.OtelSink
 com.axisvela.praxo.adapters.OtelSink :: public void com.axisvela.praxo.adapters.OtelSink.emit(com.axisvela.praxo.event.Event) throws java.lang.Exception
 com.axisvela.praxo.adapters.OtelSink$HttpRequest :: extends java.lang.Record
@@ -298,6 +354,7 @@ com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent
 com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.legacy
 com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.requirePolicy
 com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent.AgentOptions.requireToolScope
+com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.ExecutionLedger$OutcomeLedger com.axisvela.praxo.agent.AgentOptions.outcomeLedger
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.AgentOptions(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.CancellationToken com.axisvela.praxo.agent.AgentOptions.cancellation
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.AgentOptions.scope
@@ -314,6 +371,7 @@ com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.model.Model c
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.model.Model com.axisvela.praxo.agent.AgentOptions.model
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.model.ResponseFormat com.axisvela.praxo.agent.AgentOptions.responseFormat
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.policy.Hook com.axisvela.praxo.agent.AgentOptions.policy
+com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.stream.StreamHandler com.axisvela.praxo.agent.AgentOptions.onStream
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.tool.Registry com.axisvela.praxo.agent.AgentOptions.tools
 com.axisvela.praxo.agent.AgentOptions :: public final class com.axisvela.praxo.agent.AgentOptions
 com.axisvela.praxo.agent.AgentOptions :: public int com.axisvela.praxo.agent.AgentOptions.maxParallelTools
@@ -329,6 +387,7 @@ com.axisvela.praxo.agent.AgentOptions :: public java.util.List<java.lang.String>
 com.axisvela.praxo.agent.AgentOptions :: public java.util.List<java.lang.String> com.axisvela.praxo.agent.AgentOptions.interruptOn
 com.axisvela.praxo.agent.AgentOptions :: public java.util.List<java.lang.String> com.axisvela.praxo.agent.AgentOptions.memoryFiles
 com.axisvela.praxo.agent.AgentOptions :: public java.util.function.Consumer<java.lang.String> com.axisvela.praxo.agent.AgentOptions.onDelta
+com.axisvela.praxo.agent.AgentOptions :: public long com.axisvela.praxo.agent.AgentOptions.deadlineMillis
 com.axisvela.praxo.agent.AgentOptions :: public long com.axisvela.praxo.agent.AgentOptions.maxTokens
 com.axisvela.praxo.agent.AgentOptions :: public static com.axisvela.praxo.agent.AgentOptions com.axisvela.praxo.agent.AgentOptions.legacy(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.agent.CancellationToken :: extends java.lang.Object
@@ -336,6 +395,18 @@ com.axisvela.praxo.agent.CancellationToken :: public boolean com.axisvela.praxo.
 com.axisvela.praxo.agent.CancellationToken :: public com.axisvela.praxo.agent.CancellationToken()
 com.axisvela.praxo.agent.CancellationToken :: public final class com.axisvela.praxo.agent.CancellationToken
 com.axisvela.praxo.agent.CancellationToken :: public void com.axisvela.praxo.agent.CancellationToken.cancel()
+com.axisvela.praxo.agent.ExecutionDeadline :: extends java.lang.Object
+com.axisvela.praxo.agent.ExecutionDeadline :: public final class com.axisvela.praxo.agent.ExecutionDeadline
+com.axisvela.praxo.agent.ExecutionDeadline :: public static boolean com.axisvela.praxo.agent.ExecutionDeadline.active()
+com.axisvela.praxo.agent.ExecutionDeadline :: public static boolean com.axisvela.praxo.agent.ExecutionDeadline.expired()
+com.axisvela.praxo.agent.ExecutionDeadline :: public static boolean com.axisvela.praxo.agent.ExecutionDeadline.owned()
+com.axisvela.praxo.agent.ExecutionDeadline :: public static com.axisvela.praxo.agent.ExecutionDeadline$Scope com.axisvela.praxo.agent.ExecutionDeadline.enter(long)
+com.axisvela.praxo.agent.ExecutionDeadline :: public static java.lang.Long com.axisvela.praxo.agent.ExecutionDeadline.currentDeadlineNanos()
+com.axisvela.praxo.agent.ExecutionDeadline :: public static java.lang.Long com.axisvela.praxo.agent.ExecutionDeadline.remainingMillis()
+com.axisvela.praxo.agent.ExecutionDeadline$Scope :: extends java.lang.Object
+com.axisvela.praxo.agent.ExecutionDeadline$Scope :: implements java.lang.AutoCloseable
+com.axisvela.praxo.agent.ExecutionDeadline$Scope :: public static final class com.axisvela.praxo.agent.ExecutionDeadline$Scope
+com.axisvela.praxo.agent.ExecutionDeadline$Scope :: public void com.axisvela.praxo.agent.ExecutionDeadline$Scope.close()
 com.axisvela.praxo.agent.Result :: extends java.lang.Object
 com.axisvela.praxo.agent.Result :: public com.axisvela.praxo.agent.Result(java.lang.String,java.lang.String,int,com.axisvela.praxo.model.Usage)
 com.axisvela.praxo.agent.Result :: public com.axisvela.praxo.model.Usage com.axisvela.praxo.agent.Result.usage
@@ -919,6 +990,8 @@ com.axisvela.praxo.retriever.Document :: public java.lang.String com.axisvela.pr
 com.axisvela.praxo.retriever.Document :: public java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.retriever.Document.metadata()
 com.axisvela.praxo.retriever.Retriever :: public abstract interface com.axisvela.praxo.retriever.Retriever
 com.axisvela.praxo.retriever.Retriever :: public abstract java.util.List<com.axisvela.praxo.retriever.Document> com.axisvela.praxo.retriever.Retriever.retrieve(java.lang.String,int) throws java.lang.Exception
+com.axisvela.praxo.stream.StreamHandler :: public abstract interface com.axisvela.praxo.stream.StreamHandler
+com.axisvela.praxo.stream.StreamHandler :: public abstract void com.axisvela.praxo.stream.StreamHandler.accept(com.axisvela.praxo.stream.Streams$StreamPart) throws java.lang.Exception
 com.axisvela.praxo.stream.Streams :: extends java.lang.Object
 com.axisvela.praxo.stream.Streams :: public final class com.axisvela.praxo.stream.Streams
 com.axisvela.praxo.stream.Streams :: public static final java.lang.String com.axisvela.praxo.stream.Streams.CHECKPOINT = "checkpoint"

@@ -6,6 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+#[cfg(windows)]
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+
 use serde_json::{json, Value};
 
 #[path = "plugin_process_writer.rs"]
@@ -84,6 +87,8 @@ pub struct ProcessHost {
     stderr: Arc<Mutex<String>>,
     sequence: u64,
     active: bool,
+    #[cfg(windows)]
+    job: Option<OwnedHandle>,
 }
 
 impl ProcessHost {
@@ -114,6 +119,8 @@ impl ProcessHost {
             stderr: Arc::new(Mutex::new(String::new())),
             sequence: 0,
             active: false,
+            #[cfg(windows)]
+            job: None,
         })
     }
 
@@ -174,6 +181,10 @@ impl ProcessHost {
         let mut child = command.spawn().map_err(|error| {
             ProcessError::new("INTERNAL", format!("plugin: spawn failed: {error}"))
         })?;
+        #[cfg(windows)]
+        {
+            self.job = create_job_for_child(&child);
+        }
         let stdin = child
             .stdin
             .take()
@@ -402,8 +413,14 @@ impl ProcessHost {
 
     fn terminate_child(&mut self) {
         self.active = false;
+        #[cfg(windows)]
+        let job_terminated = terminate_job(self.job.take());
+        #[cfg(not(windows))]
+        let job_terminated = false;
         if let Some(mut child) = self.child.take() {
-            terminate_process_tree(&child);
+            if !job_terminated {
+                terminate_process_tree(&child);
+            }
             let _ = child.kill();
             let _ = child.wait();
         }
@@ -506,6 +523,55 @@ fn terminate_process_tree(child: &Child) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
+}
+
+#[cfg(windows)]
+fn create_job_for_child(child: &Child) -> Option<OwnedHandle> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    if child.as_raw_handle().is_null() {
+        return None;
+    }
+    // SAFETY: handles are checked before use; all pointers reference local live data.
+    unsafe {
+        let raw = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if raw.is_null() {
+            return None;
+        }
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if SetInformationJobObject(
+            raw,
+            JobObjectExtendedLimitInformation,
+            std::ptr::from_ref(&info).cast(),
+            u32::try_from(std::mem::size_of_val(&info)).unwrap_or(u32::MAX),
+        ) == 0
+        {
+            CloseHandle(raw);
+            return None;
+        }
+        if AssignProcessToJobObject(raw, child.as_raw_handle()) == 0 {
+            CloseHandle(raw);
+            return None;
+        }
+        Some(OwnedHandle::from_raw_handle(raw))
+    }
+}
+
+#[cfg(windows)]
+fn terminate_job(job: Option<OwnedHandle>) -> bool {
+    use windows_sys::Win32::System::JobObjects::TerminateJobObject;
+    let Some(job) = job else {
+        return false;
+    };
+    // SAFETY: the owned job handle is valid until dropped at the end of this scope.
+    let terminated = unsafe { TerminateJobObject(job.as_raw_handle(), 1) } != 0;
+    drop(job);
+    terminated
 }
 
 #[cfg(not(any(unix, windows)))]

@@ -5,7 +5,6 @@ import com.axisvela.praxo.model.ToolSpec;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,8 +29,25 @@ public final class Registry {
         for (Tool tool : tools.values()) {
             out.add(specOf(tool));
         }
-        out.sort(Comparator.comparing(ToolSpec::name));
+        out.sort((left, right) ->
+                compareCodePoints(left.name(), right.name()));
         return out;
+    }
+
+    private static int compareCodePoints(String left, String right) {
+        int leftIndex = 0;
+        int rightIndex = 0;
+        while (leftIndex < left.length() && rightIndex < right.length()) {
+            int leftPoint = left.codePointAt(leftIndex);
+            int rightPoint = right.codePointAt(rightIndex);
+            if (leftPoint != rightPoint) {
+                return Integer.compare(leftPoint, rightPoint);
+            }
+            leftIndex += Character.charCount(leftPoint);
+            rightIndex += Character.charCount(rightPoint);
+        }
+        return Integer.compare(
+                left.length() - leftIndex, right.length() - rightIndex);
     }
 
     private static ToolSpec specOf(Tool tool) {

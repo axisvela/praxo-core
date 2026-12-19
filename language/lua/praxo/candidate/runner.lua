@@ -178,9 +178,22 @@ local function snapshot(source, state)
 
   if source.tools then
     local tools = {}
+    local assembly = source._praxo_assembly_tools
     for _, name in ipairs(names) do
-      local tool = source.tools.tools[name]
-      if tool then tools[name] = wrap_tool(tool) end
+      local tool
+      if assembly then
+        tool = assembly.tools[name]
+      else
+        tool = source.tools.tools[name]
+      end
+      if tool then
+        local wrapped = wrap_tool(tool)
+        if assembly and assembly.specs[name] then
+          local spec = assembly.specs[name]
+          wrapped.spec = function() return deep_copy(spec) end
+        end
+        tools[name] = wrapped
+      end
     end
     effective.tools = { tools = tools }
   else

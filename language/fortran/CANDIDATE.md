@@ -55,11 +55,12 @@ missing Policy even with the Policy opt-out. A scope and the all-tools opt-out
 cannot be combined.
 
 `candidate_runner%init` snapshots registry names when `allow_all_tools` is set at
-assembly, without invoking tool implementations. Later registration does not
-widen that runner's authority, even if the snapshot was empty. A new runner
-observes new registrations. `candidate_options%all_registered_tools()` performs
-the same explicit name snapshot and marks the scope provided. This is a name
-snapshot, not a binding to tool object identities. A nonempty legacy
+assembly, without invoking tool implementations. It also snapshots the registry
+tool entries at assembly so later same-name replacement cannot change advertised
+tool specs or the invoked tool instance, and later registration does not widen
+that runner's authority, even if the snapshot was empty. A new runner observes
+new registrations. `candidate_options%all_registered_tools()` performs the
+explicit name snapshot and marks the scope provided. A nonempty legacy
 `allowed_tools` list only further restricts candidate scope.
 
 ## Compatibility And Freeze

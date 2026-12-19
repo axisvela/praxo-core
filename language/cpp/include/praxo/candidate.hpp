@@ -145,6 +145,9 @@ private:
     AgentOptions options_;
     ExecutionControls controls_;
     std::vector<std::string> scope_;
+    std::vector<std::string> bound_names_;
+    bool has_tools_ = false;
+    std::shared_ptr<ToolRegistry> frozen_tools_;
 };
 
 }

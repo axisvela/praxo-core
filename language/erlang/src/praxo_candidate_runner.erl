@@ -11,13 +11,8 @@
 build(Source) ->
     Ref = make_ref(),
     Resolved = resolve_scope(Source),
-    Tools0 = maps:get(tools, Source, []),
-    Tools = [
-        Tool
-     || Tool <- Tools0,
-        is_map(Tool),
-        lists:member(maps:get(name, Tool, undefined), Resolved)
-    ],
+    Bindings = bound_tools(Source, Resolved),
+    Tools = sorted_tools(Bindings, Resolved),
     WrappedTools = [wrap_tool(Ref, Tool) || Tool <- Tools],
     Allowed =
         case Resolved of
@@ -468,6 +463,31 @@ copy(Value) when is_list(Value) ->
     [copy(Item) || Item <- Value];
 copy(Value) ->
     Value.
+
+bound_tools(Source, Resolved) ->
+    case maps:get(candidate_tool_bindings, Source, undefined) of
+        Bindings when is_map(Bindings) -> Bindings;
+        _ -> bind_tool_list(maps:get(tools, Source, []), Resolved)
+    end.
+
+bind_tool_list(Tools, Names) when is_list(Tools) ->
+    Wanted = maps:from_list([{Name, true} || Name <- Names]),
+    lists:foldl(
+        fun(Tool, Acc) when is_map(Tool) ->
+                Name = maps:get(name, Tool, undefined),
+                case maps:is_key(Name, Wanted) andalso not maps:is_key(Name, Acc) of
+                    true -> Acc#{Name => Tool};
+                    false -> Acc
+                end;
+           (_Tool, Acc) -> Acc
+        end, #{}, Tools);
+bind_tool_list(_Tools, _Names) -> #{}.
+
+sorted_tools(Bindings, Resolved) ->
+    Tools = [maps:get(Name, Bindings) || Name <- Resolved, maps:is_key(Name, Bindings)],
+    lists:sort(fun(Left, Right) ->
+        maps:get(name, Left, <<>>) =< maps:get(name, Right, <<>>)
+    end, Tools).
 
 no_tool_name() ->
     <<"__praxo_candidate_no_tools__">>.

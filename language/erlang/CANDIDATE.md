@@ -45,12 +45,15 @@ still prevents a missing Policy even with the Policy opt-out, and
 `require_tool_scope` still prevents an omitted scope even with the all-tools
 opt-out.
 
-`praxo_candidate:all_registered_tools/1` snapshots registry names at assembly
-time. Later registrations do not expand the run's authority, even if the snapshot
-was empty. Build another option map to refresh the snapshot. A scope and the
-all-tools opt-out cannot be combined. Scope names must be nonempty binaries; an
-unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
-when used. This is a name snapshot, not a permanent binding to tool identities.
+`praxo_candidate:all_registered_tools/1` snapshots registry names and binds the
+corresponding tool instances at assembly time. `set_scope/2` and
+`allow_all_tools/2` also bind the present tool instances for their assembly
+scope. Later same-name replacement does not change advertised specs or the
+executed tool instance, and later registrations do not expand the run's
+authority, even if the snapshot was empty. Build another option map to refresh
+the snapshot. A scope and the all-tools opt-out cannot be combined. Scope names
+must be nonempty binaries; an unregistered but explicitly scoped name still
+fails lookup with `TOOL_NOT_FOUND` when used.
 
 ## Execution Behavior
 

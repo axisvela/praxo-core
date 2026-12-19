@@ -35,6 +35,7 @@ typedef void (^PXRToolResultObserver)(NSDictionary<NSString *, id> *call,
 @property (nonatomic, assign) BOOL allowAllRegisteredTools;
 @property (nonatomic, assign) BOOL streamingSupported;
 @property (nonatomic, copy, nullable) void (^onDelta)(id _Nullable delta);
+@property (nonatomic, copy, nullable) PXRStreamHandler onStream;
 @property (nonatomic, copy, nullable) NSArray<PXRModelMiddleware> *modelMiddleware;
 @property (nonatomic, assign) NSInteger maxParallelTools;
 @property (nonatomic, copy, nullable) BOOL (^cancellation)(void);

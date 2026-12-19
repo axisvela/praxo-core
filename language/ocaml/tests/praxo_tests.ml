@@ -1296,7 +1296,7 @@ let test_candidate () =
   check (spec_version = "0.3.0") "released contract version";
   check (target_spec_version = "0.3.0") "candidate target contract";
   check (released_spec_version = "0.3.0") "released contract binding";
-  check (candidate_version = "0.18.0") "candidate metadata version";
+  check (candidate_version = "0.19.0") "candidate metadata version";
   print_endline "test_candidate passed"
 
 let test_gov_04_retained_configuration () =
@@ -1819,6 +1819,361 @@ let test_obs_01_metric_labels () =
     "raw cause excluded from metric labels";
   print_endline "test_obs_01_metric_labels passed"
 
+let test_tool_binding_isolation () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "tool-binding" [] in
+  let check_bound all_at_assembly =
+    let original_calls = ref 0 in
+    let replacement_calls = ref 0 in
+    let original = tool_make "echo" "original" (fun _ ->
+      incr original_calls; String "original") in
+    let replacement = tool_make "echo" "replacement" (fun _ ->
+      incr replacement_calls; String "replacement") in
+    let registry = ref [original] in
+    let seen = ref [] in
+    let step = ref 0 in
+    let model = {
+      generate = (fun request ->
+        seen := request.request_tools;
+        incr step;
+        if !step = 1 then
+          response_make
+            (assistant_message "" [tool_invocation_make "c1" "echo" Null])
+            (usage_make 0 0)
+        else
+          response_make (assistant_message "done" []) (usage_make 0 0));
+      generate_stream = None;
+    } in
+    let base = { (agent_options model) with
+      agent_tools = !registry;
+      agent_policy = Some (fun _ -> true) } in
+    let candidate =
+      if all_at_assembly then
+        { (options model) with
+          base;
+          scope = None;
+          allow_all_tools = true }
+      else
+        { (options model) with
+          base;
+          scope = Some ["echo"] }
+    in
+    registry := [replacement];
+    let result = run candidate session "go" in
+    check (result.result_output = "done") "binding output";
+    check (!original_calls = 1) "binding original invoked";
+    check (!replacement_calls = 0) "binding replacement not invoked";
+    (match !seen with
+     | [spec] ->
+         check (spec.spec_name = "echo") "binding advertised name";
+         check (spec.spec_description = "original") "binding advertised description"
+     | _ -> check false "binding advertised count")
+  in
+  check_bound false;
+  check_bound true;
+
+  let original_calls = ref 0 in
+  let replacement_calls = ref 0 in
+  let original = tool_make "echo" "original" (fun _ ->
+    incr original_calls; String "original") in
+  let replacement = tool_make "echo" "replacement" (fun _ ->
+    incr replacement_calls; String "replacement") in
+  let seen = ref [] in
+  let step = ref 0 in
+  let model = {
+    generate = (fun request ->
+      seen := request.request_tools;
+      incr step;
+      if !step = 1 then
+        response_make
+          (assistant_message "" [tool_invocation_make "c1" "echo" Null])
+          (usage_make 0 0)
+      else
+        response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let duplicate = { (options model) with
+    base = { (agent_options model) with
+      agent_tools = [original; replacement];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some ["echo"] } in
+  let result = run duplicate session "go" in
+  check (result.result_output = "done") "duplicate binding output";
+  check (!original_calls = 1 && !replacement_calls = 0)
+    "duplicate binding keeps original";
+  (match !seen with
+   | [spec] ->
+       check (spec.spec_description = "original")
+         "duplicate binding advertises original"
+   | _ -> check false "duplicate binding advertised count");
+
+  let ordered = ref [] in
+  let order_model = {
+    generate = (fun request ->
+      ordered := List.map (fun spec -> spec.spec_name) request.request_tools;
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let order_candidate = { (options order_model) with
+    base = { (agent_options order_model) with
+      agent_tools = [
+        tool_make "zebra" "Zebra" (fun _ -> Null);
+        tool_make "alpha" "Alpha" (fun _ -> Null)
+      ];
+      agent_policy = Some (fun _ -> true) };
+    scope = Some ["zebra"; "alpha"] } in
+  check ((run order_candidate session "go").result_output = "done")
+    "ordered binding output";
+  check (!ordered = ["alpha"; "zebra"]) "deterministic sorted specs";
+  print_endline "test_tool_binding_isolation passed"
+
+let test_agent_stream_projections () =
+  let open Praxo_core in
+  let run_case candidate_mode =
+    let session = session_make "stream-session" [] in
+    let echo = tool_make "echo" "Echo" (fun arguments -> arguments) in
+    let step = ref 0 in
+    let model = {
+      generate = (fun _ ->
+        incr step;
+        if !step = 1 then
+          response_make (assistant_message "" [
+            tool_invocation_make "c1" "echo"
+              (Object [("value", String "x")])]) (usage_make 0 0)
+        else
+          response_make (assistant_message "done" []) (usage_make 0 0));
+      generate_stream = None;
+    } in
+    let parts = ref [] in
+    let base = { (agent_options model) with
+      agent_tools = [echo];
+      agent_policy = Some (fun _ -> true);
+      agent_on_stream = Some (fun part -> parts := !parts @ [part]) } in
+    let result =
+      if candidate_mode then
+        let candidate = { (Praxo_candidate.options model) with
+          base;
+          scope = Some ["echo"] } in
+        Praxo_candidate.run candidate session "go"
+      else run_agent base session "go"
+    in
+    let label = if candidate_mode then "candidate" else "legacy" in
+    check (result.result_output = "done") (label ^ " stream output");
+    check (result.result_steps = 2) (label ^ " stream steps");
+    let kinds = List.map (fun part -> part.part_kind) !parts in
+    check (kinds = ["values"; "messages"; "tasks"; "tasks"; "updates";
+                    "messages"; "checkpoint"]) (label ^ " stream kinds");
+    List.iter (fun part ->
+      check (part.part_run_id = result.result_run_id) (label ^ " part run id");
+      check (part.part_session_id = "stream-session") (label ^ " part session");
+      check (String.length part.part_at > 0 &&
+             part.part_at.[String.length part.part_at - 1] = 'Z')
+        (label ^ " part timestamp")) !parts;
+    let part_at index = List.nth !parts index in
+    let values = part_at 0 in
+    check (values.part_step = 0) (label ^ " values step");
+    check (json_equal values.part_data (Object [
+      ("prompt", String "go");
+      ("messages", Number 1.)])) (label ^ " values data");
+    let first_message = part_at 1 in
+    check (first_message.part_step = 1) (label ^ " first message step");
+    check (field "role" first_message.part_data = Some (String "assistant"))
+      (label ^ " first message role");
+    (match field "toolCalls" first_message.part_data with
+     | Some (Array [call]) ->
+         check (field "name" call = Some (String "echo"))
+           (label ^ " first message tool call")
+     | _ -> check false (label ^ " first message tool calls"));
+    let task_start = part_at 2 in
+    check (task_start.part_step = 1) (label ^ " task start step");
+    check (json_equal task_start.part_data (Object [
+      ("status", String "start");
+      ("name", String "echo");
+      ("arguments", Object [("value", String "x")])]))
+      (label ^ " task start data");
+    let task_end = part_at 3 in
+    check (task_end.part_step = 1) (label ^ " task end step");
+    check (json_equal task_end.part_data (Object [
+      ("status", String "end");
+      ("name", String "echo");
+      ("result", Object [("value", String "x")])]))
+      (label ^ " task end data");
+    check (field "error" task_end.part_data = None) (label ^ " task end no error");
+    let updates = part_at 4 in
+    check (updates.part_step = 1) (label ^ " updates step");
+    check (json_equal updates.part_data (Object [
+      ("messages", Number 3.);
+      ("tool", String "echo")])) (label ^ " updates data");
+    let final_message = part_at 5 in
+    check (final_message.part_step = 2) (label ^ " final message step");
+    check (field "content" final_message.part_data = Some (String "done"))
+      (label ^ " final message content");
+    let checkpoint = part_at 6 in
+    check (checkpoint.part_step = 2) (label ^ " checkpoint step");
+    check (field "run_id" checkpoint.part_data =
+           Some (String result.result_run_id)) (label ^ " checkpoint run id");
+    check (field "output" checkpoint.part_data = Some (String "done"))
+      (label ^ " checkpoint output");
+    check (field "steps" checkpoint.part_data = Some (Number 2.))
+      (label ^ " checkpoint steps");
+    (match field "usage" checkpoint.part_data with
+     | Some usage ->
+         check (field "input_tokens" usage = Some (Number 0.) &&
+                field "output_tokens" usage = Some (Number 0.))
+           (label ^ " checkpoint usage")
+     | None -> check false (label ^ " checkpoint usage object"))
+  in
+  run_case false;
+  run_case true;
+
+  let order = ref [] in
+  let model = {
+    generate = (fun _ ->
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let base = { (agent_options model) with
+    agent_policy = Some (fun _ -> true);
+    agent_events = Some (fun event ->
+      order := !order @ ["event:" ^ event.event_type]);
+    agent_on_stream = Some (fun part ->
+      order := !order @ ["stream:" ^ part.part_kind]) } in
+  let candidate = { (Praxo_candidate.options model) with
+    base;
+    scope = Some [] } in
+  ignore (Praxo_candidate.run candidate (session_make "order" []) "go");
+  check (!order = [
+    "stream:values"; "event:run.started"; "stream:messages";
+    "stream:checkpoint"; "event:run.completed"
+  ]) "stream projection ordering";
+  print_endline "test_agent_stream_projections passed"
+
+let test_agent_stream_failures () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "stream-failure" [] in
+  let expect code thunk =
+    try
+      ignore (thunk ());
+      fail ("expected " ^ code)
+    with Execution_failure failure ->
+      check (failure.failure_code = code)
+        ("expected " ^ code ^ ", got " ^ failure.failure_code);
+      failure
+  in
+  let native = Failure "stream callback down" in
+  let model = static_model "ok" in
+
+  let legacy_events = ref [] in
+  let legacy = { (agent_options model) with
+    agent_events = Some (fun event ->
+      legacy_events := !legacy_events @ [event.event_type]);
+    agent_on_stream = Some (fun part ->
+      if part.part_kind = "messages" then raise native) } in
+  (try ignore (run_agent legacy session "go"); fail "legacy callback failure"
+   with error -> check (error == native) "legacy propagates callback error");
+  check (List.mem "run.failed" !legacy_events) "legacy failure event";
+
+  let legacy_tool_primary = Failure "legacy tool failure" in
+  let legacy_tool_model = scripted_model [
+    response_make (assistant_message "" [
+      tool_invocation_make "c1" "boom" Null]) (usage_make 0 0)] in
+  let legacy_tool_parts = ref [] in
+  let legacy_tool = { (agent_options legacy_tool_model) with
+    agent_tools = [tool_make "boom" "Boom" (fun _ -> raise legacy_tool_primary)];
+    agent_on_stream = Some (fun part -> legacy_tool_parts := !legacy_tool_parts @ [part]) } in
+  (try ignore (run_agent legacy_tool session "go"); fail "legacy tool failure"
+   with error -> check (error == legacy_tool_primary)
+       "legacy tool error preserved");
+  (match List.rev !legacy_tool_parts with
+   | part :: _ when part.part_kind = "tasks" ->
+       check (field "status" part.part_data = Some (String "end"))
+         "legacy failed task end status";
+       check (field "name" part.part_data = Some (String "boom"))
+         "legacy failed task end name";
+       check (field "result" part.part_data = Some Null)
+         "legacy failed task end result";
+       check (field "error" part.part_data =
+              Some (String (Printexc.to_string legacy_tool_primary)))
+         "legacy failed task end error"
+   | _ -> check false "legacy failed task end emitted");
+
+  let model_calls = ref 0 in
+  let counting = {
+    generate = (fun _ ->
+      incr model_calls;
+      response_make (assistant_message "ok" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let values_fail = { (options counting) with
+    allow_no_policy = true;
+    scope = Some [];
+    base = { (agent_options counting) with
+      agent_on_stream = Some (fun part ->
+        if part.part_kind = "values" then raise native) } } in
+  let failure = expect "STREAM_DELIVERY_FAILED" (fun () ->
+    run values_fail session "go") in
+  check (failure.failure_operation = "stream.deliver")
+    "candidate stream delivery operation";
+  check (failure.failure_cause == native) "candidate stream delivery cause";
+  check (!model_calls = 0) "values callback failure aborts before model";
+
+  let completion_events = ref [] in
+  let checkpoint_fail = { (options counting) with
+    allow_no_policy = true;
+    scope = Some [];
+    base = { (agent_options counting) with
+      agent_events = Some (fun event ->
+        completion_events := !completion_events @ [event.event_type]);
+      agent_on_stream = Some (fun part ->
+        if part.part_kind = "checkpoint" then raise native) } } in
+  let failure = expect "STREAM_DELIVERY_FAILED" (fun () ->
+    run checkpoint_fail session "go") in
+  check (failure.failure_operation = "stream.deliver")
+    "checkpoint delivery operation";
+  check (!completion_events = ["run.started"; "run.failed"])
+    "checkpoint failure emits run.failed without run.completed";
+
+  let first_tool_failure = Failure "first tool failure" in
+  let stream_failure = Failure "tasks stream down" in
+  let tools = [
+    tool_make "fail" "Fail" (fun _ -> raise first_tool_failure);
+    tool_make "ok" "Ok" (fun _ -> String "ok-result");
+  ] in
+  let step = ref 0 in
+  let batch_model = {
+    generate = (fun _ ->
+      incr step;
+      if !step = 1 then
+        response_make (assistant_message "" [
+          tool_invocation_make "one" "fail" Null;
+          tool_invocation_make "two" "ok" Null]) (usage_make 0 0)
+      else response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let stream_failed = ref false in
+  let precedence = { (options batch_model) with
+    base = { (agent_options batch_model) with
+      agent_tools = tools;
+      agent_policy = Some (fun _ -> true);
+      agent_on_stream = Some (fun part ->
+        if part.part_kind = "tasks" &&
+           field "status" part.part_data = Some (String "end") &&
+           field "name" part.part_data = Some (String "ok") then begin
+          stream_failed := true;
+          raise stream_failure
+        end) };
+    scope = Some ["fail"; "ok"] } in
+  let failure = expect "TOOL_INVOCATION_FAILED" (fun () ->
+    run precedence session "go") in
+  check !stream_failed "tasks end callback failure observed";
+  check (failure.failure_operation = "tool.invoke")
+    "first tool failure operation preserved";
+  check (failure.failure_cause == first_tool_failure)
+    "first tool failure cause preserved";
+  print_endline "test_agent_stream_failures passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -1858,6 +2213,9 @@ let () =
   test_exec_06_completion_delivery_failure ();
   test_err_03_effect_certainty ();
   test_obs_01_metric_labels ();
+  test_tool_binding_isolation ();
+  test_agent_stream_projections ();
+  test_agent_stream_failures ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

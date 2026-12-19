@@ -159,6 +159,7 @@ runRules source scope simulateFailure = do
             , beforeTool = Nothing
             , onDelta = Nothing
             , generateStream = Nothing
+            , onStream = Nothing
             }
     result <- runAgent options [] "Analyze the rule DSL and draft a review-only revision."
     reads <- readIORef readsRef

@@ -22,7 +22,8 @@ public final class OtelSinkSelfTest {
                 "http://otel.test/v1/traces",
                 "praxo-test",
                 capture,
-                List.of("name"));
+                List.of("name"),
+                true);
         sink.emit(event());
 
         check(calls.size() == 1, "single request");
@@ -71,6 +72,29 @@ public final class OtelSinkSelfTest {
                 "allowed data");
         check(!attributes.containsKey("praxo.event.data.secret"),
                 "data excluded by default");
+
+        List<OtelSink.HttpRequest> defaultCalls = new ArrayList<>();
+        OtelSink defaultSink = new OtelSink(
+                "http://otel.test/v1/traces",
+                "praxo-test",
+                defaultRequest -> {
+                    defaultCalls.add(defaultRequest);
+                    return new OtelSink.HttpResponse(200, "");
+                },
+                List.of());
+        defaultSink.emit(event());
+        Map<String, Object> defaultPayload = Json.object(defaultCalls.get(0).body());
+        Map<String, Object> defaultSpan = Json.asObject(Json.asArray(
+                Json.asObject(Json.asArray(
+                        Json.asObject(Json.asArray(
+                                defaultPayload.get("resourceSpans")).get(0))
+                                .get("scopeSpans")).get(0))
+                        .get("spans")).get(0));
+        for (Object item : Json.asArray(defaultSpan.get("attributes"))) {
+            String key = (String) Json.asObject(item).get("key");
+            check(!key.equals("praxo.session.id") && !key.equals("praxo.run.id"),
+                    "correlation ids omitted by default");
+        }
 
         sink.emit(event());
         Map<String, Object> second = Json.object(calls.get(1).body());

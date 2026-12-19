@@ -3,9 +3,11 @@ import Foundation
 public final class CandidateRunner {
     private let source: CandidateOptions
     private let assemblyScope: [String]?
+    private let assemblyTools: [String: Tool]?
 
     public init(_ options: CandidateOptions) {
         self.source = options
+        self.assemblyTools = options.tools?.snapshot()
         if options.allowAllTools && options.allowedTools == nil {
             self.assemblyScope = Self.registryNames(options.tools)
         } else {
@@ -42,6 +44,7 @@ public final class CandidateRunner {
         let onInterruptDecision: InterruptHandler?
         let onInterrupt: InterruptApproval?
         let onDelta: ((String) throws -> Void)?
+        let onStream: ((StreamPart) throws -> Void)?
     }
 
     private struct PreparedTool {
@@ -81,7 +84,7 @@ public final class CandidateRunner {
         }
         let names = source.allowedTools
             ?? (assemblyScope ?? [])
-        let toolMap = source.tools?.snapshot()
+        let toolMap = assemblyTools
         let specs: [ToolSpec]
         if let toolMap = toolMap {
             specs = toolMap.values
@@ -112,7 +115,8 @@ public final class CandidateRunner {
             interruptOn: source.interruptOn,
             onInterruptDecision: source.onInterruptDecision,
             onInterrupt: source.onInterrupt,
-            onDelta: source.onDelta
+            onDelta: source.onDelta,
+            onStream: source.onStream
         )
     }
 
@@ -137,6 +141,8 @@ public final class CandidateRunner {
                     }
                 }
             }
+            try emitStream(config, runID, session.id, "values", 0,
+                           ["prompt": prompt, "messages": messages.count])
             try emit(config, "run.started", session.id, runID)
             for step in 1...maxSteps {
                 try checkCancelled(config)
@@ -153,6 +159,7 @@ public final class CandidateRunner {
                 let request = Request(messages: messages, tools: config.specs)
                 let response = try generate(config, request)
                 try checkCancelled(config)
+                try emitStream(config, runID, session.id, "messages", step, response.message)
                 usage = usage.plus(response.usage)
                 if config.maxTokens > 0 && usage.inputTokens + usage.outputTokens > config.maxTokens {
                     throw PraxoError("AGENT_MAX_TOKENS", "token budget")
@@ -166,11 +173,13 @@ public final class CandidateRunner {
                         throw cleanupError
                     }
                     try checkCancelled(config)
+                    try emitStream(config, runID, session.id, "checkpoint", result.steps, result)
                     committed = true
                     try emit(config, "run.completed", session.id, runID)
                     return result
                 }
-                let batch = try invokeTools(config, response.message.toolCalls, runID, session.id)
+                let batch = try invokeTools(
+                    config, response.message.toolCalls, runID, session.id, step, messages.count)
                 messages.append(Message(
                     role: response.message.role,
                     content: response.message.content,
@@ -245,39 +254,85 @@ public final class CandidateRunner {
     }
 
     private func invokeTools(_ config: EffectiveConfig, _ calls: [ToolCall],
-                             _ runID: String, _ sessionID: String) throws -> (calls: [ToolCall], messages: [Message]) {
+                             _ runID: String, _ sessionID: String, _ step: Int,
+                             _ baseMessageCount: Int) throws -> (calls: [ToolCall], messages: [Message]) {
         try checkCancelled(config)
         var prepared: [PreparedTool] = []
         for call in calls {
-            prepared.append(try prepareTool(config, call, runID, sessionID))
+            prepared.append(try prepareTool(config, call, runID, sessionID, step))
         }
         var outcomes: [ToolOutcome] = []
         for entry in prepared {
             outcomes.append(executePrepared(entry))
         }
         var effectiveCalls: [ToolCall] = []
+        var messages: [Message] = []
+        var firstError: Error?
         var observationError: Error?
         for outcome in outcomes {
             effectiveCalls.append(outcome.call)
+            do {
+                try emitStream(config, runID, sessionID, "tasks", step, taskEndData(outcome))
+            } catch {
+                if let firstError = firstError { throw firstError }
+                throw error
+            }
             if let handler = config.onToolResult {
                 do {
                     try ExecutionErrorClassifier.call("hook.invoke") {
                         try handler(outcome.call, outcome.value, outcome.error)
                     }
                 } catch {
+                    if let firstError = firstError { throw firstError }
                     if observationError == nil { observationError = error }
                 }
             }
+            if let outcomeError = outcome.error {
+                if firstError == nil { firstError = outcomeError }
+                continue
+            }
+            if firstError != nil { continue }
+            if let message = outcome.message {
+                messages.append(message)
+                do {
+                    try emitStream(config, runID, sessionID, "updates", step, [
+                        "messages": baseMessageCount + 1 + messages.count,
+                        "tool": outcome.call.name,
+                    ])
+                } catch {
+                    if let firstError = firstError { throw firstError }
+                    throw error
+                }
+            }
         }
-        var firstError = outcomes.compactMap { $0.error }.first
-        if firstError == nil { firstError = observationError }
         if let firstError = firstError { throw firstError }
+        if let observationError = observationError { throw observationError }
         try checkCancelled(config)
-        return (effectiveCalls, outcomes.compactMap { $0.message })
+        return (effectiveCalls, messages)
+    }
+
+    private func taskEndData(_ outcome: ToolOutcome) -> [String: Any] {
+        var data: [String: Any] = [
+            "status": "end",
+            "name": outcome.call.name,
+            "result": outcome.value ?? NSNull(),
+        ]
+        if let error = outcome.error {
+            data["error"] = streamErrorText(error)
+        }
+        return data
+    }
+
+    private func streamErrorText(_ error: Error) -> String {
+        if let failure = error as? ExecutionFailure, let cause = failure.cause {
+            return "\(cause)"
+        }
+        if let praxo = error as? PraxoError { return praxo.message }
+        return "\(error)"
     }
 
     private func prepareTool(_ config: EffectiveConfig, _ call: ToolCall,
-                             _ runID: String, _ sessionID: String) throws -> PreparedTool {
+                             _ runID: String, _ sessionID: String, _ step: Int) throws -> PreparedTool {
         let originalName = call.name
         let originalArguments = call.arguments
         if !allowed(config, originalName) {
@@ -315,6 +370,11 @@ public final class CandidateRunner {
         }
         try emit(config, "tool.call", sessionID, runID,
                  ["name": active.name, "arguments": active.arguments])
+        try emitStream(config, runID, sessionID, "tasks", step, [
+            "status": "start",
+            "name": active.name,
+            "arguments": active.arguments,
+        ])
         return PreparedTool(call: active, tool: tool, respondValue: nil, skip: false)
     }
 
@@ -456,6 +516,22 @@ public final class CandidateRunner {
             } else {
                 config.events?.emit(event)
             }
+        }
+    }
+
+    private func emitStream(_ config: EffectiveConfig, _ runID: String, _ sessionID: String,
+                            _ kind: String, _ step: Int, _ data: Any? = nil) throws {
+        guard let onStream = config.onStream else { return }
+        let part = StreamPart(
+            runID: runID,
+            sessionID: sessionID,
+            kind: kind,
+            step: step,
+            data: data,
+            at: streamNow()
+        )
+        try ExecutionErrorClassifier.call("stream.deliver") {
+            try onStream(part)
         }
     }
 }

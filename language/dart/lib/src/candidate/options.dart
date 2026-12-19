@@ -50,6 +50,7 @@ class CandidateOptions extends AgentOptions {
     bool requirePolicy = false,
     bool requireToolScope = false,
     void Function(String)? onDelta,
+    StreamHandler? onStream,
   })  : scope = scope == null ? null : List<String>.unmodifiable(scope),
         middleware = List<CandidateMiddleware>.unmodifiable(middleware),
         modelMiddleware =
@@ -71,6 +72,7 @@ class CandidateOptions extends AgentOptions {
           requirePolicy: requirePolicy,
           requireToolScope: requireToolScope,
           onDelta: onDelta,
+          onStream: onStream,
         );
 
   CandidateOptions allRegisteredTools() {

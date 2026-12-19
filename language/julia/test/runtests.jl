@@ -6,6 +6,7 @@ include("provider_results.jl")
 include("candidate.jl")
 include("candidate_errors.jl")
 include("execution.jl")
+include("stream.jl")
 include("portable_config.jl")
 mutable struct PiiCaptureSink <: AbstractSink
     events::Vector{Event}

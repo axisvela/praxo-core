@@ -34,11 +34,13 @@ Policy, approval, selector, cancellation, or resource limit. `requirePolicy`
 still rejects a missing Policy even with the Policy opt-out.
 
 `allRegisteredTools(candidate)` snapshots the current registry names at assembly.
-Later registration does not expand this candidate's authority, even if the
+Assembling a `CandidateAgent` also binds the matching tool instances. Later
+registration or same-name replacement does not expand the candidate's authority
+or change advertised specs or the executed tool instance, even if the name
 snapshot was empty; build another candidate to refresh it. A scope and the
 all-tools opt-out cannot be combined. Scope names must be nonempty strings; an
 unregistered but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND`
-when used. This is a name snapshot, not a permanent binding to tool identity.
+when used.
 
 ## Governed Execution Surface
 

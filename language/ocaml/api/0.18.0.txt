@@ -30,6 +30,7 @@ type memory_record = {
 type path_grant = { grant_root : string; grant_access : string }
 type decision = { decision_allowed : bool; decision_reason : string }
 type core_event = {
+type stream_part = {
 type context_budget = { budget_max_tokens : int; budget_keep_recent : int }
 type sink = core_event -> unit
 type memory_store = {

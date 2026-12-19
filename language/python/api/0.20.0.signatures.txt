@@ -18,7 +18,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, on_stream: 'Callable[[StreamPart], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -44,6 +44,7 @@ field max_steps: int = 8
 field max_tokens: int = 0
 field max_parallel_tools: int = 1
 field on_delta: Callable[[str], Any] | None = None
+field on_stream: Callable[[StreamPart], Any] | None = None
 field interrupt_on: set[str] = <factory>
 field on_interrupt_decision: InterruptHandler | None = None
 field on_interrupt: InterruptApproval | None = None
@@ -145,6 +146,27 @@ field metadata: dict[str, str] = <factory>
 field score: float = 0.0
 method to_wire() -> 'dict[str, object]'
 
+## EFFECT_CERTAINTY_VALUES
+constant EFFECT_CERTAINTY_VALUES: tuple = ('committed', 'no-effect', 'unknown')
+
+## EFFECT_COMMITTED
+constant EFFECT_COMMITTED: str = 'committed'
+
+## EFFECT_NO_EFFECT
+constant EFFECT_NO_EFFECT: str = 'no-effect'
+
+## EFFECT_UNKNOWN
+constant EFFECT_UNKNOWN: str = 'unknown'
+
+## EXECUTION_STATE_VALUES
+constant EXECUTION_STATE_VALUES: tuple = ('succeeded', 'failed', 'cancelled')
+
+## EffectAssessment
+class EffectAssessment
+constructor(effect_certainty: 'str', retry_authorized: 'bool') -> None
+field effect_certainty: str
+field retry_authorized: bool
+
 ## ErrorClass
 class ErrorClass
 constructor(code: 'str', category: 'str', operation: 'str') -> None
@@ -162,6 +184,14 @@ field data: dict[str, Any] = <factory>
 field at: datetime = <factory>
 method to_wire() -> 'dict[str, Any]'
 classmethod from_wire(raw: 'dict[str, Any]') -> 'Event'
+
+## ExecutionOutcome
+class ExecutionOutcome
+constructor(state: 'str', reason: 'str | None', effect_certainty: 'str', retry_authorized: 'bool') -> None
+field state: str
+field reason: str | None
+field effect_certainty: str
+field retry_authorized: bool
 
 ## FilterSink
 class FilterSink
@@ -414,6 +444,27 @@ field prompt: str
 ## SPEC_VERSION
 constant SPEC_VERSION: str = '0.3.0'
 
+## STREAM_CHECKPOINT
+constant STREAM_CHECKPOINT: str = 'checkpoint'
+
+## STREAM_DEBUG
+constant STREAM_DEBUG: str = 'debug'
+
+## STREAM_KINDS
+constant STREAM_KINDS: tuple = ('values', 'updates', 'messages', 'tasks', 'debug', 'checkpoint')
+
+## STREAM_MESSAGES
+constant STREAM_MESSAGES: str = 'messages'
+
+## STREAM_TASKS
+constant STREAM_TASKS: str = 'tasks'
+
+## STREAM_UPDATES
+constant STREAM_UPDATES: str = 'updates'
+
+## STREAM_VALUES
+constant STREAM_VALUES: str = 'values'
+
 ## Session
 class Session
 constructor(id: 'str', tenant_id: 'str' = 'default', workspace_id: 'str' = '', messages: 'list[Message]' = <factory>) -> None
@@ -433,6 +484,16 @@ class SpecProvider
 bases: Protocol
 constructor(*args, **kwargs)
 method spec() -> 'ToolSpec'
+
+## StreamPart
+class StreamPart
+constructor(run_id: 'str', session_id: 'str', kind: 'str', step: 'int' = 0, data: 'Any' = None, at: 'datetime' = <factory>) -> None
+field run_id: str
+field session_id: str
+field kind: str
+field step: int = 0
+field data: Any = None
+field at: datetime = <factory>
 
 ## StructuredOutput
 class StructuredOutput
@@ -583,6 +644,9 @@ function classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass
 ## default_pii_rules
 function default_pii_rules() -> 'list[PIIRule]'
 
+## effects
+function effects(*, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'EffectAssessment'
+
 ## estimate_tokens
 function estimate_tokens(messages: 'list[Message]') -> 'int'
 
@@ -591,6 +655,15 @@ function fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
 
 ## load_agents_md
 function load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
+
+## metric_labels
+function metric_labels(labels: 'dict[str, Any]') -> 'dict[str, str]'
+
+## metric_labels_from_error
+function metric_labels_from_error(error: 'Any') -> 'dict[str, str]'
+
+## outcome
+function outcome(state: 'str', reason: 'str | None' = None, *, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'ExecutionOutcome'
 
 ## parse_tool_call
 function parse_tool_call(content: 'str') -> 'ToolCall | None'
@@ -764,7 +837,7 @@ method run(session: 'Session', prompt: 'str') -> 'Result'
 
 ## AgentOptions
 class AgentOptions
-constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
+constructor(model: 'Model', tools: 'Registry | None' = None, events: 'Sink | None' = None, policy: 'Hook | None' = None, system_prompt: 'str' = '', memory_files: 'list[str]' = <factory>, context: 'ContextBudget | None' = None, compactor: 'ContextCompactor | None' = None, offloader: 'Offloader | None' = None, offload_threshold_bytes: 'int' = 0, middleware: 'list[Middleware]' = <factory>, model_middleware: 'list[ModelMiddleware]' = <factory>, structured_output: 'StructuredOutput | None' = None, allowed_tools: 'list[str]' = <factory>, tool_selector: 'ToolSelector | None' = None, pii_redactor: 'PIIRedactor | None' = None, model_call_limit: 'int' = 0, tool_call_limit: 'int' = 0, fallback_model: 'Model | None' = None, tool_choice: 'str | None' = None, response_format: 'ResponseFormat | None' = None, max_steps: 'int' = 8, max_tokens: 'int' = 0, max_parallel_tools: 'int' = 1, on_delta: 'Callable[[str], Any] | None' = None, on_stream: 'Callable[[StreamPart], Any] | None' = None, interrupt_on: 'set[str]' = <factory>, on_interrupt_decision: 'InterruptHandler | None' = None, on_interrupt: 'InterruptApproval | None' = None, require_policy: 'bool' = False, require_tool_scope: 'bool' = False, scope: 'ToolScope | None' = None, allow_no_policy: 'bool' = False, governed: 'bool' = True, legacy: 'bool' = False) -> None
 field model: Model
 field tools: Registry | None = None
 field events: Sink | None = None
@@ -790,6 +863,7 @@ field max_steps: int = 8
 field max_tokens: int = 0
 field max_parallel_tools: int = 1
 field on_delta: Callable[[str], Any] | None = None
+field on_stream: Callable[[StreamPart], Any] | None = None
 field interrupt_on: set[str] = <factory>
 field on_interrupt_decision: InterruptHandler | None = None
 field on_interrupt: InterruptApproval | None = None
@@ -828,6 +902,15 @@ field run_id: str
 field output: str
 field steps: int
 field usage: Usage = <factory>
+
+## STREAM_CHECKPOINT
+constant STREAM_CHECKPOINT: str = 'checkpoint'
+
+## STREAM_MESSAGES
+constant STREAM_MESSAGES: str = 'messages'
+
+## STREAM_VALUES
+constant STREAM_VALUES: str = 'values'
 
 ## Session
 class Session
@@ -1144,6 +1227,12 @@ class RubricFailedError
 bases: PraxoError
 constructor(message: 'str | None' = None) -> 'None'
 attribute code: str = 'AGENT_RUBRIC_FAILED'
+
+## StreamDeliveryError
+class StreamDeliveryError
+bases: PraxoError
+constructor(message: 'str | None' = None) -> 'None'
+attribute code: str = 'STREAM_DELIVERY_FAILED'
 
 ## StructuredOutputError
 class StructuredOutputError

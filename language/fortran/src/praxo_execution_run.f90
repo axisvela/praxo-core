@@ -52,6 +52,7 @@ contains
     type(candidate_failure), intent(out) :: failure
     type(candidate_failure), intent(out) :: delivery
     type(agent_options) :: effective
+    type(registry), target :: bound_tools
     type(request) :: req
     type(response) :: res
     type(execution_terminal) :: term
@@ -116,6 +117,10 @@ contains
     end if
 
     effective = options%base
+    if (associated(options%base%tools)) then
+      bound_tools = options%base%tools
+      effective%tools => bound_tools
+    end if
     effective%allowed_tools = execution_restrict_scope(names, options%base%allowed_tools)
     effective%require_policy = .false.
     effective%require_tool_scope = .false.

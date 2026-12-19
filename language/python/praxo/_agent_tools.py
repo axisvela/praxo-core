@@ -11,6 +11,7 @@ from .errors import (
     InterruptDecisionInvalidError,
     InterruptUnhandledError,
     ToolNotFoundError,
+    attach_secondary,
 )
 from .event import Event
 from .hitl import (
@@ -24,6 +25,8 @@ from .hitl import (
 from .middleware import ToolCall as MiddlewareToolCall, ToolResult, maybe_await
 from .model import ROLE_TOOL, Message
 from .policy import Action
+from .stream import STREAM_TASKS, STREAM_UPDATES, StreamPart
+from .tool import _spec_for_tool
 
 
 def _json_equal(left: Any, right: Any) -> bool:
@@ -66,15 +69,29 @@ class _PreparedTool:
 
 
 def tool_specs(agent: Any) -> list[Any]:
+    if agent.governed_tools is not None:
+        bindings = agent._governed_tool_bindings or {}
+        specs = [_spec_for_tool(tool) for tool in bindings.values()]
+        return sorted(specs, key=lambda spec: spec.name)
     if agent._execution_options.tools is None:
         return []
     specs = agent._execution_options.tools.specs()
-    if agent.governed_tools is not None:
-        return [spec for spec in specs if spec.name in agent.governed_tools]
     if agent._execution_options.allowed_tools:
         allowed = set(agent._execution_options.allowed_tools)
         specs = [spec for spec in specs if spec.name in allowed]
     return specs
+
+
+def _resolve_tool(agent: Any, name: str) -> Any:
+    if agent.governed_tools is not None:
+        bindings = agent._governed_tool_bindings or {}
+        tool = bindings.get(name)
+        if tool is None:
+            raise ToolNotFoundError(f"tool not found: {name}")
+        return tool
+    if agent._execution_options.tools is None:
+        raise ToolNotFoundError(f"tool {name} is not registered")
+    return agent._execution_options.tools.get(name)
 
 
 def tool_allowed(agent: Any, name: str) -> bool:
@@ -87,18 +104,31 @@ def tool_allowed(agent: Any, name: str) -> bool:
 
 
 async def invoke_tools(
-    agent: Any, calls: list[Any], run_id: str, session_id: str
+    agent: Any,
+    calls: list[Any],
+    run_id: str,
+    session_id: str,
+    step: int,
+    base_messages: int,
 ) -> tuple[list[Message], list[Any]]:
     if agent._execution_options.max_parallel_tools <= 1 or len(calls) <= 1:
         messages_out: list[Message] = []
         effective: list[Any] = []
         for call in calls:
-            message, active = await invoke_tool(agent, call, run_id, session_id)
+            message, active = await invoke_tool(
+                agent,
+                call,
+                run_id,
+                session_id,
+                step,
+                base_messages + len(messages_out) + 1,
+            )
             messages_out.append(message)
             effective.append(active)
         return messages_out, effective
     prepared = [
-        await prepare_tool(agent, call, run_id, session_id) for call in calls
+        await prepare_tool(agent, call, run_id, session_id, step)
+        for call in calls
     ]
     limit = min(agent._execution_options.max_parallel_tools, len(prepared))
     semaphore = asyncio.Semaphore(limit)
@@ -109,29 +139,65 @@ async def invoke_tools(
 
     results = await asyncio.gather(*(run(item) for item in prepared))
     messages_out: list[Message] = []
+    effective: list[Any] = []
     first_error: BaseException | None = None
+    success_count = 0
     for item, result in zip(prepared, results):
         try:
-            messages_out.append(await finish_tool(agent, item, result))
+            message = await finish_tool(agent, item, result, step)
+            messages_out.append(message)
+            effective.append(item.call)
+            success_count += 1
+            if first_error is None:
+                await agent._emit_stream(
+                    StreamPart(
+                        run_id=run_id,
+                        session_id=session_id,
+                        kind=STREAM_UPDATES,
+                        step=step,
+                        data={
+                            "messages": base_messages + success_count,
+                            "tool": item.call.name,
+                        },
+                    )
+                )
         except BaseException as exc:
             if first_error is None:
                 first_error = exc
     if first_error is not None:
         raise first_error
-    return messages_out, [item.call for item in prepared]
+    return messages_out, effective
 
 
 async def invoke_tool(
-    agent: Any, call: Any, run_id: str, session_id: str
+    agent: Any,
+    call: Any,
+    run_id: str,
+    session_id: str,
+    step: int,
+    message_count: int,
 ) -> tuple[Message, Any]:
-    prepared = await prepare_tool(agent, call, run_id, session_id)
+    prepared = await prepare_tool(agent, call, run_id, session_id, step)
     result = await execute_tool(agent, prepared)
-    message = await finish_tool(agent, prepared, result)
+    message = await finish_tool(agent, prepared, result, step)
+    await agent._emit_stream(
+        StreamPart(
+            run_id=run_id,
+            session_id=session_id,
+            kind=STREAM_UPDATES,
+            step=step,
+            data={"messages": message_count, "tool": prepared.call.name},
+        )
+    )
     return message, prepared.call
 
 
 async def prepare_tool(
-    agent: Any, call: Any, run_id: str, session_id: str
+    agent: Any,
+    call: Any,
+    run_id: str,
+    session_id: str,
+    step: int,
 ) -> _PreparedTool:
     original_name = call.name
     original_arguments = copy.deepcopy(call.arguments)
@@ -183,13 +249,26 @@ async def prepare_tool(
             )
         )
     execution = copy.deepcopy(active)
-    tool = agent._execution_options.tools.get(execution.name)
+    tool = _resolve_tool(agent, execution.name)
     await agent._emit(
         Event(
             "tool.call",
             session_id,
             run_id,
             {
+                "name": execution.name,
+                "arguments": copy.deepcopy(execution.arguments),
+            },
+        )
+    )
+    await agent._emit_stream(
+        StreamPart(
+            run_id=run_id,
+            session_id=session_id,
+            kind=STREAM_TASKS,
+            step=step,
+            data={
+                "status": "start",
                 "name": execution.name,
                 "arguments": copy.deepcopy(execution.arguments),
             },
@@ -274,8 +353,29 @@ async def execute_tool(agent: Any, prepared: _PreparedTool) -> ToolResult:
         return ToolResult(value=None, error=exc)
 
 
+async def _emit_task_end(
+    agent: Any, prepared: _PreparedTool, result: ToolResult, step: int
+) -> None:
+    data: dict[str, Any] = {
+        "status": "end",
+        "name": prepared.call.name,
+        "result": result.value,
+    }
+    if result.error is not None:
+        data["error"] = str(result.error)
+    await agent._emit_stream(
+        StreamPart(
+            run_id=prepared.middleware_call.run_id,
+            session_id=prepared.middleware_call.session_id,
+            kind=STREAM_TASKS,
+            step=step,
+            data=data,
+        )
+    )
+
+
 async def finish_tool(
-    agent: Any, prepared: _PreparedTool, result: ToolResult
+    agent: Any, prepared: _PreparedTool, result: ToolResult, step: int
 ) -> Message:
     observer_error: BaseException | None = None
     try:
@@ -284,14 +384,23 @@ async def finish_tool(
         observer_error = exc
     if result.error is not None:
         if observer_error is not None:
+            attach_secondary(result.error, observer_error)
             note = (
                 "after_tool observer failed: "
                 f"{type(observer_error).__name__}: {observer_error}"
             )
-            result.error.add_note(note)
+            try:
+                result.error.add_note(note)
+            except AttributeError:
+                pass
+        try:
+            await _emit_task_end(agent, prepared, result, step)
+        except BaseException as stream_error:
+            attach_secondary(result.error, stream_error)
         raise result.error
     if observer_error is not None:
         raise observer_error
+    await _emit_task_end(agent, prepared, result, step)
     active = prepared.call
     try:
         raw = json.dumps(

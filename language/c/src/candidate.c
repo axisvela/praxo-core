@@ -171,6 +171,19 @@ static const char *candidate_tool_error(const char *name, PxValue *arguments,
     return code;
 }
 
+static const char *candidate_stream(const PxStreamPart *part, void *ctx) {
+    CandidateState *state = ctx;
+    if (state->base->on_stream == NULL) {
+        return NULL;
+    }
+    const char *error = state->base->on_stream(part, state->base->stream_ctx);
+    if (error != NULL) {
+        record_primary(state, "STREAM_DELIVERY_FAILED", "stream.deliver");
+        return "STREAM_DELIVERY_FAILED";
+    }
+    return NULL;
+}
+
 static int candidate_cancelled(void *ctx) {
     CandidateState *state = ctx;
     return state->base->cancelled(state->base_ctx);
@@ -348,6 +361,11 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
 
     PxAgentOptions frozen = *options;
     PxAgentOptions effective = frozen;
+    PxValue *snapshot_tools = NULL;
+    if (!px_candidate_snapshot_tools(arena, frozen.tools, &snapshot_tools)) {
+        return finish(failure, "EXECUTION_INTERNAL", "run.execute");
+    }
+    effective.tools = snapshot_tools;
     CandidateState state;
     memset(&state, 0, sizeof(state));
     state.base = &frozen;
@@ -403,6 +421,8 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     effective.emit = NULL;
     effective.deliver_event = candidate_deliver;
     effective.tool_error = frozen.tool_error == NULL ? NULL : candidate_tool_error;
+    effective.on_stream = frozen.on_stream == NULL ? NULL : candidate_stream;
+    effective.stream_ctx = &state;
     effective.authorize = candidate_authorize;
     effective.cancelled = frozen.cancelled == NULL ? NULL : candidate_cancelled;
     effective.on_interrupt = frozen.on_interrupt == NULL

@@ -22,6 +22,7 @@ let agent_options model = {
   agent_on_interrupt_decision = None;
   agent_on_interrupt = None;
   agent_on_delta = None;
+  agent_on_stream = None;
   agent_require_policy = false;
   agent_require_tool_scope = false;
 }
@@ -54,6 +55,40 @@ let redact_message message = {
     { call with invocation_arguments = redact_value call.invocation_arguments }) message.message_calls;
 }
 
+let agent_error_message error =
+  match error with
+  | Core_error (_, message) -> message
+  | _ -> Printexc.to_string error
+
+let stream_timestamp () =
+  format_harmovela_timestamp
+    (int_of_float (Unix.gettimeofday () *. 1_000_000_000.))
+
+let make_stream_part run_id session_id kind step data = {
+  part_run_id = run_id;
+  part_session_id = session_id;
+  part_kind = kind;
+  part_step = step;
+  part_data = data;
+  part_at = stream_timestamp ();
+}
+
+let emit_agent_stream options run_id session_id kind step data =
+  match options.agent_on_stream with
+  | None -> ()
+  | Some handler -> handler (make_stream_part run_id session_id kind step data)
+
+let run_result_stream_data result =
+  Object [
+    ("run_id", String result.result_run_id);
+    ("output", String result.result_output);
+    ("steps", Number (float_of_int result.result_steps));
+    ("usage", Object [
+      ("input_tokens", Number (float_of_int result.result_usage.input_tokens));
+      ("output_tokens", Number (float_of_int result.result_usage.output_tokens));
+    ]);
+  ]
+
 let run_agent options session prompt =
   if options.agent_require_policy &&
      options.agent_policy = None && options.agent_action_policy = None then
@@ -66,6 +101,9 @@ let run_agent options session prompt =
    | Some limit -> limit.models_called <- 0; limit.tools_called <- 0
    | None -> ());
   let run_id = "run-" ^ string_of_int (int_of_float (Sys.time ())) in
+  let emit_stream kind step data =
+    emit_agent_stream options run_id session.session_id kind step data
+  in
   let messages = ref session.session_messages in
   if options.agent_system_prompt <> "" then
     messages := text_message "system" options.agent_system_prompt :: !messages;
@@ -139,6 +177,9 @@ let run_agent options session prompt =
     end
   in
   try
+    emit_stream "values" 0 (Object [
+      ("prompt", String prompt);
+      ("messages", Number (float_of_int (List.length !messages)))]);
     emit_event "run.started" Null;
     let total = ref (usage_make 0 0) in
     let step = ref 0 in
@@ -172,6 +213,7 @@ let run_agent options session prompt =
                  result)
         | None -> options.agent_model.generate (request_make request_messages specs)
       in
+      emit_stream "messages" !step (message_wire response.response_message);
       total := usage_add !total response.response_usage;
       if max_tokens > 0 && (!total).input_tokens + (!total).output_tokens > max_tokens then
         raise_core "AGENT_MAX_TOKENS" "token budget exceeded";
@@ -186,8 +228,11 @@ let run_agent options session prompt =
                | Some text -> text
                | None -> raise_core code "structured output failed")
         in
+        let completed = run_result_make run_id output !step !total in
+        emit_stream "checkpoint" completed.result_steps
+          (run_result_stream_data completed);
         emit_event "run.completed" Null;
-        result := Some (run_result_make run_id output !step !total)
+        result := Some completed
       end else begin
         let prepared = List.map (fun call ->
           let original_name = call.invocation_name in
@@ -225,8 +270,12 @@ let run_agent options session prompt =
         List.iter (fun (active, interrupt_response, tool) ->
           match interrupt_response, tool with
           | Some text, _ ->
+              let value = String text in
               messages := !messages @
-                [tool_message (encode_json (String text)) active.invocation_id]
+                [tool_message (encode_json value) active.invocation_id];
+              emit_stream "updates" !step (Object [
+                ("messages", Number (float_of_int (List.length !messages)));
+                ("tool", String active.invocation_name)])
           | None, Some tool ->
               (match options.agent_call_limit with
                | Some limit -> limit.tools_called <- limit.tools_called + 1
@@ -234,9 +283,35 @@ let run_agent options session prompt =
               emit_event "tool.call" (Object [
                 ("name", String active.invocation_name);
                 ("arguments", active.invocation_arguments)]);
-              let value = tool.tool_invoke active.invocation_arguments in
-              let value = if options.agent_pii then redact_value value else value in
-              messages := !messages @ [tool_message (encode_json value) active.invocation_id]
+              emit_stream "tasks" !step (Object [
+                ("status", String "start");
+                ("name", String active.invocation_name);
+                ("arguments", active.invocation_arguments)]);
+              let outcome =
+                try Ok (tool.tool_invoke active.invocation_arguments)
+                with error ->
+                  let backtrace = Printexc.get_raw_backtrace () in
+                  Error (error, backtrace)
+              in
+              (match outcome with
+               | Error (error, backtrace) ->
+                   emit_stream "tasks" !step (Object [
+                     ("status", String "end");
+                     ("name", String active.invocation_name);
+                     ("result", Null);
+                     ("error", String (agent_error_message error))]);
+                   Printexc.raise_with_backtrace error backtrace
+               | Ok raw ->
+                   emit_stream "tasks" !step (Object [
+                     ("status", String "end");
+                     ("name", String active.invocation_name);
+                     ("result", raw)]);
+                   let value = if options.agent_pii then redact_value raw else raw in
+                   messages := !messages @
+                     [tool_message (encode_json value) active.invocation_id];
+                   emit_stream "updates" !step (Object [
+                     ("messages", Number (float_of_int (List.length !messages)));
+                     ("tool", String active.invocation_name)]))
           | None, None -> raise_core "INTERNAL" "agent: prepared tool is missing"
         ) prepared
       end
@@ -244,10 +319,7 @@ let run_agent options session prompt =
     match !result with Some value -> value | None -> raise_core "AGENT_MAX_STEPS" "maximum steps exceeded"
   with error ->
     let backtrace = Printexc.get_raw_backtrace () in
-    let message = match error with
-      | Core_error (_, message) -> message
-      | _ -> Printexc.to_string error
-    in
+    let message = agent_error_message error in
     (try emit_failed message with _ -> ());
     Printexc.raise_with_backtrace error backtrace
 

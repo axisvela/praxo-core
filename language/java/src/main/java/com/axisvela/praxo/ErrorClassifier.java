@@ -66,6 +66,10 @@ public final class ErrorClassifier {
             if ("AGENT_CANCELLED".equals(praxo.code) && CANCELLABLE.contains(operation)) {
                 return new ErrorClass("AGENT_CANCELLED", "lifecycle", operation);
             }
+            if ("AGENT_DEADLINE_EXCEEDED".equals(praxo.code)
+                    && CANCELLABLE.contains(operation)) {
+                return new ErrorClass("AGENT_DEADLINE_EXCEEDED", "lifecycle", operation);
+            }
             String[] known = KNOWN.get(praxo.code);
             if (known != null) {
                 return new ErrorClass(praxo.code, known[0], known[1]);

@@ -79,12 +79,20 @@ RetrieverError
 RunFn
 RunResult
 RuntimeError
+STREAM_CHECKPOINT
+STREAM_DEBUG
+STREAM_MESSAGES
+STREAM_TASKS
+STREAM_UPDATES
+STREAM_VALUES
 SYSTEM
 Session
 Sink
 SinkError
 StaticModel
 StdioTransport
+StreamHandler
+StreamPart
 StructuredOutput
 StructuredResult
 SubagentError
@@ -189,6 +197,7 @@ retryAuthorized
 run
 runAgent
 runCandidate
+runResultWire
 runtime
 search
 send
@@ -197,6 +206,7 @@ spec
 specs
 start
 stop
+streamPart
 stream_kinds
 string
 stringify

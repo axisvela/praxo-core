@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -7,6 +8,7 @@ from typing import Any, Callable
 
 from . import _agent_tools
 from ._agent_options import _copy_options
+from .classify import classify_error
 from .context import (
     ContextBudget,
     ContextCompactor,
@@ -17,9 +19,19 @@ from .context import (
 )
 from .errors import (
     ContextBudgetError,
+    DeadlineExceededError,
     MaxStepsError,
     MaxTokensError,
     PolicyDeniedError,
+    StreamDeliveryError,
+    attach_secondary,
+)
+from .execution import (
+    EFFECT_UNKNOWN,
+    OutcomeLedger,
+    OutcomeRecord,
+    deadline_expired,
+    deadline_scope,
 )
 from .event import Event, Sink
 from .hitl import (
@@ -57,7 +69,13 @@ from .model import (
     Usage,
 )
 from .policy import Action, Hook
-from .tool import Registry
+from .stream import (
+    STREAM_CHECKPOINT,
+    STREAM_MESSAGES,
+    STREAM_VALUES,
+    StreamPart,
+)
+from .tool import Registry, Tool
 
 
 @dataclass
@@ -116,6 +134,7 @@ class AgentOptions:
     max_tokens: int = 0
     max_parallel_tools: int = 1
     on_delta: Callable[[str], Any] | None = None
+    on_stream: Callable[[StreamPart], Any] | None = None
     interrupt_on: set[str] = field(default_factory=set)
     on_interrupt_decision: InterruptHandler | None = None
     on_interrupt: InterruptApproval | None = None
@@ -125,6 +144,8 @@ class AgentOptions:
     allow_no_policy: bool = False
     governed: bool = True
     legacy: bool = False
+    deadline: float | None = None
+    outcome_ledger: OutcomeLedger | None = None
 
 
 def _resolve_governed(options: AgentOptions) -> set[str]:
@@ -156,6 +177,14 @@ def _resolve_governed(options: AgentOptions) -> set[str]:
             return set()
         return {spec.name for spec in options.tools.specs()}
     raise ValueError(f"agent: unknown tool scope mode {scope.mode!r}")
+
+
+def _bind_governed_tools(
+    tools: Registry | None, names: set[str]
+) -> dict[str, Tool]:
+    if tools is None:
+        return {}
+    return {name: tools.get(name) for name in sorted(names)}
 
 
 class _RedactingModel:
@@ -191,6 +220,9 @@ class Agent:
         self._execution_options = options
         if options.governed and not options.legacy:
             self.governed_tools: set[str] | None = _resolve_governed(options)
+            self._governed_tool_bindings: dict[str, Tool] | None = (
+                _bind_governed_tools(options.tools, self.governed_tools)
+            )
         else:
             if options.require_policy and options.policy is None:
                 raise ValueError("agent: require policy: policy is required")
@@ -199,6 +231,7 @@ class Agent:
                     "agent: require tool scope: allowed_tools must not be empty"
                 )
             self.governed_tools = None
+            self._governed_tool_bindings = None
         self.options = _copy_options(options)
         system_prompt = options.system_prompt
         memory = load_agents_md(options.memory_files)
@@ -227,6 +260,16 @@ class Agent:
         self.model_middleware = model_middleware
 
     async def run(self, session: Session, prompt: str) -> Result:
+        timeout = self._execution_options.deadline
+        if timeout is None:
+            return await self._run_impl(session, prompt)
+        if timeout <= 0:
+            raise DeadlineExceededError("agent: execution deadline exceeded")
+        with deadline_scope(timeout):
+            async with asyncio.timeout(timeout):
+                return await self._run_impl(session, prompt)
+
+    async def _run_impl(self, session: Session, prompt: str) -> Result:
         model = self._execution_options.model
         if model is None:
             raise ValueError("agent: model is required")
@@ -254,7 +297,16 @@ class Agent:
             raise
         after_run_invoked = False
         completion_started = False
+        outcome_recorded = False
         try:
+            await self._emit_stream(
+                StreamPart(
+                    run_id=run_id,
+                    session_id=session.id,
+                    kind=STREAM_VALUES,
+                    data={"prompt": prompt, "messages": len(messages)},
+                )
+            )
             await self._emit(Event("run.started", session.id, run_id))
             for step in range(1, max_steps + 1):
                 await self._authorize(
@@ -278,6 +330,15 @@ class Agent:
                 else:
                     response = await self._generate(model_call.request)
                 await self._after_model(model_call, response)
+                await self._emit_stream(
+                    StreamPart(
+                        run_id=run_id,
+                        session_id=session.id,
+                        kind=STREAM_MESSAGES,
+                        step=step,
+                        data=response.message,
+                    )
+                )
                 usage = Usage(
                     input_tokens=usage.input_tokens + response.usage.input_tokens,
                     output_tokens=usage.output_tokens
@@ -308,32 +369,115 @@ class Agent:
                     cleanup_error = await self._after_run(entered, result, None)
                     if cleanup_error is not None:
                         raise cleanup_error
+                    await self._emit_stream(
+                        StreamPart(
+                            run_id=run_id,
+                            session_id=session.id,
+                            kind=STREAM_CHECKPOINT,
+                            step=result.steps,
+                            data=result,
+                        )
+                    )
                     completion_started = True
                     await self._emit(
                         Event("run.completed", session.id, run_id)
                     )
+                    outcome_recorded = True
+                    await self._record_outcome(
+                        run_id, session.id, "succeeded", "OK"
+                    )
                     return result
                 tool_messages, effective_calls = await self._invoke_tools(
-                    response.message.tool_calls, run_id, session.id
+                    response.message.tool_calls,
+                    run_id,
+                    session.id,
+                    step,
+                    len(messages) + 1,
                 )
                 response.message.tool_calls = effective_calls
                 messages.append(response.message)
                 messages.extend(tool_messages)
             raise MaxStepsError("agent: max steps exceeded")
         except BaseException as exc:
+            final_exc = exc
+            if isinstance(exc, asyncio.CancelledError) and deadline_expired():
+                final_exc = DeadlineExceededError(
+                    "agent: execution deadline exceeded"
+                )
+                final_exc.__cause__ = exc
+            cleanup_error = None
             if not after_run_invoked:
-                try:
-                    await self._after_run(entered, None, exc)
-                except BaseException:
-                    pass
+                cleanup_error = await self._after_run(
+                    entered, None, final_exc
+                )
+            if cleanup_error is not None:
+                attach_secondary(final_exc, cleanup_error)
             if not completion_started:
+                if isinstance(final_exc, asyncio.CancelledError):
+                    try:
+                        await self._emit_stream(
+                            StreamPart(
+                                run_id=run_id,
+                                session_id=session.id,
+                                kind=STREAM_VALUES,
+                                data={
+                                    "status": "cancelled",
+                                    "reason": "AGENT_CANCELLED",
+                                },
+                            )
+                        )
+                    except BaseException:
+                        pass
                 try:
                     await self._emit(
-                        Event("run.failed", session.id, run_id, {"error": str(exc)})
+                        Event(
+                            "run.failed",
+                            session.id,
+                            run_id,
+                            {"error": str(final_exc)},
+                        )
                     )
                 except BaseException:
                     pass
-            raise
+            if not outcome_recorded:
+                outcome_recorded = True
+                try:
+                    if isinstance(final_exc, asyncio.CancelledError):
+                        state = "cancelled"
+                        reason = "AGENT_CANCELLED"
+                    else:
+                        state = "failed"
+                        reason = classify_error(
+                            final_exc, "run.execute"
+                        ).code
+                    await self._record_outcome(
+                        run_id, session.id, state, reason
+                    )
+                except BaseException as ledger_error:
+                    attach_secondary(final_exc, ledger_error)
+            if final_exc is exc:
+                raise
+            raise final_exc from exc
+
+    async def _record_outcome(
+        self,
+        run_id: str,
+        session_id: str,
+        state: str,
+        reason: str,
+    ) -> None:
+        ledger = self._execution_options.outcome_ledger
+        if ledger is None:
+            return
+        record = OutcomeRecord(
+            run_id=run_id,
+            session_id=session_id,
+            state=state,
+            reason=reason,
+            effect_certainty=EFFECT_UNKNOWN,
+            retry_authorized=False,
+        )
+        await maybe_await(ledger.record_outcome(record))
 
     async def _compact(self, messages: list[Message]) -> list[Message]:
         budget = self._execution_options.context
@@ -353,9 +497,16 @@ class Agent:
         return _agent_tools.tool_specs(self)
 
     async def _invoke_tools(
-        self, calls: list[Any], run_id: str, session_id: str
+        self,
+        calls: list[Any],
+        run_id: str,
+        session_id: str,
+        step: int,
+        base_messages: int,
     ) -> tuple[list[Message], list[Any]]:
-        return await _agent_tools.invoke_tools(self, calls, run_id, session_id)
+        return await _agent_tools.invoke_tools(
+            self, calls, run_id, session_id, step, base_messages
+        )
 
     async def _generate(self, request: Request) -> Response:
         model = self._execution_options.model
@@ -423,6 +574,8 @@ class Agent:
             except BaseException as exc:
                 if first_error is None:
                     first_error = exc
+                else:
+                    attach_secondary(first_error, exc)
                 if error is None:
                     error = exc
         return first_error
@@ -440,3 +593,16 @@ class Agent:
         if self._execution_options.events is None:
             return
         await self._execution_options.events.emit(event)
+
+    async def _emit_stream(self, part: StreamPart) -> None:
+        callback = self._execution_options.on_stream
+        if callback is None:
+            return
+        try:
+            await maybe_await(callback(part))
+        except BaseException as exc:
+            if self.governed_tools is None:
+                raise
+            wrapped = StreamDeliveryError(str(exc) or "stream delivery failed")
+            wrapped.cause = exc
+            raise wrapped from exc

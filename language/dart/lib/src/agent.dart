@@ -127,6 +127,8 @@ class AgentOptions {
   bool requireToolScope;
   /// Handles Function().
   void Function(String)? onDelta;
+  /// Handles typed run-stream projections.
+  StreamHandler? onStream;
 
   /// Creates a AgentOptions instance.
   AgentOptions(
@@ -147,6 +149,7 @@ class AgentOptions {
     this.requirePolicy = false,
     this.requireToolScope = false,
     this.onDelta,
+    this.onStream,
   });
 }
 
@@ -181,6 +184,8 @@ class Agent {
     messages.add(Message.text(roleUser, prompt));
     var usage = const Usage();
     try {
+      _emitStream(runId, session.id, 'values', 0,
+          {'prompt': prompt, 'messages': messages.length});
       _emit('run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
         _authorize(Action(kind: 'model.generate', sessionId: session.id));
@@ -209,24 +214,33 @@ class Agent {
         } else {
           response = options.model.generate(request);
         }
+        final message = response.message;
+        _emitStream(runId, session.id, 'messages', step, message);
         usage = usage.plus(response.usage);
         if (options.maxTokens > 0 &&
             usage.inputTokens + usage.outputTokens > options.maxTokens) {
           throw const PraxoError('AGENT_MAX_TOKENS', 'token budget');
         }
-        final message = response.message;
         messages.add(message);
         if (message.toolCalls.isEmpty) {
-          _emit('run.completed', session.id, runId);
-          return RunResult(
+          final result = RunResult(
             runId: runId,
             output: message.content ?? '',
             steps: step,
             usage: usage,
           );
+          _emitStream(runId, session.id, 'checkpoint', result.steps, result);
+          _emit('run.completed', session.id, runId);
+          return result;
         }
         for (final call in message.toolCalls) {
-          messages.add(_invokeTool(call, runId, session.id));
+          final (toolMessage, toolName) =
+              _invokeTool(call, runId, session.id, step);
+          messages.add(toolMessage);
+          _emitStream(runId, session.id, 'updates', step, {
+            'messages': messages.length,
+            'tool': toolName,
+          });
         }
       }
       throw const PraxoError('AGENT_MAX_STEPS', 'maximum steps');
@@ -240,7 +254,8 @@ class Agent {
     }
   }
 
-  Message _invokeTool(ToolCall call, String runId, String sessionId) {
+  (Message, String) _invokeTool(
+      ToolCall call, String runId, String sessionId, int step) {
     final originalName = call.name;
     final originalArguments =
         Json.parse(Json.stringify(call.arguments)) as Map<String, dynamic>;
@@ -259,7 +274,7 @@ class Agent {
     }
     final (active, skip, result) = _applyInterrupt(call, runId, sessionId);
     if (skip) {
-      return Message.tool(Json.stringify(result), active.id);
+      return (Message.tool(Json.stringify(result), active.id), active.name);
     }
     if (!_toolAllowed(active.name)) {
       throw const PraxoError('AGENT_TOOL_NOT_ALLOWED', 'tool not allowed');
@@ -282,8 +297,30 @@ class Agent {
       'arguments':
           Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
     });
-    final value = tool.invoke(resolvedArguments);
-    return Message.tool(Json.stringify(value), active.id);
+    _emitStream(runId, sessionId, 'tasks', step, {
+      'status': 'start',
+      'name': active.name,
+      'arguments':
+          Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
+    });
+    dynamic value;
+    try {
+      value = tool.invoke(resolvedArguments);
+    } catch (error) {
+      _emitStream(runId, sessionId, 'tasks', step, {
+        'status': 'end',
+        'name': active.name,
+        'result': null,
+        'error': error.toString(),
+      });
+      rethrow;
+    }
+    _emitStream(runId, sessionId, 'tasks', step, {
+      'status': 'end',
+      'name': active.name,
+      'result': value,
+    });
+    return (Message.tool(Json.stringify(value), active.id), active.name);
   }
 
   (ToolCall, bool, dynamic) _applyInterrupt(
@@ -386,6 +423,20 @@ class Agent {
       sessionId: sessionId,
       runId: runId,
       data: data,
+    ));
+  }
+
+  void _emitStream(
+      String runId, String sessionId, String kind, int step, dynamic data) {
+    final handler = options.onStream;
+    if (handler == null) return;
+    handler(StreamPart(
+      runId: runId,
+      sessionId: sessionId,
+      kind: kind,
+      step: step,
+      data: data,
+      at: DateTime.now().toUtc().toIso8601String(),
     ));
   }
 }

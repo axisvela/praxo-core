@@ -6,8 +6,8 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.3.0` for current version `0.19.0`
-- Source version: `0.19.0` (latest source tag `csharp/v0.19.0`)
+- `SPEC_VERSION`: `0.3.0` for current version `0.20.0`
+- Source version: `0.20.0` (latest source tag `csharp/v0.20.0`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
 - The NuGet package is `Praxo.Core`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
@@ -19,7 +19,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 0.15.x requires a Policy unless `AllowNoPolicy` is set and an explicit
 `ToolScope`. A caller that previously used only `AllowedTools` must add
 `Scope = ToolScope.Named(...)` or use `AgentOptions.Legacy` during migration.
-Current `0.19.0` carries the `0.3.0` contract.
+Current `0.20.0` carries the `0.3.0` contract.
 
 ## Get started
 
@@ -270,6 +270,6 @@ invocation timeout, cooperative cancel, and typed call errors.
 
 ## Release
 
-Latest source tag: `csharp/v0.19.0`. It targets `SPEC_VERSION` `0.3.0`. See
+Latest source tag: `csharp/v0.20.0`. It targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

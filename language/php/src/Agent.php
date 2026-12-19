@@ -16,12 +16,25 @@ final class Agent
     /** @var list<callable> */
     private array $modelMiddleware;
     private ?array $governedTools = null;
+    /** @var array<string, Tool>|null */
+    private ?array $governedToolBinding = null;
 
     public function __construct(private AgentOptions $options, private ?ExecutionControls $candidate = null)
     {
         if ($candidate !== null) {
             $this->governedTools = $candidate->toolScope
                 ?? ($candidate->allowAllRegisteredTools ? ($options->tools?->names() ?? []) : null);
+            if ($this->governedTools !== null) {
+                $bindings = [];
+                if ($options->tools !== null) {
+                    foreach ($this->governedTools as $name) {
+                        if ($options->tools->contains($name)) {
+                            $bindings[$name] = $options->tools->get($name);
+                        }
+                    }
+                }
+                $this->governedToolBinding = $bindings;
+            }
             return;
         }
         if ($options->requirePolicy && $options->policy === null) {
@@ -92,6 +105,10 @@ final class Agent
         $afterRunInvoked = false;
         $completionStarted = false;
         try {
+            $this->emitStream($runId, $session->id, StreamKinds::VALUES, 0, [
+                'prompt' => $prompt,
+                'messages' => count($messages),
+            ]);
             $this->emit('run.started', $session->id, $runId);
             for ($step = 1; $step <= $maxSteps; $step++) {
                 $this->throwIfCancelled();
@@ -122,6 +139,7 @@ final class Agent
                 }
                 $this->throwIfCancelled();
                 $this->afterModel($call, $response);
+                $this->emitStream($runId, $session->id, StreamKinds::MESSAGES, $step, $response->message);
                 $usage = $usage->plus($response->usage);
                 if ($this->options->maxTokens > 0
                     && $usage->inputTokens + $usage->outputTokens > $this->options->maxTokens) {
@@ -141,6 +159,13 @@ final class Agent
                         throw $cleanupError;
                     }
                     $this->throwIfCancelled();
+                    $this->emitStream(
+                        $runId,
+                        $session->id,
+                        StreamKinds::CHECKPOINT,
+                        $result->steps,
+                        $result,
+                    );
                     $completionStarted = true;
                     $this->emit('run.completed', $session->id, $runId);
                     return $result;
@@ -149,7 +174,7 @@ final class Agent
                 $prepared = [];
                 foreach ($toolCalls as $toolCall) {
                     $this->throwIfCancelled();
-                    $prepared[] = $this->prepareTool($toolCall, $runId, $session->id);
+                    $prepared[] = $this->prepareTool($toolCall, $runId, $session->id, $step);
                 }
                 $messages[] = self::effectiveAssistantMessage($response->message, $prepared);
                 $outcomes = $this->runPreparedTools($prepared);
@@ -157,10 +182,36 @@ final class Agent
                 foreach ($prepared as $index => $entry) {
                     $outcome = $outcomes[$index];
                     $result = new ToolResult($outcome['value'], $outcome['error']);
+                    $afterToolError = null;
                     try {
                         $this->afterTool($entry['middleware'], $result);
-                    } catch (\Throwable $afterToolError) {
-                        $firstError ??= $afterToolError;
+                    } catch (\Throwable $error) {
+                        $afterToolError = $error;
+                        $firstError ??= $error;
+                    }
+                    $taskData = [
+                        'status' => 'end',
+                        'name' => $entry['call']->name,
+                        'result' => $result->value,
+                    ];
+                    if ($result->error !== null) {
+                        $taskData['error'] = $result->error->getMessage();
+                    }
+                    try {
+                        $this->emitStream(
+                            $runId,
+                            $session->id,
+                            StreamKinds::TASKS,
+                            $step,
+                            $taskData,
+                        );
+                    } catch (\Throwable $streamError) {
+                        if ($firstError !== null) {
+                            throw $firstError;
+                        }
+                        throw $streamError;
+                    }
+                    if ($afterToolError !== null) {
                         continue;
                     }
                     if ($result->error !== null && $firstError === null) {
@@ -176,6 +227,10 @@ final class Agent
                             ? ExecutionFailure::at('tool.result', $error)
                             : $error;
                     }
+                    $this->emitStream($runId, $session->id, StreamKinds::UPDATES, $step, [
+                        'messages' => count($messages),
+                        'tool' => $entry['call']->name,
+                    ]);
                 }
                 if ($firstError !== null) {
                     throw $firstError;
@@ -214,17 +269,44 @@ final class Agent
     /** @return list<ToolSpec> */
     private function toolSpecs(): array
     {
+        if ($this->governedToolBinding !== null) {
+            $specs = array_map(
+                static fn (Tool $tool): ToolSpec => self::toolSpecFor($tool),
+                array_values($this->governedToolBinding),
+            );
+            usort($specs, static fn (ToolSpec $left, ToolSpec $right): int => strcmp($left->name, $right->name));
+            return array_values(array_filter(
+                $specs,
+                fn (ToolSpec $spec): bool => $this->toolAllowed($spec->name),
+            ));
+        }
         if ($this->options->tools === null) {
             return [];
         }
         $specs = $this->options->tools->specs();
-        if ($this->governedTools === null && $this->options->allowedTools === []) {
+        if ($this->options->allowedTools === []) {
             return $specs;
         }
         return array_values(array_filter(
             $specs,
             fn (ToolSpec $spec): bool => $this->toolAllowed($spec->name),
         ));
+    }
+
+    private static function toolSpecFor(Tool $tool): ToolSpec
+    {
+        if ($tool instanceof SpecProvider) {
+            return $tool->spec();
+        }
+        if (method_exists($tool, 'spec')) {
+            return $tool->spec();
+        }
+        return new ToolSpec(
+            $tool->name(),
+            $tool->description(),
+            property_exists($tool, 'parameters') ? $tool->parameters : null,
+            property_exists($tool, 'risk') ? $tool->risk : null,
+        );
     }
 
     private function toolAllowed(string $name): bool
@@ -273,8 +355,28 @@ final class Agent
         return $handler($request);
     }
 
+    private function emitStream(
+        string $runId,
+        string $sessionId,
+        string $kind,
+        int $step,
+        mixed $data,
+    ): void {
+        if ($this->options->onStream === null) {
+            return;
+        }
+        $part = new StreamPart($runId, $sessionId, $kind, $step, $data);
+        try {
+            ($this->options->onStream)($part);
+        } catch (\Throwable $error) {
+            throw $this->candidate === null
+                ? $error
+                : ExecutionFailure::at('stream.deliver', $error);
+        }
+    }
+
     /** @return array<string, mixed> */
-    private function prepareTool(ToolCall $call, string $runId, string $sessionId): array
+    private function prepareTool(ToolCall $call, string $runId, string $sessionId, int $step): array
     {
         $this->throwIfCancelled();
         if (!$this->toolAllowed($call->name)) {
@@ -336,12 +438,22 @@ final class Agent
             $finalCall->name,
             self::copyArguments($finalCall->arguments),
         );
-        $tools = $this->options->tools
-            ?? throw PraxoException::toolNotFound("tool {$execution->name} is not registered");
-        $tool = $tools->get($execution->name);
+        if ($this->governedToolBinding !== null) {
+            $tool = $this->governedToolBinding[$execution->name]
+                ?? throw PraxoException::toolNotFound("tool not found: {$execution->name}");
+        } else {
+            $tools = $this->options->tools
+                ?? throw PraxoException::toolNotFound("tool {$execution->name} is not registered");
+            $tool = $tools->get($execution->name);
+        }
         $this->emit('tool.call', $sessionId, $runId, [
             'name' => $execution->name,
             'arguments' => $execution->arguments,
+        ]);
+        $this->emitStream($runId, $sessionId, StreamKinds::TASKS, $step, [
+            'status' => 'start',
+            'name' => $execution->name,
+            'arguments' => self::copyArguments($execution->arguments),
         ]);
         return [
             'middleware' => $middlewareCall,

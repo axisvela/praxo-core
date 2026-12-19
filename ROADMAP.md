@@ -1,6 +1,6 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.18.0`.
+Current core release: `2.19.0`.
 
 **Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
 security, correctness, compatibility, dependency updates and reliable published

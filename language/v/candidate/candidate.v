@@ -350,6 +350,15 @@ pub fn assemble_candidate(base praxo.AgentOptions, controls CandidateControls) !
 			pinned << tool
 		}
 	}
+	for index := 1; index < pinned.len; index++ {
+		current := pinned[index]
+		mut position := index
+		for position > 0 && pinned[position - 1].name > current.name {
+			pinned[position] = pinned[position - 1]
+			position--
+		}
+		pinned[position] = current
+	}
 	return Candidate{
 		base: base
 		controls: controls
@@ -454,6 +463,19 @@ fn (value Candidate) effective() !praxo.AgentOptions {
 	effective.model = candidate_wrap_model(value.base.model)
 	if value.base.events != unsafe { nil } {
 		effective.events = candidate_wrap_sink(value.base.events)
+	}
+	if handler := value.base.on_stream {
+		effective.on_stream = fn [handler] (part praxo.StreamPart) ! {
+			handler(part) or {
+				code, _, text := candidate_parse(err.msg())
+				cause := CandidateCause{
+					code: code
+					message: text
+				}
+				return candidate_error_to_ierror(candidate_error_from('STREAM_DELIVERY_FAILED',
+					'transport', 'stream.deliver', text, cause))
+			}
+		}
 	}
 	return effective
 }
@@ -591,6 +613,13 @@ pub fn candidate_on_tool_result(base praxo.AgentOptions,
 	handler praxo.ToolResultHandler) praxo.AgentOptions {
 	mut options := base
 	options.on_tool_result = handler
+	return options
+}
+
+pub fn candidate_on_stream(base praxo.AgentOptions,
+	handler praxo.StreamHandler) praxo.AgentOptions {
+	mut options := base
+	options.on_stream = handler
 	return options
 }
 

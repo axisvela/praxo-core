@@ -21,6 +21,7 @@ public final class CandidateOptions {
     public var onInterruptDecision: InterruptHandler?
     public var onInterrupt: InterruptApproval?
     public var onDelta: ((String) throws -> Void)?
+    public var onStream: ((StreamPart) throws -> Void)?
     public var requirePolicy: Bool
     public var requireToolScope: Bool
     public var allowNoPolicy: Bool

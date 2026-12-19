@@ -7,7 +7,9 @@ public import praxo.candidate.execution : BeforeToolHandler, Cancellation,
 
 import std.algorithm : canFind;
 import std.conv : to;
+import std.datetime : Clock, UTC;
 import praxo.agent : Model, Registry, StreamingModel, Tool;
+import praxo.candidate.snapshot;
 import praxo.errors : ApprovalDeniedError, InterruptDecisionInvalidError,
     InterruptUnhandledError, PraxoError;
 import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT,
@@ -16,7 +18,8 @@ import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT,
 import praxo.json : JSONType, JSONValue, equals, stringify;
 import praxo.middleware : ModelHandler, ModelMiddleware;
 import praxo.models : Action, Decision, Event, Message, Request, Response,
-    RunResult, Session, SYSTEM, TOOL, ToolCall, ToolSpec, Usage, USER;
+    RunResult, Session, StreamPart, SYSTEM, TOOL, ToolCall, ToolSpec, Usage, USER,
+    messageWire, runResultWire;
 import praxo.runtime : CompactResult, ContextBudget, EventSink, compact;
 
 enum string CANDIDATE_VERSION = "0.11.0";
@@ -42,6 +45,7 @@ class Options {
     Cancellation cancellation;
     Metrics metrics;
     void delegate(string) onDelta;
+    void delegate(StreamPart) onStream;
     bool requirePolicy = false;
     bool requireToolScope = false;
     bool allowNoPolicy = false;
@@ -60,80 +64,6 @@ class Options {
     }
 }
 
-private class RegistrySnapshot {
-    private Tool[string] bound;
-    private ToolSpec[] snapshot;
-
-    this(Tool[string] bound, ToolSpec[] snapshot) {
-        this.bound = bound;
-        this.snapshot = snapshot;
-    }
-
-    Tool get(string name) {
-        if (name !in bound) throw new PraxoError("TOOL_NOT_FOUND",
-            "tool not found: " ~ name);
-        return bound[name];
-    }
-
-    ToolSpec[] specs() {
-        return snapshot.dup;
-    }
-
-    bool has(string name) {
-        return (name in bound) !is null;
-    }
-}
-
-private string[] registryNames(Registry registry) {
-    if (registry is null) return [];
-    string[] names;
-    foreach (spec; registry.specs()) names ~= spec.name;
-    return names;
-}
-
-private RegistrySnapshot snapshotRegistry(Registry registry, string[] names) {
-    Tool[string] bound;
-    ToolSpec[] specs;
-    if (registry !is null) {
-        foreach (spec; registry.specs()) {
-            if (names.canFind(spec.name)) {
-                bound[spec.name] = registry.get(spec.name);
-                specs ~= spec;
-            }
-        }
-    }
-    return new RegistrySnapshot(bound, specs);
-}
-
-private class Effective {
-    Model model;
-    RegistrySnapshot tools;
-    EventSink events;
-    Decision delegate(Action) policy;
-    string systemPrompt;
-    ContextBudget* context;
-    long maxSteps;
-    long maxTokens;
-    string[] interruptOn;
-    InterruptHandler onInterruptDecision;
-    InterruptApproval onInterrupt;
-    BeforeToolHandler[] beforeToolMiddleware;
-    ModelMiddleware[] modelMiddleware;
-    ToolResultObserver onToolResult;
-    RunEndpoint onRunError;
-    RunEndpoint onCleanup;
-    Cancellation cancellation;
-    Metrics metrics;
-    void delegate(string) onDelta;
-    string[] allowedNames;
-}
-
-private struct InterruptOutcome {
-    bool skip;
-    bool edited;
-    string response;
-}
-
 class Runner {
     private Options options;
     private ExecutionOutcome outcome;
@@ -141,9 +71,12 @@ class Runner {
     private bool frozenScopeProvided;
     private string[] frozenScope;
     private bool frozenAllTools;
+    private RegistrySnapshot frozenTools;
+    private string[] frozenToolNames;
 
     this(Options options) {
         this.options = options;
+        this.frozenTools = snapshotRegistry(null, []);
         if (options !is null) {
             this.frozenPolicy = options.policy;
             this.frozenScopeProvided = options.toolScopeProvided;
@@ -151,6 +84,8 @@ class Runner {
                 this.frozenScope = options.toolScope.dup;
             }
             this.frozenAllTools = options.allowAllTools;
+            this.frozenToolNames = registryNames(options.tools);
+            this.frozenTools = snapshotRegistry(options.tools, this.frozenToolNames);
         }
     }
 
@@ -218,12 +153,12 @@ class Runner {
         } else if (options.toolScopeProvided) {
             allowedNames = options.toolScope.dup;
         } else {
-            allowedNames = registryNames(options.tools);
+            allowedNames = frozenToolNames.dup;
         }
 
         auto effective = new Effective();
         effective.model = options.model;
-        effective.tools = snapshotRegistry(options.tools, allowedNames);
+        effective.tools = scopedRegistry(frozenTools, allowedNames);
         effective.events = options.events;
         effective.policy = policy;
         effective.systemPrompt = options.systemPrompt;
@@ -259,6 +194,13 @@ class Runner {
         if (delta !is null) {
             effective.onDelta = delegate void(string value) {
                 boundaryCall("stream.deliver", () { delta(value); });
+            };
+        }
+
+        auto stream = options.onStream;
+        if (stream !is null) {
+            effective.onStream = delegate void(StreamPart part) {
+                boundaryCall("stream.deliver", () { stream(part); });
             };
         }
 
@@ -305,6 +247,10 @@ class Runner {
         Usage usage;
         bool committed = false;
         try {
+            JSONValue[string] valuesData;
+            valuesData["prompt"] = JSONValue(prompt);
+            valuesData["messages"] = JSONValue(cast(long) messages.length);
+            emitStream(o, runId, session.id, "values", 0, JSONValue(valuesData));
             emit(o, "run.started", session.id, runId);
             for (long step = 1; step <= maxSteps; step++) {
                 checkCancelled(o);
@@ -320,6 +266,8 @@ class Runner {
                 }
                 auto request = Request(messages, advertisedTools(o));
                 auto response = callModel(o, request);
+                emitStream(o, runId, session.id, "messages", step,
+                    messageWire(response.message));
                 checkCancelled(o);
                 usage = usage.plus(response.usage);
                 if (o.maxTokens > 0
@@ -328,13 +276,17 @@ class Runner {
                 }
                 if (response.message.toolCalls.length == 0) {
                     checkCancelled(o);
-                    committed = true;
-                    emit(o, "run.completed", session.id, runId);
-                    return RunResult(runId,
+                    auto result = RunResult(runId,
                         response.message.content is null ? "" : response.message.content,
                         step, usage);
+                    emitStream(o, runId, session.id, "checkpoint", step,
+                        runResultWire(result));
+                    committed = true;
+                    emit(o, "run.completed", session.id, runId);
+                    return result;
                 }
-                auto batch = invokeBatch(o, response.message.toolCalls, runId, session.id);
+                auto batch = invokeBatch(o, response.message.toolCalls, runId,
+                    session.id, step, cast(long) messages.length);
                 auto history = response.message;
                 history.toolCalls = batch.effective;
                 messages ~= history;
@@ -409,21 +361,46 @@ class Runner {
         Exception primary;
     }
 
+    private bool isStreamFailure(Exception error) {
+        auto candidate = cast(CandidateError) error;
+        return candidate !is null
+            && candidate.code == "STREAM_DELIVERY_FAILED"
+            && candidate.operation == "stream.deliver";
+    }
+
+    private void emitStream(Effective o, string runId, string sessionId,
+        string kind, long step, JSONValue data) {
+        if (o.onStream is null) return;
+        StreamPart part;
+        part.runId = runId;
+        part.sessionId = sessionId;
+        part.kind = kind;
+        part.step = step;
+        part.data = data;
+        part.at = Clock.currTime(UTC()).toISOString();
+        o.onStream(part);
+    }
+
     private BatchOutcome invokeBatch(Effective o, ToolCall[] calls, string runId,
-        string sessionId) {
+        string sessionId, long step, long baseMessages) {
         BatchOutcome batch;
         foreach (call; calls) {
+            bool priorPrimary = batch.primary !is null;
             auto state = new ToolCallState();
             state.call = cloneToolCall(call);
             JSONValue value;
             Message result;
             Exception failure;
             try {
-                auto invocation = invokeOne(o, state, runId, sessionId);
+                auto invocation = invokeOne(o, state, runId, sessionId, step);
                 value = invocation.value;
                 result = invocation.message;
             } catch (Exception error) {
                 failure = error;
+            }
+            if (isStreamFailure(failure)) {
+                if (batch.primary is null) batch.primary = failure;
+                break;
             }
             batch.effective ~= state.call;
             if (failure is null) {
@@ -437,12 +414,20 @@ class Runner {
                 } catch (Exception) {
                 }
             }
+            if (failure is null && !priorPrimary) {
+                JSONValue[string] updateData;
+                updateData["messages"] = JSONValue(
+                    baseMessages + 1 + cast(long) batch.results.length);
+                updateData["tool"] = JSONValue(state.call.name);
+                emitStream(o, runId, sessionId, "updates", step,
+                    JSONValue(updateData));
+            }
         }
         return batch;
     }
 
     private Invocation invokeOne(Effective o, ToolCallState state, string runId,
-        string sessionId) {
+        string sessionId, long step) {
         Invocation invocation;
         auto originalName = state.call.name;
         auto originalArguments = copyJson(state.call.arguments);
@@ -463,6 +448,11 @@ class Runner {
             invocation.value = JSONValue(response);
             invocation.message = Message.tool(stringify(JSONValue(response)),
                 state.call.id);
+            JSONValue[string] endData;
+            endData["status"] = JSONValue("end");
+            endData["name"] = JSONValue(state.call.name);
+            endData["result"] = copyJson(invocation.value);
+            emitStream(o, runId, sessionId, "tasks", step, JSONValue(endData));
             return invocation;
         }
         if (!o.allowedNames.canFind(state.call.name)) {
@@ -478,7 +468,28 @@ class Runner {
         data["name"] = JSONValue(state.call.name);
         data["arguments"] = copyJson(state.call.arguments);
         emit(o, "tool.call", sessionId, runId, JSONValue(data));
-        auto value = boundaryCall("tool.invoke", () => tool.invoke(state.call.arguments));
+        JSONValue[string] startData;
+        startData["status"] = JSONValue("start");
+        startData["name"] = JSONValue(state.call.name);
+        startData["arguments"] = copyJson(state.call.arguments);
+        emitStream(o, runId, sessionId, "tasks", step, JSONValue(startData));
+        JSONValue value;
+        try {
+            value = boundaryCall("tool.invoke", () => tool.invoke(state.call.arguments));
+        } catch (Exception error) {
+            JSONValue[string] endData;
+            endData["status"] = JSONValue("end");
+            endData["name"] = JSONValue(state.call.name);
+            endData["result"] = JSONValue(null);
+            endData["error"] = JSONValue(error.msg);
+            emitStream(o, runId, sessionId, "tasks", step, JSONValue(endData));
+            throw error;
+        }
+        JSONValue[string] endData;
+        endData["status"] = JSONValue("end");
+        endData["name"] = JSONValue(state.call.name);
+        endData["result"] = copyJson(value);
+        emitStream(o, runId, sessionId, "tasks", step, JSONValue(endData));
         invocation.value = value;
         invocation.message = boundaryCall("tool.result", () {
             return Message.tool(stringify(value), state.call.id);
@@ -570,38 +581,5 @@ class Runner {
     private void emitFailure(Effective o, string sessionId, string runId,
         JSONValue projection) {
         emit(o, "run.failed", sessionId, runId, projection);
-    }
-}
-
-private ToolCall cloneToolCall(ToolCall call) {
-    return ToolCall(call.id, call.name, copyJson(call.arguments));
-}
-
-private JSONValue copyJson(JSONValue value) {
-    switch (value.type) {
-        case JSONType.null_:
-            return JSONValue(null);
-        case JSONType.string:
-            return JSONValue(value.str);
-        case JSONType.integer:
-            return JSONValue(value.integer);
-        case JSONType.uinteger:
-            return JSONValue(value.uinteger);
-        case JSONType.float_:
-            return JSONValue(value.floating);
-        case JSONType.true_:
-            return JSONValue(true);
-        case JSONType.false_:
-            return JSONValue(false);
-        case JSONType.array:
-            JSONValue[] items;
-            foreach (item; value.array) items ~= copyJson(item);
-            return JSONValue(items);
-        case JSONType.object:
-            JSONValue[string] result;
-            foreach (key, item; value.object) result[key] = copyJson(item);
-            return JSONValue(result);
-        default:
-            return JSONValue(null);
     }
 }

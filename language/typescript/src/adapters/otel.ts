@@ -27,6 +27,7 @@ export interface OtelSinkOptions {
   transport?: OtelTransport;
   allowedDataKeys?: string[];
   timeoutMs?: number;
+  includeCorrelationIds?: boolean;
 }
 
 export class OtelSink implements Sink {
@@ -35,6 +36,7 @@ export class OtelSink implements Sink {
   private readonly transport: OtelTransport;
   private readonly allowedDataKeys: string[];
   private readonly timeoutMs: number;
+  private readonly includeCorrelationIds: boolean;
 
   constructor(options: OtelSinkOptions = {}) {
     this.endpoint = options.endpoint || "http://127.0.0.1:4318/v1/traces";
@@ -42,6 +44,7 @@ export class OtelSink implements Sink {
     this.transport = options.transport ?? this.post;
     this.allowedDataKeys = options.allowedDataKeys ?? [];
     this.timeoutMs = options.timeoutMs ?? 30000;
+    this.includeCorrelationIds = options.includeCorrelationIds === true;
   }
 
   async emit(event: Event): Promise<void> {
@@ -75,11 +78,13 @@ export class OtelSink implements Sink {
     const attributes: Array<Record<string, unknown>> = [
       attribute("praxo.event.type", event.type),
     ];
-    if (event.sessionId) {
-      attributes.push(attribute("praxo.session.id", event.sessionId));
-    }
-    if (event.runId) {
-      attributes.push(attribute("praxo.run.id", event.runId));
+    if (this.includeCorrelationIds) {
+      if (event.sessionId) {
+        attributes.push(attribute("praxo.session.id", event.sessionId));
+      }
+      if (event.runId) {
+        attributes.push(attribute("praxo.run.id", event.runId));
+      }
     }
     attributes.push(attribute("praxo.event.at", at.toISOString()));
     for (const name of this.allowedDataKeys) {

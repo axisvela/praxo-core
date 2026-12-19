@@ -43,10 +43,47 @@ static NSError *PXRExceptionError(NSException *exception) {
 @implementation PXRCandidateConfig
 @end
 
+static id PXRFrozenCopy(id value) {
+    if ([value isKindOfClass:[NSDictionary class]]) {
+        NSMutableDictionary *copy = [NSMutableDictionary dictionary];
+        for (id key in value) {
+            copy[key] = PXRFrozenCopy(value[key]);
+        }
+        return [copy copy];
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        NSMutableArray *copy = [NSMutableArray array];
+        for (id item in value) {
+            [copy addObject:PXRFrozenCopy(item)];
+        }
+        return [copy copy];
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return [value copy];
+    }
+    return value;
+}
+
+static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> *tool) {
+    NSMutableDictionary<NSString *, id> *copy = [NSMutableDictionary dictionary];
+    for (id key in tool) {
+        id value = tool[key];
+        if ([key isEqual:@"invoke"]) {
+            copy[key] = [value copy];
+        } else {
+            copy[key] = PXRFrozenCopy(value);
+        }
+    }
+    return [copy copy];
+}
+
 @interface PXRCandidateRunner ()
 @property (nonatomic, strong) PXRCandidateOptions *options;
 @property (nonatomic, strong, nullable) id frozenPolicy;
 @property (nonatomic, copy, nullable) NSArray<NSString *> *frozenScope;
+@property (nonatomic, copy, nullable) NSDictionary<NSString *, NSDictionary<NSString *, id> *> *frozenToolsByName;
+@property (nonatomic, copy, nullable) NSDictionary<NSString *, NSDictionary<NSString *, id> *> *frozenSpecsByName;
+@property (nonatomic, copy, nullable) NSArray<NSString *> *frozenSpecNames;
 @property (nonatomic, copy, nullable) NSString *frozenPolicyBoundary;
 @property (nonatomic, copy, nullable) NSString *frozenScopeBoundary;
 - (void)freezeGovernanceWithOptions:(PXRCandidateOptions *)options;
@@ -120,6 +157,32 @@ static NSError *PXRExceptionError(NSException *exception) {
         scope = [restricted copy];
     }
     self.frozenScope = scope;
+    NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *toolsByName =
+        [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *specsByName =
+        [NSMutableDictionary dictionary];
+    for (id candidate in PXRArray(legacy[@"tools"])) {
+        if (![candidate isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        NSDictionary<NSString *, id> *tool = candidate;
+        NSString *name = PXRString(tool[@"name"]);
+        if (name.length == 0 || !PXRListContains(scope, name)) {
+            continue;
+        }
+        toolsByName[name] = PXRFrozenTool(tool);
+        specsByName[name] = PXRFrozenCopy(PXRToolSpecProvider(tool));
+    }
+    NSArray<NSString *> *ordered = [specsByName.allKeys
+        sortedArrayUsingComparator:^NSComparisonResult(NSString *left, NSString *right) {
+            NSString *leftName = PXRString(specsByName[left][@"name"]);
+            NSString *rightName = PXRString(specsByName[right][@"name"]);
+            NSComparisonResult result = [leftName compare:rightName];
+            return result != NSOrderedSame ? result : [left compare:right];
+        }];
+    self.frozenToolsByName = [toolsByName copy];
+    self.frozenSpecsByName = [specsByName copy];
+    self.frozenSpecNames = [ordered copy];
 }
 
 - (NSDictionary<NSString *, id> *)runSession:(NSDictionary<NSString *, id> *)session
@@ -174,32 +237,22 @@ static NSError *PXRExceptionError(NSException *exception) {
     if ([selectionValue isKindOfClass:[NSSet class]]) {
         selection = [selectionValue mutableCopy];
     }
-    NSArray<NSDictionary<NSString *, id> *> *tools = PXRArray(legacy[@"tools"]);
-    NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *byName =
-        [NSMutableDictionary dictionary];
-    for (NSDictionary *tool in tools) {
-        NSString *name = PXRString(tool[@"name"]);
-        if (name.length > 0) {
-            byName[name] = tool;
-        }
-    }
     NSMutableArray<NSDictionary<NSString *, id> *> *specs = [NSMutableArray array];
-    for (NSDictionary *tool in tools) {
-        NSString *name = PXRString(tool[@"name"]);
-        if (!PXRListContains(scope, name)) {
-            continue;
-        }
+    for (NSString *name in self.frozenSpecNames ?: @[]) {
         if (selection != nil && [selection member:name] == nil) {
             continue;
         }
-        [specs addObject:PXRToolSpecProvider(tool)];
+        NSDictionary<NSString *, id> *spec = self.frozenSpecsByName[name];
+        if (spec != nil) {
+            [specs addObject:spec];
+        }
     }
 
     PXRCandidateConfig *config = [[PXRCandidateConfig alloc] init];
     config.model = modelValue;
     config.policy = self.frozenPolicy;
     config.events = legacy[@"events"];
-    config.toolsByName = byName;
+    config.toolsByName = self.frozenToolsByName ?: @{};
     config.specs = specs;
     config.scope = [scope copy];
     config.systemPrompt = [PXRString(legacy[@"systemPrompt"]) copy];
@@ -215,6 +268,7 @@ static NSError *PXRExceptionError(NSException *exception) {
     config.onInterrupt = legacy[@"onInterrupt"];
     config.selection = selection;
     config.onDelta = source.onDelta ?: (void (^)(id))legacy[@"onDelta"];
+    config.onStream = source.onStream ?: (PXRStreamHandler)legacy[@"onStream"];
     config.streamingSupported = source.streamingSupported;
     config.modelMiddleware = source.modelMiddleware ?: (NSArray<PXRModelMiddleware> *)PXRArray(legacy[@"modelMiddleware"]);
     config.maxParallelTools = source.maxParallelTools > 0
@@ -277,6 +331,39 @@ static NSError *PXRExceptionError(NSException *exception) {
         }
         return NO;
     }
+}
+
+- (BOOL)emitStream:(PXRCandidateConfig *)config
+             runId:(NSString *)runId
+         sessionId:(NSString *)sessionId
+              kind:(NSString *)kind
+              step:(NSInteger)step
+              data:(id)data
+             error:(NSError **)error {
+    PXRStreamHandler handler = config.onStream;
+    if (handler == nil) {
+        return YES;
+    }
+    NSDictionary<NSString *, id> *part =
+        PXRStreamPartCreate(runId, sessionId, kind, step, data);
+    NSError *failure = nil;
+    BOOL ok = NO;
+    @try {
+        ok = handler(part, &failure);
+    } @catch (NSException *exception) {
+        failure = PXRExceptionError(exception);
+        ok = NO;
+    }
+    if (ok) {
+        return YES;
+    }
+    if (failure == nil) {
+        failure = PXRCoreError(@"STREAM_ERROR", @"candidate: stream callback failed");
+    }
+    if (error != NULL) {
+        *error = PXRExecutionClassify(failure, @"stream.deliver");
+    }
+    return NO;
 }
 
 - (NSError *)invokeAfterRun:(PXRCandidateConfig *)config

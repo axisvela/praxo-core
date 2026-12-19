@@ -201,6 +201,27 @@ NSArray<NSString *> *PXRStreamKinds(void) {
     return @[@"values", @"updates", @"messages", @"tasks", @"debug", @"checkpoint"];
 }
 
+static NSString *PXRStreamTimestamp(void) {
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    formatter.dateFormat = @"yyyy-MM-dd'T'HH:mm:ss'Z'";
+    formatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    return [formatter stringFromDate:[NSDate date]];
+}
+
+NSDictionary<NSString *, id> *PXRStreamPartCreate(NSString *runId,
+                                                  NSString *sessionId,
+                                                  NSString *kind,
+                                                  NSInteger step,
+                                                  id data) {
+    return @{@"runId": runId ?: @"",
+             @"sessionId": sessionId ?: @"",
+             @"kind": kind ?: @"",
+             @"step": @(step),
+             @"data": data ?: [NSNull null],
+             @"at": PXRStreamTimestamp()};
+}
+
 PXREventSink PXRMultiSink(NSArray<PXREventSink> *sinks) {
     NSArray<PXREventSink> *copy = [sinks copy];
     return ^(NSDictionary<NSString *, id> *event) {

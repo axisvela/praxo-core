@@ -74,6 +74,17 @@ def new_gateway_tools(gateway: Gateway) -> list[Tool]:
     ]
 
 
+def _spec_for_tool(tool: Tool) -> ToolSpec:
+    if isinstance(tool, SpecProvider):
+        return tool.spec()
+    return ToolSpec(
+        name=tool.name,
+        description=tool.description,
+        parameters=getattr(tool, "parameters", None),
+        risk=getattr(tool, "risk", None),
+    )
+
+
 @dataclass
 class Registry:
     _tools: dict[str, Tool] = field(default_factory=dict)
@@ -88,20 +99,10 @@ class Registry:
             raise ToolNotFoundError(f"tool not found: {name}") from exc
 
     def specs(self) -> list[ToolSpec]:
-        specs: list[ToolSpec] = []
-        for tool in sorted(self._tools.values(), key=lambda item: item.name):
-            if isinstance(tool, SpecProvider):
-                specs.append(tool.spec())
-                continue
-            specs.append(
-                ToolSpec(
-                    name=tool.name,
-                    description=tool.description,
-                    parameters=getattr(tool, "parameters", None),
-                    risk=getattr(tool, "risk", None),
-                )
-            )
-        return specs
+        return [
+            _spec_for_tool(tool)
+            for tool in sorted(self._tools.values(), key=lambda item: item.name)
+        ]
 
     def __len__(self) -> int:
         return len(self._tools)

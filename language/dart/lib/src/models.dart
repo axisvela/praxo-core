@@ -9,6 +9,35 @@ const roleTool = 'tool';
 /// The streamKinds value.
 const streamKinds = ['values', 'updates', 'messages', 'tasks', 'debug', 'checkpoint'];
 
+/// A typed run-stream projection emitted by an agent run.
+class StreamPart {
+  /// The runId value.
+  final String runId;
+  /// The sessionId value.
+  final String sessionId;
+  /// The kind value.
+  final String kind;
+  /// The step value.
+  final int step;
+  /// The data value.
+  final dynamic data;
+  /// The at value.
+  final String? at;
+
+  /// Creates a StreamPart instance.
+  const StreamPart({
+    this.runId = '',
+    this.sessionId = '',
+    this.kind = '',
+    this.step = 0,
+    this.data,
+    this.at,
+  });
+}
+
+/// Handles typed run-stream projections.
+typedef StreamHandler = void Function(StreamPart part);
+
 /// The ContentBlock API.
 class ContentBlock {
   /// The type value.

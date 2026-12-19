@@ -39,11 +39,12 @@ selector, cancellation or resource limits. `requirePolicy` still prevents a
 missing Policy even with the Policy opt-out.
 
 `new ExecutionControls(allowAllRegisteredTools: true)` snapshots registry names
-when the Agent is assembled. Later registrations do not expand this Agent's
-authority, even if the snapshot was empty. Build another Agent to refresh the
-snapshot. A scope and the all-tools opt-out cannot be combined. Scope names must
-be nonempty strings; an unregistered but explicitly scoped name still fails
-lookup with `TOOL_NOT_FOUND` when used.
+and binds matching tool instances when the Agent is assembled. Later
+registrations or same-name replacements do not expand this Agent's authority or
+change advertised specs or the executed tool instance, even if the snapshot was
+empty. Build another Agent to refresh the snapshot. A scope and the all-tools
+opt-out cannot be combined. Scope names must be nonempty strings; an unregistered
+but explicitly scoped name still fails lookup with `TOOL_NOT_FOUND` when used.
 
 ## Compatibility And Freeze
 

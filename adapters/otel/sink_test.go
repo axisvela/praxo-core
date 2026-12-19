@@ -25,6 +25,7 @@ func TestSinkRecordsSpan(t *testing.T) {
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
 	sink := New(provider)
 	sink.AllowedDataKeys = []string{"tool", "missing"}
+	sink.IncludeCorrelationIDs = true
 
 	at := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	if err := sink.Emit(context.Background(), event.Event{
@@ -67,6 +68,23 @@ func TestNewWithNilProviderRequiresTracer(t *testing.T) {
 	sink := New(nil)
 	if err := sink.Emit(context.Background(), event.Event{Type: "run.started"}); !errors.Is(err, ErrTracerRequired) {
 		t.Fatalf("got %v, want %v", err, ErrTracerRequired)
+	}
+}
+
+func TestSinkOmitsCorrelationIDsByDefault(t *testing.T) {
+	recorder := tracetest.NewSpanRecorder()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
+	t.Cleanup(func() { _ = provider.Shutdown(context.Background()) })
+	if err := New(provider).Emit(context.Background(), event.Event{
+		Type: "tool.call", SessionID: "session-1", RunID: "run-1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	attributes := spanAttributes(recorder.Ended()[0])
+	for _, key := range []string{"praxo.session.id", "praxo.run.id"} {
+		if _, ok := attributes[key]; ok {
+			t.Fatalf("correlation attribute %s exported by default: %v", key, attributes)
+		}
 	}
 }
 

@@ -21,7 +21,7 @@
 ]).
 
 version() ->
-    <<"0.18.0">>.
+    <<"0.19.0">>.
 
 target_spec_version() ->
     <<"0.3.0">>.
@@ -55,28 +55,42 @@ new_options(Model) ->
     Base#{
         candidate => true,
         candidate_scope => undefined,
+        candidate_tool_bindings => undefined,
         registered_snapshot => undefined,
         allow_no_policy => false,
         allow_all_tools => false
     }.
 
 set_scope(Options, Scope) when is_map(Options) ->
-    Options#{candidate_scope => Scope}.
+    Options#{
+        candidate_scope => Scope,
+        candidate_tool_bindings => bind_tools(Options, Scope)
+    }.
 
 allow_no_policy(Options, Value) when is_map(Options) ->
     Options#{allow_no_policy => Value}.
 
 allow_all_tools(Options, true) when is_map(Options) ->
+    Names = praxo_candidate_runner:tool_names(Options),
     Options#{
         allow_all_tools => true,
-        registered_snapshot => praxo_candidate_runner:tool_names(Options)
+        registered_snapshot => Names,
+        candidate_tool_bindings => bind_tools(Options, Names)
     };
 allow_all_tools(Options, Value) when is_map(Options) ->
-    Options#{allow_all_tools => Value, registered_snapshot => undefined}.
+    Options#{
+        allow_all_tools => Value,
+        registered_snapshot => undefined,
+        candidate_tool_bindings => undefined
+    }.
 
 all_registered_tools(Options) when is_map(Options) ->
     Names = praxo_candidate_runner:tool_names(Options),
-    Options#{candidate_scope => Names, registered_snapshot => Names}.
+    Options#{
+        candidate_scope => Names,
+        registered_snapshot => Names,
+        candidate_tool_bindings => bind_tools(Options, Names)
+    }.
 
 projection(Failure) ->
     praxo_candidate_errors:projection(Failure).
@@ -194,3 +208,26 @@ valid_scope(Scope) when is_list(Scope) ->
     );
 valid_scope(_) ->
     false.
+
+bind_tools(Options, Names) when is_map(Options), is_list(Names) ->
+    bind_tool_list(maps:get(tools, Options, []), Names);
+bind_tools(_Options, _Names) ->
+    #{}.
+
+bind_tool_list(Tools, Names) when is_list(Tools) ->
+    Wanted = maps:from_list([{Name, true} || Name <- Names]),
+    lists:foldl(
+        fun(Tool, Acc) when is_map(Tool) ->
+                Name = maps:get(name, Tool, undefined),
+                case maps:is_key(Name, Wanted) andalso not maps:is_key(Name, Acc) of
+                    true -> Acc#{Name => Tool};
+                    false -> Acc
+                end;
+           (_Tool, Acc) ->
+                Acc
+        end,
+        #{},
+        Tools
+    );
+bind_tool_list(_Tools, _Names) ->
+    #{}.

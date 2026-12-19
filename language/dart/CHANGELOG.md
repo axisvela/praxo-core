@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-20
+
+Source tag `dart/v0.16.0`.
+
 ## 0.15.1 - 2026-12-19
 
 Source tag `dart/v0.15.1`.

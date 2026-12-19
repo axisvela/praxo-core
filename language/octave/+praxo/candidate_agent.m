@@ -15,8 +15,20 @@ elseif controls.allowAllRegisteredTools
     scope_present = true;
     governed = tool_names(options);
 end
+bound_tools = tool_snapshot(options);
 agent = struct('options', options, 'controls', controls, ...
-    'scopePresent', scope_present, 'governedTools', {governed}, 'targetSpec', '0.3.0');
+    'scopePresent', scope_present, 'governedTools', {governed}, ...
+    'boundTools', {bound_tools}, 'targetSpec', '0.3.0');
+end
+
+function tools = tool_snapshot(options)
+tools = {};
+if isfield(options, 'tools') && iscell(options.tools)
+    tools = cell(size(options.tools));
+    for i = 1:numel(options.tools)
+        tools{i} = options.tools{i};
+    end
+end
 end
 
 function names = tool_names(options)

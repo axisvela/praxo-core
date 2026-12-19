@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-20
+
+Source tag `cobol/v0.15.0`.
+
 ## 0.14.0 - 2026-12-19
 
 Source tag `cobol/v0.14.0`.

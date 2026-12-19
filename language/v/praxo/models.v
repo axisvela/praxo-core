@@ -116,6 +116,16 @@ pub:
 	data       json2.Any = json2.null
 }
 
+pub struct StreamPart {
+pub:
+	run_id     string
+	session_id string
+	kind       string
+	step       int
+	data       json2.Any = json2.null
+	at         string
+}
+
 pub fn content_block(kind string, text string) ContentBlock {
 	return ContentBlock{kind: kind, text: text}
 }
@@ -189,6 +199,18 @@ pub fn context_budget(max_tokens int, keep_recent int) ContextBudget {
 
 pub fn event(kind string, session_id string) Event {
 	return Event{kind: kind, session_id: session_id}
+}
+
+pub fn stream_part(run_id string, session_id string, kind string, step int, data json2.Any,
+	at string) StreamPart {
+	return StreamPart{
+		run_id: run_id
+		session_id: session_id
+		kind: kind
+		step: step
+		data: data
+		at: at
+	}
 }
 
 pub fn message_wire(value Message) map[string]json2.Any {
