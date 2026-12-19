@@ -53,7 +53,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.19.0`; portable configuration |
 | Rust | crates.io | `0.17.0` | https://crates.io/crates/praxo-core/0.17.0 | published 0.17.0; source tag `rust/v0.19.0`; portable configuration |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | published 0.16.0; source tag `csharp/v0.18.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.22.0`; vcpkg and Conan pending |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.23.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.17.0`; vcpkg and Conan pending |
 | Elixir | Hex / HexDocs | `0.16.3` | https://hex.pm/packages/praxo_core/0.16.3; https://praxo-core.hexdocs.pm/0.16.3/ | published 0.16.3; source tag `elixir/v0.18.0` |
 | Erlang | Hex | `0.16.0` | https://hex.pm/packages/praxo_core_erlang/0.16.0 | published 0.16.0; source tag `erlang/v0.17.0` |

@@ -278,5 +278,24 @@ const char *px_checkpoint_unmarshal(PxArena *arena, const PxAllowlist *allow,
 }
 
 #include "core_path.inc"
+PxValue *px_tool_spec(PxArena *arena, const char *name,
+        const char *description, PxValue *parameters, const char *risk) {
+    PxValue *spec = px_obj(arena);
+    px_obj_set(arena, spec, "name", px_str(arena, name == NULL ? "" : name));
+    px_obj_set(arena, spec, "description",
+        px_str(arena, description == NULL ? "" : description));
+    if (parameters != NULL && parameters->type == PX_OBJ) {
+        px_obj_set(arena, spec, "parameters", parameters);
+    } else {
+        PxValue *defaults = px_obj(arena);
+        px_obj_set(arena, defaults, "type", px_str(arena, "object"));
+        px_obj_set(arena, spec, "parameters", defaults);
+    }
+    if (risk != NULL && risk[0] != '\0') {
+        px_obj_set(arena, spec, "risk", px_str(arena, risk));
+    }
+    return spec;
+}
+
 #include "core_agent.inc"
 #include "core_agent_run.inc"

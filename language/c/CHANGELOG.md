@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-19
+
+Source version `0.23.0`.
+
+- Add `px_tool_spec` and advertise filtered `PxAgentOptions.tools` specs to model callbacks and provider adapters.
+
 ## 0.22.0 - 2026-12-19
 
 Source version `0.22.0`.

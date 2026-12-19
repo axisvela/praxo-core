@@ -6,7 +6,7 @@
 
 #include "praxo.h"
 
-#define PRAXO_CORE_VERSION "0.22.0"
+#define PRAXO_CORE_VERSION "0.23.0"
 
 typedef struct {
     const char *session;
@@ -137,6 +137,8 @@ size_t px_select_tools(PxArena *arena, const char **selection,
     const char ***out);
 const char *px_check_tool_selected(const char **selection,
     size_t selection_count, const char *name);
+PxValue *px_tool_spec(PxArena *arena, const char *name, const char *description,
+    PxValue *parameters, const char *risk);
 
 typedef struct {
     const char *(*before_run)(void *ctx);
@@ -207,6 +209,7 @@ typedef struct {
     void *tool_result_ctx;
     PxToolError tool_error;
     const char *(*deliver_event)(const char *kind, void *ctx);
+    PxValue *tools;
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,

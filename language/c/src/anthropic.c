@@ -141,13 +141,15 @@ PxValue *px_anthropic_request(PxArena *arena, const PxAnthropic *adapter,
         for (size_t index = 0; index < tools->as.array.len; index++) {
             PxValue *tool = tools->as.array.items[index];
             PxValue *parameters = px_obj_get(tool, "parameters");
+            if (parameters == NULL || parameters->type != PX_OBJ) {
+                parameters = px_parse(arena, "{\"type\":\"object\"}");
+            }
             PxValue *item = px_obj(arena);
             px_obj_set(arena, item, "name", px_str(arena,
                 str_or_empty(px_get_str(tool, "name"))));
             px_obj_set(arena, item, "description", px_str(arena,
                 str_or_empty(px_get_str(tool, "description"))));
-            px_obj_set(arena, item, "input_schema",
-                parameters == NULL ? px_obj(arena) : parameters);
+            px_obj_set(arena, item, "input_schema", parameters);
             px_arr_push(arena, wire_tools, item);
         }
         px_obj_set(arena, out, "tools", wire_tools);
