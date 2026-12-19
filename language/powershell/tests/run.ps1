@@ -37,6 +37,15 @@ $schema = ConvertFrom-PraxoJson '{"type":"object","properties":{"name":{"type":"
 $errors = Test-PraxoJsonSchema -Schema $schema -Data ([System.Text.Json.Nodes.JsonObject]::new())
 Assert-True ($errors.Count -eq 1) 'schema error count'
 Assert-True ($errors[0].Path -eq '$.name') 'schema path'
+$untypedSchema = [Praxo.Core.Json]::Parse('{"enum":["a",null,{"x":1},[1]]}')
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('"a"'))).Count -eq 0) 'schema untyped enum string'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ($null)).Count -eq 0) 'schema untyped enum null'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('{"x":1.0}'))).Count -eq 0) 'schema untyped enum object'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('[1.0]'))).Count -eq 0) 'schema untyped enum array'
+Assert-True ((Test-PraxoJsonSchema -Schema $untypedSchema -Data ([Praxo.Core.Json]::Parse('"b"'))).Count -eq 1) 'schema untyped enum reject'
+$numberEnumSchema = [Praxo.Core.Json]::Parse('{"type":"number","enum":[1]}')
+Assert-True ((Test-PraxoJsonSchema -Schema $numberEnumSchema -Data ([Praxo.Core.Json]::Parse('1.0'))).Count -eq 0) 'schema numeric enum'
+Assert-True ((Test-PraxoJsonSchema -Schema $numberEnumSchema -Data ([Praxo.Core.Json]::Parse('true'))).Count -eq 1) 'schema boolean enum reject'
 
 $manifest = Get-PraxoPluginManifest '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}'
 Assert-True ($manifest.Id -eq 'com.example.echo') 'plugin manifest'
