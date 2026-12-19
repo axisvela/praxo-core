@@ -8,6 +8,7 @@ Praxo::Agent::FuncTool::description
 Praxo::Agent::FuncTool::invoke
 Praxo::Agent::FuncTool::name
 Praxo::Agent::FuncTool::new
+Praxo::Agent::FuncTool::spec
 Praxo::Agent::StaticModel::generate
 Praxo::Agent::StaticModel::new
 Praxo::Agent::ToolRegistry::get

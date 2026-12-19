@@ -829,6 +829,22 @@ is(
     'delegate invalid',
 );
 
+package SpecProviderTool;
+sub new { bless { name => 'custom', description => 'Custom tool' }, shift }
+sub name { $_[0]->{name} }
+sub description { $_[0]->{description} }
+sub invoke { $_[1] }
+sub spec {
+    return Praxo::Models::tool_spec(
+        name => $_[0]->{name},
+        description => $_[0]->{description},
+        parameters => { type => 'object', properties => { value => { type => 'string' } } },
+        risk => 'read',
+    );
+}
+
+package main;
+
 my $schema_registry = Praxo::Agent::ToolRegistry->new;
 $schema_registry->register(Praxo::Agent::FuncTool->new(
     'record',
@@ -841,9 +857,14 @@ $schema_registry->register(Praxo::Agent::FuncTool->new(
     },
     'write',
 ));
-my $schema_spec = $schema_registry->specs->[0];
-is($schema_spec->{parameters}{required}[0], 'target', 'tool schema parameters');
-is($schema_spec->{risk}, 'write', 'tool schema risk');
+$schema_registry->register(SpecProviderTool->new);
+my $schema_specs = $schema_registry->specs;
+is(scalar @$schema_specs, 2, 'tool spec count');
+is($schema_specs->[0]{name}, 'custom', 'tool spec provider order');
+is($schema_specs->[0]{parameters}{properties}{value}{type}, 'string', 'tool spec provider parameters');
+is($schema_specs->[0]{risk}, 'read', 'tool spec provider risk');
+is($schema_specs->[1]{parameters}{required}[0], 'target', 'tool schema parameters');
+is($schema_specs->[1]{risk}, 'write', 'tool schema risk');
 
 my $interrupt_steps = [
     {
