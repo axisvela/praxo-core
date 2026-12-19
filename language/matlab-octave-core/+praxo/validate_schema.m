@@ -53,36 +53,13 @@ end
 end
 
 function check_pattern(p)
-if numel(p) > 128 || numel(p) < 2 || p(1) ~= '^' || p(end) ~= '$' || any(double(p) < 32 | double(p) > 126)
-    error('praxo:schema', 'Unsupported pattern');
+if numel(p) > 4096
+    error('praxo:schema', 'Pattern exceeds capacity');
 end
-body = p(2:end-1);
-if isempty(body)
-    return;
-end
-if any(body(end) == '*+?')
-    body = body(1:end-1);
-    if isempty(body)
-        error('praxo:schema', 'Unsupported pattern');
-    end
-    if body(1) ~= '[' && numel(body) ~= 1
-        error('praxo:schema', 'Unsupported pattern');
-    end
-end
-if body(1) == '['
-    if numel(body) < 3 || body(end) ~= ']' || isempty(regexp(body(2:end-1), '^[a-zA-Z0-9_-]+$', 'once'))
-        error('praxo:schema', 'Unsupported pattern');
-    end
-    chars = body(2:end-1);
-    for i = 1:numel(chars)
-        if chars(i) == '-' && (i == 1 || i == numel(chars) || chars(i-1) == '-' || chars(i+1) == '-' || chars(i-1) > chars(i+1))
-            error('praxo:schema', 'Unsupported pattern');
-        end
-    end
-else
-    if isempty(regexp(body, '^[a-zA-Z0-9_ -]+$', 'once'))
-        error('praxo:schema', 'Unsupported pattern');
-    end
+try
+    regexp('', p, 'once');
+catch
+    error('praxo:schema', 'Invalid pattern');
 end
 end
 
@@ -175,8 +152,8 @@ else
             if numel(bytes) > 4096
                 error('praxo:schema', 'Pattern input exceeds limit');
             end
-            [start, finish] = regexp(data.value, v.value, 'once');
-            if isempty(start) || start ~= 1 || finish ~= numel(bytes)
+            [start, ~] = regexp(data.value, translate_pattern(v.value), 'once');
+            if isempty(start)
                 paths{end+1} = path;
             end
         end
@@ -190,6 +167,31 @@ else
             paths{end+1} = path;
         end
     end
+end
+end
+
+function translated = translate_pattern(pattern)
+translated = '';
+in_class = false;
+i = 1;
+while i <= numel(pattern)
+    c = pattern(i);
+    if c == '\' && i < numel(pattern)
+        translated = [translated c pattern(i + 1)];
+        i = i + 2;
+        continue;
+    end
+    if c == '['
+        in_class = true;
+    elseif c == ']'
+        in_class = false;
+    elseif c == '$' && ~in_class
+        translated = [translated '\z'];
+        i = i + 1;
+        continue;
+    end
+    translated = [translated c];
+    i = i + 1;
 end
 end
 
