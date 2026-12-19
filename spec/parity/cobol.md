@@ -57,6 +57,7 @@ middleware, and capacity behavior.
 | `agent/middleware.FallbackModel` | `praxo-middleware` fallback operation | partial | P1 |
 | `agent/middleware.StructuredOutput` | `praxo-middleware` structured operation | partial | P1 |
 | `agent/middleware.PIIMiddleware` | `praxo-middleware` pii and pii-json operations | partial | P1 |
+| `agent/middleware.PIIRedactedSink` | `praxo-event` pii operation | parity | P1 |
 | `tool.Registry` | `praxo-registry`, `praxo-registry-scoped` | partial | P1 |
 | `agent/hitl.Interrupt` | `praxo-run` interrupt options | parity | P2 |
 | `agent/hitl.InterruptDecision` | `px-interrupt` callback record | parity | P2 |

@@ -14,6 +14,7 @@ copy "context.cpy".
 copy "memory.cpy".
 copy "plugin.cpy".
 copy "middleware.cpy".
+copy "event.cpy".
 copy "registry.cpy".
 01 assertion-ok pic 9.
 01 assertion-label pic x(128).
@@ -29,6 +30,7 @@ procedure division.
     perform memory-cases
     perform plugin-cases
     perform middleware-cases
+    perform event-cases
     perform registry-cases
     if failures = 0
         display "PASS: native COBOL contract boundary cases"
@@ -387,6 +389,19 @@ middleware-cases.
         move 0 to assertion-ok
     end-if
     move "middleware call limit isolation preserved" to assertion-label
+    perform assert-ok.
+event-cases.
+    initialize px-event-request px-event-result
+    move "pii" to px-evt-op
+    move 1 to px-evt-count
+    move "a@b.com" to px-evt-events(1)
+    call "praxo-event" using px-event-request px-event-result
+    move 1 to assertion-ok
+    if px-evt-error not = spaces or px-evt-delivered-count not = 1
+        or px-evt-delivered(1) not = "[REDACTED:email]"
+        move 0 to assertion-ok
+    end-if
+    move "event pii redacted sink" to assertion-label
     perform assert-ok.
 registry-cases.
     initialize px-registry-request px-registry-result
