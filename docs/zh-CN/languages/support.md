@@ -80,7 +80,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Ruby | `ruby/v0.19.0` | RubyGems `praxo-core==0.16.0` 已发布 | 源码与注册表 0.16.0；未重跑消费者 smoke |
 | Lua | `lua/v0.16.0` | LuaRocks `praxo-core==0.13.0-1` 已发布 | 源码与注册表 0.13.0-1；未重跑消费者 smoke |
 | PHP | `php/v0.20.0` | Packagist `axisvela/praxo-core==0.16.0` 已发布；split 标签 `v0.17.0` 已推送 | Packagist 0.16.0 已索引；0.17.0 重新索引待完成 |
-| Dart | `dart/v0.15.0` | pub.dev `praxo_core==0.12.2` 已发布 | 源码与注册表 0.12.2；未重跑消费者 smoke |
+| Dart | `dart/v0.15.1` | pub.dev `praxo_core==0.12.2` 已发布 | 源码与注册表 0.12.2；未重跑消费者 smoke |
 | D | `d/v0.15.0` | DUB `praxo-core==0.11.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.17.0` | SPI 已索引 `0.13.0`；0.14.0 split/索引待完成 | 未记录；split 发布不等于消费者 smoke |
 | Julia | `julia/v0.17.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并 | 未记录 |
@@ -107,7 +107,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | C++ | `0.18.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
 | COBOL | `0.14.0` | 未记录发布 | 不推断可获取性 |
 | D | `0.15.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
-| Dart | `0.15.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | 记录版本不同 |
+| Dart | `0.15.1` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | 记录版本不同 |
 | Delphi / Free Pascal | `0.16.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | 记录版本不同 |
 | Elixir | `0.19.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core) | 记录版本不同 |
 | Erlang | `0.18.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |

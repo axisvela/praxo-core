@@ -60,7 +60,7 @@ GitHub Latest represents the Go Reference Core only, not the last language packa
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | published 0.16.0; source tag `ruby/v0.19.0` |
 | Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | published 0.13.0-1; source tag `lua/v0.16.0` |
 | PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | published 0.16.0; split tag `v0.17.0` pushed; 0.17.0 re-index pending; source tag `php/v0.20.0` |
-| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.15.0`; public API has dartdoc coverage |
+| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.15.1`; public API has dartdoc coverage |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.15.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.17.0`; 0.14.0 split/index pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.16.0`; citation `0.10.0`; MATLAB compatibility unverified |

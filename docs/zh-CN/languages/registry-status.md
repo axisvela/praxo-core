@@ -51,7 +51,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | 已发布 0.16.0；源码标签 `ruby/v0.19.0` |
 | Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | 已发布 0.13.0-1；源码标签 `lua/v0.16.0` |
 | PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | 已发布 0.16.0；Packagist v0.18.0 已删除；v0.18.1 重新索引待完成；源码标签 `php/v0.20.0` |
-| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | 已发布；源码标签 `dart/v0.15.0`；公共 API 已有 dartdoc 覆盖 |
+| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | 已发布；源码标签 `dart/v0.15.1`；公共 API 已有 dartdoc 覆盖 |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.15.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.17.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.16.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
