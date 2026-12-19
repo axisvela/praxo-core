@@ -167,7 +167,8 @@ jobs:
       - run: python tests/run_plugin_io.py --temp-dir "$env:RUNNER_TEMP"
       - run: New-Item -ItemType Directory -Force build
       - run: v -path "@vlib|@vmodules|." -o build/v-conformance.exe conformance/run.v
-      - run: ./build/v-conformance.exe
+      - run: ./language/v/build/v-conformance.exe
+        working-directory: ${{ github.workspace }}
       - run: v -enable-globals -path "@vlib|@vmodules|." -o build/v-tests.exe tests/run.v
       - run: ./build/v-tests.exe
       - run: python api-snapshot.py --check
