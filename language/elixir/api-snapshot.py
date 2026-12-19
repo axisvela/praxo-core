@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent
 
-MODULE_RE = re.compile(r"^defmodule\s+([A-Za-z_][A-Za-z0-9_.]*)\s+do")
+MODULE_RE = re.compile(r"^def(?:module|protocol)\s+([A-Za-z_][A-Za-z0-9_.]*)\s+do")
 DEF_RE = re.compile(r"^\s{2}def\s+([a-z_][A-Za-z0-9_!?]*)")
 
 

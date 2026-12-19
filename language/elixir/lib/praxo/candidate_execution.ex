@@ -443,9 +443,7 @@ defmodule Praxo.Candidate.Execution do
   end
 
   defp tool_specs(tools) do
-    Enum.map(tools, fn tool ->
-      %Praxo.ToolSpec{name: tool.name, description: tool.description, parameters: tool.parameters}
-    end)
+    Enum.map(tools, &Praxo.SpecProvider.spec/1)
   end
 
   defp emit_stream(%AgentOptions{on_stream: nil}, _run_id, _kind, _step, _data), do: :ok

@@ -1,3 +1,20 @@
+defmodule Praxo.TestSpecTool do
+  defstruct name: "custom",
+            description: "Custom",
+            parameters: %{
+              "type" => "object",
+              "properties" => %{"value" => %{"type" => "string"}}
+            },
+            risk: "read",
+            invoke: nil
+end
+
+defimpl Praxo.SpecProvider, for: Praxo.TestSpecTool do
+  def spec(tool) do
+    Praxo.Models.tool_spec(tool.name, tool.description, tool.parameters, tool.risk)
+  end
+end
+
 defmodule Praxo.Tests do
   alias Praxo.{
     Agent,
@@ -29,6 +46,7 @@ defmodule Praxo.Tests do
     test_agent_guards()
     test_run_ids()
     test_agent_tool()
+    test_tool_spec_provider()
     test_agent_tool_selection()
     test_fallback_state()
     test_custom_model()
@@ -312,6 +330,54 @@ defmodule Praxo.Tests do
     check(result.output == "done", "agent tool output")
     check(hd(options.tools).calls == 1, "agent tool calls")
     check(options.events.kinds == ["run.started", "tool.call", "run.completed"], "agent tool events")
+  end
+
+  defp test_tool_spec_provider do
+    plain = Agent.new_tool("plain", "Plain")
+    plain_spec = Praxo.SpecProvider.spec(plain)
+    check(plain_spec.name == "plain" and plain_spec.description == "Plain", "provider fallback metadata")
+    check(plain_spec.parameters == %{} and plain_spec.risk == nil, "provider fallback defaults")
+
+    custom = %Praxo.TestSpecTool{}
+    custom_spec = Praxo.SpecProvider.spec(custom)
+    check(custom_spec.name == "custom" and custom_spec.risk == "read", "provider custom metadata")
+    check(custom_spec.parameters["properties"]["value"]["type"] == "string", "provider custom schema")
+
+    explicit = %{
+      name: "explicit",
+      description: "Explicit",
+      invoke: fn arguments -> arguments end,
+      spec: fn ->
+        Praxo.Models.tool_spec(
+          "explicit",
+          "Explicit",
+          %{"type" => "object", "properties" => %{"value" => %{"type" => "string"}}},
+          "write"
+        )
+      end
+    }
+
+    explicit_spec = Praxo.SpecProvider.spec(explicit)
+    check(explicit_spec.risk == "write" and explicit_spec.parameters["type"] == "object", "provider explicit spec")
+
+    parent = self()
+
+    model = fn request ->
+      send(parent, {:provider_specs, request.tools})
+      {:ok, Models.response(Models.message_assistant("done"))}
+    end
+
+    options = %{Agent.new_agent_options(model) | tools: [plain, custom]}
+    {:ok, result, _options} = Agent.run_agent(options, Models.session("s1"), "go")
+    check(result.output == "done", "provider agent output")
+
+    receive do
+      {:provider_specs, [plain_seen, custom_seen]} ->
+        check(plain_seen.risk == nil and custom_seen.risk == "read", "provider advertised metadata")
+        check(custom_seen.parameters["type"] == "object", "provider advertised schema")
+    after
+      1000 -> raise "missing provider specs"
+    end
   end
 
   defp test_agent_tool_selection do

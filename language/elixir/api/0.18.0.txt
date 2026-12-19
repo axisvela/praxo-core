@@ -216,6 +216,8 @@ Praxo.Sink.emit
 Praxo.Sink.filter
 Praxo.Sink.multi
 Praxo.Sink.new
+Praxo.SpecProvider
+Praxo.SpecProvider.spec
 Praxo.StreamPart
 Praxo.StructuredOutput
 Praxo.SubagentManager
