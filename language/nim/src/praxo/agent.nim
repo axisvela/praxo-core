@@ -21,6 +21,8 @@ type
   Tool* = ref object
     name*: string
     description*: string
+    parameters*: JsonNode
+    risk*: string
     calls*: int
     invoke*: proc(arguments: JsonNode): JsonNode {.closure.}
 
@@ -58,8 +60,10 @@ type
     requireToolScope*: bool
 
 proc newTool*(name: string, description: string,
-              invoke: proc(arguments: JsonNode): JsonNode {.closure.} = echoInvoke): Tool =
-  return Tool(name: name, description: description, invoke: invoke)
+              invoke: proc(arguments: JsonNode): JsonNode {.closure.} = echoInvoke,
+              parameters: JsonNode = nil, risk: string = ""): Tool =
+  return Tool(name: name, description: description, parameters: parameters,
+    risk: risk, invoke: invoke)
 
 proc call*(tool: Tool, arguments: JsonNode): JsonNode =
   inc tool.calls
@@ -119,7 +123,7 @@ proc newAgentOptions*(model: Model): AgentOptions =
 proc toolSpecs(tools: seq[Tool]): seq[ToolSpec] =
   var specs: seq[ToolSpec] = @[]
   for tool in tools:
-    specs.add(newToolSpec(tool.name, tool.description))
+    specs.add(newToolSpec(tool.name, tool.description, tool.parameters, tool.risk))
   return specs
 
 proc findToolIndex(tools: seq[Tool], name: string): int =

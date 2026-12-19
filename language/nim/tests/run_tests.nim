@@ -1087,6 +1087,23 @@ proc testAgentSafeDefaults() =
 
 testAgentSafeDefaults()
 
+proc testToolSpecProvider() =
+  var seen: seq[ToolSpec] = @[]
+  let model = callbackModel(proc(request: Request): Response =
+    seen = request.tools
+    return newResponse(newMessageAssistant("done")))
+  let tool = newTool("custom", "Custom", parameters = %*{"type": "object"},
+    risk = "read")
+  var options = newAgentOptions(model)
+  options.tools = @[tool]
+  assert runAgent(options, newSession("s1"), "go").output == "done"
+  assert seen.len == 1
+  assert seen[0].name == "custom"
+  assert seen[0].parameters["type"].getStr() == "object"
+  assert seen[0].risk == "read"
+
+testToolSpecProvider()
+
 testOpenAICompatible()
 testAnthropicCompatible()
 testGeminiCompatible()

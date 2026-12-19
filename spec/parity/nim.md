@@ -25,6 +25,7 @@ Local tests, conformance, and the API snapshot passed with Nim 2.2.12 and MinGW
 | `model.Response` | `Response` | parity | P1 |
 | `model.Usage` | `Usage` | parity | P1 |
 | `tool.Tool` | `Tool` | parity | P1 |
+| `tool.SpecProvider` | `Tool.parameters` / `Tool.risk` | parity | P1 |
 | `tool.Registry` | `AgentOptions` | partial | P1 |
 | `event.Event` | `Event` | parity | P1 |
 | `event.Sink` | `Sink` | parity | P1 |

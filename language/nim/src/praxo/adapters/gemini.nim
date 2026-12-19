@@ -78,10 +78,12 @@ proc payload(adapter: GeminiCompatible, request: Request): JsonNode =
   if request.tools.len > 0:
     var declarations = newJArray()
     for item in request.tools:
+      let parameters = if item.parameters.isNil: %*{"type": "object"}
+                       else: item.parameters
       declarations.add(%*{
         "name": item.name,
         "description": item.description,
-        "parameters": {"type": "object"},
+        "parameters": parameters,
       })
     result["tools"] = %*[{"functionDeclarations": declarations}]
     let mode = if request.toolChoice == "required": "ANY"

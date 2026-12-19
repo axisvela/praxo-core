@@ -114,7 +114,8 @@ proc findToolIndex(tools: seq[Tool], name: string): int =
 proc advertiseSpecs(eff: Effective): seq[ToolSpec] =
   for tool in eff.tools:
     if tool.name in eff.scope:
-      result.add(newToolSpec(tool.name, tool.description))
+      result.add(newToolSpec(tool.name, tool.description,
+        tool.parameters, tool.risk))
   if eff.toolSelection.isSome:
     result = selectTools(eff.toolSelection.get(), result)
 
