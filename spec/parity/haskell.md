@@ -18,7 +18,8 @@ every optional Go hook or provider adapter.
 | `model.Request` | `Praxo.Agent.AgentOptions` | partial | P1 |
 | `model.Response` | `Praxo.Agent.Response` | parity | P1 |
 | `model.Usage` | `Praxo.Agent.Response` | partial | P1 |
-| `tool.Tool` | `Praxo.Agent.AgentOptions` | partial | P1 |
+| `tool.Tool` | `Praxo.Agent.Tool` | partial | P1 |
+| `tool.SpecProvider` | `Praxo.Agent.SpecProvider` | parity | P1 |
 | `tool.Registry` | `Praxo.Agent.AgentOptions` | partial | P1 |
 | `event.Event` | `Praxo.Runtime.Event` | parity | P1 |
 | `event.Sink` | `Praxo.Runtime.Sink` | parity | P1 |

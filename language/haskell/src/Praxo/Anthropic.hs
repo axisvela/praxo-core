@@ -11,7 +11,7 @@ import Control.Monad (foldM)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate, stripPrefix)
 import qualified Data.Map.Strict as Map
-import Praxo.Agent (AgentError(..), Message(..), Response(..), ToolCall(..))
+import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
 import Praxo.OpenAICompatible (HttpRequest(..), HttpResponse(..), Transport(..))
 
@@ -20,6 +20,14 @@ data AnthropicTool = AnthropicTool
     , anthropicToolDescription :: String
     , anthropicToolParameters :: Json
     } deriving (Eq, Show)
+
+instance SpecProvider AnthropicTool where
+    spec tool = ToolSpec
+        { toolSpecName = anthropicToolName tool
+        , toolSpecDescription = anthropicToolDescription tool
+        , toolSpecParameters = anthropicToolParameters tool
+        , toolSpecRisk = ""
+        }
 
 data AnthropicConfig = AnthropicConfig
     { anthropicBaseURL :: String

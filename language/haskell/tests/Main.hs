@@ -948,6 +948,22 @@ middlewareTests = do
 
 adapterTests :: IO ()
 adapterTests = do
+    let parameters = json "{\"type\":\"object\",\"required\":[\"value\"]}"
+        customTool = A.Tool "custom" "Custom" (Just parameters) (Just "read")
+        customSpec = A.spec customTool
+        plainSpec = A.spec (A.Tool "plain" "Plain" Nothing Nothing)
+        openAISpec = A.spec (O.OpenAITool "provider" "Provider" parameters)
+    assert "tool spec provider metadata"
+        (A.toolSpecName customSpec == "custom" &&
+         A.toolSpecDescription customSpec == "Custom" &&
+         A.toolSpecRisk customSpec == "read" &&
+         equalJson (A.toolSpecParameters customSpec) parameters)
+    assert "tool spec provider defaults"
+        (equalJson (A.toolSpecParameters plainSpec) (JObject [("type", JString "object")]) &&
+         A.toolSpecRisk plainSpec == "")
+    assert "provider tool spec adapter"
+        (A.toolSpecName openAISpec == "provider" &&
+         equalJson (A.toolSpecParameters openAISpec) parameters)
     captured <- newIORef Nothing
     let responseBody = "{\"choices\":[{\"message\":{\"content\":\"done\",\"tool_calls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"echo\",\"arguments\":\"{\\\"text\\\":\\\"hi\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2}}"
         transport request = do

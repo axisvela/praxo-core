@@ -1,4 +1,4 @@
-module Praxo.Agent (AgentError(..), ToolCall(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), AgentOptions(..), RunResult(..), runAgent) where
+module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), AgentOptions(..), RunResult(..), runAgent) where
 
 import Data.Maybe (isNothing)
 
@@ -18,6 +18,27 @@ interruptRespond = "respond"
 
 data AgentError = AgentError { errorCode :: String, errorMessage :: String } deriving (Eq, Show)
 data ToolCall = ToolCall { toolCallId :: String, toolCallName :: String, toolCallArguments :: Json } deriving (Eq, Show)
+data ToolSpec = ToolSpec
+    { toolSpecName :: String
+    , toolSpecDescription :: String
+    , toolSpecParameters :: Json
+    , toolSpecRisk :: String
+    } deriving (Eq, Show)
+class SpecProvider a where
+    spec :: a -> ToolSpec
+data Tool = Tool
+    { toolName :: String
+    , toolDescription :: String
+    , toolParameters :: Maybe Json
+    , toolRisk :: Maybe String
+    } deriving (Eq, Show)
+instance SpecProvider Tool where
+    spec tool = ToolSpec
+        { toolSpecName = toolName tool
+        , toolSpecDescription = toolDescription tool
+        , toolSpecParameters = maybe (JObject [("type", JString "object")]) id (toolParameters tool)
+        , toolSpecRisk = maybe "" id (toolRisk tool)
+        }
 data Action = Action { actionKind :: String, actionSessionId :: String, actionToolName :: String, actionArguments :: Json } deriving (Eq, Show)
 data Interrupt = Interrupt { interruptRunId :: String, interruptSessionId :: String, interruptCall :: ToolCall } deriving (Eq, Show)
 data InterruptDecision = InterruptDecision { interruptAction :: String, interruptArguments :: Maybe Json, interruptResponse :: String, interruptReason :: String } deriving (Eq, Show)
