@@ -217,6 +217,7 @@ praxo_sink.filter/2
 praxo_sink.kinds/1
 praxo_sink.multi/1
 praxo_sink.new/0
+praxo_sink.pii_redacted/1
 
 ## praxo_sse
 praxo_sse.parse/1

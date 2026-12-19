@@ -1439,7 +1439,30 @@ test_event() ->
     check(praxo_sink:kinds(Filtered2) == [<<"b">>], <<"sink filter">>),
     Multi = praxo_sink:multi([praxo_sink:new(), praxo_sink:new()]),
     Multi1 = praxo_sink:emit(Multi, praxo_models:event(<<"a">>, <<"s1">>)),
-    check(praxo_sink:kinds(Multi1) == [[<<"a">>], [<<"a">>]], <<"sink multi">>).
+    check(praxo_sink:kinds(Multi1) == [[<<"a">>], [<<"a">>]], <<"sink multi">>),
+    Delivered = self(),
+    RawTarget = (praxo_sink:new())#{
+        handler => fun(Event) -> Delivered ! {redacted_event, Event} end
+    },
+    RedactedSink = praxo_sink:pii_redacted(RawTarget),
+    Data = #{
+        <<"email">> => <<"a@b.com">>,
+        <<"nested">> => [<<"415-555-2671">>, #{<<"ssn">> => <<"123-45-6789">>}]
+    },
+    Event = praxo_models:event(<<"tool.call">>, <<"s1">>, <<"run-1">>, Data),
+    RedactedFinal = praxo_sink:emit(RedactedSink, Event),
+    check(praxo_sink:kinds(RedactedFinal) == [<<"tool.call">>], <<"redacted sink kinds">>),
+    receive
+        {redacted_event, DeliveredEvent} ->
+            DeliveredData = maps:get(data, DeliveredEvent),
+            check(maps:get(<<"email">>, DeliveredData) == <<"[REDACTED:email]">>,
+                <<"redacted sink email">>),
+            check(hd(maps:get(<<"nested">>, DeliveredData)) == <<"[REDACTED:phone]">>,
+                <<"redacted sink phone">>),
+            check(maps:get(<<"ssn">>, hd(tl(maps:get(<<"nested">>, DeliveredData)))) ==
+                <<"[REDACTED:ssn]">>, <<"redacted sink nested">>)
+    after 1000 -> erlang:error(<<"missing redacted event">>) end,
+    check(maps:get(<<"email">>, Data) == <<"a@b.com">>, <<"redacted sink preserves original">>).
 
 test_structured() ->
     Schema = #{
