@@ -569,6 +569,18 @@ void main() {
 
     auto schema = parse(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}`);
     check(validate(schema, parse("{}")).length == 1, "jsonschema");
+    auto untypedEnum = parse(`{"enum":["a",null,{"x":1},[1]]}`);
+    check(validate(untypedEnum, parse(`"a"`)).length == 0, "schema untyped enum string");
+    check(validate(untypedEnum, parse(`null`)).length == 0, "schema untyped enum null");
+    check(validate(untypedEnum, parse(`{"x":1.0}`)).length == 0, "schema untyped enum object");
+    check(validate(untypedEnum, parse(`[1.0]`)).length == 0, "schema untyped enum array");
+    check(validate(untypedEnum, parse(`"b"`)).length == 1, "schema untyped enum reject");
+    check(validate(parse(`{"enum":[]}`), parse(`"b"`)).length == 0, "schema empty enum");
+    check(validate(parse(`{"type":"number","enum":[1]}`), parse(`1.0`)).length == 0, "schema numeric enum");
+    check(validate(parse(`{"type":"number","enum":[1]}`), parse(`true`)).length == 1, "schema bool enum reject");
+    check(validate(parse(`{"type":"object","enum":[{"x":1}]}`), parse(`{"x":1.0}`)).length == 0, "schema object enum");
+    check(validate(parse(`{"type":"number","minimum":1.5}`), parse(`1`)).length == 1, "schema fractional minimum");
+    check(validate(parse(`{"type":"string","pattern":"("}`), parse(`"x"`)).length == 1, "schema invalid pattern");
 
     auto manifest = parseManifest(`{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":[],"permissions":{},"limits":{},"health":{},"isolation":"process"}`);
     check(manifest.id == "com.example.echo", "plugin");

@@ -21,17 +21,25 @@ private void add(ref ValidationError[] errors, string path, string message) {
     errors ~= ValidationError(path, message);
 }
 
-private bool patternMatch(string pattern, string text) {
-    try {
-        return matchFirst(text, regex(pattern)) ? true : false;
-    } catch (RegexException) {
-        return false;
+private bool numericValue(JSONValue value, out double number) {
+    if (value.type == JSONType.integer) {
+        number = cast(double) value.integer;
+        return true;
     }
+    if (value.type == JSONType.uinteger) {
+        number = cast(double) value.uinteger;
+        return true;
+    }
+    if (value.type == JSONType.float_) {
+        number = value.floating;
+        return true;
+    }
+    return false;
 }
 
 private void checkEnum(JSONValue schema, JSONValue data, string path, ref ValidationError[] errors) {
     auto values = get(schema, "enum");
-    if (values.type != JSONType.array) return;
+    if (values.type != JSONType.array || values.array.length == 0) return;
     foreach (value; values.array) {
         if (equals(value, data)) return;
     }
@@ -43,7 +51,11 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
     auto kind = getString(schema, "type");
     if (kind is null) kind = "";
     if (data.type == JSONType.null_) {
-        if (kind.length > 0) add(errors, path, "expected " ~ kind ~ ", got null");
+        if (kind.length > 0) {
+            add(errors, path, "expected " ~ kind ~ ", got null");
+        } else {
+            checkEnum(schema, data, path, errors);
+        }
         return;
     }
     if (kind == "object") {
@@ -66,6 +78,7 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
                 if (hasKey(data, name)) visit(child, data.object[name], path ~ "." ~ name, errors);
             }
         }
+        checkEnum(schema, data, path, errors);
         return;
     }
     if (kind == "array") {
@@ -77,6 +90,7 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
         foreach (index, item; data.array) {
             visit(items, item, path ~ "[" ~ index.to!string ~ "]", errors);
         }
+        checkEnum(schema, data, path, errors);
         return;
     }
     if (kind == "string") {
@@ -90,8 +104,14 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
         if (min > 0 && length < min) add(errors, path, "min length " ~ min.to!string ~ ", got " ~ length.to!string);
         if (max > 0 && length > max) add(errors, path, "max length " ~ max.to!string ~ ", got " ~ length.to!string);
         auto pattern = getString(schema, "pattern");
-        if (pattern !is null && !patternMatch(pattern, data.str)) {
-            add(errors, path, "pattern '" ~ pattern ~ "' not matched");
+        if (pattern !is null) {
+            try {
+                if (!matchFirst(data.str, regex(pattern))) {
+                    add(errors, path, "pattern '" ~ pattern ~ "' not matched");
+                }
+            } catch (RegexException) {
+                add(errors, path, "invalid pattern '" ~ pattern ~ "'");
+            }
         }
         checkEnum(schema, data, path, errors);
         return;
@@ -110,12 +130,13 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
             return;
         }
         checkEnum(schema, data, path, errors);
+        double limit;
         auto minimum = get(schema, "minimum");
-        if (minimum.type == JSONType.integer && minimum.integer != 0 && number < minimum.integer) {
+        if (numericValue(minimum, limit) && limit != 0 && number < limit) {
             add(errors, path, "value below minimum");
         }
         auto maximum = get(schema, "maximum");
-        if (maximum.type == JSONType.integer && maximum.integer != 0 && number > maximum.integer) {
+        if (numericValue(maximum, limit) && limit != 0 && number > limit) {
             add(errors, path, "value above maximum");
         }
         return;
@@ -126,5 +147,7 @@ private void visit(JSONValue schema, JSONValue data, string path, ref Validation
             return;
         }
         checkEnum(schema, data, path, errors);
+        return;
     }
+    if (kind.length == 0) checkEnum(schema, data, path, errors);
 }
