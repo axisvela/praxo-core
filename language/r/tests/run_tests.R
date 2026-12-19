@@ -88,6 +88,22 @@ stopifnot(identical(
   "a@b.com"
 ))
 
+pii_delivered <- NULL
+pii_sink <- pii_redacted_sink(list(emit = function(event) pii_delivered <<- event))
+pii_event <- list(
+  type = "tool.call",
+  sessionId = "s1",
+  runId = "run-1",
+  data = list(email = "a@b.com", nested = list(ssn = "123-45-6789"))
+)
+sink_emit(pii_sink, pii_event)
+stopifnot(identical(pii_delivered$type, "tool.call"))
+stopifnot(identical(pii_delivered$sessionId, "s1"))
+stopifnot(identical(pii_delivered$runId, "run-1"))
+stopifnot(identical(pii_delivered$data$email, "[REDACTED:email]"))
+stopifnot(identical(pii_delivered$data$nested$ssn, "[REDACTED:ssn]"))
+stopifnot(identical(pii_event$data$email, "a@b.com"))
+
 allow <- checkpoint_allowlist()
 checkpoint_register(allow, "spec.payload")
 encoded <- checkpoint_marshal(allow, "spec.payload", list(value = "x"))

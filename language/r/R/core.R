@@ -78,6 +78,14 @@ filter_sink <- function(sink, predicate) {
   list(emit = function(event) if (predicate(event)) sink_emit(sink, event))
 }
 
+pii_redacted_sink <- function(sink) {
+  list(emit = function(event) {
+    redacted <- event
+    if (!is.null(event$data)) redacted$data <- redact_value(event$data)
+    sink_emit(sink, redacted)
+  })
+}
+
 memory_store <- function() {
   store <- new.env(parent = emptyenv())
   store$records <- list()
