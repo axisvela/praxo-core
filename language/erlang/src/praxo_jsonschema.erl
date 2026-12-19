@@ -9,17 +9,28 @@ visit(Schema, Data, Path, Errors) when is_map(Schema) ->
     case praxo_json:is_null(Data) of
         true ->
             case Kind of
-                <<>> -> Errors;
+                <<>> -> check_enum(Schema, Data, Path, Errors);
                 _ -> add(Errors, Path, <<"expected ", Kind/binary, ", got null">>)
             end;
         false ->
             case Kind of
-                <<"object">> -> visit_object(Schema, Data, Path, Errors);
-                <<"array">> -> visit_array(Schema, Data, Path, Errors);
+                <<"object">> ->
+                    Errors1 = visit_object(Schema, Data, Path, Errors),
+                    case is_map(Data) of
+                        true -> check_enum(Schema, Data, Path, Errors1);
+                        false -> Errors1
+                    end;
+                <<"array">> ->
+                    Errors1 = visit_array(Schema, Data, Path, Errors),
+                    case is_list(Data) of
+                        true -> check_enum(Schema, Data, Path, Errors1);
+                        false -> Errors1
+                    end;
                 <<"string">> -> visit_string(Schema, Data, Path, Errors);
                 <<"number">> -> visit_number(Schema, Kind, Data, Path, Errors);
                 <<"integer">> -> visit_number(Schema, Kind, Data, Path, Errors);
                 <<"boolean">> -> visit_boolean(Schema, Data, Path, Errors);
+                <<>> -> check_enum(Schema, Data, Path, Errors);
                 _ -> Errors
             end
     end;
