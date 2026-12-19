@@ -41,6 +41,16 @@ my $errors = Praxo::JsonSchema::validate($schema, {});
 is(scalar @$errors, 1, 'schema required');
 is($errors->[0]{path}, '$.name', 'schema path');
 is(scalar @{ Praxo::JsonSchema::validate($schema, { name => 'ok' }) }, 0, 'schema valid');
+my $untyped_enum = Praxo::Json::parse('{"enum":["a",null,{"x":1},[1]]}');
+is(scalar @{ Praxo::JsonSchema::validate($untyped_enum, 'a') }, 0, 'schema untyped enum string');
+is(scalar @{ Praxo::JsonSchema::validate($untyped_enum, undef) }, 0, 'schema untyped enum null');
+is(scalar @{ Praxo::JsonSchema::validate($untyped_enum, { x => 1.0 }) }, 0, 'schema untyped enum object');
+is(scalar @{ Praxo::JsonSchema::validate($untyped_enum, [1.0]) }, 0, 'schema untyped enum array');
+is(scalar @{ Praxo::JsonSchema::validate($untyped_enum, 'b') }, 1, 'schema untyped enum reject');
+is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"enum":[]}'), 'b') }, 0, 'schema empty enum');
+is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"number","enum":[1]}'), 1.0) }, 0, 'schema numeric enum');
+is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"number","enum":[1]}'), JSON::PP::true) }, 1, 'schema bool enum reject');
+is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"object","enum":[{"x":1}]}'), { x => 1.0 }) }, 0, 'schema object enum');
 
 my $manifest = Praxo::Plugin::parse_manifest(
     '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",'
