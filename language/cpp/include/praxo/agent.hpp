@@ -20,6 +20,12 @@ public:
     virtual ~Tool() = default;
     virtual std::string name() const = 0;
     virtual std::string description() const = 0;
+    virtual ToolSpec spec() const {
+        ToolSpec value;
+        value.name = name();
+        value.description = description();
+        return value;
+    }
     virtual Json invoke(const Json& arguments) = 0;
 };
 
