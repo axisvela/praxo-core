@@ -80,11 +80,11 @@ class PackageTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Lazarus lazbuild not found", result.stderr)
 
-    def test_patch_api_matches_previous_release(self):
+    def test_release_api_keeps_previous_declarations(self):
         previous = (ROOT / "api" / "0.14.0.txt").read_text(encoding="utf-8").splitlines()
         current = (ROOT / "api" / "0.15.0.txt").read_text(encoding="utf-8").splitlines()
         self.assertEqual(current[0], "# PRAXO-CORE Delphi/Free Pascal Core API 0.15.0")
-        self.assertEqual(current[1:], previous[1:])
+        self.assertTrue(set(previous[1:]).issubset(set(current[1:])))
 
     def test_removed_declaration(self):
         self.files.remove(self.files[-1])
