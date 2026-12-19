@@ -69,7 +69,10 @@ proc visitString(schema: JsonNode, data: JsonNode, path: string,
     addError(errors, path, "max length " & $maximum & ", got " & $length)
   if schema.hasKey("pattern") and schema["pattern"].kind == JString:
     let pattern = schema["pattern"].getStr()
-    if not patternMatches(value, pattern):
+    let checked = patternMatchesChecked(value, pattern)
+    if not checked.valid:
+      addError(errors, path, "invalid pattern '" & pattern & "'")
+    elif not checked.matched:
       addError(errors, path, "pattern '" & pattern & "' not matched")
   checkEnum(schema, data, path, errors)
 

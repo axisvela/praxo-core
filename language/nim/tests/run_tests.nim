@@ -61,6 +61,11 @@ proc testJsonschema() =
   assert validateSchema(parseJsonText("""{"type":"object","enum":[{"x":1}]}"""),
     parseJsonText("""{"x":1.0}""")).len == 0
   assert validateSchema(parseJsonText("""{"type":"number","minimum":1.5}"""), %1).len == 1
+  let digit = parseJsonText("""{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}""")
+  assert validateSchema(digit, %"2026-12-19").len == 0
+  assert validateSchema(digit, %"2026-12").len == 1
+  let invalid = parseJsonText("""{"type":"string","pattern":"("}""")
+  assert validateSchema(invalid, %"a")[0].message.contains("invalid pattern")
 
 proc testPlugin() =
   let raw = """{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0","kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},"protocol":"jsonrpc-2","capabilities":["echo"],"permissions":{},"limits":{},"health":{},"isolation":"process"}"""
