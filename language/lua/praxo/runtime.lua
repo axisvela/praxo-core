@@ -1,5 +1,6 @@
 local errors = require("praxo.errors")
 local json = require("praxo.json")
+local middleware = require("praxo.middleware")
 local models = require("praxo.models")
 
 local M = {}
@@ -16,6 +17,17 @@ function M.filter_sink(sink, predicate)
   return {
     emit = function(event)
       if predicate(event) then sink.emit(event) end
+    end,
+  }
+end
+
+function M.pii_redacted_sink(sink)
+  return {
+    emit = function(event)
+      local redacted = {}
+      for key, value in pairs(event) do redacted[key] = value end
+      if event.data ~= nil then redacted.data = middleware.redact_value(event.data) end
+      sink.emit(redacted)
     end,
   }
 end

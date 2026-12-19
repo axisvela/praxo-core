@@ -97,6 +97,23 @@ check(redacted_history.messages[1].toolCalls[1].arguments.nested.ssn == "[REDACT
       "pii nested tool-call ssn")
 check(pii_history.messages[1].toolCalls[1].arguments.email == "a@b.com",
       "pii input unchanged")
+do
+  local pii_delivered = nil
+  local pii_target = { emit = function(event) pii_delivered = event end }
+  local pii_sink = runtime.pii_redacted_sink(pii_target)
+  local pii_event = models.event({
+    type = "tool.call",
+    session_id = "s1",
+    run_id = "run-1",
+    data = { email = "a@b.com", nested = { ssn = "123-45-6789" } },
+  })
+  pii_sink.emit(pii_event)
+  check(pii_delivered.type == "tool.call" and pii_delivered.session_id == "s1" and
+        pii_delivered.run_id == "run-1", "pii redacted sink metadata")
+  check(pii_delivered.data.email == "[REDACTED:email]" and
+        pii_delivered.data.nested.ssn == "[REDACTED:ssn]", "pii redacted sink data")
+  check(pii_event.data.email == "a@b.com", "pii redacted sink preserves original")
+end
 local structured_schema = json.parse(
   '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'
 )

@@ -85,6 +85,7 @@ path_allowed
 path_check
 path_checker
 path_grant
+pii_redacted_sink
 project
 raise
 redact
