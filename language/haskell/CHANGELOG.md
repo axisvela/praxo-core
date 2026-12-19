@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-19
+
+Source tag `haskell/v0.17.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+- Add an optional PII-redacted event sink.
+
 - Clear plugin active state and terminate the child after transport or invalid
   response errors, while preserving ordinary business-denial behavior.
 - Default plugin environments no longer inherit parent variables. Supply
