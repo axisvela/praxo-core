@@ -29,6 +29,16 @@ check(Praxo::JsonSchema.validate(unicode_schema, '你').length == 1, 'schema uni
 integer_schema = J.parse('{"type":"integer"}')
 check(Praxo::JsonSchema.validate(integer_schema, 2).empty?, 'schema integer')
 check(Praxo::JsonSchema.validate(integer_schema, 2.5).length == 1, 'schema integer fraction')
+untyped_enum = J.parse('{"enum":["a",null,{"x":1},[1]]}')
+check(Praxo::JsonSchema.validate(untyped_enum, 'a').empty?, 'schema untyped enum string')
+check(Praxo::JsonSchema.validate(untyped_enum, nil).empty?, 'schema untyped enum null')
+check(Praxo::JsonSchema.validate(untyped_enum, { 'x' => 1.0 }).empty?, 'schema untyped enum object')
+check(Praxo::JsonSchema.validate(untyped_enum, [1.0]).empty?, 'schema untyped enum array')
+check(Praxo::JsonSchema.validate(untyped_enum, 'b').length == 1, 'schema untyped enum reject')
+check(Praxo::JsonSchema.validate(J.parse('{"enum":[]}'), 'b').empty?, 'schema empty enum')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), 1.0).empty?, 'schema numeric enum')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), true).length == 1, 'schema bool enum reject')
+check(Praxo::JsonSchema.validate(J.parse('{"type":"object","enum":[{"x":1}]}'), { 'x' => 1.0 }).empty?, 'schema object enum')
 
 manifest = Praxo::Plugin.parse_manifest(
   '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",' \
