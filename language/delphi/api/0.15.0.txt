@@ -22,6 +22,7 @@ function PraxoMemorySearch(const Store: TPraxoMemoryStore; const Session, Query:
 function PraxoEventNew: TPraxoEventSink;
 function PraxoEventMulti(const Sinks: array of TPraxoEventSink): TPraxoEventSink;
 function PraxoEventFilter(Target: TPraxoEventSink; const Predicate: TPraxoStringArray): TPraxoEventSink;
+function PraxoEventPiiRedacted(Target: TPraxoEventSink): TPraxoEventSink;
 procedure PraxoEventEmit(Sink: TPraxoEventSink; const Event: TPraxoEvent);
 function PraxoStreamKinds: TPraxoStringArray;
 function PraxoCheckpointNew: TPraxoStringArray;

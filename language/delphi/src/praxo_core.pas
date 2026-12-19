@@ -71,6 +71,7 @@ function PraxoMemorySearch(const Store: TPraxoMemoryStore; const Session, Query:
 function PraxoEventNew: TPraxoEventSink;
 function PraxoEventMulti(const Sinks: array of TPraxoEventSink): TPraxoEventSink;
 function PraxoEventFilter(Target: TPraxoEventSink; const Predicate: TPraxoStringArray): TPraxoEventSink;
+function PraxoEventPiiRedacted(Target: TPraxoEventSink): TPraxoEventSink;
 procedure PraxoEventEmit(Sink: TPraxoEventSink; const Event: TPraxoEvent);
 function PraxoStreamKinds: TPraxoStringArray;
 
@@ -232,6 +233,13 @@ begin
   Result.Predicate := Predicate;
 end;
 
+function PraxoEventPiiRedacted(Target: TPraxoEventSink): TPraxoEventSink;
+begin
+  Result := TPraxoEventSink.Create;
+  Result.Mode := 3;
+  Result.Target := Target;
+end;
+
 procedure AppendKind(var Kinds: TPraxoStringArray; const Kind: UTF8String);
 var Count: Integer;
 begin
@@ -244,6 +252,7 @@ procedure PraxoEventEmit(Sink: TPraxoEventSink; const Event: TPraxoEvent);
 var
   I: Integer;
   Match: Boolean;
+  Redacted: TPraxoEvent;
 begin
   if Sink.Mode = 1 then
   begin
@@ -255,6 +264,21 @@ begin
     for I := 0 to High(Sink.Predicate) do
       if Sink.Predicate[I] = Event.Kind then Match := True;
     if Match then PraxoEventEmit(Sink.Target, Event);
+  end
+  else if Sink.Mode = 3 then
+  begin
+    Redacted := Event;
+    if Event.Data <> nil then
+    begin
+      Redacted.Data := PraxoRedactValue(Event.Data);
+      try
+        if Sink.Target <> nil then PraxoEventEmit(Sink.Target, Redacted);
+      finally
+        Redacted.Data.Free;
+      end;
+    end
+    else if Sink.Target <> nil then
+      PraxoEventEmit(Sink.Target, Redacted);
   end
   else
     AppendKind(Sink.Kinds, Event.Kind);

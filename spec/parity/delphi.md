@@ -43,6 +43,7 @@ apply every opt-in helper.
 | `agent/middleware.CallLimitMiddleware` | `PraxoCallLimit` | parity | P1 |
 | `agent/middleware.FallbackModel` | `PraxoFallback` | parity | P1 |
 | `agent/middleware.PIIMiddleware` | `PraxoPiiRedact` | parity | P1 |
+| `agent/middleware.PIIRedactedSink` | `PraxoEventPiiRedacted` | parity | P1 |
 | `agent/middleware.StructuredOutput` | `PraxoStructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `PraxoSelectTools` | parity | P1 |
 
