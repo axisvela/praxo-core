@@ -70,6 +70,7 @@ Response
 RunResult
 Runner
 Session
+SpecProvider
 StaticModel
 StdioMcpTransport
 StreamingModel
@@ -129,6 +130,7 @@ get
 getArray
 getBool
 getInt
+getSpec
 getString
 has
 hasKey

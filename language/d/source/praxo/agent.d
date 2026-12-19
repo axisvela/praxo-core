@@ -25,20 +25,32 @@ interface Tool {
     JSONValue invoke(JSONValue arguments);
 }
 
-class FuncTool : Tool {
+interface SpecProvider {
+    ToolSpec getSpec();
+}
+
+class FuncTool : Tool, SpecProvider {
     private string name;
     private string description;
     private JSONValue delegate(JSONValue) fn;
+    private JSONValue parameters;
+    private string risk;
 
-    this(string name, string description, JSONValue delegate(JSONValue) fn) {
+    this(string name, string description, JSONValue delegate(JSONValue) fn,
+         JSONValue parameters = JSONValue.init, string risk = null) {
         this.name = name;
         this.description = description;
         this.fn = fn;
+        this.parameters = parameters;
+        this.risk = risk;
     }
 
     string getName() { return name; }
     string getDescription() { return description; }
     JSONValue invoke(JSONValue arguments) { return fn(arguments); }
+    ToolSpec getSpec() {
+        return ToolSpec(name, description, parameters, risk);
+    }
 }
 
 class Registry {
@@ -55,7 +67,13 @@ class Registry {
 
     ToolSpec[] specs() {
         ToolSpec[] result;
-        foreach (name, tool; tools) result ~= ToolSpec(tool.getName(), tool.getDescription());
+        foreach (name, tool; tools) {
+            if (auto provider = cast(SpecProvider) tool) {
+                result ~= provider.getSpec();
+            } else {
+                result ~= ToolSpec(tool.getName(), tool.getDescription());
+            }
+        }
         result.sort!((a, b) => a.name < b.name);
         return result;
     }

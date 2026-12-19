@@ -701,6 +701,33 @@ void main() {
     check(runAgent(satisfiedScope, Session("s1"), "go").output == "done",
         "require tool scope accepts allowed tools");
 
+    auto specRegistry = new Registry();
+    auto specSchema = parse(`{"type":"object","required":["value"]}`);
+    specRegistry.register(new FuncTool("custom", "Custom",
+        delegate JSONValue(JSONValue arguments) { return arguments; },
+        specSchema, "read"));
+    auto customSpecs = specRegistry.specs();
+    check(customSpecs.length == 1 && customSpecs[0].name == "custom"
+        && customSpecs[0].risk == "read"
+        && customSpecs[0].parameters.type == JSONType.object,
+        "tool spec provider metadata");
+    auto plainRegistry = new Registry();
+    plainRegistry.register(new ExecRecordingTool("plain"));
+    auto plainSpecs = plainRegistry.specs();
+    check(plainSpecs.length == 1 && plainSpecs[0].name == "plain"
+        && plainSpecs[0].risk is null
+        && plainSpecs[0].parameters.type != JSONType.object,
+        "tool spec provider fallback");
+    auto specModel = new ExecHistoryModel([Message.assistant("done")]);
+    auto specOptions = new AgentOptions(specModel);
+    specOptions.tools = specRegistry;
+    check(runAgent(specOptions, Session("spec"), "go").output == "done"
+        && specModel.requests.length == 1
+        && specModel.requests[0].tools.length == 1
+        && specModel.requests[0].tools[0].risk == "read"
+        && specModel.requests[0].tools[0].parameters.type == JSONType.object,
+        "tool spec provider advertised");
+
     runCandidateTests();
     runHitlTests();
     runKelivelaTests();
