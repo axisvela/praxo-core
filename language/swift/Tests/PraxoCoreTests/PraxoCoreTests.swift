@@ -25,6 +25,33 @@ final class PraxoCoreTests: XCTestCase {
         XCTAssertEqual(errors.first?.path, "$.name")
     }
 
+    func testJsonSchemaSubsetParity() {
+        let untyped = try? Json.parse(
+            "{\"enum\":[\"a\",null,{\"x\":1},[1]]}"
+        )
+        XCTAssertEqual(JsonSchema.validate(untyped, "a").count, 0)
+        XCTAssertEqual(JsonSchema.validate(untyped, NSNull()).count, 0)
+        XCTAssertEqual(JsonSchema.validate(untyped, try? Json.parse("{\"x\":1.0}")).count, 0)
+        XCTAssertEqual(JsonSchema.validate(untyped, try? Json.parse("[1.0]")).count, 0)
+        XCTAssertEqual(JsonSchema.validate(untyped, "b").count, 1)
+        XCTAssertEqual(JsonSchema.validate(try? Json.parse("{\"enum\":[]}"), "b").count, 0)
+        XCTAssertEqual(JsonSchema.validate(
+            try? Json.parse("{\"type\":\"number\",\"enum\":[1]}"), 1.0
+        ).count, 0)
+        XCTAssertEqual(JsonSchema.validate(
+            try? Json.parse("{\"type\":\"number\",\"enum\":[1]}"), true
+        ).count, 1)
+        XCTAssertEqual(JsonSchema.validate(
+            try? Json.parse("{\"type\":\"number\",\"enum\":[1]}"), "1"
+        ).count, 1)
+        XCTAssertEqual(JsonSchema.validate(
+            try? Json.parse("{\"type\":\"number\",\"minimum\":1.5}"), 1
+        ).count, 1)
+        XCTAssertEqual(JsonSchema.validate(
+            try? Json.parse("{\"type\":\"number\",\"minimum\":true}"), 0
+        ).count, 0)
+    }
+
     func testPluginManifest() throws {
         let manifest = try Plugin.parseManifest(
             "{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}"
