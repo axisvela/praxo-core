@@ -1298,4 +1298,5 @@ Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 & (Join-Path $PSScriptRoot 'delegation.ps1')
 & (Join-Path $PSScriptRoot 'kelivela.ps1')
 & (Join-Path $PSScriptRoot 'portable_config.ps1')
+& (Join-Path $PSScriptRoot 'schema_pattern.ps1')
 Write-Output 'PowerShell core tests passed'
