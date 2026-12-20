@@ -217,6 +217,15 @@ proc reportFailure(eff: Effective, sessionId, runId: string,
   except CatchableError:
     discard
 
+proc emitCancellationProjection(eff: Effective, sessionId, runId: string) =
+  var data = newJObject()
+  data["status"] = %"cancelled"
+  data["reason"] = %"AGENT_CANCELLED"
+  try:
+    emitStream(eff, runId, sessionId, "values", 0, data)
+  except CatchableError:
+    discard
+
 proc validateResponse(response: Response, operation: string) =
   if response.message.role.len == 0:
     fail("MODEL_RESPONSE", "model", operation)
@@ -585,6 +594,8 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       control.afterRunDone = true
       runAfterRun(eff, none(RunResult), primary)
     if not control.suppressReport:
+      if primary.code == "AGENT_CANCELLED":
+        emitCancellationProjection(eff, session.id, runId)
       reportFailure(eff, session.id, runId, primary)
     raise primary
 

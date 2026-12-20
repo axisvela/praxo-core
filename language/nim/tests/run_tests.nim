@@ -1771,6 +1771,11 @@ proc testExec04CancellationTerminalOrdering() =
   type
     CancelFlag = ref object
       value: bool
+    ProjectionState = ref object
+      fail: bool
+      attempts: int
+      parts: seq[StreamPart]
+      trace: seq[string]
 
   let preCommit = CancelFlag()
   var options = candidateBase()
@@ -1780,17 +1785,71 @@ proc testExec04CancellationTerminalOrdering() =
     proc(runResult: Option[RunResult], error: CandidateError) {.closure.} =
       preCommit.value = true
   ]
+  let projection = ProjectionState()
+  options.options.onStream = proc(part: StreamPart) =
+    projection.parts.add(part)
+    if part.kind == "values" and part.step == 0 and
+        getString(part.data, "status") == "cancelled":
+      inc projection.attempts
+      projection.trace.add("stream:cancelled")
+      if projection.fail:
+        raise newException(ValueError, "stream delivery failed")
+    else:
+      projection.trace.add("stream:" & part.kind)
   let sink = newSink()
+  sink.handler = proc(event: Event) =
+    projection.trace.add("event:" & event.kind)
   options.options.events = sink
   let error = expectCandidateError("AGENT_CANCELLED", "run.execute", proc() =
     discard runCandidate(options, newSession("exec04"), "go"))
   assert error.category == "lifecycle"
   assert sink.kinds == @["run.started", "run.failed"]
+  assert projection.attempts == 1
+  var projectionIndex = -1
+  var failedIndex = -1
+  for index, entry in projection.trace:
+    if entry == "stream:cancelled":
+      projectionIndex = index
+    if entry == "event:run.failed":
+      failedIndex = index
+  assert projectionIndex >= 0 and failedIndex >= 0 and
+    projectionIndex < failedIndex
+  var count = 0
+  for part in projection.parts:
+    if part.kind != "values" or part.step != 0:
+      continue
+    if getString(part.data, "status") != "cancelled":
+      continue
+    inc count
+    assert part.data.len == 2
+    assert getString(part.data, "status") == "cancelled"
+    assert getString(part.data, "reason") == "AGENT_CANCELLED"
+    assert part.runId.len > 0 and part.sessionId == "exec04" and part.at.len > 0
+  assert count == 1
   var terminal = 0
   for kind in sink.kinds:
     if kind in ["run.completed", "run.failed"]:
       inc terminal
   assert terminal == 1
+
+  let failingProjection = ProjectionState()
+  failingProjection.fail = true
+  var failingOptions = candidateBase()
+  failingOptions.options.model = staticModel("done")
+  failingOptions.cancellation = proc(): bool = true
+  failingOptions.options.onStream = proc(part: StreamPart) =
+    failingProjection.parts.add(part)
+    if part.kind == "values" and part.step == 0 and
+        getString(part.data, "status") == "cancelled":
+      inc failingProjection.attempts
+      raise newException(ValueError, "stream delivery failed")
+  let failingSink = newSink()
+  failingOptions.options.events = failingSink
+  let preserved = expectCandidateError("AGENT_CANCELLED", "run.execute", proc() =
+    discard runCandidate(failingOptions, newSession("exec04-stream-fail"), "go"))
+  assert preserved.category == "lifecycle"
+  assert failingProjection.attempts == 1
+  assert failingSink.kinds == @["run.started", "run.failed"]
 
   let committed = CancelFlag()
   var committedOptions = candidateBase()

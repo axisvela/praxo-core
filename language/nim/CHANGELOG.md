@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally on the default HTTP transport instead of waiting for the full
   response body.
