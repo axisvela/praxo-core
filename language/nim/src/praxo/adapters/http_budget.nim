@@ -191,8 +191,39 @@ proc readTrailers(connection: var HttpConnection, deadline: Deadline,
     discard name
     discard value
 
+type LineSink = object
+  callback: proc(line: string)
+  pending: string
+
+proc pushLineSink(sink: var LineSink, chunk: string) =
+  if sink.callback == nil or chunk.len == 0:
+    return
+  sink.pending.add(chunk)
+  while true:
+    let newline = sink.pending.find('\n')
+    if newline < 0:
+      break
+    var line = sink.pending[0 ..< newline]
+    if line.len > 0 and line[^1] == '\r':
+      line.setLen(line.len - 1)
+    if newline + 1 < sink.pending.len:
+      sink.pending = sink.pending[newline + 1 .. ^1]
+    else:
+      sink.pending.setLen(0)
+    sink.callback(line)
+
+proc finishLineSink(sink: var LineSink) =
+  if sink.callback == nil or sink.pending.len == 0:
+    return
+  var line = sink.pending
+  sink.pending.setLen(0)
+  if line.len > 0 and line[^1] == '\r':
+    line.setLen(line.len - 1)
+  sink.callback(line)
+
 proc readChunkedBody(connection: var HttpConnection, deadline: Deadline,
-                     limit, trailerLimit, trailerCountLimit: int): string =
+                     limit, trailerLimit, trailerCountLimit: int,
+                     sink: var LineSink): string =
   var payload = ""
   while true:
     checkDeadline(deadline)
@@ -203,7 +234,9 @@ proc readChunkedBody(connection: var HttpConnection, deadline: Deadline,
       break
     if payload.len > limit or chunkSize > limit - payload.len:
       raise newException(ValueError, "response body exceeds size limit")
-    payload.add(httpReadExact(connection, chunkSize))
+    let chunk = httpReadExact(connection, chunkSize)
+    payload.add(chunk)
+    pushLineSink(sink, chunk)
     if httpReadExact(connection, 2) != "\r\n":
       raise newException(IOError, "http: invalid chunk terminator")
   result = payload
@@ -211,19 +244,35 @@ proc readChunkedBody(connection: var HttpConnection, deadline: Deadline,
 proc readBody(connection: var HttpConnection, deadline: Deadline,
               verb: string, status: int,
               headers: Table[string, string], limit, trailerLimit,
-              trailerCountLimit: int): string =
+              trailerCountLimit: int,
+              onLine: proc(line: string) = nil): string =
   if verb == "HEAD" or status == 204 or status == 304:
     return ""
+  var sink = LineSink(callback: onLine)
   let transferEncoding =
     headers.getOrDefault("transfer-encoding", "").toLowerAscii()
   if transferEncoding.contains("chunked"):
-    return readChunkedBody(connection, deadline, limit, trailerLimit,
-                           trailerCountLimit)
+    result = readChunkedBody(connection, deadline, limit, trailerLimit,
+                             trailerCountLimit, sink)
+    finishLineSink(sink)
+    return
   if headers.hasKey("content-length"):
     let expected = parseContentLength(headers["content-length"])
     if expected > limit:
       raise newException(ValueError, "response body exceeds size limit")
-    return httpReadExact(connection, expected)
+    var payload = ""
+    var remaining = expected
+    while remaining > 0:
+      checkDeadline(deadline)
+      let chunk = httpReadChunk(connection, min(remaining, 8192))
+      if chunk.len == 0:
+        raise newException(IOError,
+          "http: connection closed before complete body")
+      remaining -= chunk.len
+      payload.add(chunk)
+      pushLineSink(sink, chunk)
+    finishLineSink(sink)
+    return payload
   var payload = ""
   while true:
     checkDeadline(deadline)
@@ -233,6 +282,8 @@ proc readBody(connection: var HttpConnection, deadline: Deadline,
     if payload.len > limit or chunk.len > limit - payload.len:
       raise newException(ValueError, "response body exceeds size limit")
     payload.add(chunk)
+    pushLineSink(sink, chunk)
+  finishLineSink(sink)
   result = payload
 
 proc fail(code, baseMessage, detail: string) {.noreturn.} =
@@ -247,7 +298,8 @@ proc boundedRequest*(url, verb: string,
                      headerLimit: int = httpHeaderLimit,
                      trailerLimit: int = httpTrailerLimit,
                      trailerCountLimit: int = httpTrailerCountLimit,
-                     informationalLimit: int = httpInformationalLimit
+                     informationalLimit: int = httpInformationalLimit,
+                     onLine: proc(line: string) = nil
                      ): HttpResponse =
   if limit < 1:
     raisePraxo(code, "http: invalid response size limit")
@@ -303,8 +355,10 @@ proc boundedRequest*(url, verb: string,
       connection.sendAll(requestText)
       let head = readResponseHead(connection, deadline, headerLimit,
                                   informationalLimit)
+      let successOnLine: proc(line: string) =
+        if head.status >= 200 and head.status < 300: onLine else: nil
       let payload = readBody(connection, deadline, verb, head.status,
-        head.headers, limit, trailerLimit, trailerCountLimit)
+        head.headers, limit, trailerLimit, trailerCountLimit, successOnLine)
       return HttpResponse(status: head.status, body: payload)
     finally:
       closeHttp(connection)

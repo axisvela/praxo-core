@@ -141,8 +141,30 @@ proc post(adapter: AnthropicCompatible, path: string, body: JsonNode): JsonNode 
       "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
   parseJsonText(payload)
 
+proc emitStreamDelta(line: string, onDelta: proc(delta: string)) =
+  let trimmed = line.strip()
+  if not trimmed.startsWith("data:"):
+    return
+  let chunk = trimmed[5 .. ^1].strip()
+  if chunk.len == 0:
+    return
+  let event =
+    try:
+      parseJsonText(chunk)
+    except CatchableError:
+      return
+  if getString(event, "type") != "content_block_delta":
+    return
+  let delta = getObject(event, "delta")
+  if delta.isNil:
+    return
+  if getString(delta, "type") == "text_delta":
+    let piece = getString(delta, "text")
+    if piece.len > 0:
+      onDelta(piece)
+
 proc postStream(adapter: AnthropicCompatible, path: string,
-                body: JsonNode): string =
+                body: JsonNode, onDelta: proc(delta: string)): string =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
   let headers = @[
@@ -153,7 +175,7 @@ proc postStream(adapter: AnthropicCompatible, path: string,
   ]
   let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
     encodeJson(body), httpStreamLimit, adapter.timeoutMs, "PROVIDER_HTTP",
-    "provider")
+    "provider", onLine = proc(line: string) = emitStreamDelta(line, onDelta))
   let payload = response.body
   if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
@@ -244,6 +266,9 @@ proc parseSseResponse(text: string,
                              newUsage(inputTokens, outputTokens))
   return response
 
+proc ignoreDelta(delta: string) =
+  discard delta
+
 proc generateStream*(adapter: AnthropicCompatible, request: Request,
                      onDelta: proc(delta: string)): models.Response =
   if adapter.apiKey.len == 0:
@@ -252,11 +277,13 @@ proc generateStream*(adapter: AnthropicCompatible, request: Request,
     raisePraxo("MODEL_CONFIG", "anthropic: model is required")
   var body = adapter.payload(request)
   body["stream"] = %true
-  let text = if adapter.streamTransport != nil:
+  let custom = adapter.streamTransport != nil
+  let text = if custom:
       adapter.streamTransport("/v1/messages", body)
     else:
-      adapter.postStream("/v1/messages", body)
-  return parseSseResponse(text, onDelta)
+      adapter.postStream("/v1/messages", body, onDelta)
+  let parserDelta: proc(delta: string) = if custom: onDelta else: ignoreDelta
+  return parseSseResponse(text, parserDelta)
 
 proc generate*(adapter: AnthropicCompatible, request: Request): models.Response =
   if adapter.apiKey.len == 0:

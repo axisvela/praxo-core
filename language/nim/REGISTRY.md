@@ -59,7 +59,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native | `praxo/adapters/openai_compatible`; built-in HTTP/1.1 transport over Nim std sockets with monotonic total deadline and 16 MiB normal / 64 MiB fully buffered SSE limit; HTTPS requires `-d:ssl`, runtime OpenSSL, and a trust store |
+| OpenAI-compatible model | native | `praxo/adapters/openai_compatible`; built-in HTTP/1.1 transport over Nim std sockets with monotonic total deadline and 16 MiB normal / 64 MiB SSE limit, delivering SSE deltas incrementally as lines arrive; HTTPS requires `-d:ssl`, runtime OpenSSL, and a trust store |
 | Anthropic model | native | `newAnthropicCompatible`; injectable transport; `generateStream` reassembles Anthropic SSE |
 | Gemini model | native | `newGeminiCompatible`; injectable transport; `generateStream` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `praxo/adapters/mcp`; caller supplies transport |

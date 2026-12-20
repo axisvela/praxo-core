@@ -124,7 +124,27 @@ proc post(adapter: OpenAICompatible, path: string, body: JsonNode): JsonNode =
       "provider returned HTTP " & $response.status & ": " & boundedDetail(payload))
   return parseJsonText(payload)
 
-proc postStream(adapter: OpenAICompatible, path: string, body: JsonNode): string =
+proc emitStreamDelta(line: string, onDelta: proc(delta: string)) =
+  let trimmed = line.strip()
+  if not trimmed.startsWith("data:"):
+    return
+  let chunk = trimmed[5 .. ^1].strip()
+  if chunk.len == 0 or chunk == "[DONE]":
+    return
+  let event =
+    try:
+      parseJsonText(chunk)
+    except CatchableError:
+      return
+  for choice in getArray(event, "choices"):
+    let delta = getObject(choice, "delta")
+    if not delta.isNil:
+      let piece = getString(delta, "content")
+      if piece.len > 0:
+        onDelta(piece)
+
+proc postStream(adapter: OpenAICompatible, path: string, body: JsonNode,
+                onDelta: proc(delta: string)): string =
   if adapter.baseUrl.len == 0:
     raisePraxo("PROVIDER_HTTP", "provider base URL is required")
   var headers = @[
@@ -135,7 +155,7 @@ proc postStream(adapter: OpenAICompatible, path: string, body: JsonNode): string
     headers.add(("Authorization", "Bearer " & adapter.apiKey))
   let response = boundedRequest(adapter.baseUrl & path, "POST", headers,
     encodeJson(body), httpStreamLimit, adapter.timeoutMs, "PROVIDER_HTTP",
-    "provider")
+    "provider", onLine = proc(line: string) = emitStreamDelta(line, onDelta))
   let payload = response.body
   if response.status < 200 or response.status >= 300:
     raisePraxo("PROVIDER_HTTP",
@@ -220,15 +240,20 @@ proc generate*(adapter: OpenAICompatible, request: Request): models.Response =
       adapter.post("/chat/completions", body)
   return parseResponse(data)
 
+proc ignoreDelta(delta: string) =
+  discard delta
+
 proc generateStream*(adapter: OpenAICompatible, request: Request,
                      onDelta: proc(delta: string)): models.Response =
   var body = adapter.payload(request)
   body["stream"] = %true
-  let text = if adapter.streamTransport != nil:
+  let custom = adapter.streamTransport != nil
+  let text = if custom:
       adapter.streamTransport("/chat/completions", body)
     else:
-      adapter.postStream("/chat/completions", body)
-  return parseSseResponse(text, onDelta)
+      adapter.postStream("/chat/completions", body, onDelta)
+  let parserDelta: proc(delta: string) = if custom: onDelta else: ignoreDelta
+  return parseSseResponse(text, parserDelta)
 
 proc openaiModel*(adapter: OpenAICompatible): Model =
   return Model(

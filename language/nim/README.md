@@ -116,10 +116,10 @@ The standard library resolver is still synchronous, so the deadline is checked
 before and after name resolution rather than interrupting a stalled resolver.
 `generateStream` sets `stream: true`, parses SSE, reassembles content,
 fragmented tool calls, usage, and `finish_reason`, and calls the delta callback.
-The default transport buffers the complete SSE response (up to 64 MiB) before
-parsing and callbacks, so it is not incremental network delivery; inject
-`streamTransport` returning raw SSE text, and set `options.onDelta` to use it
-through the agent.
+The default transport delivers SSE lines incrementally (up to a 64 MiB total
+stream limit) and invokes delta callbacks as lines arrive; inject
+`streamTransport` returning raw SSE text when needed, and set `options.onDelta`
+to use it through the agent.
 
 Set `options.toolSelection = some(toolSelection(@["echo"]))` (import
 `std/options`) to advertise only selected tools and reject calls to other
@@ -258,8 +258,9 @@ let task = subagentRun(proc(request: SubagentRequest): SubagentResult =
   resolve symlinks or replace operating-system sandboxing.
 - Optional in-tree OpenAI-compatible, Anthropic, and Gemini adapters and SSE
   reassembly are available; the default HTTP transport is described above.
-  HTTPS is unavailable without `-d:ssl` and runtime OpenSSL, and the default
-  transport buffers complete stream bodies before delta callbacks.
+  HTTPS is unavailable without `-d:ssl` and runtime OpenSSL; the default
+  transport delivers SSE delta callbacks incrementally within the 64 MiB
+  stream limit.
 
 The source is MIT; see [LICENSE](LICENSE). Nim, MinGW, and other toolchain
 components are separate projects, not vendored code.
