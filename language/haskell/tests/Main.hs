@@ -93,9 +93,9 @@ main = do
     assert "pattern negated class" (matchPattern "^[^0-9]+$" "abc" == Right True)
     assert "pattern escaped digit" (matchPattern "^\\d+$" "123" == Right True)
     assert "pattern unicode literal" (matchPattern "^é$" "é" == Right True)
-    assert "pattern rejects unsupported groups" (isLeft (matchPattern "(a|b)" "a"))
     assert "pattern bounded work" (isLeft (matchPattern "a*" (replicate 10000 'a')))
-    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"type\":\"string\",\"pattern\":\"(a)\"}") (JString "a")))
+    assert "schema surfaces unsupported pattern" (isLeft (validateSchema (json "{\"type\":\"string\",\"pattern\":\"(?=a)\"}") (JString "a")))
+    patternTests
     assert "schema rejects non-object" (isLeft (validateSchema JNull JNull))
     let untypedEnum = json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}"
     assert "schema untyped enum string" (either (const False) null (validateSchema untypedEnum (JString "a")))
@@ -1736,6 +1736,116 @@ portableAssemblyBindingTest = do
                     original <- readIORef originalCalls
                     replacement <- readIORef replacementCalls
                     assert "portable binding original tool invoked" (original == 1 && replacement == 0)
+
+patternTests :: IO ()
+patternTests = do
+    let matches patternText value = matchPattern patternText value == Right True
+        rejects patternText = isLeft (matchPattern patternText "a")
+        schemaFor patternText = JObject [("type", JString "string"), ("pattern", JString patternText)]
+        schemaMatches patternText value = validateSchema (schemaFor patternText) (JString value) == Right []
+        schemaRejectsPattern patternText = isLeft (validateSchema (schemaFor patternText) (JString "a"))
+    assert "pattern end anchor newline" (matches "^a+$" "aaa" && not (matches "^a+$" "aaa\n"))
+    assert "pattern whole text anchors"
+        (not (matches "a$" "a\n") && matches "a$" "ba" && matches "^a" "ab" && not (matches "^a" "ba"))
+    assert "pattern dot unicode code point"
+        (matches "^.$" "\x1F600" && not (matches "^.$" "\n")
+            && matches "^..$" "\x1F600\x00e9" && not (matches "^.$" "\x1F600\x1F600"))
+    assert "pattern ascii shorthand classes"
+        (matches "^\\d+$" "123" && not (matches "^\\d+$" "\x0663")
+            && matches "^\\w+$" "abc_1" && not (matches "^\\w+$" "caf\x00e9")
+            && matches "^\\s$" " " && not (matches "^\\s$" "\x00a0"))
+    assert "pattern negated shorthand classes"
+        (matches "^\\D+$" "abc" && not (matches "^\\D+$" "1")
+            && matches "^\\W+$" "\x00e9!" && not (matches "^\\W+$" "a")
+            && matches "^\\S+$" "abc" && not (matches "^\\S+$" " "))
+    assert "pattern word boundaries"
+        (matches "^\\bword\\b$" "word" && not (matches "^\\bword\\b$" "xword")
+            && matches "^a\\Bb$" "ab" && not (matches "^\\bfoo\\b$" "\x00e9foo"))
+    assert "pattern unicode literal and range"
+        (matches "^\x00e9$" "\x00e9" && matches "^[\x00e9-\x00ea]+$" "\x00e9\x00ea"
+            && not (matches "^[\x00e9-\x00ea]$" "e"))
+    assert "pattern grouping and alternation"
+        (matches "(a|b)" "a" && matches "foo|bar" "xxbarxx"
+            && matches "^(foo|bar)+$" "foobar" && matches "(?:ab)+" "abab"
+            && matches "^(a|bc)+$" "abc" && matches "^(a|)$" "")
+    assert "pattern quantifiers"
+        (matches "^a{2,3}$" "aaa" && not (matches "^a{2,3}$" "a") && not (matches "^a{2,3}$" "aaaa")
+            && matches "^a{2,}$" "aaaa" && matches "^a{2}$" "aa" && matches "^a{0}$" ""
+            && matches "^a{1,1000}$" "aaa" && matches "^a*?b$" "aaab" && matches "^a+?$" "aaa")
+    assert "pattern escapes"
+        (matches "^\\n$" "\n" && matches "^\\r\\t\\f$" "\r\t\f"
+            && matches "^\\x41$" "A" && matches "^\\xE9$" "\x00e9"
+            && matches "^a\\.b$" "a.b" && not (matches "^a\\.b$" "axb")
+            && matches "^\\[\\]$" "[]")
+    assert "pattern escaped punctuation"
+        (matches "^a\\-b$" "a-b" && matches "^\\$$" "$" && matches "^\\\\$" "\\")
+    let realWorld =
+            [ ("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[a-z][0-9]+$", "com.example.echo.v1")
+            , ("^[0-9]+\\.[0-9]+\\.[0-9]+$", "1.2.3")
+            , ("^[A-Za-z_][A-Za-z0-9_]*$", "API_KEY_1")
+            , ("^[a-z0-9][a-z0-9.-]*$", "example.com")
+            , ("^https?://", "https://example.com")
+            , ("^(foo|bar)+$", "foobar")
+            , ("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "a.b+tag@example.co")
+            , ("^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18")
+            , ("^(ab+c)+$", "abbcabc")
+            , ("^[a-z]+([0-9]+)?$", "abc123")
+            ]
+    forM_ realWorld $ \(patternText, value) -> do
+        assert ("real-world pattern matches " ++ patternText) (matches patternText value)
+        assert ("real-world schema accepts " ++ patternText) (schemaMatches patternText value)
+    let pathological =
+            [ "(a+)+$"
+            , "(a*)*"
+            , "(a|a)+$"
+            , "(a|aa)+$"
+            , "(a?)+"
+            , "(\\w+|\\d+)+$"
+            , "a+a+a+a+b"
+            , "(a{2,3})+"
+            , replicate 40 '(' ++ "a" ++ replicate 40 ')'
+            ]
+    forM_ pathological $ \patternText -> do
+        assert ("pathological pattern rejected " ++ patternText) (rejects patternText)
+        assert ("pathological schema rejects " ++ patternText) (schemaRejectsPattern patternText)
+    assert "pattern allows three overlapping quantifiers" (matches "^a+a+a+$" "aaaa")
+    assert "pattern allows disjoint quantifiers" (matches "^a+b+c+d+$" "abcd")
+    assert "pattern allows group nesting below limit" (matches (replicate 31 '(' ++ "a" ++ replicate 31 ')') "a")
+    assert "pattern rejects group nesting at limit" (rejects (replicate 32 '(' ++ "a" ++ replicate 32 ')'))
+    assert "pattern repeat limit accepted" (matchPattern "a{1000}" "a" == Right False)
+    assert "pattern repeat limit rejected"
+        (rejects "a{1001}" && rejects "a{1,1001}" && rejects "a{1001,}")
+    let unsupportedPatterns =
+            [ "a(?=b)", "(?<=a)b", "(?<!a)b", "a(?!b)"
+            , "(a)\\1", "\\1", "(a)\\g{1}"
+            , "(?i)a", "(?m)^a", "(?P<name>a)", "(?<name>a)"
+            , "[[:alpha:]]", "a*+", "a++", "a?+", "a{2}+", "a{2,3}+"
+            , "\\q", "\\p{L}", "\\P{L}", "\\p{Han}", "\\A", "a\\z", "a\\Z"
+            , "\\v", "\\a", "\\x{41}", "\\x4", "\\xGG", "\\u0041", "\\b*"
+            , "a{", "a{}", "a{,3}", "a{3", "a{3,2}", "a{3,x}", "a**", "a*{2}", "a{2}{3}"
+            , "(?:a", "a)", "(", ")", "((a)", "[a", "a]", "[]", "[^]"
+            , "[a-\\d]", "[\\D]", "{2}a", "*a"
+            ]
+    forM_ unsupportedPatterns $ \patternText -> do
+        assert ("unsupported pattern rejected " ++ patternText) (rejects patternText)
+        assert ("unsupported schema pattern rejected " ++ patternText) (schemaRejectsPattern patternText)
+    assert "schema maximum zero compatibility" (null (validation "{\"type\":\"number\",\"maximum\":0}" "100"))
+    assert "schema maximum nonzero enforced" (not (null (validation "{\"type\":\"number\",\"maximum\":5}" "6")))
+    assert "schema unicode length counts code points"
+        (null (validation "{\"type\":\"string\",\"minLength\":2,\"maxLength\":2}" "\"\\ud83d\\ude00\\u00e9\"")
+            && not (null (validation "{\"type\":\"string\",\"minLength\":2,\"maxLength\":2}" "\"\\ud83d\\ude00\"")))
+    assert "schema bare enum enforces membership"
+        (null (validation "{\"enum\":[\"a\",null]}" "null")
+            && not (null (validation "{\"enum\":[\"a\"]}" "null")))
+    assert "schema enum distinguishes booleans and numbers"
+        (null (validation "{\"enum\":[1]}" "1.0")
+            && not (null (validation "{\"enum\":[1]}" "true"))
+            && not (null (validation "{\"enum\":[true]}" "1")))
+    forM_ [ "[]", "{\"maxLength\":1.5}", "{\"maxLength\":-1}", "{\"maxLength\":\"2\"}"
+          , "{\"maximum\":\"x\"}", "{\"enum\":{}}", "{\"required\":[\"a\",1]}"
+          , "{\"pattern\":42}", "{\"properties\":{\"a\":null}}", "{\"items\":{\"type\":42}}"
+          ] $ \definition ->
+        assert ("schema rejects malformed shape " ++ definition) (isLeft (validateSchema (json definition) JNull))
 
 assert :: String -> Bool -> IO ()
 assert label condition = unless condition (fail label)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema `pattern` profile with
+  Unicode code-point matching, grouping, alternation, bounded greedy/lazy
+  quantifiers, ASCII shorthand classes, and structural backtracking guards.
+- Align JSON Schema shape validation edge cases around zero bounds, bare enums,
+  numeric equality, and Unicode code-point lengths.
+
 ## 0.18.0 - 2026-12-20
 
 Source tag `haskell/v0.18.0`.
