@@ -67,7 +67,7 @@ if numel(p) > 4096
     error('praxo:schema', 'Pattern exceeds capacity');
 end
 try
-    translated = praxo.internal.portable_pattern(p);
+    translated = praxo.portable.portable_pattern(p);
     regexp('', translated, 'once');
 catch err
     if strcmp(err.identifier, 'praxo:schema')
@@ -168,7 +168,7 @@ else
                 error('praxo:schema', 'Pattern input exceeds limit');
             end
             try
-                [translated, nullable] = praxo.internal.portable_pattern(v.value);
+                [translated, nullable] = praxo.portable.portable_pattern(v.value);
                 [start, ~] = regexp(data.value, translated, 'once');
                 matched = ~isempty(start);
                 if ~matched && nullable
