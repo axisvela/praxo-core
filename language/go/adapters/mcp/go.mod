@@ -3,7 +3,7 @@ module github.com/axisvela/praxo-core-go/adapters/mcp
 go 1.25.0
 
 require (
-	github.com/axisvela/praxo-core-go/v2 v2.16.0
+	github.com/axisvela/praxo-core-go/v2 v2.20.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 )
 

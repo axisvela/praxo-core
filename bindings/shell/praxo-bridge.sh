@@ -8,4 +8,5 @@ if [[ -n "${PRAXO_BRIDGE_BIN:-}" ]]; then
   exec "$PRAXO_BRIDGE_BIN" "$@"
 fi
 
-exec go run "$ROOT/cmd/praxo-bridge" "$@"
+cd "$ROOT/language/go"
+exec go run ./cmd/praxo-bridge "$@"

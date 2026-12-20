@@ -26,13 +26,13 @@ network code, credentials, or product imports.
 Run the tests with:
 
 ```bash
-GOWORK=off go test ./language/go/examples/ecosystem
+GOWORK=off go test ./examples/ecosystem
 ```
 
 Run the end-to-end wiring demo:
 
 ```bash
-GOWORK=off go run ./language/go/examples/ecosystem/cmd/demo
+GOWORK=off go run ./examples/ecosystem/cmd/demo
 ```
 
 For MCP resources and prompts, see [`mcp`](mcp), a separate module that uses

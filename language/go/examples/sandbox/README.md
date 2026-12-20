@@ -4,7 +4,7 @@ A high-risk tool pattern: authorize before execution, allow only an exact
 command, and run without a shell.
 
 ```bash
-go run ./language/go/examples/sandbox
+go run ./examples/sandbox
 ```
 
 Expected output:
@@ -28,5 +28,5 @@ should use a container, VM, or dedicated sandbox runtime behind
 ## Test
 
 ```bash
-go test ./language/go/examples/sandbox
+go test ./examples/sandbox
 ```

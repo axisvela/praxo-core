@@ -38,7 +38,7 @@ function Invoke-PraxoBridge {
         } else {
             $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
             $executable = "go"
-            $commandArgs = @("run", (Join-Path $root "cmd/praxo-bridge")) + $Arguments
+            $commandArgs = @("-C", (Join-Path $root "language/go"), "run", "./cmd/praxo-bridge") + $Arguments
         }
 
         $InputJson | & $executable @commandArgs

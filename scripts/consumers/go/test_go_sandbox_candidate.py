@@ -15,7 +15,7 @@ CORE = "github.com/axisvela/praxo-core-go/v2"
 WORKSPACE = "github.com/axisvela/praxo-core-go/adapters/workspace"
 KELIVELA = "github.com/axisvela/praxo-core-go/adapters/kelivela"
 MODULES = (
-    (CORE, "v2.16.0", ROOT / "language/go"),
+    (CORE, "v2.20.0", ROOT / "language/go"),
     (WORKSPACE, "v0.1.0", ROOT / "language/go/adapters/workspace"),
     (KELIVELA, "v0.1.0", ROOT / "language/go/adapters/kelivela"),
 )

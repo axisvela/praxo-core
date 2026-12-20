@@ -3,7 +3,7 @@ package consumer_test
 import (
 	"testing"
 
-	"github.com/axisvela/praxo-core-go/v2/pkg/formatter"
+	"github.com/axisvela/praxo-core/v2/pkg/formatter"
 )
 
 func TestPublishedFormatterBoundaries(t *testing.T) {

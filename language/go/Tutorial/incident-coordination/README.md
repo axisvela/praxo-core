@@ -19,12 +19,12 @@ workflow.
 - **Evidence limit:** In-process source and event fixtures; no real incident system,
   durable workflow, live model or write-back.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/incident-coordination --test
-go run ./language/go/Tutorial/incident-coordination --incident incident-200
-go run ./language/go/Tutorial/incident-coordination --simulate-failure
+go run ./Tutorial/incident-coordination --test
+go run ./Tutorial/incident-coordination --incident incident-200
+go run ./Tutorial/incident-coordination --simulate-failure
 ```
 
 Expected test output:
@@ -37,7 +37,7 @@ failure: INCIDENT_SOURCE_UNAVAILABLE reads=1
 
 `incident-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `INCIDENT_SOURCE_UNAVAILABLE`, and exits
-`1`. The package also has a Go test (`go test ./language/go/Tutorial/incident-coordination`).
+`1`. The package also has a Go test (`go test ./Tutorial/incident-coordination`).
 
 ## Path
 

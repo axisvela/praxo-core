@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/axisvela/praxo-core-go/adapters/otel v0.0.0
-	github.com/axisvela/praxo-core-go/v2 v2.16.0
+	github.com/axisvela/praxo-core-go/v2 v2.20.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0

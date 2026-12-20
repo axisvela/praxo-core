@@ -17,7 +17,7 @@ internal static class GovernanceCandidateTests
     {
         var root = FindRoot();
         var fixture = JsonNode.Parse(File.ReadAllText(Path.Combine(
-            root, "internal", "spec", "testdata", "governance-candidate.json")))!.AsObject();
+            root, "spec", "testdata", "governance-candidate.json")))!.AsObject();
         var vectors = fixture["vectors"]!.AsArray();
         var declared = (fixture["seams"] as JsonObject)?.Select(pair => pair.Key).ToHashSet()
             ?? new HashSet<string>();

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -44,7 +45,7 @@ type governanceVector struct {
 }
 
 func TestGovernanceCandidateVectors(t *testing.T) {
-	data, err := os.ReadFile("testdata/governance-candidate.json")
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "testdata", "governance-candidate.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

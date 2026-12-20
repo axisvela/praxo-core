@@ -3,7 +3,7 @@ package consumer_test
 import (
 	"testing"
 
-	"github.com/axisvela/praxo-core-go/v2/pkg/tool/jsonschema"
+	"github.com/axisvela/praxo-core/v2/pkg/tool/jsonschema"
 )
 
 func TestPublishedJSONSchemaSubset(t *testing.T) {

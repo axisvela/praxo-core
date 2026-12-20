@@ -7,7 +7,7 @@ const praxo = require("../dist");
 
 const FIXTURE = path.join(
   __dirname,
-  "../../../internal/spec/testdata/governance-candidate.json"
+  "../../../spec/testdata/governance-candidate.json"
 );
 const SUPPORTED_SEAMS = new Set();
 const SEAM_REASON = {

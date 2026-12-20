@@ -225,11 +225,11 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.20.0` 是当前源码准备版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
-稳定执行分类和按发行版绑定。安装已发布版本仍使用
-`go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径仍为
-`github.com/axisvela/praxo-core-go/v2`。2.20.0 源码补丁已打标签；历史记录中的最新 GitHub Release 为 `v2.16.0`，
-这不是新的 Registry 或发布资产审计。
+Go `2.20.0` 是当前发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
+稳定执行分类和按发行版绑定。安装已发布版本使用
+`go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径为
+`github.com/axisvela/praxo-core-go/v2`。`2.20.0` 源码标签、`axisvela/praxo-core-go`
+GitHub Release 与 Go 模块代理解析均已完成；其他 Registry 或发布资产仍按各自发布记录处理。
 可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。

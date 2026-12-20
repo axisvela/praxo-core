@@ -19,7 +19,7 @@ class TclBridgeTests(unittest.TestCase):
         cls.binary = ROOT / "build" / ("praxo-bridge.exe" if os.name == "nt" else "praxo-bridge")
         cls.binary.parent.mkdir(exist_ok=True)
         subprocess.run(["go", "build", "-o", str(cls.binary), "./cmd/praxo-bridge"],
-                       cwd=ROOT, check=True, timeout=120)
+                       cwd=ROOT / "language/go", check=True, timeout=120)
 
     def invoke(self, arguments, payload):
         env = os.environ.copy()

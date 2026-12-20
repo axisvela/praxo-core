@@ -83,128 +83,158 @@ jobs:
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/incident-coordination --test
-      - run: go test ./language/go/Tutorial/incident-coordination
+      - run: go run ./Tutorial/incident-coordination --test
+      - run: go test ./Tutorial/incident-coordination
 
   go-evidence-vault:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/evidence-vault --test
-      - run: go test ./language/go/Tutorial/evidence-vault
+      - run: go run ./Tutorial/evidence-vault --test
+      - run: go test ./Tutorial/evidence-vault
 
   go-logistics-checkpoint:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/logistics-checkpoint --test
-      - run: go test ./language/go/Tutorial/logistics-checkpoint
+      - run: go run ./Tutorial/logistics-checkpoint --test
+      - run: go test ./Tutorial/logistics-checkpoint
 
   go-zero-trust-review:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/zero-trust-review --test
-      - run: go test ./language/go/Tutorial/zero-trust-review
+      - run: go run ./Tutorial/zero-trust-review --test
+      - run: go test ./Tutorial/zero-trust-review
 
   go-soc-alert-triage:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/soc-alert-triage --test
-      - run: go test ./language/go/Tutorial/soc-alert-triage
+      - run: go run ./Tutorial/soc-alert-triage --test
+      - run: go test ./Tutorial/soc-alert-triage
 
   go-fullstack-workspace:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/fullstack-workspace --test
-      - run: go test ./language/go/Tutorial/fullstack-workspace
+      - run: go run ./Tutorial/fullstack-workspace --test
+      - run: go test ./Tutorial/fullstack-workspace
 
   go-customs-reroute:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/customs-reroute --test
-      - run: go test ./language/go/Tutorial/customs-reroute
+      - run: go run ./Tutorial/customs-reroute --test
+      - run: go test ./Tutorial/customs-reroute
 
   go-litigation-timeline:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/litigation-timeline --test
-      - run: go test ./language/go/Tutorial/litigation-timeline
+      - run: go run ./Tutorial/litigation-timeline --test
+      - run: go test ./Tutorial/litigation-timeline
 
   go-emergency-route-plan:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/emergency-route-plan --test
-      - run: go test ./language/go/Tutorial/emergency-route-plan
+      - run: go run ./Tutorial/emergency-route-plan --test
+      - run: go test ./Tutorial/emergency-route-plan
 
   go-pentest-lab-review:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.tutorials), 'go')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.25.x'
-      - run: go run ./language/go/Tutorial/pentest-lab-review --test
-      - run: go test ./language/go/Tutorial/pentest-lab-review
+      - run: go run ./Tutorial/pentest-lab-review --test
+      - run: go test ./Tutorial/pentest-lab-review
 

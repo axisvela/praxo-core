@@ -38,8 +38,8 @@ run() ->
 
 load_fixture() ->
     Candidates = [
-        "../../internal/spec/testdata/governance-candidate.json",
-        "internal/spec/testdata/governance-candidate.json"
+        "../../spec/testdata/governance-candidate.json",
+        "spec/testdata/governance-candidate.json"
     ],
     Path = hd([Candidate || Candidate <- Candidates, filelib:is_file(Candidate)]),
     {ok, Binary} = file:read_file(Path),

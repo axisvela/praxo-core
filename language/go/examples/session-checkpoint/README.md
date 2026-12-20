@@ -8,7 +8,7 @@ This example shows a two-step multi-turn flow:
 4. run a third turn and verify the history survived recovery.
 
 ```bash
-GOWORK=off go run ./language/go/examples/session-checkpoint
+GOWORK=off go run ./examples/session-checkpoint
 ```
 
 Expected output:

@@ -13,7 +13,7 @@ if (requireNamespace("praxocore", quietly = TRUE)) {
   }
 }
 
-fixture_path <- file.path(root, "internal", "spec", "testdata", "governance-candidate.json")
+fixture_path <- file.path(root, "spec", "testdata", "governance-candidate.json")
 if (!file.exists(fixture_path)) {
   fixture_path <- system.file("testdata", "governance-candidate.json", package = "praxocore")
 }

@@ -4,7 +4,7 @@ A minimal WASM host smoke test: load a module, start it, perform the health
 round-trip, and stop it.
 
 ```bash
-go run ./language/go/examples/plugin/wasm
+go run ./examples/plugin/wasm
 ```
 
 The included `echo.wasm` is a tiny host-ABI fixture used by the framework tests.
@@ -16,5 +16,5 @@ plugin must export `memory`, `alloc`, and `prax_request`, and import
 ## Test
 
 ```bash
-go test ./language/go/examples/plugin/wasm
+go test ./examples/plugin/wasm
 ```

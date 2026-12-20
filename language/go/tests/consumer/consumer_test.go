@@ -10,19 +10,19 @@ import (
 	"testing"
 	"time"
 
-	a2aadapter "github.com/axisvela/praxo-core-go/adapters/a2a"
-	"github.com/axisvela/praxo-core-go/adapters/anthropic"
-	"github.com/axisvela/praxo-core-go/adapters/gemini"
-	"github.com/axisvela/praxo-core-go/adapters/harmovela"
-	mcpadapter "github.com/axisvela/praxo-core-go/adapters/mcp"
-	"github.com/axisvela/praxo-core-go/adapters/multiagent"
-	oteladapter "github.com/axisvela/praxo-core-go/adapters/otel"
-	"github.com/axisvela/praxo-core-go/v2/adapters/openaicompat"
-	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
-	"github.com/axisvela/praxo-core-go/v2/pkg/agent/delegation"
-	"github.com/axisvela/praxo-core-go/v2/pkg/event"
-	"github.com/axisvela/praxo-core-go/v2/pkg/model"
-	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
+	a2aadapter "github.com/axisvela/praxo-core/adapters/a2a"
+	"github.com/axisvela/praxo-core/adapters/anthropic"
+	"github.com/axisvela/praxo-core/adapters/gemini"
+	"github.com/axisvela/praxo-core/adapters/harmovela"
+	mcpadapter "github.com/axisvela/praxo-core/adapters/mcp"
+	"github.com/axisvela/praxo-core/adapters/multiagent"
+	oteladapter "github.com/axisvela/praxo-core/adapters/otel"
+	"github.com/axisvela/praxo-core/v2/adapters/openaicompat"
+	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core/v2/pkg/agent/delegation"
+	"github.com/axisvela/praxo-core/v2/pkg/event"
+	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core/v2/pkg/tool"
 )
 
 var (
@@ -70,14 +70,14 @@ func TestPublishedDependencyGraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := map[string]string{
-		"github.com/axisvela/praxo-core-go/v2":                  "v2.5.0",
-		"github.com/axisvela/praxo-core-go/adapters/a2a":        "v0.1.0",
-		"github.com/axisvela/praxo-core-go/adapters/anthropic":  "v0.1.0",
-		"github.com/axisvela/praxo-core-go/adapters/gemini":     "v0.1.1",
-		"github.com/axisvela/praxo-core-go/adapters/harmovela":  "v0.1.0",
-		"github.com/axisvela/praxo-core-go/adapters/mcp":        "v0.3.0",
-		"github.com/axisvela/praxo-core-go/adapters/multiagent": "v0.2.0",
-		"github.com/axisvela/praxo-core-go/adapters/otel":       "v0.2.0",
+		"github.com/axisvela/praxo-core/v2":                  "v2.5.0",
+		"github.com/axisvela/praxo-core/adapters/a2a":        "v0.1.0",
+		"github.com/axisvela/praxo-core/adapters/anthropic":  "v0.1.0",
+		"github.com/axisvela/praxo-core/adapters/gemini":     "v0.1.1",
+		"github.com/axisvela/praxo-core/adapters/harmovela":  "v0.1.0",
+		"github.com/axisvela/praxo-core/adapters/mcp":        "v0.3.0",
+		"github.com/axisvela/praxo-core/adapters/multiagent": "v0.2.0",
+		"github.com/axisvela/praxo-core/adapters/otel":       "v0.2.0",
 	}
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for decoder.More() {

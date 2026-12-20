@@ -1,6 +1,6 @@
 # 版本总览
 
-当前框架核心版本为 `2.16.0`。源码 `2.20.0` 是下一次源码发布准备版本；本次未重新审计注册表解析。升级前请查看对应发布说明与
+当前框架核心版本为 `2.20.0`。
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
@@ -13,7 +13,7 @@ GitHub **Latest Release** 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适�
 
 | 核心版本 | 发布说明 |
 | --- | --- |
-| 2.20.0 | **source tagged** [Go 模块迁移与镜像发布](2.20.0.md) |
+| 2.20.0 | **released** [Go 模块迁移与镜像发布](2.20.0.md) |
 | 2.19.1 | **source tagged** [发布对齐与运行时修复](2.19.1.md) |
 | 2.19.0 | **source tagged** [Core 缺口完成与执行证据](2.19.0.md) |
 | 2.18.0 | **prepared** [安全与代码质量加固](2.18.0.md) |

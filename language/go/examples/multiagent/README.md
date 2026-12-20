@@ -4,7 +4,7 @@ This example uses `pkg/agent/delegation` to run two subagents asynchronously and
 aggregate their results.
 
 ```bash
-go run ./language/go/examples/multiagent
+go run ./examples/multiagent
 ```
 
 It demonstrates:

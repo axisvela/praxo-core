@@ -8,7 +8,7 @@ defmodule Praxo.GovernanceCandidate do
 
   def run do
     root = Path.expand("../../..", __DIR__)
-    path = Path.join([root, "internal", "spec", "testdata", "governance-candidate.json"])
+    path = Path.join([root, "spec", "testdata", "governance-candidate.json"])
     fixture = Json.parse!(File.read!(path))
     vectors = Json.get_array(fixture, "vectors")
     seams = Json.get_object(fixture, "seams")

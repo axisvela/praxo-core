@@ -69,7 +69,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
-| Go | `v2.20.0` | Go proxy `v2.16.0` | 源码与注册表 v2.16.0；可移植配置 |
+| Go | `v2.20.0` | Go proxy `v2.20.0` | 源码与注册表 v2.20.0；可移植配置 |
 | Python | `python/v0.21.0` | PyPI `praxo-core==0.17.0` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | TypeScript | `typescript/v0.21.1` | npm `@axisvela/praxo-core@0.17.0` 已作为 `latest` 发布 | 源码与注册表 0.17.0；可移植配置 |
 | Java | `java/v0.21.1` | Maven Central `com.axisvela:praxo-core:0.17.1` 已发布 | 源码与注册表 0.17.1；可移植配置 |
@@ -113,7 +113,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `0.19.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |
 | Fortran | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.17.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
-| Go | `2.20.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本不同 |
+| Go | `2.20.0` | [Go module proxy / pkg.go.dev `v2.20.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
 | Haskell | `0.18.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | 记录版本不同 |
 | Java | `0.21.1` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
 | Julia | `0.18.0` | 未记录发布 | 不推断可获取性 |

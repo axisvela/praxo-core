@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axisvela/praxo-core-go/v2/pkg/scheduler"
+	"github.com/axisvela/praxo-core/v2/pkg/scheduler"
 )
 
 func TestPublishedSchedulerDisableWaitsForDispatch(t *testing.T) {

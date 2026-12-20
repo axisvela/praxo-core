@@ -40,7 +40,7 @@ public final class AgentGovernanceCandidateSelfTest {
     public static void main(String[] args) throws Exception {
         Path root = findRoot();
         Map<String, Object> fixture = Json.object(Files.readString(
-                root.resolve("internal/spec/testdata/governance-candidate.json")));
+                root.resolve("spec/testdata/governance-candidate.json")));
         Map<String, Object> seams = Json.asObject(fixture.getOrDefault("seams", Map.of()));
         List<Object> vectors = Json.asArray(fixture.get("vectors"));
         Set<String> required = new HashSet<>();
