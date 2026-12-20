@@ -1021,6 +1021,7 @@ source(file.path(test_dir, "helpers", "kelivela_tests.R"))
 source(file.path(test_dir, "helpers", "candidate_tests.R"))
 source(file.path(test_dir, "helpers", "execution_tests.R"))
 source(file.path(test_dir, "helpers", "stream_tests.R"))
+source(file.path(test_dir, "helpers", "jsonschema_tests.R"))
 runExecutionRequirementTests()
 source(file.path(test_dir, "portable_config.R"))
 

@@ -231,8 +231,8 @@ json_equals <- function(left, right) {
     right_named <- !is.null(names(right))
     if (left_named != right_named) return(FALSE)
     if (left_named) {
-      if (!identical(names(left), names(right))) return(FALSE)
       if (length(left) != length(right)) return(FALSE)
+      if (!setequal(names(left), names(right))) return(FALSE)
       for (key in names(left)) if (!json_equals(left[[key]], right[[key]])) return(FALSE)
       return(TRUE)
     }
@@ -244,6 +244,9 @@ json_equals <- function(left, right) {
   if (is.logical(left) || is.logical(right)) {
     return(is.logical(left) && is.logical(right) && identical(left, right))
   }
-  if (is.numeric(left) && is.numeric(right)) return(isTRUE(all.equal(as.numeric(left), as.numeric(right))))
+  if (is.numeric(left) && is.numeric(right)) {
+    if (length(left) != 1L || length(right) != 1L) return(length(left) == length(right) && all(left == right))
+    return(isTRUE(left == right))
+  }
   identical(left, right)
 }
