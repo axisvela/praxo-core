@@ -9,17 +9,17 @@ language and run the verification commands.
 
 | Language | Package | Current recommended version | Starter |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `2.20.0` | [Go consumer](consumer-go.md) |
-| Python | `praxo-core` | `0.21.0` | [Python consumer](consumer-python.md) |
-| TypeScript | `@axisvela/praxo-core` | `0.21.1` | [TypeScript consumer](consumer-typescript.md) |
-| Java | `com.axisvela:praxo-core` | `0.21.1` | [Java consumer](consumer-java.md) |
-| Ruby | `praxo-core` | `0.20.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
-| PHP | `axisvela/praxo-core` | `0.21.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
-| Elixir | `praxo_core` | `0.20.0` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
-| Lua | `praxo-core` | `0.17.0-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
-| C# | `Praxo.Core` | `0.20.0` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
-| Rust | `praxo-core` | `0.21.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.21.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.21.0` | [Go consumer](consumer-go.md) |
+| Python | `praxo-core` | `0.22.0` | [Python consumer](consumer-python.md) |
+| TypeScript | `@axisvela/praxo-core` | `0.22.0` | [TypeScript consumer](consumer-typescript.md) |
+| Java | `com.axisvela:praxo-core` | `0.22.0` | [Java consumer](consumer-java.md) |
+| Ruby | `praxo-core` | `0.21.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
+| PHP | `axisvela/praxo-core` | `0.22.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
+| Elixir | `praxo_core` | `0.21.0` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
+| Lua | `praxo-core` | `0.18.0-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
+| C# | `Praxo.Core` | `0.21.0` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
+| Rust | `praxo-core` | `0.22.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
+| R | `praxocore` | `0.22.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 The machine-readable map is
 [`agent-integration.json`](agent-integration.json). CI checks this table against

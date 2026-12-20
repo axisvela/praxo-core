@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-21
+
+Source tag `lua/v0.18.0`.
+
 - Add run-scoped execution deadlines, bounded outcome ledgers, and local
   secondary-error retention with native regression coverage.
 - Emit the typed `values` cancellation projection (`status: cancelled`,

@@ -35,7 +35,7 @@ Neither example establishes production throughput or batch-window compliance.
 All 63 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.3.0,
 together with native agent, execution-contract, JSON, contract-boundary, behavior,
 tooling, and API declaration checks. The `cobol-conformance` remote job checks the
-declared scope. Current source tag is `cobol/v0.16.0`; version `0.13.0` includes the
+declared scope. Current source tag is `cobol/v0.17.0`; version `0.13.0` includes the
 governed `praxo-run-candidate` entry with revalidation, an explicit-scope
 requirement, ordered model middleware, observed batch outcomes,
 cancellation/terminal ordering, first-primary-error precedence, effect certainty,
@@ -405,7 +405,7 @@ cancellation, streaming, SSE, and batch-dispatch declarations. The
 SSE, JSON, contract, model-adapter, telemetry, retriever, and delegation
 programs.
 
-`cobol/v0.16.0` is the source tag. `api/0.15.0.txt` and earlier remain immutable
+`cobol/v0.17.0` is the source tag. `api/0.15.0.txt` and earlier remain immutable
 previous declaration snapshots; `api/0.16.0.txt` adds per-message assistant
 tool-call history fields to `history.cpy`. `api/0.1.1.txt`, `api/0.1.2.txt`, and
 `api/0.2.0.txt` remain immutable previous declaration snapshots;

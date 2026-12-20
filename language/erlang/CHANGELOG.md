@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-21
+
+Source tag `erlang/v0.20.0`.
+
 - Add execution deadlines, outcome ledger recording, and local secondary-error retention to agent and candidate runs.
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, rejecting unsupported syntax and pathological

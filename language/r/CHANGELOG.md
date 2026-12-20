@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-21
+
+Source tag `r/v0.22.0`.
+
 - Add execution deadlines, bounded outcome ledgers, and local secondary-error retention for agent runs.
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation

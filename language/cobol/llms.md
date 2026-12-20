@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cobol`
 - registry: Source
-- version: `0.16.0`
+- version: `0.17.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `cobol/v0.16.0`
+- source_tag: `cobol/v0.17.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cobol/

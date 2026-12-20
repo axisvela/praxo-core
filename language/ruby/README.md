@@ -99,7 +99,7 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.20.0`
+- Core version: `0.21.0`
 - Tier: core
 - License: MIT
 - Dependencies: Ruby standard library only
@@ -285,6 +285,6 @@ cooperative cancel, and typed call errors.
 
 ## Release
 
-Tag shape: `ruby/v0.20.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `ruby/v0.21.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

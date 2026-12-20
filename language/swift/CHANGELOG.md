@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-21
+
+Source tag `swift/v0.19.0`.
+
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, rejecting unsupported syntax and pathological
   quantifier or nesting structures, and reject malformed schema shapes.

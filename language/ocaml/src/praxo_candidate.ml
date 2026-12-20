@@ -1,7 +1,7 @@
 open Praxo_core
 open Praxo_candidate_support
 include Praxo_candidate_contract
-let candidate_version = "0.19.0"
+let candidate_version = "0.20.0"
 let target_spec_version = "0.3.0"
 let released_spec_version = "0.3.0"
 type model_middleware = model -> model

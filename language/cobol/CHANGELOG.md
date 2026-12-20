@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-21
+
+Source tag `cobol/v0.17.0`.
+
 - Add run-scoped execution deadlines, bounded outcome ledger recording, and
   secondary-error retention to the native agent and candidate runner.
 - Emit the typed `values` cancellation projection (`status: cancelled`,

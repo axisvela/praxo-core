@@ -17,7 +17,7 @@ from pathlib import Path
 
 from scripts.release.release_plan import ROOT, ReleaseEntry, load_plan
 
-DATE = "2026-12-20"
+DATE = "2026-12-21"
 SEED_FILE = "scripts/discovery/sync_language_registry_docs.py"
 METADATA_FILE = "language/registry-metadata.json"
 BINDINGS_FILE = "spec/implementation-bindings.json"
@@ -148,9 +148,13 @@ def version_ops(entry: ReleaseEntry) -> list[Op]:
             Op("language/c/VERSION", old, new, "exact"),
             Op("language/c/include/praxo.h", f'PRAXO_SDK_VERSION {q}{old}{q}', f'PRAXO_SDK_VERSION {q}{new}{q}'),
             Op("language/c/include/praxo_core.h", f'PRAXO_CORE_VERSION {q}{old}{q}', f'PRAXO_CORE_VERSION {q}{new}{q}'),
+            Op("language/c/CMakeLists.txt", f"    VERSION {old}\n", f"    VERSION {new}\n"),
         ]
     if name == "C++":
-        return [Op("language/cpp/VERSION", old, new, "exact")]
+        return [
+            Op("language/cpp/VERSION", old, new, "exact"),
+            Op("language/cpp/CMakeLists.txt", f"    VERSION {old}\n", f"    VERSION {new}\n"),
+        ]
     if name == "PHP":
         return [Op("language/php/composer.json", f'"version": {q}{old}{q}', f'"version": {q}{new}{q}')]
     if name == "Ruby":

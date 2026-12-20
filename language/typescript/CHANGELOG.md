@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-21
+
+Source tag `typescript/v0.22.0`.
+
 ## 0.21.1 - 2026-12-20
 
 Source tag `typescript/v0.21.1`.
