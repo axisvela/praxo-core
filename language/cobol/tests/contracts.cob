@@ -280,7 +280,7 @@ schema-cases.
     if px-sch-error-count not = 1 move 0 to assertion-ok end-if
     move "schema string trailing space" to assertion-label
     perform assert-ok
-    move '{"type":"string","pattern":"a|b"}' to px-sch-schema
+    move '{"type":"string","pattern":"a(?=b)"}' to px-sch-schema
     compute px-sch-schema-length = function length(
         function trim(px-sch-schema trailing))
     move '"a"' to px-sch-data
