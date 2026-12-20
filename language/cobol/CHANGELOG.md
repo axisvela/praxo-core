@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed` from the native agent and
+  candidate runner, preserving cancellation classification when stream delivery
+  fails.
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile in the native
   COBOL matcher with a parser, structural backtracking guards, Unicode
   classes/ranges, grouping, alternation, lazy/counted quantifiers, and ASCII

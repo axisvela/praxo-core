@@ -60,10 +60,7 @@ procedure division using px-options px-candidate-controls px-session
     call "praxo-candidate-validate" using px-options
         px-candidate-controls px-effective-options px-candidate-failure
     end-call
-    if px-cand-code not = spaces
-        move px-cand-code to px-result-error
-        goback
-    end-if
+    if px-cand-code not = spaces move px-cand-code to px-result-error goback end-if
     initialize work-session
     move px-session to work-session
     if px-message-count of work-session < 0
@@ -162,10 +159,9 @@ procedure division using px-options px-candidate-controls px-session
             move px-answer to px-stream-data
             move px-answer-length to px-stream-data-length
             perform emit-stream
-            if px-cand-code = spaces
-                perform check-cancelled
-            end-if
+            if px-cand-code = spaces perform check-cancelled end-if
             perform after-run-hooks
+            if px-cand-code = spaces perform check-cancelled end-if
             if px-cand-code = spaces
                 initialize px-stream-part
                 move "checkpoint" to px-stream-kind
@@ -174,11 +170,8 @@ procedure division using px-options px-candidate-controls px-session
                 move px-result-length to px-stream-data-length
                 perform emit-stream
             end-if
-            if px-cand-code = spaces
-                move "run.completed" to ws-terminal
-            else
-                move "run.failed" to ws-terminal
-            end-if
+            if px-cand-code = spaces move "run.completed" to ws-terminal
+            else move "run.failed" to ws-terminal end-if
             perform emit-terminal
             move px-cand-code to px-result-error
             goback
@@ -195,15 +188,10 @@ procedure division using px-options px-candidate-controls px-session
             until call-number > px-call-count or batch-stop = 1
             move px-calls(call-number) to px-call
             perform check-cancelled
-            if cancel-accepted = 1
-                move 1 to batch-stop
-                exit perform
-            end-if
+            if cancel-accepted = 1 move 1 to batch-stop exit perform end-if
             perform invoke-tool
             perform check-cancelled
-            if cancel-accepted = 1
-                move 1 to batch-stop
-            end-if
+            if cancel-accepted = 1 move 1 to batch-stop end-if
         end-perform
     end-perform
     if px-cand-code = spaces
@@ -252,8 +240,7 @@ after-run-hooks.
     move 1 to cleanup-done
     if px-ef-after-run-program not = spaces
         move spaces to ws-status
-        call px-ef-after-run-program using px-result px-user-data
-            ws-status
+        call px-ef-after-run-program using px-result px-user-data ws-status
             on exception move "CLEANUP_FAILURE" to ws-status
         end-call
         if ws-status not = spaces
@@ -264,8 +251,7 @@ after-run-hooks.
     end-if
     if px-ef-after-run-program-2 not = spaces
         move spaces to ws-status
-        call px-ef-after-run-program-2 using px-result px-user-data
-            ws-status
+        call px-ef-after-run-program-2 using px-result px-user-data ws-status
             on exception move "CLEANUP_FAILURE" to ws-status
         end-call
         if ws-status not = spaces
@@ -282,6 +268,9 @@ finish-failure.
 emit-terminal.
     if terminal-emitted = 1 exit paragraph end-if
     move 1 to terminal-emitted
+    if ws-terminal = "run.failed"
+        perform emit-cancellation-projection
+    end-if
     initialize px-event
     move ws-terminal to px-event-kind
     perform emit-event.
@@ -485,6 +474,19 @@ emit-event.
         move "sink.emit" to ws-boundary
         perform classify-status
     end-if.
+emit-cancellation-projection.
+    if px-cand-code not = "AGENT_CANCELLED"
+        or px-ef-stream-program = spaces exit paragraph
+    end-if
+    initialize px-stream-part
+    move "values" to px-stream-kind
+    move 0 to px-stream-step
+    move '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        to px-stream-data
+    move 49 to px-stream-data-length
+    call px-ef-stream-program using px-stream-part px-user-data ws-status
+        on exception continue
+    end-call.
 classify-status.
     if px-cand-code not = spaces exit paragraph end-if
     move ws-code to px-ccr-code

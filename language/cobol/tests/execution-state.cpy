@@ -17,6 +17,12 @@
           05 ex-event-count binary-long.
           05 ex-event-kind occurs 10 times pic x(32).
           05 ex-event-fail-kind pic x(32).
+          05 ex-stream-count binary-long.
+          05 ex-stream-kind occurs 8 times pic x(16).
+          05 ex-stream-step occurs 8 times binary-long.
+          05 ex-stream-data occurs 8 times pic x(128).
+          05 ex-stream-data-length occurs 8 times binary-long.
+          05 ex-stream-fail-projection binary-long.
           05 ex-subject-count binary-long.
           05 ex-subject occurs 8 times pic x(16).
           05 ex-history-call-id pic x(64).

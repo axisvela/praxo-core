@@ -175,14 +175,121 @@ exec04-precommit.
     move 5 to ex-mode
     move 1 to ex-cancel-after
     move "ex-cancel" to px-cancel-program
+    move "ex-stream" to px-stream-program
     move 1 to px-cand-scope-provided
     move 0 to px-cand-scope-count
     perform run-candidate
     if px-cand-code not = "AGENT_CANCELLED"
+        or px-cand-category not = "lifecycle"
         or px-cand-operation not = "run.execute"
         or ex-event-count not = 2
         or ex-event-kind(1) not = "run.started"
         or ex-event-kind(2) not = "run.failed"
+        or ex-stream-count not = 2
+        or ex-stream-kind(2) not = "values"
+        or ex-stream-step(2) not = 0
+        or ex-stream-data-length(2) not = 49
+        or ex-stream-data(2)(1:49)
+            not = '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        perform fail-case
+    end-if.
+    perform reset-case
+    move "EXEC-04 cancellation stream delivery failure" to test-name
+    move 5 to ex-mode
+    move 1 to ex-cancel-after
+    move "ex-cancel" to px-cancel-program
+    move "ex-stream" to px-stream-program
+    move 1 to px-cand-scope-provided
+    move 0 to px-cand-scope-count
+    move 1 to ex-stream-fail-projection
+    perform run-candidate
+    if px-cand-code not = "AGENT_CANCELLED"
+        or px-cand-category not = "lifecycle"
+        or px-cand-operation not = "run.execute"
+        or ex-event-count not = 2
+        or ex-event-kind(1) not = "run.started"
+        or ex-event-kind(2) not = "run.failed"
+        or ex-stream-count not = 2
+        perform fail-case
+    end-if.
+    perform reset-case
+    move "EXEC-04 post-cleanup cancellation" to test-name
+    move 0 to ex-mode
+    move 3 to ex-cancel-after
+    move "ex-cancel" to px-cancel-program
+    move "ex-cleanup" to px-cand-after-run-program
+    move "ex-stream" to px-stream-program
+    move 1 to px-cand-scope-provided
+    move 0 to px-cand-scope-count
+    perform run-candidate
+    if px-cand-code not = "AGENT_CANCELLED"
+        or px-cand-category not = "lifecycle"
+        or px-cand-operation not = "run.execute"
+        or ex-event-count not = 2
+        or ex-event-kind(1) not = "run.started"
+        or ex-event-kind(2) not = "run.failed"
+        or ex-cleanup-count not = 1
+        or ex-stream-count not = 3
+        or ex-stream-kind(3) not = "values"
+        or ex-stream-step(3) not = 0
+        or ex-stream-data-length(3) not = 49
+        or ex-stream-data(3)(1:49)
+            not = '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        perform fail-case
+    end-if.
+    perform reset-case
+    move "EXEC-04 legacy pre-commit cancel" to test-name
+    move 5 to ex-mode
+    move 1 to ex-cancel-after
+    move "ex-cancel" to px-cancel-program
+    move "ex-stream" to px-stream-program
+    perform run-legacy
+    if px-result-error not = "AGENT_CANCELLED"
+        or ex-event-count not = 2
+        or ex-event-kind(1) not = "run.started"
+        or ex-event-kind(2) not = "run.failed"
+        or ex-stream-count not = 2
+        or ex-stream-kind(2) not = "values"
+        or ex-stream-step(2) not = 0
+        or ex-stream-data-length(2) not = 49
+        or ex-stream-data(2)(1:49)
+            not = '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        perform fail-case
+    end-if.
+    perform reset-case
+    move "EXEC-04 legacy projection delivery failure" to test-name
+    move 5 to ex-mode
+    move 1 to ex-cancel-after
+    move "ex-cancel" to px-cancel-program
+    move "ex-stream" to px-stream-program
+    move 1 to ex-stream-fail-projection
+    perform run-legacy
+    if px-result-error not = "AGENT_CANCELLED"
+        or ex-event-count not = 2
+        or ex-event-kind(1) not = "run.started"
+        or ex-event-kind(2) not = "run.failed"
+        or ex-stream-count not = 2
+        perform fail-case
+    end-if.
+    perform reset-case
+    move "EXEC-04 legacy post-cleanup cancel" to test-name
+    move 0 to ex-mode
+    move 3 to ex-cancel-after
+    move "ex-cancel" to px-cancel-program
+    move "ex-cleanup" to px-after-run-program
+    move "ex-stream" to px-stream-program
+    perform run-legacy
+    if px-result-error not = "AGENT_CANCELLED"
+        or ex-event-count not = 2
+        or ex-event-kind(1) not = "run.started"
+        or ex-event-kind(2) not = "run.failed"
+        or ex-cleanup-count not = 1
+        or ex-stream-count not = 3
+        or ex-stream-kind(3) not = "values"
+        or ex-stream-step(3) not = 0
+        or ex-stream-data-length(3) not = 49
+        or ex-stream-data(3)(1:49)
+            not = '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
         perform fail-case
     end-if.
 
@@ -507,6 +614,22 @@ linkage section.
 copy "api.cpy".
 copy "execution-state.cpy".
 procedure division using px-stream-part px-user-data px-status.
+    add 1 to ex-stream-count
+    if ex-stream-count <= 8
+        move px-stream-kind to ex-stream-kind(ex-stream-count)
+        move px-stream-step to ex-stream-step(ex-stream-count)
+        move px-stream-data to ex-stream-data(ex-stream-count)
+        move px-stream-data-length
+            to ex-stream-data-length(ex-stream-count)
+    end-if
+    if ex-stream-fail-projection = 1
+        and px-stream-kind = "values"
+        and px-stream-step = 0
+        and px-stream-data-length = 49
+        and px-stream-data(1:49) =
+            '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        move "STREAM_BOOM" to px-status
+    end-if
     goback.
 end program ex-stream.
 
@@ -521,6 +644,9 @@ procedure division using px-action px-user-data px-status.
         move "AGENT_CANCELLED" to px-status
     end-if
     if ex-cancel-after = 2 and ex-cancel-flag = 1
+        move "AGENT_CANCELLED" to px-status
+    end-if
+    if ex-cancel-after = 3 and ex-cancel-flag = 1
         move "AGENT_CANCELLED" to px-status
     end-if
     goback.
@@ -621,6 +747,9 @@ copy "api.cpy".
 copy "execution-state.cpy".
 procedure division using px-result px-user-data px-status.
     add 1 to ex-cleanup-count
+    if ex-cancel-after = 3
+        move 1 to ex-cancel-flag
+    end-if
     if ex-cleanup-fail = 1
         move "CLEANUP_BOOM" to px-status
     end-if
