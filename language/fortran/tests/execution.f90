@@ -1,6 +1,8 @@
 module execution_fixtures
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
+  use praxo_execution
   implicit none
   private
   public :: noop_delta, edit_echo
@@ -9,6 +11,7 @@ module execution_fixtures
   public :: reset_observation, observed_start, observed_end, saw_fail, saw_ok, ok_value
   public :: recording_wrapper, outer_wrapper
   public :: after_run_cleanup, set_cleanup_failure, cleanup_saw
+  public :: timed_model, failing_outcome_ledger
 
   type, extends(model) :: recording_wrapper
     class(model), pointer :: inner => null()
@@ -26,6 +29,23 @@ module execution_fixtures
     procedure :: generate_stream => outer_stream
   end type
 
+  type, extends(model) :: timed_model
+    character(:), allocatable :: content
+    real(real64) :: delay = 0.0_real64
+    real(real64) :: seen_remaining = -1.0_real64
+    logical :: seen_owned = .false.
+    integer :: calls = 0
+  contains
+    procedure :: generate => timed_generate
+  end type
+
+  type, extends(outcome_ledger) :: failing_outcome_ledger
+    character(:), allocatable :: code
+    integer :: calls = 0
+  contains
+    procedure :: record_outcome => failing_outcome_record
+  end type
+
   character(:), allocatable :: complete_failure_code, deliver_failure_code
   character(:), allocatable :: cleanup_saw
   logical :: cleanup_failure = .false.
@@ -33,6 +53,51 @@ module execution_fixtures
   logical :: saw_fail = .false., saw_ok = .false.
   character(:), allocatable :: ok_value
 contains
+  subroutine timed_generate(self, req, res, error)
+    class(timed_model), intent(inout) :: self
+    type(request), intent(in) :: req
+    type(response), intent(out) :: res
+    type(sdk_error), intent(out) :: error
+    if (.false.) res = response_of(req)
+    self%calls = self%calls + 1
+    self%seen_remaining = execution_deadline_remaining()
+    self%seen_owned = execution_deadline_owned()
+    if (self%delay > 0.0_real64) call busy_wait(self%delay)
+    res%message = text_message('assistant', string_value(self%content))
+    res%usage = usage(1_int64, 1_int64)
+    error%code = ''
+  end subroutine
+
+  function response_of(req) result(res)
+    type(request), intent(in) :: req
+    type(response) :: res
+    if (size(req%messages) < 0) res%message = text_message('assistant', '')
+  end function
+
+  subroutine busy_wait(seconds)
+    real(real64), intent(in) :: seconds
+    integer(int64) :: count, rate, count_max, start_count, elapsed
+    call system_clock(count, rate, count_max)
+    if (rate <= 0_int64) return
+    start_count = count
+    do
+      call system_clock(count)
+      elapsed = count - start_count
+      if (elapsed < 0_int64) elapsed = count_max - start_count + count + 1_int64
+      if (real(elapsed, real64) / real(rate, real64) >= seconds) exit
+    end do
+  end subroutine
+
+  subroutine failing_outcome_record(self, record, error)
+    class(failing_outcome_ledger), intent(inout) :: self
+    type(outcome_record), intent(in) :: record
+    type(sdk_error), intent(inout) :: error
+    if (len_trim(string_value(record%run_id)) < 0) error%code = string_value(record%reason)
+    self%calls = self%calls + 1
+    if (allocated(self%code)) then
+      if (len_trim(self%code) > 0) error%code = string_value(self%code)
+    end if
+  end subroutine
   subroutine noop_delta(ctx, delta, error)
     class(*), pointer, intent(in) :: ctx
     character(*), intent(in) :: delta
@@ -190,7 +255,7 @@ contains
 end module
 
 program execution_tests
-  use iso_fortran_env, only: int64
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
   use praxo_candidate_errors
@@ -212,10 +277,16 @@ program execution_tests
   type(execution_ledger) :: ledger
   type(execution_outcome) :: outcome
   type(execution_metric) :: metric
+  type(timed_model), target :: timed
+  type(memory_outcome_ledger), target :: outcomes
+  type(failing_outcome_ledger), target :: bad_outcomes
+  type(outcome_record) :: record
+  type(outcome_record), allocatable :: stored(:)
+  logical :: found
   type(candidate_failure) :: failure, delivery
   type(session) :: state
   type(run_result) :: result
-  type(sdk_error) :: reg_error
+  type(sdk_error) :: reg_error, local
   character(:), allocatable :: labels(:)
   integer, target :: calls(5)
   integer :: failures, checks, index
@@ -393,6 +464,11 @@ program execution_tests
   call execution_run(options, state, 'go', 'exec05a', result, failure, delivery)
   call check(failure%code == 'AGENT_MODEL_FAILED', 'EXEC-05 loop keeps primary tool/model error')
   call check(cleanup_saw == 'TEST_MODEL_FAILURE', 'EXEC-05 cleanup sees primary error')
+  call check(size(failure%secondary) >= 1, 'EXEC-05 cleanup failure retained as secondary')
+  if (size(failure%secondary) >= 1) then
+    call check(any(failure%secondary == 'TEST_CLEANUP_FAILURE'), &
+      'EXEC-05 cleanup secondary code preserved')
+  end if
   call check(count_events(sink, 'run.failed') == 1 .and. count_events(sink, 'run.completed') == 0, &
     'EXEC-05 cleanup failure does not replace terminal')
   call direct_response(providers(5), 'clean')
@@ -469,6 +545,133 @@ program execution_tests
   call execution_run(options, state, 'go', 'gov02', result, failure, delivery)
   call check(.not. failure%failed() .and. result%output == 'no tools', &
     'GOV-02 explicit empty scope allows zero tools with required scope')
+
+  timed = timed_model()
+  timed%content = 'timed'
+  timed%delay = 0.0_real64
+  call memory_outcome_ledger_init(outcomes)
+  call prepare(options, timed, regs(1), [character(len=1) ::])
+  options%base%deadline = 1.0_real64
+  options%base%outcome_ledger => outcomes
+  call execution_run(options, state, 'go', 'exec07', result, failure, delivery)
+  call check(.not. failure%failed() .and. result%output == 'timed', &
+    'EXEC-07 deadline success run completes')
+  call check(timed%seen_remaining > 0.0_real64 .and. timed%seen_owned, &
+    'EXEC-07 deadline context propagated to model')
+  call check(.not. execution_deadline_expired() .and. .not. execution_deadline_owned(), &
+    'EXEC-07 deadline context cleared after run')
+  call check(.not. execution_deadline_active(), 'EXEC-07 deadline context inactive after run')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 1, 'EXEC-07 ledger records one outcome')
+  if (size(stored) == 1) then
+    call check(stored(1)%state == 'succeeded' .and. stored(1)%reason == 'OK', &
+      'EXEC-07 success outcome state and reason')
+    call check(stored(1)%effect_certainty == EFFECT_UNKNOWN .and. &
+      .not. stored(1)%retry_authorized, 'EXEC-07 outcome defaults unknown and not retryable')
+  end if
+  call memory_outcome_ledger_load(outcomes, 'exec07', record, found)
+  call check(found .and. record%session_id == 'exec', 'EXEC-07 ledger loads recorded outcome')
+
+  timed = timed_model()
+  timed%content = 'late'
+  timed%delay = 0.08_real64
+  call memory_outcome_ledger_init(outcomes)
+  call prepare(options, timed, regs(1), [character(len=1) ::])
+  options%base%deadline = 0.02_real64
+  options%base%outcome_ledger => outcomes
+  call execution_run(options, state, 'go', 'exec08', result, failure, delivery)
+  call check(failure%code == 'AGENT_DEADLINE_EXCEEDED' .and. &
+    failure%category == 'lifecycle' .and. failure%operation == 'run.execute', &
+    'EXEC-08 expired deadline classified')
+  call check(timed%calls == 1, 'EXEC-08 model invoked before deadline expiry')
+  call check(.not. execution_deadline_expired() .and. .not. execution_deadline_active(), &
+    'EXEC-08 expired deadline context cleared')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 1, 'EXEC-08 ledger records deadline failure')
+  if (size(stored) == 1) then
+    call check(stored(1)%state == 'failed' .and. &
+      stored(1)%reason == 'AGENT_DEADLINE_EXCEEDED', 'EXEC-08 deadline ledger outcome')
+  end if
+
+  call direct_response(providers(2), 'unused')
+  call memory_outcome_ledger_init(outcomes)
+  call prepare(options, providers(2), regs(1), [character(len=1) ::])
+  options%base%deadline = 0.0_real64
+  options%base%outcome_ledger => outcomes
+  call execution_run(options, state, 'go', 'exec08z', result, failure, delivery)
+  call check(failure%code == 'AGENT_DEADLINE_EXCEEDED', &
+    'EXEC-08 nonpositive deadline rejected immediately')
+  call check(providers(2)%calls == 0, 'EXEC-08 nonpositive deadline blocks model')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 0, 'EXEC-08 nonpositive deadline records no outcome')
+
+  call direct_response(providers(5), 'cancel')
+  call memory_outcome_ledger_init(outcomes)
+  call prepare(options, providers(5), regs(1), [character(len=1) ::])
+  options%base%deadline = -1.0_real64
+  options%base%outcome_ledger => outcomes
+  hook_cancelled = .true.
+  options%base%cancelled => hook_cancel
+  call execution_run(options, state, 'go', 'exec09', result, failure, delivery)
+  call check(failure%code == 'AGENT_CANCELLED', 'EXEC-09 cancellation reported')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 1, 'EXEC-09 ledger records cancellation')
+  if (size(stored) == 1) then
+    call check(stored(1)%state == 'cancelled' .and. stored(1)%reason == 'AGENT_CANCELLED', &
+      'EXEC-09 cancelled ledger outcome')
+  end if
+  options%base%cancelled => null()
+
+  providers(5) = scripted_model()
+  providers(5)%fail_at = 1
+  bad_outcomes%code = 'OUTCOME_LEDGER_FAILED'
+  bad_outcomes%calls = 0
+  call prepare(options, providers(5), regs(1), [character(len=1) ::])
+  options%base%deadline = -1.0_real64
+  options%base%outcome_ledger => bad_outcomes
+  call execution_run(options, state, 'go', 'exec10', result, failure, delivery)
+  call check(failure%code == 'AGENT_MODEL_FAILED', &
+    'EXEC-10 ledger failure preserves primary error')
+  call check(bad_outcomes%calls == 1, 'EXEC-10 ledger invoked once')
+  call check(size(failure%secondary) >= 1, 'EXEC-10 ledger failure retained as secondary')
+  if (size(failure%secondary) >= 1) then
+    call check(any(failure%secondary == 'OUTCOME_LEDGER_FAILED'), &
+      'EXEC-10 ledger secondary code preserved')
+  end if
+  options%base%outcome_ledger => null()
+
+  call execution_ledger_init(ledger)
+  call execution_ledger_primary(ledger, 'TOOL_INVOCATION_FAILED', 'tool.invoke')
+  call execution_ledger_secondary(ledger, 'EXECUTION_CLEANUP_FAILED')
+  call execution_ledger_secondary(ledger, 'EXECUTION_CLEANUP_FAILED')
+  call check(size(ledger%secondary) == 1, 'EXEC-10 duplicate secondary code deduplicated')
+
+  record%run_id = 'run-1'
+  record%session_id = 's1'
+  record%state = 'failed'
+  record%reason = 'AGENT_CANCELLED'
+  record%effect_certainty = EFFECT_UNKNOWN
+  record%retry_authorized = .false.
+  call check(execution_outcome_valid(record), 'OUT-01 valid outcome record accepted')
+  record%retry_authorized = .true.
+  call check(.not. execution_outcome_valid(record), 'OUT-01 retry requires known effect')
+  call memory_outcome_ledger_init(outcomes)
+  local%code = ''
+  call memory_outcome_ledger_record(outcomes, record, local)
+  call check(local%failed(), 'OUT-01 invalid retry rejected by memory ledger')
+  record%effect_certainty = EFFECT_COMMITTED
+  call check(execution_outcome_valid(record), 'OUT-01 committed retryable outcome valid')
+  record%state = 'bogus'
+  call check(.not. execution_outcome_valid(record), 'OUT-01 invalid state rejected')
+  record%state = 'succeeded'
+  record%reason = ''
+  call check(.not. execution_outcome_valid(record), 'OUT-01 empty reason rejected')
+  record%reason = 'OK'
+  record%effect_certainty = 'maybe'
+  call check(.not. execution_outcome_valid(record), 'OUT-01 invalid effect certainty rejected')
+  record%effect_certainty = EFFECT_NO_EFFECT
+  record%run_id = ''
+  call check(.not. execution_outcome_valid(record), 'OUT-01 empty run id rejected')
 
   call execution_outcome_from_evidence('cancelled', 'AGENT_CANCELLED', '', outcome)
   call check(outcome%effect == EFFECT_UNKNOWN .and. outcome%state == 'cancelled', &

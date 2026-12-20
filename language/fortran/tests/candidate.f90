@@ -1,9 +1,26 @@
 module candidate_fixtures
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
   implicit none
   private
-  public :: noop_delta
+  public :: noop_delta, timed_candidate_model, failing_candidate_ledger
+
+  type, extends(model) :: timed_candidate_model
+    character(:), allocatable :: content
+    real(real64) :: seen_remaining = -1.0_real64
+    logical :: seen_owned = .false.
+    integer :: calls = 0
+  contains
+    procedure :: generate => timed_candidate_generate
+  end type
+
+  type, extends(outcome_ledger) :: failing_candidate_ledger
+    character(:), allocatable :: code
+    integer :: calls = 0
+  contains
+    procedure :: record_outcome => failing_candidate_record
+  end type
 contains
   subroutine noop_delta(ctx, delta, error)
     class(*), pointer, intent(in) :: ctx
@@ -14,10 +31,35 @@ contains
     end if
     if (len(delta) < 0) error%code = delta
   end subroutine
+
+  subroutine timed_candidate_generate(self, req, res, error)
+    class(timed_candidate_model), intent(inout) :: self
+    type(request), intent(in) :: req
+    type(response), intent(out) :: res
+    type(sdk_error), intent(out) :: error
+    if (.false.) error%code = string_value(req%messages(1)%content)
+    self%calls = self%calls + 1
+    self%seen_remaining = execution_deadline_remaining()
+    self%seen_owned = execution_deadline_owned()
+    res%message = text_message('assistant', string_value(self%content))
+    res%usage = usage(1_int64, 1_int64)
+    error%code = ''
+  end subroutine
+
+  subroutine failing_candidate_record(self, record, error)
+    class(failing_candidate_ledger), intent(inout) :: self
+    type(outcome_record), intent(in) :: record
+    type(sdk_error), intent(inout) :: error
+    if (len_trim(string_value(record%run_id)) < 0) error%code = string_value(record%reason)
+    self%calls = self%calls + 1
+    if (allocated(self%code)) then
+      if (len_trim(self%code) > 0) error%code = string_value(self%code)
+    end if
+  end subroutine
 end module
 
 program candidate_tests
-  use iso_fortran_env, only: int64
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
   use praxo_agent
@@ -27,6 +69,10 @@ program candidate_tests
   use candidate_fixtures
   implicit none
   type(scripted_model), target :: provider, replacement
+  type(timed_candidate_model), target :: timed
+  type(memory_outcome_ledger), target :: outcomes
+  type(failing_candidate_ledger), target :: bad_outcomes
+  type(outcome_record), allocatable :: stored(:)
   type(echo_tool) :: echo, later, original_echo, replacement_echo
   type(registry), target :: tools, late_tools, binding_tools
   type(deny_policy), target :: gate_allow, gate_deny
@@ -241,6 +287,62 @@ program candidate_tests
     'GOV-06 assembly keeps original advertised spec')
   call check(original_calls == 1 .and. replacement_calls == 0, &
     'GOV-06 assembly invokes original tool instance')
+
+  timed%content = 'timed'
+  timed%calls = 0
+  call memory_outcome_ledger_init(outcomes)
+  options = candidate_options()
+  options%base%provider => timed
+  options%allow_no_policy = .true.
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  options%base%deadline = 1.0_real64
+  options%base%outcome_ledger => outcomes
+  call candidate_run(options, state, 'go', 'deadline-ok', result, failure)
+  call check(.not. failure%failed() .and. result%output == 'timed', &
+    'EXEC-07 candidate deadline success')
+  call check(timed%seen_remaining > 0.0_real64 .and. timed%seen_owned, &
+    'EXEC-07 candidate deadline propagated')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 1 .and. stored(1)%state == 'succeeded' .and. &
+    stored(1)%reason == 'OK', 'EXEC-07 candidate ledger success outcome')
+  call check(.not. execution_deadline_active(), 'EXEC-07 candidate deadline cleared')
+
+  call direct_response(provider, 'unused')
+  call memory_outcome_ledger_init(outcomes)
+  options = candidate_options()
+  options%base%provider => provider
+  options%allow_no_policy = .true.
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  options%base%deadline = 0.0_real64
+  options%base%outcome_ledger => outcomes
+  call candidate_run(options, state, 'go', 'deadline-bad', result, failure)
+  call check(failure%code == 'AGENT_DEADLINE_EXCEEDED', &
+    'EXEC-08 candidate nonpositive deadline rejected')
+  call check(provider%calls == 0, 'EXEC-08 candidate deadline blocks model')
+  call memory_outcome_ledger_records(outcomes, stored)
+  call check(size(stored) == 0, 'EXEC-08 candidate deadline records no outcome')
+
+  call failed_response(provider)
+  bad_outcomes%code = 'OUTCOME_LEDGER_FAILED'
+  bad_outcomes%calls = 0
+  options = candidate_options()
+  options%base%provider => provider
+  options%allow_no_policy = .true.
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  options%base%outcome_ledger => bad_outcomes
+  call candidate_run(options, state, 'go', 'ledger-fail', result, failure)
+  call check(failure%code == 'AGENT_MODEL_FAILED', &
+    'EXEC-10 candidate ledger failure preserves primary')
+  call check(bad_outcomes%calls == 1, 'EXEC-10 candidate ledger invoked once')
+  call check(size(failure%secondary) >= 1, &
+    'EXEC-10 candidate ledger failure retained as secondary')
+  if (size(failure%secondary) >= 1) then
+    call check(any(failure%secondary == 'OUTCOME_LEDGER_FAILED'), &
+      'EXEC-10 candidate ledger secondary code preserved')
+  end if
 
   call check(PRAXO_CANDIDATE_TARGET_SPEC_VERSION == '0.3.0', 'candidate targets 0.3.0')
   call check(PRAXO_CANDIDATE_VERSION == '0.15.0', 'candidate version metadata')

@@ -7,8 +7,8 @@ import sys
 
 MODULES = ("types", "unicode", "interfaces", "json", "openai", "anthropic",
            "gemini", "pattern", "schema", "context", "stream", "middleware",
-           "agent", "candidate_errors", "candidate", "execution",
-           "execution_run", "runtime", "checkpoint", "toolcall", "policy",
+           "agent_types", "agent", "candidate_errors", "candidate", "execution",
+           "execution_helpers", "execution_run", "runtime", "checkpoint", "toolcall", "policy",
            "sse", "plugin", "harmovela", "kelivela_types", "kelivela_ops",
            "kelivela", "mcp", "otel", "retriever", "delegation")
 

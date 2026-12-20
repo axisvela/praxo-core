@@ -2,6 +2,16 @@ Fortran API declaration inventory 0.20.0
 
 module praxo_agent
 public :: agent_options, run_agent
+subroutine run_agent(options, state, prompt, run_id, result, error)
+type(agent_options), intent(in) :: options
+type(session), intent(in) :: state
+character(*), intent(in) :: prompt, run_id
+type(run_result), intent(out) :: result
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_agent_types
+public :: agent_after_run_hook, agent_before_run_hook, agent_before_tool_hook, agent_cancel_hook, agent_interrupt_hook, agent_options, agent_parallel_hook, agent_stream_hook, middleware_hook
 abstract interface
 subroutine agent_before_run_hook(ctx, run_id, prompt, error)
 import :: sdk_error
@@ -47,6 +57,12 @@ type(tool_batch_result), allocatable, intent(out) :: results(:)
 type(sdk_error), intent(inout) :: error
 end subroutine
 end interface
+type :: middleware_hook
+procedure(agent_before_run_hook), pointer, nopass :: before_run => null()
+procedure(agent_after_run_hook), pointer, nopass :: after_run => null()
+procedure(agent_before_tool_hook), pointer, nopass :: before_tool => null()
+class(*), pointer :: ctx => null()
+end type
 type :: agent_options
 class(model), pointer :: provider => null()
 type(registry), pointer :: tools => null()
@@ -75,13 +91,45 @@ integer :: max_parallel_tools = 1
 character(:), allocatable :: interrupt_on(:)
 procedure(agent_interrupt_hook), pointer, nopass :: on_interrupt => null()
 class(*), pointer :: interrupt_ctx => null()
+real(real64) :: deadline = -1.0_real64
+class(outcome_ledger), pointer :: outcome_ledger => null()
 end type
-subroutine run_agent(options, state, prompt, run_id, result, error)
-type(agent_options), intent(in) :: options
-type(session), intent(in) :: state
-character(*), intent(in) :: prompt, run_id
-type(run_result), intent(out) :: result
-type(sdk_error), intent(out) :: error
+subroutine agent_before_run_hook(ctx, run_id, prompt, error)
+class(*), pointer, intent(in) :: ctx
+character(*), intent(in) :: run_id, prompt
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine agent_after_run_hook(ctx, result, error, hook_error)
+class(*), pointer, intent(in) :: ctx
+type(run_result), intent(in) :: result
+type(sdk_error), intent(in) :: error
+type(sdk_error), intent(inout) :: hook_error
+end interface declaration
+subroutine agent_before_tool_hook(ctx, name, arguments, error)
+class(*), pointer, intent(in) :: ctx
+character(:), allocatable, intent(inout) :: name, arguments
+type(sdk_error), intent(inout) :: error
+end interface declaration
+logical function agent_cancel_hook(ctx)
+class(*), pointer, intent(in) :: ctx
+end interface declaration
+subroutine agent_stream_hook(ctx, part, error)
+class(*), pointer, intent(in) :: ctx
+type(stream_part), intent(in) :: part
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine agent_interrupt_hook(ctx, name, arguments, decision_action, new_arguments, response, error)
+class(*), pointer, intent(in) :: ctx
+character(*), intent(in) :: name, arguments
+character(:), allocatable, intent(out) :: decision_action, new_arguments, response
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine agent_parallel_hook(ctx, calls, max_parallel, results, error)
+class(*), pointer, intent(in) :: ctx
+type(tool_call), intent(in) :: calls(:)
+integer, intent(in) :: max_parallel
+type(tool_batch_result), allocatable, intent(out) :: results(:)
+type(sdk_error), intent(inout) :: error
 end interface declaration
 
 module praxo_anthropic
@@ -122,9 +170,10 @@ type(sdk_error), intent(out) :: error
 end interface declaration
 
 module praxo_candidate_errors
-public :: candidate_boundary, candidate_classify, candidate_failure, candidate_failure_init, candidate_projection
+public :: candidate_boundary, candidate_classify, candidate_failure, candidate_failure_add_secondary, candidate_failure_init, candidate_projection
 type :: candidate_failure
 character(:), allocatable :: code, category, operation, cause
+character(:), allocatable :: secondary(:)
 contains
 procedure :: failed => candidate_failure_failed
 end type
@@ -133,6 +182,10 @@ class(candidate_failure), intent(in) :: self
 end interface declaration
 subroutine candidate_failure_init(failure)
 type(candidate_failure), intent(out) :: failure
+end interface declaration
+subroutine candidate_failure_add_secondary(failure, code)
+type(candidate_failure), intent(inout) :: failure
+character(*), intent(in) :: code
 end interface declaration
 logical function candidate_boundary(boundary, failure) result(found)
 character(*), intent(in) :: boundary
@@ -241,7 +294,7 @@ type(subagent_task) :: task
 end interface declaration
 
 module praxo_execution
-public :: EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN, PRAXO_EXECUTION_SPEC_VERSION, execution_copy_names, execution_effective_message, execution_ledger, execution_ledger_failed, execution_ledger_init, execution_ledger_primary, execution_ledger_reported, execution_ledger_secondary, execution_metric, execution_metric_for, execution_metric_labels_valid, execution_outcome, execution_outcome_from_evidence, execution_restrict_scope, execution_snapshot_names, execution_terminal, execution_terminal_begin, execution_terminal_cancel, execution_terminal_commit, execution_terminal_committed, execution_terminal_init, execution_terminal_state, execution_valid_scope
+public :: EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN, PRAXO_EXECUTION_SPEC_VERSION, execution_copy_names, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, execution_effective_message, execution_ledger, execution_ledger_failed, execution_ledger_init, execution_ledger_primary, execution_ledger_reported, execution_ledger_secondary, execution_metric, execution_metric_for, execution_metric_labels_valid, execution_outcome, execution_outcome_from_evidence, execution_outcome_valid, execution_outcome_validate, execution_restrict_scope, execution_snapshot_names, execution_terminal, execution_terminal_begin, execution_terminal_cancel, execution_terminal_commit, execution_terminal_committed, execution_terminal_init, execution_terminal_state, execution_valid_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, outcome_ledger, outcome_record
 character(*), parameter :: PRAXO_EXECUTION_SPEC_VERSION = '0.3.0'
 character(*), parameter :: EFFECT_COMMITTED = 'committed'
 character(*), parameter :: EFFECT_NO_EFFECT = 'no-effect'
@@ -264,6 +317,13 @@ end type
 subroutine execution_outcome_from_evidence(state, reason, evidence, outcome)
 character(*), intent(in) :: state, reason, evidence
 type(execution_outcome), intent(out) :: outcome
+end interface declaration
+logical function execution_outcome_valid(record) result(valid)
+type(outcome_record), intent(in) :: record
+end interface declaration
+subroutine execution_outcome_validate(record, error)
+type(outcome_record), intent(in) :: record
+type(sdk_error), intent(inout) :: error
 end interface declaration
 subroutine execution_ledger_init(self)
 class(execution_ledger), intent(out) :: self
@@ -331,6 +391,34 @@ function execution_restrict_scope(names, legacy) result(out)
 character(*), intent(in) :: names(:)
 character(:), allocatable, intent(in), optional :: legacy(:)
 character(:), allocatable :: out(:)
+end interface declaration
+
+module praxo_execution_helpers
+public :: execution_allowed, execution_append_message, execution_authorize, execution_emit, execution_prepare_call
+subroutine execution_prepare_call(base, session_id, run_id, names, item, skip, response, error)
+type(agent_options), intent(in) :: base
+character(*), intent(in) :: session_id, run_id
+character(*), intent(in) :: names(:)
+type(tool_call), intent(inout) :: item
+logical, intent(out) :: skip
+character(:), allocatable, intent(out) :: response
+type(sdk_error), intent(inout) :: error
+end interface declaration
+logical function execution_authorize(base, session_id, kind, name, arguments, error) result(ok)
+type(agent_options), intent(in) :: base
+character(*), intent(in) :: session_id, kind, name, arguments
+type(sdk_error), intent(inout) :: error
+end interface declaration
+logical function execution_allowed(names, name) result(matches)
+character(*), intent(in) :: names(:), name
+end interface declaration
+subroutine execution_emit(sink, kind, session_id, run_id)
+class(event_sink), pointer, intent(in) :: sink
+character(*), intent(in) :: kind, session_id, run_id
+end interface declaration
+subroutine execution_append_message(messages, item)
+type(message), allocatable, intent(inout) :: messages(:)
+type(message), intent(in) :: item
 end interface declaration
 
 module praxo_execution_run
@@ -1250,12 +1338,13 @@ character(:), allocatable :: output, name, closing
 end interface declaration
 
 module praxo_types
-public :: action, decision, event, message, request, response, run_result, same_string, sdk_error, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
+public :: action, append_message, decision, event, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, message, outcome_ledger, outcome_record, request, response, run_result, same_string, sdk_error, sdk_error_attach_secondary, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
 type :: string_item
 character(:), allocatable :: value
 end type
 type :: sdk_error
 character(:), allocatable :: code
+character(:), allocatable :: secondary(:)
 contains
 procedure :: failed
 end type
@@ -1303,11 +1392,83 @@ end type
 type :: tool_batch_result
 character(:), allocatable :: id, output, error
 end type
+type :: outcome_record
+character(:), allocatable :: run_id, session_id, state, reason, effect_certainty
+logical :: retry_authorized = .false.
+end type
+type, abstract :: outcome_ledger
+contains
+procedure(outcome_ledger_record_interface), deferred :: record_outcome
+end type
+abstract interface
+subroutine outcome_ledger_record_interface(self, record, error)
+import :: outcome_ledger, outcome_record, sdk_error
+class(outcome_ledger), intent(inout) :: self
+type(outcome_record), intent(in) :: record
+type(sdk_error), intent(inout) :: error
+end subroutine
+end interface
+type, extends(outcome_ledger) :: memory_outcome_ledger
+type(outcome_record), allocatable :: items(:)
+contains
+procedure :: record_outcome => memory_outcome_record
+end type
+type :: execution_deadline_scope
+logical :: previous_active = .false.
+logical :: previous_owned = .false.
+real(real64) :: previous_at = 0.0_real64
+end type
 logical function same_string(a, b) result(equal)
 character(*), intent(in) :: a, b
 end interface declaration
 logical function failed(self)
 class(sdk_error), intent(in) :: self
+end interface declaration
+subroutine sdk_error_attach_secondary(self, code)
+class(sdk_error), intent(inout) :: self
+character(*), intent(in) :: code
+end interface declaration
+subroutine memory_outcome_ledger_init(self)
+type(memory_outcome_ledger), intent(out) :: self
+end interface declaration
+subroutine memory_outcome_record(self, record, error)
+class(memory_outcome_ledger), intent(inout) :: self
+type(outcome_record), intent(in) :: record
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine memory_outcome_ledger_record(self, record, error)
+type(memory_outcome_ledger), intent(inout) :: self
+type(outcome_record), intent(in) :: record
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine memory_outcome_ledger_load(self, run_id, record, found)
+type(memory_outcome_ledger), intent(in) :: self
+character(*), intent(in) :: run_id
+type(outcome_record), intent(out) :: record
+logical, intent(out) :: found
+end interface declaration
+subroutine memory_outcome_ledger_records(self, items)
+type(memory_outcome_ledger), intent(in) :: self
+type(outcome_record), allocatable, intent(out) :: items(:)
+end interface declaration
+subroutine execution_deadline_enter(timeout, scope)
+real(real64), intent(in) :: timeout
+type(execution_deadline_scope), intent(out) :: scope
+end interface declaration
+subroutine execution_deadline_leave(scope)
+type(execution_deadline_scope), intent(in) :: scope
+end interface declaration
+logical function execution_deadline_active()
+end interface declaration
+function execution_deadline_current() result(at)
+real(real64) :: at
+end interface declaration
+function execution_deadline_remaining() result(seconds)
+real(real64) :: seconds
+end interface declaration
+logical function execution_deadline_expired()
+end interface declaration
+logical function execution_deadline_owned()
 end interface declaration
 function string_value(value) result(text)
 character(:), allocatable, intent(in) :: value
@@ -1321,6 +1482,10 @@ function text_message(role, content, call_id) result(item)
 character(*), intent(in) :: role, content
 character(*), optional, intent(in) :: call_id
 type(message) :: item
+end interface declaration
+subroutine append_message(messages, item)
+type(message), allocatable, intent(inout) :: messages(:)
+type(message), intent(in) :: item
 end interface declaration
 
 module praxo_unicode
