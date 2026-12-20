@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema `pattern` profile in the
+  shared MATLAB/Octave Core, rejecting unsupported syntax and nested or
+  ambiguous backtracking structures, and align schema shape validation edge
+  cases.
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally on the default Java `HttpURLConnection` transport instead of
   waiting for the full response body, reading the response line by line through
