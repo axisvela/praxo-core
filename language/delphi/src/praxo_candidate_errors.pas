@@ -3,7 +3,7 @@ unit praxo_candidate_errors;
 
 interface
 
-uses SysUtils, fpjson, praxo_agent;
+uses SysUtils, fpjson, praxo_agent, praxo_execution;
 
 type
   TPraxoCandidateClass = record
@@ -12,9 +12,8 @@ type
     Operation: UTF8String;
   end;
 
-  EPraxoCandidateFailure = class(Exception)
+  EPraxoCandidateFailure = class(EPraxoExecutionError)
   private
-    FCode: UTF8String;
     FCategory: UTF8String;
     FOperation: UTF8String;
     FNativeCause: Exception;
@@ -24,7 +23,6 @@ type
     destructor Destroy; override;
     function Projection: TJSONObject;
     function DetachNativeCause: Exception;
-    property Code: UTF8String read FCode;
     property Category: UTF8String read FCategory;
     property Operation: UTF8String read FOperation;
     property NativeCause: Exception read FNativeCause;
@@ -34,6 +32,9 @@ function PraxoCandidateProject(E: Exception): TJSONObject;
 function PraxoCandidateClassify(E: Exception; const Operation: UTF8String): TPraxoCandidateClass;
 procedure PraxoCandidateFailCode(const Code, Category, Operation, MessageText: UTF8String);
 procedure PraxoCandidateFailAt(E: Exception; const Operation: UTF8String);
+function PraxoCandidateAttachSecondary(Primary, Secondary: Exception): Exception;
+function PraxoCandidateSecondaryCount(E: Exception): Integer;
+function PraxoCandidateSecondaryError(E: Exception; Index: Integer): Exception;
 
 implementation
 
@@ -149,8 +150,7 @@ const
 constructor EPraxoCandidateFailure.CreateAt(const ACode, ACategory, AOperation, AMessage: UTF8String;
   ANativeCause: Exception);
 begin
-  inherited Create(AMessage);
-  FCode := ACode;
+  inherited CreateCode(ACode, AMessage);
   FCategory := ACategory;
   FOperation := AOperation;
   FNativeCause := ANativeCause;
@@ -166,7 +166,7 @@ end;
 function EPraxoCandidateFailure.Projection: TJSONObject;
 begin
   Result := TJSONObject.Create;
-  Result.Add('code', FCode);
+  Result.Add('code', Code);
   Result.Add('category', FCategory);
   Result.Add('operation', FOperation);
 end;
@@ -330,6 +330,21 @@ begin
   Result.Add('code', 'EXECUTION_INTERNAL');
   Result.Add('category', 'internal');
   Result.Add('operation', 'run.execute');
+end;
+
+function PraxoCandidateAttachSecondary(Primary, Secondary: Exception): Exception;
+begin
+  Result := PraxoExecutionAttachSecondary(Primary, Secondary);
+end;
+
+function PraxoCandidateSecondaryCount(E: Exception): Integer;
+begin
+  Result := PraxoExecutionSecondaryCount(E);
+end;
+
+function PraxoCandidateSecondaryError(E: Exception; Index: Integer): Exception;
+begin
+  Result := PraxoExecutionSecondaryError(E, Index);
 end;
 
 end.

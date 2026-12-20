@@ -27,6 +27,8 @@ type
     TerminalCommitted: Boolean;
     CompletionDeliveryFailed: Boolean;
     Finalized: Boolean;
+    OutcomeRecorded: Boolean;
+    SecondaryHeld: array of Exception;
     Chain: TModelChain;
     BoundToolNames: TPraxoAgentStringArray;
     BoundToolInstances: array of TObject;
@@ -36,7 +38,12 @@ type
     destructor Destroy; override;
     procedure Captured(E: Exception; const Operation: UTF8String);
     procedure RecordCode(const Code, Category, Operation: UTF8String);
+    procedure OverrideCode(const Code, Category, Operation: UTF8String);
+    procedure AddSecondary(E: Exception);
+    procedure AddOwnedSecondary(E: Exception);
+    procedure CheckDeadline(const Operation: UTF8String);
     procedure CheckCancelled(const Operation: UTF8String);
+    procedure RecordOutcome(const State, Reason: UTF8String; KeepFailure: Boolean);
     procedure Emit(const EventType: UTF8String; Data: TJSONObject);
     procedure RunBeforeRun;
     procedure RunAfterRun(Failed: Boolean; const AFailureCode: UTF8String);
@@ -48,13 +55,14 @@ type
 
 implementation
 
-uses praxo, praxo_candidate_controls;
+uses praxo, praxo_execution, praxo_candidate_controls;
 
 function CategoryForCode(const Code: UTF8String): UTF8String;
 begin
   if (Code = 'AGENT_MAX_STEPS') or (Code = 'AGENT_MAX_TOKENS') then
     Exit('resource');
-  if (Code = 'AGENT_CANCELLED') or (Code = 'EXECUTION_CLEANUP_FAILED') then
+  if (Code = 'AGENT_CANCELLED') or (Code = 'AGENT_DEADLINE_EXCEEDED') or
+    (Code = 'EXECUTION_CLEANUP_FAILED') then
     Exit('lifecycle');
   Result := 'internal';
 end;
@@ -78,6 +86,8 @@ begin
   TerminalCommitted := False;
   CompletionDeliveryFailed := False;
   Finalized := False;
+  OutcomeRecorded := False;
+  SetLength(SecondaryHeld, 0);
   Chain := TModelChain.Create(AHost, AOptions);
   BoundToolNames := Copy(AOptions.AllowedTools);
   SetLength(BoundToolInstances, Length(BoundToolNames));
@@ -102,8 +112,14 @@ begin
 end;
 
 destructor TRunContext.Destroy;
+var
+  I: Integer;
 begin
   PrimaryHeld.Free;
+  for I := 0 to High(SecondaryHeld) do
+    if SecondaryHeld[I] <> nil then
+      SecondaryHeld[I].Free;
+  SetLength(SecondaryHeld, 0);
   Chain.Free;
   inherited Destroy;
 end;
@@ -144,12 +160,89 @@ begin
   HasPrimary := True;
 end;
 
+procedure TRunContext.OverrideCode(const Code, Category, Operation: UTF8String);
+begin
+  if PrimaryHeld <> nil then
+  begin
+    SetLength(SecondaryHeld, Length(SecondaryHeld) + 1);
+    SecondaryHeld[High(SecondaryHeld)] := PrimaryHeld;
+    PrimaryHeld := nil;
+  end;
+  PrimaryCode := Code;
+  PrimaryCategory := Category;
+  PrimaryOperation := Operation;
+  HasPrimary := True;
+end;
+
+procedure TRunContext.AddSecondary(E: Exception);
+var
+  I: Integer;
+  Held: Exception;
+begin
+  if E = nil then
+    Exit;
+  if E = PrimaryHeld then
+    Exit;
+  for I := 0 to High(SecondaryHeld) do
+    if SecondaryHeld[I] = E then
+      Exit;
+  Held := Exception(AcquireExceptionObject);
+  SetLength(SecondaryHeld, Length(SecondaryHeld) + 1);
+  SecondaryHeld[High(SecondaryHeld)] := Held;
+end;
+
+procedure TRunContext.AddOwnedSecondary(E: Exception);
+var
+  I: Integer;
+begin
+  if E = nil then
+    Exit;
+  if E = PrimaryHeld then
+    Exit;
+  for I := 0 to High(SecondaryHeld) do
+    if SecondaryHeld[I] = E then
+      Exit;
+  SetLength(SecondaryHeld, Length(SecondaryHeld) + 1);
+  SecondaryHeld[High(SecondaryHeld)] := E;
+end;
+
+procedure TRunContext.CheckDeadline(const Operation: UTF8String);
+begin
+  if PraxoExecutionDeadlineExpired then
+  begin
+    RecordCode('AGENT_DEADLINE_EXCEEDED', 'lifecycle', Operation);
+    raise EPraxoBatchAbort.Create('deadline');
+  end;
+end;
+
 procedure TRunContext.CheckCancelled(const Operation: UTF8String);
 begin
+  CheckDeadline(Operation);
   if Assigned(Options.Cancelled) and Options.Cancelled() then
   begin
     RecordCode('AGENT_CANCELLED', 'lifecycle', Operation);
     raise EPraxoBatchAbort.Create('cancelled');
+  end;
+end;
+
+procedure TRunContext.RecordOutcome(const State, Reason: UTF8String;
+  KeepFailure: Boolean);
+var
+  Item: TPraxoOutcomeRecord;
+begin
+  if OutcomeRecorded then
+    Exit;
+  OutcomeRecorded := True;
+  if Options.OutcomeLedger = nil then
+    Exit;
+  Item := PraxoExecutionOutcomeRecordInit(RunId, SessionId, State, Reason,
+    PraxoEffectUnknown, False);
+  try
+    Options.OutcomeLedger.RecordOutcome(Item);
+  except
+    on E: Exception do
+      if KeepFailure then
+        AddSecondary(E);
   end;
 end;
 
@@ -189,11 +282,16 @@ begin
           if CleanupCode = '' then
             CleanupCode := Code;
           if not HasPrimary then
-            RecordCode(Code, CategoryForCode(Code), 'middleware.invoke');
+            RecordCode(Code, CategoryForCode(Code), 'middleware.invoke')
+          else
+            AddOwnedSecondary(EPraxoCandidateFailure.CreateAt(Code,
+              CategoryForCode(Code), 'middleware.invoke', Code));
         end;
       except
         on E: Exception do
-          if not HasPrimary then
+          if HasPrimary then
+            AddSecondary(E)
+          else
             Captured(E, 'middleware.invoke');
       end;
     end;
@@ -212,11 +310,15 @@ var
   Data: TJSONObject;
   Delivery: TJSONObject;
   StreamData: TJSONObject;
+  State, Reason: UTF8String;
 begin
   if Finalized then
     Exit;
   if not CleanupDone then
     RunAfterRun(True, PrimaryCode);
+  if PraxoExecutionDeadlineExpired and
+    ((PrimaryCode = 'AGENT_CANCELLED') or (PrimaryCode = 'AGENT_ABORTED')) then
+    OverrideCode('AGENT_DEADLINE_EXCEEDED', 'lifecycle', 'run.execute');
   if CompletionDeliveryFailed then
   begin
     if Assigned(Options.OnDeliveryFailure) then
@@ -226,6 +328,8 @@ begin
         try
           Options.OnDeliveryFailure('delivery.failed', Delivery);
         except
+          on E: Exception do
+            AddSecondary(E);
         end;
       finally
         Delivery.Free;
@@ -254,11 +358,23 @@ begin
       try
         Host.EmitEvent('run.failed', Data);
       except
+        on E: Exception do
+          AddSecondary(E);
       end;
     finally
       Data.Free;
     end;
   end;
+  if not HasPrimary then
+    RecordCode('EXECUTION_INTERNAL', 'internal', 'run.execute');
+  Reason := PrimaryCode;
+  if Reason = '' then
+    Reason := 'EXECUTION_INTERNAL';
+  if Reason = 'AGENT_CANCELLED' then
+    State := 'cancelled'
+  else
+    State := 'failed';
+  RecordOutcome(State, Reason, True);
   Finalized := True;
 end;
 
@@ -266,6 +382,7 @@ function TRunContext.BuildFailure: EPraxoCandidateFailure;
 var
   Native: Exception;
   Held: EPraxoCandidateFailure;
+  I: Integer;
 begin
   if not HasPrimary then
     RecordCode('EXECUTION_INTERNAL', 'internal', 'run.execute');
@@ -284,6 +401,10 @@ begin
   end;
   Result := EPraxoCandidateFailure.CreateAt(PrimaryCode, PrimaryCategory,
     PrimaryOperation, PrimaryCode, Native);
+  for I := 0 to High(SecondaryHeld) do
+    if (SecondaryHeld[I] <> nil) and (SecondaryHeld[I] <> Native) then
+      Result.AddSecondary(SecondaryHeld[I]);
+  SetLength(SecondaryHeld, 0);
 end;
 
 end.

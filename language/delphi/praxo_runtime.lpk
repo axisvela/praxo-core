@@ -30,76 +30,76 @@
         <UnitName Value="praxo_core"/>
       </Item3>
       <Item4>
-        <Filename Value="src/praxo_agent.pas"/>
-        <UnitName Value="praxo_agent"/>
-      </Item4>
-      <Item5>
-        <Filename Value="src/praxo_openai.pas"/>
-        <UnitName Value="praxo_openai"/>
-      </Item5>
-      <Item6>
-        <Filename Value="src/praxo_delegation.pas"/>
-        <UnitName Value="praxo_delegation"/>
-      </Item6>
-      <Item7>
-        <Filename Value="src/praxo_gemini.pas"/>
-        <UnitName Value="praxo_gemini"/>
-      </Item7>
-      <Item8>
-        <Filename Value="src/praxo_harmovela.pas"/>
-        <UnitName Value="praxo_harmovela"/>
-      </Item8>
-      <Item9>
-        <Filename Value="src/praxo_process_io.pas"/>
-        <UnitName Value="praxo_process_io"/>
-      </Item9>
-      <Item10>
-        <Filename Value="src/praxo_anthropic.pas"/>
-        <UnitName Value="praxo_anthropic"/>
-      </Item10>
-      <Item11>
-        <Filename Value="src/praxo_otel.pas"/>
-        <UnitName Value="praxo_otel"/>
-      </Item11>
-      <Item12>
-        <Filename Value="src/praxo_retriever.pas"/>
-        <UnitName Value="praxo_retriever"/>
-      </Item12>
-      <Item13>
-        <Filename Value="src/praxo_plugin_process.pas"/>
-        <UnitName Value="praxo_plugin_process"/>
-      </Item13>
-      <Item14>
-        <Filename Value="src/praxo_kelivela.pas"/>
-        <UnitName Value="praxo_kelivela"/>
-      </Item14>
-      <Item15>
-        <Filename Value="src/praxo_candidate_types.pas"/>
-        <UnitName Value="praxo_candidate_types"/>
-      </Item15>
-      <Item16>
-        <Filename Value="src/praxo_candidate_errors.pas"/>
-        <UnitName Value="praxo_candidate_errors"/>
-      </Item16>
-      <Item17>
-        <Filename Value="src/praxo_candidate_controls.pas"/>
-        <UnitName Value="praxo_candidate_controls"/>
-      </Item17>
-      <Item18>
-        <Filename Value="src/praxo_candidate_model.pas"/>
-        <UnitName Value="praxo_candidate_model"/>
-      </Item18>
-      <Item19>
-        <Filename Value="src/praxo_candidate_context.pas"/>
-        <UnitName Value="praxo_candidate_context"/>
-      </Item19>
-      <Item20>
-        <Filename Value="src/praxo_candidate_runtime.pas"/>
-        <UnitName Value="praxo_candidate_runtime"/>
-      </Item20>
-      <Item21>
         <Filename Value="src/praxo_execution.pas"/>
         <UnitName Value="praxo_execution"/>
+      </Item4>
+      <Item5>
+        <Filename Value="src/praxo_agent.pas"/>
+        <UnitName Value="praxo_agent"/>
+      </Item5>
+      <Item6>
+        <Filename Value="src/praxo_openai.pas"/>
+        <UnitName Value="praxo_openai"/>
+      </Item6>
+      <Item7>
+        <Filename Value="src/praxo_delegation.pas"/>
+        <UnitName Value="praxo_delegation"/>
+      </Item7>
+      <Item8>
+        <Filename Value="src/praxo_gemini.pas"/>
+        <UnitName Value="praxo_gemini"/>
+      </Item8>
+      <Item9>
+        <Filename Value="src/praxo_harmovela.pas"/>
+        <UnitName Value="praxo_harmovela"/>
+      </Item9>
+      <Item10>
+        <Filename Value="src/praxo_process_io.pas"/>
+        <UnitName Value="praxo_process_io"/>
+      </Item10>
+      <Item11>
+        <Filename Value="src/praxo_anthropic.pas"/>
+        <UnitName Value="praxo_anthropic"/>
+      </Item11>
+      <Item12>
+        <Filename Value="src/praxo_otel.pas"/>
+        <UnitName Value="praxo_otel"/>
+      </Item12>
+      <Item13>
+        <Filename Value="src/praxo_retriever.pas"/>
+        <UnitName Value="praxo_retriever"/>
+      </Item13>
+      <Item14>
+        <Filename Value="src/praxo_plugin_process.pas"/>
+        <UnitName Value="praxo_plugin_process"/>
+      </Item14>
+      <Item15>
+        <Filename Value="src/praxo_kelivela.pas"/>
+        <UnitName Value="praxo_kelivela"/>
+      </Item15>
+      <Item16>
+        <Filename Value="src/praxo_candidate_types.pas"/>
+        <UnitName Value="praxo_candidate_types"/>
+      </Item16>
+      <Item17>
+        <Filename Value="src/praxo_candidate_errors.pas"/>
+        <UnitName Value="praxo_candidate_errors"/>
+      </Item17>
+      <Item18>
+        <Filename Value="src/praxo_candidate_controls.pas"/>
+        <UnitName Value="praxo_candidate_controls"/>
+      </Item18>
+      <Item19>
+        <Filename Value="src/praxo_candidate_model.pas"/>
+        <UnitName Value="praxo_candidate_model"/>
+      </Item19>
+      <Item20>
+        <Filename Value="src/praxo_candidate_context.pas"/>
+        <UnitName Value="praxo_candidate_context"/>
+      </Item20>
+      <Item21>
+        <Filename Value="src/praxo_candidate_runtime.pas"/>
+        <UnitName Value="praxo_candidate_runtime"/>
       </Item21>
       <Item22>
         <Filename Value="src/praxo_candidate.pas"/>
