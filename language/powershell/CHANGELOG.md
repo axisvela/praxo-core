@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Expose execution deadline options/helpers, memory outcome ledger and outcome
+  record wrappers, and secondary-error inspection over the shared C# Core with
+  native regression coverage.
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed` through the shared C# Core,
   preserving the cancellation error when stream delivery fails.
