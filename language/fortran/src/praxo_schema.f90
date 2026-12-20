@@ -84,7 +84,7 @@ contains
           entries = json_children(document, child)
           do j = 1, size(entries)
             kind = json_kind(document, entries(j))
-            if (kind /= 'S' .and. kind /= 'Z') error%code = 'SCHEMA_INVALID'
+            if (kind /= 'S') error%code = 'SCHEMA_INVALID'
           end do
         end if
       case ('minimum', 'maximum', 'minLength', 'maxLength')

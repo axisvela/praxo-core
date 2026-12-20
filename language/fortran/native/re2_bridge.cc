@@ -2,12 +2,14 @@
 
 #include <new>
 #include <string_view>
+#include "portable_pattern.h"
 #include "re2/re2.h"
 
 extern "C" int praxo_re2_match(const char *pattern, size_t pattern_size,
                                const char *text, size_t text_size) {
   if (pattern_size > 4096 || text_size > 262144) return 3;
   if ((!pattern && pattern_size) || (!text && text_size)) return 4;
+  if (!praxo_portable_pattern_valid(pattern, pattern_size)) return 2;
   try {
     RE2::Options options;
     options.set_encoding(RE2::Options::EncodingUTF8);
