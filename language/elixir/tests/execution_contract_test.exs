@@ -341,6 +341,7 @@ defmodule Praxo.ExecutionContractTests do
 
   defp test_exec04_cancellation_terminal_ordering do
     ref = :atomics.new(1, [])
+    parent = self()
 
     options = %Options{
       model: Agent.static_model("done"),
@@ -348,6 +349,7 @@ defmodule Praxo.ExecutionContractTests do
       allowed_tools: [],
       cancellation: fn -> :atomics.get(ref, 1) == 1 end,
       events: Sink.new(),
+      on_stream: fn part -> send(parent, {:ec04_stream, part.kind, part.data}) end,
       middleware: [%{after_run: fn _result, _error -> :atomics.put(ref, 1, 1) end}]
     }
 
@@ -356,7 +358,36 @@ defmodule Praxo.ExecutionContractTests do
     check(options.events.kinds == ["run.started", "run.failed"], "cancellation emits failure")
     check(terminal_count(options.events.kinds) == 1, "cancellation has one terminal event")
 
-    parent = self()
+    streams = drain2(:ec04_stream)
+
+    projections =
+      Enum.filter(streams, fn {kind, data} ->
+        kind == "values" and is_map(data) and Map.has_key?(data, "status")
+      end)
+
+    check(
+      projections == [{"values", %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"}}],
+      "cancellation emits typed stream projection once"
+    )
+
+    throwing_options = %Options{
+      model: Agent.static_model("done"),
+      policy: allow_policy(),
+      allowed_tools: [],
+      cancellation: fn -> true end,
+      events: Sink.new(),
+      on_stream: fn part ->
+        if is_map(part.data) and Map.has_key?(part.data, "status") do
+          raise "stream failed"
+        end
+      end
+    }
+
+    {:error, throwing_error, throwing_options} = run(throwing_options)
+    check(throwing_error.code == "AGENT_CANCELLED", "stream failure preserves cancellation")
+    check(throwing_options.events.kinds == ["run.started", "run.failed"], "stream failure still emits terminal")
+    check(terminal_count(throwing_options.events.kinds) == 1, "stream failure has one terminal event")
+
     ref = :atomics.new(1, [])
 
     sink =
