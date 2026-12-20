@@ -331,6 +331,7 @@ test_exec01_effective_call_history();
 test_exec02_stream_model_middleware();
 test_exec03_batch_outcome_observation();
 test_exec04_cancellation_commit_ordering();
+test_exec04_cancellation_stream_projection();
 test_exec05_primary_error_precedence();
 test_exec06_completion_delivery_failure();
 test_err03_effect_certainty();
@@ -668,6 +669,71 @@ assert(terminal_count(events) == 1);
     events{end + 1} = event.type;
     if strcmp(event.type, 'run.completed')
         cancel_flag = true;
+    end
+    end
+end
+
+function test_exec04_cancellation_stream_projection()
+cancel_flag = false;
+events = {};
+parts = {};
+order = {};
+options = praxo.candidate_options(@final_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @cancelled, 'onBeforeComplete', @arm_cancel, ...
+    'onEvent', @record_event, 'onStream', @record_stream);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_CANCELLED'));
+assert(isequal(events, {'run.started', 'run.failed'}));
+assert(terminal_count(events) == 1);
+assert(isequal(order, {'run.started', 'stream:cancelled', 'run.failed'}));
+assert(numel(parts) == 1);
+assert(strcmp(parts{1}.kind, 'values'));
+assert(parts{1}.step == 0);
+assert(strcmp(parts{1}.data.status, 'cancelled'));
+assert(strcmp(parts{1}.data.reason, 'AGENT_CANCELLED'));
+
+cancel_flag = false;
+events = {};
+order = {};
+options = praxo.candidate_options(@final_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @cancelled, 'onBeforeComplete', @arm_cancel, ...
+    'onEvent', @record_event, 'onStream', @failing_stream);
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_CANCELLED'));
+assert(strcmp(result.failure.operation, 'run.execute'));
+assert(isequal(events, {'run.started', 'run.failed'}));
+assert(terminal_count(events) == 1);
+assert(isequal(order, {'run.started', 'stream:cancelled', 'run.failed'}));
+
+    function response = final_model(~)
+    response = struct('content', 'answer');
+    end
+
+    function state = cancelled()
+    state = cancel_flag;
+    end
+
+    function arm_cancel(~)
+    cancel_flag = true;
+    end
+
+    function record_event(event)
+    events{end + 1} = event.type;
+    order{end + 1} = event.type;
+    end
+
+    function record_stream(part)
+    if strcmp(part.kind, 'values') && isfield(part.data, 'status')
+        parts{end + 1} = part;
+        order{end + 1} = 'stream:cancelled';
+    end
+    end
+
+    function failing_stream(part)
+    if strcmp(part.kind, 'values') && isfield(part.data, 'status') && ...
+            strcmp(part.data.status, 'cancelled')
+        order{end + 1} = 'stream:cancelled';
+        error('test:stream', 'stream down');
     end
     end
 end

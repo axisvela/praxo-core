@@ -112,6 +112,14 @@ if ~isempty(sink_failure)
 end
 
     function fail(failure)
+    if strcmp(failure.code, 'AGENT_CANCELLED')
+        try
+            praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
+                session_id, 'values', 0, ...
+                struct('status', 'cancelled', 'reason', 'AGENT_CANCELLED'));
+        catch
+        end
+    end
     result = praxo.CandidateInternal.fail_primary(on_event, result, failure);
     end
 

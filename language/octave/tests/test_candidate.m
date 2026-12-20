@@ -14,6 +14,7 @@ test_exec01_effective_call_history();
 test_exec02_model_middleware_order();
 test_exec03_batch_outcome_observation();
 test_exec04_cancellation_commit_ordering();
+test_exec04_cancellation_stream_projection();
 test_exec05_primary_error_precedence();
 test_exec06_completion_delivery_failure();
 test_err03_effect_certainty();
@@ -731,6 +732,90 @@ end
 
 function count = terminal_count(types)
 count = sum(strcmp(types, 'run.completed') | strcmp(types, 'run.failed'));
+end
+
+function test_exec04_cancellation_stream_projection()
+state = containers.Map();
+state('cancelled') = false;
+events = containers.Map();
+events('types') = {};
+log = containers.Map();
+log('items') = {};
+parts = containers.Map('KeyType', 'double', 'ValueType', 'any');
+count = containers.Map('KeyType', 'char', 'ValueType', 'double');
+count('n') = 0;
+options = praxo.agent_options(@(request) struct('content', 'done'));
+options.events = @(event) record_ordered_event(log, events, event);
+options.cancellation = @() state('cancelled');
+options.onStream = @(part) record_projection_stream(log, parts, count, part);
+options.middleware = {struct('afterRun', @(result, err) set_cancelled(state))};
+agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+    'toolScope', {}, 'allowWithoutPolicy', true));
+expect_failure('AGENT_CANCELLED', 'run.execute', @() praxo.candidate_run('go', agent));
+types = events('types');
+assert(isequal(types, {'run.started', 'run.failed'}));
+assert(terminal_count(types) == 1);
+assert(isequal(log('items'), {'run.started', 'stream:cancelled', 'run.failed'}));
+assert(count('n') == 1);
+part = parts(1);
+assert(strcmp(part.kind, 'values'));
+assert(part.step == 0);
+assert(strcmp(part.data.status, 'cancelled'));
+assert(strcmp(part.data.reason, 'AGENT_CANCELLED'));
+
+state = containers.Map();
+state('cancelled') = false;
+events = containers.Map();
+events('types') = {};
+log = containers.Map();
+log('items') = {};
+options = praxo.agent_options(@(request) struct('content', 'done'));
+options.events = @(event) record_ordered_event(log, events, event);
+options.cancellation = @() state('cancelled');
+options.onStream = @(part) failing_projection_stream(log, part);
+options.middleware = {struct('afterRun', @(result, err) set_cancelled(state))};
+agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+    'toolScope', {}, 'allowWithoutPolicy', true));
+err = expect_failure('AGENT_CANCELLED', 'run.execute', ...
+    @() praxo.candidate_run('go', agent));
+info = praxo.candidate_failure('info', err);
+assert(strcmp(info.code, 'AGENT_CANCELLED'));
+assert(strcmp(info.operation, 'run.execute'));
+types = events('types');
+assert(isequal(types, {'run.started', 'run.failed'}));
+assert(terminal_count(types) == 1);
+assert(isequal(log('items'), {'run.started', 'stream:cancelled', 'run.failed'}));
+end
+
+function record_ordered_event(log, events, event)
+items = events('types');
+items{end + 1} = event.kind;
+events('types') = items;
+items = log('items');
+items{end + 1} = event.kind;
+log('items') = items;
+end
+
+function record_projection_stream(log, parts, count, part)
+if strcmp(part.kind, 'values') && isfield(part.data, 'status') && ...
+        strcmp(part.data.status, 'cancelled')
+    next = count('n') + 1;
+    count('n') = next;
+    parts(next) = part;
+    items = log('items');
+    items{end + 1} = 'stream:cancelled';
+    log('items') = items;
+end
+end
+
+function failing_projection_stream(log, part)
+if strcmp(part.kind, 'values') && isfield(part.data, 'status') && ...
+        strcmp(part.data.status, 'cancelled')
+    items = log('items');
+    items{end + 1} = 'stream:cancelled';
+    log('items') = items;
+    error('test:stream', 'stream down');
+end
 end
 
 function test_exec05_primary_error_precedence()
