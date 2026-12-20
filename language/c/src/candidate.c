@@ -171,6 +171,15 @@ static const char *candidate_tool_error(const char *name, PxValue *arguments,
     return code;
 }
 
+static bool is_cancel_projection(const PxStreamPart *part) {
+    if (part == NULL || part->kind == NULL || part->step != 0
+            || !same(part->kind, "values")) {
+        return false;
+    }
+    return same(px_get_str(part->data, "status"), "cancelled")
+        && same(px_get_str(part->data, "reason"), "AGENT_CANCELLED");
+}
+
 static const char *candidate_stream(const PxStreamPart *part, void *ctx) {
     CandidateState *state = ctx;
     if (state->base->on_stream == NULL) {
@@ -178,7 +187,9 @@ static const char *candidate_stream(const PxStreamPart *part, void *ctx) {
     }
     const char *error = state->base->on_stream(part, state->base->stream_ctx);
     if (error != NULL) {
-        record_primary(state, "STREAM_DELIVERY_FAILED", "stream.deliver");
+        if (!is_cancel_projection(part)) {
+            record_primary(state, "STREAM_DELIVERY_FAILED", "stream.deliver");
+        }
         return "STREAM_DELIVERY_FAILED";
     }
     return NULL;

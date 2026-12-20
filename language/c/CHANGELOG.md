@@ -5,6 +5,9 @@
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, reject unsupported syntax and malformed
   schema shapes, and keep the pattern matcher in internal parser/matcher units.
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
 
 ## 0.25.0 - 2026-12-20
 
