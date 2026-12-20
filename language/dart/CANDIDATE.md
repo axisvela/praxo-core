@@ -94,6 +94,13 @@ explicit `retrySafe`.
 messages, tool names, URLs, arguments and causes are rejected. These are bounded
 projection helpers, not an exporter implementation.
 
+An optional run `deadline` enters a Zone-scoped deadline context, propagates
+remaining time and ownership to nested calls, and maps expiry to
+`AGENT_DEADLINE_EXCEEDED`. An optional `outcomeLedger` records exactly one
+terminal `OutcomeRecord` per run; ledger failures and after-run/reporting
+failures are retained locally as secondary errors without replacing the primary
+result or error.
+
 ## Verification And Gaps
 
 ```powershell
@@ -111,7 +118,7 @@ package through `dart pub` and checks allow and deny governance.
 
 Outstanding boundaries: models, tools, policies, middleware, hook handlers and
 sinks remain caller-owned service objects. Parallel tools are a bounded batch
-observer. The Core does not provide durable execution, exactly-once effects, an
-effect ledger, exporter-specific metrics emission, secondary-error storage,
-execution-deadline integration, native remote-code handling, or full Go hook
-parity. No retries or zero-effects guarantee can be inferred from any code.
+observer. The Core does not provide durable execution, exactly-once effects, a
+durable effect ledger, exporter-specific metrics emission, native remote-code
+handling, or full Go hook parity. No retries or zero-effects guarantee can be
+inferred from any code.

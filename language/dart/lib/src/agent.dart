@@ -1,4 +1,5 @@
 import 'errors.dart';
+import 'execution.dart';
 import 'hitl.dart';
 import 'json.dart';
 import 'models.dart';
@@ -129,6 +130,10 @@ class AgentOptions {
   void Function(String)? onDelta;
   /// Handles typed run-stream projections.
   StreamHandler? onStream;
+  /// Optional execution deadline bounding this run.
+  Duration? deadline;
+  /// Optional terminal outcome ledger for this run.
+  OutcomeLedger? outcomeLedger;
 
   /// Creates a AgentOptions instance.
   AgentOptions(
@@ -150,6 +155,8 @@ class AgentOptions {
     this.requireToolScope = false,
     this.onDelta,
     this.onStream,
+    this.deadline,
+    this.outcomeLedger,
   });
 }
 
@@ -174,9 +181,19 @@ class Agent {
 
   /// Handles run().
   RunResult run(Session session, String prompt) {
+    final deadline = options.deadline;
+    if (deadline != null && deadline <= Duration.zero) {
+      throw const DeadlineExceededError();
+    }
+    if (deadline == null) return _runInContext(session, prompt);
+    return withDeadlineContext(deadline, () => _runInContext(session, prompt));
+  }
+
+  RunResult _runInContext(Session session, String prompt) {
     final maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
     final runId =
         'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
+    final ledger = options.outcomeLedger;
     final messages = <Message>[...session.messages];
     if (options.systemPrompt.isNotEmpty) {
       messages.insert(0, Message.text(roleSystem, options.systemPrompt));
@@ -184,11 +201,14 @@ class Agent {
     messages.add(Message.text(roleUser, prompt));
     var usage = const Usage();
     try {
+      _checkDeadline();
       _emitStream(runId, session.id, 'values', 0,
           {'prompt': prompt, 'messages': messages.length});
       _emit('run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
+        _checkDeadline();
         _authorize(Action(kind: 'model.generate', sessionId: session.id));
+        _checkDeadline();
         if (options.context != null) {
           final (compacted, ok) = options.context!.compact(messages);
           if (!ok) {
@@ -198,6 +218,7 @@ class Agent {
             ..clear()
             ..addAll(compacted);
         }
+        _checkDeadline();
         final request = Request(
           messages: messages,
           tools: _advertisedTools(),
@@ -210,10 +231,15 @@ class Agent {
             throw const PraxoError(
                 'AGENT_STREAM', 'agent: model does not support streaming');
           }
-          response = model.generateStream(request, options.onDelta!);
+          final onDelta = options.onDelta!;
+          response = model.generateStream(request, (delta) {
+            _checkDeadline();
+            onDelta(delta);
+          });
         } else {
           response = options.model.generate(request);
         }
+        _checkDeadline();
         final message = response.message;
         _emitStream(runId, session.id, 'messages', step, message);
         usage = usage.plus(response.usage);
@@ -223,6 +249,7 @@ class Agent {
         }
         messages.add(message);
         if (message.toolCalls.isEmpty) {
+          _checkDeadline();
           final result = RunResult(
             runId: runId,
             output: message.content ?? '',
@@ -231,11 +258,18 @@ class Agent {
           );
           _emitStream(runId, session.id, 'checkpoint', result.steps, result);
           _emit('run.completed', session.id, runId);
+          try {
+            _recordOutcome(ledger, runId, session.id, 'succeeded', 'OK');
+          } catch (_) {
+            // Ledger failures never replace a completed result.
+          }
           return result;
         }
         for (final call in message.toolCalls) {
+          _checkDeadline();
           final (toolMessage, toolName) =
               _invokeTool(call, runId, session.id, step);
+          _checkDeadline();
           messages.add(toolMessage);
           _emitStream(runId, session.id, 'updates', step, {
             'messages': messages.length,
@@ -245,17 +279,71 @@ class Agent {
       }
       throw const PraxoError('AGENT_MAX_STEPS', 'maximum steps');
     } catch (error) {
-      try {
-        _emit('run.failed', session.id, runId, {'error': error.toString()});
-      } catch (_) {
-        // event sinks must not mask the run error
+      var finalError = error;
+      if (deadlineExpired() && !_isDeadlineLike(finalError)) {
+        final deadlineError = const DeadlineExceededError();
+        attachSecondary(deadlineError, finalError);
+        for (final secondary in secondaryErrors(finalError)) {
+          attachSecondary(deadlineError, secondary);
+        }
+        finalError = deadlineError;
       }
-      rethrow;
+      try {
+        _emit('run.failed', session.id, runId, {
+          'error': finalError.toString(),
+        });
+      } catch (reportingError) {
+        attachSecondary(finalError, reportingError);
+      }
+      try {
+        final state = finalError is PraxoError &&
+                finalError.code == 'AGENT_CANCELLED'
+            ? 'cancelled'
+            : 'failed';
+        final reason = finalError is PraxoError && finalError.code.isNotEmpty
+            ? finalError.code
+            : 'EXECUTION_INTERNAL';
+        _recordOutcome(ledger, runId, session.id, state, reason);
+      } catch (ledgerError) {
+        attachSecondary(finalError, ledgerError);
+      }
+      if (identical(finalError, error)) {
+        rethrow;
+      }
+      throw finalError;
     }
+  }
+
+  void _checkDeadline() {
+    if (deadlineExpired()) {
+      throw const DeadlineExceededError();
+    }
+  }
+
+  bool _isDeadlineLike(Object error) =>
+      error is PraxoError && error.code == 'AGENT_DEADLINE_EXCEEDED';
+
+  void _recordOutcome(
+    OutcomeLedger? ledger,
+    String runId,
+    String sessionId,
+    String state,
+    String reason,
+  ) {
+    if (ledger == null) return;
+    ledger.recordOutcome(OutcomeRecord(
+      runId: runId,
+      sessionId: sessionId,
+      state: state,
+      reason: reason,
+      effectCertainty: 'unknown',
+      retryAuthorized: false,
+    ));
   }
 
   (Message, String) _invokeTool(
       ToolCall call, String runId, String sessionId, int step) {
+    _checkDeadline();
     final originalName = call.name;
     final originalArguments =
         Json.parse(Json.stringify(call.arguments)) as Map<String, dynamic>;
@@ -268,6 +356,7 @@ class Agent {
       toolName: originalName,
       arguments: originalArguments,
     ));
+    _checkDeadline();
     final registry = options.tools;
     if (registry == null) {
       throw const PraxoError('TOOL_NOT_FOUND', 'tool is not registered');
@@ -291,6 +380,7 @@ class Agent {
             Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
       ));
     }
+    _checkDeadline();
     final tool = registry.get(active.name);
     _emit('tool.call', sessionId, runId, {
       'name': active.name,
@@ -306,13 +396,18 @@ class Agent {
     dynamic value;
     try {
       value = tool.invoke(resolvedArguments);
+      _checkDeadline();
     } catch (error) {
-      _emitStream(runId, sessionId, 'tasks', step, {
-        'status': 'end',
-        'name': active.name,
-        'result': null,
-        'error': error.toString(),
-      });
+      try {
+        _emitStream(runId, sessionId, 'tasks', step, {
+          'status': 'end',
+          'name': active.name,
+          'result': null,
+          'error': error.toString(),
+        });
+      } catch (reportingError) {
+        attachSecondary(error, reportingError);
+      }
       rethrow;
     }
     _emitStream(runId, sessionId, 'tasks', step, {
