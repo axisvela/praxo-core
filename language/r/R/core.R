@@ -671,6 +671,13 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   }, error = function(error) {
     if (!after_run_invoked) after_run(NULL, error)
     if (!completion_started) {
+      if (identical(error_code(error), "AGENT_CANCELLED")) {
+        tryCatch(
+          emit_stream("values", 0L,
+                      list(status = "cancelled", reason = "AGENT_CANCELLED")),
+          error = function(ignored) NULL
+        )
+      }
       data <- list(error = conditionMessage(error))
       if (!is.null(error_projector)) {
         projected <- tryCatch(error_projector(error), error = function(ignored) NULL)

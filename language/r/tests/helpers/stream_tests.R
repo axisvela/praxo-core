@@ -184,6 +184,64 @@ stream_tests <- function() {
   stopifnot(identical(conditionMessage(governed_error$cause),
                       conditionMessage(primary)))
   stopifnot(identical(boom_calls$n, 1L), identical(ok_calls$n, 1L))
+
+  cancel_flag <- new.env(parent = emptyenv())
+  cancel_flag$value <- FALSE
+  cancel_model <- function(request) {
+    cancel_flag$value <- TRUE
+    response(message(roles$assistant, "done"))
+  }
+  cancel_parts <- new.env(parent = emptyenv())
+  cancel_parts$items <- list()
+  cancel_events <- new.env(parent = emptyenv())
+  cancel_events$items <- list()
+  cancel_options <- candidate_options(
+    cancel_model, scope = character(), allow_no_policy = TRUE,
+    cancellation = function() cancel_flag$value,
+    events = list(emit = function(event) {
+      cancel_events$items[[length(cancel_events$items) + 1L]] <- event
+    }),
+    on_stream = function(part) {
+      cancel_parts$items[[length(cancel_parts$items) + 1L]] <- part
+    }
+  )
+  cancel_error <- candidate_expect(
+    candidate_run(cancel_options, "go"), "AGENT_CANCELLED", "run.execute"
+  )
+  stopifnot(identical(cancel_error$code, "AGENT_CANCELLED"))
+  projections <- Filter(function(part) {
+    identical(part$kind, "values") && is.list(part$data) &&
+      identical(part$data$status, "cancelled")
+  }, cancel_parts$items)
+  stopifnot(length(projections) == 1L)
+  stopifnot(identical(projections[[1L]]$step, 0L))
+  stopifnot(identical(projections[[1L]]$data,
+                      list(status = "cancelled", reason = "AGENT_CANCELLED")))
+  cancel_types <- vapply(cancel_events$items, function(event) event$type, character(1))
+  stopifnot(identical(sum(cancel_types == "run.failed"), 1L))
+  stopifnot(identical(sum(cancel_types == "run.completed"), 0L))
+  stopifnot(identical(cancel_types[[length(cancel_types)]], "run.failed"))
+
+  cancel_flag$value <- FALSE
+  cancel_events$items <- list()
+  cancel_parts$items <- list()
+  throwing_cancel <- candidate_options(
+    cancel_model, scope = character(), allow_no_policy = TRUE,
+    cancellation = function() cancel_flag$value,
+    events = list(emit = function(event) {
+      cancel_events$items[[length(cancel_events$items) + 1L]] <- event
+    }),
+    on_stream = function(part) {
+      if (identical(part$data$status, "cancelled")) stop(native)
+    }
+  )
+  preserved <- candidate_expect(
+    candidate_run(throwing_cancel, "go"), "AGENT_CANCELLED", "run.execute"
+  )
+  stopifnot(inherits(preserved$cause, "praxo_error"))
+  stopifnot(identical(preserved$cause$code, "AGENT_CANCELLED"))
+  throwing_types <- vapply(cancel_events$items, function(event) event$type, character(1))
+  stopifnot(identical(sum(throwing_types == "run.failed"), 1L))
   cat("R stream tests passed\n")
 }
 
