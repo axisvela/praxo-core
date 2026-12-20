@@ -6,11 +6,6 @@ static void agent_emit(const PxAgentOptions *options, const char *kind) {
     }
 }
 
-static PxValue *agent_fail(const PxAgentOptions *options, const char *code) {
-    agent_emit(options, "run.failed");
-    return (PxValue *)code;
-}
-
 static void agent_stream_time(char *out, size_t size) {
     time_t now = time(NULL);
     struct tm value;
@@ -38,6 +33,26 @@ static const char *agent_stream(const PxAgentOptions *options,
         .at = at,
     };
     return options->on_stream(&part, options->stream_ctx);
+}
+
+static void agent_emit_cancel_projection(PxArena *arena,
+        const PxAgentOptions *options) {
+    if (options->on_stream == NULL) {
+        return;
+    }
+    PxValue *data = px_obj(arena);
+    px_obj_set(arena, data, "status", px_str(arena, "cancelled"));
+    px_obj_set(arena, data, "reason", px_str(arena, "AGENT_CANCELLED"));
+    (void)agent_stream(options, "values", 0, data);
+}
+
+static PxValue *agent_fail(PxArena *arena, const PxAgentOptions *options,
+        const char *code) {
+    if (code != NULL && strcmp(code, "AGENT_CANCELLED") == 0) {
+        agent_emit_cancel_projection(arena, options);
+    }
+    agent_emit(options, "run.failed");
+    return (PxValue *)code;
 }
 
 typedef struct {
@@ -172,10 +187,10 @@ static const char *agent_interrupt(PxArena *arena,
     return "AGENT_INTERRUPT_DECISION_INVALID";
 }
 
-static const char *agent_fail_run(const PxAgentOptions *options, size_t entered,
-        const char *code) {
+static const char *agent_fail_run(PxArena *arena,
+        const PxAgentOptions *options, size_t entered, const char *code) {
     (void)agent_after_run(options, entered, code);
-    agent_fail(options, code);
+    agent_fail(arena, options, code);
     return code;
 }
 

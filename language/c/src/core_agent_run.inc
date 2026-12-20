@@ -91,32 +91,32 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
     px_obj_set(arena, values_data, "messages", px_num(arena, (double)messages->as.array.len));
     const char *stream_error_code = agent_stream(options, "values", 0, values_data);
     if (stream_error_code != NULL) {
-        return agent_fail_run(options, entered, stream_error_code);
+        return agent_fail_run(arena, options, entered, stream_error_code);
     }
     agent_emit(options, "run.started");
     for (int step = 1; step <= limit; step++) {
         cancelled = agent_cancel_code(options);
         if (cancelled != NULL) {
-            return agent_fail_run(options, entered, cancelled);
+            return agent_fail_run(arena, options, entered, cancelled);
         }
         const char *model_denied = agent_authorize(options, "model.generate",
             "", "", NULL);
         if (model_denied != NULL) {
-            return agent_fail_run(options, entered, model_denied);
+            return agent_fail_run(arena, options, entered, model_denied);
         }
         const char *stream_error = NULL;
         const char *(*on_delta)(const char *, void *) = options->on_delta;
         PxValue *response = agent_model_chain(options, 0, arena, messages,
             advertised_tools, on_delta, &stream_error);
         if (stream_error != NULL) {
-            return agent_fail_run(options, entered, stream_error);
+            return agent_fail_run(arena, options, entered, stream_error);
         }
         if (response == NULL || response->type != PX_OBJ) {
-            return agent_fail_run(options, entered, "MODEL_ERROR");
+            return agent_fail_run(arena, options, entered, "MODEL_ERROR");
         }
         cancelled = agent_cancel_code(options);
         if (cancelled != NULL) {
-            return agent_fail_run(options, entered, cancelled);
+            return agent_fail_run(arena, options, entered, cancelled);
         }
         const char *content = px_get_str(response, "content");
         if (content == NULL) {
@@ -129,18 +129,18 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         if (!isfinite(input) || !isfinite(output) || input < 0 || output < 0
                 || input > (double)(LONG_MAX / 2)
                 || output > (double)(LONG_MAX / 2)) {
-            return agent_fail_run(options, entered, "AGENT_INVALID_USAGE");
+            return agent_fail_run(arena, options, entered, "AGENT_INVALID_USAGE");
         }
         result->input_tokens += (long)input;
         result->output_tokens += (long)output;
         if (options->max_tokens > 0
                 && result->input_tokens + result->output_tokens > options->max_tokens) {
-            return agent_fail_run(options, entered, "AGENT_MAX_TOKENS");
+            return agent_fail_run(arena, options, entered, "AGENT_MAX_TOKENS");
         }
         PxValue *calls = px_obj_get(response, "toolCalls");
         stream_error_code = agent_stream(options, "messages", step, response);
         if (stream_error_code != NULL) {
-            return agent_fail_run(options, entered, stream_error_code);
+            return agent_fail_run(arena, options, entered, stream_error_code);
         }
         result->steps = step;
         if (calls == NULL || calls->type != PX_ARR || calls->as.array.len == 0) {
@@ -150,16 +150,16 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             px_arr_push(arena, messages, assistant);
             cancelled = agent_cancel_code(options);
             if (cancelled != NULL) {
-                return agent_fail_run(options, entered, cancelled);
+                return agent_fail_run(arena, options, entered, cancelled);
             }
             const char *cleanup = agent_after_run(options, entered, NULL);
             if (cleanup != NULL) {
-                agent_fail(options, cleanup);
+                agent_fail(arena, options, cleanup);
                 return cleanup;
             }
             cancelled = agent_cancel_code(options);
             if (cancelled != NULL) {
-                agent_fail(options, cancelled);
+                agent_fail(arena, options, cancelled);
                 return cancelled;
             }
             result->output = content;
@@ -192,36 +192,36 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         size_t job_count = calls->as.array.len;
         CAgentJob *jobs = calloc(job_count, sizeof(CAgentJob));
         if (jobs == NULL) {
-            return agent_fail_run(options, entered, "AGENT_INTERNAL");
+            return agent_fail_run(arena, options, entered, "AGENT_INTERNAL");
         }
         PxValue *effective_calls = px_arr(arena);
         for (size_t index = 0; index < job_count; index++) {
             cancelled = agent_cancel_code(options);
             if (cancelled != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, cancelled);
+                return agent_fail_run(arena, options, entered, cancelled);
             }
             PxValue *call = calls->as.array.items[index];
             if (call == NULL || call->type != PX_OBJ) {
                 free(jobs);
-                return agent_fail_run(options, entered, "MODEL_ERROR");
+                return agent_fail_run(arena, options, entered, "MODEL_ERROR");
             }
             const char *original_name = px_get_str(call, "name");
             const char *id = px_get_str(call, "id");
             PxValue *original_arguments = px_obj_get(call, "arguments");
             if (original_name == NULL || id == NULL || original_arguments == NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, "MODEL_ERROR");
+                return agent_fail_run(arena, options, entered, "MODEL_ERROR");
             }
             if (!agent_tool_allowed(options, original_name)) {
                 free(jobs);
-                return agent_fail_run(options, entered, "AGENT_TOOL_NOT_ALLOWED");
+                return agent_fail_run(arena, options, entered, "AGENT_TOOL_NOT_ALLOWED");
             }
             const char *denied = agent_authorize(options, "tool.invoke", "",
                 original_name, original_arguments);
             if (denied != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, denied);
+                return agent_fail_run(arena, options, entered, denied);
             }
             char *original_json = px_stringify(arena, original_arguments);
             const char *active_name = original_name;
@@ -239,7 +239,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             }
             if (!agent_tool_allowed(options, active_name)) {
                 free(jobs);
-                return agent_fail_run(options, entered, "AGENT_TOOL_NOT_ALLOWED");
+                return agent_fail_run(arena, options, entered, "AGENT_TOOL_NOT_ALLOWED");
             }
             int skip = 0;
             char *skip_json = NULL;
@@ -247,7 +247,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                 active_name, &active_arguments, &skip, &skip_json);
             if (interrupt_error != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, interrupt_error);
+                return agent_fail_run(arena, options, entered, interrupt_error);
             }
             char *active_json = px_stringify(arena, active_arguments);
             PxValue *effective = px_obj(arena);
@@ -270,13 +270,13 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                     active_name, active_arguments);
                 if (denied != NULL) {
                     free(jobs);
-                    return agent_fail_run(options, entered, denied);
+                    return agent_fail_run(arena, options, entered, denied);
                 }
             }
             cancelled = agent_cancel_code(options);
             if (cancelled != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, cancelled);
+                return agent_fail_run(arena, options, entered, cancelled);
             }
             agent_emit(options, "tool.call");
             PxValue *task_start = px_obj(arena);
@@ -286,7 +286,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             stream_error_code = agent_stream(options, "tasks", step, task_start);
             if (stream_error_code != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, stream_error_code);
+                return agent_fail_run(arena, options, entered, stream_error_code);
             }
             jobs[index].name = active_name;
             jobs[index].id = id;
@@ -315,7 +315,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                     free(threads);
                     free(contexts);
                     free(jobs);
-                    return agent_fail_run(options, entered, "AGENT_INTERNAL");
+                    return agent_fail_run(arena, options, entered, "AGENT_INTERNAL");
                 }
                 for (size_t item = 0; item < batch; item++) {
                     contexts[item].options = options;
@@ -346,7 +346,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                         }
                     }
                     free(jobs);
-                    return agent_fail_run(options, entered, cancelled);
+                    return agent_fail_run(arena, options, entered, cancelled);
                 }
                 if (jobs[index].skip) {
                     if (options->on_tool_result != NULL) {
@@ -405,7 +405,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                     }
                 }
                 free(jobs);
-                return agent_fail_run(options, entered,
+                return agent_fail_run(arena, options, entered,
                     first_tool_error != NULL ? first_tool_error : stream_error_code);
             }
         }
@@ -416,7 +416,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                 }
             }
             free(jobs);
-            return agent_fail_run(options, entered, first_tool_error);
+            return agent_fail_run(arena, options, entered, first_tool_error);
         }
         for (size_t index = 0; index < job_count; index++) {
             PxValue *message = px_obj(arena);
@@ -435,10 +435,10 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             stream_error_code = agent_stream(options, "updates", step, update);
             if (stream_error_code != NULL) {
                 free(jobs);
-                return agent_fail_run(options, entered, stream_error_code);
+                return agent_fail_run(arena, options, entered, stream_error_code);
             }
         }
         free(jobs);
     }
-    return agent_fail_run(options, entered, "AGENT_MAX_STEPS");
+    return agent_fail_run(arena, options, entered, "AGENT_MAX_STEPS");
 }

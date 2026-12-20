@@ -420,6 +420,124 @@ static void test_exec04_committed(void) {
 }
 
 typedef struct {
+    int cancel;
+    int stream_fail;
+    int saw_failed;
+    int projections;
+    int projection_valid;
+    int projection_before_failed;
+    char events[8][16];
+    int event_count;
+} Exec04ProjectionState;
+
+static const char *exec04_projection_stream(const PxStreamPart *part, void *ctx) {
+    Exec04ProjectionState *state = ctx;
+    if (part == NULL || part->kind == NULL
+            || strcmp(part->kind, "values") != 0 || part->step != 0) {
+        return NULL;
+    }
+    const char *status = px_get_str(part->data, "status");
+    if (status == NULL || strcmp(status, "cancelled") != 0) {
+        return NULL;
+    }
+    state->projections++;
+    state->projection_valid =
+        same(px_get_str(part->data, "reason"), "AGENT_CANCELLED");
+    state->projection_before_failed = !state->saw_failed;
+    return state->stream_fail ? "STREAM_DOWN" : NULL;
+}
+
+static void exec04_projection_emit(const char *kind, void *ctx) {
+    Exec04ProjectionState *state = ctx;
+    if (state->event_count < 8) {
+        snprintf(state->events[state->event_count],
+            sizeof(state->events[state->event_count]), "%s", kind);
+        state->event_count++;
+    }
+    if (same(kind, "run.failed")) {
+        state->saw_failed = 1;
+    }
+}
+
+static const char *exec04_projection_after_run(const char *error, void *ctx) {
+    (void)error;
+    Exec04ProjectionState *state = ctx;
+    state->cancel = 1;
+    return NULL;
+}
+
+static int exec04_projection_cancelled(void *ctx) {
+    Exec04ProjectionState *state = ctx;
+    return state->cancel;
+}
+
+static void test_exec04_cancellation_projection(void) {
+    for (int stream_fail = 0; stream_fail < 2; stream_fail++) {
+        PxArena arena;
+        px_arena_init(&arena);
+        Exec04ProjectionState state = {.stream_fail = stream_fail};
+        PxAgentMiddleware middleware = {
+            .after_run = exec04_projection_after_run,
+            .ctx = &state,
+        };
+        PxAgentOptions options = {
+            .generate = exec04_model,
+            .ctx = &state,
+            .cancelled = exec04_projection_cancelled,
+            .emit = exec04_projection_emit,
+            .on_stream = exec04_projection_stream,
+            .stream_ctx = &state,
+            .middleware = &middleware,
+            .middleware_count = 1,
+        };
+        PxAgentResult result;
+        const char *error = px_agent_run(&arena, &options, NULL, "go", &result);
+        assert(same(error, "AGENT_CANCELLED"));
+        assert(state.projections == 1);
+        assert(state.projection_valid);
+        assert(state.projection_before_failed);
+        assert(state.event_count == 2);
+        assert(same(state.events[0], "run.started"));
+        assert(same(state.events[1], "run.failed"));
+        px_arena_free(&arena);
+
+        px_arena_init(&arena);
+        state = (Exec04ProjectionState){.stream_fail = stream_fail};
+        middleware = (PxAgentMiddleware){
+            .after_run = exec04_projection_after_run,
+            .ctx = &state,
+        };
+        options = (PxAgentOptions){
+            .generate = exec04_model,
+            .ctx = &state,
+            .cancelled = exec04_projection_cancelled,
+            .emit = exec04_projection_emit,
+            .on_stream = exec04_projection_stream,
+            .stream_ctx = &state,
+            .middleware = &middleware,
+            .middleware_count = 1,
+        };
+        PxCandidateControls controls;
+        px_candidate_controls_init(&controls);
+        controls.allow_without_policy = true;
+        controls.tool_scope_provided = true;
+        PxCandidateFailure failure;
+        error = px_candidate_agent_run(&arena, &options, &controls, NULL,
+            "go", &result, &failure);
+        assert(same(error, "AGENT_CANCELLED"));
+        assert(same(failure.code, "AGENT_CANCELLED"));
+        assert(same(failure.operation, "run.execute"));
+        assert(state.projections == 1);
+        assert(state.projection_valid);
+        assert(state.projection_before_failed);
+        assert(state.event_count == 2);
+        assert(same(state.events[0], "run.started"));
+        assert(same(state.events[1], "run.failed"));
+        px_arena_free(&arena);
+    }
+}
+
+typedef struct {
     int cleanup_calls;
     int failed;
     char code[48];
@@ -672,6 +790,7 @@ int main(int argc, char **argv) {
     if (name == NULL || strcmp(name, "exec-04") == 0) {
         test_exec04_precommit();
         test_exec04_committed();
+        test_exec04_cancellation_projection();
     }
     if (name == NULL || strcmp(name, "exec-05") == 0) {
         test_exec05();
