@@ -43,14 +43,14 @@ boolean), `properties`, `required`, `items`, `enum`, `minLength`, `maxLength`,
 unsupported keywords such as `$ref`, `allOf`, `anyOf`, `oneOf`, `not`,
 `additionalProperties`, and `format`; a `minimum` or `maximum` of zero is treated
 as unset. Use a full JSON Schema library when those keywords are required.
-Python, TypeScript, Java, Rust, C#, and OCaml enforce the documented stricter
+Python, TypeScript, Java, and Rust enforce the documented stricter
 `praxo-re2-portable-v1` pattern profile and reject unsupported syntax
 explicitly; see [`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json).
-Go/RE2 and Rust's `regex` crate run in linear time; Python, TypeScript, Java,
-C#, and OCaml additionally reject nested overlapping variable quantifiers,
-nullable or ambiguous quantified groups, more than three overlapping variable
-quantifiers in a sequence segment without a mandatory disjoint separator, and
-group nesting deeper than 32 before invoking their matcher. Pattern and input
+Go/RE2 and Rust's `regex` crate run in linear time; Python, TypeScript, and
+Java additionally reject nested overlapping variable quantifiers, nullable or
+ambiguous quantified groups, more than three overlapping variable quantifiers
+in a sequence segment without a mandatory disjoint separator, and group nesting
+deeper than 32 before invoking their host regex engines. Pattern and input
 length limits remain the caller's responsibility on backtracking engines.
 `enum` applies without `type` and compares JSON null, arrays, objects, and
 numbers with JSON-aware equality.
