@@ -23,6 +23,9 @@ __global (
 	execution_projection_trace []string
 	execution_stream_fail bool
 	execution_after_run int
+	deadline_test_remaining i64
+	deadline_test_owned bool
+	cancel_flag bool
 	shared_calls        int
 	shared_model_calls  int
 	shared_hint_base_url string
@@ -2853,6 +2856,223 @@ fn test_portable_shared_config() {
 	test_shared_extension_required_optional()
 }
 
+fn deadline_probe_model(_request praxo.Request) !praxo.Response {
+	if remaining := praxo.remaining_time_ms() {
+		deadline_test_remaining = remaining
+	} else {
+		deadline_test_remaining = -1
+	}
+	deadline_test_owned = praxo.deadline_owned()
+	return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}),
+		praxo.usage(0, 0))
+}
+
+fn deadline_sleep_model(_request praxo.Request) !praxo.Response {
+	time.sleep(60 * time.millisecond)
+	return praxo.response(praxo.message_assistant('late', []praxo.ToolCall{}),
+		praxo.usage(0, 0))
+}
+
+fn deadline_failing_model(_request praxo.Request) !praxo.Response {
+	return praxo.praxo_error('MODEL_ERROR', 'model down')
+}
+
+fn deadline_failing_ledger(_record praxo.OutcomeRecord) ! {
+	return error('ledger down')
+}
+
+fn deadline_cleanup_failure(_result praxo.RunResult, _failure string) ! {
+	return error('cleanup failed')
+}
+
+fn deadline_mark_cancel(_result praxo.RunResult, _failure string) ! {
+	cancel_flag = true
+}
+
+fn test_execution_deadline_and_outcome() {
+	mut probe_opts := praxo.agent_options(praxo.callback_model(deadline_probe_model))
+	probe_opts.policy = allow_all_policy
+	probe_opts.deadline_ms = i64(1000)
+	mut probe_ledger := praxo.memory_outcome_ledger()
+	probe_opts.outcome_ledger = probe_ledger.record_outcome
+	deadline_test_remaining = -1
+	deadline_test_owned = false
+	probe := candidate.assemble_candidate(probe_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	result := probe.run(praxo.session('deadline-success', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert result.output == 'done'
+	assert deadline_test_remaining > 0
+	assert deadline_test_owned
+	assert !praxo.deadline_expired()
+	assert !praxo.deadline_owned()
+	records := probe_ledger.all_records()
+	assert records.len == 1
+	assert records[0].state == 'succeeded'
+	assert records[0].reason == 'OK'
+	assert records[0].effect_certainty == 'unknown'
+	assert !records[0].retry_authorized
+
+	mut expired_opts := praxo.agent_options(praxo.callback_model(deadline_sleep_model))
+	expired_opts.policy = allow_all_policy
+	expired_opts.deadline_ms = i64(15)
+	mut expired_ledger := praxo.memory_outcome_ledger()
+	expired_opts.outcome_ledger = expired_ledger.record_outcome
+	expired := candidate.assemble_candidate(expired_opts, candidate.candidate_controls(
+		[]string{}, false, false)) or { panic(err) }
+	mut code := ''
+	expired.run(praxo.session('deadline-expired', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_DEADLINE_EXCEEDED'
+	assert !praxo.deadline_expired()
+	expired_records := expired_ledger.all_records()
+	assert expired_records.len == 1
+	assert expired_records[0].state == 'failed'
+	assert expired_records[0].reason == 'AGENT_DEADLINE_EXCEEDED'
+
+	mut rejected_opts := praxo.agent_options(praxo.callback_model(deadline_probe_model))
+	rejected_opts.policy = allow_all_policy
+	rejected_opts.deadline_ms = i64(0)
+	rejected := candidate.assemble_candidate(rejected_opts, candidate.candidate_controls(
+		[]string{}, false, false)) or { panic(err) }
+	code = ''
+	rejected.run(praxo.session('deadline-rejected', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_DEADLINE_EXCEEDED'
+
+	cancel_flag = false
+	mut cancel_opts := praxo.agent_options(praxo.static_model('done'))
+	cancel_opts.policy = allow_all_policy
+	cancel_opts = candidate.candidate_cancellation(cancel_opts, fn () bool {
+		return cancel_flag
+	})
+	cancel_opts = candidate.candidate_after_run(cancel_opts, deadline_mark_cancel)
+	mut cancel_ledger := praxo.memory_outcome_ledger()
+	cancel_opts.outcome_ledger = cancel_ledger.record_outcome
+	cancel_assembled := candidate.assemble_candidate(cancel_opts,
+		candidate.candidate_controls([]string{}, false, false)) or { panic(err) }
+	code = ''
+	cancel_assembled.run(praxo.session('deadline-cancel', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_CANCELLED'
+	cancel_records := cancel_ledger.all_records()
+	assert cancel_records.len == 1
+	assert cancel_records[0].state == 'cancelled'
+	assert cancel_records[0].reason == 'AGENT_CANCELLED'
+
+	mut ledger_fail_opts := praxo.agent_options(praxo.callback_model(deadline_failing_model))
+	ledger_fail_opts.policy = allow_all_policy
+	ledger_fail_opts.outcome_ledger = deadline_failing_ledger
+	ledger_fail := candidate.assemble_candidate(ledger_fail_opts,
+		candidate.candidate_controls([]string{}, false, false)) or { panic(err) }
+	mut secondaries := []string{}
+	code = ''
+	ledger_fail.run(praxo.session('ledger-failure', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		secondaries = candidate.candidate_secondary_errors(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_MODEL_FAILED'
+	assert 'ledger down' in secondaries
+
+	mut cleanup_opts := praxo.agent_options(praxo.callback_model(deadline_failing_model))
+	cleanup_opts.policy = allow_all_policy
+	cleanup_opts = candidate.candidate_after_run(cleanup_opts, deadline_cleanup_failure)
+	cleanup := candidate.assemble_candidate(cleanup_opts,
+		candidate.candidate_controls([]string{}, false, false)) or { panic(err) }
+	secondaries = []
+	code = ''
+	cleanup.run(praxo.session('cleanup-secondary', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		secondaries = candidate.candidate_secondary_errors(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_MODEL_FAILED'
+	assert 'cleanup failed' in secondaries
+
+	mut validated := praxo.memory_outcome_ledger()
+	valid := praxo.OutcomeRecord{
+		run_id: 'run-1'
+		session_id: 's1'
+		state: 'succeeded'
+		reason: 'OK'
+		effect_certainty: 'unknown'
+		retry_authorized: false
+	}
+	validated.record_outcome(valid) or { panic(err) }
+	assert validated.load_outcome('run-1') or { panic('missing outcome') }.state == 'succeeded'
+	committed := praxo.OutcomeRecord{
+		run_id: 'run-1'
+		session_id: 's1'
+		state: 'failed'
+		reason: 'AGENT_DEADLINE_EXCEEDED'
+		effect_certainty: 'committed'
+		retry_authorized: true
+	}
+	validated.record_outcome(committed) or { panic(err) }
+	assert validated.all_records().len == 1
+	assert validated.all_records()[0].effect_certainty == 'committed'
+	assert validated.all_records()[0].retry_authorized
+	no_effect := praxo.OutcomeRecord{
+		run_id: 'run-2'
+		session_id: 's1'
+		state: 'cancelled'
+		reason: 'AGENT_CANCELLED'
+		effect_certainty: 'no-effect'
+		retry_authorized: true
+	}
+	validated.record_outcome(no_effect) or { panic(err) }
+	assert validated.all_records().len == 2
+
+	mut invalid_rejected := false
+	invalid := valid
+	invalid_run := praxo.OutcomeRecord{
+		run_id: ''
+		session_id: invalid.session_id
+		state: invalid.state
+		reason: invalid.reason
+		effect_certainty: invalid.effect_certainty
+		retry_authorized: invalid.retry_authorized
+	}
+	validated.record_outcome(invalid_run) or {
+		invalid_rejected = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert invalid_rejected
+	invalid_rejected = false
+	invalid_state := praxo.OutcomeRecord{
+		run_id: 'run-3'
+		session_id: 's1'
+		state: 'completed'
+		reason: 'OK'
+		effect_certainty: 'unknown'
+		retry_authorized: false
+	}
+	validated.record_outcome(invalid_state) or {
+		invalid_rejected = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert invalid_rejected
+	invalid_rejected = false
+	invalid_retry := praxo.OutcomeRecord{
+		run_id: 'run-4'
+		session_id: 's1'
+		state: 'failed'
+		reason: 'OK'
+		effect_certainty: 'unknown'
+		retry_authorized: true
+	}
+	validated.record_outcome(invalid_retry) or {
+		invalid_rejected = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert invalid_rejected
+}
+
 fn main() {
 	test_json()
 	test_toolcall()
@@ -2898,6 +3118,7 @@ fn main() {
 	exec06_completion_delivery_failure()
 	err03_effect_certainty()
 	obs01_metric_labels()
+	test_execution_deadline_and_outcome()
 	test_portable_config()
 	test_portable_shared_config()
 	test_http_response_budget()

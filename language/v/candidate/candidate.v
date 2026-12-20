@@ -483,7 +483,9 @@ fn (value Candidate) effective() !praxo.AgentOptions {
 pub fn (value Candidate) run(session_value praxo.Session, prompt string) !praxo.RunResult {
 	effective := value.effective()!
 	result := praxo.run_agent(effective, session_value, prompt) or {
-		return candidate_classified_to_ierror(candidate_classify(err, 'run.execute'))
+		classified := candidate_classified_to_ierror(candidate_classify(err, 'run.execute'))
+		praxo.transfer_secondary(err, classified)
+		return classified
 	}
 	if effective.events != unsafe { nil } && effective.events.last_error != '' {
 		code, _, text := candidate_parse(effective.events.last_error)
@@ -633,4 +635,24 @@ pub fn candidate_after_run(base praxo.AgentOptions, hook praxo.AfterRunHook) pra
 	mut options := base
 	options.after_run = hook
 	return options
+}
+
+pub fn candidate_deadline(base praxo.AgentOptions, deadline_ms ?i64) praxo.AgentOptions {
+	mut options := base
+	options.deadline_ms = deadline_ms
+	return options
+}
+
+pub fn candidate_outcome_ledger(base praxo.AgentOptions, ledger praxo.OutcomeLedger) praxo.AgentOptions {
+	mut options := base
+	options.outcome_ledger = ledger
+	return options
+}
+
+pub fn candidate_secondary_errors(err IError) []string {
+	return praxo.secondary_errors(err)
+}
+
+pub fn candidate_attach_secondary(primary IError, secondary IError) IError {
+	return praxo.attach_secondary(primary, secondary)
 }
