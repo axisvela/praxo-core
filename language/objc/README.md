@@ -253,9 +253,10 @@ queue, or cross-process worker.
   lines. DSML, invoke, todo, and skill-install formats are not implemented.
   Generated call IDs are not provided. Markup stripping is not an authorization
   control or security sanitizer.
-- Schema patterns use a bounded ASCII `NSRegularExpression` subset, not full
-  RE2. Zero bounds are treated as unset, additional properties are allowed, and
-  unknown keywords are ignored.
+- Schema patterns enforce the `praxo-re2-portable-v1` subset with structural
+  backtracking guards; unsupported or pathological patterns fail validation, and
+  malformed schema shapes are rejected. Zero bounds are treated as unset,
+  additional properties are allowed, and unknown keywords are ignored.
 - Path checks normalize lexically and resolve available filesystem links
   through Foundation, but still do not replace operating-system sandboxing or
   protect against filesystem races and aliases.

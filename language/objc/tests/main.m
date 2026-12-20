@@ -455,6 +455,148 @@ static void runSafeDefaultGuardTests(void (*check)(BOOL, NSString *)) {
           @"require tool scope accepts allowed tools");
 }
 
+static NSArray<NSString *> *patternErrors(NSString *pattern, NSString *value) {
+    return PXRValidateSchema(@{@"type": @"string", @"pattern": pattern}, value);
+}
+
+static void runPortablePatternTests(void (*check)(BOOL, NSString *)) {
+    NSArray<NSArray<NSString *> *> *matches = @[
+        @[@"^a+$", @"aaa"],
+        @[@"^a$", @"a"],
+        @[@"a$", @"ba"],
+        @[@"^a", @"ab"],
+        @[@"^.$", @"\U0001F600"],
+        @[@"^..$", @"\u00E9\u4F60"],
+        @[@"^\\d+$", @"123"],
+        @[@"^\\w+$", @"abc_1"],
+        @[@"^\\W+$", @"\u00E9\u4F60"],
+        @[@"^\\s+$", @" \t\n\f\r"],
+        @[@"^\\bfoo\\b$", @"foo"],
+        @[@"^\u00E9$", @"\u00E9"],
+        @[@"^[\u00E9]$", @"\u00E9"],
+        @[@"^[\u03B1-\u03C9]$", @"\u03B2"],
+        @[@"^[^a]$", @"\u00E9"],
+        @[@"^\\x41$", @"A"],
+        @[@"^a\\.b$", @"a.b"],
+        @[@"^a+?$", @"aaa"],
+        @[@"^a{2,3}?$", @"aa"],
+        @[@"^a{2,}$", @"aaaa"],
+        @[@"^a{1,1000}$", [@"" stringByPaddingToLength:1000
+                                             withString:@"a"
+                                          startingAtIndex:0]],
+        @[@"^a+a+a+b$", @"aaab"],
+    ];
+    for (NSArray<NSString *> *item in matches) {
+        check(patternErrors(item[0], item[1]).count == 0,
+              [NSString stringWithFormat:@"portable pattern match: %@", item[0]]);
+    }
+    NSArray<NSArray<NSString *> *> *realWorld = @[
+        @[@"^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\.v[0-9]+$",
+          @"com.example.echo.v1"],
+        @[@"^[0-9]+\\.[0-9]+\\.[0-9]+$", @"1.2.3"],
+        @[@"^[A-Za-z_][A-Za-z0-9_]*$", @"API_KEY_1"],
+        @[@"^https?://", @"https://example.com"],
+        @[@"^(foo|bar)+$", @"foobar"],
+        @[@"^(ab+c)+$", @"abbcabc"],
+        @[@"^[a-z]+([0-9]+)?$", @"abc123"],
+        @[@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+          @"a.b+tag@example.com"],
+        @[@"^\\d{4}-\\d{2}-\\d{2}$", @"2026-12-18"],
+    ];
+    for (NSArray<NSString *> *item in realWorld) {
+        check(patternErrors(item[0], item[1]).count == 0,
+              [NSString stringWithFormat:@"real-world pattern: %@", item[0]]);
+    }
+    NSArray<NSArray<NSString *> *> *mismatches = @[
+        @[@"^a+$", @"b"],
+        @[@"^a+$", @"aaa\n"],
+        @[@"^a$", @"a\n"],
+        @[@"a$", @"a\n"],
+        @[@"^a", @"ba"],
+        @[@"^.$", @"\n"],
+        @[@"^\\d+$", @"\u0663"],
+        @[@"^\\w+$", @"caf\u00E9"],
+        @[@"^\\W+$", @"a"],
+        @[@"^\\s+$", @"\u00A0"],
+        @[@"^\\bfoo\\b$", @"\u00E9foo"],
+        @[@"^\u00E9$", @"e"],
+        @[@"^[^a]$", @"a"],
+        @[@"^a\\.b$", @"axb"],
+        @[@"^a{2,3}?$", @"aaaa"],
+    ];
+    for (NSArray<NSString *> *item in mismatches) {
+        check(patternErrors(item[0], item[1]).count == 1,
+              [NSString stringWithFormat:@"portable pattern mismatch: %@", item[0]]);
+    }
+    NSString *nested = [[@"" stringByPaddingToLength:40
+                                            withString:@"("
+                                         startingAtIndex:0]
+        stringByAppendingFormat:@"a%@",
+        [@"" stringByPaddingToLength:40 withString:@")" startingAtIndex:0]];
+    NSArray<NSString *> *pathological = @[
+        @"(a+)+$", @"(a*)*", @"(a|a)+$", @"(a|aa)+$", @"(a?)+",
+        @"(\\w+|\\d+)+$", @"a+a+a+a+b", @"(a{2,3})+", nested,
+    ];
+    for (NSString *pattern in pathological) {
+        check(patternErrors(pattern, @"aaaa").count == 1,
+              [NSString stringWithFormat:@"pathological pattern: %@", pattern]);
+    }
+    NSArray<NSString *> *unsupported = @[
+        @"a(?=b)", @"(?!a)", @"(?<=a)b", @"(?<!a)b", @"(a)\\1",
+        @"(?i)a", @"(?P<name>a)", @"[[:alpha:]]", @"a++", @"a*+",
+        @"\\q", @"\\p{L}", @"\\P{L}", @"\\A", @"a\\z", @"\\v", @"\\a",
+        @"\\x{41}", @"a{1001}", @"a**", @"(?:a", @"a)", @"[abc",
+        @"[]", @"[^]", @"(a|", @"\\", @"[\\D]", @"[\\b]", @"a{3,2}",
+        @"a{,2}",
+    ];
+    for (NSString *pattern in unsupported) {
+        check(patternErrors(pattern, @"aaaa").count == 1,
+              [NSString stringWithFormat:@"unsupported pattern: %@", pattern]);
+    }
+
+    NSDictionary *maxZero = @{@"type": @"number", @"maximum": @0};
+    check(PXRValidateSchema(maxZero, @5).count == 0,
+          @"schema maximum zero unset");
+    NSDictionary *bareEnum = @{@"enum": @[@"a"]};
+    check(PXRValidateSchema(bareEnum, @"a").count == 0,
+          @"schema bare enum match");
+    check(PXRValidateSchema(bareEnum, @"b").count == 1,
+          @"schema bare enum reject");
+    NSDictionary *numericEnum = @{@"enum": @[@1]};
+    check(PXRValidateSchema(numericEnum, @1.0).count == 0,
+          @"schema numeric enum equality");
+    check(PXRValidateSchema(numericEnum, @YES).count == 1,
+          @"schema numeric enum boolean distinct");
+    NSDictionary *unicodeLength = @{
+        @"type": @"string", @"minLength": @2, @"maxLength": @2,
+    };
+    check(PXRValidateSchema(unicodeLength, @"\u4F60\u597D").count == 0,
+          @"schema unicode length two");
+    check(PXRValidateSchema(unicodeLength, @"\U0001F600").count == 1,
+          @"schema unicode length emoji one code point");
+
+    NSArray *invalidShapes = @[
+        (id)@[],
+        @{@"type": @42},
+        @{@"required": @YES},
+        @{@"properties": @[]},
+        @{@"items": @NO},
+        @{@"minimum": @"x"},
+        @{@"minimum": @YES},
+        @{@"maxLength": @"x"},
+        @{@"minLength": @1.5},
+        @{@"enum": @{}},
+        @{@"pattern": @42},
+        @{@"properties": @{@"absent": @{@"type": @42}}},
+        @{@"required": @[@"a", @1]},
+    ];
+    for (id schema in invalidShapes) {
+        NSArray<NSString *> *errors = PXRValidateSchema(schema, [NSNull null]);
+        check(errors.count == 1 && [errors[0] isEqualToString:@"$"],
+              @"malformed schema rejected");
+    }
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         NSString *spec = argc > 1
@@ -576,6 +718,7 @@ int main(int argc, const char *argv[]) {
         runHitlTests(check);
         runPluginProcessTests(check);
         runSafeDefaultGuardTests(check);
+        runPortablePatternTests(check);
         NSArray *relativeChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(@"allowed", @"read")], nil);
         check(!PXRPathAllowed(relativeChecker, @"../allowed/secret", @"read"),
               @"relative target outside root");
