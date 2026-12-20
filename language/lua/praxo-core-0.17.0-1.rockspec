@@ -89,6 +89,7 @@ build = {
     ["praxo.candidate.outcome"] = "language/lua/praxo/candidate/outcome.lua",
     ["praxo.candidate.runner"] = "language/lua/praxo/candidate/runner.lua",
     ["praxo.errors"] = "language/lua/praxo/errors.lua",
+    ["praxo.execution"] = "language/lua/praxo/execution.lua",
     ["praxo.json"] = "language/lua/praxo/json.lua",
     ["praxo.jsonschema"] = "language/lua/praxo/jsonschema.lua",
     ["praxo.middleware"] = "language/lua/praxo/middleware.lua",
