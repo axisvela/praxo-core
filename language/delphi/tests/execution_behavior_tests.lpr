@@ -163,6 +163,99 @@ begin
   Writeln('exec-04-precommit passed');
 end;
 
+procedure TestExec04CancellationProjection;
+var
+  Host: TExecHost;
+  Options: TPraxoCandidateOptions;
+  Info: TPraxoCandidateClass;
+  R: TPraxoAgentResult;
+  State: TCancelState;
+  Middleware: TPraxoMiddleware;
+  Recorder: TStreamRecorder;
+begin
+  Host := NewHost('[{"content":"done"}]');
+  State := TCancelState.Create;
+  Recorder := TStreamRecorder.Create;
+  try
+    BaseOptions(Options, []);
+    Options.Cancelled := @State.IsCancelled;
+    Options.OnStream := @Recorder.Capture;
+    Middleware.BeforeRun := nil;
+    Middleware.BeforeTool := nil;
+    Middleware.AfterRun := @State.AfterRun;
+    SetLength(Options.Middleware, 1);
+    Options.Middleware[0] := Middleware;
+    Check(not RunOptions(Host, Options, Info, R),
+      'exec-04 projection should fail');
+    Check(Info.Code = 'AGENT_CANCELLED',
+      'exec-04 projection code ' + Info.Code);
+    Check(Recorder.CancelledCount = 1,
+      'exec-04 cancellation projection count');
+    Check(Recorder.CancelledStatus = 'cancelled',
+      'exec-04 cancellation projection status');
+    Check(Recorder.CancelledReason = 'AGENT_CANCELLED',
+      'exec-04 cancellation projection reason');
+    Check(Recorder.CancelledStep = 0, 'exec-04 cancellation projection step');
+    Check(CountEvent(Host, 'run.started') = 1,
+      'exec-04 projection started');
+    Check(CountEvent(Host, 'run.completed') = 0,
+      'exec-04 projection no completed');
+    Check(CountEvent(Host, 'run.failed') = 1,
+      'exec-04 projection failed event');
+    Check(TerminalCount(Host) = 1, 'exec-04 projection single terminal');
+    FreeResult(R);
+  finally
+    Recorder.Free;
+    State.Free;
+    Host.Free;
+  end;
+  Writeln('exec-04-projection passed');
+end;
+
+procedure TestExec04CancellationProjectionFailure;
+var
+  Host: TExecHost;
+  Options: TPraxoCandidateOptions;
+  Info: TPraxoCandidateClass;
+  R: TPraxoAgentResult;
+  State: TCancelState;
+  Middleware: TPraxoMiddleware;
+  Recorder: TStreamRecorder;
+begin
+  Host := NewHost('[{"content":"done"}]');
+  State := TCancelState.Create;
+  Recorder := TStreamRecorder.Create;
+  try
+    Recorder.FailOnCancelled := True;
+    BaseOptions(Options, []);
+    Options.Cancelled := @State.IsCancelled;
+    Options.OnStream := @Recorder.Capture;
+    Middleware.BeforeRun := nil;
+    Middleware.BeforeTool := nil;
+    Middleware.AfterRun := @State.AfterRun;
+    SetLength(Options.Middleware, 1);
+    Options.Middleware[0] := Middleware;
+    Check(not RunOptions(Host, Options, Info, R),
+      'exec-04 failing projection should fail');
+    Check(Info.Code = 'AGENT_CANCELLED',
+      'exec-04 failing projection code ' + Info.Code);
+    Check(Recorder.CancelledCount = 1,
+      'exec-04 failing projection attempted');
+    Check(CountEvent(Host, 'run.completed') = 0,
+      'exec-04 failing projection no completed');
+    Check(CountEvent(Host, 'run.failed') = 1,
+      'exec-04 failing projection failed event');
+    Check(TerminalCount(Host) = 1,
+      'exec-04 failing projection single terminal');
+    FreeResult(R);
+  finally
+    Recorder.Free;
+    State.Free;
+    Host.Free;
+  end;
+  Writeln('exec-04-projection-failure passed');
+end;
+
 procedure TestExec04Committed;
 var
   Host: TExecHost;
@@ -259,6 +352,8 @@ begin
   TestExec02;
   TestExec03;
   TestExec04PreCommit;
+  TestExec04CancellationProjection;
+  TestExec04CancellationProjectionFailure;
   TestExec04Committed;
   TestExec05;
   TestExec06;
