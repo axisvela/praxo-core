@@ -1,5 +1,35 @@
 open Praxo_core
 
+type outcome_record = Praxo_core.outcome_record = {
+  outcome_run_id : string;
+  outcome_session_id : string;
+  outcome_state : string;
+  outcome_reason : string;
+  outcome_effect_certainty : string;
+  outcome_retry_authorized : bool;
+}
+type outcome_ledger = Praxo_core.outcome_ledger = {
+  record_outcome : outcome_record -> unit;
+}
+type memory_outcome_ledger = Praxo_core.memory_outcome_ledger
+
+let attach_secondary = Praxo_core.attach_secondary
+let secondary_errors = Praxo_core.secondary_errors
+let attach_result_secondary = Praxo_core.attach_result_secondary
+let result_secondary_errors = Praxo_core.result_secondary_errors
+let with_deadline_context = Praxo_core.with_deadline_context
+let current_deadline = Praxo_core.current_deadline
+let remaining_time = Praxo_core.remaining_time
+let deadline_expired = Praxo_core.deadline_expired
+let deadline_owned = Praxo_core.deadline_owned
+let validate_outcome_record = Praxo_core.validate_outcome_record
+let memory_outcome_ledger = Praxo_core.memory_outcome_ledger
+let memory_outcome_ledger_record = Praxo_core.memory_outcome_ledger_record
+let memory_outcome_ledger_load = Praxo_core.memory_outcome_ledger_load
+let memory_outcome_ledger_records = Praxo_core.memory_outcome_ledger_records
+let outcome_ledger_of_memory = Praxo_core.outcome_ledger_of_memory
+let record_run_outcome = Praxo_core.record_run_outcome
+
 type failure = {
   failure_code : string;
   failure_category : string;
@@ -134,7 +164,11 @@ module Boundary = struct
   let at operation error =
     match error with
     | Execution_failure _ -> error
-    | _ -> Execution_failure (classify operation error)
+    | _ ->
+        let classified = Execution_failure (classify operation error) in
+        List.iter (fun secondary ->
+          ignore (attach_secondary classified secondary)) (secondary_errors error);
+        classified
 
   let call operation thunk =
     try thunk () with error ->

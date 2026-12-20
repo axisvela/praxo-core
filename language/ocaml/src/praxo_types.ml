@@ -177,6 +177,21 @@ type interrupt_decision = {
 }
 type interrupt_handler = interrupt -> interrupt_decision
 type interrupt_approval = interrupt -> bool
+type outcome_record = {
+  outcome_run_id : string;
+  outcome_session_id : string;
+  outcome_state : string;
+  outcome_reason : string;
+  outcome_effect_certainty : string;
+  outcome_retry_authorized : bool;
+}
+type outcome_ledger = {
+  record_outcome : outcome_record -> unit;
+}
+type memory_outcome_ledger = {
+  ledger_records : (string, outcome_record) Hashtbl.t;
+  mutable ledger_order : string list;
+}
 type agent_options = {
   agent_model : model;
   agent_tools : tool list;
@@ -199,6 +214,8 @@ type agent_options = {
   agent_on_stream : (stream_part -> unit) option;
   agent_require_policy : bool;
   agent_require_tool_scope : bool;
+  agent_deadline : float option;
+  agent_outcome_ledger : outcome_ledger option;
 }
 type mcp_transport = string -> json -> json
 type mcp_client = {
@@ -252,4 +269,56 @@ exception Core_error of string * string
 let raise_core code message = raise (Core_error (code, message))
 
 let error_code = function Core_error (code, _) -> code | _ -> ""
+
+let secondary_table : (exn * exn list ref) list ref = ref []
+
+let attach_secondary primary secondary =
+  if secondary == primary then primary
+  else begin
+    let rec find = function
+      | [] -> None
+      | (key, values) :: rest when key == primary -> Some values
+      | _ :: rest -> find rest
+    in
+    (match find !secondary_table with
+     | Some values ->
+         if not (List.exists (fun item -> item == secondary) !values) then
+           values := !values @ [secondary]
+     | None ->
+         secondary_table := !secondary_table @ [(primary, ref [secondary])]);
+    primary
+  end
+
+let secondary_errors error =
+  let rec find = function
+    | [] -> []
+    | (key, values) :: rest when key == error -> !values
+    | _ :: rest -> find rest
+  in
+  find !secondary_table
+
+let result_secondary_table : (run_result * exn list ref) list ref = ref []
+
+let attach_result_secondary result secondary =
+  let rec find = function
+    | [] -> None
+    | (key, values) :: rest when key == result -> Some values
+    | _ :: rest -> find rest
+  in
+  (match find !result_secondary_table with
+   | Some values ->
+       if not (List.exists (fun item -> item == secondary) !values) then
+         values := !values @ [secondary]
+   | None ->
+       result_secondary_table :=
+         !result_secondary_table @ [(result, ref [secondary])]);
+  result
+
+let result_secondary_errors result =
+  let rec find = function
+    | [] -> []
+    | (key, values) :: rest when key == result -> !values
+    | _ :: rest -> find rest
+  in
+  find !result_secondary_table
 
