@@ -304,6 +304,9 @@ class Runner {
                 }
             }
             if (!committed) {
+                if (classified.code == "AGENT_CANCELLED") {
+                    emitCancellationProjection(o, runId, session.id);
+                }
                 try {
                     emitFailure(o, session.id, runId, classified.projection());
                 } catch (Exception) {
@@ -347,6 +350,17 @@ class Runner {
     private void checkCancelled(Effective o) {
         if (o.cancellation !is null && o.cancellation.isCancelled()) {
             throw new PraxoError("AGENT_CANCELLED", "candidate: run cancelled");
+        }
+    }
+
+    private void emitCancellationProjection(Effective o, string runId,
+        string sessionId) {
+        JSONValue[string] data;
+        data["status"] = JSONValue("cancelled");
+        data["reason"] = JSONValue("AGENT_CANCELLED");
+        try {
+            emitStream(o, runId, sessionId, "values", 0, JSONValue(data));
+        } catch (Exception) {
         }
     }
 

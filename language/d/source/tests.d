@@ -46,6 +46,18 @@ class TestSink : EventSink {
     }
 }
 
+class SharedTraceSink : EventSink {
+    string[]* trace;
+
+    this(string[]* trace) {
+        this.trace = trace;
+    }
+
+    void emit(Event event) {
+        *trace ~= "event:" ~ event.type;
+    }
+}
+
 class FailingSink : EventSink {
     string[] types;
     void emit(Event event) {
@@ -411,6 +423,98 @@ void testExec04CancellationSingleTerminal() {
     check(result.output == "done", "exec04 post-commit cancellation keeps result");
     check(committedSink.types == ["run.started", "run.completed"],
         "exec04 post-commit cancellation keeps one terminal event");
+}
+
+void testExec04CancellationStreamProjection() {
+    auto cancellation = new Cancellation();
+    string[] trace;
+    StreamPart[] parts;
+    auto options = candidateOptions(new ExecCancelModel(cancellation));
+    options.cancellation = cancellation;
+    options.events = new SharedTraceSink(&trace);
+    options.onStream = delegate void(StreamPart part) {
+        parts ~= part;
+        if (part.kind == "values" && part.step == 0
+                && getString(part.data, "status") == "cancelled") {
+            trace ~= "stream:cancelled";
+        } else {
+            trace ~= "stream:" ~ part.kind;
+        }
+    };
+    bool cancelled = false;
+    string category;
+    string operation;
+    try {
+        (new Runner(options)).run(Session("p02-projection"), "go");
+    } catch (CandidateError error) {
+        cancelled = error.code == "AGENT_CANCELLED";
+        category = error.category;
+        operation = error.operation;
+    }
+    check(cancelled && category == "lifecycle" && operation == "run.execute",
+        "p02 cancellation classification preserved");
+    int terminalFailures = 0;
+    int projectionIndex = -1;
+    int failedIndex = -1;
+    foreach (index, entry; trace) {
+        if (entry == "event:run.failed") {
+            terminalFailures++;
+            failedIndex = cast(int) index;
+        }
+        if (entry == "stream:cancelled") projectionIndex = cast(int) index;
+    }
+    check(terminalFailures == 1, "p02 terminal run.failed still emitted once");
+    check(projectionIndex >= 0 && failedIndex >= 0 && projectionIndex < failedIndex,
+        "p02 cancellation projection precedes run.failed");
+    int projections = 0;
+    foreach (part; parts) {
+        if (part.kind != "values" || part.step != 0) continue;
+        if (getString(part.data, "status") != "cancelled") continue;
+        projections++;
+        check(getString(part.data, "status") == "cancelled"
+            && getString(part.data, "reason") == "AGENT_CANCELLED"
+            && part.data.object.length == 2,
+            "p02 cancellation projection data");
+        check(part.runId.length > 0 && part.sessionId == "p02-projection"
+            && part.at.length > 0, "p02 cancellation projection identity");
+    }
+    check(projections == 1, "p02 cancellation projection emitted once");
+
+    auto failingCancel = new Cancellation();
+    string[] failingTrace;
+    StreamPart[] failingParts;
+    auto failingOptions = candidateOptions(
+        new ExecCancelModel(failingCancel));
+    failingOptions.cancellation = failingCancel;
+    failingOptions.events = new SharedTraceSink(&failingTrace);
+    failingOptions.onStream = delegate void(StreamPart part) {
+        failingParts ~= part;
+        if (part.kind == "values" && part.step == 0
+                && getString(part.data, "status") == "cancelled") {
+            throw new Exception("stream delivery failed");
+        }
+    };
+    bool preserved = false;
+    try {
+        (new Runner(failingOptions)).run(Session("p02-stream-fail"), "go");
+    } catch (CandidateError error) {
+        preserved = error.code == "AGENT_CANCELLED"
+            && error.category == "lifecycle"
+            && error.operation == "run.execute";
+    }
+    check(preserved,
+        "p02 stream failure preserves cancellation error");
+    int failingProjections = 0;
+    foreach (part; failingParts) {
+        if (part.kind == "values" && part.step == 0
+                && getString(part.data, "status") == "cancelled") {
+            failingProjections++;
+        }
+    }
+    check(failingProjections == 1,
+        "p02 cancellation projection attempted once before stream failure");
+    check(failingTrace == ["event:run.started", "event:run.failed"],
+        "p02 run.failed emitted after stream delivery failure");
 }
 
 void testExec05PrimaryErrorPrecedence() {
@@ -817,6 +921,7 @@ void main() {
     testExec02SharedModelMiddlewareOrdering();
     testExec03BatchOutcomeObservation();
     testExec04CancellationSingleTerminal();
+    testExec04CancellationStreamProjection();
     testExec05PrimaryErrorPrecedence();
     testExec06CompletionDeliveryFailure();
     testErr03EffectCertaintyDistinct();
