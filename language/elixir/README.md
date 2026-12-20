@@ -275,7 +275,8 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 - Tool calls cover canonical JSON, XML-style, dotted tags, and dotted plain
   lines. Generated call IDs are not provided. Markup stripping is not an
   authorization control or sanitizer.
-- Schema patterns use Elixir `Regex`. Invalid patterns produce a validation
+- Schema patterns enforce the `praxo-re2-portable-v1` subset with structural
+  backtracking guards. Invalid or unsupported patterns produce a validation
   error rather than being silently accepted.
 - Path checks are lexical and confined by separator boundaries. They do not
   resolve symlinks or replace operating-system sandboxing.

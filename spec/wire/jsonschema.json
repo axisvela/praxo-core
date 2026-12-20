@@ -37,7 +37,7 @@
   },
   "portablePatternProfile": {
     "id": "praxo-re2-portable-v1",
-    "implementations": ["Python", "TypeScript", "Java", "Rust", "C#"],
+    "implementations": ["Python", "TypeScript", "Java", "Rust", "C#", "Elixir"],
     "supported": [
       "literals and Unicode literal/range characters inside classes",
       "single-line dot, whole-text anchors, grouping, alternation",
@@ -59,8 +59,8 @@
   "notes": [
     "Use a full JSON Schema library when ignored keywords are required.",
     "SDKs may use their ecosystem validator only if these acceptance rules match.",
-    "Python, TypeScript, Java, Rust, and C# enforce praxo-re2-portable-v1 and reject patterns outside it explicitly instead of passing them to a host regex; the Go reference uses full Go/RE2.",
-    "Go/RE2 and Rust's regex crate execute in linear time; Python, TypeScript, Java, and C# translate the portable subset and apply the structural backtracking guards before invoking host regex engines. Pattern and input length limits remain the embedding caller's responsibility for backtracking engines.",
+    "Python, TypeScript, Java, Rust, C#, and Elixir enforce praxo-re2-portable-v1 and reject patterns outside it explicitly instead of passing them to a host regex; the Go reference uses full Go/RE2.",
+    "Go/RE2 and Rust's regex crate execute in linear time; Python, TypeScript, Java, C#, and Elixir translate the portable subset and apply the structural backtracking guards before invoking host regex engines. Pattern and input length limits remain the embedding caller's responsibility for backtracking engines.",
     "This profile is a stricter documented subset, not a claim of full Go/RE2 parity; releasing a tightened matcher requires the compatibility policy review and migration note."
   ]
 }
