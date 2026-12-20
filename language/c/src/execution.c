@@ -1,4 +1,5 @@
 #include "praxo_candidate.h"
+#include "portable_clock.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +16,292 @@ static bool valid_state(const char *state) {
 static bool valid_certainty(const char *certainty) {
     return same(certainty, "committed") || same(certainty, "no-effect")
         || same(certainty, "unknown");
+}
+
+#if defined(_MSC_VER)
+#define PX_THREAD_LOCAL __declspec(thread)
+#else
+#define PX_THREAD_LOCAL _Thread_local
+#endif
+
+typedef struct {
+    bool active;
+    bool owned;
+    long long deadline_ns;
+} DeadlineContext;
+
+static PX_THREAD_LOCAL DeadlineContext deadline_context = {false, false, 0};
+
+bool px_execution_deadline_enter(PxExecutionDeadlineScope *scope,
+        long long timeout_ms) {
+    if (scope == NULL || timeout_ms <= 0) {
+        return false;
+    }
+    scope->active = deadline_context.active;
+    scope->owned = deadline_context.owned;
+    scope->deadline_ns = deadline_context.deadline_ns;
+    long long next = px_now_ns() + timeout_ms * 1000000LL;
+    if (deadline_context.active && deadline_context.deadline_ns < next) {
+        next = deadline_context.deadline_ns;
+    }
+    deadline_context.active = true;
+    deadline_context.owned = true;
+    deadline_context.deadline_ns = next;
+    return true;
+}
+
+void px_execution_deadline_leave(const PxExecutionDeadlineScope *scope) {
+    if (scope == NULL) {
+        return;
+    }
+    deadline_context.active = scope->active;
+    deadline_context.owned = scope->owned;
+    deadline_context.deadline_ns = scope->deadline_ns;
+}
+
+bool px_execution_deadline_active(void) {
+    return deadline_context.active;
+}
+
+bool px_execution_deadline_expired(void) {
+    return deadline_context.active
+        && px_now_ns() >= deadline_context.deadline_ns;
+}
+
+bool px_execution_deadline_owned(void) {
+    return deadline_context.active && deadline_context.owned;
+}
+
+bool px_execution_deadline_current_ms(long long *deadline_ms) {
+    if (!deadline_context.active || deadline_ms == NULL) {
+        return false;
+    }
+    *deadline_ms = deadline_context.deadline_ns / 1000000LL;
+    return true;
+}
+
+bool px_execution_deadline_remaining_ms(long long *remaining_ms) {
+    if (!deadline_context.active || remaining_ms == NULL) {
+        return false;
+    }
+    long long diff = deadline_context.deadline_ns - px_now_ns();
+    if (diff < 0) {
+        diff = 0;
+    }
+    *remaining_ms = (diff + 999999LL) / 1000000LL;
+    return true;
+}
+
+const char *px_outcome_record_validate(const PxOutcomeRecord *record) {
+    if (record == NULL || record->run_id == NULL
+            || record->run_id[0] == '\0') {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    if (!same(record->state, "succeeded") && !same(record->state, "failed")
+            && !same(record->state, "cancelled")) {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    if (record->reason == NULL || record->reason[0] == '\0') {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    if (!same(record->effect_certainty, "committed")
+            && !same(record->effect_certainty, "no-effect")
+            && !same(record->effect_certainty, "unknown")) {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    if (record->retry_authorized
+            && same(record->effect_certainty, "unknown")) {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    return NULL;
+}
+
+void px_execution_attach_secondary(PxArena *arena, PxAgentResult *result,
+        const char *error) {
+    if (arena == NULL || result == NULL || error == NULL) {
+        return;
+    }
+    for (size_t index = 0; index < result->secondary_error_count; index++) {
+        if (same(result->secondary_errors[index], error)) {
+            return;
+        }
+    }
+    size_t count = result->secondary_error_count;
+    const char **items = px_arena_alloc(arena, sizeof(char *) * (count + 1));
+    if (items == NULL) {
+        return;
+    }
+    for (size_t index = 0; index < count; index++) {
+        items[index] = result->secondary_errors[index];
+    }
+    items[count] = px_arena_strdup(arena, error);
+    if (items[count] == NULL) {
+        return;
+    }
+    result->secondary_errors = items;
+    result->secondary_error_count = count + 1;
+}
+
+static char *copy_owned_string(const char *value) {
+    const char *text = value == NULL ? "" : value;
+    size_t length = strlen(text) + 1;
+    char *copy = malloc(length);
+    if (copy != NULL) {
+        memcpy(copy, text, length);
+    }
+    return copy;
+}
+
+static void clear_owned_record(PxOutcomeRecord *record) {
+    if (record == NULL) {
+        return;
+    }
+    free((void *)record->run_id);
+    free((void *)record->session_id);
+    free((void *)record->state);
+    free((void *)record->reason);
+    free((void *)record->effect_certainty);
+    record->run_id = NULL;
+    record->session_id = NULL;
+    record->state = NULL;
+    record->reason = NULL;
+    record->effect_certainty = NULL;
+}
+
+static bool copy_owned_record(const PxOutcomeRecord *source,
+        PxOutcomeRecord *target) {
+    target->run_id = copy_owned_string(source->run_id);
+    target->session_id = copy_owned_string(source->session_id);
+    target->state = copy_owned_string(source->state);
+    target->reason = copy_owned_string(source->reason);
+    target->effect_certainty = copy_owned_string(source->effect_certainty);
+    target->retry_authorized = source->retry_authorized;
+    if (target->run_id == NULL || target->session_id == NULL
+            || target->state == NULL || target->reason == NULL
+            || target->effect_certainty == NULL) {
+        clear_owned_record(target);
+        return false;
+    }
+    return true;
+}
+
+void px_memory_outcome_ledger_init(PxMemoryOutcomeLedger *ledger) {
+    if (ledger == NULL) {
+        return;
+    }
+    ledger->records = NULL;
+    ledger->count = 0;
+    ledger->capacity = 0;
+    ledger->ledger.ctx = ledger;
+    ledger->ledger.record_outcome = px_memory_outcome_ledger_record;
+}
+
+void px_memory_outcome_ledger_free(PxMemoryOutcomeLedger *ledger) {
+    if (ledger == NULL) {
+        return;
+    }
+    for (size_t index = 0; index < ledger->count; index++) {
+        clear_owned_record(&ledger->records[index]);
+    }
+    free(ledger->records);
+    ledger->records = NULL;
+    ledger->count = 0;
+    ledger->capacity = 0;
+}
+
+const PxOutcomeLedger *px_memory_outcome_ledger_interface(
+        PxMemoryOutcomeLedger *ledger) {
+    return ledger == NULL ? NULL : &ledger->ledger;
+}
+
+bool px_memory_outcome_ledger_validate(const PxOutcomeRecord *record) {
+    return px_outcome_record_validate(record) == NULL;
+}
+
+bool px_memory_outcome_ledger_record(void *ctx,
+        const PxOutcomeRecord *record, const char **error) {
+    if (error != NULL) {
+        *error = NULL;
+    }
+    PxMemoryOutcomeLedger *ledger = ctx;
+    if (ledger == NULL || record == NULL) {
+        if (error != NULL) {
+            *error = "AGENT_INVALID_OPTIONS";
+        }
+        return false;
+    }
+    const char *invalid = px_outcome_record_validate(record);
+    if (invalid != NULL) {
+        if (error != NULL) {
+            *error = invalid;
+        }
+        return false;
+    }
+    PxOutcomeRecord copied;
+    if (!copy_owned_record(record, &copied)) {
+        if (error != NULL) {
+            *error = "EXECUTION_INTERNAL";
+        }
+        return false;
+    }
+    for (size_t index = 0; index < ledger->count; index++) {
+        if (same(ledger->records[index].run_id, record->run_id)) {
+            clear_owned_record(&ledger->records[index]);
+            ledger->records[index] = copied;
+            return true;
+        }
+    }
+    if (ledger->count == ledger->capacity) {
+        size_t next = ledger->capacity == 0 ? 4 : ledger->capacity * 2;
+        PxOutcomeRecord *grown = realloc(ledger->records,
+            sizeof(PxOutcomeRecord) * next);
+        if (grown == NULL) {
+            clear_owned_record(&copied);
+            if (error != NULL) {
+                *error = "EXECUTION_INTERNAL";
+            }
+            return false;
+        }
+        ledger->records = grown;
+        ledger->capacity = next;
+    }
+    ledger->records[ledger->count++] = copied;
+    return true;
+}
+
+bool px_memory_outcome_ledger_load(const PxMemoryOutcomeLedger *ledger,
+        const char *run_id, PxOutcomeRecord *out) {
+    if (ledger == NULL || run_id == NULL || out == NULL) {
+        return false;
+    }
+    for (size_t index = 0; index < ledger->count; index++) {
+        if (same(ledger->records[index].run_id, run_id)) {
+            *out = ledger->records[index];
+            return true;
+        }
+    }
+    return false;
+}
+
+size_t px_memory_outcome_ledger_count(const PxMemoryOutcomeLedger *ledger) {
+    return ledger == NULL ? 0 : ledger->count;
+}
+
+size_t px_memory_outcome_ledger_all(const PxMemoryOutcomeLedger *ledger,
+        const PxOutcomeRecord **out) {
+    if (out != NULL) {
+        *out = ledger == NULL ? NULL : ledger->records;
+    }
+    return ledger == NULL ? 0 : ledger->count;
+}
+
+bool px_memory_outcome_ledger_get(const PxMemoryOutcomeLedger *ledger,
+        size_t index, PxOutcomeRecord *out) {
+    if (ledger == NULL || out == NULL || index >= ledger->count) {
+        return false;
+    }
+    *out = ledger->records[index];
+    return true;
 }
 
 void px_execution_outcome_init(PxExecutionOutcome *outcome) {

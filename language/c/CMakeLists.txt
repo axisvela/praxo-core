@@ -234,6 +234,18 @@ add_test(NAME praxo-c-err-03-outcome-effects
     COMMAND praxo-c-execution-contract-tests err-03)
 add_test(NAME praxo-c-obs-01-metric-labels
     COMMAND praxo-c-execution-contract-tests obs-01)
+add_test(NAME praxo-c-runtime-deadline-success
+    COMMAND praxo-c-execution-contract-tests runtime-deadline-success)
+add_test(NAME praxo-c-runtime-deadline-expiry
+    COMMAND praxo-c-execution-contract-tests runtime-deadline-expiry)
+add_test(NAME praxo-c-runtime-cancellation
+    COMMAND praxo-c-execution-contract-tests runtime-cancellation)
+add_test(NAME praxo-c-runtime-secondary
+    COMMAND praxo-c-execution-contract-tests runtime-secondary)
+add_test(NAME praxo-c-runtime-outcome
+    COMMAND praxo-c-execution-contract-tests runtime-outcome)
+add_test(NAME praxo-c-runtime-candidate
+    COMMAND praxo-c-execution-contract-tests runtime-candidate)
 add_test(NAME praxo-c-adapter-tests COMMAND praxo-c-adapter-tests)
 add_test(NAME praxo-c-openai-tests COMMAND praxo-c-openai-tests)
 add_test(NAME praxo-c-anthropic-tests COMMAND praxo-c-anthropic-tests)

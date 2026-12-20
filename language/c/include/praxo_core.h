@@ -189,6 +189,23 @@ typedef struct {
 typedef const char *(*PxStreamObserver)(const PxStreamPart *part, void *ctx);
 
 typedef struct {
+    const char *run_id;
+    const char *session_id;
+    const char *state;
+    const char *reason;
+    const char *effect_certainty;
+    bool retry_authorized;
+} PxOutcomeRecord;
+
+typedef struct PxOutcomeLedger PxOutcomeLedger;
+
+struct PxOutcomeLedger {
+    void *ctx;
+    bool (*record_outcome)(void *ctx, const PxOutcomeRecord *record,
+        const char **error);
+};
+
+typedef struct {
     PxValue *(*generate)(PxArena *arena, PxValue *messages, PxValue *tools,
         void *ctx);
     PxValue *(*invoke)(PxArena *arena, const char *name, PxValue *arguments,
@@ -223,6 +240,9 @@ typedef struct {
     PxValue *tools;
     PxStreamObserver on_stream;
     void *stream_ctx;
+    bool deadline_provided;
+    long long deadline_ms;
+    const PxOutcomeLedger *outcome_ledger;
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,
@@ -233,6 +253,8 @@ typedef struct {
     int steps;
     long input_tokens;
     long output_tokens;
+    const char **secondary_errors;
+    size_t secondary_error_count;
 } PxAgentResult;
 
 const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,

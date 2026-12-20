@@ -281,6 +281,31 @@ static bool legacy_allows(const PxAgentOptions *options, const char *name) {
     return false;
 }
 
+static void record_candidate_outcome(PxArena *arena,
+        const PxAgentOptions *options, PxAgentResult *result, const char *state,
+        const char *reason) {
+    if (options == NULL || options->outcome_ledger == NULL
+            || options->outcome_ledger->record_outcome == NULL) {
+        return;
+    }
+    PxOutcomeRecord record = {
+        .run_id = "run-1",
+        .session_id = "",
+        .state = state,
+        .reason = reason,
+        .effect_certainty = "unknown",
+        .retry_authorized = false,
+    };
+    const char *ledger_error = NULL;
+    if (!options->outcome_ledger->record_outcome(
+            options->outcome_ledger->ctx, &record, &ledger_error)) {
+        if (ledger_error == NULL) {
+            ledger_error = "OUTCOME_LEDGER_FAILED";
+        }
+        px_execution_attach_secondary(arena, result, ledger_error);
+    }
+}
+
 static const char *finish(PxCandidateFailure *failure, const char *code,
         const char *boundary) {
     PxCandidateFailure classified;
@@ -427,6 +452,7 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     }
 
     effective.ctx = &state;
+    effective.outcome_ledger = NULL;
     effective.generate = candidate_generate;
     effective.invoke = frozen.invoke == NULL ? NULL : candidate_invoke;
     effective.emit = NULL;
@@ -454,6 +480,7 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     const char *raw = px_agent_run(arena, &effective, session_messages, prompt,
         result);
     if (raw == NULL) {
+        record_candidate_outcome(arena, &frozen, result, "succeeded", "OK");
         return NULL;
     }
 
@@ -471,6 +498,16 @@ const char *px_candidate_agent_run(PxArena *arena, const PxAgentOptions *options
     }
     if (failure != NULL) {
         *failure = classified;
+    }
+    if (same(raw, "AGENT_CANCELLED")) {
+        record_candidate_outcome(arena, &frozen, result, "cancelled",
+            "AGENT_CANCELLED");
+    } else if (same(raw, "AGENT_DEADLINE_EXCEEDED")) {
+        record_candidate_outcome(arena, &frozen, result, "failed",
+            "AGENT_DEADLINE_EXCEEDED");
+    } else {
+        record_candidate_outcome(arena, &frozen, result, "failed",
+            classified.code != NULL ? classified.code : raw);
     }
     if (state.completion_delivery_failed) {
         if (controls->on_delivery_failure != NULL) {
