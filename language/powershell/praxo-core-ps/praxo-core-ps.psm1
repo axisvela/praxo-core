@@ -1,4 +1,7 @@
 $script:PraxoCoreDll = $null
+. (Join-Path $PSScriptRoot 'PortablePatternState.ps1')
+. (Join-Path $PSScriptRoot 'PortablePattern.ps1')
+. (Join-Path $PSScriptRoot 'JsonSchema.ps1')
 $script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'Retriever', 'Delegation', 'Kelivela')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
 function Get-PraxoCoreDllPath {
     if ($env:PRAXO_CORE_DLL) {
@@ -334,7 +337,7 @@ function Register-PraxoTool {
 function ConvertFrom-PraxoJson {
     param([Parameter(Mandatory = $true)][string]$Text)
     Import-PraxoCoreAssembly
-    Write-Output -NoEnumerate ([Praxo.Core.Json]::Parse($Text))
+    Write-Output -NoEnumerate -InputObject ([Praxo.Core.Json]::Parse($Text))
 }
 
 function ConvertTo-PraxoJson {
@@ -348,8 +351,7 @@ function Test-PraxoJsonSchema {
         [Parameter(Mandatory = $true)]$Schema,
         [AllowNull()]$Data
     )
-    Import-PraxoCoreAssembly
-    [Praxo.Core.JsonSchema]::Validate($Schema, $Data)
+    Invoke-PraxoJsonSchemaValidation -Schema $Schema -Data $Data
 }
 
 function Get-PraxoToolCall {

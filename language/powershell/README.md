@@ -30,6 +30,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
 - The module shares the C# Core; it is not a separate agent-loop runtime.
+- JSON Schema is a documented subset, not a full JSON Schema implementation;
+  `pattern` enforces the `praxo-re2-portable-v1` profile and rejects unsupported
+  syntax and pathological quantifier or nesting structures.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 

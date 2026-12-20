@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema `pattern` profile in
+  `Test-PraxoJsonSchema` with structural backtracking guards, rejecting
+  unsupported syntax and pathological quantifier or nesting structures.
+- Preserve scalar `JsonNode` values from `ConvertFrom-PraxoJson` and add native
+  regression coverage for JSON Schema shape edges, including zero bounds, bare
+  enum numeric equality, and Unicode code-point length.
+
 ## 0.16.0 - 2026-12-20
 
 Source tag `powershell/v0.16.0`.
