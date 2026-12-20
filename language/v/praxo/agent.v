@@ -312,6 +312,13 @@ fn cancelled_error() IError {
 	return error('AGENT_CANCELLED|run.execute|agent: execution cancelled')
 }
 
+fn emit_cancellation_projection(options AgentOptions, run_id string, session_id string) {
+	mut data := map[string]json2.Any{}
+	data['status'] = json2.Any('cancelled')
+	data['reason'] = json2.Any('AGENT_CANCELLED')
+	emit_stream(options, run_id, session_id, 'values', 0, json2.Any(data)) or { return }
+}
+
 fn call_after_run(options AgentOptions, result_value RunResult, failure string) string {
 	if hook := options.after_run {
 		hook(result_value, failure) or { return err.msg() }
@@ -606,6 +613,9 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	messages << message(role_user, prompt)
 	result := run_agent_inner(options, session_value, run_id, prompt, mut messages) or {
 		_ := call_after_run(options, RunResult{}, err.msg())
+		if error_code(err) == 'AGENT_CANCELLED' {
+			emit_cancellation_projection(options, run_id, session_value.id)
+		}
 		mut data := map[string]json2.Any{}
 		data['error'] = json2.Any(err.msg())
 		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
@@ -614,6 +624,7 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	cleanup_error := call_after_run(options, result, '')
 	if is_cancelled(options) {
 		failure := cancelled_error()
+		emit_cancellation_projection(options, run_id, session_value.id)
 		mut data := map[string]json2.Any{}
 		data['error'] = json2.Any(failure.msg())
 		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
