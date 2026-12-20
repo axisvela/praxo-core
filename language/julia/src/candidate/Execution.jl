@@ -155,6 +155,15 @@ function execute(prepared::Prepared, session::Session, prompt::String)
         end
         primary = Boundary.classify(error, "run.execute")
         if entered && !terminal_attempted
+            if primary.code == "AGENT_CANCELLED"
+                try
+                    AgentRuntime.emit_stream(
+                        agent, run_id, session.id, STREAM_VALUES, 0,
+                        Dict{String,Any}("status" => "cancelled",
+                                         "reason" => "AGENT_CANCELLED"))
+                catch
+                end
+            end
             try
                 AgentRuntime.emit_event(agent, "run.failed", session.id, run_id,
                                         Boundary.projection(primary))
