@@ -2,6 +2,9 @@
 # SPEC_VERSION 0.3.0
 
 .curl_timeout_args
+.outcome_condition_code
+.outcome_field
+.praxo_deadline_state
 agent_run
 anthropic
 anthropic_generate
@@ -15,6 +18,7 @@ anthropic_post_stream
 anthropic_stream_generate
 anthropic_streaming_model
 anthropic_tool_choice
+attach_secondary
 call_limit
 call_limit_model
 call_limit_tool
@@ -63,11 +67,21 @@ checkpoint_register
 checkpoint_unmarshal
 compact_context
 context_budget
+deadline_active
+deadline_current
+deadline_enter
+deadline_expired
+deadline_leave
+deadline_owned
+deadline_remaining
 document
 document_wire
 error_code
 estimate_tokens
 event
+execution_effect_certainty_values
+execution_now
+execution_states
 extract_json
 fallback_model
 filter_sink
@@ -139,6 +153,7 @@ mcp_request
 mcp_stdio_transport
 mcp_text_contents
 mcp_tools
+memory_outcome_ledger
 memory_put
 memory_record
 memory_search
@@ -165,6 +180,9 @@ otel_hex32
 otel_post
 otel_sink
 otel_text
+outcome_ledger_record
+outcome_record
+outcome_record_validate
 parse_sse_stream
 path_check
 path_checker
@@ -195,6 +213,7 @@ schema_string
 schema_validate
 schema_visit
 scripted_model
+secondary_errors
 select_tools
 session
 sink_emit

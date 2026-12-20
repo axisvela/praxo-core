@@ -15,7 +15,8 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
                               allow_all_tools = FALSE, require_policy = FALSE,
                               require_tool_scope = FALSE,
                               model_middleware = list(), on_tool_result = NULL,
-                              on_stream = NULL) {
+                              on_stream = NULL, deadline = NULL,
+                              outcome_ledger = NULL) {
   options <- new.env(parent = emptyenv())
   options$model <- model
   options$tools <- tools
@@ -42,6 +43,8 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
   options$model_middleware <- model_middleware
   options$on_tool_result <- on_tool_result
   options$on_stream <- on_stream
+  options$deadline <- deadline
+  options$outcome_ledger <- outcome_ledger
   options$registered_snapshot <- if (isTRUE(allow_all_tools) && is.null(scope)) {
     candidate_tool_names(tools)
   } else {
@@ -308,7 +311,9 @@ candidate_prepare <- function(source) {
       candidate_call("tool.result", json_encode(value))
     },
     error_projector = candidate_projection,
-    on_stream = candidate_wrap_stream(source$on_stream)
+    on_stream = candidate_wrap_stream(source$on_stream),
+    deadline = source$deadline,
+    outcome_ledger = source$outcome_ledger
   )
 }
 
@@ -335,7 +340,9 @@ candidate_runner <- function(options) {
       require_policy = options$require_policy,
       require_tool_scope = options$require_tool_scope,
       registered_snapshot = options$registered_snapshot,
-      tools = candidate_registry(options$tools)
+      tools = candidate_registry(options$tools),
+      deadline = options$deadline,
+      outcome_ledger = options$outcome_ledger
     )
   }
   function(prompt, session = NULL, session_id = NULL) {

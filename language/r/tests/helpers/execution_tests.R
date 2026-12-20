@@ -282,6 +282,14 @@ exec05_primary_error_precedence <- function() {
   error <- exec_expect(candidate_run(configured, "go"),
                        "TOOL_INVOCATION_FAILED", "tool.invoke")
   stopifnot(identical(conditionMessage(error$cause), conditionMessage(primary)))
+  secondaries <- secondary_errors(error)
+  stopifnot(length(secondaries) >= 2L)
+  stopifnot(any(vapply(secondaries, function(item) {
+    identical(error_code(item), "MIDDLEWARE_FAILED")
+  }, logical(1))))
+  stopifnot(any(vapply(secondaries, function(item) {
+    identical(error_code(item), "SINK_DELIVERY_FAILED")
+  }, logical(1))))
   run_types <- events$types[startsWith(events$types, "run.")]
   stopifnot(identical(run_types, c("run.started", "run.failed")))
 }
@@ -403,6 +411,145 @@ obs01_metric_labels <- function() {
   stopifnot(!grepl("do-not-export", json_encode(from_error), fixed = TRUE))
 }
 
+exec07_deadline_and_outcome <- function() {
+  reached <- new.env(parent = emptyenv())
+  reached$remaining <- NULL
+  reached$owned <- FALSE
+  ledger <- memory_outcome_ledger()
+  model <- function(request_value) {
+    reached$remaining <- deadline_remaining()
+    reached$owned <- deadline_owned()
+    response(message(roles$assistant, "timed"))
+  }
+  configured <- candidate_options(
+    model, policy = exec_allow, scope = character(),
+    deadline = 1, outcome_ledger = ledger
+  )
+  result <- candidate_run(configured, "go")
+  stopifnot(identical(result$output, "timed"))
+  stopifnot(!is.null(reached$remaining), reached$remaining > 0,
+            isTRUE(reached$owned))
+  stopifnot(!deadline_expired(), !deadline_owned(), !deadline_active(),
+            is.null(deadline_remaining()), is.null(deadline_current()))
+  records <- ledger$all_records()
+  stopifnot(length(records) == 1L)
+  record <- records[[1L]]
+  stopifnot(identical(record$state, "succeeded"),
+            identical(record$reason, "OK"),
+            identical(record$effectCertainty, "unknown"),
+            identical(record$retryAuthorized, FALSE))
+  loaded <- ledger$load_outcome(record$runId)
+  stopifnot(!is.null(loaded), identical(loaded$state, "succeeded"))
+
+  expired_ledger <- memory_outcome_ledger()
+  slow <- function(request_value) {
+    Sys.sleep(0.08)
+    response(message(roles$assistant, "late"))
+  }
+  expired_options <- candidate_options(
+    slow, policy = exec_allow, scope = character(),
+    deadline = 0.02, outcome_ledger = expired_ledger
+  )
+  deadline_error <- exec_expect(candidate_run(expired_options, "go"),
+                                "AGENT_DEADLINE_EXCEEDED", "run.execute")
+  stopifnot(identical(deadline_error$category, "lifecycle"))
+  stopifnot(!deadline_expired(), !deadline_active())
+  expired_records <- expired_ledger$all_records()
+  stopifnot(length(expired_records) == 1L)
+  stopifnot(identical(expired_records[[1L]]$state, "failed"),
+            identical(expired_records[[1L]]$reason, "AGENT_DEADLINE_EXCEEDED"))
+
+  zero_calls <- 0L
+  zero_ledger <- memory_outcome_ledger()
+  zero_options <- candidate_options(
+    function(request_value) {
+      zero_calls <<- zero_calls + 1L
+      response(message(roles$assistant, "unexpected"))
+    },
+    policy = exec_allow, scope = character(),
+    deadline = 0, outcome_ledger = zero_ledger
+  )
+  exec_expect(candidate_run(zero_options, "go"),
+              "AGENT_DEADLINE_EXCEEDED", "run.execute")
+  stopifnot(identical(zero_calls, 0L),
+            identical(length(zero_ledger$all_records()), 0L))
+}
+
+exec09_cancellation_outcome <- function() {
+  cancelled <- FALSE
+  ledger <- memory_outcome_ledger()
+  configured <- candidate_options(
+    function(request_value) {
+      cancelled <<- TRUE
+      response(message(roles$assistant, "late"))
+    },
+    policy = exec_allow, scope = character(),
+    cancellation = function() cancelled,
+    outcome_ledger = ledger
+  )
+  exec_expect(candidate_run(configured, "go"), "AGENT_CANCELLED", "run.execute")
+  records <- ledger$all_records()
+  stopifnot(length(records) == 1L)
+  stopifnot(identical(records[[1L]]$state, "cancelled"),
+            identical(records[[1L]]$reason, "AGENT_CANCELLED"))
+}
+
+exec10_secondary_retention <- function() {
+  primary <- simpleError("model failed")
+  ledger <- function(record) stop("ledger down")
+  configured <- candidate_options(
+    function(request_value) stop(primary),
+    policy = exec_allow, scope = character(),
+    outcome_ledger = ledger
+  )
+  error <- exec_expect(candidate_run(configured, "go"),
+                       "AGENT_MODEL_FAILED", "model.generate")
+  secondaries <- secondary_errors(error)
+  stopifnot(length(secondaries) >= 1L)
+  stopifnot(any(vapply(secondaries, function(item) {
+    grepl("ledger down", conditionMessage(item), fixed = TRUE)
+  }, logical(1))))
+  stopifnot(identical(conditionMessage(error$cause), conditionMessage(primary)))
+}
+
+out01_outcome_validation <- function() {
+  record <- outcome_record("run-1", "s1", "failed", "AGENT_CANCELLED")
+  stopifnot(identical(record$state, "failed"),
+            identical(record$reason, "AGENT_CANCELLED"),
+            identical(record$effectCertainty, "unknown"),
+            identical(record$retryAuthorized, FALSE))
+  stopifnot(identical(record$effect_certainty, "unknown"),
+            identical(record$run_id, "run-1"))
+  stopifnot(inherits(tryCatch(outcome_record("", "s1", "failed", "X"),
+                              error = function(error) error), "error"))
+  stopifnot(inherits(tryCatch(outcome_record("run-1", "s1", "bogus", "X"),
+                              error = function(error) error), "error"))
+  stopifnot(inherits(tryCatch(outcome_record("run-1", "s1", "failed", ""),
+                              error = function(error) error), "error"))
+  stopifnot(inherits(tryCatch(outcome_record("run-1", "s1", "failed", "X",
+                                             "maybe"),
+                              error = function(error) error), "error"))
+  stopifnot(inherits(tryCatch(outcome_record("run-1", "s1", "failed", "X",
+                                             "unknown", TRUE),
+                              error = function(error) error), "error"))
+  committed <- outcome_record("run-2", "s1", "failed", "TOOL_RESULT",
+                              "committed", TRUE)
+  stopifnot(identical(committed$effectCertainty, "committed"),
+            identical(committed$retryAuthorized, TRUE))
+  ledger <- memory_outcome_ledger()
+  ledger$record_outcome(record)
+  ledger$record_outcome(committed)
+  stopifnot(identical(length(ledger$all_records()), 2L))
+  stopifnot(identical(ledger$load_outcome("run-2")$reason, "TOOL_RESULT"))
+  stopifnot(inherits(tryCatch(
+    ledger$record_outcome(list(run_id = "run-3", session_id = "s1",
+                               state = "failed", reason = "X",
+                               effect_certainty = "unknown",
+                               retry_authorized = TRUE)),
+    error = function(error) error
+  ), "error"))
+}
+
 runExecutionRequirementTests <- function() {
   exec01_effective_call_history()
   exec02_model_middleware_order()
@@ -410,6 +557,10 @@ runExecutionRequirementTests <- function() {
   exec04_cancellation_commit_ordering()
   exec05_primary_error_precedence()
   exec06_completion_delivery_failure()
+  exec07_deadline_and_outcome()
+  exec09_cancellation_outcome()
+  exec10_secondary_retention()
+  out01_outcome_validation()
   err03_effect_certainty()
   obs01_metric_labels()
   cat("R execution contract tests passed\n")

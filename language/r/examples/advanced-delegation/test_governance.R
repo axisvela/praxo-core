@@ -4,6 +4,7 @@ script <- if (length(script_arg)) sub("^--file=", "", script_arg[1]) else ""
 test_dir <- if (nzchar(script)) dirname(normalizePath(script)) else getwd()
 root <- normalizePath(file.path(test_dir, "..", "..", "..", ".."))
 source(file.path(root, "language", "r", "R", "json.R"))
+source(file.path(root, "language", "r", "R", "execution.R"))
 source(file.path(root, "language", "r", "R", "core.R"))
 
 expect_error <- function(expr, pattern) {
