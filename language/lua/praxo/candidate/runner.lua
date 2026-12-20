@@ -1,4 +1,5 @@
 local agent = require("praxo.agent")
+local errors = require("praxo.errors")
 local json = require("praxo.json")
 local models = require("praxo.models")
 local Boundary = require("praxo.candidate.errors")
@@ -334,9 +335,12 @@ function M.run(options, session, prompt)
   local pending = state.pending
   if pending and pending.sink and type(pending.sink.emit) == "function" then
     pending.event.data = classified.projection
-    pcall(function()
+    local report_ok, report_error = pcall(function()
       Boundary.call("sink.emit", function() return pending.sink.emit(pending.event) end)
     end)
+    if not report_ok then
+      errors.attach_secondary(classified, report_error)
+    end
   end
   if classified == result then error(result, 0) end
   error(classified, 0)

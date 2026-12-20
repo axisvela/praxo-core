@@ -130,6 +130,25 @@ function M.is_error(value)
   return type(value) == "table" and getmetatable(value) == ERROR_META
 end
 
+local function copy_secondary(target, source)
+  if type(source) ~= "table" or type(source.secondary_errors) ~= "table" then
+    return target
+  end
+  if type(target.secondary_errors) ~= "table" then
+    target.secondary_errors = {}
+  end
+  for _, item in ipairs(source.secondary_errors) do
+    local found = false
+    for _, existing in ipairs(target.secondary_errors) do
+      if existing == item then found = true end
+    end
+    if not found then
+      target.secondary_errors[#target.secondary_errors + 1] = item
+    end
+  end
+  return target
+end
+
 function M.classify(value, operation)
   if M.is_error(value) then return value end
   if type(value) == "table" and value._praxo_error == true
@@ -139,19 +158,20 @@ function M.classify(value, operation)
       local category = known[1]
       local owner = known[2]
       if owner then
-        return M.new(value.code, category, owner, value)
+        return copy_secondary(M.new(value.code, category, owner, value), value)
       end
       local operations = MULTI[value.code]
       if operations and contains(operations, operation) then
-        return M.new(value.code, category, operation, value)
+        return copy_secondary(M.new(value.code, category, operation, value), value)
       end
     end
   end
   local fallback = FALLBACK[operation]
   if fallback then
-    return M.new(fallback[1], fallback[2], operation, value)
+    return copy_secondary(M.new(fallback[1], fallback[2], operation, value), value)
   end
-  return M.new("EXECUTION_INTERNAL", "internal", "run.execute", value)
+  return copy_secondary(
+    M.new("EXECUTION_INTERNAL", "internal", "run.execute", value), value)
 end
 
 function M.call(operation, fn, ...)

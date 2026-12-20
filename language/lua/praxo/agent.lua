@@ -1,4 +1,5 @@
 local errors = require("praxo.errors")
+local execution = require("praxo.execution")
 local json = require("praxo.json")
 local models = require("praxo.models")
 local runtime = require("praxo.runtime")
@@ -84,6 +85,8 @@ function M.agent_options(model)
     on_interrupt = nil,
     require_policy = false,
     require_tool_scope = false,
+    deadline = nil,
+    outcome_ledger = nil,
   }
 end
 
@@ -218,6 +221,30 @@ local function check_cancelled(options)
   end
 end
 
+local function check_termination(options)
+  execution.check_deadline()
+  check_cancelled(options)
+end
+
+local function classified_reason(error_value)
+  if type(error_value) == "table" then
+    if type(error_value.code) == "string" and error_value.code ~= ""
+        and (error_value._praxo_error == true
+          or (error_value.category ~= nil and error_value.operation ~= nil)) then
+      return error_value.code
+    end
+  end
+  return "EXECUTION_INTERNAL"
+end
+
+local function deadline_error()
+  return {
+    code = "AGENT_DEADLINE_EXCEEDED",
+    message = "agent: execution deadline exceeded",
+    _praxo_error = true,
+  }
+end
+
 local function emit_stream(options, run_id, session_id, kind, step, data)
   if not options.on_stream then return end
   local ok = pcall(options.on_stream, models.stream_part({
@@ -279,12 +306,15 @@ end
 
 local function invoke_tools(options, calls, run_id, session_id)
   if options.batch_invoke then
+    check_termination(options)
     local prepared = prepare_batch(options, calls, run_id, session_id)
     local active = {}
     for _, entry in ipairs(prepared) do
       if not entry.skip then active[#active + 1] = entry end
     end
+    check_termination(options)
     local results = options.batch_invoke(active, options.max_parallel_tools or 1)
+    check_termination(options)
     local messages_out = {}
     local effective_calls = {}
     local result_index = 1
@@ -306,16 +336,17 @@ local function invoke_tools(options, calls, run_id, session_id)
   local messages_out = {}
   local effective_calls = {}
   for _, call in ipairs(calls) do
-    check_cancelled(options)
+    check_termination(options)
     local message, effective = invoke_tool(options, call, run_id, session_id)
     messages_out[#messages_out + 1] = message
     effective_calls[#effective_calls + 1] = effective
-    check_cancelled(options)
+    check_termination(options)
   end
   return messages_out, effective_calls
 end
 
 invoke_tool = function(options, call, run_id, session_id)
+  check_termination(options)
   call = copy_tool_call(call)
   local original_name = call.name
   local original_arguments = deep_copy(call.arguments)
@@ -356,6 +387,7 @@ invoke_tool = function(options, call, run_id, session_id)
     name = effective.name, arguments = deep_copy(effective.arguments),
   })
   local value = tool.invoke(deep_copy(effective.arguments))
+  check_termination(options)
   return models.message_tool(json.encode(value), effective.id or ""), effective
 end
 
@@ -371,13 +403,19 @@ local function after_run(options, entered, result, err)
   for _, middleware in ipairs(entered) do
     if middleware.after_run then
       local ok, caught = pcall(middleware.after_run, result, err)
-      if not ok and first == nil then first = caught end
+      if not ok then
+        if first == nil then
+          first = caught
+        else
+          errors.attach_secondary(first, caught)
+        end
+      end
     end
   end
   return first
 end
 
-function M.run_agent(options, session, prompt)
+local function run_agent_core(options, session, prompt)
   if options.require_policy and not options.policy then
     errors.raise("AGENT_INVALID_OPTIONS", "agent: require policy: policy is required")
   end
@@ -397,15 +435,20 @@ function M.run_agent(options, session, prompt)
   local entered = {}
   local startup_ok, startup_error = pcall(before_run, options, entered, run_id, prompt)
   if not startup_ok then
-    after_run(options, entered, nil, startup_error)
-    error(startup_error)
+    local cleanup_error = after_run(options, entered, nil, startup_error)
+    if cleanup_error ~= nil then
+      errors.attach_secondary(startup_error, cleanup_error)
+    end
+    error(startup_error, 0)
   end
   local after_run_invoked = false
+  local completion_started = false
+  local outcome_recorded = false
   local ok, result = pcall(function()
     emit(options, "run.started", session.id, run_id)
     emit_stream(options, run_id, session.id, "values", 0, prompt)
     for step = 1, max_steps do
-      check_cancelled(options)
+      check_termination(options)
       authorize(options, models.action({ kind = "model.generate", session_id = session.id }))
       if options.context then
         local compacted, context_ok = runtime.compact_context(options.context, messages)
@@ -418,7 +461,7 @@ function M.run_agent(options, session, prompt)
         tool_choice = options.tool_choice,
       })
       local response = model_call(options, request)
-      check_cancelled(options)
+      check_termination(options)
       usage = models.usage_plus(usage, response.usage or models.usage())
       local total = (usage.input_tokens or 0) + (usage.output_tokens or 0)
       if (options.max_tokens or 0) > 0 and total > options.max_tokens then
@@ -435,8 +478,12 @@ function M.run_agent(options, session, prompt)
         after_run_invoked = true
         local cleanup_error = after_run(options, entered, outcome, nil)
         if cleanup_error ~= nil then error(cleanup_error) end
-        check_cancelled(options)
+        check_termination(options)
+        completion_started = true
         emit(options, "run.completed", session.id, run_id)
+        outcome_recorded = true
+        execution.record_run_outcome(
+          options.outcome_ledger, run_id, session.id, "succeeded", "OK")
         return outcome
       end
       local tool_messages, effective_calls = invoke_tools(options, calls, run_id, session.id)
@@ -451,16 +498,51 @@ function M.run_agent(options, session, prompt)
     errors.raise("AGENT_MAX_STEPS", "maximum steps")
   end)
   if not ok then
-    if not after_run_invoked then after_run(options, entered, nil, result) end
-    local message = type(result) == "table" and (result.message or tostring(result)) or tostring(result)
-    if errors.code(result) == "AGENT_CANCELLED" then
-      pcall(emit_stream, options, run_id, session.id, "values", 0,
-            { status = "cancelled", reason = "AGENT_CANCELLED" })
+    local primary = result
+    local primary_code = errors.code(primary)
+    if (primary_code == "AGENT_CANCELLED" or primary_code == "AGENT_ABORTED")
+        and execution.deadline_expired() then
+      primary = deadline_error()
+      primary_code = errors.code(primary)
     end
-    pcall(emit, options, "run.failed", session.id, run_id, { error = message })
-    error(result)
+    if not after_run_invoked then
+      local cleanup_error = after_run(options, entered, nil, primary)
+      if cleanup_error ~= nil then
+        errors.attach_secondary(primary, cleanup_error)
+      end
+    end
+    local message = type(primary) == "table"
+        and (primary.message or tostring(primary)) or tostring(primary)
+    local cancelled = primary_code == "AGENT_CANCELLED" or primary_code == "AGENT_ABORTED"
+    if cancelled then
+      local stream_ok, stream_error = pcall(
+        emit_stream, options, run_id, session.id, "values", 0,
+        { status = "cancelled", reason = primary_code })
+      if not stream_ok then errors.attach_secondary(primary, stream_error) end
+    end
+    if not completion_started then
+      local report_ok, report_error = pcall(
+        emit, options, "run.failed", session.id, run_id, { error = message })
+      if not report_ok then errors.attach_secondary(primary, report_error) end
+    end
+    if not outcome_recorded then
+      outcome_recorded = true
+      local state = cancelled and "cancelled" or "failed"
+      local reason = cancelled and primary_code or classified_reason(primary)
+      local ledger_ok, ledger_error = pcall(
+        execution.record_run_outcome, options.outcome_ledger,
+        run_id, session.id, state, reason)
+      if not ledger_ok then
+        errors.attach_secondary(primary, ledger_error)
+      end
+    end
+    error(primary, 0)
   end
   return result
+end
+
+function M.run_agent(options, session, prompt)
+  return execution.with_deadline(options.deadline, run_agent_core, options, session, prompt)
 end
 
 return M
