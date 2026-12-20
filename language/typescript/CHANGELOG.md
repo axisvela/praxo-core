@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.21.1 - 2026-12-20
+
+Source tag `typescript/v0.21.1`.
+
+Maps deadline aborts deterministically to the dedicated deadline error even when
+the timer fires before the local clock reaches the deadline; no public API or
+wire contract change.
+
 ## 0.21.0 - 2026-12-20
 
 Source tag `typescript/v0.21.0`.

@@ -7,6 +7,13 @@ Source tag `v2.16.0`. Adds the internal portable-configuration loader under
 
 ## Unreleased
 
+## [2.19.1] - 2026-12-20
+
+Source tag `v2.19.1`.
+
+Aligns verification fixtures, release metadata, and primary runtime edge cases
+discovered after the 2.19.0 tag; no public API or wire contract change.
+
 ## [2.19.0] - 2026-12-20
 
 Source tag `v2.19.0`. Completes the shared-core P0 parity wave without an

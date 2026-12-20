@@ -1,0 +1,35 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-20",
+  "note": "Patch source release plan for implementations whose immutable 2026-12-20 minor tag could not publish corrected verification or runtime content.",
+  "languages": {
+    "Go": {
+      "current": "2.19.0",
+      "target": "2.19.1",
+      "bump": "patch",
+      "source_tag": "v2.19.1",
+      "mirror_repo": "axisvela/praxo-core-go",
+      "mirror_tag": "v2.19.1",
+      "registry_workflow": "release.yml"
+    },
+    "TypeScript": {
+      "current": "0.21.0",
+      "target": "0.21.1",
+      "bump": "patch",
+      "source_tag": "typescript/v0.21.1",
+      "mirror_repo": "axisvela/praxo-core-typescript",
+      "mirror_tag": "v0.21.1",
+      "registry_workflow": "release-typescript.yml"
+    },
+    "Java": {
+      "current": "0.21.0",
+      "target": "0.21.1",
+      "bump": "patch",
+      "source_tag": "java/v0.21.1",
+      "mirror_repo": "axisvela/praxo-core-java",
+      "mirror_tag": "v0.21.1",
+      "registry_workflow": "release-java.yml"
+    }
+  }
+}
