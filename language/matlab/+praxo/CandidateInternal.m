@@ -78,6 +78,20 @@ methods (Static)
                 ['candidate: ' name{1} ' must be a function handle']);
         end
     end
+    deadline_ms = praxo.CandidateInternal.opt(source, 'deadlineMs', []);
+    if ~isempty(deadline_ms) && (~isnumeric(deadline_ms) || ~isreal(deadline_ms) || ...
+            ~isscalar(deadline_ms) || ~isfinite(deadline_ms))
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: deadlineMs must be a finite number');
+    end
+    outcome_ledger = praxo.CandidateInternal.opt(source, 'outcomeLedger', []);
+    if ~isempty(outcome_ledger) && ~isa(outcome_ledger, 'function_handle') && ...
+            ~(isstruct(outcome_ledger) && isscalar(outcome_ledger) && ...
+              isfield(outcome_ledger, 'recordOutcome') && ...
+              isa(outcome_ledger.recordOutcome, 'function_handle'))
+        praxo.candidate_error('AGENT_INVALID_OPTIONS', 'run.validate', ...
+            'candidate: outcomeLedger must be a function handle or struct with recordOutcome');
+    end
     praxo.CandidateInternal.validate_middleware( ...
         praxo.CandidateInternal.opt(source, 'modelMiddleware', {}), 'modelMiddleware');
     praxo.CandidateInternal.validate_middleware( ...
@@ -185,6 +199,62 @@ methods (Static)
         failure = classified;
     else
         result.secondaryFailures{end + 1} = classified;
+    end
+    end
+
+    function state = deadline_enter(timeout_ms)
+    state = praxo.candidate_execution_helpers('deadline_enter', timeout_ms);
+    end
+
+    function deadline_leave(state)
+    praxo.candidate_execution_helpers('deadline_leave', state);
+    end
+
+    function expired = deadline_expired()
+    expired = praxo.candidate_execution_helpers('deadline_expired');
+    end
+
+    function result = finalize_run_outcome(result, ledger)
+    if isempty(ledger)
+        return;
+    end
+    if ~isempty(result.failure)
+        failure = result.failure;
+        if ~isempty(result.secondaryFailures)
+            for i = 1:numel(result.secondaryFailures)
+                failure = praxo.candidate_execution_helpers('attach_secondary',  ...
+                    failure, result.secondaryFailures{i});
+            end
+            result.failure = failure;
+        end
+        code = failure.code;
+        if strcmp(code, 'AGENT_CANCELLED')
+            state = 'cancelled'; reason = 'AGENT_CANCELLED';
+        elseif strcmp(code, 'AGENT_DEADLINE_EXCEEDED')
+            state = 'failed'; reason = 'AGENT_DEADLINE_EXCEEDED';
+        else
+            state = 'failed';
+            if isempty(code)
+                reason = 'EXECUTION_INTERNAL';
+            else
+                reason = code;
+            end
+        end
+    else
+        state = 'succeeded'; reason = 'OK';
+    end
+    try
+        record = praxo.candidate_execution_helpers('outcome_record',  ...
+            result.runId, result.sessionId, state, reason);
+        praxo.candidate_execution_helpers('record_outcome', ledger, record);
+    catch err
+        classified = praxo.candidate_classify(err, 'run.execute');
+        if ~isempty(result.failure)
+            result.failure = praxo.candidate_execution_helpers('attach_secondary',  ...
+                result.failure, classified);
+        else
+            result.secondaryFailures{end + 1} = classified;
+        end
     end
     end
 

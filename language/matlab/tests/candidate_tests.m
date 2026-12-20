@@ -337,6 +337,7 @@ test_exec06_completion_delivery_failure();
 test_err03_effect_certainty();
 test_obs01_metric_labels();
 tool_binding_tests();
+test_execution_deadline_outcome();
 
 disp('candidate_tests passed');
 end
@@ -904,4 +905,77 @@ for i = 1:numel(events)
         count = count + 1;
     end
 end
+end
+
+function test_execution_deadline_outcome()
+store = containers.Map();
+store('items') = {};
+options = praxo.candidate_options(@deadline_ok_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'deadlineMs', 1000, 'outcomeLedger', @(record) ledger_record(store, record));
+result = praxo.candidate_run(options, 'go');
+assert(isempty(result.errorCode));
+items = store('items');
+assert(numel(items) == 1 && strcmp(items{1}.state, 'succeeded') && ...
+    strcmp(items{1}.reason, 'OK'));
+assert(~praxo.candidate_execution_helpers('deadline_active'));
+store = containers.Map();
+store('items') = {};
+options = praxo.candidate_options(@slow_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'deadlineMs', 1, 'outcomeLedger', @(record) ledger_record(store, record));
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_DEADLINE_EXCEEDED'));
+assert(strcmp(result.failure.operation, 'run.execute'));
+assert(~praxo.candidate_execution_helpers('deadline_active'));
+items = store('items');
+assert(numel(items) == 1 && strcmp(items{1}.state, 'failed') && ...
+    strcmp(items{1}.reason, 'AGENT_DEADLINE_EXCEEDED'));
+store = containers.Map();
+store('items') = {};
+options = praxo.candidate_options(@deadline_ok_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cancellation', @() true, 'outcomeLedger', @(record) ledger_record(store, record));
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_CANCELLED'));
+items = store('items');
+assert(numel(items) == 1 && strcmp(items{1}.state, 'cancelled') && ...
+    strcmp(items{1}.reason, 'AGENT_CANCELLED'));
+options = praxo.candidate_options(@failing_model, 'allowNoPolicy', true, 'scope', {}, ...
+    'cleanup', @(result, failure) error('test:cleanup', 'cleanup failed'), ...
+    'outcomeLedger', @(record) error('test:ledger', 'ledger failed'));
+result = praxo.candidate_run(options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_MODEL_FAILED'));
+secondary = praxo.candidate_execution_helpers('secondary_errors', result.failure);
+assert(numel(secondary) >= 2);
+rejected = false;
+try
+    praxo.candidate_execution_helpers('outcome_record', '', 's', 'failed', 'X');
+catch
+    rejected = true;
+end
+assert(rejected);
+rejected = false;
+try
+    praxo.candidate_execution_helpers('validate_outcome_record', struct( ...
+        'runId', 'r', 'sessionId', 's', 'state', 'failed', 'reason', 'X', ...
+        'effectCertainty', 'unknown', 'retryAuthorized', true));
+catch
+    rejected = true;
+end
+assert(rejected);
+end
+
+function ledger_record(store, record)
+items = store('items');
+items{end + 1} = record;
+store('items') = items;
+end
+
+function response = slow_model(~)
+start = tic;
+while toc(start) < 0.05
+end
+response = struct('content', 'late');
+end
+
+function response = deadline_ok_model(~)
+response = struct('content', 'done');
 end
