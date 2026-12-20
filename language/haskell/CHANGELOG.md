@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
 - Enforce the `praxo-re2-portable-v1` JSON Schema `pattern` profile with
   Unicode code-point matching, grouping, alternation, bounded greedy/lazy
   quantifiers, ASCII shorthand classes, and structural backtracking guards.

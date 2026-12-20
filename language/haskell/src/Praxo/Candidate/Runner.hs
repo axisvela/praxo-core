@@ -10,11 +10,13 @@ import Control.Exception (SomeException, throwIO, try)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.List (nub, sort)
 import Data.Maybe (isJust, isNothing)
+import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
+import Data.Time.Format (defaultTimeLocale, formatTime)
 
 import qualified Praxo.Agent as A
 import Praxo.Candidate.Errors
 import Praxo.Candidate.Options
-import Praxo.Json (Json)
+import Praxo.Json (Json(..))
 
 newtype Runner = Runner { runnerOptions :: Options }
 
@@ -250,6 +252,10 @@ wrapEmit options state handler name
         if runSuppressFailure snapshot
             then pure (Right ())
             else do
+                case runPrimary snapshot of
+                    Just classified | classifiedCode classified == "AGENT_CANCELLED" ->
+                        emitCancellationProjection options
+                    _ -> pure ()
                 case (runPrimary snapshot, candidateFailureSink options) of
                     (Just classified, Just sink) -> ignoreException (sink (projection classified))
                     _ -> pure ()
@@ -278,6 +284,29 @@ wrapEmit options state handler name
                 if eventName == "run.completed" then suppressFailure state else pure ()
                 pure (Left (toAgentError classified))
             Right (Right ()) -> pure (Right ())
+
+emitCancellationProjection :: Options -> IO ()
+emitCancellationProjection options =
+    case A.onStream base of
+        Nothing -> pure ()
+        Just handler -> do
+            now <- getPOSIXTime
+            let part = A.StreamPart
+                    (A.runId base)
+                    (A.sessionId base)
+                    "values"
+                    0
+                    (JObject
+                        [ ("status", JString "cancelled")
+                        , ("reason", JString "AGENT_CANCELLED")
+                        ])
+                    (formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ" (posixSecondsToUTCTime now))
+            outcome <- try (handler part) :: IO (Either SomeException (Either A.AgentError ()))
+            case outcome of
+                Left _ -> pure ()
+                Right _ -> pure ()
+  where
+    base = candidateBase options
 
 ignoreException :: IO () -> IO ()
 ignoreException action = do
