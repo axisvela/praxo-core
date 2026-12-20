@@ -26,6 +26,35 @@ pub const Failure = struct {
     state: execution.ExecutionState = .failed,
     effect: execution.EffectCertainty = .unknown,
     secondary: ?anyerror = null,
+    secondary_errors: []const anyerror = &.{},
+
+    pub fn attachSecondary(self: *Failure, allocator: Allocator, err: anyerror) void {
+        if (self.secondary) |existing| {
+            if (existing == err) return;
+        }
+        var list = std.array_list.Managed(anyerror).init(allocator);
+        for (self.secondary_errors) |existing| {
+            if (existing == err) return;
+            list.append(existing) catch return;
+        }
+        if (self.secondary) |existing| {
+            var present = false;
+            for (list.items) |item| {
+                if (item == existing) {
+                    present = true;
+                    break;
+                }
+            }
+            if (!present) list.append(existing) catch return;
+        }
+        list.append(err) catch return;
+        self.secondary_errors = list.toOwnedSlice() catch return;
+        if (self.secondary == null) self.secondary = err;
+    }
+
+    pub fn secondaryErrors(self: Failure) []const anyerror {
+        return self.secondary_errors;
+    }
 
     pub fn projection(self: Failure) Projection {
         return .{ .code = self.code, .category = self.category, .operation = self.operation };

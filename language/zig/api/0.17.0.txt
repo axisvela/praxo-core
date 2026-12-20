@@ -21,6 +21,7 @@ CompactResult
 CompletionSink
 ContentBlock
 ContextBudget
+DeadlineScope
 Decision
 DeltaHandler
 Document
@@ -47,6 +48,7 @@ InterruptDecision
 InterruptHandler
 Json
 McpError
+MemoryOutcomeLedger
 MemoryRecord
 MemoryStore
 Message
@@ -59,6 +61,8 @@ MultiSink
 Options
 OtelError
 Outcome
+OutcomeLedger
+OutcomeRecord
 ParsedToolCall
 PathChecker
 PathGrant
@@ -118,11 +122,13 @@ USER
 Usage
 ValidationError
 agent
+allRecords
 allowed
 apply
 approve
 array
 asModel
+attachSecondary
 before
 beforeModel
 beforeTool
@@ -136,10 +142,15 @@ classify
 clone
 close
 compact
+currentDeadlineMs
+deadlineExpired
+deadlineOwned
 decide
+deinit
 delegation
 effectCertainty
 emit
+enterDeadline
 equals
 errorCode
 estimateTokens
@@ -161,7 +172,9 @@ isCancelled
 json
 jsonschema
 label
+ledger
 listTools
+loadOutcome
 marshal
 mcp
 messageWire
@@ -186,10 +199,12 @@ preserve
 projection
 providerCode
 put
+recordOutcome
 redact
 redactJson
 register
 reject
+remainingTimeMs
 request
 retrieve
 retrieveDocuments
@@ -200,6 +215,7 @@ runCandidate
 runResultWire
 runtime
 search
+secondaryErrors
 send
 sink
 spec
@@ -220,3 +236,4 @@ unmarshal
 usagePlus
 utf8Length
 validate
+validateOutcomeRecord

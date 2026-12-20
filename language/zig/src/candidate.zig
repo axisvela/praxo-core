@@ -70,6 +70,8 @@ const Effective = struct {
     on_cleanup: ?CleanupHandler,
     completion_sink: ?CompletionSink,
     cancel: ?*CancelToken,
+    deadline_ms: ?i64,
+    outcome_ledger: ?execution.OutcomeLedger,
 };
 
 const PrepareResult = union(enum) {
@@ -113,6 +115,9 @@ pub const Candidate = struct {
     }
 
     pub fn run(self: *Candidate, allocator: Allocator, session: models.Session, prompt: []const u8) !Outcome {
+        if (self.options.deadline_ms) |timeout| {
+            if (timeout <= 0) return .{ .failed = classify(.deadline, null) };
+        }
         const prepared = try self.prepare(allocator);
         return switch (prepared) {
             .failed => |failure| Outcome{ .failed = failure },
@@ -169,6 +174,8 @@ pub const Candidate = struct {
             .on_cleanup = options.on_cleanup,
             .completion_sink = options.completion_sink,
             .cancel = options.cancel,
+            .deadline_ms = options.deadline_ms,
+            .outcome_ledger = options.outcome_ledger,
         } };
     }
 };
@@ -246,8 +253,70 @@ const PrepareToolResult = union(enum) {
 };
 
 fn execute(allocator: Allocator, effective: Effective, session: models.Session, prompt: []const u8) !Outcome {
-    const max_steps: i64 = if (effective.max_steps > 0) effective.max_steps else 8;
+    var deadline_scope = execution.DeadlineScope{};
+    if (effective.deadline_ms) |timeout| {
+        deadline_scope = execution.enterDeadline(timeout);
+    }
+    defer deadline_scope.deinit();
     const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
+    const outcome = try executeInner(allocator, effective, session, prompt, run_id);
+    return recordTerminalOutcome(allocator, effective, session.id, run_id, outcome);
+}
+
+fn recordTerminalOutcome(
+    allocator: Allocator,
+    effective: Effective,
+    session_id: []const u8,
+    run_id: []const u8,
+    outcome: Outcome,
+) !Outcome {
+    const ledger = effective.outcome_ledger orelse return outcome;
+    var state: []const u8 = "failed";
+    var reason: []const u8 = "EXECUTION_INTERNAL";
+    switch (outcome) {
+        .ok => {
+            state = "succeeded";
+            reason = "OK";
+        },
+        .failed => |failure| {
+            if (failure.state == .cancelled) {
+                state = "cancelled";
+            }
+            reason = failure.code;
+        },
+    }
+    const record = execution.OutcomeRecord{
+        .run_id = run_id,
+        .session_id = session_id,
+        .state = state,
+        .reason = reason,
+        .effect_certainty = .unknown,
+        .retry_authorized = false,
+    };
+    ledger.recordOutcome(record) catch |err| {
+        return switch (outcome) {
+            .failed => |failure_value| blk: {
+                var failure = failure_value;
+                failure.attachSecondary(allocator, err);
+                break :blk .{ .failed = failure };
+            },
+            .ok => .{ .failed = classify(.internal_failure, err) },
+        };
+    };
+    return outcome;
+}
+
+fn executeInner(
+    allocator: Allocator,
+    effective: Effective,
+    session: models.Session,
+    prompt: []const u8,
+    run_id: []const u8,
+) !Outcome {
+    const max_steps: i64 = if (effective.max_steps > 0) effective.max_steps else 8;
+    if (execution.deadlineExpired()) {
+        return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
+    }
     var messages = std.array_list.Managed(models.Message).init(allocator);
     for (session.messages) |message| try messages.append(message);
     if (effective.system_prompt.len > 0) {
@@ -265,7 +334,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
     var step: i64 = 0;
     while (step < max_steps) : (step += 1) {
         const step_number = step + 1;
-        if (cancelled(effective)) return cancelledOutcome(allocator, effective, session.id, run_id);
+        if (deadlineOrCancel(effective)) |failure| return failedOutcome(allocator, effective, session.id, run_id, failure);
         if (authorize(effective, .{ .kind = "model.generate", .session_id = session.id })) |failure| {
             return failedOutcome(allocator, effective, session.id, run_id, failure);
         }
@@ -283,10 +352,13 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
             .messages = messages.items,
             .tools = try advertisedTools(allocator, effective),
         };
+        if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
         const response = execution.callModel(allocator, effective.model, effective.on_delta, effective.model_middleware, request) catch |err| {
+            if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             const boundary: Boundary = if (effective.on_delta != null) .model_stream_failure else .model_failure;
             return failedOutcome(allocator, effective, session.id, run_id, classify(boundary, err));
         };
+        if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
         const message_data = try models.messageWire(allocator, response.message);
         if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_MESSAGES, step_number, message_data)) |failure| {
             return failedOutcome(allocator, effective, session.id, run_id, failure);
@@ -295,7 +367,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
         if (effective.max_tokens > 0 and usage.input_tokens + usage.output_tokens > effective.max_tokens) {
             return failedOutcome(allocator, effective, session.id, run_id, classify(.token_limit, null));
         }
-        if (cancelled(effective)) return cancelledOutcome(allocator, effective, session.id, run_id);
+        if (deadlineOrCancel(effective)) |failure| return failedOutcome(allocator, effective, session.id, run_id, failure);
         if (response.message.tool_calls.len == 0) {
             return finishRun(allocator, effective, session.id, run_id, .{
                 .run_id = run_id,
@@ -307,6 +379,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
         var prepared = std.array_list.Managed(Prepared).init(allocator);
         var history_calls = std.array_list.Managed(models.ToolCall).init(allocator);
         for (response.message.tool_calls) |original| {
+            if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             const tool_outcome = try prepareTool(allocator, effective, original, run_id, session.id);
             switch (tool_outcome) {
                 .failed => |failure| return failedOutcome(allocator, effective, session.id, run_id, failure),
@@ -321,6 +394,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
         try messages.append(history_message);
         var first_failure: ?Failure = null;
         for (prepared.items) |item| {
+            if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             if (item.skip) {
                 observeTool(effective, item.call, item.result, null);
                 if (first_failure == null) {
@@ -349,6 +423,7 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
                 return failedOutcome(allocator, effective, session.id, run_id, failure);
             }
             const invoked = tool.invoke(item.call.arguments);
+            if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             if (invoked) |value| {
                 var end_data = std.json.ObjectMap.empty;
                 try end_data.put(allocator, "status", .{ .string = "end" });
@@ -557,6 +632,16 @@ fn cancelled(effective: Effective) bool {
     return false;
 }
 
+fn deadlineOrCancel(effective: Effective) ?Failure {
+    if (execution.deadlineExpired()) return classify(.deadline, null);
+    if (cancelled(effective)) {
+        var failure = classify(.cancel, null);
+        failure.state = .cancelled;
+        return failure;
+    }
+    return null;
+}
+
 fn cancelledOutcome(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8) Outcome {
     var failure = classify(.cancel, null);
     failure.state = .cancelled;
@@ -564,7 +649,7 @@ fn cancelledOutcome(allocator: Allocator, effective: Effective, session_id: []co
 }
 
 fn finishRun(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8, result: models.RunResult) !Outcome {
-    if (cancelled(effective)) return cancelledOutcome(allocator, effective, session_id, run_id);
+    if (deadlineOrCancel(effective)) |failure| return failedOutcome(allocator, effective, session_id, run_id, failure);
     const checkpoint_data = try models.runResultWire(allocator, result);
     if (try emitStream(allocator, effective, run_id, session_id, models.STREAM_CHECKPOINT, result.steps, checkpoint_data)) |failure| {
         return failedOutcome(allocator, effective, session_id, run_id, failure);
@@ -587,7 +672,7 @@ fn failedOutcome(allocator: Allocator, effective: Effective, session_id: []const
     var failure = failure_in;
     if (effective.on_cleanup) |cleanup| {
         cleanup.run(failure) catch |err| {
-            failure.secondary = err;
+            failure.attachSecondary(allocator, err);
         };
     }
     if (std.mem.eql(u8, failure.code, "AGENT_CANCELLED")) {

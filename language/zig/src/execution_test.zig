@@ -1,6 +1,7 @@
 const std = @import("std");
 const agent = @import("agent.zig");
 const candidate = @import("candidate.zig");
+const execution = @import("execution.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const runtime = @import("runtime.zig");
@@ -743,4 +744,238 @@ test "OBS-01 metric labels are bounded to code, category and operation" {
     for ([_][]const u8{ "run_id", "session_id", "message", "tool_name", "url", "arguments", "cause" }) |key| {
         try testing.expect(!candidate.metricLabelAllowed(key));
     }
+}
+
+const DeadlineProbe = struct {
+    remaining: ?i64 = null,
+    owned: bool = false,
+};
+
+fn probeDeadline(ctx: *anyopaque) void {
+    const self: *DeadlineProbe = @ptrCast(@alignCast(ctx));
+    self.remaining = execution.remainingTimeMs();
+    self.owned = execution.deadlineOwned();
+}
+
+const Sleeper = struct {
+    ms: u64,
+};
+
+fn sleepModelCall(ctx: *anyopaque) void {
+    const self: *Sleeper = @ptrCast(@alignCast(ctx));
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.sleep(io, std.Io.Duration.fromMilliseconds(@intCast(self.ms)), .awake) catch {};
+}
+
+fn failingGenerate(_: *anyopaque, _: models.Request) anyerror!models.Response {
+    return error.NativeBoom;
+}
+
+const FailingLedger = struct {
+    calls: usize = 0,
+
+    fn ledger(self: *FailingLedger) execution.OutcomeLedger {
+        return .{ .ctx = self, .recordFn = recordFn };
+    }
+
+    fn recordFn(ctx: *anyopaque, _: execution.OutcomeRecord) anyerror!void {
+        const self: *FailingLedger = @ptrCast(@alignCast(ctx));
+        self.calls += 1;
+        return error.LedgerUnavailable;
+    }
+};
+
+test "deadline propagates and records success outcome" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var probe = DeadlineProbe{};
+    var model = ScriptedModel.init(allocator, .{ .message = .{ .role = models.ASSISTANT, .content = "done" } });
+    model.on_generate = probeDeadline;
+    model.on_generate_ctx = &probe;
+    var ledger = execution.MemoryOutcomeLedger.init(allocator);
+    const result = try expectSuccess(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .deadline_ms = 1000,
+        .outcome_ledger = ledger.ledger(),
+    }, .{ .id = "deadline-success" }, "go"));
+    try testing.expectEqualStrings("done", result.output);
+    try testing.expect(probe.remaining != null and probe.remaining.? > 0);
+    try testing.expect(probe.owned);
+    try testing.expect(!execution.deadlineExpired());
+    try testing.expect(!execution.deadlineOwned());
+    const records = ledger.allRecords();
+    try testing.expectEqual(@as(usize, 1), records.len);
+    try testing.expectEqualStrings("succeeded", records[0].state);
+    try testing.expectEqualStrings("OK", records[0].reason);
+    try testing.expect(records[0].effect_certainty == .unknown);
+    try testing.expect(!records[0].retry_authorized);
+}
+
+test "expired deadline maps to deadline failure and ledger record" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var sleeper = Sleeper{ .ms = 60 };
+    var model = ScriptedModel.init(allocator, .{ .message = .{ .role = models.ASSISTANT, .content = "late" } });
+    model.on_generate = sleepModelCall;
+    model.on_generate_ctx = &sleeper;
+    var ledger = execution.MemoryOutcomeLedger.init(allocator);
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .deadline_ms = 15,
+        .outcome_ledger = ledger.ledger(),
+    }, .{ .id = "deadline-expired" }, "go"));
+    try testing.expectEqualStrings("AGENT_DEADLINE_EXCEEDED", failure.code);
+    try testing.expectEqualStrings("lifecycle", failure.category);
+    try testing.expectEqualStrings("run.execute", failure.operation);
+    try testing.expect(!execution.deadlineExpired());
+    try testing.expect(!execution.deadlineOwned());
+    const records = ledger.allRecords();
+    try testing.expectEqual(@as(usize, 1), records.len);
+    try testing.expectEqualStrings("failed", records[0].state);
+    try testing.expectEqualStrings("AGENT_DEADLINE_EXCEEDED", records[0].reason);
+
+    const rejected = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .deadline_ms = 0,
+    }, .{ .id = "deadline-nonpositive" }, "go"));
+    try testing.expectEqualStrings("AGENT_DEADLINE_EXCEEDED", rejected.code);
+}
+
+test "cancellation records cancelled outcome" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var token = candidate.CancelToken{};
+    var model = ScriptedModel.init(allocator, .{ .message = .{ .role = models.ASSISTANT, .content = "final" } });
+    model.on_generate = cancelOnGenerate;
+    model.on_generate_ctx = &token;
+    var ledger = execution.MemoryOutcomeLedger.init(allocator);
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .cancel = &token,
+        .outcome_ledger = ledger.ledger(),
+    }, .{ .id = "deadline-cancel" }, "go"));
+    try testing.expectEqualStrings("AGENT_CANCELLED", failure.code);
+    try testing.expect(failure.state == .cancelled);
+    const records = ledger.allRecords();
+    try testing.expectEqual(@as(usize, 1), records.len);
+    try testing.expectEqualStrings("cancelled", records[0].state);
+    try testing.expectEqualStrings("AGENT_CANCELLED", records[0].reason);
+}
+
+test "ledger failure preserves primary error as secondary" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    var dummy: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var failing = FailingLedger{};
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = .{ .ctx = @ptrCast(&dummy), .generateFn = failingGenerate },
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .outcome_ledger = failing.ledger(),
+    }, .{ .id = "ledger-failure" }, "go"));
+    try testing.expectEqualStrings("AGENT_MODEL_FAILED", failure.code);
+    try testing.expect(failure.cause.? == error.NativeBoom);
+    try testing.expectEqual(@as(usize, 1), failing.calls);
+    try testing.expectEqual(@as(usize, 1), failure.secondaryErrors().len);
+    try testing.expectEqual(failure.secondaryErrors()[0], error.LedgerUnavailable);
+}
+
+test "after-run cleanup failure is preserved as secondary" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    var dummy: u8 = 0;
+    const empty: []const []const u8 = &.{};
+    var cleanup = CleanupLog{};
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = .{ .ctx = @ptrCast(&dummy), .generateFn = failingGenerate },
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .on_cleanup = cleanup.handler(),
+    }, .{ .id = "after-run-secondary" }, "go"));
+    try testing.expectEqualStrings("AGENT_MODEL_FAILED", failure.code);
+    try testing.expect(failure.cause.? == error.NativeBoom);
+    try testing.expectEqual(@as(usize, 1), cleanup.calls);
+    try testing.expect(failure.secondary.? == error.CleanupBoom);
+    try testing.expectEqual(@as(usize, 1), failure.secondaryErrors().len);
+    try testing.expectEqual(failure.secondaryErrors()[0], error.CleanupBoom);
+}
+
+test "outcome ledger validates records and effect certainty" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var ledger = execution.MemoryOutcomeLedger.init(allocator);
+    const valid = execution.OutcomeRecord{
+        .run_id = "run-1",
+        .session_id = "s1",
+        .state = "succeeded",
+        .reason = "OK",
+        .effect_certainty = .unknown,
+        .retry_authorized = false,
+    };
+    try ledger.recordOutcome(valid);
+    try testing.expect(ledger.loadOutcome("run-1") != null);
+    const committed = execution.OutcomeRecord{
+        .run_id = "run-1",
+        .session_id = "s1",
+        .state = "failed",
+        .reason = "AGENT_DEADLINE_EXCEEDED",
+        .effect_certainty = .committed,
+        .retry_authorized = true,
+    };
+    try ledger.recordOutcome(committed);
+    try testing.expectEqual(@as(usize, 1), ledger.allRecords().len);
+    try testing.expect(ledger.allRecords()[0].effect_certainty == .committed);
+    try testing.expect(ledger.allRecords()[0].retry_authorized);
+    const no_effect = execution.OutcomeRecord{
+        .run_id = "run-2",
+        .session_id = "s1",
+        .state = "cancelled",
+        .reason = "AGENT_CANCELLED",
+        .effect_certainty = .no_effect,
+        .retry_authorized = true,
+    };
+    try ledger.recordOutcome(no_effect);
+    try testing.expectEqual(@as(usize, 2), ledger.allRecords().len);
+
+    var invalid = valid;
+    invalid.run_id = "";
+    try testing.expectError(error.InvalidOutcome, ledger.recordOutcome(invalid));
+    invalid = valid;
+    invalid.state = "completed";
+    try testing.expectError(error.InvalidOutcome, ledger.recordOutcome(invalid));
+    invalid = valid;
+    invalid.reason = "";
+    try testing.expectError(error.InvalidOutcome, ledger.recordOutcome(invalid));
+    invalid = valid;
+    invalid.retry_authorized = true;
+    try testing.expectError(error.InvalidOutcome, ledger.recordOutcome(invalid));
 }
