@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema `pattern` profile in the
+  shared MATLAB/Octave Core, rejecting unsupported syntax and nested or
+  ambiguous backtracking structures, and align schema shape validation edge
+  cases. Shared tests run under GNU Octave; MATLAB runtime remains unverified.
 - Use the shared Java `HttpURLConnection` default transport when a JVM is
   available, providing redirect rejection, bounded interruptible reads, and
   incremental SSE delta callbacks; `webwrite` remains the no-JVM fallback.

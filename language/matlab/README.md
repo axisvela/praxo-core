@@ -340,9 +340,15 @@ No asynchronous manager, remote worker, or durable scheduling is provided.
   are not implemented. Parsed governance metadata is returned under `metadata`;
   generated call IDs are not provided. Markup stripping is not an authorization
   control or security sanitizer.
-- Schema patterns accept a limited anchored ASCII subset, not full RE2.
-  Unsupported patterns fail explicitly with `praxo:schema`; pattern input is
-  bounded. Unknown JSON Schema keywords follow the documented subset behavior.
+- Schema patterns enforce the `praxo-re2-portable-v1` subset, not full RE2:
+  Unicode literals/classes/ranges, single-line `.`, whole-text anchors,
+  grouping and alternation, greedy/lazy quantifiers up to 1000 repeats, ASCII
+  shorthand classes and word boundaries, and `\n`, `\r`, `\t`, `\f`, `\xHH`
+  escapes. Lookaround, backreferences, flags, named groups, POSIX classes,
+  Unicode property classes, explicit `\A`/`\z`, possessive quantifiers, and
+  nested/ambiguous backtracking structures fail explicitly with
+  `praxo:schema`. Pattern length and pattern input are bounded to 4096 UTF-8
+  bytes. Unknown JSON Schema keywords follow the documented subset behavior.
 - Manifest validation rejects duplicate and unknown fields and validates
   declarations. It does not verify signatures, establish trust, execute
   plugins, or enforce OS sandboxing. Duplicate-field rejection is stricter than

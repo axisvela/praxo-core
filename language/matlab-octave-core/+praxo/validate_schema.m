@@ -9,22 +9,25 @@ check_schema(schema);
 paths = visit(schema, data, '$');
 end
 
-function check_schema(s)
+function check_schema(s, depth)
+if nargin < 2
+    depth = 0;
+end
+if depth > 64
+    error('praxo:schema', 'Schema nesting exceeds capacity');
+end
 if ~strcmp(s.kind, 'object')
     error('praxo:schema', 'Schema must be an object');
 end
 [v, found] = field(s, 'type');
-if found && ~strcmp(v.kind, 'string')
+if found && ~strcmp(v.kind, 'null') && ~strcmp(v.kind, 'string')
     error('praxo:schema', 'Invalid schema type');
 end
 names = {'properties', 'items', 'required', 'enum', 'minLength', 'maxLength', 'minimum', 'maximum', 'pattern', 'description'};
 kinds = {'object', 'object', 'array', 'array', 'number', 'number', 'number', 'number', 'string', 'string'};
 for i = 1:numel(names)
     [v, found] = field(s, names{i});
-    if ~found
-        continue;
-    end
-    if strcmp(names{i}, 'items') && strcmp(v.kind, 'null')
+    if ~found || strcmp(v.kind, 'null')
         continue;
     end
     if ~strcmp(v.kind, kinds{i})
@@ -32,10 +35,13 @@ for i = 1:numel(names)
     end
     if strcmp(names{i}, 'properties')
         for j = 1:size(v.value, 1)
-            check_schema(v.value{j, 2});
+            child = v.value{j, 2};
+            if ~strcmp(child.kind, 'null')
+                check_schema(child, depth + 1);
+            end
         end
     elseif strcmp(names{i}, 'items')
-        check_schema(v);
+        check_schema(v, depth + 1);
     elseif strcmp(names{i}, 'required')
         for j = 1:numel(v.value)
             if ~strcmp(v.value{j}.kind, 'string')
@@ -43,8 +49,12 @@ for i = 1:numel(names)
             end
         end
     elseif any(strcmp(names{i}, {'minLength', 'maxLength'}))
-        if v.value ~= fix(v.value)
+        if ~isfinite(v.value) || v.value ~= fix(v.value)
             error('praxo:schema', 'Invalid length');
+        end
+    elseif any(strcmp(names{i}, {'minimum', 'maximum'}))
+        if ~isfinite(v.value)
+            error('praxo:schema', 'Invalid range');
         end
     elseif strcmp(names{i}, 'pattern') && ~isempty(v.value)
         check_pattern(v.value);
@@ -57,8 +67,12 @@ if numel(p) > 4096
     error('praxo:schema', 'Pattern exceeds capacity');
 end
 try
-    regexp('', p, 'once');
-catch
+    translated = praxo.internal.portable_pattern(p);
+    regexp('', translated, 'once');
+catch err
+    if strcmp(err.identifier, 'praxo:schema')
+        rethrow(err);
+    end
     error('praxo:schema', 'Invalid pattern');
 end
 end
@@ -116,19 +130,20 @@ if strcmp(type, 'object')
         end
     end
     [props, found] = field(s, 'properties');
-    if found
+    if found && strcmp(props.kind, 'object')
         for i = 1:size(props.value, 1)
             key = props.value{i, 1};
+            child = props.value{i, 2};
             [v, present] = field(data, key);
-            if present
-                paths = [paths visit(props.value{i, 2}, v, [path '.' key])];
+            if present && ~strcmp(child.kind, 'null')
+                paths = [paths visit(child, v, [path '.' key])];
             end
         end
     end
     paths = check_enum(s, data, path, paths);
 elseif strcmp(type, 'array')
     [items, found] = field(s, 'items');
-    if found
+    if found && strcmp(items.kind, 'object')
         for i = 1:numel(data.value)
             paths = [paths visit(items, data.value{i}, [path '[' num2str(i-1) ']'])];
         end
@@ -140,59 +155,90 @@ else
         bytes = double(data.value);
         len = sum(bytes < 128 | bytes >= 192);
         [v, found] = field(s, 'minLength');
-        if found && v.value > 0 && len < v.value
+        if found && strcmp(v.kind, 'number') && v.value > 0 && len < v.value
             paths{end+1} = path;
         end
         [v, found] = field(s, 'maxLength');
-        if found && v.value > 0 && len > v.value
+        if found && strcmp(v.kind, 'number') && v.value > 0 && len > v.value
             paths{end+1} = path;
         end
         [v, found] = field(s, 'pattern');
-        if found && ~isempty(v.value)
+        if found && strcmp(v.kind, 'string') && ~isempty(v.value)
             if numel(bytes) > 4096
                 error('praxo:schema', 'Pattern input exceeds limit');
             end
-            [start, ~] = regexp(data.value, translate_pattern(v.value), 'once');
-            if isempty(start)
+            try
+                [translated, nullable] = praxo.internal.portable_pattern(v.value);
+                [start, ~] = regexp(data.value, translated, 'once');
+                matched = ~isempty(start);
+                if ~matched && nullable
+                    matched = match_empty_pattern(data.value, v.value, translated);
+                end
+            catch err
+                if strcmp(err.identifier, 'praxo:schema')
+                    rethrow(err);
+                end
+                error('praxo:schema', 'Invalid pattern');
+            end
+            if ~matched
                 paths{end+1} = path;
             end
         end
     elseif any(strcmp(type, {'number', 'integer'}))
         [v, found] = field(s, 'minimum');
-        if found && v.value ~= 0 && data.value < v.value
+        if found && strcmp(v.kind, 'number') && v.value ~= 0 && data.value < v.value
             paths{end+1} = path;
         end
         [v, found] = field(s, 'maximum');
-        if found && v.value ~= 0 && data.value > v.value
+        if found && strcmp(v.kind, 'number') && v.value ~= 0 && data.value > v.value
             paths{end+1} = path;
         end
     end
 end
 end
 
-function translated = translate_pattern(pattern)
-translated = '';
-in_class = false;
-i = 1;
-while i <= numel(pattern)
-    c = pattern(i);
-    if c == '\' && i < numel(pattern)
-        translated = [translated c pattern(i + 1)];
-        i = i + 2;
-        continue;
-    end
-    if c == '['
-        in_class = true;
-    elseif c == ']'
-        in_class = false;
-    elseif c == '$' && ~in_class
-        translated = [translated '\z'];
-        i = i + 1;
-        continue;
-    end
-    translated = [translated c];
-    i = i + 1;
+function matched = match_empty_pattern(value, pattern, translated)
+if isempty(value)
+    matched = true;
+    return;
 end
+sentinel = choose_sentinel([value pattern]);
+if isempty(sentinel)
+    matched = true;
+    return;
+end
+replacement = [double('(?=') double(sentinel) double('\z)')];
+anchor_ready = zeros(1, 0);
+index = 1;
+while index <= numel(translated)
+    if index < numel(translated) && translated(index) == 92 && translated(index + 1) == 122
+        anchor_ready = [anchor_ready replacement];
+        index = index + 2;
+    else
+        anchor_ready = [anchor_ready double(translated(index))];
+        index = index + 1;
+    end
+end
+wrapped = char([double('(?:') anchor_ready double(')[\s\S]')]);
+[start, ~] = regexp([value sentinel], wrapped, 'once');
+matched = ~isempty(start);
+end
+
+function sentinel = choose_sentinel(text)
+sentinel = '';
+for code = 57344:63743
+    candidate = encode_sentinel(code);
+    if isempty(strfind(text, candidate))
+        sentinel = candidate;
+        return;
+    end
+end
+end
+
+function bytes = encode_sentinel(code)
+bytes = char([224 + floor(code / 4096), ...
+    128 + mod(floor(code / 64), 64), ...
+    128 + mod(code, 64)]);
 end
 
 function [value, found] = field(node, key)
