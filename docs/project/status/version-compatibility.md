@@ -76,9 +76,9 @@ stream does not imply a higher number in another.
 
 | Stream | Version source | Tag form | Example |
 | --- | --- | --- | --- |
-| praxo-core common part | `VERSION` | root `vX.Y.Z` | `v2.21.0` |
-| Go reference core source | `language/go/VERSION` | `go/vX.Y.Z` in this monorepo | `go/v2.21.0` |
-| Go reference core module | `language/go/VERSION` | `vX.Y.Z` on `axisvela/praxo-core-go` | `v2.21.0` |
+| praxo-core common part | `VERSION` | root `vX.Y.Z` | `v2.21.1` |
+| Go reference core source | `language/go/VERSION` | `go/vX.Y.Z` in this monorepo | `go/v2.21.1` |
+| Go reference core module | `language/go/VERSION` | `vX.Y.Z` on `axisvela/praxo-core-go` | `v2.21.1` |
 | Contract specification | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | Independent SDK | each implementation | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | Optional adapter | each module `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |

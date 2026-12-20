@@ -3,7 +3,7 @@
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
 Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
-Go `v2.21.0` is the current source release and is also the recorded published reference.
+Go `v2.21.1` is the current source release and is also the recorded published reference.
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -21,7 +21,7 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.21.0`, Python `0.22.0`, TypeScript `0.22.0`, Java `0.22.0`, and Rust
+Go `2.21.1`, Python `0.22.0`, TypeScript `0.22.0`, Java `0.22.0`, and Rust
 `0.22.0` are current source tags; published registry artifacts remain at their
 last released versions. Haskell's path-policy `IO` migration is part of this release; see each
 implementation's changelog.
@@ -47,7 +47,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.20.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.20.0 | published v2.20.0; source tag go/v2.21.0; portable configuration |
+| Go | Go module proxy / pkg.go.dev | `v2.20.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.20.0 | published v2.20.0; source tag go/v2.21.1; portable configuration |
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | published 2026-12-12; source tag `python/v0.22.0` |
 | TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | published 0.17.0; source tag `typescript/v0.22.0`; portable configuration |
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.22.0`; portable configuration |
@@ -60,7 +60,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Ruby | RubyGems | `0.16.0` | https://rubygems.org/gems/praxo-core/versions/0.16.0 | published 0.16.0; source tag `ruby/v0.21.0` |
 | Lua | LuaRocks | `0.13.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.13.0-1 | published 0.13.0-1; source tag `lua/v0.18.0` |
 | PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | published 0.16.0; split tag `v0.17.0` pushed; 0.17.0 re-index pending; source tag `php/v0.22.0` |
-| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.17.0`; public API has dartdoc coverage |
+| Dart | pub.dev | `0.12.2` | https://pub.dev/packages/praxo_core/versions/0.12.2 | published; source tag `dart/v0.17.1`; public API has dartdoc coverage |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.17.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.19.0`; 0.14.0 split/index pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.18.0`; citation `0.10.0`; MATLAB compatibility unverified |

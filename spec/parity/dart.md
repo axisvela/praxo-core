@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`dart/v0.17.0` ships the core loop and releases the `0.3.0` execution contract.
+`dart/v0.17.1` ships the core loop and releases the `0.3.0` execution contract.
 The Core passes all eleven vector groups, its core and execution tests, its
 public API snapshot, and an isolated packaged consumer. `partial` marks a
 surface that covers the vector behavior and common path but not every optional
@@ -134,5 +134,5 @@ bounded batch observer. It does not implement an exporter-specific metrics
 pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain `partial` or `n/a` above rather
-than accepted. `dart/v0.17.0` is source-prepared; pub.dev publication and the
+than accepted. `dart/v0.17.1` is source-prepared; pub.dev publication and the
 shared release binding are separate steps.

@@ -110,7 +110,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
-| Go | `v2.21.0` | Go proxy `v2.20.0` | source v2.21.0; registry v2.20.0; portable configuration |
+| Go | `v2.21.1` | Go proxy `v2.20.0` | source v2.21.1; registry v2.20.0; portable configuration |
 | Python | `python/v0.22.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.22.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
 | Java | `java/v0.22.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
@@ -121,7 +121,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Ruby | `ruby/v0.21.0` | RubyGems `praxo-core==0.16.0` published | source and registry 0.16.0; consumer smoke not rerun |
 | Lua | `lua/v0.18.0` | LuaRocks `praxo-core==0.13.0-1` published | source and registry 0.13.0-1; consumer smoke not rerun |
 | PHP | `php/v0.22.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
-| Dart | `dart/v0.17.0` | pub.dev `praxo_core==0.12.2` published | source and registry 0.12.2; consumer smoke not rerun |
+| Dart | `dart/v0.17.1` | pub.dev `praxo_core==0.12.2` published | source and registry 0.12.2; consumer smoke not rerun |
 | D | `d/v0.17.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.19.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.19.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
@@ -149,13 +149,13 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | C++ | `0.21.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.17.0` | no recorded publication | availability not inferred |
 | D | `0.17.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
-| Dart | `0.17.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | recorded versions differ |
+| Dart | `0.17.1` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | recorded versions differ |
 | Delphi / Free Pascal | `0.18.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
 | Elixir | `0.21.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core) | recorded versions differ |
 | Erlang | `0.20.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
 | Fortran | `0.21.0` | no recorded publication | availability not inferred |
 | Octave | `0.18.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
-| Go | `2.21.0` | [Go module proxy / pkg.go.dev `v2.20.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
+| Go | `2.21.1` | [Go module proxy / pkg.go.dev `v2.20.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
 | Haskell | `0.19.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.22.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.19.0` | no recorded publication | availability not inferred |
