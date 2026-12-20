@@ -404,6 +404,16 @@ static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> 
                 target:(NSError **)error {
     NSError *ignored = nil;
     [self invokeAfterRun:config result:nil error:failure];
+    if ([PXRCodeFromError(failure) isEqualToString:@"AGENT_CANCELLED"]) {
+        NSError *streamError = nil;
+        [self emitStream:config
+                   runId:runId
+               sessionId:sessionId
+                    kind:@"values"
+                    step:0
+                    data:@{@"status": @"cancelled", @"reason": @"AGENT_CANCELLED"}
+                   error:&streamError];
+    }
     [self emit:config
           event:PXREventCreate(@"run.failed", sessionId, runId,
                                PXRExecutionProjection(failure))
