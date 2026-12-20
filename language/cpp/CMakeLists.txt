@@ -17,6 +17,9 @@ add_library(praxo_cpp STATIC
     src/harmovela.cpp
     src/kelivela.cpp
     src/portable_config.cpp
+    src/portable_pattern_parser.cpp
+    src/portable_pattern_state.cpp
+    src/portable_pattern_match.cpp
     src/portable_shared_config.cpp
     src/portable_shared_validation.cpp
 )
@@ -59,6 +62,10 @@ target_link_libraries(praxo-cpp-conformance PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-tests tests/core.cpp)
 target_link_libraries(praxo-cpp-tests PRIVATE praxo_cpp)
+
+add_executable(praxo-cpp-json-schema-portable-tests
+    tests/jsonschema_portable.cpp)
+target_link_libraries(praxo-cpp-json-schema-portable-tests PRIVATE praxo_cpp)
 
 add_executable(praxo-cpp-candidate-tests tests/candidate.cpp
     tests/candidate_governance.cpp)
@@ -205,6 +212,8 @@ target_link_libraries(praxo-cpp-mining-slope-tutorial PRIVATE praxo_cpp)
 
 add_test(NAME praxo-cpp-conformance COMMAND praxo-cpp-conformance)
 add_test(NAME praxo-cpp-tests COMMAND praxo-cpp-tests)
+add_test(NAME praxo-cpp-json-schema-portable-tests
+    COMMAND praxo-cpp-json-schema-portable-tests)
 add_test(NAME praxo-cpp-candidate-tests COMMAND praxo-cpp-candidate-tests)
 add_test(NAME praxo-cpp-portable-config-tests
     COMMAND praxo-cpp-portable-config-tests)
