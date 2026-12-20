@@ -7,6 +7,16 @@
 #include <stdio.h>
 #include <string.h>
 
+static int pattern_error_count(PxArena *arena, const char *pattern,
+        const char *value) {
+    PxValue *schema = px_obj(arena);
+    px_obj_set(arena, schema, "type", px_str(arena, "string"));
+    px_obj_set(arena, schema, "pattern", px_str(arena, pattern));
+    PxValue *errors = px_arr(arena);
+    px_schema_validate(arena, schema, px_str(arena, value), "$", errors);
+    return (int)errors->as.array.len;
+}
+
 int main(void) {
     PxArena arena;
     px_arena_init(&arena);
@@ -114,6 +124,68 @@ int main(void) {
     PxValue *invalid_errors = px_arr(&arena);
     px_schema_validate(&arena, invalid_schema, px_str(&arena, "a"), "$", invalid_errors);
     assert(invalid_errors->as.array.len == 1);
+    assert(pattern_error_count(&arena, "^a+$", "aaa") == 0);
+    assert(pattern_error_count(&arena, "^a+$", "aaa\n") == 1);
+    assert(pattern_error_count(&arena, "^.$", "\xF0\x9F\x98\x80") == 0);
+    assert(pattern_error_count(&arena, "^.$", "\n") == 1);
+    assert(pattern_error_count(&arena, "^\\d+$", "123") == 0);
+    assert(pattern_error_count(&arena, "^\\d+$", "\xD9\xA3") == 1);
+    assert(pattern_error_count(&arena, "^\\w+$", "abc_1") == 0);
+    assert(pattern_error_count(&arena, "^\\w+$", "caf\xC3\xA9") == 1);
+    assert(pattern_error_count(&arena, "^\\W+$", "\xC3\xA9\xE4\xBD\xA0") == 0);
+    assert(pattern_error_count(&arena, "^\\s+$", " \t\n\f\r") == 0);
+    assert(pattern_error_count(&arena, "^\\s+$", "\xC2\xA0") == 1);
+    assert(pattern_error_count(&arena, "^\\bfoo\\b$", "foo") == 0);
+    assert(pattern_error_count(&arena, "^\\bfoo\\b$", "\xC3\xA9" "foo") == 1);
+    assert(pattern_error_count(&arena, "^\\x41$", "A") == 0);
+    assert(pattern_error_count(&arena, "^a+a+a+b$", "aaab") == 0);
+    assert(pattern_error_count(&arena, "^(foo|bar)+$", "foobar") == 0);
+    assert(pattern_error_count(&arena, "^(ab+c)+$", "abbcabc") == 0);
+    assert(pattern_error_count(&arena, "(a+)+$", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(a*)*", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(a|a)+$", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(a|aa)+$", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(a?)+", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(\\w+|\\d+)+$", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "a+a+a+a+b", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "(a{2,3})+", "aaaa") == 1);
+    assert(pattern_error_count(&arena, "a(?=b)", "a") == 1);
+    assert(pattern_error_count(&arena, "(?<=a)b", "b") == 1);
+    assert(pattern_error_count(&arena, "(a)\\1", "aa") == 1);
+    assert(pattern_error_count(&arena, "(?i)a", "a") == 1);
+    assert(pattern_error_count(&arena, "a++", "a") == 1);
+    assert(pattern_error_count(&arena, "\\q", "q") == 1);
+    assert(pattern_error_count(&arena, "\\p{L}", "a") == 1);
+    assert(pattern_error_count(&arena, "\\A", "a") == 1);
+    assert(pattern_error_count(&arena, "a\\z", "a") == 1);
+    assert(pattern_error_count(&arena, "\\x{41}", "A") == 1);
+    assert(pattern_error_count(&arena, "a{1001}", "a") == 1);
+    assert(pattern_error_count(&arena, "a**", "a") == 1);
+    assert(pattern_error_count(&arena, "(?:a", "a") == 1);
+    assert(pattern_error_count(&arena, "a)", "a") == 1);
+    assert(pattern_error_count(&arena, "[abc", "a") == 1);
+    assert(pattern_error_count(&arena, "[]", "a") == 1);
+    assert(pattern_error_count(&arena, "[^]", "a") == 1);
+    assert(pattern_error_count(&arena, "(a|", "a") == 1);
+    assert(pattern_error_count(&arena, "\\", "a") == 1);
+    assert(pattern_error_count(&arena, "[\\D]", "1") == 1);
+    assert(pattern_error_count(&arena, "[\\b]", "b") == 1);
+    assert(pattern_error_count(&arena, "a{3,2}", "a") == 1);
+    assert(pattern_error_count(&arena, "a{,2}", "a") == 1);
+    char many_a[1001];
+    memset(many_a, 'a', 1000);
+    many_a[1000] = '\0';
+    assert(pattern_error_count(&arena, "^a{1,1000}$", many_a) == 0);
+    PxValue *max_zero_schema = px_parse(&arena, "{\"type\":\"number\",\"maximum\":0}");
+    PxValue *max_zero_errors = px_arr(&arena);
+    px_schema_validate(&arena, max_zero_schema, px_parse(&arena, "5"),
+        "$", max_zero_errors);
+    assert(max_zero_errors->as.array.len == 0);
+    PxValue *malformed = px_parse(&arena, "{\"properties\":[]}");
+    PxValue *malformed_errors = px_arr(&arena);
+    px_schema_validate(&arena, malformed, px_parse(&arena, "{}"),
+        "$", malformed_errors);
+    assert(malformed_errors->as.array.len == 1);
 
     PxValue *manifest = px_parse(
         &arena,
