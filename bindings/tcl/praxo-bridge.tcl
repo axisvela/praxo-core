@@ -6,7 +6,7 @@ set root [file normalize [file join $script_dir .. ..]]
 if {[info exists ::env(PRAXO_BRIDGE_BIN)] && $::env(PRAXO_BRIDGE_BIN) ne ""} {
     set command [list $::env(PRAXO_BRIDGE_BIN)]
 } else {
-    set command [list go run [file join $root cmd praxo-bridge]]
+    set command [list go -C [file join $root language go] run ./cmd/praxo-bridge]
 }
 
 set input [read stdin]

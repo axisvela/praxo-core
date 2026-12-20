@@ -23,7 +23,7 @@ class GoEventSinkRecipeTests(unittest.TestCase):
                 shutil.copy2(source, directory)
             commands = [
                 ["mod", "init", "example.com/praxo-event-sinks"],
-                ["get", "github.com/axisvela/praxo-core/v2@v" + version],
+                ["get", "github.com/axisvela/praxo-core-go/v2@v" + version],
                 ["mod", "tidy"],
                 ["test", "-mod=readonly", "-run", "Sink|Publisher|Agent", "-v", "./..."],
                 ["vet", "-mod=readonly", "./..."],

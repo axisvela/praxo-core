@@ -8,7 +8,7 @@ import (
 	"sort"
 
 	sdk "github.com/axisvela/LIMENORA-open/sdk/go/v3"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
+	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
 )
 
 // ErrClientRequired is returned when the network gateway is not configured.

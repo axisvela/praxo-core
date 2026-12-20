@@ -65,10 +65,11 @@ read-only tools, write approval, denial, and policy rejection with an event
 trace. It uses a scripted model and does not claim real model behavior.
 
 ```bash
-GOWORK=off go run ./language/go/examples/governed-workspace -mode read
-GOWORK=off go run ./language/go/examples/governed-workspace -mode write
-GOWORK=off go run ./language/go/examples/governed-workspace -mode deny
-GOWORK=off go run ./language/go/examples/governed-workspace -mode escape
+cd language/go
+GOWORK=off go run ./examples/governed-workspace -mode read
+GOWORK=off go run ./examples/governed-workspace -mode write
+GOWORK=off go run ./examples/governed-workspace -mode deny
+GOWORK=off go run ./examples/governed-workspace -mode escape
 ```
 
 See the
@@ -80,7 +81,7 @@ The reference app combines the OpenAI-compatible adapter, confined VFS tools,
 policy, memory, events, and a context budget.
 
 ```bash
-GOWORK=off go run ./language/go/examples/reference -workspace ./workspace
+GOWORK=off go run ./examples/reference -workspace ./workspace
 ```
 
 The example policy allows only `model.generate` and `fs.*` tool calls, and the

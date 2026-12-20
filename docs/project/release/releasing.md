@@ -99,6 +99,16 @@ is not a combined SBOM for every independent adapter, language Core, or native
 dependency. Record that distinction instead of presenting the root SBOM as a
 complete archive inventory.
 
+## Go Module Publication
+
+The Go reference source lives at `language/go/` and its module path is
+`github.com/axisvela/praxo-core-go/v2`. The canonical monorepo remains the
+source of truth; the `axisvela/praxo-core-go` repository is the publication
+mirror that carries the Go module tags (`vX.Y.Z`) consumed by the Go module
+proxy and pkg.go.dev. Synchronize and verify that mirror before treating a Go
+module version as published. Canonical source release evidence is still tied to
+the monorepo tag and release assets.
+
 ## Tag Names
 
 GitHub Latest Release is reserved for stable Go Reference Core `vX.Y.Z`

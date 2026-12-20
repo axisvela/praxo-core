@@ -8,8 +8,8 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
-	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/sandbox"
 )
 
 func main() {

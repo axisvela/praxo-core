@@ -13,7 +13,7 @@ workspace. Path traversal and symlink escapes are rejected by `localfs`.
 
 ## Run with Ollama
 
-From the repository root:
+From the Go module root (`language/go` in the monorepo):
 
 ```bash
 cd language/go/examples/reference
@@ -91,7 +91,7 @@ not acquire an OpenTelemetry dependency.
 
 ## Test
 
-From the repository root:
+From the Go module root (`language/go` in the monorepo):
 
 ```bash
 GOWORK=off go test ./...

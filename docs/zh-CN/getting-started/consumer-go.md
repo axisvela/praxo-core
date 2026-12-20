@@ -1,6 +1,6 @@
 ﻿# Go 独立消费者
 
-在自己的新应用中使用已发布的 Core `2.16.0`，不需要检出 PRAXO-CORE 源码。
+在自己的新应用中使用已发布的 Core `2.20.0`，不需要检出 PRAXO-CORE 源码。
 Starter 使用确定性模型和内存工具，无需凭据、模型服务或 AxisVela 产品，便能验证安装与授权行为。
 
 ## 是否适用？
@@ -25,7 +25,7 @@ PowerShell 使用 `$env:GOWORK = "off"`，POSIX Shell 使用 `export GOWORK=off`
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core-go/v2@v2.20.0
 ```
 
 ## 应用源码
@@ -70,7 +70,7 @@ Fake Model 不依赖策略结果，始终请求工具。显式 `AllowedTools` �
 ### 发布包升级
 
 在源码检出目录运行 `python -m scripts.consumers.go.test_go_upgrade -v`，会创建一个全新消费者，先安装
-`tests/consumer/go.mod` 固定的历史版本，再在同一应用中升级到包映射里的 Go 推荐版本。
+`language/go/tests/consumer/go.mod` 固定的历史版本，再在同一应用中升级到包映射里的 Go 推荐版本。
 测试拒绝模块替换、核对两个精确版本，并要求应用源码不变。历史阶段只检查基础允许/拒绝；
 升级后运行五项治理负向检查、build、vet 和预期程序输出，不声称历史安全基线也通过更强检查。
 

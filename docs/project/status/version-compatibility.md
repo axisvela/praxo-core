@@ -8,7 +8,7 @@
 
 ## Versioning
 
-- `v2` uses the `github.com/axisvela/praxo-core/v2` module path.
+- `v2` uses the `github.com/axisvela/praxo-core-go/v2` module path.
 - v1 remains available for consumers that have not migrated.
 - At the `2.0.0` migration, the exported API was functionally identical to v1.7.0; see
   [v2 migration](../release/migration-v2.md).
@@ -76,14 +76,14 @@ stream does not imply a higher number in another.
 
 | Stream | Version source | Tag form | Example |
 | --- | --- | --- | --- |
-| Go reference core | `VERSION` | `vX.Y.Z` (no prefix) | `v2.16.0` |
+| Go reference core | `language/go/VERSION` | `vX.Y.Z` on `axisvela/praxo-core-go` | `v2.19.1` |
 | Contract specification | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | Independent SDK | each implementation | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | Optional adapter | each module `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |
 
-- The Go core tag is unprefixed because a root Go module resolves `vX.Y.Z`
-  through the module proxy; a `go/` prefix would require moving the module into
-  a subdirectory and changing every import path.
+- The Go module lives under `language/go/` and is published as module
+  `github.com/axisvela/praxo-core-go/v2` from the `axisvela/praxo-core-go`
+  repository; module tags there are unprefixed `vX.Y.Z`.
 - The contract is versioned independently and can advance without a Go release.
   Every active `SPEC_VERSION` has a matching `spec/vX.Y.Z` tag.
 - Registry versions can lag source tags; the language matrix records the current

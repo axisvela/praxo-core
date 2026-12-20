@@ -17,12 +17,12 @@ documents, call a live system or make a legal determination.
 - **Evidence limit:** Core integration fixture only; no network access, filing,
   document validation quality or compliance determination.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/customs-reroute --test
-go run ./language/go/Tutorial/customs-reroute --shipment shipment-200
-go run ./language/go/Tutorial/customs-reroute --simulate-failure
+go run ./Tutorial/customs-reroute --test
+go run ./Tutorial/customs-reroute --shipment shipment-200
+go run ./Tutorial/customs-reroute --simulate-failure
 ```
 
 Expected test output:
@@ -36,7 +36,7 @@ failure: SHIPMENT_INDEX_UNAVAILABLE reads=1
 `shipment-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `SHIPMENT_INDEX_UNAVAILABLE`, and exits
 `1`. The package also has a Go test
-(`go test ./language/go/Tutorial/customs-reroute`).
+(`go test ./Tutorial/customs-reroute`).
 
 `read_shipment` returns 3 documents with `certificate-of-origin` missing and
 routes `direct` (12 days)/`transship` (16 days); `draft_customs` returns

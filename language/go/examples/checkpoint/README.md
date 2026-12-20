@@ -8,7 +8,7 @@ This example shows the product-owned checkpoint boundary:
 - resuming by pre-populating `agent.Session.Messages`
 
 ```bash
-go run ./language/go/examples/checkpoint
+go run ./examples/checkpoint
 ```
 
 The in-memory store is only a teaching implementation. Production stores should
@@ -48,5 +48,5 @@ claim exactly-once delivery.
 ## Test
 
 ```bash
-go test ./language/go/examples/checkpoint
+go test ./examples/checkpoint
 ```

@@ -19,13 +19,13 @@ model or perform containment.
 - **Evidence limit:** Temporary local root and in-process checks; no encrypted store,
   multi-tenant isolation, retention policy or legal-evidence claim.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/evidence-vault --test
-go run ./language/go/Tutorial/evidence-vault
-go run ./language/go/Tutorial/evidence-vault --path ../secret.txt
-go run ./language/go/Tutorial/evidence-vault --simulate-failure
+go run ./Tutorial/evidence-vault --test
+go run ./Tutorial/evidence-vault
+go run ./Tutorial/evidence-vault --path ../secret.txt
+go run ./Tutorial/evidence-vault --simulate-failure
 ```
 
 Expected test output:
@@ -40,7 +40,7 @@ failure: EVIDENCE_UNAVAILABLE reads=1
 `--path ../secret.txt` is denied by policy before the tool runs (reads=0) and the
 constrained backend also rejects the traversal when called directly.
 `--simulate-failure` errors after one read. The package also has a Go test
-(`go test ./language/go/Tutorial/evidence-vault`).
+(`go test ./Tutorial/evidence-vault`).
 
 ## Path
 

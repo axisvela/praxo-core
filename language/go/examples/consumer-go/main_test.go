@@ -61,10 +61,10 @@ func TestPublishedDependency(t *testing.T) {
 		if len(dependency.Replace) != 0 {
 			t.Fatalf("local replacement for %s", dependency.Path)
 		}
-		if dependency.Path == "github.com/axisvela/praxo-core/v2" {
+		if dependency.Path == "github.com/axisvela/praxo-core-go/v2" {
 			found = true
-			if dependency.Version != "v2.16.0" {
-				t.Fatalf("Core version=%q, want v2.16.0", dependency.Version)
+			if dependency.Version != "v2.20.0" {
+				t.Fatalf("Core version=%q, want v2.20.0", dependency.Version)
 			}
 		}
 	}

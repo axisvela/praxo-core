@@ -7,14 +7,14 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-adapters.yml"
       - "!scripts/discovery/**"
@@ -61,21 +61,21 @@ on:
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
       - "scripts/consumers/go/test_go_sandbox_candidate.py"
-      - "tests/sandbox-consumer/**"
-      - "tests/governance-consumer/**"
+      - "language/go/tests/sandbox-consumer/**"
+      - "language/go/tests/governance-consumer/**"
   pull_request:
     paths:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-adapters.yml"
       - "!scripts/discovery/**"
@@ -122,8 +122,8 @@ on:
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
       - "scripts/consumers/go/test_go_sandbox_candidate.py"
-      - "tests/sandbox-consumer/**"
-      - "tests/governance-consumer/**"
+      - "language/go/tests/sandbox-consumer/**"
+      - "language/go/tests/governance-consumer/**"
   workflow_dispatch:
 
 permissions:
@@ -181,59 +181,59 @@ jobs:
       - name: Test sandbox candidate packaged consumer
         run: python -m unittest scripts.consumers.go.test_go_sandbox_candidate -v
       - run: go test ./...
-        working-directory: adapters/mcp
+        working-directory: language/go/adapters/mcp
       - run: go vet ./...
-        working-directory: adapters/mcp
+        working-directory: language/go/adapters/mcp
       - run: go build ./...
-        working-directory: adapters/mcp
+        working-directory: language/go/adapters/mcp
       - run: go test ./...
-        working-directory: adapters/otel
+        working-directory: language/go/adapters/otel
       - run: go vet ./...
-        working-directory: adapters/otel
+        working-directory: language/go/adapters/otel
       - run: go build ./...
-        working-directory: adapters/otel
+        working-directory: language/go/adapters/otel
       - run: go test ./...
-        working-directory: adapters/anthropic
+        working-directory: language/go/adapters/anthropic
       - run: go vet ./...
-        working-directory: adapters/anthropic
+        working-directory: language/go/adapters/anthropic
       - run: go build ./...
-        working-directory: adapters/anthropic
+        working-directory: language/go/adapters/anthropic
       - run: go test ./...
-        working-directory: adapters/gemini
+        working-directory: language/go/adapters/gemini
       - run: go vet ./...
-        working-directory: adapters/gemini
+        working-directory: language/go/adapters/gemini
       - run: go build ./...
-        working-directory: adapters/gemini
+        working-directory: language/go/adapters/gemini
       - run: go test ./...
-        working-directory: adapters/harmovela
+        working-directory: language/go/adapters/harmovela
       - run: go vet ./...
-        working-directory: adapters/harmovela
+        working-directory: language/go/adapters/harmovela
       - run: go build ./...
-        working-directory: adapters/harmovela
+        working-directory: language/go/adapters/harmovela
       - run: go test ./...
-        working-directory: adapters/a2a
+        working-directory: language/go/adapters/a2a
       - run: go vet ./...
-        working-directory: adapters/a2a
+        working-directory: language/go/adapters/a2a
       - run: go build ./...
-        working-directory: adapters/a2a
+        working-directory: language/go/adapters/a2a
       - run: go test ./...
-        working-directory: adapters/multiagent
+        working-directory: language/go/adapters/multiagent
       - run: go vet ./...
-        working-directory: adapters/multiagent
+        working-directory: language/go/adapters/multiagent
       - run: go build ./...
-        working-directory: adapters/multiagent
+        working-directory: language/go/adapters/multiagent
       - run: go test ./...
-        working-directory: adapters/workspace
+        working-directory: language/go/adapters/workspace
       - run: go vet ./...
-        working-directory: adapters/workspace
+        working-directory: language/go/adapters/workspace
       - run: go build ./...
-        working-directory: adapters/workspace
+        working-directory: language/go/adapters/workspace
       - run: go test ./...
-        working-directory: adapters/kelivela
+        working-directory: language/go/adapters/kelivela
       - run: go vet ./...
-        working-directory: adapters/kelivela
+        working-directory: language/go/adapters/kelivela
       - run: go build ./...
-        working-directory: adapters/kelivela
+        working-directory: language/go/adapters/kelivela
 
   module-security-adapters:
     needs: changes
@@ -242,15 +242,15 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - adapters/mcp
-          - adapters/otel
-          - adapters/anthropic
-          - adapters/gemini
-          - adapters/harmovela
-          - adapters/a2a
-          - adapters/multiagent
-          - adapters/workspace
-          - adapters/kelivela
+          - language/go/adapters/mcp
+          - language/go/adapters/otel
+          - language/go/adapters/anthropic
+          - language/go/adapters/gemini
+          - language/go/adapters/harmovela
+          - language/go/adapters/a2a
+          - language/go/adapters/multiagent
+          - language/go/adapters/workspace
+          - language/go/adapters/kelivela
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"

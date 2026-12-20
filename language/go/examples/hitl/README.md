@@ -7,7 +7,7 @@ This example demonstrates a write tool that requires human approval:
   denied before the tool runs.
 
 ```bash
-GOWORK=off go run ./language/go/examples/hitl
+GOWORK=off go run ./examples/hitl
 ```
 
 Expected output:

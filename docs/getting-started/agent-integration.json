@@ -4,12 +4,12 @@
   "languages": [
     {
       "language": "Go",
-      "package": "github.com/axisvela/praxo-core/v2",
+      "package": "github.com/axisvela/praxo-core-go/v2",
       "registry": "Go module proxy / pkg.go.dev",
-      "registryPage": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2",
-      "version": "2.19.1",
+      "registryPage": "https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2",
+      "version": "2.20.0",
       "requirements": "Go 1.26.11 tested; the module declares 1.25.0",
-      "install": "go get github.com/axisvela/praxo-core/v2",
+      "install": "go get github.com/axisvela/praxo-core-go/v2",
       "starter": "language/go/examples/consumer-go",
       "guide": "docs/getting-started/consumer-go.md",
       "verify": "GOWORK=off go test -mod=readonly ./...",

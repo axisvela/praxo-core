@@ -88,8 +88,8 @@ jobs:
                     self.assertLess(sum(runner_counts(files, event).values()), 25)
 
     def test_go_changes_do_not_start_unrelated_sdk_filter_jobs(self):
-        for file in ("pkg/agent/agent.go", "internal/spec/parity_test.go", "adapters/otel/sink.go",
-                     "cmd/praxo-bridge/main.go", "go.mod", "go.sum", "VERSION"):
+        for file in ("language/go/pkg/agent/agent.go", "language/go/internal/spec/parity_test.go", "language/go/adapters/otel/sink.go",
+                     "language/go/cmd/praxo-bridge/main.go", "language/go/go.mod", "language/go/go.sum", "language/go/VERSION"):
             for event in ("push", "pull_request"):
                 for name in ("ci-java.yml", "ci-dotnet.yml", "ci-rust.yml", "ci-python.yml",
                              "ci-native.yml", "ci-optional.yml", "ci-optional2.yml", "ci-php.yml"):

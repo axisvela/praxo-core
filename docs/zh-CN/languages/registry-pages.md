@@ -105,7 +105,7 @@ Latest 的问题，不代表已补齐 Core Release 或修复不可变包 README 
 
 | 语言 | 发布证据 | 已发布版本 | 观察到的缺陷 | 验收 |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.11.3) | `v2.11.3` | README 安装 `@v2.11.3` 并声明 `v2.11.3` 为当前版本 | 页面复审待完成 |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.20.0) | `v2.20.0` | README 无版本安装，当前源码为 `v2.20.0` | 页面复审待完成 |
 | Python | [PyPI](https://pypi.org/project/praxo-core/0.14.0/) | `0.14.0` | 源码未记录缺陷 | 0.14.0 待发布 |
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.10.1) | `0.10.1` | 源码未记录缺陷 | 页面复审待完成 |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.12.3/praxo-core-0.12.3.pom) | `0.12.3` | SCM tag 为 `java/v0.12.3` | 页面复审待完成 |
@@ -115,7 +115,7 @@ Latest 的问题，不代表已补齐 Core Release 或修复不可变包 README 
 | Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.9.0) | `0.9.0` | 包内 README 安装 `0.7.1` | 未通过 |
 
 Go 发布文档日期为 2026-11-27；
-[proxy 发布时间戳](https://proxy.golang.org/github.com/axisvela/praxo-core/v2/@v/v2.11.3.info)
+[proxy 发布时间戳](https://proxy.golang.org/github.com/axisvela/praxo-core-go/v2/@v/v2.11.3.info)
 为 2026-11-27 UTC，均不支持此前的 2026-11-16 页面验收或 2026-11-20 发布日期。
 本次不声称远端修复完成。
 

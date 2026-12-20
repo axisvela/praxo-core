@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/axisvela/praxo-core/actions/workflows/ci.yml/badge.svg)](https://github.com/axisvela/praxo-core/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-axisvela.github.io-blue)](https://axisvela.github.io/praxo-core/zh-CN/)
-[![Go Reference](https://pkg.go.dev/badge/github.com/axisvela/praxo-core/v2.svg)](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
+[![Go Reference](https://pkg.go.dev/badge/github.com/axisvela/praxo-core-go/v2.svg)](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **可嵌入产品的 MIT 许可 Agent 框架，提供显式策略控制、检查点与事件追踪。**
@@ -39,7 +39,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 
 | 语言 | 包 | 开始 |
 | --- | --- | --- |
-| Go（参考实现） | `github.com/axisvela/praxo-core/v2` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
+| Go（参考实现） | `github.com/axisvela/praxo-core-go/v2` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
 | Python | `praxo-core` | [Python 独立消费者](docs/zh-CN/getting-started/consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | [TypeScript 独立消费者](docs/zh-CN/getting-started/consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | [Java 独立消费者](docs/zh-CN/getting-started/consumer-java.md) |
@@ -59,7 +59,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 Go 是参考实现；其他运行时请使用上表。
 
 ```bash
-go get github.com/axisvela/praxo-core/v2
+go get github.com/axisvela/praxo-core-go/v2
 ```
 
 先通过[Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md)在自己的应用安装发布包，
@@ -70,7 +70,8 @@ go get github.com/axisvela/praxo-core/v2
 ```bash
 export PRAXO_BASE_URL=http://localhost:11434/v1
 export PRAXO_MODEL=llama3.2
-GOWORK=off go run ./language/go/examples/quickstart
+cd language/go
+GOWORK=off go run ./examples/quickstart
 ```
 
 连接其他 OpenAI 兼容端点时，设置 `PRAXO_BASE_URL`、`PRAXO_API_KEY` 和
@@ -201,8 +202,8 @@ Python 另有一条宿主集成路线：[Django 服务台](language/python/appli
 
 | 位置 | 职责 |
 | --- | --- |
-| [`pkg/`](pkg) | Go 公开 API |
-| [`adapters/`](adapters) | 可选模型、协议、遥测与运行时集成 |
+| [`language/go/pkg/`](language/go/pkg) | Go 公开 API |
+| [`language/go/adapters/`](language/go/adapters) | 可选模型、协议、遥测与运行时集成 |
 | [`language/`](language/README.md) | 框架实现源码、构建、测试与 API 参考 |
 | [`bindings/`](bindings/README.md) | Shell 与 PowerShell 运行时桥接 |
 | [`spec/`](spec) | 规范契约、共享向量与 parity 清单 |
@@ -224,18 +225,18 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.19.1` 是当前源码准备版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
-稳定执行分类和按发行版绑定。安装已发布版本仍使用
-`go get github.com/axisvela/praxo-core/v2`。Go 模块路径仍为
-`github.com/axisvela/praxo-core/v2`。2.19.1 源码补丁已打标签；历史记录中的最新 GitHub Release 为 `v2.16.0`，
-这不是新的 Registry 或发布资产审计。
+Go `2.20.0` 是当前发布版本，激活 `SPEC_VERSION` 0.3.0，包含默认治理、
+稳定执行分类和按发行版绑定。安装已发布版本使用
+`go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径为
+`github.com/axisvela/praxo-core-go/v2`。`2.20.0` 源码标签、`axisvela/praxo-core-go`
+GitHub Release 与 Go 模块代理解析均已完成；其他 Registry 或发布资产仍按各自发布记录处理。
 可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。
 独立 0.x 框架实现按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
 向 1.0 推进，Go 保持 v2。
 
-- [2.19.1 发布说明](docs/zh-CN/releases/2.19.1.md)
+- [2.20.0 发布说明](docs/zh-CN/releases/2.20.0.md)
 - [2.17.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

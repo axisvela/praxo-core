@@ -12,7 +12,9 @@ class RegistryStateTests(unittest.TestCase):
         root = Path(self.directory.name)
         (root / "language").mkdir()
         (root / "docs/languages").mkdir(parents=True)
-        (root / "VERSION").write_text("2.7.0\n", encoding="utf-8")
+        (root / "language/go").mkdir(parents=True, exist_ok=True)
+        (root / "language/go").mkdir(parents=True, exist_ok=True)
+        (root / "language/go/VERSION").write_text("2.7.0\n", encoding="utf-8")
         metadata = {
             "Go": {"source_version": go_source, "published_version": go_published},
             "Python": {"source_version": python, "published_version": python},

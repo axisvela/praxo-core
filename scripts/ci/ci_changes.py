@@ -23,7 +23,7 @@ DOCS_SCRIPT_PREFIXES = (
 CI_SCRIPT_PREFIXES = ("scripts/ci/",)
 LAB_SCRIPT_PREFIXES = ("scripts/labs/",)
 ADAPTER_CONSUMER_FILES = {"scripts/consumers/go/test_go_sandbox_candidate.py"}
-ADAPTER_CONSUMER_PREFIXES = ("tests/sandbox-consumer/", "tests/governance-consumer/")
+ADAPTER_CONSUMER_PREFIXES = ("language/go/tests/sandbox-consumer/", "language/go/tests/governance-consumer/")
 LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/languages/julia/": "julia",
     "scripts/languages/ruby/": "ruby",
@@ -175,7 +175,12 @@ def main() -> int:
                 applications.add(language)
         if name == "llms.txt":
             docs = True
-        if len(parts) > 1 and parts[0] == "language":
+        go_core = name.startswith((
+            "language/go/pkg/", "language/go/internal/", "language/go/cmd/",
+            "language/go/api/", "language/go/benchmarks/", "language/go/tests/",
+        )) or name in {"language/go/go.mod", "language/go/go.sum", "language/go/VERSION"}
+        go_adapter = name.startswith("language/go/adapters/")
+        if len(parts) > 1 and parts[0] == "language" and not (go_core or go_adapter):
             language = parts[1]
             if len(parts) > 2 and parts[2] == "application":
                 applications.add(language)
@@ -199,17 +204,16 @@ def main() -> int:
         if name.startswith(("spec/", "scripts/", ".github/actions/")) or name == os.environ.get("WORKFLOW_FILE"):
             full = True
             core = True
-        if name.startswith(("pkg/", "internal/", "cmd/", "bindings/", "api/", "benchmarks/", "tests/")):
+        if go_core or name.startswith(("bindings/", "tests/")) or name == "Makefile":
             core = True
-        if name.startswith("adapters/"):
+            continue
+        if go_adapter:
             adapters = True
             core = True
+            continue
         if name == "global.json":
             languages.add("csharp")
-        if name in {"go.mod", "go.sum", "VERSION", "Makefile"} or (
-            name.endswith(".go")
-            and not name.startswith(("language/", "language/go/examples/", "adapters/"))
-        ):
+        if name.endswith(".go") and not name.startswith("language/"):
             core = True
 
     if full:

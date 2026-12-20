@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
 	rheovela "github.com/axisvela/rheovela-open/sdk/go/v3/rheovela"
 )
 

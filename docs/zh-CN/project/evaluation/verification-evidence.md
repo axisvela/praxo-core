@@ -1,6 +1,6 @@
 # 验证证据
 
-**状态：** 公开证据摘要，2026-12-01 核对当前状态；当前核心版本 `2.19.1`。历史记录保留原 revision 和限制；本次更新不新增消费者运行或安全验收。
+**状态：** 公开证据摘要，2026-12-01 核对当前状态；当前核心版本 `2.20.0`。历史记录保留原 revision 和限制；本次更新不新增消费者运行或安全验收。
 
 本页汇总 PRAXO-CORE 当前可以支持的验证声明。它是公开摘要，不是生产认证、渗透测试，也不表示
 每个语言实现和部署都会继承相同结果。完整运行记录和环境日志保存在受限内部存储；本页只记录
@@ -89,11 +89,11 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 - [Maven Central 上的 com.axisvela:praxo-core 0.17.1](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
 - [受治理工作区示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [受治理执行设计](../../reference/governed-execution.md)
-- [OpenTelemetry 可运行示例](https://github.com/axisvela/praxo-core/tree/main/adapters/otel/example)
+- [OpenTelemetry 可运行示例](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)
 - [A2A 互操作示例](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-adk-order-cancellation)
 - [Agent IAM 示例](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-agent-iam)
 - [集成恢复 demo](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/integration-recovery-local)
-- [工作区适配器目录](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)
+- [工作区适配器目录](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace)
 - [隔离能力评估](../../security/containment.md)
 - [RHEOVELA](https://github.com/axisvela/rheovela)、[PRAXOVELA](https://github.com/axisvela/praxovela) 与 [AKROVELA](https://github.com/axisvela/akrovela) 仓库
 

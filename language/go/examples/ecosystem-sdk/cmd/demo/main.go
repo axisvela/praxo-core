@@ -10,12 +10,12 @@ import (
 	"strings"
 
 	sdk "github.com/axisvela/noetivela-open/sdk/go/v3/client"
-	noetivelaadapter "github.com/axisvela/praxo-core/v2/language/go/examples/ecosystem-sdk/noetivela"
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
-	"github.com/axisvela/praxo-core/v2/pkg/event"
-	"github.com/axisvela/praxo-core/v2/pkg/memory"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	noetivelaadapter "github.com/axisvela/praxo-core-go/v2/examples/ecosystem-sdk/noetivela"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+	"github.com/axisvela/praxo-core-go/v2/pkg/event"
+	"github.com/axisvela/praxo-core-go/v2/pkg/memory"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 )
 
 func main() {

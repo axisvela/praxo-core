@@ -1,17 +1,18 @@
 # 仓库布局与源码迁移
 
-语言源码按职责归类。Go 模块与 `pkg/...` 导入路径、各语言包名、规范 wire 契约、
-既有发布标签均保持不变。本次是源码树调整，不是一次新的框架发布。
+语言源码按职责归类。Go 参考实现位于 `language/go/`，模块路径为
+`github.com/axisvela/praxo-core-go/v2`。本次迁移改变了 Go 导入路径与模块路径；
+包名、规范 wire 契约以及旧模块路径上的既有发布标签保持不变。这不是一次框架 API 发布。
 
 | 位置 | 职责 |
 | --- | --- |
-| `pkg/`、`internal/`、`cmd/` | Go 参考实现与桥接 CLI |
+| `language/go/pkg/`、`language/go/internal/`、`language/go/cmd/` | Go 参考实现与桥接 CLI |
 | `language/<language>/` | 独立语言实现、测试、构建产物和语言级 `CHANGELOG.md` |
 | `language/powershell/` | 基于 C# Core 的 PowerShell Core 包装 |
 | `bindings/shell/`、`bindings/powershell/` | 运行时桥接 |
 | `language/javascript/examples/`、`language/kotlin/examples/`、`language/scala/examples/`、`language/groovy/examples/`、`language/clojure/examples/`、`language/fsharp/examples/`、`language/opencl/examples/` | 复用 TypeScript、Java、.NET 或 C 的示例 |
 | `language/go/examples/` | Go 参考示例与跨语言集成示例 |
-| `adapters/` | 可选集成 |
+| `language/go/adapters/` | 可选 Go 集成 |
 | `spec/` | 规范契约、共享向量与 parity 清单 |
 | `docs/languages/<language>/` | 语言独立文档目录；可放示例、适配器说明和发布页面 |
 | `build/` | 本地、Git 忽略的产物、环境、日志、草稿与临时文件 |

@@ -34,7 +34,7 @@ aggregated into the final response. Set `IncludeUsage: true` to request
 streamed token usage from compatible endpoints.
 
 See [Quickstart](../../getting-started/quickstart.md) and the
-[OpenAI-compatible adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/openaicompat).
+[OpenAI-compatible adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/openaicompat).
 
 ## MCP Tools {#mcp-tools}
 
@@ -79,7 +79,7 @@ messages, err := mcpadapter.GetPrompt(ctx, session, "greet", map[string]string{
 ```
 
 See the
-[MCP adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/mcp).
+[MCP adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/mcp).
 
 ## Anthropic Messages {#anthropic-messages}
 
@@ -102,7 +102,7 @@ ag, err := agent.New(agent.Options{
 ```
 
 See the
-[Anthropic adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/anthropic).
+[Anthropic adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/anthropic).
 
 ## Gemini generateContent {#gemini-generatecontent}
 
@@ -125,7 +125,7 @@ ag, err := agent.New(agent.Options{
 ```
 
 See the
-[Gemini adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/gemini).
+[Gemini adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/gemini).
 
 ## OpenTelemetry Events {#opentelemetry-events}
 
@@ -149,7 +149,7 @@ Each event becomes a `praxo.<event.type>` span with session, run, and timestamp
 attributes. Adapter v0.2.0 excludes event data by default; use
 `AllowedDataKeys` to opt in to individually reviewed fields. Published v0.1.0
 exports all event data and requires caller-side filtering before `Emit`. See the
-[OpenTelemetry sink](https://github.com/axisvela/praxo-core/tree/main/adapters/otel).
+[OpenTelemetry sink](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel).
 The adapter module also has a runnable, no-collector example:
 
 ```bash

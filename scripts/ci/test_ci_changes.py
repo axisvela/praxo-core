@@ -117,7 +117,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(json.loads(values["languages"]), ["python"])
 
     def test_core_go_change_runs_core(self):
-        values = classify(["pkg/agent/agent.go"])
+        values = classify(["language/go/pkg/agent/agent.go"])
         self.assertEqual(values["core"], "true")
         self.assertEqual(json.loads(values["languages"]), [])
 
@@ -345,9 +345,9 @@ class CiChangesTests(unittest.TestCase):
             ("language/java/src/main/java/Agent.java", "ci-java.yml", "kotlin-sample"),
             ("language/matlab-octave-core/agent.m", "ci-optional2.yml", "octave-conformance"),
             ("language/dart/lib/agent.dart", "ci-examples-dart.yml", "dart-examples"),
-            ("pkg/agent/agent.go", "ci-adapters.yml", "adapters"),
-            ("pkg/agent/agent.go", "ci-bridge.yml", "bridge"),
-            ("pkg/agent/agent.go", "ci-core.yml", "race"),
+            ("language/go/pkg/agent/agent.go", "ci-adapters.yml", "adapters"),
+            ("language/go/pkg/agent/agent.go", "ci-bridge.yml", "bridge"),
+            ("language/go/pkg/agent/agent.go", "ci-core.yml", "race"),
         ]
         for file, workflow, job in cases:
             with self.subTest(file=file, workflow=workflow):
@@ -356,8 +356,8 @@ class CiChangesTests(unittest.TestCase):
 
     def test_sandbox_candidate_has_precise_adapter_ownership(self):
         for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
-                     "tests/sandbox-consumer/go.mod", "tests/sandbox-consumer/sandbox_test.go",
-                     "tests/governance-consumer/go.mod", "tests/governance-consumer/governance_test.go"):
+                     "language/go/tests/sandbox-consumer/go.mod", "language/go/tests/sandbox-consumer/sandbox_test.go",
+                     "language/go/tests/governance-consumer/go.mod", "language/go/tests/governance-consumer/governance_test.go"):
             with self.subTest(file=file):
                 values = classify([file])
                 self.assertEqual(values["adapters"], "true")
@@ -372,9 +372,9 @@ class CiChangesTests(unittest.TestCase):
                         self.assertEqual(selected_jobs([file], workflow, event), set(), workflow)
 
     def test_sandbox_candidate_keeps_adapter_and_core_dependencies(self):
-        for file in ("adapters/workspace/profile/profile.go", "adapters/kelivela/session.go",
-                     "adapters/workspace/go.mod", "adapters/kelivela/go.sum",
-                     "pkg/agent/agent.go", "internal/spec/privacy_test.go", "go.mod", "go.sum"):
+        for file in ("language/go/adapters/workspace/profile/profile.go", "language/go/adapters/kelivela/session.go",
+                     "language/go/adapters/workspace/go.mod", "language/go/adapters/kelivela/go.sum",
+                     "language/go/pkg/agent/agent.go", "language/go/internal/spec/privacy_test.go", "language/go/go.mod", "language/go/go.sum"):
             for event in ("push", "pull_request"):
                 with self.subTest(file=file, event=event):
                     self.assertIn("adapters", selected_jobs([file], "ci-adapters.yml", event))
@@ -411,7 +411,7 @@ class CiChangesTests(unittest.TestCase):
     def test_labs_run_for_lab_or_core_changes_not_every_sdk_source_change(self):
         self.assertIn("behavior-lab", selected_jobs(["scripts/labs/test_behavior_lab.py"], "ci-labs.yml"))
         self.assertIn("compatibility-lab", selected_jobs(["scripts/labs/test_compatibility_lab.py"], "ci-labs.yml"))
-        self.assertIn("behavior-lab", selected_jobs(["pkg/agent/agent.go"], "ci-labs.yml"))
+        self.assertIn("behavior-lab", selected_jobs(["language/go/pkg/agent/agent.go"], "ci-labs.yml"))
         self.assertEqual(selected_jobs(["language/php/src/Agent.php"], "ci-labs.yml"), set())
         self.assertEqual(selected_jobs(["language/python/praxo/agent.py"], "ci-labs.yml"), set())
 
@@ -556,7 +556,7 @@ class CiChangesTests(unittest.TestCase):
             self.assertTrue(workflow_triggered([file], "docs.yml"), file)
 
     def test_go_core_keeps_reference_application_and_bridge_gates(self):
-        for file in ("pkg/agent/agent.go", "go.mod", "go.sum"):
+        for file in ("language/go/pkg/agent/agent.go", "language/go/go.mod", "language/go/go.sum"):
             with self.subTest(file=file):
                 self.assertIn("go-ai-ops", selected_jobs([file], "ci-applications.yml"))
                 self.assertIn("bridge", selected_jobs([file], "ci-bridge.yml"))

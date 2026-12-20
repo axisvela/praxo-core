@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	sdk "github.com/axisvela/noetivela-open/sdk/go/v3/client"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 )
 
 var _ model.Model = Adapter{}

@@ -21,9 +21,9 @@ class LayoutTests(unittest.TestCase):
                 self.assertFalse((ROOT / name).exists(), name)
                 self.assertTrue((ROOT / category / name / "README.md").is_file(), name)
 
-    def test_go_layout_is_unchanged(self):
-        self.assertIn("module github.com/axisvela/praxo-core/v2", (ROOT / "go.mod").read_text())
-        for path in ("pkg/agent", "internal/spec", "cmd/praxo-bridge", "spec/vectors"):
+    def test_go_layout(self):
+        self.assertIn("module github.com/axisvela/praxo-core-go/v2", (ROOT / "language/go/go.mod").read_text())
+        for path in ("language/go/pkg/agent", "language/go/internal/spec", "language/go/cmd/praxo-bridge", "spec/vectors"):
             self.assertTrue((ROOT / path).is_dir(), path)
 
     def test_workflow_directories(self):

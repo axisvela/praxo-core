@@ -18,12 +18,12 @@ or touch real case files.
 - **Evidence limit:** Core integration fixture only; no real case files, privilege
   handling, citation validation, legal advice or admissibility claim.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/litigation-timeline --test
-go run ./language/go/Tutorial/litigation-timeline --matter matter-200
-go run ./language/go/Tutorial/litigation-timeline --simulate-failure
+go run ./Tutorial/litigation-timeline --test
+go run ./Tutorial/litigation-timeline --matter matter-200
+go run ./Tutorial/litigation-timeline --simulate-failure
 ```
 
 Expected test output:
@@ -37,7 +37,7 @@ failure: DOCUMENT_INDEX_UNAVAILABLE reads=1
 `matter-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `DOCUMENT_INDEX_UNAVAILABLE`, and exits
 `1`. The package also has a Go test
-(`go test ./language/go/Tutorial/litigation-timeline`).
+(`go test ./Tutorial/litigation-timeline`).
 
 `read_documents` returns 3 documents, 4 events and one contradiction between
 `doc-1` and `doc-3`; `draft_outline` returns `timeline_events=4`, `flagged=1`,

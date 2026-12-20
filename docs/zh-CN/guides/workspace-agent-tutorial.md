@@ -5,7 +5,7 @@
 
 可运行项目位于
 [`language/go/examples/workspace-agent`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/workspace-agent)。
-它使用已发布的 `github.com/axisvela/praxo-core/v2` 模块，不使用仓库替换。
+它使用已发布的 `github.com/axisvela/praxo-core-go/v2` 模块，不使用仓库替换。
 
 ## 前置条件
 

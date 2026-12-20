@@ -246,7 +246,7 @@ def missing_ci() -> list[str]:
     failures = []
     for theme, path in GO_THEMES.items():
         relative = path.relative_to(ROOT).as_posix()
-        if relative not in workflows:
+        if relative not in workflows and relative.removeprefix("language/go/") not in workflows:
             failures.append(f"go/{theme}")
     return failures
 

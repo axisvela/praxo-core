@@ -30,7 +30,7 @@ ag, err := agent.New(agent.Options{
 获取流式 token 用量。
 
 参见 [快速开始](../../getting-started/quickstart.md) 和
-[OpenAI 兼容适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/openaicompat)。
+[OpenAI 兼容适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/openaicompat)。
 
 ## MCP 工具 {#mcp-tools}
 
@@ -73,7 +73,7 @@ messages, err := mcpadapter.GetPrompt(ctx, session, "greet", map[string]string{
 ```
 
 参见
-[MCP 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/mcp)。
+[MCP 适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/mcp)。
 
 ## Anthropic Messages {#anthropic-messages}
 
@@ -95,7 +95,7 @@ ag, err := agent.New(agent.Options{
 ```
 
 参见
-[Anthropic 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/anthropic)。
+[Anthropic 适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/anthropic)。
 
 ## Gemini generateContent {#gemini-generatecontent}
 
@@ -117,7 +117,7 @@ ag, err := agent.New(agent.Options{
 ```
 
 参见
-[Gemini 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/gemini)。
+[Gemini 适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/gemini)。
 
 ## OpenTelemetry 事件 {#opentelemetry-events}
 
@@ -140,7 +140,7 @@ ag, err := agent.New(agent.Options{
 每个事件会成为 `praxo.<event.type>` span，并带有会话、运行和时间戳属性。
 适配器 v0.2.0 默认排除事件数据，可通过 `AllowedDataKeys` 选择经过审查的字段。
 已发布的 v0.1.0 会导出全部事件数据，需在调用 `Emit` 前自行过滤。参见
-[OpenTelemetry Sink](https://github.com/axisvela/praxo-core/tree/main/adapters/otel)。
+[OpenTelemetry Sink](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel)。
 适配器模块还提供无需 collector 的可运行示例：
 
 ```bash

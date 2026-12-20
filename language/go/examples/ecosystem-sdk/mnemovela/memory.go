@@ -9,7 +9,7 @@ import (
 	"time"
 
 	sdk "github.com/axisvela/mnemovela-open/sdk/go/v3/mnemovela"
-	"github.com/axisvela/praxo-core/v2/pkg/memory"
+	"github.com/axisvela/praxo-core-go/v2/pkg/memory"
 )
 
 // ErrClientRequired is returned when the SDK client is not configured.

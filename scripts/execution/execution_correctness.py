@@ -27,6 +27,7 @@ from scripts.execution.execution_correctness_report import markdown_report, safe
 
 
 ROOT = Path(__file__).resolve().parents[2]
+MODULE_ROOT = ROOT / "language" / "go"
 DEFAULT_INVENTORY = ROOT / "scripts" / "execution" / "execution_correctness_inventory.json"
 DEFAULT_OUTPUT = ROOT / "build" / "execution-correctness"
 SCHEMA = "praxo-execution-correctness-1"
@@ -238,7 +239,7 @@ def run_package(go_bin: str, package: str, tests: list[str], timeout: int) -> di
     env["GOWORK"] = "off"
     try:
         completed = subprocess.run(
-            command, cwd=ROOT, env=env, capture_output=True, text=True,
+            command, cwd=MODULE_ROOT, env=env, capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=timeout + 60,
         )
         stdout, stderr = completed.stdout, completed.stderr

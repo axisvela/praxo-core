@@ -8,7 +8,7 @@
 
 ## 版本管理
 
-- `v2` 使用 `github.com/axisvela/praxo-core/v2` 模块路径。
+- `v2` 使用 `github.com/axisvela/praxo-core-go/v2` 模块路径。
 - 尚未迁移的使用方仍可使用 v1。
 - 在 `2.0.0` 迁移时，导出的 API 与 v1.7.0 在功能上一致；参见
   [v2 迁移](../release/migration-v2.md)。
@@ -39,7 +39,7 @@ PRAXO-CORE 对相互独立的产物分别进行版本管理。某一版本流中
 
 | 版本流 | 版本来源 | tag 形式 | 示例 |
 | --- | --- | --- | --- |
-| Go 参考核心 | `VERSION` | `vX.Y.Z`（无前缀） | `v2.16.0` |
+| Go 参考核心 | `language/go/VERSION` | `axisvela/praxo-core-go` 上的 `vX.Y.Z` | `v2.19.1` |
 | 契约规范 | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | 独立 SDK | 各实现 | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | 可选适配器 | 各模块 `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |

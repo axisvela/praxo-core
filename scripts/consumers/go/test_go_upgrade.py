@@ -9,15 +9,16 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-MODULE = 'github.com/axisvela/praxo-core/v2'
+MODULE = 'github.com/axisvela/praxo-core-go/v2'
+LEGACY_MODULE = 'github.com/axisvela/praxo-core/v2'
 
 
 class GoUpgradeTests(unittest.TestCase):
     def test_same_consumer_upgrades_without_source_changes(self):
         go = shutil.which('go')
         self.assertIsNotNone(go, 'Go is required for upgrade acceptance')
-        historical = (ROOT / 'tests/consumer/go.mod').read_text(encoding='utf-8')
-        baseline = re.search(r'^\s*' + re.escape(MODULE) + r' (v\d+\.\d+\.\d+)\s*$',
+        historical = (ROOT / 'language/go/tests/consumer/go.mod').read_text(encoding='utf-8')
+        baseline = re.search(r'^\s*' + re.escape(LEGACY_MODULE) + r' (v\d+\.\d+\.\d+)\s*$',
                              historical, re.MULTILINE).group(1)
         metadata = json.loads((ROOT / 'language/registry-metadata.json').read_text(encoding='utf-8'))
         current = 'v' + str(metadata['Go']['published_version']).removeprefix('v')
@@ -37,10 +38,10 @@ class GoUpgradeTests(unittest.TestCase):
                                  f'go {" ".join(args)}\n{result.stdout}{result.stderr}')
                 return result.stdout
 
-            def check_dependency(expected):
+            def check_dependency(module, expected):
                 manifest = json.loads(run('mod', 'edit', '-json'))
                 self.assertFalse(manifest.get('Replace'), 'Consumer must not replace modules')
-                dependency = json.loads(run('list', '-mod=readonly', '-m', '-json', MODULE))
+                dependency = json.loads(run('list', '-mod=readonly', '-m', '-json', module))
                 self.assertEqual(dependency['Version'], expected)
                 self.assertNotIn('Replace', dependency)
                 graph = run('list', '-mod=readonly', '-m', '-json', 'all')
@@ -50,18 +51,25 @@ class GoUpgradeTests(unittest.TestCase):
                     self.assertNotIn('Replace', item, item['Path'])
                     graph = graph.lstrip()[end:]
 
+            for name in files:
+                text = (application / name).read_text(encoding='utf-8')
+                text = text.replace('github.com/axisvela/praxo-core-go/v2', LEGACY_MODULE)
+                (application / name).write_text(text, encoding='utf-8')
+
             run('mod', 'init', 'example.com/praxo-upgrade')
-            run('get', MODULE + '@' + baseline)
+            run('get', LEGACY_MODULE + '@' + baseline)
             run('mod', 'tidy')
-            check_dependency(baseline)
+            check_dependency(LEGACY_MODULE, baseline)
             baseline_tests = run('test', '-mod=readonly', '-count=1', '-v', '-run',
                                  '^Test(AllowedTool|DeniedToolHasNoEffect|StarterOutput)$', './...')
             for name in ('TestAllowedTool', 'TestDeniedToolHasNoEffect', 'TestStarterOutput'):
                 self.assertIn('--- PASS: ' + name, baseline_tests)
 
+            for name, original in source.items():
+                (application / name).write_bytes(original)
             run('get', MODULE + '@' + current)
             run('mod', 'tidy')
-            check_dependency(current)
+            check_dependency(MODULE, current)
             upgraded_tests = run('test', '-mod=readonly', '-count=1', '-v', './...')
             for name in ('TestPublishedDependency', 'TestGovernedRejectsMissingPolicy',
                          'TestGovernedRejectsEmptyToolScope', 'TestGovernedReauthorizesFinalArguments',
@@ -73,8 +81,8 @@ class GoUpgradeTests(unittest.TestCase):
                              'allow: recorded; effects=1\ndeny: policy rejected; effects=0\n')
             for name, original in source.items():
                 self.assertEqual((application / name).read_bytes(), original, name)
-            print(f'Published upgrade {baseline} -> {current}: unchanged consumer, '
-                  'no replacements, governed negative checks passed')
+            print(f'Published module migration {LEGACY_MODULE}@{baseline} -> '
+                  f'{MODULE}@{current}: migrated imports, no replacements, governed checks passed')
 
 
 if __name__ == '__main__':

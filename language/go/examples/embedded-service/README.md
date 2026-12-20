@@ -1,7 +1,7 @@
 # Embedded HTTP Service
 
 This example embeds PRAXO-CORE in a vendor-neutral HTTP service using the
-published `github.com/axisvela/praxo-core/v2` module.
+published `github.com/axisvela/praxo-core-go/v2` module.
 
 It shows:
 

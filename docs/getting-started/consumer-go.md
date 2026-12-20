@@ -1,6 +1,6 @@
 # Independent Go Consumer
 
-Build a new application using published Core `2.16.0`, without checking out
+Build a new application using published Core `2.20.0`, without checking out
 PRAXO-CORE. This starter uses a deterministic model and an in-memory tool so
 installation and authorization behavior can be checked without credentials,
 a model service, or AxisVela products.
@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core-go/v2@v2.20.0
 ```
 
 ## Application Source
@@ -76,7 +76,7 @@ counter. An empty allowlist is not a deny-all configuration in the current API.
 ### Published-Package Upgrades
 
 From a source checkout, `python -m scripts.consumers.go.test_go_upgrade -v` creates one fresh
-consumer, installs the historical version pinned by `tests/consumer/go.mod`,
+consumer, installs the historical version pinned by `language/go/tests/consumer/go.mod`,
 then upgrades that same application to the Go version in the package map.
 It rejects module replacements, checks both exact dependency versions, and
 requires unchanged application source. The historical phase checks basic

@@ -19,12 +19,12 @@ live model or make a containment decision.
 - **Evidence limit:** In-process fixtures and default redaction rules; no live SIEM,
   host action, detection validation or complete PII guarantee for arguments/errors.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/soc-alert-triage --test
-go run ./language/go/Tutorial/soc-alert-triage --alert alert-200
-go run ./language/go/Tutorial/soc-alert-triage --simulate-failure
+go run ./Tutorial/soc-alert-triage --test
+go run ./Tutorial/soc-alert-triage --alert alert-200
+go run ./Tutorial/soc-alert-triage --simulate-failure
 ```
 
 Expected test output:
@@ -37,7 +37,7 @@ failure: ALERT_SOURCE_UNAVAILABLE reads=1
 
 `alert-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `ALERT_SOURCE_UNAVAILABLE`, and exits `1`.
-The package also has a Go test (`go test ./language/go/Tutorial/soc-alert-triage`).
+The package also has a Go test (`go test ./Tutorial/soc-alert-triage`).
 
 ## Path
 

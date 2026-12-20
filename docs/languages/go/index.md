@@ -6,7 +6,7 @@
 Go is the reference implementation. Install the current core release:
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.14.0
+go get github.com/axisvela/praxo-core-go/v2
 ```
 
 The module declares Go 1.25; CI and releases use Go 1.26.11. Follow the
@@ -23,7 +23,7 @@ dependencies. Review [primitives](../../reference/primitives.md),
 
 ## API and Examples
 
-- [Go API reference](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
+- [Go API reference](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2)
 - [Quickstart source](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/quickstart)
 - [Checkpoint example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/checkpoint)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)

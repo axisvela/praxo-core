@@ -87,7 +87,7 @@ representative-chain examples or native test suites.
 
 ## Optional Composition Module
 
-[`adapters/multiagent`](https://github.com/axisvela/praxo-core/tree/main/adapters/multiagent)
+[`adapters/multiagent`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/multiagent)
 adds a small optional layer over `SubagentManager`:
 
 - `Supervisor.Run` launches workers in parallel and aggregates outputs.

@@ -12,10 +12,10 @@ system.
 ## Run
 
 ```bash
-GOWORK=off go run ./language/go/examples/governed-workspace -mode read
-GOWORK=off go run ./language/go/examples/governed-workspace -mode write
-GOWORK=off go run ./language/go/examples/governed-workspace -mode deny
-GOWORK=off go run ./language/go/examples/governed-workspace -mode escape
+GOWORK=off go run ./examples/governed-workspace -mode read
+GOWORK=off go run ./examples/governed-workspace -mode write
+GOWORK=off go run ./examples/governed-workspace -mode deny
+GOWORK=off go run ./examples/governed-workspace -mode escape
 ```
 
 Use `-workspace ./demo-workspace` to keep the seeded workspace for inspection;
@@ -46,7 +46,7 @@ write. A guard failure stops later queued tools and fails the run even if an
 AfterTool middleware clears the tool error. Already started concurrent work is
 not rolled back or forcibly terminated.
 
-Run `go test ./language/go/examples/governed-workspace` for the deterministic failure and
+Run `go test ./examples/governed-workspace` for the deterministic failure and
 positive-path fixtures. The wrapper preserves model-visible tool schemas and
 only exposes the tools in the configured scope.
 

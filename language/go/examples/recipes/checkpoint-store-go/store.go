@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axisvela/praxo-core/v2/pkg/checkpoint"
+	"github.com/axisvela/praxo-core-go/v2/pkg/checkpoint"
 )
 
 // FileStore is an application-owned checkpoint store backed by JSON files.

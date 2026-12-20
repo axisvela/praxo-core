@@ -23,7 +23,7 @@ command(Command, Arguments) :-
         Arguments = []
     ;
         Command = path(go),
-        Arguments = ['run', './cmd/praxo-bridge']
+        Arguments = ['-C', 'language/go', 'run', './cmd/praxo-bridge']
     ).
 
 run_bridge(Command, Arguments, Code) :-

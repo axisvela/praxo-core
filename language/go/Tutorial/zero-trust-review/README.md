@@ -17,13 +17,13 @@ live grants, authenticate principals or call a live model.
 - **Evidence limit:** Core integration fixture only; no principal authentication,
   live grants, policy-engine semantics or comparative security guarantee.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/zero-trust-review --test
-go run ./language/go/Tutorial/zero-trust-review
-go run ./language/go/Tutorial/zero-trust-review --tenant tenant-200
-go run ./language/go/Tutorial/zero-trust-review --simulate-failure
+go run ./Tutorial/zero-trust-review --test
+go run ./Tutorial/zero-trust-review
+go run ./Tutorial/zero-trust-review --tenant tenant-200
+go run ./Tutorial/zero-trust-review --simulate-failure
 ```
 
 Expected test output:
@@ -35,7 +35,7 @@ failure: TENANT_AUDIT_UNAVAILABLE reads=1
 ```
 
 Both negative commands exit `1`. The package also has a Go test
-(`go test ./language/go/Tutorial/zero-trust-review`).
+(`go test ./Tutorial/zero-trust-review`).
 
 The deterministic model plans three steps and consumes each result:
 `read_access_events` returns three fixed events, `overgranted=2` and recommended

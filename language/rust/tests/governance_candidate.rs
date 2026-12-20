@@ -135,7 +135,7 @@ impl Sink for RecordingSink {
 fn fixture() -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let text = std::fs::read_to_string(
-        root.join("internal/spec/testdata/governance-candidate.json"),
+        root.join("spec/testdata/governance-candidate.json"),
     )
     .expect("governance fixture");
     serde_json::from_str(&text).expect("governance fixture json")

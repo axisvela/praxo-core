@@ -14,8 +14,8 @@ from scripts.ci.ci_changes import (
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github/workflows"
 SHARED = ["spec/**", "scripts/**", ".github/actions/**"]
-GO_SHARED = ["pkg/**", "internal/**", "cmd/**", "bindings/**", "adapters/**",
-             "go.mod", "go.sum", "VERSION", "Makefile"]
+GO_SHARED = ["language/go/pkg/**", "language/go/internal/**", "language/go/cmd/**", "bindings/**", "language/go/adapters/**",
+             "language/go/go.mod", "language/go/go.sum", "language/go/VERSION", "Makefile"]
 
 
 def jobs(body):
@@ -25,6 +25,8 @@ def jobs(body):
 
 def languages(name, body):
     found = set(re.findall(r"language/([a-z-]+)(?:/|\s|$)", body))
+    if "go" in found and not re.search(r"language/go/(?:examples|Tutorial|application)(?:/|\s|$)", body):
+        found.discard("go")
     for selection in re.findall(r"--languages ([a-z,]+)", body):
         found.update(selection.split(","))
     match = re.fullmatch(r"current-([a-z]+)-consumer", name)
@@ -90,6 +92,7 @@ def render(path):
     for name, job in original_jobs:
         if name != "changes" and name not in portfolio:
             owned.update(languages(name, job))
+    owned.discard("go")
     workflow = f".github/workflows/{path.name}"
     tutorial_scope = path.name == "ci-tutorials.yml" or path.name.startswith("ci-tutorial-")
     targeted = {
@@ -97,8 +100,8 @@ def render(path):
             "language/*/application/**",
             *[prefix + "**" if prefix.endswith("/") else prefix
               for prefixes in APPLICATION_SOURCE_PREFIXES.values() for prefix in prefixes],
-            "pkg/**", "internal/**", "cmd/**",
-            "bindings/**", "adapters/**", "go.mod", "go.sum", "VERSION",
+            "language/go/pkg/**", "language/go/internal/**", "language/go/cmd/**",
+            "bindings/**", "language/go/adapters/**", "language/go/go.mod", "language/go/go.sum", "language/go/VERSION",
             "Makefile", workflow,
             *[f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)],
             *[f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS],
@@ -139,9 +142,9 @@ def render(path):
         if {"csharp", "powershell", "fsharp"} & owned:
             patterns.append("global.json")
         if path.name == "ci.yml":
-            patterns += ["api/**", "benchmarks/**", "tests/**", "*.go", ".github/**"]
+            patterns += ["language/go/api/**", "language/go/benchmarks/**", "language/go/tests/**", ".github/**"]
         if path.name == "ci-core.yml":
-            patterns += ["api/**", "benchmarks/**", "tests/**", "*.go"]
+            patterns += ["language/go/api/**", "language/go/benchmarks/**", "language/go/tests/**"]
         patterns.append(workflow)
         patterns += [f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES]
         if path.name != "ci.yml":
@@ -242,6 +245,14 @@ def render(path):
         if path.name == "ci-core.yml" and name == "test":
             condition = ("needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' "
                          "|| needs.changes.outputs.release_powershell == 'true' "
+                         "|| contains(fromJSON(needs.changes.outputs.languages), 'go')")
+        if path.name == "ci-adapters.yml" and name == "adapters":
+            condition = ("needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' "
+                         "|| needs.changes.outputs.adapters == 'true'")
+        if path.name == "ci-adapters.yml" and name == "module-security-adapters":
+            condition = "needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'"
+        if path.name == "ci-security.yml" and name == "module-security":
+            condition = ("needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' "
                          "|| contains(fromJSON(needs.changes.outputs.languages), 'go')")
         if path.name == "ci-labs.yml" and name.endswith("-lab"):
             output = name.removesuffix("-lab") + "_languages"

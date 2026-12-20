@@ -150,7 +150,9 @@ def _example_entries(root: Path, entry: dict) -> list[tuple[str, str, str]]:
                 continue
             seen.add(path.name)
             relative = (
-                Path(source, path.name).as_posix()
+                f"examples/{path.name}"
+                if entry["key"] == "go" and explicit
+                else Path(source, path.name).as_posix()
                 if explicit
                 else Path(source, "examples", path.name).as_posix()
             )
@@ -164,11 +166,12 @@ def _catalog_entries(root: Path, entry: dict, folder: str) -> list[tuple[str, st
     directory = root / base / folder
     if not directory.is_dir():
         return []
+    prefix = "" if key == "go" else f"{base}/"
     entries = []
     if (directory / "README.md").is_file():
         entries.append((
             folder,
-            f"{base}/{folder}",
+            f"{prefix}{folder}",
             _example_description(directory, root),
         ))
     for path in sorted(directory.iterdir(), key=lambda item: item.name.lower()):
@@ -176,7 +179,7 @@ def _catalog_entries(root: Path, entry: dict, folder: str) -> list[tuple[str, st
             continue
         entries.append((
             path.name,
-            f"{base}/{folder}/{path.name}",
+            f"{prefix}{folder}/{path.name}",
             _example_description(path, root),
         ))
     return entries
@@ -368,7 +371,7 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
             lines.append(f"| {_cell(name)} | {_cell(status)} | {_cell(detail)} |")
     if examples:
         example_intro = (
-            "Runnable examples live under [`language/go/examples`](language/go/examples)."
+            "Runnable examples live under [`examples`](examples)."
             if is_go
             else f"Runnable examples live under "
             f"[`language/{key}/examples`](language/{key}/examples)."
@@ -391,7 +394,8 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
             )
         lines.extend(["", "## Examples", "", f"See the canonical examples: {example_url}."])
     catalog_root = "language/go" if is_go else entry["dir"]
-    tutorial_root, application_root = f"{catalog_root}/Tutorial", f"{catalog_root}/application"
+    tutorial_root, application_root = ("Tutorial", "application") if is_go else (
+        f"{catalog_root}/Tutorial", f"{catalog_root}/application")
     tutorials = _catalog_entries(root, entry, "Tutorial")
     applications = _catalog_entries(root, entry, "application")
     if tutorials:
@@ -442,12 +446,12 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
     )
     if is_go:
         layout = [
-            "- `pkg/`, `adapters/`, `cmd/`, `internal/` — Go module source",
-            "- `language/go/examples/` — runnable Go and cross-language examples",
-            "- `language/go/Tutorial/` — scenario-oriented tutorials",
-            "- `language/go/application/` — AI-native reference application",
-            "- `spec/` — shared contract, vectors, and parity inventories",
-            "- `LICENSE` — MIT license",
+            "- `pkg/`, `adapters/`, `cmd/`, `internal/` - Go module source",
+            "- `examples/` - runnable Go and cross-language examples",
+            "- `Tutorial/` - scenario-oriented tutorials",
+            "- `application/` - AI-native reference application",
+            "- `spec/` - shared contract, vectors, and parity inventories",
+            "- `LICENSE` - MIT license",
         ]
         canonical = f"- Canonical source: https://github.com/{ORGANIZATION}/praxo-core"
         registry_intro = "- Registry introduction: `REGISTRY.md`"
@@ -480,12 +484,19 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
         f"- Mirror repository: https://github.com/{ORGANIZATION}/{REPO_PREFIX}{key}",
         "- Release index: https://axisvela.github.io/praxo-core/languages/registry-status/",
         "",
-        f"This repository is a discovery mirror of the canonical {entry['name']} "
-        "source. The monorepo remains the source of truth and the release "
-        "workflow source. The mirror's `main` branch tracks current source, not "
-        "a release snapshot. Source tags refer to the canonical monorepo and "
-        "are not necessarily present in this mirror; syncing the branch does "
-        "not publish mirror tags or registry packages.",
+        (
+            "This repository is the Go module publication mirror of the canonical Go "
+            "source. The monorepo remains the canonical source of truth; Go module "
+            "tags and releases are published from this repository and the code is "
+            "synchronized from `language/go` in the canonical monorepo."
+            if is_go
+            else f"This repository is a discovery mirror of the canonical {entry['name']} "
+            "source. The monorepo remains the source of truth and the release "
+            "workflow source. The mirror's `main` branch tracks current source, not "
+            "a release snapshot. Source tags refer to the canonical monorepo and "
+            "are not necessarily present in this mirror; syncing the branch does "
+            "not publish mirror tags or registry packages."
+        ),
         "",
         "", "MIT licensed.", "",
     ])

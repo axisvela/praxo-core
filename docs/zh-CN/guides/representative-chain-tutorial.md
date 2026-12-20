@@ -13,7 +13,7 @@ Ollama 模型
 
 可运行项目位于
 [`language/go/examples/representative-chain`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/representative-chain)。
-它使用 Go module `github.com/axisvela/praxo-core/v2@v2.9.0`、进程内 MCP server、
+它使用 Go module `github.com/axisvela/praxo-core-go/v2@v2.20.0`、进程内 MCP server、
 loopback Harmovela sink 和本地 Ollama endpoint。
 
 ## 前置条件

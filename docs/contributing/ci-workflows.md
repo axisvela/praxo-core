@@ -22,7 +22,7 @@ CI is split by path so a language-only change does not run the full matrix.
 | `ci-native.yml` | C, C++, Fortran, COBOL, OpenCL sample | Their paths and `language/opencl/examples/**` |
 | `ci-optional.yml` | Haskell, Swift, Dart, Julia, R | Their `language/<language>/**` paths |
 | `ci-optional2.yml` | MATLAB, Octave, OCaml, Objective-C, Nim, V, D, Zig, Perl | Their `language/<language>/**` paths |
-| `ci-adapters.yml` | Adapter modules and adapter module-security | `adapters/**` |
+| `ci-adapters.yml` | Adapter modules and adapter module-security | `language/go/adapters/**` |
 | `ci-examples-<language>.yml` | Per-language example matrix | That language's `examples/**` paths and shared-runtime inputs |
 | `ci-examples.yml` | Go examples, SDK examples, Go consumer and recipes | `language/go/examples/**` and selected language example paths |
 | `docs.yml` | Documentation build, registry checks, consumer pins | `docs/**`, metadata, selected scripts and workflows |

@@ -28,7 +28,7 @@ def _read(path: Path, errors: list[str]) -> str:
 
 
 def _check_version(root: Path, errors: list[str]) -> tuple[str, int | None]:
-    version = _read(root / "VERSION", errors).strip()
+    version = _read(root / "language/go/VERSION", errors).strip()
     if not version:
         errors.append("VERSION: empty")
         return version, None
@@ -41,7 +41,7 @@ def _check_version(root: Path, errors: list[str]) -> tuple[str, int | None]:
 
 def _check_release_files(root: Path, version: str, errors: list[str]) -> None:
     for relative, label in (
-        (f"api/{version}.txt", "API snapshot"),
+        (f"language/go/api/{version}.txt", "API snapshot"),
         (f"docs/releases/{version}.md", "English release notes"),
         (f"docs/zh-CN/releases/{version}.md", "zh-CN release notes"),
     ):
@@ -121,7 +121,7 @@ def _check_release_indexes(root: Path, version: str, published: str, errors: lis
 
 
 def _check_module(root: Path, major: int | None, errors: list[str]) -> None:
-    go_mod = _read(root / "go.mod", errors)
+    go_mod = _read(root / "language/go/go.mod", errors)
     module = ""
     for line in go_mod.splitlines():
         if line.startswith("module "):
@@ -173,11 +173,11 @@ def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
 def _check_public_entry_points(root: Path, version: str, errors: list[str]) -> None:
     for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
         text = _read(root / relative, errors)
-        if "go get github.com/axisvela/praxo-core/v2" not in text:
+        if "go get github.com/axisvela/praxo-core-go/v2" not in text:
             errors.append(f"{relative}: missing Go install command")
         if f"releases/{version}.md" not in text:
             errors.append(f"{relative}: missing release-note link for {version}")
-        for pin in re.findall(r"github\.com/axisvela/praxo-core/v2@(v\d+\.\d+\.\d+)", text):
+        for pin in re.findall(r"github\.com/axisvela/praxo-core-go/v2@(v\d+\.\d+\.\d+)", text):
             if pin != f"v{version}":
                 errors.append(
                     f"{relative}: stale Go install pin {pin}; use current v{version} or omit the version"
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    version = (args.root / "VERSION").read_text(encoding="utf-8").strip()
+    version = (args.root / "language/go/VERSION").read_text(encoding="utf-8").strip()
     print(f"release metadata ok: {version} (snapshot, notes, changelog, indexes, module, agent map)")
     return 0
 

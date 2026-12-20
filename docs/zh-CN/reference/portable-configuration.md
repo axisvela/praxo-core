@@ -382,7 +382,7 @@ canonicalization 并排除已解析 secret；hash 证明的是定义身份，而
 - 解析/校验与装配拆分为不同文件便于评审。Nim/D/V/OCaml/Zig/C/C++/Objective-C/Swift/Delphi
   pilot 使用共享 proposal fixture manifest，并增加“被拒定义不调用 model/tool
   binding”的测试；不改变公开 `pkg/...` API 或活动 wire 契约。
-- `tests/portable-config/service` 提供 local-only 服务原型：用宿主 bindings 装配一份
+- `language/go/tests/portable-config/service` 提供 local-only 服务原型：用宿主 bindings 装配一份
   定义并暴露 `POST /run`。它拒绝非 loopback 地址，支持可选 Bearer 认证、运行超时、
   并发上限、本地 TLS 入口、原子 `Reload`、轮询 `WatchFile` 和按租户路由到独立
   Service；路由隔离不是进程/内存沙箱。没有文件系统事件热重载、证书管理或远程

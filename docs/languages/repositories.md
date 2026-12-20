@@ -14,7 +14,7 @@ version remains the authority for what consumers install.
 
 | Language | Repository | Role |
 | --- | --- | --- |
-| Go | [axisvela/praxo-core-go](https://github.com/axisvela/praxo-core-go) | Discovery mirror of the root Go module, `language/go`, and `spec/`; canonical module path is unchanged |
+| Go | [axisvela/praxo-core-go](https://github.com/axisvela/praxo-core-go) | Go module publication mirror of `language/go` and `spec/`; module path `github.com/axisvela/praxo-core-go/v2` |
 | Python | [axisvela/praxo-core-python](https://github.com/axisvela/praxo-core-python) | Discovery mirror of `language/python`; includes `spec/` for conformance |
 | TypeScript | [axisvela/praxo-core-typescript](https://github.com/axisvela/praxo-core-typescript) | Discovery mirror of `language/typescript`; includes `spec/` for conformance |
 | Java | [axisvela/praxo-core-java](https://github.com/axisvela/praxo-core-java) | Discovery mirror of `language/java`; includes `spec/` |
@@ -46,26 +46,27 @@ version remains the authority for what consumers install.
 | Delphi / Free Pascal | [axisvela/praxo-core-delphi](https://github.com/axisvela/praxo-core-delphi) | Discovery mirror of `language/delphi`; includes `spec/` |
 | Objective-C | [axisvela/praxo-core-objc](https://github.com/axisvela/praxo-core-objc) | Discovery mirror of `language/objc`; includes `spec/` |
 
-Go remains at the repository root because its module path is
-`github.com/axisvela/praxo-core/v2`. Its discovery mirror copies the root module
-and `language/go/`, including examples, tutorials, and application sources.
-Bridges under `bindings/` remain in the monorepo.
+The Go implementation lives under `language/go/` and is published as module
+`github.com/axisvela/praxo-core-go/v2` from `axisvela/praxo-core-go`. The mirror
+layout flattens `language/go/` to the repository root and includes `spec/`,
+examples, tutorials, and application sources. Bridges under `bindings/` remain
+in the monorepo.
 
 ## Automated Refresh
 
-`.github/workflows/language-mirrors.yml` rebuilds the 22 discovery mirrors when
+`.github/workflows/language-mirrors.yml` rebuilds the 22 mirrors when
 copied sources or README inputs change on `main`. These include `language/`,
-`spec/`, `LICENSE`, the root Go source directories (`pkg/`, `adapters/`, `cmd/`,
-`internal/`, `api/`, `benchmarks/`, `tests/`), Go module and version files,
-copied root documents, `docs/languages/go/index.md`, and the mirror generators
-and tests. Pull requests touching those inputs run tests and a local dry-run.
+`spec/`, `LICENSE`, `language/go` (including `pkg/`, `adapters/`, `cmd/`,
+`internal/`, `api/`, `benchmarks/`, `tests/`, examples, tutorials, and application
+sources), Go module and version files, copied root documents,
+`docs/languages/go/index.md`, and the mirror generators and tests. Pull requests touching those inputs run tests and a local dry-run.
 It needs a `PRAXO_MIRROR_TOKEN` secret with push access to the mirror repositories. A manual
 `workflow_dispatch` run with `mode=check` reports drift without pushing. When the
 secret is not configured, the sync job emits a warning and skips the push.
 
-The nine publication-source repositories (Ruby, PHP, Lua, Swift, Julia, V,
+The publication-source repositories (Ruby, PHP, Lua, Swift, Julia, V,
 OCaml, Nim, and D) are intentionally excluded because they have their own release
-layouts and workflows. They must be updated through their publication process,
+layouts and workflows; Go uses its dedicated flattened publication-mirror layout. They must be updated through their publication process,
 not by overwriting them with the mirror layout.
 
 Sample-only implementations (Kotlin, Scala, Groovy, Clojure, VB.NET, F#,
@@ -92,7 +93,7 @@ applications are complete.
 
 ## Adding or Updating a Repository
 
-1. Keep the canonical source under `language/<language>` in the monorepo, or at the root for Go.
+1. Keep the canonical source under `language/<language>` in the monorepo, including Go under `language/go`.
 2. Mirror that source plus `spec/`, `LICENSE`, and a language-specific README.
 3. Reuse the language README's registry, install, and scope text; link back to
    the canonical source and documentation.

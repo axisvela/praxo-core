@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	mcpx "github.com/axisvela/praxo-core/adapters/mcp"
+	mcpx "github.com/axisvela/praxo-core-go/adapters/mcp"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

@@ -32,8 +32,8 @@ class DiscoveryTests(unittest.TestCase):
         manifest = registry.manifest_data()
         proposal = repositories.proposal(manifest)
         self.assertEqual(len(proposal), 32)
-        self.assertEqual(sum(item["kind"] == "discovery-mirror" for item in proposal.values()), 22)
-        self.assertEqual(sum(item["kind"] == "publication-source" for item in proposal.values()), 9)
+        self.assertEqual(sum(item["kind"] == "discovery-mirror" for item in proposal.values()), 21)
+        self.assertEqual(sum(item["kind"] == "publication-source" for item in proposal.values()), 10)
         self.assertEqual(set(CONFIG["language_topics"]), set(mirrors.MIRROR_KEYS) | set(CONFIG["split_sources"]))
         self.assertIn("axisvela/PraxoCore.jl", proposal)
         self.assertNotIn("axisvela/praxo-core-matlab-octave-core", proposal)
@@ -126,7 +126,10 @@ class DiscoveryTests(unittest.TestCase):
                 headings = ("## Quick start", "## Examples", "## Scenario Tutorials", "## Reference Applications", "## Boundaries", "## Community")
                 self.assertEqual([text.index(h) for h in headings], sorted(text.index(h) for h in headings))
                 self.assertIn("not end-to-end portfolio acceptance", text)
-                self.assertIn("does not publish mirror tags or registry packages", text)
+                if entry["key"] == "go":
+                    self.assertIn("Go module publication mirror", text)
+                else:
+                    self.assertIn("does not publish mirror tags or registry packages", text)
 
     def test_catalog_does_not_truncate_evidence_boundaries(self):
         with tempfile.TemporaryDirectory() as temporary:

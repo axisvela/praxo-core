@@ -80,7 +80,7 @@ Harmovela 事件，并检查编辑后拒绝路径零效果。未设置 `PRAXO_OL
 
 ## 可选编排模块
 
-[`adapters/multiagent`](https://github.com/axisvela/praxo-core/tree/main/adapters/multiagent)
+[`adapters/multiagent`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/multiagent)
 在 `SubagentManager` 之上提供一个小的可选层：
 
 - `Supervisor.Run` 并行启动 worker 并按名称聚合输出；`MaxConcurrency` 限制

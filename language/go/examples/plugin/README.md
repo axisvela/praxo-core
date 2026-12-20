@@ -6,25 +6,25 @@ through `pkg/plugin/host/process`.
 ## Build
 
 ```bash
-go build -o echo-plugin ./language/go/examples/plugin/echo-plugin
+go build -o echo-plugin ./examples/plugin/echo-plugin
 ```
 
 On Windows:
 
 ```powershell
-go build -o echo-plugin.exe ./language/go/examples/plugin/echo-plugin
+go build -o echo-plugin.exe ./examples/plugin/echo-plugin
 ```
 
 ## Run
 
 ```bash
-go run ./language/go/examples/plugin/host -plugin ./echo-plugin
+go run ./examples/plugin/host -plugin ./echo-plugin
 ```
 
 On Windows:
 
 ```powershell
-go run ./language/go/examples/plugin/host -plugin ./echo-plugin.exe
+go run ./examples/plugin/host -plugin ./echo-plugin.exe
 ```
 
 The host starts the plugin, performs the `host.control/health` handshake,
@@ -51,5 +51,5 @@ set `RequireLimits` and `RequireEvidence` as described in
 ## Test
 
 ```bash
-go test ./language/go/examples/plugin/...
+go test ./examples/plugin/...
 ```

@@ -61,10 +61,11 @@ governed workspace demo 是无需 API key 的确定性路径，演示只读工�
 拒绝、策略拒绝和事件 trace。它使用脚本化模型，不声称真实模型行为。
 
 ```bash
-GOWORK=off go run ./language/go/examples/governed-workspace -mode read
-GOWORK=off go run ./language/go/examples/governed-workspace -mode write
-GOWORK=off go run ./language/go/examples/governed-workspace -mode deny
-GOWORK=off go run ./language/go/examples/governed-workspace -mode escape
+cd language/go
+GOWORK=off go run ./examples/governed-workspace -mode read
+GOWORK=off go run ./examples/governed-workspace -mode write
+GOWORK=off go run ./examples/governed-workspace -mode deny
+GOWORK=off go run ./examples/governed-workspace -mode escape
 ```
 
 参见
@@ -76,7 +77,7 @@ reference app 组合了 OpenAI 兼容适配器、受限 VFS 工具、策略、�
 上下文预算。
 
 ```bash
-GOWORK=off go run ./language/go/examples/reference -workspace ./workspace
+GOWORK=off go run ./examples/reference -workspace ./workspace
 ```
 
 示例策略只允许 `model.generate` 和 `fs.*` 工具调用，VFS 后端将路径限制在

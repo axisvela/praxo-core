@@ -105,9 +105,12 @@ jobs:
         working-directory: language/go/examples/live-model/go
       - run: go vet ./...
         working-directory: language/go/examples/live-model/go
-      - run: GOWORK=off go test ./language/go/examples/hitl
-      - run: GOWORK=off go run ./language/go/examples/session-checkpoint
-      - run: GOWORK=off go test ./language/go/examples/multiagent
+      - run: GOWORK=off go test ./examples/hitl
+        working-directory: language/go
+      - run: GOWORK=off go run ./examples/session-checkpoint
+        working-directory: language/go
+      - run: GOWORK=off go test ./examples/multiagent
+        working-directory: language/go
       - run: GOWORK=off go test -mod=readonly ./...
         working-directory: language/go/examples/reference
       - run: GOWORK=off go vet -mod=readonly ./...

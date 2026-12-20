@@ -7,15 +7,14 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "language/go/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-security.yml"
       - "!scripts/discovery/**"
@@ -46,7 +45,9 @@ on:
       - "!language/**/README*.md"
       - "!language/**/CHANGELOG*.md"
       - "!language/**/docs/**/*.md"
+      - "!scripts/consumers/go/**"
       - "!scripts/consumers/java/**"
+      - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
@@ -64,15 +65,14 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "language/go/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-security.yml"
       - "!scripts/discovery/**"
@@ -103,7 +103,9 @@ on:
       - "!language/**/README*.md"
       - "!language/**/CHANGELOG*.md"
       - "!language/**/docs/**/*.md"
+      - "!scripts/consumers/go/**"
       - "!scripts/consumers/java/**"
+      - "!scripts/consumers/longrunning/**"
       - "!scripts/consumers/python/**"
       - "!scripts/consumers/ruby/**"
       - "!scripts/consumers/typescript/**"
@@ -158,23 +160,23 @@ jobs:
 
   module-security:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go')
     strategy:
       fail-fast: false
       matrix:
         module:
-          - adapters/mcp
-          - adapters/otel
-          - adapters/anthropic
-          - adapters/gemini
-          - adapters/harmovela
-          - adapters/a2a
-          - adapters/multiagent
-          - adapters/workspace
-          - adapters/kelivela
+          - language/go/adapters/mcp
+          - language/go/adapters/otel
+          - language/go/adapters/anthropic
+          - language/go/adapters/gemini
+          - language/go/adapters/harmovela
+          - language/go/adapters/a2a
+          - language/go/adapters/multiagent
+          - language/go/adapters/workspace
+          - language/go/adapters/kelivela
           - language/go/examples/ecosystem-sdk
           - language/go/examples/ecosystem/mcp
-          - tests/consumer
+          - language/go/tests/consumer
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"

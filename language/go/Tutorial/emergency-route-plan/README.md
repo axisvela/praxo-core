@@ -18,12 +18,12 @@ dispatch vehicles, call a live model or guarantee route safety.
 - **Evidence limit:** Core integration fixture only; no live closures, optimization
   quality, dispatch or rescue guarantee.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/emergency-route-plan --test
-go run ./language/go/Tutorial/emergency-route-plan --event event-200
-go run ./language/go/Tutorial/emergency-route-plan --simulate-failure
+go run ./Tutorial/emergency-route-plan --test
+go run ./Tutorial/emergency-route-plan --event event-200
+go run ./Tutorial/emergency-route-plan --simulate-failure
 ```
 
 Expected test output:
@@ -36,7 +36,7 @@ failure: ROAD_INDEX_UNAVAILABLE reads=1
 
 `event-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `ROAD_INDEX_UNAVAILABLE`, and exits `1`.
-The package also has a Go test (`go test ./language/go/Tutorial/emergency-route-plan`).
+The package also has a Go test (`go test ./Tutorial/emergency-route-plan`).
 
 `read_event` returns `road-1` closed and `road-2` open with 2 depots and 1
 shelter; `draft_allocation` returns 2 constrained routes with

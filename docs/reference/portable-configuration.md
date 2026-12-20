@@ -466,7 +466,7 @@ would merely reproduce SDK differences in another format.
   the shared proposal fixture manifest and add tests that a rejected definition
   does not call the model or tool binding. No public `pkg/...` API or active
   wire contract changes.
-- A local-only service prototype under `tests/portable-config/service`
+- A local-only service prototype under `language/go/tests/portable-config/service`
   demonstrates assembling one definition with host bindings and serving
   `POST /run`. It rejects non-loopback addresses and supports optional bearer
   authentication, per-run timeout, concurrent run limits, a local TLS entry, an

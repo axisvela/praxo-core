@@ -6,6 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$moduleRoot = Join-Path $root 'language/go'
 function ConvertTo-ApiDeclarations([string]$Text) {
     $normalized = New-Object System.Collections.Generic.List[string]
     $declarations = $false
@@ -25,16 +26,16 @@ function ConvertTo-ApiDeclarations([string]$Text) {
     return $normalized -join "`n"
 }
 if (-not $Version) {
-    $Version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
+    $Version = (Get-Content (Join-Path $moduleRoot 'VERSION') -Raw).Trim()
 }
 if (-not $OutFile) {
-    $OutFile = Join-Path $root "api\$Version.txt"
+    $OutFile = Join-Path $moduleRoot "api\$Version.txt"
 }
 $priorGoWork = $env:GOWORK
 $priorEncoding = [Console]::OutputEncoding
 $env:GOWORK = 'off'
 try {
-    Push-Location $root
+    Push-Location $moduleRoot
     [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
     $packages = @(go list ./pkg/... | Where-Object { $_ -notmatch '/internal(?:/|$)' })
     if ($LASTEXITCODE -ne 0) {

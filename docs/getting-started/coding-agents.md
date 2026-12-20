@@ -9,7 +9,7 @@ language and run the verification commands.
 
 | Language | Package | Current recommended version | Starter |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core/v2` | `2.19.1` | [Go consumer](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.20.0` | [Go consumer](consumer-go.md) |
 | Python | `praxo-core` | `0.21.0` | [Python consumer](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.21.1` | [TypeScript consumer](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.21.1` | [Java consumer](consumer-java.md) |

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
-	"github.com/axisvela/praxo-core/v2/pkg/memory"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+	"github.com/axisvela/praxo-core-go/v2/pkg/memory"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 )
 
 func TestWorkspaceContextCompactsWithoutPromotingSources(t *testing.T) {

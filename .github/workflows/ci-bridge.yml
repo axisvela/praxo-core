@@ -7,14 +7,14 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-bridge.yml"
       - "!scripts/discovery/**"
@@ -65,14 +65,14 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
       - ".github/workflows/ci-bridge.yml"
       - "!scripts/discovery/**"
@@ -160,7 +160,7 @@ jobs:
 
   bridge:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
@@ -170,6 +170,8 @@ jobs:
         with:
           go-version: "1.26.12"
       - run: go test ./cmd/praxo-bridge/...
+        working-directory: language/go
       - run: go run ./cmd/praxo-bridge version
+        working-directory: language/go
       - run: bash bindings/shell/praxo-bridge.sh version
       - run: pwsh -NoProfile -Command "Import-Module ./bindings/powershell/praxo-core-ps-br/praxo-core-ps-br.psm1; Invoke-PraxoBridge -Arguments @('version')"

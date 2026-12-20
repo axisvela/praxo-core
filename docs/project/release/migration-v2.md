@@ -1,5 +1,25 @@
 # PRAXO-CORE v2 Migration
 
+## Go Module Migration (2026-12-20) {#go-module-migration-2026-12-20}
+
+The Go reference implementation now lives under `language/go/` in the
+monorepo. Its module path moved from `github.com/axisvela/praxo-core/v2` to
+`github.com/axisvela/praxo-core-go/v2`, and the Go module is published from
+the `axisvela/praxo-core-go` repository.
+
+Consumer steps:
+
+1. Change the module requirement in `go.mod` to
+   `github.com/axisvela/praxo-core-go/v2`.
+2. Replace imports under `github.com/axisvela/praxo-core/v2/` with
+   `github.com/axisvela/praxo-core-go/v2/`.
+3. Replace adapter imports under `github.com/axisvela/praxo-core/adapters/<name>`
+   with `github.com/axisvela/praxo-core-go/adapters/<name>`.
+4. Run `go mod tidy`, `go test ./...`, and `go build ./...`.
+
+Existing tags on the old module path remain available and immutable but receive
+no further releases.
+
 **Status:** v2 branch, 2026-10-18.
 
 v2 changes the Go module path for semantic import versioning. The exported API,

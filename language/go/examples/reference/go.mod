@@ -1,10 +1,10 @@
-module github.com/axisvela/praxo-core/v2/language/go/examples/reference
+module github.com/axisvela/praxo-core-go/v2/examples/reference
 
 go 1.26.0
 
 require (
-	github.com/axisvela/praxo-core/adapters/otel v0.0.0
-	github.com/axisvela/praxo-core/v2 v2.16.0
+	github.com/axisvela/praxo-core-go/adapters/otel v0.0.0
+	github.com/axisvela/praxo-core-go/v2 v2.20.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
@@ -34,6 +34,6 @@ require (
 )
 
 replace (
-	github.com/axisvela/praxo-core/adapters/otel => ../../../../adapters/otel
-	github.com/axisvela/praxo-core/v2 => ../../../..
+	github.com/axisvela/praxo-core-go/adapters/otel => ../../adapters/otel
+	github.com/axisvela/praxo-core-go/v2 => ../..
 )

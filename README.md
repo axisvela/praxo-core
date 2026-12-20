@@ -39,7 +39,7 @@ before your first run.
 
 | Language | Package | Start |
 | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core/v2` | [Go split repository](https://github.com/axisvela/praxo-core-go) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module repository](https://github.com/axisvela/praxo-core-go) |
 | Python | `praxo-core` | [Python consumer](docs/getting-started/consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | [TypeScript consumer](docs/getting-started/consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | [Java consumer](docs/getting-started/consumer-java.md) |
@@ -94,7 +94,7 @@ or turnkey chat UI. Review the [adoption guide](docs/getting-started/adoption.md
 
 ## Runtime Scope and Evidence
 
-The root repository also contains the Go implementation. Core implementations
+The Go implementation lives under `language/go/`. Core implementations
 follow versioned normative contracts in [`spec/`](spec/README.md), with exact
 release bindings, language-specific APIs, and declared limitations.
 
@@ -133,7 +133,7 @@ or native-suite evidence for the wired set; unsupported cells stay explicit.
 | See end-to-end application sources | [Reference applications](#reference-applications) |
 
 Language-specific examples and tutorials live in each implementation directory and
-its split repository. Use the [language directory](docs/languages/index.md) for
+its dedicated repository. Use the [language directory](docs/languages/index.md) for
 current paths and status.
 
 ## Scenario Tutorials and Reference Applications
@@ -213,8 +213,8 @@ for acceptance criteria and current limits.
 
 | Location | Purpose |
 | --- | --- |
-| [`pkg/`](pkg) | Go implementation APIs |
-| [`adapters/`](adapters) | Optional model, protocol, telemetry, and runtime integrations |
+| [`language/go/pkg/`](language/go/pkg) | Go implementation APIs |
+| [`language/go/adapters/`](language/go/adapters) | Go optional model, protocol, telemetry, and runtime integrations |
 | [`language/`](language/README.md) | Independent implementation source, builds, tests, examples, and API references |
 | [`bindings/`](bindings/README.md) | Shell and PowerShell runtime bridges |
 | [`spec/`](spec) | Normative wire contract, vectors, and parity inventories |
@@ -240,9 +240,9 @@ release evidence. Do not infer full feature parity or registry availability from
 another implementation's tag. Use the [Language Release Index](docs/languages/registry-status.md)
 and [support policy](docs/languages/support.md) for the implementation you chose.
 The Go implementation's module and quickstart are maintained with its
-[Go split repository](https://github.com/axisvela/praxo-core-go). Install with
-`go get github.com/axisvela/praxo-core/v2` (omit a version to follow the
-current release); see the [2.19.1 release notes](docs/releases/2.19.1.md).
+[Go module repository](https://github.com/axisvela/praxo-core-go). Install with
+`go get github.com/axisvela/praxo-core-go/v2` (omit a version to follow the
+current release); see the [2.20.0 release notes](docs/releases/2.20.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

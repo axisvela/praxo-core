@@ -20,12 +20,12 @@ production workspace.
 - **Evidence limit:** Core integration fixture only; the edit targets an in-memory
   map, with no host filesystem, compilation, deployment or workspace isolation.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/fullstack-workspace --test
-go run ./language/go/Tutorial/fullstack-workspace --workspace workspace-200
-go run ./language/go/Tutorial/fullstack-workspace --simulate-failure
+go run ./Tutorial/fullstack-workspace --test
+go run ./Tutorial/fullstack-workspace --workspace workspace-200
+go run ./Tutorial/fullstack-workspace --simulate-failure
 ```
 
 Expected test output:
@@ -39,7 +39,7 @@ failure: WORKSPACE_UNAVAILABLE reads=1
 `workspace-200` is denied by policy before the source is called and exits `1`.
 `--simulate-failure` reads once, reports `WORKSPACE_UNAVAILABLE`, and exits `1`.
 The package also has a Go test
-(`go test ./language/go/Tutorial/fullstack-workspace`).
+(`go test ./Tutorial/fullstack-workspace`).
 
 `read_workspace` returns 2 files with only `app.go` allowlisted;
 `apply_edit` writes valid entrypoint content into the in-memory fixture and reports

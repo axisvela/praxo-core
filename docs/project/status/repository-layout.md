@@ -1,18 +1,21 @@
 # Repository Layout and Source Migration
 
-Language source is grouped by responsibility. The Go module, public `pkg/...`
-imports, package names, normative wire contract, and existing release tags are
-unchanged. This is a source-tree migration, not a new framework release.
+Language source is grouped by responsibility. The Go reference module lives
+under `language/go/` with module path `github.com/axisvela/praxo-core-go/v2`.
+Go imports and module paths changed in this migration; package names, the
+normative wire contract, and existing release tags on the old module path remain
+unchanged. This is a source-tree and module-identity migration, not a framework
+API release.
 
 | Location | Purpose |
 | --- | --- |
-| `pkg/`, `internal/`, `cmd/` | Go reference implementation and bridge CLI |
+| `language/go/pkg/`, `language/go/internal/`, `language/go/cmd/` | Go reference implementation and bridge CLI |
 | `language/<language>/` | Independent language implementations, tests, build output, per-language `CHANGELOG.md` |
 | `language/powershell/` | PowerShell Core wrapper over the C# Core |
 | `bindings/shell/`, `bindings/powershell/` | Bridge wrappers over the bridge runtime |
 | `language/javascript/examples/`, `language/kotlin/examples/`, `language/scala/examples/`, `language/groovy/examples/`, `language/clojure/examples/`, `language/fsharp/examples/`, `language/opencl/examples/` | Samples consuming TypeScript, Java, .NET, or C |
 | `language/go/examples/` | Go reference examples and cross-language integration examples |
-| `adapters/` | Optional integrations |
+| `language/go/adapters/` | Optional Go integrations |
 | `spec/` | Normative contract, shared vectors, and parity inventories |
 | `docs/` | Public documentation |
 | `docs/languages/<language>/` | Per-language documentation; may hold examples, adapter notes, and release pages |

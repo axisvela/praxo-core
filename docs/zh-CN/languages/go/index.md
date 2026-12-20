@@ -6,7 +6,7 @@
 Go 是参考 Framework Implementation（框架实现）。安装当前发布版本：
 
 ```bash
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core-go/v2
 ```
 
 模块声明 Go 1.25；CI 和发布使用 Go 1.26.11。连接 Ollama 或 OpenAI-compatible
@@ -21,7 +21,7 @@ Middleware、Delegation 和 VFS 契约。具体 Provider 和产品控制面属�
 
 ## API 与示例
 
-- [Go API 参考](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
+- [Go API 参考](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2)
 - [快速开始源码](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/quickstart)
 - [Checkpoint 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/checkpoint)
 - [受治理 Workspace 示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)

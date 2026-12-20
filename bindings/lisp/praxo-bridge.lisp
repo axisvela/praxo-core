@@ -22,7 +22,7 @@
          (arguments (cdr sb-ext:*posix-argv*))
          (command (if (and binary (plusp (length binary)))
                       (list binary)
-                      (list "go" "run" "./cmd/praxo-bridge")))
+                      (list "go" "-C" "language/go" "run" "./cmd/praxo-bridge")))
          process)
     (handler-case
         (setf process

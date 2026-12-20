@@ -21,12 +21,12 @@ or call a live model.
 - **Evidence limit:** In-memory JSON only; no database, concurrency, lease, exactly-once
   delivery, real logistics system or live model.
 
-Run from the repository root:
+Run from the Go module root (`language/go` in the monorepo):
 
 ```bash
-go run ./language/go/Tutorial/logistics-checkpoint --test
-go run ./language/go/Tutorial/logistics-checkpoint
-go run ./language/go/Tutorial/logistics-checkpoint --simulate-failure
+go run ./Tutorial/logistics-checkpoint --test
+go run ./Tutorial/logistics-checkpoint
+go run ./Tutorial/logistics-checkpoint --simulate-failure
 ```
 
 Expected test output:
@@ -39,7 +39,7 @@ failure: SHIPMENT_SOURCE_UNAVAILABLE reads=1
 ```
 
 The package also has a Go test
-(`go test ./language/go/Tutorial/logistics-checkpoint`).
+(`go test ./Tutorial/logistics-checkpoint`).
 
 ## Path
 
