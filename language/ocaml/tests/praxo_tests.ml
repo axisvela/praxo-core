@@ -1706,6 +1706,8 @@ let test_exec_04_cancellation_commit_ordering () =
   let session = session_make "exec04" [] in
   let cancelled = ref false in
   let events = ref [] in
+  let trace = ref [] in
+  let projections = ref [] in
   let model = {
     generate = (fun _ ->
       response_make (assistant_message "done" []) (usage_make 0 0));
@@ -1716,7 +1718,14 @@ let test_exec_04_cancellation_commit_ordering () =
     allow_no_policy = true;
     base = { (agent_options model) with
       agent_events = Some (fun event ->
-        events := !events @ [event.event_type]) };
+        events := !events @ [event.event_type];
+        trace := !trace @ ["event:" ^ event.event_type]);
+      agent_on_stream = Some (fun part ->
+        if part.part_kind = "values" &&
+           field "status" part.part_data = Some (String "cancelled") then begin
+          projections := !projections @ [(part.part_step, part.part_data)];
+          trace := !trace @ ["stream:cancelled"]
+        end) };
     cancellation = Some (fun () -> !cancelled);
     cleanups = [(fun _ _ -> cancelled := true)] } in
   let failure =
@@ -1728,6 +1737,64 @@ let test_exec_04_cancellation_commit_ordering () =
   check (List.length (List.filter (fun event ->
     event = "run.completed" || event = "run.failed") !events) = 1)
     "cancellation one terminal";
+  (match !projections with
+   | [(step, data)] ->
+       check (step = 0) "cancellation projection step";
+       check (json_equal data (Object [
+         ("status", String "cancelled");
+         ("reason", String "AGENT_CANCELLED")]))
+         "cancellation projection data"
+   | _ -> check false "cancellation projection count");
+  check (!trace = ["event:run.started"; "stream:cancelled";
+                   "event:run.failed"])
+    "cancellation projection ordering";
+
+  let throwing_events = ref [] in
+  let projection_calls = ref 0 in
+  let throwing_candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with
+      agent_events = Some (fun event ->
+        throwing_events := !throwing_events @ [event.event_type]);
+      agent_on_stream = Some (fun part ->
+        if part.part_kind = "values" &&
+           field "status" part.part_data = Some (String "cancelled") then begin
+          incr projection_calls;
+          raise (Failure "stream failed")
+        end) };
+    cancellation = Some (fun () -> true) } in
+  let throwing_failure =
+    try ignore (run throwing_candidate session "go");
+      fail "expected cancellation"
+    with Execution_failure failure -> failure in
+  check (throwing_failure.failure_code = "AGENT_CANCELLED")
+    "stream failure preserves cancellation";
+  check (throwing_failure.failure_operation = "run.execute")
+    "stream failure preserves cancellation operation";
+  check (!projection_calls = 1) "stream failure projection invoked once";
+  check (!throwing_events = ["run.started"; "run.failed"])
+    "stream failure still emits run.failed";
+
+  let legacy_events = ref [] in
+  let legacy_parts = ref [] in
+  let legacy_model = {
+    generate = (fun _ -> raise_core "AGENT_CANCELLED" "cancelled");
+    generate_stream = None;
+  } in
+  let legacy_options = { (agent_options legacy_model) with
+    agent_events = Some (fun event ->
+      legacy_events := !legacy_events @ [event.event_type]);
+    agent_on_stream = Some (fun part ->
+      if part.part_kind = "values" &&
+         field "status" part.part_data = Some (String "cancelled") then
+        legacy_parts := !legacy_parts @ [part]) } in
+  (try ignore (run_agent legacy_options session "go");
+     fail "expected legacy cancellation"
+   with Core_error ("AGENT_CANCELLED", _) -> ());
+  check (List.length !legacy_parts = 1) "legacy cancellation projection once";
+  check (!legacy_events = ["run.started"; "run.failed"])
+    "legacy cancellation failed event";
 
   let committed = ref false in
   let committed_events = ref [] in

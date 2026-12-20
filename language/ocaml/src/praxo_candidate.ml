@@ -174,7 +174,14 @@ let execute candidate effective scope session prompt =
   let emit_failed error =
     if not !terminal then begin
       terminal := true;
-      try emit_event "run.failed" (projection_json (Boundary.project error))
+      let failure = Boundary.project error in
+      if failure.failure_code = "AGENT_CANCELLED" then
+        (try
+           emit_stream "values" 0 (Object [
+             ("status", String "cancelled");
+             ("reason", String "AGENT_CANCELLED")])
+         with _ -> ());
+      try emit_event "run.failed" (projection_json failure)
       with _ -> ()
     end
   in
