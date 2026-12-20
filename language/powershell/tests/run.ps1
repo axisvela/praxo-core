@@ -896,6 +896,45 @@ public sealed class PraxoFailingModel : IModel
     }
 }
 
+public sealed class PraxoDeadlineModel : IModel
+{
+    private readonly string _content;
+    private readonly int _delayMilliseconds;
+
+    public TimeSpan? Remaining { get; private set; }
+    public bool Owned { get; private set; }
+    public bool Active { get; private set; }
+
+    public PraxoDeadlineModel(string content, int delayMilliseconds)
+    {
+        _content = content;
+        _delayMilliseconds = delayMilliseconds;
+    }
+
+    public Response Generate(Request request)
+    {
+        Remaining = ExecutionDeadline.Remaining;
+        Owned = ExecutionDeadline.Owned;
+        Active = ExecutionDeadline.Active;
+        if (_delayMilliseconds > 0)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(_delayMilliseconds);
+            while (DateTime.UtcNow < until)
+            {
+            }
+        }
+        return new Response { Message = Message.Assistant(_content) };
+    }
+}
+
+public sealed class PraxoFailingOutcomeLedger : OutcomeLedger
+{
+    public void RecordOutcome(OutcomeRecord record)
+    {
+        throw new InvalidOperationException("ledger failed");
+    }
+}
+
 public sealed class PraxoDenyToolPolicy : IPolicyHook
 {
     public Decision Authorize(Praxo.Core.Action action)
@@ -1316,6 +1355,127 @@ function Test-Obs01BoundedMetricLabels {
     Assert-True ($class.Code -eq $other.Code -and $class.Category -eq $other.Category -and $class.Operation -eq $other.Operation) 'OBS-01 messages do not create labels'
 }
 
+function Test-ExecutionRuntimeDeadlineOutcome {
+    $ledger = New-PraxoMemoryOutcomeLedger
+    $model = [PraxoDeadlineModel]::new('done', 0)
+    $script:executionDeadlineSnapshot = $null
+    $options = New-PraxoAgentOptions -Model $model `
+        -Deadline ([TimeSpan]::FromSeconds(5)) -OutcomeLedger $ledger -OnStream {
+        param($part)
+        if ($part.Kind -eq 'values' -and $part.Step -eq 0) {
+            $script:executionDeadlineSnapshot = Get-PraxoExecutionDeadline
+        }
+    }
+    $result = Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $options) `
+        -Session (New-PraxoSession -Id 'runtime-success') -Prompt 'go'
+    Assert-True ($result.Output -eq 'done') 'runtime deadline success output'
+    Assert-True ($null -ne $model.Remaining -and $model.Remaining -gt [TimeSpan]::Zero) 'runtime deadline remaining propagated'
+    Assert-True ($model.Owned -and $model.Active) 'runtime deadline owned propagated'
+    Assert-True ($null -ne $script:executionDeadlineSnapshot -and $script:executionDeadlineSnapshot.Active -and $script:executionDeadlineSnapshot.Owned -and -not $script:executionDeadlineSnapshot.Expired -and $script:executionDeadlineSnapshot.Remaining -gt [TimeSpan]::Zero) 'runtime wrapper deadline helper inside run'
+    $records = @($ledger.AllRecords())
+    Assert-True ($records.Count -eq 1) 'runtime success ledger count'
+    Assert-True ($records[0].State -eq 'succeeded' -and $records[0].Reason -eq 'OK' -and $records[0].EffectCertainty.ToString() -eq 'Unknown' -and -not $records[0].RetryAuthorized) 'runtime success ledger record'
+    $after = Get-PraxoExecutionDeadline
+    Assert-True (-not $after.Active -and -not $after.Owned -and -not $after.Expired -and $null -eq $after.Remaining) 'runtime deadline helper cleared'
+
+    $deadlineLedger = New-PraxoMemoryOutcomeLedger
+    $expiredOptions = New-PraxoAgentOptions -Model ([PraxoDeadlineModel]::new('late', 80)) `
+        -Deadline ([TimeSpan]::FromMilliseconds(15)) -OutcomeLedger $deadlineLedger
+    $expiredError = $null
+    try {
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $expiredOptions) `
+            -Session (New-PraxoSession -Id 'runtime-expired') -Prompt 'go' | Out-Null
+    } catch {
+        $expiredError = Get-BaseError $_
+    }
+    Assert-True ($expiredError -is [Praxo.Core.PraxoException] -and $expiredError.Code -eq 'AGENT_DEADLINE_EXCEEDED') 'runtime expired deadline maps to code'
+    $classification = Get-PraxoErrorClass -Exception $expiredError -Operation 'run.execute'
+    Assert-True ($classification.Code -eq 'AGENT_DEADLINE_EXCEEDED' -and $classification.Category -eq 'lifecycle' -and $classification.Operation -eq 'run.execute') 'runtime expired deadline classification'
+    $expiredRecords = @($deadlineLedger.AllRecords())
+    Assert-True ($expiredRecords.Count -eq 1 -and $expiredRecords[0].State -eq 'failed' -and $expiredRecords[0].Reason -eq 'AGENT_DEADLINE_EXCEEDED' -and $expiredRecords[0].EffectCertainty.ToString() -eq 'Unknown' -and -not $expiredRecords[0].RetryAuthorized) 'runtime deadline ledger failure'
+
+    $rejectedDeadline = $false
+    try {
+        New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done') -Deadline ([TimeSpan]::Zero) | Out-Null
+    } catch {
+        $base = Get-BaseError $_
+        if ($base -is [Praxo.Core.PraxoException] -and $base.Code -eq 'AGENT_DEADLINE_EXCEEDED') {
+            $rejectedDeadline = $true
+        }
+    }
+    Assert-True $rejectedDeadline 'runtime non-positive deadline rejected'
+
+    $cts = [System.Threading.CancellationTokenSource]::new()
+    $cancelLedger = New-PraxoMemoryOutcomeLedger
+    $cancelOptions = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done') -OutcomeLedger $cancelLedger
+    $cancelOptions.CancellationToken = $cts.Token
+    $cancelOptions.Middleware.Add([PraxoCancelAfterRun]::new($cts))
+    $cancelError = $null
+    try {
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $cancelOptions) `
+            -Session (New-PraxoSession -Id 'runtime-cancel') -Prompt 'go' | Out-Null
+    } catch {
+        $cancelError = Get-BaseError $_
+    }
+    Assert-True ($cancelError -is [System.OperationCanceledException]) 'runtime cancellation propagated'
+    $cancelRecords = @($cancelLedger.AllRecords())
+    Assert-True ($cancelRecords.Count -eq 1 -and $cancelRecords[0].State -eq 'cancelled' -and $cancelRecords[0].Reason -eq 'AGENT_CANCELLED') 'runtime cancellation ledger'
+
+    $ledgerOptions = New-PraxoAgentOptions -Model ([PraxoFailingModel]::new('PRIMARY', 'primary failed')) `
+        -OutcomeLedger ([PraxoFailingOutcomeLedger]::new())
+    $ledgerError = $null
+    try {
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $ledgerOptions) `
+            -Session (New-PraxoSession -Id 'runtime-ledger') -Prompt 'go' | Out-Null
+    } catch {
+        $ledgerError = Get-BaseError $_
+    }
+    Assert-True ($ledgerError -is [Praxo.Core.PraxoException] -and $ledgerError.Code -eq 'PRIMARY') 'runtime ledger failure preserves primary'
+    $ledgerSecondary = @(Get-PraxoSecondaryErrors -Exception $ledgerError)
+    Assert-True ($ledgerSecondary.Count -eq 1 -and $ledgerSecondary[0].Message -match 'ledger failed') 'runtime ledger failure retained as secondary'
+
+    $afterRunOptions = New-PraxoAgentOptions -Model ([PraxoFailingModel]::new('PRIMARY', 'primary failed'))
+    $afterRunOptions.Middleware.Add([PraxoThrowAfterRun]::new())
+    $afterRunError = $null
+    try {
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $afterRunOptions) `
+            -Session (New-PraxoSession -Id 'runtime-after-run') -Prompt 'go' | Out-Null
+    } catch {
+        $afterRunError = Get-BaseError $_
+    }
+    Assert-True ($afterRunError -is [Praxo.Core.PraxoException] -and $afterRunError.Code -eq 'PRIMARY') 'runtime after-run failure preserves primary'
+    $afterRunSecondary = @(Get-PraxoSecondaryErrors -Exception $afterRunError)
+    Assert-True ($afterRunSecondary.Count -eq 1 -and $afterRunSecondary[0].Message -match 'cleanup failed') 'runtime after-run failure retained as secondary'
+
+    $recordLedger = New-PraxoMemoryOutcomeLedger
+    $recordLedger.RecordOutcome((New-PraxoOutcomeRecord -RunId 'r1' -SessionId 's1' -State 'succeeded' -Reason 'OK'))
+    $recordLedger.RecordOutcome((New-PraxoOutcomeRecord -RunId 'r2' -SessionId 's1' -State 'failed' -Reason 'AGENT_DEADLINE_EXCEEDED' -EffectCertainty committed -RetryAuthorized))
+    $recordLedger.RecordOutcome((New-PraxoOutcomeRecord -RunId 'r1' -SessionId 's1' -State 'cancelled' -Reason 'AGENT_CANCELLED' -EffectCertainty no-effect))
+    $recordLedgerResult = @($recordLedger.AllRecords())
+    Assert-True ($recordLedgerResult.Count -eq 2 -and $recordLedgerResult[0].RunId -eq 'r1' -and $recordLedgerResult[1].RunId -eq 'r2') 'runtime outcome ledger order'
+    Assert-True ($recordLedgerResult[0].State -eq 'cancelled' -and $recordLedgerResult[0].EffectCertainty.ToString() -eq 'NoEffect') 'runtime outcome ledger replacement'
+    Assert-True ($recordLedger.LoadOutcome('r2').Reason -eq 'AGENT_DEADLINE_EXCEEDED') 'runtime outcome ledger load'
+
+    $invalidRecords = @(
+        [Praxo.Core.OutcomeRecord]::new('', 's1', 'failed', 'X', [Praxo.Core.EffectCertainty]::Unknown, $false),
+        [Praxo.Core.OutcomeRecord]::new('r3', 's1', 'invalid', 'X', [Praxo.Core.EffectCertainty]::Unknown, $false),
+        [Praxo.Core.OutcomeRecord]::new('r3', 's1', 'failed', '', [Praxo.Core.EffectCertainty]::Unknown, $false),
+        [Praxo.Core.OutcomeRecord]::new('r3', 's1', 'failed', 'X', [Praxo.Core.EffectCertainty]::Unknown, $true)
+    )
+    foreach ($invalidRecord in $invalidRecords) {
+        $rejectedRecord = $false
+        try {
+            $recordLedger.RecordOutcome($invalidRecord)
+        } catch {
+            if ((Get-BaseError $_).Code -eq 'AGENT_INVALID_OPTIONS') {
+                $rejectedRecord = $true
+            }
+        }
+        Assert-True $rejectedRecord 'runtime invalid outcome record rejected'
+    }
+    Assert-True ((New-PraxoOutcomeRecord -RunId 'r4' -State 'failed' -Reason 'X' -EffectCertainty committed -RetryAuthorized).RetryAuthorized) 'runtime outcome retry with known certainty'
+}
+
 Test-Gov01MissingPolicy
 Test-Gov02ScopeRequired
 Test-Gov03AllRegisteredSnapshot
@@ -1331,6 +1491,7 @@ Test-Exec05PrimaryErrorPrecedence
 Test-Exec06CompletionDeliveryFailure
 Test-Err03EffectCertaintyBlocked
 Test-Obs01BoundedMetricLabels
+Test-ExecutionRuntimeDeadlineOutcome
 Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 
 & (Join-Path $PSScriptRoot 'delegation.ps1')

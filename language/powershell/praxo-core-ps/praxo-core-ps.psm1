@@ -186,9 +186,17 @@ function New-PraxoAgentOptions {
     param(
         [Parameter(Mandatory = $true)]$Model,
         [switch]$Governed,
-        [scriptblock]$OnStream
+        [scriptblock]$OnStream,
+        [TimeSpan]$Deadline,
+        $OutcomeLedger
     )
     Import-PraxoCoreAssembly
+    if ($PSBoundParameters.ContainsKey('Deadline') -and $Deadline -le [TimeSpan]::Zero) {
+        throw [Praxo.Core.PraxoException]::new(
+            'AGENT_DEADLINE_EXCEEDED',
+            'agent: execution deadline exceeded'
+        )
+    }
     if ($Governed) {
         $options = [Praxo.Core.AgentOptions]::new($Model)
     } else {
@@ -199,6 +207,12 @@ function New-PraxoAgentOptions {
             $OnStream,
             [System.Action[Praxo.Core.StreamPart]]
         )
+    }
+    if ($PSBoundParameters.ContainsKey('Deadline')) {
+        $options.Deadline = $Deadline
+    }
+    if ($null -ne $OutcomeLedger) {
+        $options.OutcomeLedger = $OutcomeLedger
     }
     $options
 }
@@ -703,6 +717,58 @@ function Get-PraxoMetricLabels {
     [Praxo.Core.ExecutionMetricLabels]::Project($dictionary)
 }
 
+function New-PraxoMemoryOutcomeLedger {
+    Import-PraxoCoreAssembly
+    [Praxo.Core.MemoryOutcomeLedger]::new()
+}
+
+function New-PraxoOutcomeRecord {
+    param(
+        [Parameter(Mandatory = $true)][string]$RunId,
+        [string]$SessionId = '',
+        [Parameter(Mandatory = $true)][string]$State,
+        [Parameter(Mandatory = $true)][string]$Reason,
+        [ValidateSet('committed', 'no-effect', 'unknown', 'NoEffect')]
+        [string]$EffectCertainty = 'unknown',
+        [switch]$RetryAuthorized
+    )
+    Import-PraxoCoreAssembly
+    $certainty = [Praxo.Core.EffectCertainty]::Unknown
+    switch ($EffectCertainty.ToLowerInvariant()) {
+        'committed' { $certainty = [Praxo.Core.EffectCertainty]::Committed }
+        'no-effect' { $certainty = [Praxo.Core.EffectCertainty]::NoEffect }
+        'noeffect' { $certainty = [Praxo.Core.EffectCertainty]::NoEffect }
+        'unknown' { $certainty = [Praxo.Core.EffectCertainty]::Unknown }
+    }
+    [Praxo.Core.OutcomeRecord]::new(
+        $RunId,
+        $SessionId,
+        $State,
+        $Reason,
+        $certainty,
+        [bool]$RetryAuthorized
+    )
+}
+
+function Get-PraxoExecutionDeadline {
+    Import-PraxoCoreAssembly
+    [pscustomobject]@{
+        Active = [Praxo.Core.ExecutionDeadline]::Active
+        Expired = [Praxo.Core.ExecutionDeadline]::Expired
+        Owned = [Praxo.Core.ExecutionDeadline]::Owned
+        Remaining = [Praxo.Core.ExecutionDeadline]::Remaining
+    }
+}
+
+function Get-PraxoSecondaryErrors {
+    param([AllowNull()][System.Exception]$Exception)
+    Import-PraxoCoreAssembly
+    if ($null -eq $Exception) {
+        return @()
+    }
+    [Praxo.Core.MemoryOutcomeLedger]::SecondaryErrors($Exception)
+}
+
 function Get-PraxoMcpTools {
     param([Parameter(Mandatory = $true)]$Client)
     $Client.ListTools()
@@ -730,6 +796,10 @@ Export-ModuleMember -Function (@(
     'New-PraxoEffectAssessment',
     'New-PraxoExecutionOutcome',
     'Get-PraxoMetricLabels',
+    'New-PraxoMemoryOutcomeLedger',
+    'New-PraxoOutcomeRecord',
+    'Get-PraxoExecutionDeadline',
+    'Get-PraxoSecondaryErrors',
     'New-PraxoStaticModel',
     'New-PraxoSession',
     'New-PraxoToolScope',

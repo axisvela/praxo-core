@@ -14,12 +14,14 @@ ConvertTo-PraxoJson
 Find-PraxoMemory
 Get-PraxoCoreInfo
 Get-PraxoErrorClass
+Get-PraxoExecutionDeadline
 Get-PraxoKelivelaEntries
 Get-PraxoKelivelaSessionId
 Get-PraxoKelivelaTools
 Get-PraxoMcpTools
 Get-PraxoMetricLabels
 Get-PraxoPluginManifest
+Get-PraxoSecondaryErrors
 Get-PraxoStreamKinds
 Get-PraxoTokenEstimate
 Get-PraxoToolCall
@@ -51,10 +53,12 @@ New-PraxoMcpHttpOptions
 New-PraxoMcpHttpTransport
 New-PraxoMcpServerOptions
 New-PraxoMcpStdioTransport
+New-PraxoMemoryOutcomeLedger
 New-PraxoMemoryRecord
 New-PraxoMemoryStore
 New-PraxoOtelSink
 New-PraxoOtelSinkOptions
+New-PraxoOutcomeRecord
 New-PraxoPathChecker
 New-PraxoPathGrant
 New-PraxoPiiRedactedSink
