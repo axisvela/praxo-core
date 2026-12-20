@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add opt-in execution deadlines (`deadline_ms`/`deadline`) with
+  `AGENT_DEADLINE_EXCEEDED` propagation and ownership helpers, plus bounded
+  outcome records, an in-memory outcome ledger, and local secondary-error
+  retention.
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, rejecting unsupported syntax and pathological
   quantifier or nesting structures, and reject malformed schema shapes.

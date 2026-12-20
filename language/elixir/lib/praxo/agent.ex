@@ -15,6 +15,14 @@ defmodule Praxo.InterruptDecision do
 end
 
 defmodule Praxo.AgentOptions do
+  @moduledoc """
+  Agent execution options.
+
+  `deadline_ms` (or `deadline`) bounds a run in milliseconds; a non-positive
+  value fails with `AGENT_DEADLINE_EXCEEDED`. `outcome_ledger` optionally
+  records one bounded terminal `Praxo.OutcomeRecord` per run.
+  """
+
   defstruct model: nil,
             tools: [],
             tool_selection: nil,
@@ -41,7 +49,10 @@ defmodule Praxo.AgentOptions do
             require_tool_scope: false,
             entered: [],
             model_middleware: [],
-            on_tool_result: nil
+            on_tool_result: nil,
+            deadline_ms: nil,
+            deadline: nil,
+            outcome_ledger: nil
 end
 
 defmodule Praxo.Agent do
@@ -163,6 +174,26 @@ defmodule Praxo.Agent do
 
   defp run_agent_validated(%AgentOptions{} = options, session, prompt) do
     run_id = "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
+    deadline = Praxo.Execution.resolve_deadline(options)
+
+    cond do
+      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+        result = {:error, "AGENT_DEADLINE_EXCEEDED", options}
+        record_legacy_outcome(options, run_id, session.id, result)
+
+      deadline == nil ->
+        result = run_agent_execution(options, session, prompt, run_id)
+        record_legacy_outcome(options, run_id, session.id, result)
+
+      true ->
+        Praxo.Execution.with_deadline(deadline, fn ->
+          result = run_agent_execution(options, session, prompt, run_id)
+          record_legacy_outcome(options, run_id, session.id, result)
+        end)
+    end
+  end
+
+  defp run_agent_execution(%AgentOptions{} = options, session, prompt, run_id) do
     messages = session.messages ++ [Models.message("user", prompt)]
 
     messages =
@@ -291,7 +322,11 @@ defmodule Praxo.Agent do
 
     case result do
       {:error, code, model} ->
-        fail(%{options | model: model}, run_id, code)
+        if Praxo.Execution.deadline_expired?() do
+          fail(%{options | model: model}, run_id, "AGENT_DEADLINE_EXCEEDED")
+        else
+          fail(%{options | model: model}, run_id, code)
+        end
 
       {:ok, response, model} ->
         options = %{options | model: model}
@@ -366,6 +401,9 @@ defmodule Praxo.Agent do
                   {:error, code} -> tool_fail(options, run_id, code)
                   :ok -> process_tool_batches(options, rest, messages, run_id, limit, parallel)
                 end
+
+              {:error, code, options} ->
+                tool_fail(options, run_id, code)
 
               error ->
                 error
@@ -530,23 +568,68 @@ defmodule Praxo.Agent do
   end
 
   defp execute_batch(options, prepared, messages, _parallel) do
+    context = Praxo.Execution.deadline_context()
+
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
-        {index, tool_call, Task.async(fn -> call(tool, tool_call.arguments) end)}
+        {index, tool_call,
+         Task.async(fn ->
+           Praxo.Execution.with_deadline_context(context, fn ->
+             call(tool, tool_call.arguments)
+           end)
+         end)}
       end)
 
-    Enum.reduce(tasks, {:ok, options, messages}, fn {index, tool_call, task}, {:ok, options, messages} ->
-      {updated, value} = Task.await(task, 30_000)
-      options =
-        if index == nil do
-          options
-        else
-          %{options | tools: List.replace_at(options.tools, index, updated)}
+    case await_tool_tasks(tasks, []) do
+      {:ok, results} ->
+        Enum.reduce(results, {:ok, options, messages}, fn {index, tool_call, {updated, value}},
+                                                         {:ok, options, messages} ->
+          options =
+            if index == nil do
+              options
+            else
+              %{options | tools: List.replace_at(options.tools, index, updated)}
+            end
+
+          value = if options.pii, do: Middleware.redact_value(value), else: value
+          messages = messages ++ [Models.message_tool(Json.encode(value), tool_call.id)]
+          {:ok, options, messages}
+        end)
+
+      :deadline ->
+        Enum.each(tasks, fn {_index, _tool_call, task} ->
+          Task.shutdown(task, :brutal_kill)
+        end)
+
+        {:error, "AGENT_DEADLINE_EXCEEDED", options}
+    end
+  end
+
+  defp await_tool_tasks([], results), do: {:ok, Enum.reverse(results)}
+
+  defp await_tool_tasks([{index, tool_call, task} | rest], results) do
+    case Praxo.Execution.remaining_time() do
+      nil ->
+        value = Task.await(task, 30_000)
+        await_tool_tasks(rest, [{index, tool_call, value} | results])
+
+      0 ->
+        :deadline
+
+      remaining ->
+        timeout = min(30_000, remaining)
+
+        case Task.yield(task, timeout) do
+          {:ok, value} ->
+            await_tool_tasks(rest, [{index, tool_call, value} | results])
+
+          nil ->
+            :deadline
+
+          {:exit, reason} ->
+            exit(reason)
         end
-      value = if options.pii, do: Middleware.redact_value(value), else: value
-      messages = messages ++ [Models.message_tool(Json.encode(value), tool_call.id)]
-      {:ok, options, messages}
-    end)
+    end
   end
 
   defp tool_fail(options, run_id, code) do
@@ -603,17 +686,90 @@ defmodule Praxo.Agent do
     end
   end
 
-  defp check_cancelled(%AgentOptions{cancellation: nil}), do: :ok
+  defp check_cancelled(%AgentOptions{cancellation: nil}) do
+    if Praxo.Execution.deadline_expired?() do
+      {:error, "AGENT_DEADLINE_EXCEEDED"}
+    else
+      :ok
+    end
+  end
+
   defp check_cancelled(options) do
-    cancelled =
-      cond do
-        is_function(options.cancellation, 0) -> options.cancellation.()
-        is_function(options.cancellation, 1) -> options.cancellation.(options)
-        true -> options.cancellation
+    if Praxo.Execution.deadline_expired?() do
+      {:error, "AGENT_DEADLINE_EXCEEDED"}
+    else
+      cancelled =
+        cond do
+          is_function(options.cancellation, 0) -> options.cancellation.()
+          is_function(options.cancellation, 1) -> options.cancellation.(options)
+          true -> options.cancellation
+        end
+
+      if cancelled, do: {:error, "AGENT_CANCELLED"}, else: :ok
+    end
+  end
+
+  defp record_legacy_outcome(%AgentOptions{outcome_ledger: nil}, _run_id, _session_id, result),
+    do: result
+
+  defp record_legacy_outcome(options, run_id, session_id, result) do
+    {state, reason} =
+      case result do
+        {:ok, _run_result, _options} ->
+          {"succeeded", "OK"}
+
+        {:error, error, _options} ->
+          if legacy_error_code(error) == "AGENT_CANCELLED" do
+            {"cancelled", "AGENT_CANCELLED"}
+          else
+            {"failed", legacy_reason(error)}
+          end
       end
 
-    if cancelled, do: {:error, "AGENT_CANCELLED"}, else: :ok
+    record = %Praxo.OutcomeRecord{
+      run_id: run_id,
+      session_id: session_id,
+      state: state,
+      reason: reason,
+      effect_certainty: "unknown",
+      retry_authorized: false
+    }
+
+    case Praxo.Execution.record_outcome_safe(options.outcome_ledger, record) do
+      :ok ->
+        result
+
+      {:error, ledger_error} ->
+        case result do
+          {:ok, _run_result, opts} ->
+            {:error, "EXECUTION_INTERNAL", opts}
+
+          {:error, primary, opts} ->
+            {:error, Praxo.Execution.attach_secondary(primary, ledger_error), opts}
+        end
+    end
   end
+
+  defp legacy_error_code(%{code: code}) when is_binary(code), do: code
+  defp legacy_error_code(code) when is_binary(code), do: code
+  defp legacy_error_code(_), do: nil
+
+  defp legacy_reason(%Praxo.Candidate.Error{code: code}), do: code
+  defp legacy_reason(%Praxo.Error{code: code}), do: classify_legacy_reason(code)
+  defp legacy_reason(code), do: classify_legacy_reason(code)
+
+  defp classify_legacy_reason("MODEL_ERROR"), do: "AGENT_MODEL_FAILED"
+  defp classify_legacy_reason("STREAM_ERROR"), do: "STREAM_DELIVERY_FAILED"
+
+  defp classify_legacy_reason(code) when is_binary(code) do
+    if Map.has_key?(Praxo.Candidate.Boundary.known(), code) do
+      code
+    else
+      "EXECUTION_INTERNAL"
+    end
+  end
+
+  defp classify_legacy_reason(_), do: "EXECUTION_INTERNAL"
 
   defp emit_stream(%AgentOptions{on_stream: nil}, _run_id, _kind, _step, _data), do: :ok
   defp emit_stream(options, run_id, kind, step, data) do

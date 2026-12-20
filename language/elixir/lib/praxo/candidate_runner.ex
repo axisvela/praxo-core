@@ -49,7 +49,10 @@ defmodule Praxo.Candidate.Runner do
       require_tool_scope: source.require_tool_scope,
       entered: [],
       model_middleware: Enum.map(source.model_middleware || [], &wrap_model_middleware/1),
-      on_tool_result: wrap_callback3(source.on_tool_result, "hook.invoke")
+      on_tool_result: wrap_callback3(source.on_tool_result, "hook.invoke"),
+      deadline_ms: source.deadline_ms,
+      deadline: source.deadline,
+      outcome_ledger: source.outcome_ledger
     }
   end
 
@@ -77,6 +80,12 @@ defmodule Praxo.Candidate.Runner do
     end
 
     unless source.allowed_tools == nil or valid_scope?(source.allowed_tools) do
+      raise Boundary.error_for_code("AGENT_INVALID_OPTIONS", "run.validate")
+    end
+
+    deadline = Praxo.Execution.resolve_deadline(source)
+
+    unless deadline == nil or is_number(deadline) do
       raise Boundary.error_for_code("AGENT_INVALID_OPTIONS", "run.validate")
     end
   end

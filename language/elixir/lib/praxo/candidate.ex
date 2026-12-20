@@ -16,6 +16,9 @@ defmodule Praxo.Candidate.Options do
 
   `allowed_tools: nil` means the scope was omitted. `allowed_tools: []` is an
   explicit empty scope that permits zero tools.
+
+  `deadline_ms` (or `deadline`) bounds the run in milliseconds and
+  `outcome_ledger` records the terminal outcome.
   """
 
   defstruct model: nil,
@@ -47,7 +50,10 @@ defmodule Praxo.Candidate.Options do
             on_tool_result: nil,
             allow_no_policy: false,
             allow_all_tools: false,
-            bound_tools: nil
+            bound_tools: nil,
+            deadline_ms: nil,
+            deadline: nil,
+            outcome_ledger: nil
 
   def all_registered_tools(%__MODULE__{} = options) do
     names =
