@@ -38,6 +38,18 @@ if ~isempty(on_stream) && ~isa(on_stream, 'function_handle')
     invalid();
 end
 cancellation = option(options, 'cancellation', []);
+deadline_ms = option(options, 'deadlineMs', []);
+if ~isempty(deadline_ms) && (~isnumeric(deadline_ms) || ~isreal(deadline_ms) || ...
+        ~isscalar(deadline_ms) || ~isfinite(deadline_ms))
+    invalid();
+end
+outcome_ledger = option(options, 'outcomeLedger', []);
+if ~isempty(outcome_ledger) && ~isa(outcome_ledger, 'function_handle') && ...
+        ~(isstruct(outcome_ledger) && isscalar(outcome_ledger) && ...
+          isfield(outcome_ledger, 'recordOutcome') && ...
+          isa(outcome_ledger.recordOutcome, 'function_handle'))
+    invalid();
+end
 limit = [];
 if isfield(options, 'callLimit') && ~isempty(options.callLimit) && isstruct(options.callLimit)
     limit = options.callLimit;
@@ -51,9 +63,15 @@ end
 messages{end + 1} = struct('role', 'user', 'content', prompt);
 result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, ...
     'runId', run_id, 'sessionId', session_id, 'events', {{}}, ...
-    'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'messages', {messages});
+    'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', ...
+    'secondaryFailures', {{}}, 'messages', {messages});
 mw = praxo.candidate_middleware(options);
 started = false; after_run_done = false; terminal_attempted = false;
+deadline_previous = [];
+if ~isempty(deadline_ms)
+    deadline_previous = praxo.candidate_execution_helpers('deadline_enter',  ...
+        max(0, double(deadline_ms)));
+end
 try
     run_before_run(mw, run_id, session_id);
     check_cancelled(cancellation);
@@ -64,6 +82,7 @@ try
     emit(options, 'run.started', session_id, run_id, []);
     for step = 1:max_steps
         check_cancelled(cancellation);
+        check_deadline();
         [allowed, reason] = authorize(options, 'model.generate', session_id, '', ...
             praxo.json_make_null());
         if ~allowed
@@ -85,6 +104,7 @@ try
         end
         [response, input_tokens, output_tokens, calls] = praxo.candidate_model_call( ...
             options, request_messages, advertised, onDelta, mw.model);
+        check_deadline();
         emit_stream(on_stream, run_id, session_id, 'messages', step, response);
         result.steps = step;
         result.inputTokens = result.inputTokens + input_tokens;
@@ -111,6 +131,19 @@ try
             terminal_attempted = true;
             result.events{end + 1} = 'run.completed';
             emit(options, 'run.completed', session_id, run_id, []);
+            if ~isempty(outcome_ledger)
+                try
+                    record = praxo.candidate_execution_helpers('outcome_record',  ...
+                        run_id, session_id, 'succeeded', 'OK');
+                    praxo.candidate_execution_helpers('record_outcome', outcome_ledger, record);
+                catch ledger_err
+                    result.secondaryFailures{end + 1} = ...
+                        praxo.candidate_failure('info', ledger_err);
+                end
+            end
+            if ~isempty(deadline_ms)
+                praxo.candidate_execution_helpers('deadline_leave', deadline_previous);
+            end
             return;
         end
         [messages, result, effective_calls, primary, limit] = run_batch(calls, messages, ...
@@ -134,9 +167,11 @@ catch err
         after_run_done = true;
         try
             run_after_run(mw, [], err);
-        catch
+        catch cleanup_err
+            err = praxo.candidate_execution_helpers('attach_secondary', err, cleanup_err);
         end
     end
+    info = praxo.candidate_failure('info', err);
     if started && ~terminal_attempted
         terminal_attempted = true;
         projection = praxo.candidate_failure('project', err);
@@ -144,16 +179,49 @@ catch err
             try
                 emit_stream(on_stream, run_id, session_id, 'values', 0, ...
                     struct('status', 'cancelled', 'reason', 'AGENT_CANCELLED'));
-            catch
+            catch stream_err
+                err = praxo.candidate_execution_helpers('attach_secondary', err, stream_err);
             end
         end
         result.events{end + 1} = 'run.failed';
         try
             emit(options, 'run.failed', session_id, run_id, projection);
-        catch
+        catch report_err
+            err = praxo.candidate_execution_helpers('attach_secondary', err, report_err);
         end
     end
+    if ~isempty(outcome_ledger)
+        if strcmp(info.code, 'AGENT_CANCELLED')
+            run_state = 'cancelled'; run_reason = 'AGENT_CANCELLED';
+        elseif strcmp(info.code, 'AGENT_DEADLINE_EXCEEDED')
+            run_state = 'failed'; run_reason = 'AGENT_DEADLINE_EXCEEDED';
+        else
+            run_state = 'failed';
+            if isempty(info.code)
+                run_reason = 'EXECUTION_INTERNAL';
+            else
+                run_reason = info.code;
+            end
+        end
+        try
+            record = praxo.candidate_execution_helpers('outcome_record',  ...
+                run_id, session_id, run_state, run_reason);
+            praxo.candidate_execution_helpers('record_outcome', outcome_ledger, record);
+        catch ledger_err
+            err = praxo.candidate_execution_helpers('attach_secondary', err, ledger_err);
+        end
+    end
+    if ~isempty(deadline_ms)
+        praxo.candidate_execution_helpers('deadline_leave', deadline_previous);
+    end
     error(err);
+end
+end
+
+function check_deadline()
+if praxo.candidate_execution_helpers('deadline_expired')
+    praxo.candidate_failure('throw', 'AGENT_DEADLINE_EXCEEDED', ...
+        'lifecycle', 'run.execute', []);
 end
 end
 
@@ -229,8 +297,10 @@ for i = 1:numel(calls)
         struct('status', 'start', 'name', call.name, 'arguments', call.arguments));
     result.toolInvocations = result.toolInvocations + 1;
     failed = false;
+    check_deadline();
     try
         value = invoke_tool(tools{index}, call);
+        check_deadline();
         if pii
             value = praxo.redact_value(value);
         end

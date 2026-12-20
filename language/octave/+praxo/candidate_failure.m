@@ -130,6 +130,10 @@ switch name
         code = name; category = 'resource'; operation = 'tool.invoke';
     case 'AGENT_CANCELLED'
         code = name; category = 'lifecycle'; operation = 'run.execute';
+    case 'AGENT_DEADLINE_EXCEEDED'
+        code = name; category = 'lifecycle'; operation = 'run.execute';
+    case 'AGENT_ABORTED'
+        code = name; category = 'lifecycle'; operation = 'run.execute';
     case 'TOOL_NOT_FOUND'
         code = name; category = 'tool'; operation = 'tool.resolve';
     case 'TOOL_RESULT'

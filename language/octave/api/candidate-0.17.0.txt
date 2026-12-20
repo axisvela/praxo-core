@@ -13,6 +13,7 @@ praxo.entry = candidate_catalog(code)
 praxo.value = candidate_effect_certainty()
 praxo.effects = candidate_effects(effect_verified, pre_effect_verified, retry_safe)
 praxo.result = candidate_execute(prompt, options, scope_present, governed, onDelta)
+praxo.varargout = candidate_execution_helpers(action, varargin)
 praxo.outcome = candidate_execution_outcome(execution_state, reason_code, ...
 praxo.value = candidate_execution_states()
 praxo.varargout = candidate_failure(action, varargin)

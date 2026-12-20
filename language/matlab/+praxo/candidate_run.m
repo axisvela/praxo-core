@@ -20,6 +20,27 @@ result = execute(effective, prompt);
 end
 
 function result = execute(effective, prompt)
+deadline_ms = praxo.CandidateInternal.opt(effective, 'deadlineMs', []);
+ledger = praxo.CandidateInternal.opt(effective, 'outcomeLedger', []);
+previous = [];
+if ~isempty(deadline_ms)
+    previous = praxo.CandidateInternal.deadline_enter(max(0, double(deadline_ms)));
+end
+try
+    result = execute_inner(effective, prompt);
+catch err
+    if ~isempty(deadline_ms)
+        praxo.CandidateInternal.deadline_leave(previous);
+    end
+    rethrow(err);
+end
+if ~isempty(deadline_ms)
+    praxo.CandidateInternal.deadline_leave(previous);
+end
+result = praxo.CandidateInternal.finalize_run_outcome(result, ledger);
+end
+
+function result = execute_inner(effective, prompt)
 model = effective.model;
 policy = praxo.CandidateInternal.opt(effective, 'policy', []);
 tools = praxo.CandidateInternal.opt(effective, 'tools', {});
@@ -127,6 +148,12 @@ end
     failure = [];
     finished = false;
     for step = 1:max_steps
+        if praxo.CandidateInternal.deadline_expired()
+            failure = praxo.CandidateInternal.boundary_failure( ...
+                'AGENT_DEADLINE_EXCEEDED', 'run.execute', []);
+            finished = true;
+            return;
+        end
         if ~isempty(cancellation)
             failure = praxo.CandidateInternal.check_cancel(cancellation);
             if ~isempty(failure)
@@ -172,6 +199,10 @@ end
         end
         [response, failure] = praxo.CandidateInternal.call_model(model, request, ...
             streaming, callback, model_middleware);
+        if isempty(failure) && praxo.CandidateInternal.deadline_expired()
+            failure = praxo.CandidateInternal.boundary_failure( ...
+                'AGENT_DEADLINE_EXCEEDED', 'run.execute', []);
+        end
         if ~isempty(failure)
             finished = true;
             return;
@@ -239,6 +270,12 @@ end
                 praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
                     session_id, 'tasks', step, task_start);
                 result.toolInvocations = result.toolInvocations + 1;
+                if praxo.CandidateInternal.deadline_expired()
+                    failure = praxo.CandidateInternal.boundary_failure( ...
+                        'AGENT_DEADLINE_EXCEEDED', 'run.execute', []);
+                    finished = true;
+                    return;
+                end
                 try
                     value = registry_tools{item.index}.invoke(item.call.arguments);
                     tool_failure = [];
