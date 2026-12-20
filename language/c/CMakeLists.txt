@@ -15,6 +15,8 @@ add_library(praxo_core STATIC
     src/json_equals.c
     src/toolcall.c
     src/jsonschema.c
+    src/pattern_parse.c
+    src/pattern_match.c
     src/plugin.c
     src/plugin_process.c
     src/core.c
