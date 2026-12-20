@@ -1,10 +1,11 @@
 module praxo_execution_run
-  use iso_fortran_env, only: int64
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
   use praxo_agent, only: agent_options
   use praxo_candidate_errors
   use praxo_execution
+  use praxo_execution_helpers
   use praxo_stream, only: stream_part
   implicit none
   private
@@ -58,6 +59,7 @@ contains
     type(response) :: res
     type(execution_terminal) :: term
     type(execution_ledger) :: ledger
+    type(execution_deadline_scope) :: deadline_scope
     type(sdk_error) :: local, complete_error, deliver_error
     type(stream_part) :: part
     type(tool_call), allocatable :: exec_calls(:), invoke_calls(:)
@@ -66,7 +68,7 @@ contains
     logical, allocatable :: skipped(:)
     character(:), allocatable :: names(:), boundary, code
     integer :: steps, step_limit, call_count, index, active, count, invoked, entered
-    logical :: ok, prep_failed, cleaned
+    logical :: ok, prep_failed, cleaned, deadline_entered
 
     call candidate_failure_init(failure)
     call candidate_failure_init(delivery)
@@ -79,7 +81,14 @@ contains
     call execution_ledger_init(ledger)
     call execution_terminal_begin(term)
     cleaned = .false.
+    deadline_entered = .false.
 
+    if (options%base%deadline >= 0.0_real64) then
+      if (options%base%deadline <= 0.0_real64) then
+        ok = candidate_classify('AGENT_DEADLINE_EXCEEDED', 'run.execute', failure)
+        return
+      end if
+    end if
     if (.not. associated(options%base%provider)) then
       ok = candidate_boundary('run.validate.model', failure)
       return
@@ -127,6 +136,10 @@ contains
     effective%require_policy = .false.
     effective%require_tool_scope = .false.
 
+    if (effective%deadline > 0.0_real64) then
+      call execution_deadline_enter(effective%deadline, deadline_scope)
+      deadline_entered = .true.
+    end if
     entered = 0
     if (allocated(effective%middleware)) then
       do index = 1, size(effective%middleware)
@@ -140,7 +153,11 @@ contains
           if (len_trim(boundary) == 0) boundary = 'hook.invoke'
           code = execution_ledger_reported(ledger)
           ok = candidate_classify(code, boundary, failure)
+          call execution_record_terminal(effective, run_id, state%id, 'failed', &
+            string_value(failure%code), ledger)
+          call execution_copy_secondary(ledger, failure)
           ok = execution_terminal_commit(term, 'failed')
+          if (deadline_entered) call execution_deadline_leave(deadline_scope)
           return
         end if
       end do
@@ -164,6 +181,10 @@ contains
     if (step_limit <= 0) step_limit = 8
 
     do steps = 1, step_limit
+      if (execution_deadline_expired()) then
+        call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+        exit
+      end if
       if (associated(effective%cancelled)) then
         if (effective%cancelled(effective%cancel_ctx)) then
           call execution_terminal_cancel(term)
@@ -176,6 +197,10 @@ contains
         exit
       end if
       call run_model(effective%provider, effective%delta, req, res, local)
+      if (execution_deadline_expired()) then
+        call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+        exit
+      end if
       if (local%failed()) then
         boundary = 'model.generate'
         if (associated(effective%delta%callback)) boundary = 'model.stream'
@@ -203,9 +228,17 @@ contains
           call execution_ledger_primary(ledger, string_value(complete_error%code), 'sink.emit')
           exit
         end if
+        if (execution_deadline_expired()) then
+          call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+          exit
+        end if
         call execution_cleanup(effective, result, ledger, entered)
         cleaned = .true.
         if (execution_ledger_failed(ledger)) exit
+        if (execution_deadline_expired()) then
+          call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+          exit
+        end if
         ok = execution_terminal_commit(term, 'completed')
         if (.not. ok) then
           call execution_ledger_primary(ledger, 'AGENT_CANCELLED', 'run.execute')
@@ -224,9 +257,19 @@ contains
       allocate(exec_calls(call_count), skipped(call_count), synthetic(call_count))
       prep_failed = .false.
       do index = 1, call_count
+        if (execution_deadline_expired()) then
+          call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+          prep_failed = .true.
+          exit
+        end if
         exec_calls(index) = res%message%tool_calls(index)
         call execution_prepare_call(effective, state%id, run_id, effective%allowed_tools, &
           exec_calls(index), skipped(index), synthetic(index)%value, local)
+        if (execution_deadline_expired()) then
+          call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+          prep_failed = .true.
+          exit
+        end if
         if (local%failed()) then
           call execution_ledger_primary(ledger, string_value(local%code), 'tool.authorize')
           prep_failed = .true.
@@ -247,8 +290,16 @@ contains
         invoked = invoked + 1
         invoke_calls(invoked) = exec_calls(index)
       end do
+      if (execution_deadline_expired()) then
+        call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+        exit
+      end if
       call execution_observe_batch(effective, invoke_calls, options%observer, options%observer_ctx, &
         batch_results, local)
+      if (execution_deadline_expired()) then
+        call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+        exit
+      end if
       count = 0
       do index = 1, call_count
         if (skipped(index)) then
@@ -271,6 +322,9 @@ contains
       call execution_cleanup(effective, result, ledger, entered)
       cleaned = .true.
     end if
+    if (.not. execution_terminal_committed(term) .and. execution_deadline_expired()) then
+      call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+    end if
     if (execution_ledger_failed(ledger)) then
       boundary = 'run.execute'
       if (allocated(ledger%primary_boundary)) then
@@ -284,8 +338,18 @@ contains
       ok = execution_terminal_commit(term, 'failed')
     end if
     if (execution_terminal_state(term) == 'completed') then
+      call execution_record_terminal(effective, run_id, state%id, 'succeeded', 'OK', ledger)
+      call execution_copy_secondary(ledger, failure)
       call execution_emit(effective%events, 'run.completed', state%id, run_id)
     else
+      if (string_value(failure%code) == 'AGENT_CANCELLED') then
+        call execution_record_terminal(effective, run_id, state%id, 'cancelled', &
+          'AGENT_CANCELLED', ledger)
+      else
+        call execution_record_terminal(effective, run_id, state%id, 'failed', &
+          string_value(failure%code), ledger)
+      end if
+      call execution_copy_secondary(ledger, failure)
       if (string_value(failure%code) == 'AGENT_CANCELLED' .and. associated(effective%on_stream)) then
         part%run_id = run_id
         part%session_id = state%id
@@ -298,6 +362,37 @@ contains
       end if
       call execution_emit(effective%events, 'run.failed', state%id, run_id)
     end if
+    if (deadline_entered) call execution_deadline_leave(deadline_scope)
+  end subroutine
+
+  subroutine execution_record_terminal(base, run_id, session_id, state, reason, errors)
+    type(agent_options), intent(in) :: base
+    character(*), intent(in) :: run_id, session_id, state, reason
+    type(execution_ledger), intent(inout) :: errors
+    type(outcome_record) :: record
+    type(sdk_error) :: ledger_error
+    if (.not. associated(base%outcome_ledger)) return
+    record%run_id = run_id
+    record%session_id = session_id
+    record%state = state
+    record%reason = reason
+    record%effect_certainty = EFFECT_UNKNOWN
+    record%retry_authorized = .false.
+    ledger_error%code = ''
+    call base%outcome_ledger%record_outcome(record, ledger_error)
+    if (ledger_error%failed()) then
+      call execution_ledger_secondary(errors, string_value(ledger_error%code))
+    end if
+  end subroutine
+
+  subroutine execution_copy_secondary(errors, failure)
+    type(execution_ledger), intent(in) :: errors
+    type(candidate_failure), intent(inout) :: failure
+    integer :: index
+    if (.not. allocated(errors%secondary)) return
+    do index = 1, size(errors%secondary)
+      call candidate_failure_add_secondary(failure, errors%secondary(index))
+    end do
   end subroutine
 
   subroutine execution_cleanup(base, result, ledger, count)
@@ -355,143 +450,4 @@ contains
     end do
   end subroutine
 
-  subroutine execution_prepare_call(base, session_id, run_id, names, item, skip, response, error)
-    type(agent_options), intent(in) :: base
-    character(*), intent(in) :: session_id, run_id
-    character(*), intent(in) :: names(:)
-    type(tool_call), intent(inout) :: item
-    logical, intent(out) :: skip
-    character(:), allocatable, intent(out) :: response
-    type(sdk_error), intent(inout) :: error
-    character(:), allocatable :: original_name, original_arguments
-    character(:), allocatable :: active_name, active_arguments
-    character(:), allocatable :: decision_action, new_arguments
-    integer :: index
-    skip = .false.
-    response = ''
-    if (len_trim(string_value(item%name)) == 0) then
-      error%code = 'INVALID_REQUEST'
-      return
-    end if
-    if (associated(base%selection)) then
-      call base%selection%check(item%name, error)
-      if (error%failed()) return
-    end if
-    if (.not. execution_allowed(names, item%name)) then
-      error%code = 'AGENT_TOOL_NOT_ALLOWED'
-      return
-    end if
-    if (.not. execution_authorize(base, session_id, 'tool.invoke', item%name, &
-      string_value(item%arguments), error)) return
-    original_name = item%name
-    original_arguments = item%arguments
-    if (allocated(base%middleware)) then
-      do index = 1, size(base%middleware)
-        if (.not. associated(base%middleware(index)%before_tool)) cycle
-        active_name = item%name
-        active_arguments = item%arguments
-        call base%middleware(index)%before_tool(base%middleware(index)%ctx, active_name, &
-          active_arguments, error)
-        if (error%failed()) return
-        item%name = active_name
-        item%arguments = active_arguments
-      end do
-    end if
-    if (.not. execution_allowed(names, item%name)) then
-      error%code = 'AGENT_TOOL_NOT_ALLOWED'
-      return
-    end if
-    if (allocated(base%interrupt_on)) then
-      if (any(base%interrupt_on == item%name)) then
-        if (.not. associated(base%on_interrupt)) then
-          error%code = 'AGENT_INTERRUPT_UNHANDLED'
-          return
-        end if
-        call execution_emit(base%events, 'tool.interrupt', session_id, run_id)
-        call base%on_interrupt(base%interrupt_ctx, item%name, string_value(item%arguments), &
-          decision_action, new_arguments, response, error)
-        if (error%failed()) return
-        select case (trim(decision_action))
-        case ('approve')
-        case ('edit')
-          if (.not. allocated(new_arguments)) then
-            error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
-            return
-          end if
-          item%arguments = new_arguments
-        case ('reject')
-          error%code = 'AGENT_APPROVAL_DENIED'
-          return
-        case ('respond')
-          skip = .true.
-          return
-        case default
-          error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
-          return
-        end select
-      end if
-    end if
-    if (associated(base%selection)) then
-      call base%selection%check(item%name, error)
-      if (error%failed()) return
-    end if
-    if (item%name /= original_name .or. item%arguments /= original_arguments) then
-      if (.not. execution_authorize(base, session_id, 'tool.invoke', item%name, &
-        string_value(item%arguments), error)) return
-    end if
-    if (.not. associated(base%tools)) then
-      error%code = 'TOOL_NOT_FOUND'
-      return
-    end if
-    if (.not. base%tools%has(item%name)) then
-      error%code = 'TOOL_NOT_FOUND'
-      return
-    end if
-    if (associated(base%limits)) then
-      call base%limits%check(run_id, 'tool', error)
-      if (error%failed()) return
-    end if
-    call execution_emit(base%events, 'tool.call', session_id, run_id)
-  end subroutine
-
-  logical function execution_authorize(base, session_id, kind, name, arguments, error) result(ok)
-    type(agent_options), intent(in) :: base
-    character(*), intent(in) :: session_id, kind, name, arguments
-    type(sdk_error), intent(inout) :: error
-    type(decision) :: verdict
-    ok = .true.
-    if (.not. associated(base%gate)) return
-    verdict = base%gate%check(action(kind, session_id, name, arguments))
-    ok = verdict%allowed
-    if (.not. ok) error%code = 'AGENT_POLICY_DENIED'
-  end function
-
-  logical function execution_allowed(names, name) result(matches)
-    character(*), intent(in) :: names(:), name
-    integer :: index
-    matches = .true.
-    do index = 1, size(names)
-      if (trim(names(index)) == trim(name)) return
-    end do
-    matches = .false.
-  end function
-
-  subroutine execution_emit(sink, kind, session_id, run_id)
-    class(event_sink), pointer, intent(in) :: sink
-    character(*), intent(in) :: kind, session_id, run_id
-    if (.not. associated(sink)) return
-    call sink%emit(event(kind, session_id, run_id, '', ''))
-  end subroutine
-
-  subroutine execution_append_message(messages, item)
-    type(message), allocatable, intent(inout) :: messages(:)
-    type(message), intent(in) :: item
-    type(message), allocatable :: expanded(:)
-    integer :: count
-    count = size(messages)
-    allocate(expanded(count + 1))
-    if (count > 0) expanded(:count) = messages
-    expanded(count + 1) = item
-    call move_alloc(expanded, messages)
-  end subroutine
 end module

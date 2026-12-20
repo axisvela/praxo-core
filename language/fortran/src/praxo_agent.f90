@@ -1,100 +1,15 @@
 module praxo_agent
-  use iso_fortran_env, only: int64
+  use iso_fortran_env, only: int64, real64
   use praxo_types
   use praxo_interfaces
   use praxo_context, only: context_budget
   use praxo_json
   use praxo_stream, only: stream_part
   use praxo_middleware
+  use praxo_agent_types
   implicit none
   private
   public :: agent_options, run_agent
-
-  abstract interface
-    subroutine agent_before_run_hook(ctx, run_id, prompt, error)
-      import :: sdk_error
-      class(*), pointer, intent(in) :: ctx
-      character(*), intent(in) :: run_id, prompt
-      type(sdk_error), intent(inout) :: error
-    end subroutine
-    subroutine agent_after_run_hook(ctx, result, error, hook_error)
-      import :: sdk_error, run_result
-      class(*), pointer, intent(in) :: ctx
-      type(run_result), intent(in) :: result
-      type(sdk_error), intent(in) :: error
-      type(sdk_error), intent(inout) :: hook_error
-    end subroutine
-    subroutine agent_before_tool_hook(ctx, name, arguments, error)
-      import :: sdk_error
-      class(*), pointer, intent(in) :: ctx
-      character(:), allocatable, intent(inout) :: name, arguments
-      type(sdk_error), intent(inout) :: error
-    end subroutine
-
-    logical function agent_cancel_hook(ctx)
-      class(*), pointer, intent(in) :: ctx
-    end function
-    subroutine agent_stream_hook(ctx, part, error)
-      import :: sdk_error, stream_part
-      class(*), pointer, intent(in) :: ctx
-      type(stream_part), intent(in) :: part
-      type(sdk_error), intent(inout) :: error
-    end subroutine
-    subroutine agent_interrupt_hook(ctx, name, arguments, decision_action, &
-        new_arguments, response, error)
-      import :: sdk_error
-      class(*), pointer, intent(in) :: ctx
-      character(*), intent(in) :: name, arguments
-      character(:), allocatable, intent(out) :: decision_action, new_arguments, response
-      type(sdk_error), intent(inout) :: error
-    end subroutine
-
-    subroutine agent_parallel_hook(ctx, calls, max_parallel, results, error)
-      import :: sdk_error, tool_call, tool_batch_result
-      class(*), pointer, intent(in) :: ctx
-      type(tool_call), intent(in) :: calls(:)
-      integer, intent(in) :: max_parallel
-      type(tool_batch_result), allocatable, intent(out) :: results(:)
-      type(sdk_error), intent(inout) :: error
-    end subroutine
-  end interface
-
-  type :: middleware_hook
-    procedure(agent_before_run_hook), pointer, nopass :: before_run => null()
-    procedure(agent_after_run_hook), pointer, nopass :: after_run => null()
-    procedure(agent_before_tool_hook), pointer, nopass :: before_tool => null()
-    class(*), pointer :: ctx => null()
-  end type
-
-  type :: agent_options
-    class(model), pointer :: provider => null()
-    type(registry), pointer :: tools => null()
-    class(event_sink), pointer :: events => null()
-    class(policy), pointer :: gate => null()
-    character(:), allocatable :: system_prompt
-    integer :: max_steps = 8
-    integer(int64) :: max_tokens = 0
-    type(context_budget) :: context
-    type(call_limit), pointer :: limits => null()
-    type(tool_selection), pointer :: selection => null()
-    logical :: redact_emails = .false.
-    logical :: redact_pii = .false.
-    type(middleware_hook), allocatable :: middleware(:)
-    character(:), allocatable :: allowed_tools(:)
-    logical :: require_policy = .false.
-    logical :: require_tool_scope = .false.
-    procedure(agent_cancel_hook), pointer, nopass :: cancelled => null()
-    class(*), pointer :: cancel_ctx => null()
-    procedure(agent_stream_hook), pointer, nopass :: on_stream => null()
-    class(*), pointer :: stream_ctx => null()
-    type(delta_handler) :: delta
-    procedure(agent_parallel_hook), pointer, nopass :: parallel => null()
-    class(*), pointer :: parallel_ctx => null()
-    integer :: max_parallel_tools = 1
-    character(:), allocatable :: interrupt_on(:)
-    procedure(agent_interrupt_hook), pointer, nopass :: on_interrupt => null()
-    class(*), pointer :: interrupt_ctx => null()
-  end type
 contains
   subroutine run_agent(options, state, prompt, run_id, result, error)
     type(agent_options), intent(in) :: options
@@ -113,8 +28,16 @@ contains
     logical :: context_ok, first_failure, skip_call, use_parallel, empty_scope
     type(tool_call), allocatable :: prepared_calls(:)
     type(tool_batch_result), allocatable :: batch_results(:)
+    type(execution_deadline_scope) :: deadline_scope
+    logical :: deadline_entered, outcome_recorded
     result%run_id = run_id
     result%output = ''
+    outcome_recorded = .false.
+    deadline_entered = .false.
+    if (options%deadline >= 0.0_real64 .and. options%deadline <= 0.0_real64) then
+      error%code = 'AGENT_DEADLINE_EXCEEDED'
+      return
+    end if
     if (options%require_policy .and. .not. associated(options%gate)) then
       error%code = 'AGENT_INVALID_OPTIONS'
       return
@@ -135,6 +58,10 @@ contains
       error%code = 'INVALID_REQUEST'
       return
     end if
+    if (options%deadline > 0.0_real64) then
+      call execution_deadline_enter(options%deadline, deadline_scope)
+      deadline_entered = .true.
+    end if
     use_parallel = associated(options%parallel)
     if (use_parallel) then
       if (allocated(options%interrupt_on)) then
@@ -149,6 +76,8 @@ contains
           call options%middleware(i)%before_run(options%middleware(i)%ctx, run_id, prompt, error)
           if (error%failed()) then
             call run_after(entered, result, error)
+            call finalize_outcome()
+            call leave_deadline()
             return
           end if
         end if
@@ -172,7 +101,9 @@ contains
     call emit_stream('values', 0, prompt)
     if (error%failed()) then
       call run_after(entered, result, error)
+      call finalize_outcome()
       call emit('run.failed')
+      call leave_deadline()
       return
     end if
     do steps = 1, step_limit
@@ -205,6 +136,7 @@ contains
       end if
       call move_alloc(compacted, req%messages)
       call run_model(options%provider, options%delta, req, res, error)
+      call check_deadline()
       if (error%failed()) exit
       call check_cancelled()
       if (error%failed()) exit
@@ -251,15 +183,21 @@ contains
         call emit_stream('messages', steps, result%output)
         if (error%failed()) then
           call run_after(entered, result, error)
+          call check_deadline()
+          call finalize_outcome()
           call emit('run.failed')
+          call leave_deadline()
           return
         end if
         call run_after(entered, result, error)
+        call check_deadline()
+        call finalize_outcome()
         if (error%failed()) then
           call emit('run.failed')
         else
           call emit('run.completed')
         end if
+        call leave_deadline()
         return
       end if
       if (use_parallel) then
@@ -273,6 +211,7 @@ contains
           call options%parallel(options%parallel_ctx, prepared_calls, &
             options%max_parallel_tools, batch_results, error)
         end if
+        call check_deadline()
         if (.not. error%failed()) then
           if (.not. allocated(batch_results)) then
             error%code = 'INVALID_REQUEST'
@@ -303,6 +242,7 @@ contains
             cycle
           end if
           call options%tools%invoke(call%name, string_value(call%arguments), output, error)
+          call check_deadline()
           if (error%failed()) exit
           if (.not. allocated(output)) output = ''
           if (options%redact_emails .or. options%redact_pii) then
@@ -319,12 +259,15 @@ contains
     end do
     if (.not. error%failed()) error%code = 'AGENT_MAX_STEPS'
     call run_after(entered, result, error)
+    call check_deadline()
+    call finalize_outcome()
     if (string_value(error%code) == 'AGENT_CANCELLED') then
       output = string_value(error%code)
       call emit_stream('values', 0, '{"status":"cancelled","reason":"AGENT_CANCELLED"}')
       error%code = output
     end if
     call emit('run.failed')
+    call leave_deadline()
   contains
     logical function allowed(name)
       character(*), intent(in) :: name
@@ -337,18 +280,79 @@ contains
       integer, intent(in) :: count
       type(run_result), intent(in) :: current
       type(sdk_error), intent(in) :: current_error
+      integer :: item_index
       first_error%code = ''
       first_failure = .false.
       do hook_index = 1, count
         if (.not. associated(options%middleware(hook_index)%after_run)) cycle
         hook_error = current_error
         call options%middleware(hook_index)%after_run(options%middleware(hook_index)%ctx, current, current_error, hook_error)
-        if (hook_error%failed() .and. .not. first_failure) then
-          first_error = hook_error
-          first_failure = .true.
+        if (hook_error%failed()) then
+          if (.not. first_failure) then
+            first_error = hook_error
+            first_failure = .true.
+          else
+            call sdk_error_attach_secondary(first_error, string_value(hook_error%code))
+            if (allocated(hook_error%secondary)) then
+              do item_index = 1, size(hook_error%secondary)
+                call sdk_error_attach_secondary(first_error, hook_error%secondary(item_index))
+              end do
+            end if
+          end if
         end if
       end do
-      if (first_failure .and. .not. current_error%failed()) error = first_error
+      if (first_failure) then
+        if (.not. current_error%failed()) then
+          error = first_error
+        else
+          error = current_error
+          call sdk_error_attach_secondary(error, string_value(first_error%code))
+          if (allocated(first_error%secondary)) then
+            do item_index = 1, size(first_error%secondary)
+              call sdk_error_attach_secondary(error, first_error%secondary(item_index))
+            end do
+          end if
+        end if
+      end if
+    end subroutine
+
+    subroutine finalize_outcome()
+      type(outcome_record) :: record
+      type(sdk_error) :: ledger_error
+      character(:), allocatable :: run_state, run_reason
+      if (outcome_recorded) return
+      outcome_recorded = .true.
+      if (.not. associated(options%outcome_ledger)) return
+      if (.not. error%failed()) then
+        run_state = 'succeeded'
+        run_reason = 'OK'
+      else
+        run_reason = string_value(error%code)
+        if (trim(run_reason) == 'AGENT_CANCELLED') then
+          run_state = 'cancelled'
+          run_reason = 'AGENT_CANCELLED'
+        else
+          run_state = 'failed'
+          if (len_trim(run_reason) == 0) run_reason = 'EXECUTION_INTERNAL'
+        end if
+      end if
+      record%run_id = run_id
+      record%session_id = state%id
+      record%state = run_state
+      record%reason = run_reason
+      record%effect_certainty = 'unknown'
+      record%retry_authorized = .false.
+      ledger_error%code = ''
+      call options%outcome_ledger%record_outcome(record, ledger_error)
+      if (ledger_error%failed() .and. error%failed()) then
+        call sdk_error_attach_secondary(error, string_value(ledger_error%code))
+      end if
+    end subroutine
+
+    subroutine leave_deadline()
+      if (.not. deadline_entered) return
+      call execution_deadline_leave(deadline_scope)
+      deadline_entered = .false.
     end subroutine
 
     logical function authorize(kind, name, arguments)
@@ -372,7 +376,13 @@ contains
       call options%events%emit(item)
     end subroutine
 
+    subroutine check_deadline()
+      if (execution_deadline_expired()) error%code = 'AGENT_DEADLINE_EXCEEDED'
+    end subroutine
+
     subroutine check_cancelled()
+      call check_deadline()
+      if (error%failed()) return
       if (.not. associated(options%cancelled)) return
       if (options%cancelled(options%cancel_ctx)) error%code = 'AGENT_CANCELLED'
     end subroutine
@@ -483,17 +493,5 @@ contains
       end if
       call emit('tool.call', item%name, string_value(item%arguments))
     end subroutine
-  end subroutine
-
-  subroutine append_message(messages, item)
-    type(message), allocatable, intent(inout) :: messages(:)
-    type(message), intent(in) :: item
-    type(message), allocatable :: expanded(:)
-    integer :: count
-    count = size(messages)
-    allocate(expanded(count + 1))
-    if (count > 0) expanded(:count) = messages
-    expanded(count + 1) = item
-    call move_alloc(expanded, messages)
   end subroutine
 end module

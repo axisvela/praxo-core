@@ -3,9 +3,11 @@ module praxo_candidate_errors
   private
   public :: candidate_failure, candidate_boundary, candidate_classify
   public :: candidate_failure_init, candidate_projection
+  public :: candidate_failure_add_secondary
 
   type :: candidate_failure
     character(:), allocatable :: code, category, operation, cause
+    character(:), allocatable :: secondary(:)
   contains
     procedure :: failed => candidate_failure_failed
   end type
@@ -136,6 +138,35 @@ contains
     failure%category = ''
     failure%operation = ''
     failure%cause = ''
+    allocate(character(len=1) :: failure%secondary(0))
+  end subroutine
+
+  subroutine candidate_failure_add_secondary(failure, code)
+    type(candidate_failure), intent(inout) :: failure
+    character(*), intent(in) :: code
+    character(:), allocatable :: expanded(:)
+    integer :: count, width, index
+    if (len_trim(code) == 0) return
+    if (allocated(failure%code)) then
+      if (trim(failure%code) == trim(code)) return
+    end if
+    count = 0
+    width = 1
+    if (allocated(failure%secondary)) then
+      count = size(failure%secondary)
+      if (count > 0) width = maxval(len_trim(failure%secondary))
+      do index = 1, count
+        if (trim(failure%secondary(index)) == trim(code)) return
+      end do
+    end if
+    width = max(width, len_trim(code))
+    if (width < 1) width = 1
+    allocate(character(len=width) :: expanded(count + 1))
+    do index = 1, count
+      expanded(index) = failure%secondary(index)
+    end do
+    expanded(count + 1) = code
+    call move_alloc(expanded, failure%secondary)
   end subroutine
 
   subroutine set_failure(failure, code, category, operation, cause)

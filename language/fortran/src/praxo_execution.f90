@@ -6,11 +6,19 @@ module praxo_execution
   public :: PRAXO_EXECUTION_SPEC_VERSION
   public :: EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN
   public :: execution_outcome, execution_outcome_from_evidence
+  public :: execution_outcome_valid, execution_outcome_validate
+  public :: outcome_record, outcome_ledger, memory_outcome_ledger
+  public :: memory_outcome_ledger_init, memory_outcome_ledger_record
+  public :: memory_outcome_ledger_load, memory_outcome_ledger_records
   public :: execution_ledger, execution_ledger_init, execution_ledger_primary
   public :: execution_ledger_secondary, execution_ledger_failed, execution_ledger_reported
   public :: execution_terminal, execution_terminal_init, execution_terminal_begin
   public :: execution_terminal_cancel, execution_terminal_commit
   public :: execution_terminal_committed, execution_terminal_state
+  public :: execution_deadline_scope, execution_deadline_enter, execution_deadline_leave
+  public :: execution_deadline_active, execution_deadline_current
+  public :: execution_deadline_remaining, execution_deadline_expired
+  public :: execution_deadline_owned
   public :: execution_metric, execution_metric_labels_valid, execution_metric_for
   public :: execution_effective_message
   public :: execution_snapshot_names, execution_copy_names, execution_valid_scope
@@ -55,6 +63,63 @@ contains
     end select
   end subroutine
 
+  logical function execution_outcome_valid(record) result(valid)
+    type(outcome_record), intent(in) :: record
+    valid = .true.
+    if (.not. allocated(record%run_id)) then
+      valid = .false.
+      return
+    end if
+    if (len_trim(record%run_id) == 0) then
+      valid = .false.
+      return
+    end if
+    if (.not. allocated(record%state)) then
+      valid = .false.
+      return
+    end if
+    select case (trim(record%state))
+    case ('succeeded', 'failed', 'cancelled')
+    case default
+      valid = .false.
+      return
+    end select
+    if (.not. allocated(record%reason)) then
+      valid = .false.
+      return
+    end if
+    if (len_trim(record%reason) == 0) then
+      valid = .false.
+      return
+    end if
+    if (.not. allocated(record%effect_certainty)) then
+      valid = .false.
+      return
+    end if
+    select case (trim(record%effect_certainty))
+    case (EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN)
+    case default
+      valid = .false.
+      return
+    end select
+    if (record%retry_authorized) then
+      if (trim(record%effect_certainty) == EFFECT_UNKNOWN) then
+        valid = .false.
+        return
+      end if
+    end if
+  end function
+
+  subroutine execution_outcome_validate(record, error)
+    type(outcome_record), intent(in) :: record
+    type(sdk_error), intent(inout) :: error
+    if (execution_outcome_valid(record)) return
+    if (.not. allocated(error%code)) then
+      error%code = ''
+    end if
+    if (len_trim(error%code) == 0) error%code = 'AGENT_INVALID_OPTIONS'
+  end subroutine
+
   subroutine execution_ledger_init(self)
     class(execution_ledger), intent(out) :: self
     self%primary = ''
@@ -81,11 +146,18 @@ contains
     character(*), intent(in) :: code
     character(:), allocatable :: expanded(:)
     integer :: count, width, index
+    if (len_trim(code) == 0) return
+    if (allocated(self%primary)) then
+      if (trim(self%primary) == trim(code)) return
+    end if
     count = 0
     width = 1
     if (allocated(self%secondary)) then
       count = size(self%secondary)
       if (count > 0) width = maxval(len_trim(self%secondary))
+      do index = 1, count
+        if (trim(self%secondary(index)) == trim(code)) return
+      end do
     end if
     width = max(width, len_trim(code))
     if (width < 1) width = 1

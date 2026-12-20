@@ -84,6 +84,7 @@ contains
     type(candidate_model), target :: wrapper
     character(:), allocatable :: names(:)
     logical :: accepted
+    integer :: i
 
     call candidate_failure_init(failure)
     result%run_id = run_id
@@ -161,6 +162,11 @@ contains
         failure = recorded
       else
         accepted = candidate_classify(error%code, boundary_for_code(error%code), failure)
+      end if
+      if (allocated(error%secondary)) then
+        do i = 1, size(error%secondary)
+          call candidate_failure_add_secondary(failure, error%secondary(i))
+        end do
       end if
     end if
   end subroutine
