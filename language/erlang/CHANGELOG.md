@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
+  incrementally from the default `httpc` stream path instead of waiting for the
+  full response body.
+
 ## 0.19.0 - 2026-12-20
 
 Source tag `erlang/v0.19.0`.

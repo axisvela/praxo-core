@@ -44,7 +44,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (`praxo_openai_compatible`; `streaming_model/1` and `generate_stream/3` reassemble SSE content, tool calls, usage, and finish reason)
+- OpenAI-compatible model: native (`praxo_openai_compatible`; `streaming_model/1` and `generate_stream/3` deliver SSE deltas incrementally from the default `httpc` stream path and reassemble content, tool calls, usage, and finish reason)
 - Anthropic model: native (`praxo_anthropic`; `streaming_model/1` reassembles Anthropic SSE)
 - Gemini model: native (`praxo_gemini`; `streaming_model/1` reassembles Gemini SSE)
 - MCP client: native (`praxo_mcp`; stdio, plus `praxo_mcp_http:transport/2` for Streamable HTTP 2025-03-26)
