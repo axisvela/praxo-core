@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile and reject
+  unsupported syntax, pathological backtracking structures, and malformed
+  schema shapes consistently with the shared subset.
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally from the default `curl` pipe instead of waiting for the full
   response body.

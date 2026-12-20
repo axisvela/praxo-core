@@ -1,4 +1,90 @@
+if (!exists(".praxo_pattern_compile", mode = "function")) {
+  local({
+    source_file <- tryCatch(sys.frame(1)$ofile, error = function(error) NULL)
+    if (is.character(source_file) && length(source_file) == 1L && nzchar(source_file)) {
+      pattern_file <- file.path(dirname(source_file), "jsonschema_pattern.R")
+      if (file.exists(pattern_file)) source(pattern_file, local = FALSE)
+    }
+  })
+}
+
+local({
+  validate_shape <- function(schema) {
+    if (is.null(schema) || is_json_null(schema)) return(invisible(NULL))
+    if (!is.list(schema) || is.null(names(schema))) {
+      stop("schema must be an object", call. = FALSE)
+    }
+    for (keyword in c("type", "pattern", "description")) {
+      value <- json_get(schema, keyword, NULL)
+      if (!is.null(value) && !is_json_null(value) &&
+          !(is.character(value) && length(value) == 1L && !is.na(value))) {
+        stop(paste0("invalid schema ", keyword), call. = FALSE)
+      }
+    }
+    properties <- json_get(schema, "properties", NULL)
+    if (!is.null(properties) && !is_json_null(properties)) {
+      if (!is.list(properties) || is.null(names(properties))) {
+        stop("invalid schema properties", call. = FALSE)
+      }
+      for (name in names(properties)) {
+        child <- properties[[name]]
+        if (!is.null(child) && !is_json_null(child)) {
+          if (!is.list(child) || is.null(names(child))) {
+            stop("invalid schema property", call. = FALSE)
+          }
+          validate_shape(child)
+        }
+      }
+    }
+    items <- json_get(schema, "items", NULL)
+    if (!is.null(items) && !is_json_null(items)) {
+      if (!is.list(items) || is.null(names(items))) {
+        stop("invalid schema items", call. = FALSE)
+      }
+      validate_shape(items)
+    }
+    required <- json_get(schema, "required", NULL)
+    if (!is.null(required) && !is_json_null(required)) {
+      if (!is.list(required) || !is.null(names(required))) {
+        stop("invalid schema required", call. = FALSE)
+      }
+      for (item in required) {
+        if (!(is.character(item) && length(item) == 1L && !is.na(item))) {
+          stop("invalid schema required", call. = FALSE)
+        }
+      }
+    }
+    enum_values <- json_get(schema, "enum", NULL)
+    if (!is.null(enum_values) && !is_json_null(enum_values)) {
+      if (!is.list(enum_values) || !is.null(names(enum_values))) {
+        stop("invalid schema enum", call. = FALSE)
+      }
+    }
+    for (keyword in c("minLength", "maxLength")) {
+      value <- json_get(schema, keyword, NULL)
+      if (!is.null(value) && !is_json_null(value)) {
+        if (!is.numeric(value) || length(value) != 1L || is.na(value) ||
+            !is.finite(value) || value != floor(value)) {
+          stop(paste0("invalid schema ", keyword), call. = FALSE)
+        }
+      }
+    }
+    for (keyword in c("minimum", "maximum")) {
+      value <- json_get(schema, keyword, NULL)
+      if (!is.null(value) && !is_json_null(value)) {
+        if (!is.numeric(value) || length(value) != 1L || is.na(value) ||
+            !is.finite(value)) {
+          stop(paste0("invalid schema ", keyword), call. = FALSE)
+        }
+      }
+    }
+    invisible(NULL)
+  }
+  assign(".praxo_schema_validate_shape", validate_shape, envir = parent.env(environment()))
+})
+
 schema_validate <- function(schema, data) {
+  .praxo_schema_validate_shape(schema)
   errors <- list()
   errors <- schema_visit(schema, data, "$", errors)
   errors
@@ -65,15 +151,37 @@ schema_string <- function(schema, data, path, errors) {
   if (!is.character(data) || length(data) != 1L) {
     return(schema_add(errors, path, "expected string"))
   }
-  count <- nchar(data, type = "chars")
+  count <- length(utf8ToInt(enc2utf8(data)))
   min <- json_int(schema, "minLength", 0L)
   max <- json_int(schema, "maxLength", 0L)
   if (min > 0L && count < min) errors <- schema_add(errors, path, paste0("min length ", min, ", got ", count))
   if (max > 0L && count > max) errors <- schema_add(errors, path, paste0("max length ", max, ", got ", count))
   pattern <- json_string(schema, "pattern", NULL)
   if (!is.null(pattern)) {
-    ok <- tryCatch(grepl(pattern, data, perl = TRUE), error = function(e) FALSE)
-    if (!isTRUE(ok)) errors <- schema_add(errors, path, paste0("pattern '", pattern, "' not matched"))
+    compiled <- tryCatch(.praxo_pattern_compile(pattern), error = function(error) error)
+    if (inherits(compiled, "error")) {
+      errors <- schema_add(
+        errors, path,
+        paste0("invalid pattern '", pattern, "': ", conditionMessage(compiled))
+      )
+    } else {
+      match_error <- NULL
+      ok <- tryCatch(
+        grepl(compiled, enc2utf8(data), perl = TRUE),
+        error = function(error) {
+          match_error <<- conditionMessage(error)
+          FALSE
+        }
+      )
+      if (!is.null(match_error)) {
+        errors <- schema_add(
+          errors, path,
+          paste0("invalid pattern '", pattern, "': ", match_error)
+        )
+      } else if (!isTRUE(ok)) {
+        errors <- schema_add(errors, path, paste0("pattern '", pattern, "' not matched"))
+      }
+    }
   }
   schema_enum(schema, data, path, errors)
 }
