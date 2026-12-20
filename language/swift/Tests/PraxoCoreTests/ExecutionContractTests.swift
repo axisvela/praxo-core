@@ -289,11 +289,18 @@ final class ExecutionContractTests: XCTestCase {
     func testEXEC04CancellationTerminalOrdering() throws {
         let preCommit = ExecutionCancelFlag()
         var firstTypes: [String] = []
+        var firstProjections: [[String: Any]] = []
         let first = CandidateOptions(StaticModel("done"))
         first.policy = ExecutionAllowPolicy()
         first.allowedTools = []
         first.cancellation = { preCommit.value }
         first.eventEmitter = { event in firstTypes.append(event.type) }
+        first.onStream = { part in
+            if part.kind == "values", let data = part.data as? [String: Any],
+               data["status"] != nil {
+                firstProjections.append(data)
+            }
+        }
         first.middleware = [ToolMiddleware(afterRun: { _, _, _, _ in
             preCommit.value = true
         })]
@@ -302,6 +309,29 @@ final class ExecutionContractTests: XCTestCase {
         XCTAssertEqual(cancelled?.operation, "run.execute")
         XCTAssertEqual(firstTypes, ["run.started", "run.failed"])
         XCTAssertEqual(terminalCount(firstTypes), 1)
+        XCTAssertEqual(firstProjections.count, 1)
+        XCTAssertEqual(firstProjections.first?["status"] as? String, "cancelled")
+        XCTAssertEqual(firstProjections.first?["reason"] as? String, "AGENT_CANCELLED")
+
+        let throwingCancel = ExecutionCancelFlag()
+        throwingCancel.value = true
+        var throwingTypes: [String] = []
+        let throwingOptions = CandidateOptions(StaticModel("done"))
+        throwingOptions.policy = ExecutionAllowPolicy()
+        throwingOptions.allowedTools = []
+        throwingOptions.cancellation = { throwingCancel.value }
+        throwingOptions.eventEmitter = { event in throwingTypes.append(event.type) }
+        throwingOptions.onStream = { part in
+            if part.kind == "values", let data = part.data as? [String: Any],
+               data["status"] != nil {
+                throw NSError(domain: "stream", code: 1)
+            }
+        }
+        let throwingFailure = failure(throwingOptions)
+        XCTAssertEqual(throwingFailure?.code, "AGENT_CANCELLED")
+        XCTAssertEqual(throwingFailure?.operation, "run.execute")
+        XCTAssertEqual(throwingTypes, ["run.started", "run.failed"])
+        XCTAssertEqual(terminalCount(throwingTypes), 1)
 
         let committedFlag = ExecutionCancelFlag()
         var secondTypes: [String] = []
