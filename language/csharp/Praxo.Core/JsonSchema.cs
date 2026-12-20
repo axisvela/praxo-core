@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace Praxo.Core;
 
@@ -214,7 +213,7 @@ public static class JsonSchema
         {
             try
             {
-                if (!Regex.IsMatch(text, pattern))
+                if (!PortablePattern.Compile(pattern).IsMatch(text))
                 {
                     errors.Add(new ValidationError(path, $"pattern '{pattern}' not matched"));
                 }

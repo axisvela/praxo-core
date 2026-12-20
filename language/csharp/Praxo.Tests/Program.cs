@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Praxo.Core;
 
@@ -126,6 +127,49 @@ internal static class Program
             }
             Check(rejected, $"malformed schema accepted: {raw}");
         }
+        Check(ValidPattern("^a+$", "aaa"), "simple pattern");
+        Check(!ValidPattern("^a+$", "aaa\n"), "end anchor newline");
+        Check(ValidPattern("^.$", "\U0001F600"), "dot unicode");
+        Check(!ValidPattern("^.$", "\n"), "dot newline");
+        Check(ValidPattern("^\\d+$", "123"), "ascii digit");
+        Check(!ValidPattern("^\\d+$", "\u0663"), "unicode digit");
+        Check(ValidPattern("^\\w+$", "abc_1"), "ascii word");
+        Check(!ValidPattern("^\\w+$", "\u00e9"), "unicode word");
+        Check(ValidPattern("^\\bword\\b$", "word"), "word boundary");
+        Check(!ValidPattern("^\\bword\\b$", "xword"), "word boundary inside");
+        foreach (var pattern in new[]
+        {
+            "(a+)+$", "(a*)*", "(a|a)+$", "(a|aa)+$", "(a?)+",
+            "(\\w+|\\d+)+$", "a+a+a+a+b", "(a{2,3})+",
+            new string('(', 40) + "a" + new string(')', 40),
+        })
+        {
+            var patternErrors = JsonSchema.Validate(
+                Json.Parse($"{{\"type\":\"string\",\"pattern\":{JsonSerializer.Serialize(pattern)}}}"),
+                JsonValue.Create("aaaa"));
+            Check(patternErrors.Count == 1 && patternErrors[0].Message.StartsWith("invalid pattern"),
+                $"pathological pattern accepted: {pattern}");
+        }
+        foreach (var pattern in new[]
+        {
+            "a(?=b)", "(?<!a)b", "(a)\\1", "(?i)a", "[[:alpha:]]",
+            "a++", "\\q", "\\p{L}", "\\P{L}", "\\A", "a\\z", "\\v",
+            "\\a", "\\x{41}", "a{1001}", "a**", "(?:a", "a)",
+        })
+        {
+            var patternErrors = JsonSchema.Validate(
+                Json.Parse($"{{\"type\":\"string\",\"pattern\":{JsonSerializer.Serialize(pattern)}}}"),
+                JsonValue.Create("a"));
+            Check(patternErrors.Count == 1 && patternErrors[0].Message.StartsWith("invalid pattern"),
+                $"unsupported pattern accepted: {pattern}");
+        }
+    }
+
+    private static bool ValidPattern(string pattern, string value)
+    {
+        var schema = Json.Parse(
+            $"{{\"type\":\"string\",\"pattern\":{JsonSerializer.Serialize(pattern)}}}");
+        return JsonSchema.Validate(schema, JsonValue.Create(value)).Count == 0;
     }
 
     private static void TestContextEstimate()

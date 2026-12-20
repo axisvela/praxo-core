@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile and reject
+  unsupported syntax, pathological backtracking structures, and malformed
+  schema shapes consistently with the shared subset.
+
 ## 0.20.0 - 2026-12-20
 
 Source tag `csharp/v0.20.0`.
