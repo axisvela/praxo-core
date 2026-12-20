@@ -330,7 +330,11 @@ export class Agent {
     try {
       return await withDeadlineContext(deadlineMs, () => this.runCore(session, prompt));
     } catch (error) {
-      if (deadlineExpired() && error instanceof AbortError) {
+      if (
+        (deadlineExpired() || this.deadlineAborted()) &&
+        error instanceof Error &&
+        error.name === "AbortError"
+      ) {
         throw new DeadlineExceededError();
       }
       throw error;
@@ -495,7 +499,7 @@ export class Agent {
     } catch (error) {
       let finalError: unknown = error;
       if (
-        deadlineExpired() &&
+        (deadlineExpired() || this.deadlineAborted()) &&
         error instanceof Error &&
         (error.name === "AbortError" ||
           (error instanceof PraxoError && error.code === "AGENT_ABORTED"))
@@ -1104,12 +1108,23 @@ export class Agent {
     return Boolean((this.activeSignal ?? this.executionOptions.signal)?.aborted);
   }
 
+  private deadlineAborted(): boolean {
+    const signal = (this.activeSignal ?? this.executionOptions.signal) as
+      | (AbortSignal & { reason?: unknown })
+      | undefined;
+    return Boolean(
+      signal?.aborted && signal.reason instanceof DeadlineExceededError
+    );
+  }
+
   private throwIfAborted(): void {
     if (this.isAborted()) {
-      if (deadlineExpired()) throw new DeadlineExceededError();
+      if (deadlineExpired() || this.deadlineAborted()) {
+        throw new DeadlineExceededError();
+      }
       throw new AbortError();
     }
-    if (deadlineExpired()) {
+    if (deadlineExpired() || this.deadlineAborted()) {
       throw new DeadlineExceededError();
     }
   }

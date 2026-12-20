@@ -64,6 +64,9 @@ def main():
                     build_path("praxo_candidate_contract.cmo"),
                     "src/praxo_candidate_contract.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_candidate_support.cmo"),
+                    "src/praxo_candidate_support.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_candidate.cmi"),
                     "src/praxo_candidate.mli"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
@@ -75,6 +78,7 @@ def main():
     archive_modules = ([build_path(module + ".cmo") for module in modules] +
                        [build_path("praxo_core.cmo"),
                         build_path("praxo_candidate_contract.cmo"),
+                        build_path("praxo_candidate_support.cmo"),
                         build_path("praxo_candidate.cmo"),
                         build_path("praxo_kelivela.cmo")])
     subprocess.run([*link, "-g", "-a", "-o", build_path("praxo_core.cma"), "-I", str(build)] +

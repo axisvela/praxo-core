@@ -408,6 +408,8 @@ jobs:
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'c')
       - run: language/c/build/c-event-sink
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'c')
+      - run: python3 language/fortran/run-tests.py --re2-only
+        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'fortran')
       - run: python language/fortran/examples/event-sink/run.py
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'fortran')
       - run: elixir -pa language/elixir/build/ebin language/elixir/examples/event-sink/event_sink.exs
@@ -494,8 +496,6 @@ jobs:
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'c')
       - run: language/c/build/c-structured-output
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'c')
-      - run: python3 language/fortran/run-tests.py --re2-only
-        if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'fortran')
       - run: python language/fortran/examples/structured-output/run.py
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'fortran')
       - run: python language/fortran/examples/streaming/run.py
