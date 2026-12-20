@@ -268,10 +268,10 @@ health handshake, invocation timeout, and typed errors.
   lines. DSML, invoke, todo, and skill-install formats are not implemented.
   Generated call IDs are not provided. Markup stripping is not an authorization
   control or security sanitizer.
-- Schema patterns accept a bounded anchored ASCII subset, not full RE2.
-  Unsupported patterns raise `Schema_error`. JSON Schema behavior follows the
-  documented subset, including zero bounds treated as unset and ignored unknown
-  keywords.
+- Schema patterns enforce the `praxo-re2-portable-v1` subset with structural
+  backtracking guards. Invalid or unsupported patterns raise `Schema_error`.
+  JSON Schema behavior follows the documented subset, including zero bounds
+  treated as unset and ignored unknown keywords.
 - Manifest checks validate declarations only. They do not verify signatures,
   establish trust, execute plugins, or enforce OS sandboxing. Duplicate fields
   are rejected as a local hardening rule.

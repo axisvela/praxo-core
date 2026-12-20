@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 SDK = HERE.parents[1]
 SRC = SDK / "src"
 MODULES = [
-    "praxo_types", "praxo_json", "praxo_toolcall", "praxo_schema",
+    "praxo_types", "praxo_json", "praxo_toolcall", "praxo_portable_types", "praxo_portable_pattern", "praxo_schema",
     "praxo_manifest", "praxo_message", "praxo_provider_util",
     "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
     "praxo_runtime_text", "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",

@@ -2,6 +2,8 @@
 #mod_use "praxo_types.ml";;
 #mod_use "praxo_json.ml";;
 #mod_use "praxo_toolcall.ml";;
+#mod_use "praxo_portable_types.ml";;
+#mod_use "praxo_portable_pattern.ml";;
 #mod_use "praxo_schema.ml";;
 #mod_use "praxo_manifest.ml";;
 #mod_use "praxo_message.ml";;
