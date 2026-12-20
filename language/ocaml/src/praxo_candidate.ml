@@ -125,6 +125,10 @@ let redact_message message = {
     message.message_calls;
 }
 
+let check_deadline () =
+  if deadline_expired () then
+    raise_core "AGENT_DEADLINE_EXCEEDED" "agent: execution deadline exceeded"
+
 let execute candidate effective scope session prompt =
   let max_steps = if effective.agent_max_steps > 0 then effective.agent_max_steps else 8 in
   let max_tokens = effective.agent_max_tokens in
@@ -180,9 +184,11 @@ let execute candidate effective scope session prompt =
            emit_stream "values" 0 (Object [
              ("status", String "cancelled");
              ("reason", String "AGENT_CANCELLED")])
-         with _ -> ());
+         with projection_error ->
+           ignore (attach_secondary error (unwrap_error projection_error)));
       try emit_event "run.failed" (projection_json failure)
-      with _ -> ()
+      with reporting_error ->
+        ignore (attach_secondary error (unwrap_error reporting_error))
     end
   in
   let apply_decision kind tool_name arguments hook =
@@ -286,6 +292,7 @@ let execute candidate effective scope session prompt =
   in
   let result = ref None in
   (try
+     check_deadline ();
      emit_stream "values" 0 (Object [
        ("prompt", String prompt);
        ("messages", Number (float_of_int (List.length !messages)))]);
@@ -293,6 +300,7 @@ let execute candidate effective scope session prompt =
      let total = ref (usage_make 0 0) in
      let step = ref 0 in
      while !result = None do
+       check_deadline ();
        if !step >= max_steps then
          raise_core "AGENT_MAX_STEPS" "maximum steps exceeded";
        if cancelled () then
@@ -313,6 +321,7 @@ let execute candidate effective scope session prompt =
          else !messages
        in
        let request = request_make request_messages specs in
+       check_deadline ();
        let response =
          match on_delta with
          | Some handler ->
@@ -330,6 +339,7 @@ let execute candidate effective scope session prompt =
              Boundary.call "model.generate" (fun () ->
                validate_response (model.generate request))
        in
+       check_deadline ();
        emit_stream "messages" !step (message_wire response.response_message);
        total := usage_add !total response.response_usage;
        if max_tokens > 0 &&
@@ -406,13 +416,18 @@ let execute candidate effective scope session prompt =
                observe active value None;
                batch_stream "updates" !step (update_data active)
            | None, Some tool ->
+               check_deadline ();
                (match call_limit with
                 | Some limit -> limit.tools_called <- limit.tools_called + 1
                 | None -> ());
-               (match (try
-                         Ok (Boundary.call "tool.invoke" (fun () ->
-                               tool.tool_invoke active.invocation_arguments))
-                       with error -> Error error) with
+               let tool_call_outcome =
+                 try
+                   Ok (Boundary.call "tool.invoke" (fun () ->
+                         tool.tool_invoke active.invocation_arguments))
+                 with error -> Error error
+               in
+               check_deadline ();
+               (match tool_call_outcome with
                 | Error error ->
                     let classified = Boundary.at "tool.invoke" error in
                     batch_stream "tasks" !step (Object [
@@ -450,46 +465,104 @@ let execute candidate effective scope session prompt =
          (match !batch_primary with Some error -> raise error | None -> ())
        end
      done
-   with error -> record_primary error);
+   with error ->
+     let final_error =
+       if deadline_expired () then
+         match error with
+         | Core_error ("AGENT_DEADLINE_EXCEEDED", _) -> error
+         | Execution_failure { failure_code = "AGENT_DEADLINE_EXCEEDED"; _ } -> error
+         | _ ->
+             let mapped = Core_error ("AGENT_DEADLINE_EXCEEDED",
+               "agent: execution deadline exceeded") in
+             attach_secondary mapped (unwrap_error error)
+       else error
+     in
+     record_primary final_error);
   List.iter (fun cleanup ->
     try cleanup !result !primary with cleanup_error ->
-      if !primary = None then
-        record_primary (Boundary.at "run.cleanup" cleanup_error)) candidate.cleanups;
+      match !primary with
+      | Some error -> ignore (attach_secondary error cleanup_error)
+      | None -> record_primary (Boundary.at "run.cleanup" cleanup_error))
+    candidate.cleanups;
   (match !primary with
    | Some error -> emit_failed error
    | None ->
-       if cancelled () then begin
-         record_primary
-           (Boundary.at "run.execute"
-              (Core_error ("AGENT_CANCELLED", "candidate: cancelled")));
-         (match !primary with Some error -> emit_failed error | None -> ())
-       end else begin
-         (match !result with
-          | Some value ->
-              (try
-                 emit_stream "checkpoint" value.result_steps
-                   (run_result_stream_data value)
-               with error -> record_primary error)
-          | None -> ());
-         (match !primary with
-          | Some error -> emit_failed error
-          | None ->
-              terminal := true;
-              (try emit_event "run.completed" Null
-               with error -> record_primary error))
-       end);
-  match !primary, !result with
-  | Some error, _ -> raise error
-  | None, Some value -> value
-  | None, None ->
-      raise (Boundary.at "run.execute"
-               (Core_error ("EXECUTION_INTERNAL", "candidate: no result")))
+       (try check_deadline () with error -> record_primary error);
+       (match !primary with
+        | Some error -> emit_failed error
+        | None ->
+            if cancelled () then begin
+              record_primary
+                (Boundary.at "run.execute"
+                   (Core_error ("AGENT_CANCELLED", "candidate: cancelled")));
+              (match !primary with Some error -> emit_failed error | None -> ())
+            end else begin
+              (match !result with
+               | Some value ->
+                   (try
+                      emit_stream "checkpoint" value.result_steps
+                        (run_result_stream_data value)
+                    with error -> record_primary error)
+               | None -> ());
+              (match !primary with
+               | Some error -> emit_failed error
+               | None ->
+                   terminal := true;
+                   (try emit_event "run.completed" Null
+                    with error -> record_primary error))
+            end));
+  let final_error =
+    match !primary with
+    | Some error -> Some error
+    | None ->
+        match !result with
+        | Some _ -> None
+        | None ->
+            Some (Boundary.at "run.execute"
+              (Core_error ("EXECUTION_INTERNAL", "candidate: no result")))
+  in
+  match final_error with
+  | Some error ->
+      let state, reason =
+        match error with
+        | Execution_failure { failure_code = "AGENT_CANCELLED"; _ }
+        | Core_error ("AGENT_CANCELLED", _) -> ("cancelled", "AGENT_CANCELLED")
+        | _ -> ("failed", (Boundary.project error).failure_code)
+      in
+      (try
+         record_run_outcome effective.agent_outcome_ledger run_id
+           session.session_id state reason
+       with ledger_error ->
+         ignore (attach_secondary error ledger_error));
+      raise error
+  | None ->
+      (match !result with
+       | Some value ->
+           (try
+              record_run_outcome effective.agent_outcome_ledger run_id
+                session.session_id "succeeded" "OK"
+            with ledger_error ->
+              ignore (attach_result_secondary value ledger_error));
+           value
+       | None ->
+           raise (Boundary.at "run.execute"
+             (Core_error ("EXECUTION_INTERNAL", "candidate: no result"))))
 
 let run candidate session prompt =
+  (match candidate.base.agent_deadline with
+   | Some timeout when timeout <= 0.0 ->
+       raise (Boundary.at "run.execute"
+         (Core_error ("AGENT_DEADLINE_EXCEEDED",
+           "agent: execution deadline exceeded")))
+   | _ -> ());
   Boundary.call "run.execute" (fun () ->
     let effective, scope =
       Boundary.call "run.validate" (fun () -> snapshot candidate) in
-    execute candidate effective scope session prompt)
+    match effective.agent_deadline with
+    | Some timeout ->
+        with_deadline_context timeout (fun () ->
+          execute candidate effective scope session prompt)
+    | None -> execute candidate effective scope session prompt)
 
 let run_stream candidate session prompt on_delta =
   let candidate = {

@@ -13,6 +13,36 @@ val target_spec_version : string
 val released_spec_version : string
 (** Released execution contract bound by this module, currently [0.3.0]. *)
 
+type outcome_record = Praxo_core.outcome_record = {
+  outcome_run_id : string;
+  outcome_session_id : string;
+  outcome_state : string;
+  outcome_reason : string;
+  outcome_effect_certainty : string;
+  outcome_retry_authorized : bool;
+}
+type outcome_ledger = Praxo_core.outcome_ledger = {
+  record_outcome : outcome_record -> unit;
+}
+type memory_outcome_ledger = Praxo_core.memory_outcome_ledger
+
+val attach_secondary : exn -> exn -> exn
+val secondary_errors : exn -> exn list
+val attach_result_secondary : Praxo_core.run_result -> exn -> Praxo_core.run_result
+val result_secondary_errors : Praxo_core.run_result -> exn list
+val with_deadline_context : float -> (unit -> 'a) -> 'a
+val current_deadline : unit -> float option
+val remaining_time : unit -> float option
+val deadline_expired : unit -> bool
+val deadline_owned : unit -> bool
+val validate_outcome_record : outcome_record -> unit
+val memory_outcome_ledger : unit -> memory_outcome_ledger
+val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit
+val memory_outcome_ledger_load : memory_outcome_ledger -> string -> outcome_record option
+val memory_outcome_ledger_records : memory_outcome_ledger -> outcome_record list
+val outcome_ledger_of_memory : memory_outcome_ledger -> outcome_ledger
+val record_run_outcome : outcome_ledger option -> string -> string -> string -> string -> unit
+
 type failure = {
   failure_code : string;
   failure_category : string;

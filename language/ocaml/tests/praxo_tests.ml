@@ -2343,6 +2343,184 @@ let test_agent_stream_failures () =
     "first tool failure cause preserved";
   print_endline "test_agent_stream_failures passed"
 
+let test_p03_execution_deadline_outcome () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  let session = session_make "p03" [] in
+  let ledger = memory_outcome_ledger () in
+  let seen_remaining = ref None in
+  let seen_owned = ref false in
+  let model = {
+    generate = (fun _ ->
+      seen_remaining := remaining_time ();
+      seen_owned := deadline_owned ();
+      response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with
+      agent_deadline = Some 1.0;
+      agent_outcome_ledger = Some (outcome_ledger_of_memory ledger) } } in
+  let result = run candidate session "go" in
+  check (result.result_output = "done") "p03 deadline success output";
+  (match !seen_remaining with
+   | Some value -> check (value > 0.0) "p03 deadline remaining propagated"
+   | None -> check false "p03 deadline remaining present");
+  check !seen_owned "p03 deadline owned propagated";
+  check (not (deadline_expired ())) "p03 deadline cleared expired";
+  check (current_deadline () = None) "p03 deadline cleared context";
+  (match memory_outcome_ledger_records ledger with
+   | [record] ->
+       check (record.outcome_state = "succeeded") "p03 success ledger state";
+       check (record.outcome_reason = "OK") "p03 success ledger reason";
+       check (record.outcome_effect_certainty = "unknown")
+         "p03 success ledger certainty";
+       check (not record.outcome_retry_authorized) "p03 success ledger retry"
+   | _ -> check false "p03 success ledger record count");
+
+  let expired_ledger = memory_outcome_ledger () in
+  let slow_model = {
+    generate = (fun _ ->
+      Unix.sleepf 0.05;
+      response_make (assistant_message "late" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let expired_candidate = { (options slow_model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options slow_model) with
+      agent_deadline = Some 0.01;
+      agent_outcome_ledger = Some (outcome_ledger_of_memory expired_ledger) } } in
+  let expired_failure =
+    try ignore (run expired_candidate session "go"); fail "p03 deadline expected"
+    with Execution_failure failure -> failure in
+  check (expired_failure.failure_code = "AGENT_DEADLINE_EXCEEDED")
+    "p03 deadline code";
+  check (expired_failure.failure_category = "lifecycle")
+    "p03 deadline category";
+  check (expired_failure.failure_operation = "run.execute")
+    "p03 deadline operation";
+  check (not (deadline_expired ())) "p03 expired deadline cleared";
+  check (current_deadline () = None) "p03 expired deadline context cleared";
+  (match memory_outcome_ledger_records expired_ledger with
+   | [record] ->
+       check (record.outcome_state = "failed") "p03 deadline ledger state";
+       check (record.outcome_reason = "AGENT_DEADLINE_EXCEEDED")
+         "p03 deadline ledger reason";
+       check (not record.outcome_retry_authorized)
+         "p03 deadline ledger retry"
+   | _ -> check false "p03 deadline ledger count");
+
+  let immediate_candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with agent_deadline = Some 0.0 } } in
+  (try ignore (run immediate_candidate session "go");
+     fail "p03 non-positive deadline expected"
+   with Execution_failure failure ->
+     check (failure.failure_code = "AGENT_DEADLINE_EXCEEDED")
+       "p03 non-positive deadline code");
+
+  let cancelled = ref true in
+  let cancel_ledger = memory_outcome_ledger () in
+  let cancel_candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    cancellation = Some (fun () -> !cancelled);
+    base = { (agent_options model) with
+      agent_outcome_ledger = Some (outcome_ledger_of_memory cancel_ledger) } } in
+  (try ignore (run cancel_candidate session "go");
+     fail "p03 cancellation expected"
+   with Execution_failure failure ->
+     check (failure.failure_code = "AGENT_CANCELLED") "p03 cancellation code");
+  (match memory_outcome_ledger_records cancel_ledger with
+   | [record] ->
+       check (record.outcome_state = "cancelled") "p03 cancellation ledger state";
+       check (record.outcome_reason = "AGENT_CANCELLED")
+         "p03 cancellation ledger reason"
+   | _ -> check false "p03 cancellation ledger count");
+
+  let primary = Failure "p03 primary" in
+  let ledger_failure = Failure "p03 ledger secondary" in
+  let primary_model = {
+    generate = (fun _ -> raise primary);
+    generate_stream = None;
+  } in
+  let failing_ledger = {
+    record_outcome = (fun _ -> raise ledger_failure);
+  } in
+  let primary_candidate = { (options primary_model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options primary_model) with
+      agent_outcome_ledger = Some failing_ledger } } in
+  (try ignore (run primary_candidate session "go");
+     fail "p03 primary failure expected"
+   with error ->
+     (match error with
+      | Execution_failure failure ->
+          check (failure.failure_code = "AGENT_MODEL_FAILED")
+            "p03 primary code preserved";
+          check (failure.failure_cause == primary) "p03 primary cause preserved"
+      | _ -> check false "p03 primary failure type");
+     check (List.exists (fun item -> item == ledger_failure)
+       (secondary_errors error)) "p03 ledger failure secondary");
+
+  let cleanup = Failure "p03 cleanup secondary" in
+  let cleanup_candidate = { (options model) with
+    scope = Some [];
+    allow_no_policy = true;
+    base = { (agent_options model) with
+      agent_events = Some (fun event ->
+        if event.event_type = "run.failed" then raise primary) };
+    cancellation = Some (fun () -> true);
+    cleanups = [(fun _ _ -> raise cleanup)] } in
+  (try ignore (run cleanup_candidate session "go");
+     fail "p03 cleanup secondary expected"
+   with error ->
+     (match error with
+      | Execution_failure failure ->
+          check (failure.failure_code = "AGENT_CANCELLED")
+            "p03 cancellation preserved"
+      | _ -> check false "p03 cleanup primary type");
+     check (List.exists (fun item -> item == cleanup)
+       (secondary_errors error)) "p03 cleanup failure secondary");
+
+  let validated = memory_outcome_ledger () in
+  let valid_record = {
+    outcome_run_id = "run-validation";
+    outcome_session_id = "s";
+    outcome_state = "failed";
+    outcome_reason = "TOOL_RESULT";
+    outcome_effect_certainty = "committed";
+    outcome_retry_authorized = true;
+  } in
+  memory_outcome_ledger_record validated valid_record;
+  (match memory_outcome_ledger_load validated "run-validation" with
+   | Some loaded ->
+       check (loaded.outcome_run_id = "run-validation") "p03 ledger load"
+   | None -> check false "p03 ledger load present");
+  check (List.length (memory_outcome_ledger_records validated) = 1)
+    "p03 ledger all records";
+  let rejects record =
+    try validate_outcome_record record; false
+    with Invalid_argument _ -> true in
+  check (rejects { valid_record with outcome_run_id = "" })
+    "p03 ledger run id required";
+  check (rejects { valid_record with outcome_state = "bogus" })
+    "p03 ledger state validated";
+  check (rejects { valid_record with outcome_reason = "" })
+    "p03 ledger reason required";
+  check (rejects { valid_record with outcome_effect_certainty = "bogus" })
+    "p03 ledger certainty validated";
+  check (rejects { valid_record with
+                   outcome_effect_certainty = "unknown";
+                   outcome_retry_authorized = true })
+    "p03 ledger unknown retry rejected";
+  print_endline "test_p03_execution_deadline_outcome passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -2385,6 +2563,7 @@ let () =
   test_tool_binding_isolation ();
   test_agent_stream_projections ();
   test_agent_stream_failures ();
+  test_p03_execution_deadline_outcome ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

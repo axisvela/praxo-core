@@ -25,6 +25,8 @@ let agent_options model = {
   agent_on_stream = None;
   agent_require_policy = false;
   agent_require_tool_scope = false;
+  agent_deadline = None;
+  agent_outcome_ledger = None;
 }
 
 let tool_make ?parameters ?risk name description invoke = {
@@ -89,7 +91,11 @@ let run_result_stream_data result =
     ]);
   ]
 
-let run_agent options session prompt =
+let check_deadline () =
+  if deadline_expired () then
+    raise_core "AGENT_DEADLINE_EXCEEDED" "agent: execution deadline exceeded"
+
+let run_agent_impl options session prompt =
   if options.agent_require_policy &&
      options.agent_policy = None && options.agent_action_policy = None then
     raise_core "AGENT_INVALID_OPTIONS" "agent: require policy: policy is required";
@@ -184,8 +190,10 @@ let run_agent options session prompt =
     let total = ref (usage_make 0 0) in
     let step = ref 0 in
     let result = ref None in
+    check_deadline ();
     while !result = None do
       if !step >= max_steps then raise_core "AGENT_MAX_STEPS" "maximum steps exceeded";
+      check_deadline ();
       incr step;
       authorize "model.generate";
       let specs =
@@ -200,6 +208,7 @@ let run_agent options session prompt =
         | Some selection -> select_tools selection specs
       in
       (match options.agent_call_limit with Some limit -> call_limit_model limit | None -> ());
+      check_deadline ();
       let request_messages = if options.agent_pii then List.map redact_message !messages else !messages in
       let response =
         match options.agent_on_delta with
@@ -213,6 +222,7 @@ let run_agent options session prompt =
                  result)
         | None -> options.agent_model.generate (request_make request_messages specs)
       in
+      check_deadline ();
       emit_stream "messages" !step (message_wire response.response_message);
       total := usage_add !total response.response_usage;
       if max_tokens > 0 && (!total).input_tokens + (!total).output_tokens > max_tokens then
@@ -232,6 +242,10 @@ let run_agent options session prompt =
         emit_stream "checkpoint" completed.result_steps
           (run_result_stream_data completed);
         emit_event "run.completed" Null;
+        (try record_run_outcome options.agent_outcome_ledger run_id
+           session.session_id "succeeded" "OK"
+         with ledger_error ->
+           ignore (attach_result_secondary completed ledger_error));
         result := Some completed
       end else begin
         let prepared = List.map (fun call ->
@@ -277,6 +291,7 @@ let run_agent options session prompt =
                 ("messages", Number (float_of_int (List.length !messages)));
                 ("tool", String active.invocation_name)])
           | None, Some tool ->
+              check_deadline ();
               (match options.agent_call_limit with
                | Some limit -> limit.tools_called <- limit.tools_called + 1
                | None -> ());
@@ -293,6 +308,7 @@ let run_agent options session prompt =
                   let backtrace = Printexc.get_raw_backtrace () in
                   Error (error, backtrace)
               in
+              check_deadline ();
               (match outcome with
                | Error (error, backtrace) ->
                    emit_stream "tasks" !step (Object [
@@ -319,15 +335,50 @@ let run_agent options session prompt =
     match !result with Some value -> value | None -> raise_core "AGENT_MAX_STEPS" "maximum steps exceeded"
   with error ->
     let backtrace = Printexc.get_raw_backtrace () in
-    let message = agent_error_message error in
-    (match error with
+    let final_error =
+      if deadline_expired () then
+        match error with
+        | Core_error ("AGENT_DEADLINE_EXCEEDED", _) -> error
+        | _ ->
+            let mapped = Core_error ("AGENT_DEADLINE_EXCEEDED",
+              "agent: execution deadline exceeded") in
+            attach_secondary mapped error
+      else error
+    in
+    let message = agent_error_message final_error in
+    (match final_error with
      | Core_error ("AGENT_CANCELLED", _) ->
          (try
             emit_stream "values" 0 (Object [
               ("status", String "cancelled");
               ("reason", String "AGENT_CANCELLED")])
-          with _ -> ())
+          with projection_error ->
+            ignore (attach_secondary final_error projection_error))
      | _ -> ());
-    (try emit_failed message with _ -> ());
-    Printexc.raise_with_backtrace error backtrace
+    (try emit_failed message with reporting_error ->
+      ignore (attach_secondary final_error reporting_error));
+    (try
+       let state, reason =
+         match final_error with
+         | Core_error ("AGENT_CANCELLED", _) -> ("cancelled", "AGENT_CANCELLED")
+         | _ ->
+             let code = error_code final_error in
+             ("failed", if code = "" then "EXECUTION_INTERNAL" else code)
+       in
+       record_run_outcome options.agent_outcome_ledger run_id
+         session.session_id state reason
+     with ledger_error ->
+       ignore (attach_secondary final_error ledger_error));
+    Printexc.raise_with_backtrace final_error backtrace
+
+let run_agent options session prompt =
+  (match options.agent_deadline with
+   | Some timeout when timeout <= 0.0 ->
+       raise_core "AGENT_DEADLINE_EXCEEDED" "agent: execution deadline exceeded"
+   | _ -> ());
+  match options.agent_deadline with
+  | Some timeout ->
+      with_deadline_context timeout (fun () ->
+        run_agent_impl options session prompt)
+  | None -> run_agent_impl options session prompt
 

@@ -3,6 +3,83 @@ open Praxo_json
 open Praxo_schema
 open Praxo_message
 open Praxo_provider_util
+let deadline_context : (float * bool) option ref = ref None
+let deadline_now () = Unix.gettimeofday ()
+
+let with_deadline_context timeout thunk =
+  let previous = !deadline_context in
+  let deadline = deadline_now () +. max 0.0 timeout in
+  deadline_context := Some (deadline, true);
+  Fun.protect ~finally:(fun () -> deadline_context := previous) thunk
+
+let current_deadline () =
+  match !deadline_context with
+  | Some (deadline, _) -> Some deadline
+  | None -> None
+
+let remaining_time () =
+  match !deadline_context with
+  | Some (deadline, _) -> Some (max 0.0 (deadline -. deadline_now ()))
+  | None -> None
+
+let deadline_expired () =
+  match !deadline_context with
+  | Some (deadline, _) -> deadline_now () >= deadline
+  | None -> false
+
+let deadline_owned () =
+  match !deadline_context with
+  | Some (_, owned) -> owned
+  | None -> false
+
+let validate_outcome_record record =
+  if record.outcome_run_id = "" then
+    invalid_arg "execution: outcome run id required";
+  if not (List.mem record.outcome_state ["succeeded"; "failed"; "cancelled"]) then
+    invalid_arg ("execution: invalid state: " ^ record.outcome_state);
+  if record.outcome_reason = "" then
+    invalid_arg "execution: reason code required";
+  if not (List.mem record.outcome_effect_certainty
+      ["committed"; "no-effect"; "unknown"]) then
+    invalid_arg "execution: invalid effect certainty";
+  if record.outcome_retry_authorized &&
+     record.outcome_effect_certainty = "unknown" then
+    invalid_arg "execution: retry requires known effect certainty"
+
+let memory_outcome_ledger () = {
+  ledger_records = Hashtbl.create 8;
+  ledger_order = [];
+}
+
+let memory_outcome_ledger_record ledger record =
+  validate_outcome_record record;
+  if not (Hashtbl.mem ledger.ledger_records record.outcome_run_id) then
+    ledger.ledger_order <- ledger.ledger_order @ [record.outcome_run_id];
+  Hashtbl.replace ledger.ledger_records record.outcome_run_id record
+
+let memory_outcome_ledger_load ledger run_id =
+  Hashtbl.find_opt ledger.ledger_records run_id
+
+let memory_outcome_ledger_records ledger =
+  List.filter_map (Hashtbl.find_opt ledger.ledger_records) ledger.ledger_order
+
+let outcome_ledger_of_memory ledger = {
+  record_outcome = (fun record -> memory_outcome_ledger_record ledger record);
+}
+
+let record_run_outcome ledger run_id session_id state reason =
+  match ledger with
+  | None -> ()
+  | Some ledger ->
+      ledger.record_outcome {
+        outcome_run_id = run_id;
+        outcome_session_id = session_id;
+        outcome_state = state;
+        outcome_reason = reason;
+        outcome_effect_certainty = "unknown";
+        outcome_retry_authorized = false;
+      }
+
 let session_make session_id messages = { session_id; session_messages = messages }
 
 let run_result_make run_id output steps usage_value = {

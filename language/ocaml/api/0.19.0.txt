@@ -54,6 +54,9 @@ type interrupt = {
 type interrupt_decision = {
 type interrupt_handler = interrupt -> interrupt_decision
 type interrupt_approval = interrupt -> bool
+type outcome_record = {
+type outcome_ledger = {
+type memory_outcome_ledger = {
 type agent_options = {
 type mcp_transport = string -> json -> json
 type mcp_client = {
@@ -68,6 +71,22 @@ type subagent_runner = subagent_request -> subagent_result
 exception Core_error of string * string
 val raise_core : string -> string -> 'a
 val error_code : exn -> string
+val attach_secondary : exn -> exn -> exn
+val secondary_errors : exn -> exn list
+val attach_result_secondary : run_result -> exn -> run_result
+val result_secondary_errors : run_result -> exn list
+val with_deadline_context : float -> (unit -> 'a) -> 'a
+val current_deadline : unit -> float option
+val remaining_time : unit -> float option
+val deadline_expired : unit -> bool
+val deadline_owned : unit -> bool
+val validate_outcome_record : outcome_record -> unit
+val memory_outcome_ledger : unit -> memory_outcome_ledger
+val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit
+val memory_outcome_ledger_load : memory_outcome_ledger -> string -> outcome_record option
+val memory_outcome_ledger_records : memory_outcome_ledger -> outcome_record list
+val outcome_ledger_of_memory : memory_outcome_ledger -> outcome_ledger
+val record_run_outcome : outcome_ledger option -> string -> string -> string -> string -> unit
 val field_bool : string -> json -> bool option
 val field_array : string -> json -> json list
 val field_object : string -> json -> json option
@@ -174,6 +193,25 @@ val subagent_run : subagent_runner -> subagent_request -> subagent_task
 val candidate_version : string
 val target_spec_version : string
 val released_spec_version : string
+type outcome_record = Praxo_core.outcome_record = {
+type outcome_ledger = Praxo_core.outcome_ledger = {
+type memory_outcome_ledger = Praxo_core.memory_outcome_ledger
+val attach_secondary : exn -> exn -> exn
+val secondary_errors : exn -> exn list
+val attach_result_secondary : Praxo_core.run_result -> exn -> Praxo_core.run_result
+val result_secondary_errors : Praxo_core.run_result -> exn list
+val with_deadline_context : float -> (unit -> 'a) -> 'a
+val current_deadline : unit -> float option
+val remaining_time : unit -> float option
+val deadline_expired : unit -> bool
+val deadline_owned : unit -> bool
+val validate_outcome_record : outcome_record -> unit
+val memory_outcome_ledger : unit -> memory_outcome_ledger
+val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit
+val memory_outcome_ledger_load : memory_outcome_ledger -> string -> outcome_record option
+val memory_outcome_ledger_records : memory_outcome_ledger -> outcome_record list
+val outcome_ledger_of_memory : memory_outcome_ledger -> outcome_ledger
+val record_run_outcome : outcome_ledger option -> string -> string -> string -> string -> unit
 type failure = {
 exception Execution_failure of failure
 val classify : string -> exn -> failure

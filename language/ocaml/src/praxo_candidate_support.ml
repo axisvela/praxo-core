@@ -7,6 +7,11 @@ let rec candidate_error_message error =
   | Execution_failure failure -> candidate_error_message failure.failure_cause
   | _ -> Printexc.to_string error
 
+let unwrap_error error =
+  match error with
+  | Execution_failure failure -> failure.failure_cause
+  | _ -> error
+
 let stream_timestamp () =
   format_harmovela_timestamp
     (int_of_float (Unix.gettimeofday () *. 1_000_000_000.))

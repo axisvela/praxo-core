@@ -191,6 +191,21 @@ type interrupt_decision = {
 }
 type interrupt_handler = interrupt -> interrupt_decision
 type interrupt_approval = interrupt -> bool
+type outcome_record = {
+  outcome_run_id : string;
+  outcome_session_id : string;
+  outcome_state : string;
+  outcome_reason : string;
+  outcome_effect_certainty : string;
+  outcome_retry_authorized : bool;
+}
+type outcome_ledger = {
+  record_outcome : outcome_record -> unit;
+}
+type memory_outcome_ledger = {
+  ledger_records : (string, outcome_record) Hashtbl.t;
+  mutable ledger_order : string list;
+}
 type agent_options = {
   agent_model : model;
   agent_tools : tool list;
@@ -213,6 +228,8 @@ type agent_options = {
   agent_on_stream : (stream_part -> unit) option;
   agent_require_policy : bool;
   agent_require_tool_scope : bool;
+  agent_deadline : float option;
+  agent_outcome_ledger : outcome_ledger option;
 }
 type mcp_transport = string -> json -> json
 type mcp_client = {
@@ -267,6 +284,22 @@ exception Core_error of string * string
 
 val raise_core : string -> string -> 'a [@@ocaml.doc "Raise [Core_error (code, message)]."]
 val error_code : exn -> string [@@ocaml.doc "Return a [Core_error] code, or [\"\"] for other exceptions."]
+val attach_secondary : exn -> exn -> exn [@@ocaml.doc "Attach a local secondary error to the primary error without replacing it."]
+val secondary_errors : exn -> exn list [@@ocaml.doc "Local secondary errors retained with the primary error."]
+val attach_result_secondary : run_result -> exn -> run_result [@@ocaml.doc "Attach a local secondary error to a successful result."]
+val result_secondary_errors : run_result -> exn list [@@ocaml.doc "Local secondary errors retained with a successful result."]
+val with_deadline_context : float -> (unit -> 'a) -> 'a [@@ocaml.doc "Run within a run-scoped execution deadline in seconds."]
+val current_deadline : unit -> float option [@@ocaml.doc "Current absolute deadline timestamp, if any."]
+val remaining_time : unit -> float option [@@ocaml.doc "Seconds remaining before the current deadline, if any."]
+val deadline_expired : unit -> bool [@@ocaml.doc "Whether the current deadline has expired."]
+val deadline_owned : unit -> bool [@@ocaml.doc "Whether the current run owns the active deadline."]
+val validate_outcome_record : outcome_record -> unit [@@ocaml.doc "Validate bounded outcome fields and effect certainty."]
+val memory_outcome_ledger : unit -> memory_outcome_ledger [@@ocaml.doc "Create an in-memory bounded outcome ledger."]
+val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit [@@ocaml.doc "Validate and store one outcome record."]
+val memory_outcome_ledger_load : memory_outcome_ledger -> string -> outcome_record option [@@ocaml.doc "Load the latest outcome for a run id."]
+val memory_outcome_ledger_records : memory_outcome_ledger -> outcome_record list [@@ocaml.doc "All stored outcome records in insertion order."]
+val outcome_ledger_of_memory : memory_outcome_ledger -> outcome_ledger [@@ocaml.doc "Adapt a memory ledger to the outcome ledger interface."]
+val record_run_outcome : outcome_ledger option -> string -> string -> string -> string -> unit [@@ocaml.doc "Record one terminal outcome using unknown effect certainty and no retry."]
 val field_bool : string -> json -> bool option [@@ocaml.doc "Boolean field, or [None] when absent or mistyped."]
 val field_array : string -> json -> json list [@@ocaml.doc "Array field, or [[]] when absent or mistyped."]
 val field_object : string -> json -> json option [@@ocaml.doc "Object field, or [None] when absent or mistyped."]
