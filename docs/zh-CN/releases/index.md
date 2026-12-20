@@ -4,7 +4,7 @@
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
-已准备的 `2.19.0` 源码发布已打源码标签。可选 KELIVELA 模块的独立发布缺口和已移除
+已准备的 `2.19.1` 源码发布已打源码标签。可选 KELIVELA 模块的独立发布缺口和已移除
 provider 的迁移与根发布分开处理。
 
 GitHub **Latest Release** 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适配器发布不得替换该入口。
