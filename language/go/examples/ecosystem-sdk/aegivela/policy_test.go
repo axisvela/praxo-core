@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/axisvela/aegivela-open/sdk/go/v3/pepsdk"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 )
 
 var _ policy.Hook = Hook{}

@@ -43,7 +43,7 @@ PRAXO-CORE 是多语言框架。Go 是参考实现；其他语言有独立发布
 | Delphi / Free Pascal | [axisvela/praxo-core-delphi](https://github.com/axisvela/praxo-core-delphi) | `language/delphi` 的发现镜像；包含 `spec/` |
 | Objective-C | [axisvela/praxo-core-objc](https://github.com/axisvela/praxo-core-objc) | `language/objc` 的发现镜像；包含 `spec/` |
 
-Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-core/v2`。
+Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-core-go/v2`。
 发现镜像复制根模块与 `language/go/`，包括示例、教程和应用源码。
 `bindings/` 下的 bridge 仍留在 monorepo。
 

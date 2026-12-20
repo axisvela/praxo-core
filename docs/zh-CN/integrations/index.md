@@ -7,9 +7,9 @@ PRAXO-CORE 保持核心 `pkg/...` API 冻结，适配器放在可选包和独立
 
 | 适配器 | 导入路径 | 接缝 | 状态 |
 | --- | --- | --- | --- |
-| OpenAI 兼容 | `github.com/axisvela/praxo-core/v2/adapters/openaicompat` | `model.Model`、`model.StreamingModel` | 位于核心模块 |
-| Anthropic | `github.com/axisvela/praxo-core/adapters/anthropic` | `model.Model`、`model.StreamingModel` | `adapters/anthropic/v0.1.0` |
-| Gemini | `github.com/axisvela/praxo-core/adapters/gemini` | `model.Model`、`model.StreamingModel` | `adapters/gemini/v0.1.0` |
+| OpenAI 兼容 | `github.com/axisvela/praxo-core-go/v2/adapters/openaicompat` | `model.Model`、`model.StreamingModel` | 位于核心模块 |
+| Anthropic | `github.com/axisvela/praxo-core-go/adapters/anthropic` | `model.Model`、`model.StreamingModel` | `adapters/anthropic/v0.1.0` |
+| Gemini | `github.com/axisvela/praxo-core-go/adapters/gemini` | `model.Model`、`model.StreamingModel` | `adapters/gemini/v0.1.0` |
 
 OpenAI 兼容适配器仅使用标准库，适用于 Ollama、vLLM 和托管 OpenAI 兼容端点。
 支持的端点可设置 `IncludeUsage` 获取流式 token 用量。流在既没有 `[DONE]` 也没有
@@ -21,11 +21,11 @@ finish reason 时结束会被拒绝，不再当作完整回答。端点报告
 
 | 适配器 | 导入路径 | 接缝 | 状态 |
 | --- | --- | --- | --- |
-| MCP | `github.com/axisvela/praxo-core/adapters/mcp` | `tool.Gateway`、resources、prompts | `adapters/mcp/v0.3.0` |
-| OpenTelemetry | `github.com/axisvela/praxo-core/adapters/otel` | `event.Sink` | `adapters/otel/v0.2.0` |
-| Harmovela | `github.com/axisvela/praxo-core/adapters/harmovela` | `event.Sink` | `adapters/harmovela/v0.1.0` |
-| A2A | `github.com/axisvela/praxo-core/adapters/a2a` | `a2asrv.AgentExecutor` | `adapters/a2a/v0.1.0` |
-| Multi-agent | `github.com/axisvela/praxo-core/adapters/multiagent` | supervisor 与顺序委派 | `adapters/multiagent/v0.2.0` |
+| MCP | `github.com/axisvela/praxo-core-go/adapters/mcp` | `tool.Gateway`、resources、prompts | `adapters/mcp/v0.3.0` |
+| OpenTelemetry | `github.com/axisvela/praxo-core-go/adapters/otel` | `event.Sink` | `adapters/otel/v0.2.0` |
+| Harmovela | `github.com/axisvela/praxo-core-go/adapters/harmovela` | `event.Sink` | `adapters/harmovela/v0.1.0` |
+| A2A | `github.com/axisvela/praxo-core-go/adapters/a2a` | `a2asrv.AgentExecutor` | `adapters/a2a/v0.1.0` |
+| Multi-agent | `github.com/axisvela/praxo-core-go/adapters/multiagent` | supervisor 与顺序委派 | `adapters/multiagent/v0.2.0` |
 
 MCP 模块通过 `tool.Gateway` 暴露工具，并提供 resources 和 prompts 的模块级
 辅助函数。OpenTelemetry 模块将生命周期事件映射为 span。

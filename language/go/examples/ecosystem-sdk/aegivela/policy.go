@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/axisvela/aegivela-open/sdk/go/v3/pepsdk"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 )
 
 // ErrClientRequired is returned when the PEP client is not configured.

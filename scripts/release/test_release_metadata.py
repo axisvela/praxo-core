@@ -22,9 +22,9 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def build(self, version="2.6.0", spec="0.2.0", package_version=None):
         package_version = package_version or version
-        self.write("VERSION", version + "\n")
+        self.write("language/go/VERSION", version + "\n")
         self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v" + version}}))
-        self.write(f"api/{version}.txt", "declaration\n")
+        self.write(f"language/go/api/{version}.txt", "declaration\n")
         self.write(f"docs/releases/{version}.md", f"# PRAXO-CORE {version}\n")
         self.write(f"docs/zh-CN/releases/{version}.md", f"# PRAXO-CORE {version}\n")
         self.write(
@@ -36,7 +36,7 @@ class ReleaseMetadataTests(unittest.TestCase):
             f"当前框架核心版本为 `{version}`。\n\n| {version} | [说明]({version}.md) |\n",
         )
         self.write("CHANGELOG.md", f"# Changelog\n\n## [{version}] - 2026-11-07\n")
-        self.write("go.mod", "module github.com/axisvela/praxo-core/v2\n\ngo 1.25.0\n")
+        self.write("language/go/go.mod", "module github.com/axisvela/praxo-core-go/v2\n\ngo 1.25.0\n")
         self.write("spec/SPEC_VERSION", spec + "\n")
         self.write(
             "docs/getting-started/agent-integration.json",
@@ -44,17 +44,17 @@ class ReleaseMetadataTests(unittest.TestCase):
         )
         self.write(
             "README.md",
-            f"go get github.com/axisvela/praxo-core/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
             f"- [Latest release notes](docs/releases/{version}.md)\n",
         )
         self.write(
             "docs/index.md",
-            f"go get github.com/axisvela/praxo-core/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
             f"See the [release notes](releases/{version}.md)\n",
         )
         self.write(
             "docs/zh-CN/index.md",
-            f"go get github.com/axisvela/praxo-core/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
             f"查看[最新发布说明](releases/{version}.md)\n",
         )
         self.write("docs/project/evaluation/verification-evidence.md", "CI behavior job at commit `b6218e5`.\n")
@@ -67,8 +67,8 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def prepare(self):
         self.build(version="2.13.0")
-        self.write("VERSION", "2.14.0\n")
-        self.write("api/2.14.0.txt", "declaration\n")
+        self.write("language/go/VERSION", "2.14.0\n")
+        self.write("language/go/api/2.14.0.txt", "declaration\n")
         self.write(
             "docs/getting-started/agent-integration.json",
             json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.14.0"}]}),
@@ -146,11 +146,11 @@ class ReleaseMetadataTests(unittest.TestCase):
             for claim in ("@v2.13.0",):
                 with self.subTest(relative=relative, claim=claim):
                     self.prepare()
-                    self.write(relative, original + "\ngo get github.com/axisvela/praxo-core/v2" + claim + "\n")
+                    self.write(relative, original + "\ngo get github.com/axisvela/praxo-core-go/v2" + claim + "\n")
                     self.assertTrue(any("stale Go install pin" in error for error in self.errors()))
             with self.subTest(relative=relative, current=True):
                 self.prepare()
-                self.write(relative, original + "\ngo get github.com/axisvela/praxo-core/v2@v2.14.0\n")
+                self.write(relative, original + "\ngo get github.com/axisvela/praxo-core-go/v2@v2.14.0\n")
                 self.assertEqual(self.errors(), [])
 
     def test_agent_map_must_use_current_source_version(self):
@@ -181,7 +181,7 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_missing_api_snapshot_is_rejected(self):
         self.build()
-        (self.root / "api/2.6.0.txt").unlink()
+        (self.root / "language/go/api/2.6.0.txt").unlink()
         self.assertTrue(any("API snapshot" in error for error in self.errors()))
 
     def test_stale_release_index_is_rejected(self):
@@ -194,7 +194,7 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_go_module_major_must_match_version(self):
         self.build()
-        self.write("go.mod", "module github.com/axisvela/praxo-core\n\ngo 1.25.0\n")
+        self.write("language/go/go.mod", "module github.com/axisvela/praxo-core\n\ngo 1.25.0\n")
         self.assertTrue(any("must end with /v2" in error for error in self.errors()))
 
     def test_agent_map_must_match_version(self):

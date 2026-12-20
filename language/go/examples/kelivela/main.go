@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/axisvela/praxo-core/adapters/kelivela"
+	"github.com/axisvela/praxo-core-go/adapters/kelivela"
 )
 
 func main() {

@@ -16,7 +16,7 @@ def main(argv=None):
     parser.add_argument("--expected-version", help="Plain X.Y.Z; defaults to root VERSION")
     args = parser.parse_args(argv)
     try:
-        version = args.expected_version or (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = args.expected_version or (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         if not re.fullmatch(VERSION_PATTERN, version):
             raise ValueError(f"expected plain X.Y.Z, got {version!r}")
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository):

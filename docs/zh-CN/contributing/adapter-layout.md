@@ -5,7 +5,7 @@
 
 ## Go
 
-- Core：`pkg/...`
+- Core：`language/go/pkg/...`
 - 可选 adapter：`adapters/<name>/`，独立模块
 - 共享规范：`spec/`
 

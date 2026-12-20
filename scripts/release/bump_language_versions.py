@@ -115,8 +115,8 @@ def version_ops(entry: ReleaseEntry) -> list[Op]:
     name = entry.name
     if name == "Go":
         return [
-            Op("VERSION", entry.current, entry.target, "exact"),
-            Op("adapters/mcp/transport.go", f'{q}{entry.current}{q}', f'{q}{entry.target}{q}'),
+            Op("language/go/VERSION", entry.current, entry.target, "exact"),
+            Op("language/go/adapters/mcp/transport.go", f'{q}{entry.current}{q}', f'{q}{entry.target}{q}'),
         ]
     if name == "Python":
         return [
@@ -307,7 +307,7 @@ def _snapshot_ops(entry: ReleaseEntry, write: bool, errors: list[str]) -> None:
     old_plain = entry.current
     new_plain = entry.target
     if name == "Go":
-        directory = Path(ROOT) / "api"
+        directory = Path(ROOT) / "language/go/api"
     elif name == "C#":
         directory = Path(ROOT) / "language/csharp"
     else:
@@ -741,7 +741,7 @@ def _check_changelogs(entries: list[ReleaseEntry], errors: list[str]) -> None:
 def _check_snapshots(entries: list[ReleaseEntry], errors: list[str]) -> None:
     for entry in entries:
         if entry.name == "Go":
-            directory = Path(ROOT) / "api"
+            directory = Path(ROOT) / "language/go/api"
         elif entry.name == "C#":
             continue
         else:

@@ -99,7 +99,7 @@ class DocumentationContentTests(unittest.TestCase):
              "C#", "Rust", "R"},
         )
         registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
-        go_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        go_version = (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         python_version = tomllib.loads((ROOT / "language/python/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
         ts_version = json.loads((ROOT / "language/typescript/package.json").read_text(encoding="utf-8"))["version"]
         java_version = ElementTree.parse(ROOT / "language/java/pom.xml").getroot().find(

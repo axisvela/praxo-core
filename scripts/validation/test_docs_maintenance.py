@@ -273,30 +273,30 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("7d34fdedea019d6b55d0520be0b0242d2450e54220ea8167ab6076f1a0c21c61", text)
 
     def test_go_readme_tracks_source_published_and_contract_versions(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         spec_version = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
         registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
         published = registry["Go"]["published_version"].lstrip("v")
         readme = (ROOT / "language/go/README.md").read_text(encoding="utf-8")
         self.assertIn(f"`SPEC_VERSION`: `{spec_version}`", readme)
         self.assertIn(
-            f"Source module: `github.com/axisvela/praxo-core/v2@v{version}`", readme
+            f"Source module: `github.com/axisvela/praxo-core-go/v2@v{version}`", readme
         )
         self.assertIn(
-            "Registry module: `github.com/axisvela/praxo-core/v2`", readme
+            "Registry module: `github.com/axisvela/praxo-core-go/v2`", readme
         )
         self.assertNotIn(
-            f"Published module: `github.com/axisvela/praxo-core/v2@v{published}`", readme
+            f"Published module: `github.com/axisvela/praxo-core-go/v2@v{published}`", readme
         )
-        self.assertIn("go get github.com/axisvela/praxo-core/v2", readme)
+        self.assertIn("go get github.com/axisvela/praxo-core-go/v2", readme)
         self.assertNotIn(
-            f"go get github.com/axisvela/praxo-core/v2@v{published}", readme
+            f"go get github.com/axisvela/praxo-core-go/v2@v{published}", readme
         )
         starter = (ROOT / "language/go/examples/consumer-go/README.md").read_text(
             encoding="utf-8"
         )
         self.assertIn(f"published Core `{published}`", starter)
-        historical = (ROOT / "tests/consumer/README.md").read_text(encoding="utf-8")
+        historical = (ROOT / "language/go/tests/consumer/README.md").read_text(encoding="utf-8")
         self.assertIn(f"pins Core `{published}`", historical)
 
     def test_go_v2_candidate_evidence_is_scoped_and_bilingual(self):

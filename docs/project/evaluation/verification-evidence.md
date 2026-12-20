@@ -1,7 +1,7 @@
 # Verification Evidence
 
 **Status:** public evidence summary, current-state reconciliation 2026-12-01. Current core release:
-`2.19.1`. Earlier records retain
+`2.20.0`. Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -99,11 +99,11 @@ name the version that was actually installed.
 - [com.axisvela:praxo-core 0.17.1 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
-- [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/adapters/otel/example)
+- [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)
 - [A2A interoperability example](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-adk-order-cancellation)
 - [Agent IAM examples](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-agent-iam)
 - [Integration recovery demo](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/integration-recovery-local)
-- [Workspace adapter directory](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)
+- [Workspace adapter directory](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace)
 - [Containment assessment](../../security/containment.md)
 - [RHEOVELA](https://github.com/axisvela/rheovela), [PRAXOVELA](https://github.com/axisvela/praxovela), and [AKROVELA](https://github.com/axisvela/akrovela) repositories
 

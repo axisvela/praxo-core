@@ -15,9 +15,9 @@ function go {
     if ($env:GOWORK -ne 'off') { throw 'snapshot must disable Go workspace' }
     if ($args[0] -eq 'list') {
         if (-not $state.Empty) {
-            'github.com/axisvela/praxo-core/v2/pkg/example'
-            'github.com/axisvela/praxo-core/v2/pkg/example/internal/hidden'
-            'github.com/axisvela/praxo-core/v2/pkg/second'
+            'github.com/axisvela/praxo-core-go/v2/pkg/example'
+            'github.com/axisvela/praxo-core-go/v2/pkg/example/internal/hidden'
+            'github.com/axisvela/praxo-core-go/v2/pkg/second'
         }
         return
     }
@@ -60,7 +60,7 @@ try {
     if ([System.IO.File]::GetLastWriteTimeUtc($baseline) -ne $stamp) {
         throw 'check rewrote baseline'
     }
-    $header = '### github.com/axisvela/praxo-core/v2/pkg/example'
+    $header = '### github.com/axisvela/praxo-core-go/v2/pkg/example'
     $prose = "legacy prose $([char]0xFFFD)`n"
     [System.IO.File]::WriteAllText($baseline, $original.Replace("$header`n", "$header`n$prose"))
     & $script -OutFile $baseline -Check

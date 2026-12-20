@@ -8,9 +8,9 @@ tags.
 
 | Adapter | Import | Seam | Status |
 | --- | --- | --- | --- |
-| OpenAI-compatible | `github.com/axisvela/praxo-core/v2/adapters/openaicompat` | `model.Model`, `model.StreamingModel` | in the core module |
-| Anthropic | `github.com/axisvela/praxo-core/adapters/anthropic` | `model.Model`, `model.StreamingModel` | `adapters/anthropic/v0.1.0` |
-| Gemini | `github.com/axisvela/praxo-core/adapters/gemini` | `model.Model`, `model.StreamingModel` | `adapters/gemini/v0.1.0` |
+| OpenAI-compatible | `github.com/axisvela/praxo-core-go/v2/adapters/openaicompat` | `model.Model`, `model.StreamingModel` | in the core module |
+| Anthropic | `github.com/axisvela/praxo-core-go/adapters/anthropic` | `model.Model`, `model.StreamingModel` | `adapters/anthropic/v0.1.0` |
+| Gemini | `github.com/axisvela/praxo-core-go/adapters/gemini` | `model.Model`, `model.StreamingModel` | `adapters/gemini/v0.1.0` |
 
 The OpenAI-compatible adapter uses only the standard library and works with
 Ollama, vLLM, and hosted OpenAI-compatible endpoints. Set `IncludeUsage` for
@@ -24,11 +24,11 @@ for their respective APIs.
 
 | Adapter | Import | Seam | Status |
 | --- | --- | --- | --- |
-| MCP | `github.com/axisvela/praxo-core/adapters/mcp` | `tool.Gateway`, resources, prompts | `adapters/mcp/v0.3.0` |
-| OpenTelemetry | `github.com/axisvela/praxo-core/adapters/otel` | `event.Sink` | `adapters/otel/v0.2.0` |
-| Harmovela | `github.com/axisvela/praxo-core/adapters/harmovela` | `event.Sink` | `adapters/harmovela/v0.1.0` |
-| A2A | `github.com/axisvela/praxo-core/adapters/a2a` | `a2asrv.AgentExecutor` | `adapters/a2a/v0.1.0` |
-| Multi-agent | `github.com/axisvela/praxo-core/adapters/multiagent` | supervisor and sequential delegation | `adapters/multiagent/v0.2.0` |
+| MCP | `github.com/axisvela/praxo-core-go/adapters/mcp` | `tool.Gateway`, resources, prompts | `adapters/mcp/v0.3.0` |
+| OpenTelemetry | `github.com/axisvela/praxo-core-go/adapters/otel` | `event.Sink` | `adapters/otel/v0.2.0` |
+| Harmovela | `github.com/axisvela/praxo-core-go/adapters/harmovela` | `event.Sink` | `adapters/harmovela/v0.1.0` |
+| A2A | `github.com/axisvela/praxo-core-go/adapters/a2a` | `a2asrv.AgentExecutor` | `adapters/a2a/v0.1.0` |
+| Multi-agent | `github.com/axisvela/praxo-core-go/adapters/multiagent` | supervisor and sequential delegation | `adapters/multiagent/v0.2.0` |
 
 The MCP module exposes tools through `tool.Gateway` and provides module-level
 helpers for resources and prompts. Use `NewTools` for model-facing registration:

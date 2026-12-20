@@ -7,19 +7,18 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
-      - "api/**"
-      - "benchmarks/**"
-      - "tests/**"
-      - "*.go"
+      - "language/go/api/**"
+      - "language/go/benchmarks/**"
+      - "language/go/tests/**"
       - ".github/workflows/ci-core.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -71,19 +70,18 @@ on:
       - "spec/**"
       - "scripts/**"
       - ".github/actions/**"
-      - "pkg/**"
-      - "internal/**"
-      - "cmd/**"
+      - "language/go/pkg/**"
+      - "language/go/internal/**"
+      - "language/go/cmd/**"
       - "bindings/**"
-      - "adapters/**"
-      - "go.mod"
-      - "go.sum"
-      - "VERSION"
+      - "language/go/adapters/**"
+      - "language/go/go.mod"
+      - "language/go/go.sum"
+      - "language/go/VERSION"
       - "Makefile"
-      - "api/**"
-      - "benchmarks/**"
-      - "tests/**"
-      - "*.go"
+      - "language/go/api/**"
+      - "language/go/benchmarks/**"
+      - "language/go/tests/**"
       - ".github/workflows/ci-core.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -173,19 +171,19 @@ jobs:
 
   published-consumer:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
     defaults:
       run:
-        working-directory: tests/consumer
+        working-directory: language/go/tests/consumer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26.12"
-          cache-dependency-path: tests/consumer/go.sum
+          cache-dependency-path: language/go/tests/consumer/go.sum
       - run: go test -mod=readonly ./...
       - run: go vet -mod=readonly ./...
       - run: go build -mod=readonly ./...
@@ -206,8 +204,11 @@ jobs:
         with:
           go-version: "1.26.12"
       - run: go test ./...
+        working-directory: language/go
       - run: go vet ./...
+        working-directory: language/go
       - run: go build ./...
+        working-directory: language/go
 
       - name: Verify release gate failure propagation
         shell: pwsh
@@ -223,10 +224,13 @@ jobs:
 
   containment-linux:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -237,10 +241,13 @@ jobs:
 
   spec-conformance:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -250,10 +257,13 @@ jobs:
 
   privacy:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -268,10 +278,13 @@ jobs:
 
   benchmarks:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -281,10 +294,13 @@ jobs:
 
   race:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -294,10 +310,13 @@ jobs:
 
   fuzz:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -310,10 +329,13 @@ jobs:
 
   quality:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go') || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     env:
       GOWORK: "off"
+    defaults:
+      run:
+        working-directory: language/go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5

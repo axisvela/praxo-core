@@ -9,14 +9,14 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-MODULE = 'github.com/axisvela/praxo-core/v2'
+MODULE = 'github.com/axisvela/praxo-core-go/v2'
 
 
 class GoUpgradeTests(unittest.TestCase):
     def test_same_consumer_upgrades_without_source_changes(self):
         go = shutil.which('go')
         self.assertIsNotNone(go, 'Go is required for upgrade acceptance')
-        historical = (ROOT / 'tests/consumer/go.mod').read_text(encoding='utf-8')
+        historical = (ROOT / 'language/go/tests/consumer/go.mod').read_text(encoding='utf-8')
         baseline = re.search(r'^\s*' + re.escape(MODULE) + r' (v\d+\.\d+\.\d+)\s*$',
                              historical, re.MULTILINE).group(1)
         metadata = json.loads((ROOT / 'language/registry-metadata.json').read_text(encoding='utf-8'))

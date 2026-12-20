@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
-	"github.com/axisvela/praxo-core/v2/pkg/vfs/localfs"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
+	"github.com/axisvela/praxo-core-go/v2/pkg/vfs/localfs"
 )
 
 const evidencePath = "evidence-100.txt"

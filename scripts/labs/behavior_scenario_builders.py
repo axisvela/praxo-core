@@ -22,7 +22,7 @@ def go_test(pattern: str, package: str = "./pkg/agent") -> Command:
     return Command(
         "go test " + package + " " + pattern,
         ("go", "test", package, "-run", pattern, "-count=1"),
-        ROOT,
+        ROOT / "language" / "go",
     )
 
 

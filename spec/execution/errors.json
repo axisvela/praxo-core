@@ -8,7 +8,7 @@
   "origins": ["active-sentinel", "existing-sdk", "new-candidate"],
   "evidence": {
     "active": "spec/wire/errors.json",
-    "go": ["pkg/agent/options.go", "pkg/agent/execution.go", "pkg/agent/middleware.go", "pkg/agent/agent.go"],
+    "go": ["language/go/pkg/agent/options.go", "language/go/pkg/agent/execution.go", "language/go/pkg/agent/middleware.go", "language/go/pkg/agent/agent.go"],
     "python": ["language/python/praxo/errors.py", "language/python/praxo/adapters/openaicompat.py"],
     "typescript": ["language/typescript/src/errors.ts"],
     "java": ["language/java/src/main/java/com/axisvela/praxo/PraxoException.java", "language/java/src/main/java/com/axisvela/praxo/agent/Agent.java"],

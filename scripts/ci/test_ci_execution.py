@@ -76,9 +76,9 @@ class CiExecutionTests(unittest.TestCase):
     def test_sandbox_candidate_runs_in_adapter_owner(self):
         command = "python -m unittest scripts.consumers.go.test_go_sandbox_candidate -v"
         for file in ("scripts/consumers/go/test_go_sandbox_candidate.py",
-                     "tests/sandbox-consumer/sandbox_test.go", "tests/sandbox-consumer/go.mod",
-                     "adapters/kelivela/session.go", "adapters/workspace/profile/profile.go",
-                     "pkg/agent/agent.go", "go.mod", "go.sum"):
+                     "language/go/tests/sandbox-consumer/sandbox_test.go", "language/go/tests/sandbox-consumer/go.mod",
+                     "language/go/adapters/kelivela/session.go", "language/go/adapters/workspace/profile/profile.go",
+                     "language/go/pkg/agent/agent.go", "language/go/go.mod", "language/go/go.sum"):
             for event in ("push", "pull_request"):
                 with self.subTest(file=file, event=event):
                     self.assertIn("adapters", selected_jobs([file], "ci-adapters.yml", event))
@@ -174,8 +174,8 @@ class CiExecutionTests(unittest.TestCase):
             self.assertTrue(any(step.get("run") == "zig test src/agent_test.zig" for step in steps))
 
     def test_core_event_paths_match_classifier(self):
-        for file in ("api/public-api.txt", "benchmarks/agent_test.go",
-                     "tests/consumer/main.go", "core_test.go"):
+        for file in ("language/go/api/public-api.txt", "language/go/benchmarks/agent_test.go",
+                     "language/go/tests/consumer/main.go", "language/go/pkg/agent/agent.go"):
             for event in ("push", "pull_request"):
                 with self.subTest(file=file, event=event):
                     self.assertEqual(classify([file])["core"], "true")
@@ -293,7 +293,7 @@ class CiExecutionTests(unittest.TestCase):
             self.assertNotIn("shared-service-integrations", selected_jobs(files, "ci-tutorials.yml"))
 
     def test_labs_intersect_languages_and_skip_unrelated_preparation(self):
-        files = ["pkg/agent/agent.go"]
+        files = ["language/go/pkg/agent/agent.go"]
         values = classify(files, "ci-labs.yml")
         self.assertEqual(values["labs"], "true")
         self.assertEqual(json.loads(values["behavior_languages"]), ["go"])

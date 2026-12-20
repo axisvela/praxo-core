@@ -21,7 +21,7 @@
     {
       "specVersion": "0.3.0",
       "releases": {
-        "Go": "v2.19.1",
+        "Go": "v2.20.0",
         "Python": "python/v0.21.0",
         "TypeScript": "typescript/v0.21.1",
         "Java": "java/v0.21.1",

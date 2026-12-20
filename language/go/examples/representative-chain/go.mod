@@ -1,12 +1,12 @@
-module github.com/axisvela/praxo-core/v2/language/go/examples/representative-chain
+module github.com/axisvela/praxo-core-go/v2/examples/representative-chain
 
 go 1.26.0
 
 require (
-	github.com/axisvela/praxo-core/adapters/harmovela v0.0.0
-	github.com/axisvela/praxo-core/adapters/mcp v0.3.0
-	github.com/axisvela/praxo-core/adapters/otel v0.0.0
-	github.com/axisvela/praxo-core/v2 v2.16.0
+	github.com/axisvela/praxo-core-go/adapters/harmovela v0.0.0
+	github.com/axisvela/praxo-core-go/adapters/mcp v0.3.0
+	github.com/axisvela/praxo-core-go/adapters/otel v0.0.0
+	github.com/axisvela/praxo-core-go/v2 v2.16.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 )
@@ -32,8 +32,8 @@ require (
 )
 
 replace (
-	github.com/axisvela/praxo-core/adapters/harmovela => ../../../../adapters/harmovela
-	github.com/axisvela/praxo-core/adapters/mcp => ../../../../adapters/mcp
-	github.com/axisvela/praxo-core/adapters/otel => ../../../../adapters/otel
-	github.com/axisvela/praxo-core/v2 => ../../../..
+	github.com/axisvela/praxo-core-go/adapters/harmovela => ../../adapters/harmovela
+	github.com/axisvela/praxo-core-go/adapters/mcp => ../../adapters/mcp
+	github.com/axisvela/praxo-core-go/adapters/otel => ../../adapters/otel
+	github.com/axisvela/praxo-core-go/v2 => ../..
 )

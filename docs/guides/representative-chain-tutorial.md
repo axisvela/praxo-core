@@ -13,7 +13,7 @@ Ollama model
 
 The runnable project is
 [`language/go/examples/representative-chain`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/representative-chain).
-It uses Go module `github.com/axisvela/praxo-core/v2@v2.9.0`, an in-memory MCP
+It uses Go module `github.com/axisvela/praxo-core-go/v2@v2.9.0`, an in-memory MCP
 server, a loopback Harmovela sink, and a local Ollama endpoint.
 
 ## Prerequisites

@@ -30,8 +30,8 @@ if err := conformance.CheckProvider(ctx, provider, conformance.Case{
 关闭及关闭后附加的拒绝。评估用 `profile` 包还会在返回工具前验证 `state`、`local`
 和 `sandbox` 运行时 Profile：state 不暴露执行能力，local 执行必须显式启用，
 sandbox 的上传、下载和暂停能力需要匹配的会话。参见
-[工作区会话示例](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example)、
-[运行时 Profile 实现](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/profile)
+[工作区会话示例](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/example)、
+[运行时 Profile 实现](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/profile)
 与[工作区/会话评估](../../reference/workspace-session.md)。fake Provider 不是隔离边界，
 未使用真实 Provider，该契约也不是 Core API 承诺。
 
@@ -173,7 +173,7 @@ ag, err := agent.New(agent.Options{
 Sink 会发送 `spec_version`、`id`、`type`、`source`、`created_at`，以及包含
 session、run 和事件数据的 payload。发送前应清除或省略密钥、凭据和 PII，或改用
 强制脱敏的事件 Sink。参见
-[Harmovela 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/harmovela)。
+[Harmovela 适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/harmovela)。
 
 ## A2A 服务端 {#a2a-server}
 
@@ -198,7 +198,7 @@ loopback 运行、并发 consumer、loopback TLS 终止和跨来源 card 拒绝�
 和 [LIMENORA 前置](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-agent-iam/limenora)
 的 Agent IAM 合同示例，组合 NOMIVELA、EIDOVELA、AEGIVELA、Google ADK 与
 PRAXO-CORE。参见
-[A2A 适配器](https://github.com/axisvela/praxo-core/tree/main/adapters/a2a)。
+[A2A 适配器](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/a2a)。
 
 另见[本地 IAM 运行记录](https://github.com/axisvela/enterprise-autonomy/blob/f6297d0/examples/a2a-agent-iam-local/RUN-RECORD.md#v2-verification-update)：
 已验证真实本地 IAM 服务参与的 Google ADK 直连 PRAXO-CORE A2A 调用

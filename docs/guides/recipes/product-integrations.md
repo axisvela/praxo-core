@@ -34,8 +34,8 @@ rejection. The evaluation `profile` package also validates `state`, `local`, and
 `sandbox` runtime profiles before returning tools: state profiles never expose
 execution, local execution must be explicit, and sandbox upload/download/pause
 capabilities require a matching session. See the
-[workspace session example](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example),
-the [runtime profile implementation](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/profile),
+[workspace session example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/example),
+the [runtime profile implementation](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/profile),
 and the [workspace/session evaluation](../../reference/workspace-session.md). The
 fake provider is not an isolation boundary, no live provider is used, and the
 contract is not a Core API commitment.
@@ -185,7 +185,7 @@ The sink emits `spec_version`, `id`, `type`, `source`, `created_at`, and a
 payload containing session, run, and event data. Scrub or omit secrets,
 credentials, and PII before emitting, or use an event sink that enforces
 redaction. See the
-[Harmovela adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/harmovela).
+[Harmovela adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/harmovela).
 
 ## A2A Server {#a2a-server}
 
@@ -213,7 +213,7 @@ deployed TLS/identity, or deployed throughput/SLO behavior. The
 and [LIMENORA-fronted](https://github.com/axisvela/enterprise-autonomy/tree/main/examples/a2a-agent-iam/limenora)
 Agent IAM contract examples with NOMIVELA, EIDOVELA, AEGIVELA, Google ADK, and
 PRAXO-CORE. See the
-[A2A adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/a2a).
+[A2A adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/a2a).
 
 ## RHEOVELA Workflow {#rheovela-workflow}
 

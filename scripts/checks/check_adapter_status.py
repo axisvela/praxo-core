@@ -150,9 +150,9 @@ def source_files(directory: Path):
 def detect_categories() -> dict[str, set[str]]:
     detected = {key: set() for _, key, _ in SECTIONS}
     roots: list[tuple[str, Path]] = [
-        ("Go", ROOT / "adapters"),
-        ("Go", ROOT / "pkg" / "agent" / "delegation"),
-        ("Go", ROOT / "pkg" / "retriever"),
+        ("Go", ROOT / "language/go/adapters"),
+        ("Go", ROOT / "language/go/pkg" / "agent" / "delegation"),
+        ("Go", ROOT / "language/go/pkg" / "retriever"),
     ]
     for directory, display in LANGUAGE_DIRS.items():
         roots.append((display, ROOT / "language" / directory))

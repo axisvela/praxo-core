@@ -11,13 +11,13 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[3]
-CORE = "github.com/axisvela/praxo-core/v2"
-WORKSPACE = "github.com/axisvela/praxo-core/adapters/workspace"
-KELIVELA = "github.com/axisvela/praxo-core/adapters/kelivela"
+CORE = "github.com/axisvela/praxo-core-go/v2"
+WORKSPACE = "github.com/axisvela/praxo-core-go/adapters/workspace"
+KELIVELA = "github.com/axisvela/praxo-core-go/adapters/kelivela"
 MODULES = (
-    (CORE, "v2.16.0", ROOT),
-    (WORKSPACE, "v0.1.0", ROOT / "adapters/workspace"),
-    (KELIVELA, "v0.1.0", ROOT / "adapters/kelivela"),
+    (CORE, "v2.16.0", ROOT / "language/go"),
+    (WORKSPACE, "v0.1.0", ROOT / "language/go/adapters/workspace"),
+    (KELIVELA, "v0.1.0", ROOT / "language/go/adapters/kelivela"),
 )
 EXCLUDED_DIRS = {
     "build", "dist", "target", "vendor", "node_modules", "__pycache__",
@@ -119,7 +119,7 @@ class GoSandboxCandidateTests(unittest.TestCase):
             consumer = temp / "consumer"
             consumer.mkdir()
             for name in ("go.mod", "sandbox_test.go"):
-                shutil.copy2(ROOT / "tests/sandbox-consumer" / name, consumer / name)
+                shutil.copy2(ROOT / "language/go/tests/sandbox-consumer" / name, consumer / name)
             for module, version, source in MODULES:
                 names = stage_module(
                     proxy, module, version, source, core=module == CORE,
@@ -187,7 +187,7 @@ class GoSandboxCandidateTests(unittest.TestCase):
             consumer = temp / "consumer"
             consumer.mkdir()
             for name in ("go.mod", "governance_test.go"):
-                shutil.copy2(ROOT / "tests/governance-consumer" / name, consumer / name)
+                shutil.copy2(ROOT / "language/go/tests/governance-consumer" / name, consumer / name)
             names = stage_module(proxy, module, version, source, core=True)
             self.assertIn("pkg/agent/agent.go", names)
             self.assertIn("pkg/policy/policy.go", names)

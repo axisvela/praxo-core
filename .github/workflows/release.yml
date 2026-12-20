@@ -53,18 +53,25 @@ jobs:
           go-version: "1.26.12"
       - name: Verify tag matches VERSION
         run: |
-          version="$(cat VERSION)"
+          version="$(cat language/go/VERSION)"
           test "v${version}" = "${GITHUB_REF_NAME}"
       - run: go test ./...
+        working-directory: language/go
       - run: go test -race ./...
+        working-directory: language/go
       - run: go vet ./...
+        working-directory: language/go
       - run: go build ./...
+        working-directory: language/go
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+        working-directory: language/go
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+        working-directory: language/go
       - name: Check Go public API snapshot
         shell: pwsh
         run: ./scripts/release/powershell/api-snapshot.ps1 -Check
       - name: Fuzz parsers and path checker
+        working-directory: language/go
         run: |
           set -euo pipefail
           go test ./pkg/plugin -run=^$ -fuzz=FuzzParseManifest -fuzztime=15s
@@ -75,18 +82,18 @@ jobs:
         run: |
           set -euo pipefail
           modules=(
-            adapters/mcp
-            adapters/otel
-            adapters/anthropic
-            adapters/gemini
-            adapters/harmovela
-            adapters/a2a
-            adapters/multiagent
-            adapters/workspace
-            adapters/kelivela
+            language/go/adapters/mcp
+            language/go/adapters/otel
+            language/go/adapters/anthropic
+            language/go/adapters/gemini
+            language/go/adapters/harmovela
+            language/go/adapters/a2a
+            language/go/adapters/multiagent
+            language/go/adapters/workspace
+            language/go/adapters/kelivela
             language/go/examples/ecosystem-sdk
             language/go/examples/ecosystem/mcp
-            tests/consumer
+            language/go/tests/consumer
           )
           for module in "${modules[@]}"; do
             echo "== ${module} =="
@@ -99,10 +106,11 @@ jobs:
             )
           done
       - name: Generate SBOM
+        working-directory: language/go
         run: |
           go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
-          mkdir -p dist
-          cyclonedx-gomod mod -json -output dist/sbom.json
+          mkdir -p ../dist
+          cyclonedx-gomod mod -json -output ../dist/sbom.json
       - name: Create source archive
         run: |
           version="${GITHUB_REF_NAME#v}"

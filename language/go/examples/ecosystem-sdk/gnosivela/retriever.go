@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	sdk "github.com/axisvela/GNOSIVELA-open/v3/sdk/go/gnosivela"
-	"github.com/axisvela/praxo-core/v2/pkg/retriever"
+	"github.com/axisvela/praxo-core-go/v2/pkg/retriever"
 )
 
 // ErrClientRequired is returned when the SDK client is not configured.

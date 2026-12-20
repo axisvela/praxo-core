@@ -27,5 +27,5 @@ GOWORK=off go test ./benchmarks -bench '.*' -benchmem
 - 结果包含事件、策略和中间件管线开销。
 
 源码和示例结果位于
-[`benchmarks/`](https://github.com/axisvela/praxo-core/tree/main/benchmarks)。
+[`benchmarks/`](https://github.com/axisvela/praxo-core/tree/main/language/go/benchmarks)。
 请用这些数字在自己的硬件上检测回归，而不是作为项目之间的对比。

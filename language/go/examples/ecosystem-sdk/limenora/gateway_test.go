@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	sdk "github.com/axisvela/LIMENORA-open/sdk/go/v3"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
+	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
 )
 
 var _ tool.Gateway = Gateway{}

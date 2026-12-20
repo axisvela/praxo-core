@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axisvela/praxo-core/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 )
 
 const testSecret = "test-secret"

@@ -2,7 +2,7 @@
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
 2026-12-01 依据已有记录核对当前状态，不是新一轮在线审计。
-Go `v2.19.1` 是当前源码发布；记录中的已发布参考版本为 `v2.16.0`。
+Go `v2.20.0` 是当前源码发布；记录中的已发布参考版本为 `v2.16.0`。
 未更新的待处理行保留较早证据。
 
 本页汇总各语言实现当前发布到哪里。源码标签、包注册表版本、一致性测试和生产验证是
@@ -38,7 +38,7 @@ GitHub Latest 仅代表 Go 参考 Core，不代表最近发布的语言包。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.16.0` | https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.16.0 | 已发布 v2.16.0；源码标签 `v2.19.1`；可移植配置 |
+| Go | Go module proxy / pkg.go.dev | `v2.16.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.16.0 | 已发布 v2.16.0；源码标签 `v2.20.0`；可移植配置 |
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | 已发布 2026-12-12；源码标签 `python/v0.21.0` |
 | TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | 已发布 0.17.0；源码标签 `typescript/v0.21.1`；可移植配置 |
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.21.1`；可移植配置 |

@@ -8,13 +8,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/axisvela/praxo-core/v2/adapters/openaicompat"
-	"github.com/axisvela/praxo-core/v2/pkg/agent"
-	"github.com/axisvela/praxo-core/v2/pkg/event"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
-	"github.com/axisvela/praxo-core/v2/pkg/vfs/localfs"
-	"github.com/axisvela/praxo-core/v2/pkg/vfs/vfstools"
+	"github.com/axisvela/praxo-core-go/v2/adapters/openaicompat"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+	"github.com/axisvela/praxo-core-go/v2/pkg/event"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
+	"github.com/axisvela/praxo-core-go/v2/pkg/vfs/localfs"
+	"github.com/axisvela/praxo-core-go/v2/pkg/vfs/vfstools"
 )
 
 func main() {

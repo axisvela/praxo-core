@@ -3,7 +3,7 @@
 **状态：1.0 之后的长期设计提案，非活动服务契约；2026-12-13。**
 PRAXO-CORE（praxo-core、praxocore）仍是可嵌入的 MIT 框架。本提案定义原生框架实现
 之上的可选服务边界，不是托管平台或另一套 Agent 循环。已有 HTTP 示例及
-`tests/portable-config/service` 本地原型尚未实现本文拟议 API。
+`language/go/tests/portable-config/service` 本地原型尚未实现本文拟议 API。
 
 可配置服务、统一 HTTP API 及独立共享 UI 均延后到参与框架实现达到适用的 1.0/稳定
 基线并通过单独立项评审之后。Go 保留既有 v2 模块线，不要求全语言统一升版。当前

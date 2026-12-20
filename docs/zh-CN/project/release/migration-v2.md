@@ -1,5 +1,23 @@
 # PRAXO-CORE v2 迁移
 
+## Go 模块迁移（2026-12-20） {#go-module-migration-2026-12-20}
+
+Go 参考实现已移动到单仓库的 `language/go/` 目录。Go 模块路径从
+`github.com/axisvela/praxo-core/v2` 迁移为
+`github.com/axisvela/praxo-core-go/v2`，并由发布镜像仓库
+`axisvela/praxo-core-go` 发布模块标签。
+
+消费者迁移步骤：
+
+1. 将 `go.mod` 中的模块改为 `github.com/axisvela/praxo-core-go/v2`。
+2. 将所有 import 路径中的 `github.com/axisvela/praxo-core/v2/` 替换为
+   `github.com/axisvela/praxo-core-go/v2/`。
+3. 将 `github.com/axisvela/praxo-core/adapters/<name>` 替换为
+   `github.com/axisvela/praxo-core-go/adapters/<name>`。
+4. 运行 `go mod tidy`、`go test ./...` 和 `go build ./...`。
+
+旧的 `github.com/axisvela/praxo-core/v2` 标签保持不变，但不再接收新版本。
+
 **状态：** v2 分支，2026-10-18。
 
 v2 为语义导入版本控制更改了 Go 模块路径。导出的 API、能力包、JSON 标签和

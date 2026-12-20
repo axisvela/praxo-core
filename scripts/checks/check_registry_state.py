@@ -47,7 +47,7 @@ def validate(root: Path) -> list[str]:
     errors: list[str] = []
     metadata_path = root / "language/registry-metadata.json"
     status_path = root / "docs/languages/registry-status.md"
-    version_path = root / "VERSION"
+    version_path = root / "language/go/VERSION"
     for path in (metadata_path, status_path, version_path):
         if not path.is_file():
             errors.append(f"missing file: {path}")

@@ -5,8 +5,8 @@ agent execution kernel with explicit policy controls, checkpoints, events, and
 tool calling. It runs in-process and does not require a hosted service.
 
 - `SPEC_VERSION`: `0.3.0`
-- Source module: `github.com/axisvela/praxo-core/v2@v2.19.1`
-- Registry module: `github.com/axisvela/praxo-core/v2` (install without a version to follow the current release)
+- Source module: `github.com/axisvela/praxo-core-go/v2@v2.20.0`
+- Registry module: `github.com/axisvela/praxo-core-go/v2` (install without a version to follow the current release)
 - Tier: Core (reference)
 - License: MIT
 - Go: module declares `1.25.0`; CI and releases use Go `1.26.11`
@@ -14,7 +14,7 @@ tool calling. It runs in-process and does not require a hosted service.
 ## Install
 
 ```bash
-go get github.com/axisvela/praxo-core/v2
+go get github.com/axisvela/praxo-core-go/v2
 ```
 
 ## Quickstart
@@ -85,9 +85,10 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 ## Verify
 
-From the repository root:
+From `language/go`:
 
 ```bash
+cd language/go
 GOWORK=off go test ./...
 GOWORK=off go vet ./...
 GOWORK=off go build ./...
@@ -96,7 +97,7 @@ GOWORK=off go build ./...
 ## Documentation
 
 - [Go Core documentation](https://axisvela.github.io/praxo-core/languages/go/)
-- [API reference](https://pkg.go.dev/github.com/axisvela/praxo-core/v2)
+- [API reference](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2)
 - [Specification](../../spec/README.md)
 - [Public roadmap](../../ROADMAP.md)
 

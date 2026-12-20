@@ -116,10 +116,10 @@ class ConsumerDocumentationTests(unittest.TestCase):
         registry = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
         version = registry["Go"]["published_version"].removeprefix("v")
         module = (ROOT / "language/go/examples/consumer-go/go.mod").read_text(encoding="utf-8")
-        self.assertIn("require github.com/axisvela/praxo-core/v2 v" + version + "\n", module)
+        self.assertIn("require github.com/axisvela/praxo-core-go/v2 v" + version + "\n", module)
         for prefix in ("", "zh-CN/"):
             guide = (ROOT / "docs" / prefix / "getting-started/consumer-go.md").read_text(encoding="utf-8")
-            self.assertIn("go get github.com/axisvela/praxo-core/v2@v" + version, guide)
+            self.assertIn("go get github.com/axisvela/praxo-core-go/v2@v" + version, guide)
 
     def test_consumer_source_uses_tested_files(self):
         page = SimpleNamespace(meta={})

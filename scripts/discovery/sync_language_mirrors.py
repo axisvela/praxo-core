@@ -3,6 +3,7 @@
 
 The monorepo is canonical. This script rebuilds the discovery mirrors from
 ``language/<language>`` plus ``spec/`` and pushes only when the tree changed.
+Go is rebuilt as a flattened Go module publication mirror from ``language/go``.
 Publication-source repositories (Ruby, PHP, Lua, Swift, Julia, V, OCaml, Nim, D)
 are intentionally excluded because they have their own release layouts and
 workflows.
@@ -90,20 +91,11 @@ SENSITIVE_SUFFIXES = (
     ".env",
 )
 GIT_IDENTITY = ("hanhuiwen", "hanhuiwen@axisvela.com")
-GO_SOURCE_DIRS = [
-    "pkg",
-    "adapters",
-    "cmd",
-    "internal",
-    "language/go",
-    "api",
-    "benchmarks",
-    "tests",
-]
+GO_SOURCE_DIRS = ["language/go"]
 GO_SOURCE_FILES = [
-    "go.mod",
-    "go.sum",
-    "VERSION",
+    "language/go/go.mod",
+    "language/go/go.sum",
+    "language/go/VERSION",
     "CHANGELOG.md",
     "SECURITY.md",
     "CONTRIBUTING.md",
@@ -276,24 +268,57 @@ def _copy_source(root: Path, relative: str, source: Path, target: Path) -> None:
         shutil.copy2(origin, destination)
 
 
+def _copy_go_source(root: Path, source: Path, destination: Path) -> None:
+    relative = "language/go"
+    tracked = _tracked_files(root, relative)
+    if tracked is None:
+        for path in source.rglob("*"):
+            if path.is_symlink():
+                raise SystemExit(f"mirror: refusing to follow symlink {path}")
+        shutil.copytree(source, destination, dirs_exist_ok=True, ignore=_ignore)
+        return
+    prefix = Path(relative)
+    for item in tracked:
+        if _ignored(item):
+            continue
+        path = Path(item)
+        try:
+            within = path.relative_to(prefix)
+        except ValueError:
+            continue
+        origin = root / path
+        if origin.is_symlink():
+            raise SystemExit(f"mirror: refusing to follow symlink {origin}")
+        target = destination / within
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origin, target)
+
+
 def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool = True) -> None:
     if clean and destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True, exist_ok=True)
+    is_go = entry["key"] == "go"
     for relative in entry["source_dirs"]:
         source = root / relative
         if not source.is_dir():
             raise SystemExit(f"missing source directory: {source}")
-        target = destination / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        _copy_source(root, relative, source, target)
+        if is_go:
+            _copy_go_source(root, source, destination)
+        else:
+            target = destination / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _copy_source(root, relative, source, target)
     for relative in entry.get("source_files", []):
         if _ignored(relative):
             continue
         source = root / relative
         if not source.is_file() or source.is_symlink():
             raise SystemExit(f"mirror: refusing source file {source}")
-        target = destination / relative
+        target_relative = relative
+        if is_go and relative.startswith("language/go/"):
+            target_relative = relative[len("language/go/"):]
+        target = destination / target_relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     spec_source = root / "spec"

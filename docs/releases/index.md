@@ -1,13 +1,14 @@
 # Release Overview
 
-Core `2.16.0` is the current framework release. Source `2.19.1` is the current
+Core `2.16.0` is the current framework release. Source `2.20.0` is the current
 source release; registry resolution was not re-audited. Review the notes
 for the version you are adopting and follow the
 [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-The `2.19.1` source patch follows the `2.19.0` wave tag. The optional KELIVELA
+The `2.20.0` source release moves the Go reference implementation to `language/go/`
+and publishes module `github.com/axisvela/praxo-core-go/v2`. The optional KELIVELA
 module's standalone publication gap and removed-provider migration remain
 separate from the root release.
 
@@ -19,6 +20,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.20.0 | **source tagged** [Go module migration and mirror publication](2.20.0.md) |
 | 2.19.1 | **source tagged** [Release alignment and runtime fixes](2.19.1.md) |
 | 2.19.0 | **source tagged** [Core gap completion and execution evidence](2.19.0.md) |
 | 2.18.0 | **prepared** [Security and code-quality hardening](2.18.0.md) |

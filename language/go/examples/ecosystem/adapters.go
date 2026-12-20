@@ -5,13 +5,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/axisvela/praxo-core/v2/pkg/event"
-	"github.com/axisvela/praxo-core/v2/pkg/memory"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
-	"github.com/axisvela/praxo-core/v2/pkg/policy"
-	"github.com/axisvela/praxo-core/v2/pkg/retriever"
-	"github.com/axisvela/praxo-core/v2/pkg/sandbox"
-	"github.com/axisvela/praxo-core/v2/pkg/tool"
+	"github.com/axisvela/praxo-core-go/v2/pkg/event"
+	"github.com/axisvela/praxo-core-go/v2/pkg/memory"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
+	"github.com/axisvela/praxo-core-go/v2/pkg/retriever"
+	"github.com/axisvela/praxo-core-go/v2/pkg/sandbox"
+	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
 )
 
 // ErrNotConfigured is returned when an adapter callback is not set.

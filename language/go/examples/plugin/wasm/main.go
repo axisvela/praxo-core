@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	wasmhost "github.com/axisvela/praxo-core/v2/pkg/plugin/host/wasm"
+	wasmhost "github.com/axisvela/praxo-core-go/v2/pkg/plugin/host/wasm"
 )
 
 func main() {

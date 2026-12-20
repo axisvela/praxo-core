@@ -376,5 +376,5 @@ nav:
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.19.1.md
+      - Latest Release: releases/2.20.0.md
       - Release Process: project/release/releasing.md

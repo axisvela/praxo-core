@@ -28,6 +28,6 @@ GOWORK=off go test ./benchmarks -bench '.*' -benchmem
 - Results include event, policy, and middleware plumbing.
 
 The source and sample results live in
-[`benchmarks/`](https://github.com/axisvela/praxo-core/tree/main/benchmarks).
+[`benchmarks/`](https://github.com/axisvela/praxo-core/tree/main/language/go/benchmarks).
 Use the numbers to detect regressions on your own hardware, not as a comparison
 between projects.

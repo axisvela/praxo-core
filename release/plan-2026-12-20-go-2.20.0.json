@@ -1,0 +1,17 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-20",
+  "note": "Go module path relocation release: moves the Go reference implementation to language/go and publishes module github.com/axisvela/praxo-core-go/v2 from axisvela/praxo-core-go.",
+  "languages": {
+    "Go": {
+      "current": "2.19.1",
+      "target": "2.20.0",
+      "source_tag": "v2.20.0",
+      "mirror_repo": "axisvela/praxo-core-go",
+      "mirror_tag": "v2.20.0",
+      "registry_workflow": "release.yml",
+      "bump": "minor"
+    }
+  }
+}

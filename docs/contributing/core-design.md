@@ -40,7 +40,7 @@ lab program.
 
 ## Language Layout
 
-Do not copy the Go `pkg/` tree into every language. Use the layout that is
+Do not copy the Go `language/go/pkg/` tree into every language. Use the layout that is
 idiomatic for the language and package manager, while keeping the contract
 boundaries visible.
 
@@ -72,7 +72,7 @@ not become required for conformance.
 - Keep provider SDKs, credentials, endpoints, and tenant policy out of Core.
 - Test adapter behavior separately from the Core vectors. A passing Core
   conformance run does not verify a live provider.
-- Do not mirror the Go root `adapters/` tree or implement every Go adapter in
+- Do not mirror the Go `language/go/adapters/` tree or implement every Go adapter in
   every language. Add an adapter only with a consumer, a maintenance owner,
   license review, and tests.
 - A source tag for an adapter does not imply package-registry publication or
@@ -97,7 +97,7 @@ private plan link. Normative public contracts remain in `spec/` after review.
 5. Implement the Core change and run its conformance and API checks.
 6. Document supported scope, version compatibility, and limitations.
 
-Do not widen the Go `pkg/...` API merely to support a Core implementation. Concrete integrations
+Do not widen the Go `language/go/pkg/...` API merely to support a Core implementation. Concrete integrations
 are optional and do not imply cross-language availability.
 
 ## Versions and Compatibility

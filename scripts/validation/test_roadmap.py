@@ -126,7 +126,7 @@ class RoadmapTests(unittest.TestCase):
         self.assertIn("language/<language>/application/", delivery)
 
     def test_readme_latest_release_notes_match_current_release(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         for readme in ("README.md", "README.zh-CN.md"):
             with self.subTest(readme=readme):
                 text = (ROOT / readme).read_text(encoding="utf-8")
@@ -147,7 +147,7 @@ class RoadmapTests(unittest.TestCase):
                 self.assertNotIn("publication pending", row)
 
     def test_current_version_matches_security_support_and_navigation(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         major_minor = ".".join(version.split(".")[:2]) + ".x"
         security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
         self.assertIn(f"| `{major_minor}` | current release line", security)
@@ -170,7 +170,7 @@ class RoadmapTests(unittest.TestCase):
                 self.assertNotIn("\\n|", text)
 
     def test_current_status_headers_match_root_version(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
         major_minor = ".".join(version.split(".")[:2]) + ".x"
         for prefix in ("", "zh-CN/"):
             for page in ("project/status/contract-status.md",

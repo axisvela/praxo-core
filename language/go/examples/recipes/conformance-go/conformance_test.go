@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/axisvela/praxo-core/v2/pkg/conformance"
-	"github.com/axisvela/praxo-core/v2/pkg/model"
-	"github.com/axisvela/praxo-core/v2/pkg/retriever"
+	"github.com/axisvela/praxo-core-go/v2/pkg/conformance"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/retriever"
 )
 
 type fakeModel struct{}

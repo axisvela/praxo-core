@@ -7,7 +7,7 @@ cannot modify it.
 
 The runnable project is
 [`language/go/examples/workspace-agent`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/workspace-agent).
-It uses the published `github.com/axisvela/praxo-core/v2` module without a
+It uses the published `github.com/axisvela/praxo-core-go/v2` module without a
 repository replacement.
 
 ## What You Need

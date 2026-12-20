@@ -13,9 +13,9 @@ From the repository root, run the two Go modules separately:
 (cd adapters/kelivela && GOWORK=off go test -v ./...)
 ```
 
-The [workspace example](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/example)
+The [workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/example)
 uses an in-memory provider to check command results, file transfers, attach and
-close. The [KELIVELA client adapter](https://github.com/axisvela/praxo-core/tree/main/adapters/kelivela)
+close. The [KELIVELA client adapter](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/kelivela)
 uses a local HTTP fixture to check the same operations across the service
 boundary. Its `CleanupDestroy` policy requests destruction and waits for
 confirmation, while `CleanupDetach` leaves the sandbox running.
@@ -139,7 +139,7 @@ a backend type. In particular, a backend that happens to implement
 not grant it. The evaluation `Tools` helper validates the profile first and
 returns an error for invalid configuration; it does not fall back to a partial
 or executable tool set. The implementation lives in
-[`adapters/workspace/profile`](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace/profile).
+[`adapters/workspace/profile`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace/profile).
 
 Do not collapse state, local filesystem, and sandbox into one core `Backend`
 interface. Their authorization, lifecycle, failure, and isolation semantics are
@@ -267,7 +267,7 @@ A workspace/session contract is ready for `pkg/` only when:
 
 Until then, the contract stays in an adapter or evaluation module. The current
 spike lives in
-[`adapters/workspace`](https://github.com/axisvela/praxo-core/tree/main/adapters/workspace)
+[`adapters/workspace`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace)
 and provides the candidate contract, an in-memory fake, conformance checks, and
 profile composition. KELIVELA owns all four migrated remote provider adapters.
 Neither path has been verified against a live provider in this environment.

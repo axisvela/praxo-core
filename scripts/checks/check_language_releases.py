@@ -81,7 +81,7 @@ FRESHNESS_NAME_TO_KEY = {
 }
 PRIMARY_REGISTRY_KEYS = {"Go", "Python", "TypeScript", "Java", "Rust", "C#", "R"}
 MANIFESTS = {
-    "Go": ("VERSION", r"(?m)^(\S+)$"),
+    "Go": ("language/go/VERSION", r"(?m)^(\S+)$"),
     "Python": ("language/python/pyproject.toml", r'(?m)^version\s*=\s*"([^"]+)"'),
     "TypeScript": ("language/typescript/package.json", r'"version"\s*:\s*"([^"]+)"'),
     "Java": ("language/java/pom.xml", r"<artifactId>praxo-core</artifactId>\s*<version>([^<]+)</version>"),

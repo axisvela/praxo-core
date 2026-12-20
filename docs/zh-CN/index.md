@@ -20,7 +20,7 @@ PRAXO-CORE（也写作 praxocore）无需重复实现 Agent 循环、模型抽�
 ## 从 Go 开始
 
 ```bash
-go get github.com/axisvela/praxo-core/v2
+go get github.com/axisvela/praxo-core-go/v2
 ```
 
 通过[快速开始](getting-started/quickstart.md)连接 Ollama 或 OpenAI 兼容端点。
@@ -60,7 +60,7 @@ go get github.com/axisvela/praxo-core/v2
 
 ## 当前版本
 
-Go `v2.19.1` 是当前源码准备版本；变更与限制见 [2.19.1 版本说明](releases/2.19.1.md)。可省略版本安装：`go get github.com/axisvela/praxo-core/v2`（注册表发布可能落后于源码）。更早版本见 [版本概览](releases/index.md)。
+Go `v2.20.0` 是当前源码准备版本；变更与限制见 [2.20.0 版本说明](releases/2.20.0.md)。可省略版本安装：`go get github.com/axisvela/praxo-core-go/v2`（注册表发布可能落后于源码）。更早版本见 [版本概览](releases/index.md)。
 
 PRAXO-CORE 是框架，不是托管服务或开箱即用的聊天产品。
 [AxisVela 生态集成](integrations/ecosystem.md)是可选项。

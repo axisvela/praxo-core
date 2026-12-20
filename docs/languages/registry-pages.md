@@ -68,8 +68,8 @@ python -m scripts.discovery.repository_discovery
 python -m unittest discover -s scripts -t . -p test_discovery.py -v
 ```
 
-The proposal covers the canonical repository, 22 discovery mirrors, and nine
-publication-source splits. Topics follow GitHub's 20-topic limit and syntax.
+The proposal covers the canonical repository, 21 discovery mirrors, and ten
+publication-source repositories (including the Go module publication mirror). Topics follow GitHub's 20-topic limit and syntax.
 The canonical proposal retains the existing descriptive topics and adds both
 product spellings; language proposals combine shared product terms with their
 own language and ecosystem terms. Review differences against live topics before
@@ -119,7 +119,7 @@ do not repair them. A new publication and a fresh audit are still required.
 
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core/v2@v2.16.0) | `v2.16.0` | README installs `@v2.16.0` and calls `v2.16.0` current | Rendered-page re-audit pending |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.16.0) | `v2.16.0` | README installs `@v2.16.0` and calls `v2.16.0` current | Rendered-page re-audit pending |
 | Python | [PyPI](https://pypi.org/project/praxo-core/0.17.0/) | `0.17.0` | Published 2026-12-12; 0.17.0 current | Rendered-page re-audit pending |
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0) | `0.17.0` | Published 2026-12-12; page re-audit pending | Rendered-page re-audit pending |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/praxo-core-0.17.1.pom) | `0.17.1` | SCM tag is `java/v0.17.1`; published 2026-12-12 | Rendered-page re-audit pending |
@@ -129,7 +129,7 @@ do not repair them. A new publication and a fresh audit are still required.
 | Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.11.0) | `0.11.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 
 The Go release documentation date is 2026-11-27; the
-[proxy publication timestamp](https://proxy.golang.org/github.com/axisvela/praxo-core/v2/@v/v2.11.3.info)
+[proxy publication timestamp](https://proxy.golang.org/github.com/axisvela/praxo-core-go/v2/@v/v2.11.3.info)
 is 2026-11-27 UTC. Neither supports the earlier claimed 2026-11-16 page acceptance
 or 2026-11-20 release date. No remote correction is claimed here.
 

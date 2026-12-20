@@ -480,7 +480,7 @@
         "praxocore"
       ],
       "repository": "axisvela/praxo-core-go",
-      "repository_kind": "discovery-mirror",
+      "repository_kind": "publication-source",
       "topics": [
         "praxo-core",
         "praxocore",
@@ -502,17 +502,17 @@
       ]
     },
     "docs": "https://axisvela.github.io/praxo-core/",
-    "install": "go get github.com/axisvela/praxo-core/v2",
-    "package": "github.com/axisvela/praxo-core/v2",
+    "install": "go get github.com/axisvela/praxo-core-go/v2",
+    "package": "github.com/axisvela/praxo-core-go/v2",
     "published_version": "v2.16.0",
     "registry": "Go module proxy / pkg.go.dev",
-    "source_install": "Source checkout: . (see README)",
-    "source_version": "v2.19.1",
+    "source_install": "Source checkout: language/go (see README)",
+    "source_version": "v2.20.0",
     "spec_version": "0.3.0",
-    "status": "published v2.16.0; source tag v2.19.1; portable configuration",
-    "tag": "v2.19.1",
+    "status": "published v2.16.0 on legacy module path; source tag v2.20.0; module path github.com/axisvela/praxo-core-go/v2; new module publication pending; portable configuration",
+    "tag": "v2.20.0",
     "tier": "Core (reference)",
-    "url": "https://pkg.go.dev/github.com/axisvela/praxo-core/v2"
+    "url": "https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2"
   },
   "Haskell": {
     "dir": "language/haskell",

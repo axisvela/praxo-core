@@ -1,6 +1,6 @@
 # Public Roadmap
 
-Current core release: `2.19.1`.
+Current core release: `2.20.0`.
 
 ## Current Source and Distribution
 
@@ -10,7 +10,11 @@ missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old d
 See [governance migration](../release/migration-governance.md).
 
 The `v2.19.1` source tag, matching GitHub Release (Latest), and Go module proxy
-resolution were verified on 2026-12-20. Language registry publication remains
+resolution were verified on 2026-12-20.
+The Go reference implementation has moved to `language/go/` with module path
+`github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
+`v2.19.1` and new Go module releases are published from the
+`axisvela/praxo-core-go` repository. Language registry publication remains
 separate: TypeScript `0.21.1` is staged for npm approval, and Java `0.21.1`
 Maven Central publication is deferred. Source version, source tag, Release
 assets, registry availability and consumer acceptance are separate claims. See

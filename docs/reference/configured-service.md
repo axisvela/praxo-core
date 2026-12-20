@@ -5,7 +5,7 @@
 PRAXO-CORE (praxo-core, praxocore) remains an embeddable MIT framework. This
 proposal describes an optional service boundary over native Framework
 Implementations, not a managed platform or another agent loop. Existing HTTP
-examples and the local prototype under `tests/portable-config/service` do not
+examples and the local prototype under `language/go/tests/portable-config/service` do not
 implement the API proposed here.
 
 Configurable services, the common HTTP API, and the independent shared UI are

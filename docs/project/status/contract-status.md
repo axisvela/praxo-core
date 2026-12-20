@@ -1,7 +1,7 @@
 # Contract and Evidence Status
 
 **Status:** public planning reference, source/default and GitHub release status reconciled 2026-12-20. Current core release:
-`2.19.1`. Historical evidence retains its original revisions and limits. This page defines the
+`2.20.0`. Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 

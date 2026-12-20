@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/axisvela/praxo-core/v2/pkg/checkpoint"
+	"github.com/axisvela/praxo-core-go/v2/pkg/checkpoint"
 )
 
 type fileStore struct {

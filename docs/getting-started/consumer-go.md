@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core/v2@v2.16.0
+go get github.com/axisvela/praxo-core-go/v2@v2.16.0
 ```
 
 ## Application Source
@@ -76,7 +76,7 @@ counter. An empty allowlist is not a deny-all configuration in the current API.
 ### Published-Package Upgrades
 
 From a source checkout, `python -m scripts.consumers.go.test_go_upgrade -v` creates one fresh
-consumer, installs the historical version pinned by `tests/consumer/go.mod`,
+consumer, installs the historical version pinned by `language/go/tests/consumer/go.mod`,
 then upgrades that same application to the Go version in the package map.
 It rejects module replacements, checks both exact dependency versions, and
 requires unchanged application source. The historical phase checks basic

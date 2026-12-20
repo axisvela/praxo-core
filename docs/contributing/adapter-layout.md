@@ -6,9 +6,9 @@ Adapters are optional, may change independently, and must not widen the Go API.
 
 ## Go
 
-- Core: `pkg/...`
-- Optional adapters: `adapters/<name>/` as independent modules
-- Remote sandbox client: `adapters/kelivela/`, which depends on the KELIVELA Go
+- Core: `language/go/pkg/...`
+- Optional adapters: `language/go/adapters/<name>/` as independent modules
+- Remote sandbox client: `language/go/adapters/kelivela/`, which depends on the KELIVELA Go
   SDK and maps it to `vfs.Backend`, `vfs.Executor`, and `sandbox.Sandbox`
 - Shared specification: `spec/`
 

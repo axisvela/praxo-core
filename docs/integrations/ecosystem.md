@@ -26,22 +26,22 @@ module demonstrates MCP resources and prompts with an in-memory server.
 
 ## Adapter Modules
 
-- [`adapters/openaicompat`](https://github.com/axisvela/praxo-core/tree/main/adapters/openaicompat) is a standard-library
+- [`adapters/openaicompat`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/openaicompat) is a standard-library
   OpenAI-compatible model adapter. It works with Ollama, vLLM, and hosted
   OpenAI-compatible endpoints.
-- [`adapters/mcp`](https://github.com/axisvela/praxo-core/tree/main/adapters/mcp) is an optional MCP module for tools,
+- [`adapters/mcp`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/mcp) is an optional MCP module for tools,
   resources, and prompts. It is a separate Go module so the core framework does
   not depend on the MCP Core.
-- [`adapters/otel`](https://github.com/axisvela/praxo-core/tree/main/adapters/otel) is an optional OpenTelemetry event sink.
+- [`adapters/otel`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel) is an optional OpenTelemetry event sink.
   It maps lifecycle events to spans without adding OpenTelemetry to the core
   module.
-- [`adapters/anthropic`](https://github.com/axisvela/praxo-core/tree/main/adapters/anthropic) is a native Anthropic Messages
+- [`adapters/anthropic`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/anthropic) is a native Anthropic Messages
   adapter with tool calls, usage, and SSE streaming.
-- [`adapters/gemini`](https://github.com/axisvela/praxo-core/tree/main/adapters/gemini) is a native Gemini generateContent
+- [`adapters/gemini`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/gemini) is a native Gemini generateContent
   adapter with function calls and SSE streaming.
-- [`adapters/harmovela`](https://github.com/axisvela/praxo-core/tree/main/adapters/harmovela) publishes lifecycle events
+- [`adapters/harmovela`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/harmovela) publishes lifecycle events
   through the Harmovela HTTP events API without importing the Harmovela Core.
-- [`adapters/a2a`](https://github.com/axisvela/praxo-core/tree/main/adapters/a2a) exposes an agent as an A2A
+- [`adapters/a2a`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/a2a) exposes an agent as an A2A
   server executor for agent-to-agent clients.
 
 ## NOETIVELA and Model Routing

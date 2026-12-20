@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-GO_MOD = re.compile(r"require\s+github\.com/axisvela/praxo-core/v2\s+v(\d+\.\d+\.\d+)")
+GO_MOD = re.compile(r"require\s+github\.com/axisvela/praxo-core-go/v2\s+v(\d+\.\d+\.\d+)")
 PY_REQ = re.compile(r"^praxo-core==(\d+\.\d+\.\d+)\s*$", re.MULTILINE)
 RUBY_GEM = re.compile(r"gem\s+['\"]praxo-core['\"]\s*,\s*['\"]([^'\"]+)['\"]")
 ELIXIR_DEP = re.compile(r"\{:praxo_core,\s*\"~>\s*([0-9.]+)\"")
@@ -78,7 +78,7 @@ def validate(root: Path) -> list[str]:
     registry = _registry_versions(root)
     expected = {name: registry.get(name) or version for name, version in entry_points.items()}
 
-    version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    version = (root / "language/go/VERSION").read_text(encoding="utf-8").strip()
     if entry_points.get("Go") != version:
         errors.append(f"Go map {entry_points.get('Go')!r} != source {version!r}")
 

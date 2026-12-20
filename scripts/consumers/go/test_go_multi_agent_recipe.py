@@ -23,7 +23,7 @@ class GoMultiAgentRecipeTests(unittest.TestCase):
                 shutil.copy2(source, directory)
             commands = [
                 ["mod", "init", "example.com/praxo-multi-agent"],
-                ["get", "github.com/axisvela/praxo-core/v2@v" + version],
+                ["get", "github.com/axisvela/praxo-core-go/v2@v" + version],
                 ["mod", "tidy"],
                 ["test", "-mod=readonly", "-v", "./..."],
                 ["vet", "-mod=readonly", "./..."],

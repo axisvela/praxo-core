@@ -37,7 +37,7 @@ class ConsumerPinTests(unittest.TestCase):
             root / "language/rust/examples/foo",
         ):
             path.mkdir(parents=True)
-        (root / "VERSION").write_text("2.7.0\n", encoding="utf-8")
+        (root / "language/go/VERSION").write_text("2.7.0\n", encoding="utf-8")
         (root / "docs/getting-started/agent-integration.json").write_text(
             json.dumps(
                 {
@@ -58,7 +58,7 @@ class ConsumerPinTests(unittest.TestCase):
             encoding="utf-8",
         )
         (root / "language/go/examples/consumer-go/go.mod").write_text(
-            "module example.com/starter\n\nrequire github.com/axisvela/praxo-core/v2 v2.7.0\n",
+            "module example.com/starter\n\nrequire github.com/axisvela/praxo-core-go/v2 v2.7.0\n",
             encoding="utf-8",
         )
         (root / "language/python/examples/consumer/requirements.txt").write_text(
@@ -163,7 +163,7 @@ class ConsumerPinTests(unittest.TestCase):
         self.build()
         path = self.root / "language/go/examples/consumer-go/go.mod"
         path.write_text(
-            "module example.com/starter\n\nrequire github.com/axisvela/praxo-core/v2 v2.6.0\n",
+            "module example.com/starter\n\nrequire github.com/axisvela/praxo-core-go/v2 v2.6.0\n",
             encoding="utf-8",
         )
         self.assertTrue(any("consumer-go" in error for error in self.errors()))

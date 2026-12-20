@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## [2.20.0] - 2026-12-20
+
+Source tag `v2.20.0`.
+
+### Breaking Changes
+
+- The Go reference module moved from the monorepo root to `language/go/`.
+  The module path changed from `github.com/axisvela/praxo-core/v2` to
+  `github.com/axisvela/praxo-core-go/v2`. Consumers must update `go.mod`,
+  Go imports, and adapter imports as described in
+  [Go Module Migration](docs/project/release/migration-v2.md#go-module-migration-2026-12-20).
+- The Go module is published from the `axisvela/praxo-core-go` repository.
+  Existing tags on `github.com/axisvela/praxo-core/v2` remain immutable and
+  receive no further releases.
+
+### Changed
+
+- Go source, adapters, bridge commands, tests, API snapshots, benchmark code,
+  `VERSION`, and shared contract test fixtures now live under `language/go/`.
+  The Go module and every nested Go module use the
+  `github.com/axisvela/praxo-core-go` module path prefix.
+- The Go mirror generator now flattens `language/go/` to the root of
+  `axisvela/praxo-core-go` and includes the shared `spec/` directory, so the
+  repository is a Go module publication mirror with a Go-specific README.
+- CI routing, release metadata checks, consumer-pin checks, execution
+  correctness runner, behavior lab commands, API snapshot tooling, and
+  documentation generators now use the `language/go/` source layout.
+- Documentation, diagrams, repository indexes, and AGENTS build commands now
+  describe the new Go location and module path. The Go registry metadata marks
+  the repository as a publication source; the legacy published version remains
+  recorded while the new module path awaits its first mirror tag.
+
+### Verification
+
+- `cd language/go`: `GOWORK=off go test ./...`, `go vet ./...`, and
+  `go build ./...` pass.
+- A temporary flattened copy of the Go mirror passes `go test ./...` across
+  59 packages.
+- Release metadata, registry state, consumer pin, language release, CI routing,
+  discovery, execution-correctness, and validation script checks pass.
+
 ## [2.19.1] - 2026-12-20
 
 Source tag `v2.19.1`.
