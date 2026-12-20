@@ -246,10 +246,12 @@ func discoverSplitParity(root string) (map[string]string, []string) {
 		}
 		tag := strings.Trim(strings.TrimSpace(cells[4]), "`")
 		if slug, _, ok := strings.Cut(tag, "/v"); ok {
-			if _, exists := scopes[slug]; exists {
-				problems = append(problems, fmt.Sprintf("duplicate language release scope %s", slug))
+			if !strings.Contains(cells[2], "(reference)") {
+				if _, exists := scopes[slug]; exists {
+					problems = append(problems, fmt.Sprintf("duplicate language release scope %s", slug))
+				}
+				scopes[slug] = s
 			}
-			scopes[slug] = s
 		} else {
 			if !strings.Contains(cells[2], "(reference)") {
 				key := strings.ToLower(strings.TrimSpace(language))
