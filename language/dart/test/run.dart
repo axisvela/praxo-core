@@ -1879,10 +1879,18 @@ void _exec03BatchOutcomes() {
 void _exec04CancelCommit() {
   var cancelled = false;
   final preCommitSink = _ExecSink();
+  final preCommitProjections = <dynamic>[];
   final preCommit = CandidateOptions(_ExecStaticModel('done'), scope: const []);
   preCommit.policy = (_) => const Decision(allowed: true);
   preCommit.cancellation = () => cancelled;
   preCommit.events = preCommitSink;
+  preCommit.onStream = (part) {
+    if (part.kind == 'values' &&
+        part.data is Map &&
+        (part.data as Map)['status'] != null) {
+      preCommitProjections.add(part.data);
+    }
+  };
   preCommit.middleware = [
     CandidateMiddleware(afterRun: (result, error) {
       cancelled = true;
@@ -1900,6 +1908,40 @@ void _exec04CancelCommit() {
       'EXEC-04 pre-commit terminal');
   check(_terminalCount(preCommitSink.types) == 1,
       'EXEC-04 pre-commit single terminal event');
+  check(preCommitProjections.length == 1,
+      'EXEC-04 pre-commit cancellation projection once');
+  check(
+      Json.equals(preCommitProjections.first,
+          {'status': 'cancelled', 'reason': 'AGENT_CANCELLED'}),
+      'EXEC-04 pre-commit cancellation projection payload');
+
+  final throwingSink = _ExecSink();
+  final throwing = CandidateOptions(_ExecStaticModel('done'), scope: const []);
+  throwing.policy = (_) => const Decision(allowed: true);
+  throwing.cancellation = () => true;
+  throwing.events = throwingSink;
+  throwing.onStream = (part) {
+    if (part.kind == 'values' &&
+        part.data is Map &&
+        (part.data as Map)['status'] != null) {
+      throw StateError('stream failed');
+    }
+  };
+  Object? throwingFailure;
+  try {
+    CandidateRunner(throwing).run(const Session(id: 'exec-04c'), 'go');
+  } catch (error) {
+    throwingFailure = error;
+  }
+  check(
+      throwingFailure is CandidateError &&
+          throwingFailure.code == 'AGENT_CANCELLED' &&
+          throwingFailure.operation == 'run.execute',
+      'EXEC-04 stream failure preserves cancellation');
+  check(throwingSink.types.join(',') == 'run.started,run.failed',
+      'EXEC-04 stream failure still emits terminal');
+  check(_terminalCount(throwingSink.types) == 1,
+      'EXEC-04 stream failure single terminal event');
 
   cancelled = false;
   final committedSink = _ExecSink((event) {

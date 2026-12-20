@@ -197,6 +197,14 @@ class CandidateRunner {
         _afterRun(entered, null, classified);
       }
       if (!suppressFailureEvent) {
+        if (classified.code == 'AGENT_CANCELLED') {
+          try {
+            _emitStream(plan, runId, session.id, 'values', 0, {
+              'status': 'cancelled',
+              'reason': 'AGENT_CANCELLED',
+            });
+          } catch (_) {}
+        }
         try {
           _emit(plan, 'run.failed', session.id, runId, classified.projection);
         } catch (_) {}
