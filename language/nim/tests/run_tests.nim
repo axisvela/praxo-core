@@ -2029,6 +2029,103 @@ proc testPortableConfig() =
   expectPortable("""{"localId":"a","core_config_version":"1.0","app":{"name":"A"},"model":{"id":"m"},"extensions":[{"id":"acme"}]}""",
     psInvalidSchema, "INVALID_SCHEMA", known)
 
+proc testExecutionDeadlineOutcome() =
+  var ledger = newMemoryOutcomeLedger()
+  var options = candidateBase()
+  options.options.model = callbackModel(proc(request: Request): Response =
+    assert deadlineActive() and deadlineOwned()
+    assert remainingTimeMs().isSome
+    return newResponse(newMessageAssistant("done")))
+  options.deadlineMs = some(1000)
+  options.outcomeLedger = proc(record: OutcomeRecord) =
+    recordOutcome(ledger, record)
+  let ok = runCandidate(options, newSession("deadline-ok"), "go")
+  assert ok.output == "done"
+  assert not deadlineActive()
+  assert ledger.allRecords.len == 1
+  let okRecord = ledger.allRecords[0]
+  assert okRecord.state == "succeeded" and okRecord.reason == "OK"
+  assert okRecord.effectCertainty == "unknown" and not okRecord.retryAuthorized
+
+  ledger = newMemoryOutcomeLedger()
+  var expired = candidateBase()
+  expired.options.model = callbackModel(proc(request: Request): Response =
+    while not deadlineExpired():
+      discard
+    return newResponse(newMessageAssistant("late")))
+  expired.deadlineMs = some(1)
+  expired.outcomeLedger = proc(record: OutcomeRecord) =
+    recordOutcome(ledger, record)
+  let deadlineError = expectCandidateError("AGENT_DEADLINE_EXCEEDED",
+    "run.execute", proc() =
+      discard runCandidate(expired, newSession("deadline-expired"), "go"))
+  assert deadlineError.category == "lifecycle"
+  assert not deadlineActive()
+  assert ledger.allRecords.len == 1
+  let expiredRecord = ledger.allRecords[0]
+  assert expiredRecord.state == "failed"
+  assert expiredRecord.reason == "AGENT_DEADLINE_EXCEEDED"
+  assert expiredRecord.effectCertainty == "unknown"
+
+  ledger = newMemoryOutcomeLedger()
+  var cancelled = candidateBase()
+  cancelled.options.model = staticModel("done")
+  cancelled.cancellation = proc(): bool = true
+  cancelled.outcomeLedger = proc(record: OutcomeRecord) =
+    recordOutcome(ledger, record)
+  discard expectCandidateError("AGENT_CANCELLED", "run.execute", proc() =
+    discard runCandidate(cancelled, newSession("deadline-cancel"), "go"))
+  assert ledger.allRecords.len == 1
+  assert ledger.allRecords[0].state == "cancelled"
+  assert ledger.allRecords[0].reason == "AGENT_CANCELLED"
+
+  var combined = candidateBase()
+  combined.options.model = callbackModel(proc(request: Request): Response =
+    raise newException(ValueError, "model failed"))
+  let cleanupError = newException(ValueError, "cleanup failed")
+  combined.afterRun = @[
+    proc(runResult: Option[RunResult], error: CandidateError) {.closure.} =
+      raise cleanupError
+  ]
+  combined.outcomeLedger = proc(record: OutcomeRecord) =
+    raise newException(ValueError, "ledger failed")
+  let primary = expectCandidateError("AGENT_MODEL_FAILED", "model.generate",
+    proc() =
+      discard runCandidate(combined, newSession("deadline-secondary"), "go"))
+  let secondary = secondaryErrorsOf(primary)
+  assert secondary.len >= 2
+  var sawCleanup = false
+  var sawLedger = false
+  for item in secondary:
+    let candidate = cast[CandidateError](item)
+    assert candidate.cause != nil
+    let message = candidate.cause.msg
+    if message == "cleanup failed":
+      sawCleanup = true
+    if message == "ledger failed":
+      sawLedger = true
+  assert sawCleanup and sawLedger
+
+  var rejected = false
+  try:
+    validateOutcomeRecord(OutcomeRecord(runId: "", sessionId: "s",
+                                        state: "failed", reason: "X",
+                                        effectCertainty: "unknown",
+                                        retryAuthorized: false))
+  except ValueError:
+    rejected = true
+  assert rejected
+  rejected = false
+  try:
+    validateOutcomeRecord(OutcomeRecord(runId: "r", sessionId: "s",
+                                        state: "failed", reason: "X",
+                                        effectCertainty: "unknown",
+                                        retryAuthorized: true))
+  except ValueError:
+    rejected = true
+  assert rejected
+
+
 testCandidateGovernance()
 testCandidateRetainedGovernance()
 testCandidateToolBinding()
@@ -2040,6 +2137,7 @@ testExec04CancellationTerminalOrdering()
 testExec05PrimaryErrorPrecedence()
 testExec06CompletionDeliveryNoOpposite()
 testErr03EffectCertainty()
+testExecutionDeadlineOutcome()
 testObs01BoundedMetricLabels()
 testPortableConfig()
 testPortableSharedConfig()
