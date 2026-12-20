@@ -319,11 +319,13 @@ program execution_tests
   call check(count_events(sink, 'run.failed') == 1 .and. count_events(sink, 'run.completed') == 0, &
     'EXEC-03 one terminal failure event')
 
+  call reset_hooks()
   call direct_response(providers(5), 'cancel')
   call prepare(options, providers(5), regs(1), [character(len=1) ::])
   options%scope_provided = .true.
   hook_cancelled = .true.
   options%base%cancelled => hook_cancel
+  options%base%on_stream => hook_stream
   call prepare_sink(sink)
   options%base%events => sink
   call execution_run(options, state, 'go', 'exec04', result, failure, delivery)
@@ -332,6 +334,25 @@ program execution_tests
   call check(count_events(sink, 'run.started') == 1 .and. count_events(sink, 'run.failed') == 1, &
     'EXEC-04 single terminal event after cancellation')
   call check(count_events(sink, 'run.completed') == 0, 'EXEC-04 cancellation not lost to completion')
+  call check(hook_cancelled_stream_count == 1 .and. hook_cancelled_stream_step == 0, &
+    'EXEC-04 cancellation stream projection')
+  call check(hook_cancelled_stream_data == '{"status":"cancelled","reason":"AGENT_CANCELLED"}', &
+    'EXEC-04 cancellation projection data')
+
+  call reset_hooks()
+  call direct_response(providers(5), 'cancel')
+  call prepare(options, providers(5), regs(1), [character(len=1) ::])
+  options%scope_provided = .true.
+  hook_cancelled = .true.
+  hook_fail_cancelled_stream = .true.
+  options%base%cancelled => hook_cancel
+  options%base%on_stream => hook_stream
+  call prepare_sink(sink)
+  options%base%events => sink
+  call execution_run(options, state, 'go', 'exec04b', result, failure, delivery)
+  call check(failure%code == 'AGENT_CANCELLED', 'EXEC-04 stream failure preserves cancellation')
+  call check(hook_cancelled_stream_count == 1, 'EXEC-04 cancellation projection attempted once')
+  call check(count_events(sink, 'run.failed') == 1, 'EXEC-04 stream failure terminal event')
   call execution_terminal_init(term)
   call execution_terminal_begin(term)
   call execution_terminal_cancel(term)

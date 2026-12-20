@@ -107,17 +107,12 @@ contains
     type(tool_call) :: call
     type(message), allocatable :: compacted(:)
     type(json_document) :: arguments
-    type(sdk_error) :: redaction_error
-    character(:), allocatable :: output
-    character(:), allocatable :: redacted
+    type(sdk_error) :: redaction_error, first_error, hook_error
+    character(:), allocatable :: output, redacted, interrupt_response, original_name, original_arguments, active_name, active_arguments
     integer :: steps, i, j, step_limit, call_count, entered, hook_index
     logical :: context_ok, first_failure, skip_call, use_parallel, empty_scope
-    type(sdk_error) :: first_error, hook_error
-    character(:), allocatable :: interrupt_response
     type(tool_call), allocatable :: prepared_calls(:)
     type(tool_batch_result), allocatable :: batch_results(:)
-    character(:), allocatable :: original_name, original_arguments, active_name, active_arguments
-
     result%run_id = run_id
     result%output = ''
     if (options%require_policy .and. .not. associated(options%gate)) then
@@ -324,6 +319,11 @@ contains
     end do
     if (.not. error%failed()) error%code = 'AGENT_MAX_STEPS'
     call run_after(entered, result, error)
+    if (string_value(error%code) == 'AGENT_CANCELLED') then
+      output = string_value(error%code)
+      call emit_stream('values', 0, '{"status":"cancelled","reason":"AGENT_CANCELLED"}')
+      error%code = output
+    end if
     call emit('run.failed')
   contains
     logical function allowed(name)

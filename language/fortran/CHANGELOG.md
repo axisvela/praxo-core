@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
 - Enforce the praxo-re2-portable-v1 JSON Schema pattern profile before
   invoking RE2, rejecting unsupported syntax and pathological quantified
   structures explicitly, and tighten malformed schema shape rejection.

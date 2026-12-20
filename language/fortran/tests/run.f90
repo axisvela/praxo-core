@@ -379,10 +379,28 @@ program core_tests
   hook_cancelled = .false.
   options%provider => cancel_provider
   options%cancelled => hook_cancel
+  options%on_stream => hook_stream
   call run()
   call check(string_value(error%code) == 'AGENT_CANCELLED', 'model cancellation')
   call check(size(sink%items) == 2 .and. sink%items(2)%kind == 'run.failed', &
     'model cancellation events')
+  call check(hook_cancelled_stream_count == 1 .and. hook_cancelled_stream_step == 0, &
+    'model cancellation stream projection')
+  call check(hook_cancelled_stream_data == '{"status":"cancelled","reason":"AGENT_CANCELLED"}', &
+    'model cancellation projection data')
+
+  call reset()
+  hook_cancelled = .false.
+  hook_fail_cancelled_stream = .true.
+  options%provider => cancel_provider
+  options%cancelled => hook_cancel
+  options%on_stream => hook_stream
+  call run()
+  call check(string_value(error%code) == 'AGENT_CANCELLED', &
+    'stream failure preserves cancellation')
+  call check(hook_cancelled_stream_count == 1, 'cancellation projection attempted once')
+  call check(size(sink%items) == 2 .and. sink%items(2)%kind == 'run.failed', &
+    'stream failure cancellation terminal event')
 
   call reset()
   call tool_script()
