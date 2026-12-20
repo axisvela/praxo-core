@@ -15,9 +15,80 @@ public struct ValidationError {
 
 public enum JsonSchema {
     public static func validate(_ schema: Any?, _ data: Any?) -> [ValidationError] {
+        if let message = schemaShapeError(schema, depth: 0) {
+            return [ValidationError(path: "$", message: message)]
+        }
         var errors: [ValidationError] = []
         visit(schema as? [String: Any] ?? [:], data, "$", &errors)
         return errors
+    }
+
+    private static func schemaShapeError(_ raw: Any?, depth: Int) -> String? {
+        if raw == nil || raw is NSNull {
+            return nil
+        }
+        if depth > 64 {
+            return "schema nesting exceeds capacity"
+        }
+        guard let schema = raw as? [String: Any] else {
+            return "schema must be an object"
+        }
+        for keyword in ["type", "pattern", "description"] {
+            if let value = schema[keyword], !(value is NSNull), !(value is String) {
+                return "invalid schema \(keyword)"
+            }
+        }
+        if let properties = schema["properties"], !(properties is NSNull) {
+            guard let children = properties as? [String: Any] else {
+                return "invalid schema properties"
+            }
+            for (_, child) in children {
+                if child is NSNull {
+                    continue
+                }
+                if !(child is [String: Any]) {
+                    return "invalid schema property"
+                }
+                if let message = schemaShapeError(child, depth: depth + 1) {
+                    return message
+                }
+            }
+        }
+        if let items = schema["items"], !(items is NSNull) {
+            guard items is [String: Any] else {
+                return "invalid schema items"
+            }
+            if let message = schemaShapeError(items, depth: depth + 1) {
+                return message
+            }
+        }
+        if let required = schema["required"], !(required is NSNull) {
+            guard let values = required as? [Any],
+                  values.allSatisfy({ $0 is String }) else {
+                return "invalid schema required"
+            }
+        }
+        if let values = schema["enum"], !(values is NSNull), !(values is [Any]) {
+            return "invalid schema enum"
+        }
+        for keyword in ["minLength", "maxLength"] {
+            if let value = schema[keyword], !(value is NSNull) {
+                guard let number = value as? NSNumber, !isBoolean(number),
+                      number.doubleValue.isFinite,
+                      number.doubleValue.truncatingRemainder(dividingBy: 1) == 0 else {
+                    return "invalid schema \(keyword)"
+                }
+            }
+        }
+        for keyword in ["minimum", "maximum"] {
+            if let value = schema[keyword], !(value is NSNull) {
+                guard let number = value as? NSNumber, !isBoolean(number),
+                      number.doubleValue.isFinite else {
+                    return "invalid schema \(keyword)"
+                }
+            }
+        }
+        return nil
     }
 
     private static func visit(
@@ -121,12 +192,12 @@ public enum JsonSchema {
             errors.append(ValidationError(path: path, message: "max length \(max), got \(length)"))
         }
         if let pattern = schema["pattern"] as? String {
-            if let regex = try? NSRegularExpression(pattern: pattern) {
-                let range = NSRange(text.startIndex..<text.endIndex, in: text)
-                if regex.firstMatch(in: text, range: range) == nil {
+            do {
+                let matched = try PortablePattern.matches(pattern: pattern, text: text)
+                if !matched {
                     errors.append(ValidationError(path: path, message: "pattern '\(pattern)' not matched"))
                 }
-            } else {
+            } catch {
                 errors.append(ValidationError(path: path, message: "invalid pattern '\(pattern)'"))
             }
         }
