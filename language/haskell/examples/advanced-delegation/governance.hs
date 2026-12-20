@@ -161,6 +161,8 @@ baseOptions generateFn invokeFn = AgentOptions
     , onDelta = Nothing
     , generateStream = Nothing
     , onStream = Nothing
+    , deadline = Nothing
+    , outcomeLedger = Nothing
     }
 
 assertTrue :: Bool -> String -> IO ()

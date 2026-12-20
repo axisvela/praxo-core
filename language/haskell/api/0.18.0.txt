@@ -4,7 +4,7 @@
 ## Praxo.Agent
 data Action = Action { actionKind :: String, actionSessionId :: String, actionToolName :: String, actionArguments :: Json } deriving (Eq, Show)
 data AgentError = AgentError { errorCode :: String, errorMessage :: String } deriving (Eq, Show)
-data AgentOptions = AgentOptions { generate :: [Message] -> IO (Either AgentError Response), invoke :: ToolCall -> IO (Either AgentError Json), emit :: String -> IO (Either AgentError ()), maxSteps :: Int, maxTokens :: Integer, policy :: Maybe (Action -> Bool), allowedTools :: [String], requirePolicy :: Bool, requireToolScope :: Bool, runId :: String, sessionId :: String, interruptOn :: [String], onInterruptDecision :: Maybe InterruptHandler, onInterrupt :: Maybe InterruptApproval, beforeTool :: Maybe (ToolCall -> IO (Either AgentError ToolCall)), onDelta :: Maybe (String -> IO ()), generateStream :: Maybe ([Message] -> (String -> IO ()) -> IO (Either AgentError Response)), onStream :: Maybe (StreamPart -> IO (Either AgentError ())) }
+data AgentOptions = AgentOptions { generate :: [Message] -> IO (Either AgentError Response), invoke :: ToolCall -> IO (Either AgentError Json), emit :: String -> IO (Either AgentError ()), maxSteps :: Int, maxTokens :: Integer, policy :: Maybe (Action -> Bool), allowedTools :: [String], requirePolicy :: Bool, requireToolScope :: Bool, runId :: String, sessionId :: String, interruptOn :: [String], onInterruptDecision :: Maybe InterruptHandler, onInterrupt :: Maybe InterruptApproval, beforeTool :: Maybe (ToolCall -> IO (Either AgentError ToolCall)), onDelta :: Maybe (String -> IO ()), generateStream :: Maybe ([Message] -> (String -> IO ()) -> IO (Either AgentError Response)), onStream :: Maybe (StreamPart -> IO (Either AgentError ())), deadline :: Maybe Double, outcomeLedger :: Maybe EX.OutcomeLedger }
 data Interrupt = Interrupt { interruptRunId :: String, interruptSessionId :: String, interruptCall :: ToolCall } deriving (Eq, Show)
 type InterruptApproval = Interrupt -> IO Bool
 data InterruptDecision = InterruptDecision { interruptAction :: String, interruptArguments :: Maybe Json, interruptResponse :: String, interruptReason :: String } deriving (Eq, Show)
@@ -36,6 +36,7 @@ data Boundary
 newtype CandidateFailure = CandidateFailure ClassifiedError
 data ClassifiedError = ClassifiedError
 data EffectCertainty
+attachSecondary :: ClassifiedError -> ClassifiedError -> ClassifiedError
 boundaryFallback :: Boundary -> (String, String)
 boundaryOperation :: Boundary -> String
 candidateError :: String -> String -> String -> ClassifiedError
@@ -46,6 +47,7 @@ metricLabelAllowed :: String -> Bool
 metricLabelNames :: [String]
 metricLabels :: ClassifiedError -> [(String, String)]
 projection :: ClassifiedError -> Json
+secondaryErrors :: ClassifiedError -> [ClassifiedError]
 withEffect :: EffectCertainty -> ClassifiedError -> ClassifiedError
 
 ## Praxo.Candidate.Options
@@ -67,6 +69,28 @@ data SubagentResult = SubagentResult
 type SubagentRunner = SubagentRequest -> IO (Either AgentError SubagentResult)
 data SubagentTask = SubagentTask
 subagentRun :: SubagentRunner -> SubagentRequest -> IO (Either AgentError SubagentTask)
+
+## Praxo.Execution
+data EffectAssessment = EffectAssessment
+data EffectCertainty
+data ExecutionOutcome = ExecutionOutcome
+newtype MemoryOutcomeLedger = MemoryOutcomeLedger (IORef [OutcomeRecord])
+data OutcomeLedger = OutcomeLedger
+data OutcomeRecord = OutcomeRecord
+allOutcomeRecords :: MemoryOutcomeLedger -> IO [OutcomeRecord]
+allRecords :: MemoryOutcomeLedger -> IO [OutcomeRecord]
+assessEffects :: Bool -> Bool -> Bool -> Either String EffectAssessment
+currentDeadline :: IO (Maybe POSIXTime)
+deadlineExpired :: IO Bool
+deadlineOwned :: IO Bool
+executionOutcome :: String -> String -> Bool -> Bool -> Bool -> Either String ExecutionOutcome
+loadOutcome :: MemoryOutcomeLedger -> String -> IO (Maybe OutcomeRecord)
+memoryOutcomeLedger :: MemoryOutcomeLedger -> OutcomeLedger
+newMemoryOutcomeLedger :: IO MemoryOutcomeLedger
+remainingTime :: IO (Maybe Double)
+validateOutcomeRecord :: OutcomeRecord -> Either String ()
+withExecutionDeadline :: Double -> IO a -> IO a
+withMaybeExecutionDeadline :: Maybe Double -> IO a -> IO a
 
 ## Praxo.Gemini
 data GeminiConfig = GeminiConfig

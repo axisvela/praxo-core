@@ -97,6 +97,8 @@ main = do
             , onDelta = Nothing
             , generateStream = Nothing
             , onStream = Nothing
+            , deadline = Nothing
+            , outcomeLedger = Nothing
             }
     result <- runAgent options [] prompt
     case result of
