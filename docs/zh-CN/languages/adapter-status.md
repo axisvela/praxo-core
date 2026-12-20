@@ -59,7 +59,7 @@
 | C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP transport |
 | Fortran | native (transport seam) | `openai_compatible`；调用方提供 HTTP transport |
 | D | native (transport seam) | `OpenAICompatibleModel`；可注入 transport |
-| COBOL | not implemented | 无 HTTP transport；model callback 缺少工具与历史 |
+| COBOL | native (transport seam) | `praxo-openai`；调用方提供 transport program 和可选 delta program；SSE 流式解析重组内容、工具调用、usage 与 finish reason；从 `history.cpy` 输出逐消息 assistant `tool_calls` 历史，工具声明仍由 provider options 提供 |
 | PowerShell | inherited | 使用 C# Core |
 | Visual Basic / F# | inherited | C# Core 上的示例 |
 | Kotlin / Scala / Groovy / Clojure | inherited | Java Core 上的示例 |

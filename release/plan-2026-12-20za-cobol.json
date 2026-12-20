@@ -1,0 +1,16 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-20",
+  "note": "COBOL 0.16.0 source release plan for per-message assistant tool-call history.",
+  "languages": {
+    "COBOL": {
+      "current": "0.15.0",
+      "target": "0.16.0",
+      "source_tag": "cobol/v0.16.0",
+      "mirror_repo": "axisvela/praxo-core-cobol",
+      "mirror_tag": "v0.16.0",
+      "registry_workflow": null
+    }
+  }
+}

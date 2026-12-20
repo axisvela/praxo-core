@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for COBOL, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only; not published to a registry. Current version `0.15.0`, source
-tag `cobol/v0.15.0`. Registry pages are release snapshots; verify
+**Status:** source-only; not published to a registry. Current version `0.16.0`, source
+tag `cobol/v0.16.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-cobol` |
 | Registry | Source |
-| Version | `0.15.0` |
+| Version | `0.16.0` |
 | Install | not published |
 | Install (source/release prepared) | `Source build (see README)` |
-| Source tag | `cobol/v0.15.0` |
+| Source tag | `cobol/v0.16.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/cobol/ |
@@ -57,7 +57,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native (transport seam) | `praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; the model callback lacks tool specs/history |
+| OpenAI-compatible model | native (transport seam) | `praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; per-message assistant tool-call history is emitted from `history.cpy`, while tool declarations remain in provider options |
 | Anthropic model | native (transport seam) | `praxo-anthropic`; caller supplies a transport program; maps system messages, tools, tool choice, text, tool use, and usage |
 | Gemini model | native (transport seam) | `praxo-gemini`; caller supplies a transport program; maps system instructions, tools, tool choice, text, function calls, usage, and Gemini SSE streaming |
 | MCP client | native (transport seam) | `praxo-mcp`; caller supplies a transport program |

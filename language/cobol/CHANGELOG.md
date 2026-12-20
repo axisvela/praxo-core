@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.16.0 - 2026-12-20
+
+Source tag `cobol/v0.16.0`.
+
+- Extend `history.cpy` with per-message assistant tool-call storage
+  (`px-message-tool-count` and `px-message-tools`) and populate it from both
+  the native agent and candidate runner.
+- Emit assistant `tool_calls` history in the OpenAI-compatible request payload.
+- Refresh the COBOL API declaration snapshot as `api/0.16.0.txt`.
+
 ## 0.15.0 - 2026-12-20
 
 Source tag `cobol/v0.15.0`.

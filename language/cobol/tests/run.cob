@@ -240,6 +240,11 @@ procedure division using px-session px-response px-user-data px-status.
         if px-message-count = 3 and px-role(1) = "user"
             and px-content(1) = "hello"
             and px-role(2) = "assistant" and px-role(3) = "tool"
+            and px-message-tool-count(2) = 1
+            and px-message-tool-id(9) = "c1"
+            and px-message-tool-name(9) = "echo"
+            and px-message-tool-input-length(9) = 13
+            and px-message-tool-input(9)(1:13) = '{"text":"hi"}'
             and px-content(3) = '{"text":"hi"}'
             and px-content-length(3) = 13
             and px-message-call-id(3) = "c1"
