@@ -10,6 +10,7 @@ if (requireNamespace("praxocore", quietly = TRUE)) {
   source(file.path(root, "language", "r", "R", "toolcall.R"))
   source(file.path(root, "language", "r", "R", "jsonschema.R"))
   source(file.path(root, "language", "r", "R", "plugin.R"))
+  source(file.path(root, "language", "r", "R", "execution.R"))
   source(file.path(root, "language", "r", "R", "core.R"))
   source(file.path(root, "language", "r", "R", "retriever.R"))
   source(file.path(root, "language", "r", "R", "delegation.R"))

@@ -6,7 +6,7 @@ root <- normalizePath(file.path(test_dir, "..", "..", ".."))
 if (requireNamespace("praxocore", quietly = TRUE)) {
   library(praxocore)
 } else {
-  for (name in c("json.R", "toolcall.R", "jsonschema.R", "plugin.R", "core.R",
+  for (name in c("json.R", "toolcall.R", "jsonschema.R", "plugin.R", "execution.R", "core.R",
                  "retriever.R", "delegation.R", "openaicompat.R", "anthropic.R",
                  "gemini.R", "harmovela.R", "otel.R", "mcp.R", "kelivela.R")) {
     source(file.path(root, "language", "r", "R", name))

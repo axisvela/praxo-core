@@ -401,7 +401,7 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
                       require_policy = FALSE, require_tool_scope = FALSE,
                       model_middleware = list(), on_tool_result = NULL,
                       tool_serializer = NULL, error_projector = NULL,
-                      on_stream = NULL) {
+                      on_stream = NULL, deadline = NULL, outcome_ledger = NULL) {
   if (isTRUE(require_policy) && is.null(policy)) {
     praxo_error("AGENT_INVALID_OPTIONS",
                 "agent: require policy: policy is required")
@@ -409,6 +409,17 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   if (isTRUE(require_tool_scope) && length(allowed_tools) == 0L) {
     praxo_error("AGENT_INVALID_OPTIONS",
                 "agent: require tool scope: allowed_tools must not be empty")
+  }
+  if (!is.null(deadline)) {
+    if (!(is.numeric(deadline) && length(deadline) == 1L &&
+          !is.na(deadline) && is.finite(deadline))) {
+      praxo_error("AGENT_INVALID_OPTIONS",
+                  "agent: deadline must be a finite number")
+    }
+    if (deadline <= 0) {
+      praxo_error("AGENT_DEADLINE_EXCEEDED",
+                  "agent: execution deadline exceeded")
+    }
   }
   run_id <- paste0("run-", Sys.getpid(), "-", format(Sys.time(), "%s%OS6"))
   if (max_steps <= 0L) max_steps <- 8L
@@ -420,6 +431,40 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   }
   messages <- messages %||% list()
   messages[[length(messages) + 1L]] <- message(roles$user, prompt)
+  if (!is.null(deadline)) {
+    previous_deadline <- deadline_enter(deadline)
+    on.exit(deadline_leave(previous_deadline), add = TRUE)
+  }
+  run_deadline_at <- if (deadline_active()) {
+    .praxo_deadline_state$deadline_at
+  } else {
+    NA_real_
+  }
+  outcome_recorded <- FALSE
+  outcome_for_error <- function(error) {
+    code <- error_code(error)
+    if (identical(code, "AGENT_CANCELLED")) {
+      list(state = "cancelled", reason = "AGENT_CANCELLED")
+    } else if (identical(code, "AGENT_DEADLINE_EXCEEDED")) {
+      list(state = "failed", reason = "AGENT_DEADLINE_EXCEEDED")
+    } else if (nzchar(code)) {
+      list(state = "failed", reason = code)
+    } else if (deadline_expired()) {
+      list(state = "failed", reason = "AGENT_DEADLINE_EXCEEDED")
+    } else {
+      list(state = "failed", reason = "EXECUTION_INTERNAL")
+    }
+  }
+  record_run_outcome <- function(state_name, reason_name) {
+    if (isTRUE(outcome_recorded)) return(invisible(NULL))
+    outcome_recorded <<- TRUE
+    if (is.null(outcome_ledger)) return(invisible(NULL))
+    record <- outcome_record(run_id, session_id, state_name, reason_name,
+                             effect_certainty = "unknown",
+                             retry_authorized = FALSE)
+    outcome_ledger_record(outcome_ledger, record)
+    invisible(NULL)
+  }
   total <- usage()
   emit <- function(type, data = NULL) {
     if (!is.null(events)) sink_emit(events, list(type = type, sessionId = session_id, runId = run_id, data = data))
@@ -430,6 +475,10 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     invisible(NULL)
   }
   check_cancel <- function() {
+    if (deadline_expired()) {
+      praxo_error("AGENT_DEADLINE_EXCEEDED",
+                  "agent: execution deadline exceeded")
+    }
     if (!is.null(cancellation) && isTRUE(cancellation())) {
       praxo_error("AGENT_CANCELLED", "agent: cancelled")
     }
@@ -503,16 +552,46 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
       hook <- middleware[[index]]$after_run
       if (is.null(hook)) next
       tryCatch(hook(result, error), error = function(caught) {
-        if (is.null(first_error)) first_error <<- caught
+        if (is.null(first_error)) {
+          first_error <<- caught
+        } else {
+          first_error <<- attach_secondary(first_error, caught)
+        }
       })
     }
     first_error
   }
-  check_cancel()
+  initial_error <- tryCatch({ check_cancel(); NULL }, error = function(error) error)
+  if (!is.null(initial_error)) {
+    ledger_failure <- tryCatch({
+      outcome <- outcome_for_error(initial_error)
+      record_run_outcome(outcome$state, outcome$reason)
+      NULL
+    }, error = function(caught) caught)
+    if (!is.null(ledger_failure)) {
+      initial_error <- attach_secondary(initial_error, ledger_failure)
+    }
+    stop(initial_error)
+  }
   state <- list(runId = run_id, prompt = prompt)
-  startup_error <- tryCatch({ before_run(state); NULL }, error = function(error) error)
+  startup_error <- tryCatch({
+    before_run(state)
+    check_cancel()
+    NULL
+  }, error = function(error) error)
   if (!is.null(startup_error)) {
-    after_run(NULL, startup_error)
+    cleanup_error <- after_run(NULL, startup_error)
+    if (!is.null(cleanup_error)) {
+      startup_error <- attach_secondary(startup_error, cleanup_error)
+    }
+    ledger_failure <- tryCatch({
+      outcome <- outcome_for_error(startup_error)
+      record_run_outcome(outcome$state, outcome$reason)
+      NULL
+    }, error = function(caught) caught)
+    if (!is.null(ledger_failure)) {
+      startup_error <- attach_secondary(startup_error, ledger_failure)
+    }
     stop(startup_error)
   }
   model_call <- function(request_value) {
@@ -559,6 +638,8 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         emit_stream("checkpoint", outcome$steps, outcome)
         completion_started <- TRUE
         emit("run.completed")
+        tryCatch(record_run_outcome("succeeded", "OK"),
+                 error = function(ignored) NULL)
         return(outcome)
       }
       prepared <- list()
@@ -608,16 +689,37 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         if (isTRUE(item$skip)) {
           return(list(value = item$value))
         }
+        deadline_condition <- function() {
+          structure(
+            class = c("praxo_error", "error", "condition"),
+            list(message = "agent: execution deadline exceeded",
+                 code = "AGENT_DEADLINE_EXCEEDED")
+          )
+        }
+        if (!is.na(run_deadline_at) &&
+            as.numeric(Sys.time()) >= run_deadline_at) {
+          return(list(error = deadline_condition()))
+        }
         if (!is.null(cancellation) && isTRUE(cancellation())) {
           return(list(error = tryCatch(
             praxo_error("AGENT_CANCELLED", "agent: cancelled"),
             error = function(error) error
           )))
         }
-        tryCatch(
+        outcome <- tryCatch(
           list(value = item$tool$invoke(item$call$arguments)),
           error = function(error) list(error = error)
         )
+        if (!is.na(run_deadline_at) &&
+            as.numeric(Sys.time()) >= run_deadline_at) {
+          deadline_error <- deadline_condition()
+          if (!is.null(outcome$error)) {
+            deadline_error$secondary_errors <- list(outcome$error)
+            attr(deadline_error, "secondary_errors") <- list(outcome$error)
+          }
+          return(list(error = deadline_error))
+        }
+        outcome
       }
       workers <- min(max_parallel_tools, length(prepared))
       values <- if (workers > 1L) {
@@ -644,7 +746,10 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
           NULL
         }, error = function(caught) caught)
         if (!is.null(stream_error)) {
-          if (!is.null(first_error)) stop(first_error)
+          if (!is.null(first_error)) {
+            first_error <- attach_secondary(first_error, stream_error)
+            stop(first_error)
+          }
           stop(stream_error)
         }
         if (!is.null(on_tool_result)) {
@@ -666,10 +771,26 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
                     list(messages = length(messages), tool = call$name))
       }
       if (!is.null(first_error)) stop(first_error)
+      check_cancel()
     }
     praxo_error("AGENT_MAX_STEPS", "maximum steps exceeded")
   }, error = function(error) {
-    if (!after_run_invoked) after_run(NULL, error)
+    if (deadline_expired() &&
+        !identical(error_code(error), "AGENT_DEADLINE_EXCEEDED")) {
+      deadline_error <- tryCatch(
+        praxo_error("AGENT_DEADLINE_EXCEEDED",
+                    "agent: execution deadline exceeded"),
+        error = function(caught) caught
+      )
+      deadline_error <- attach_secondary(deadline_error, error)
+      error <- deadline_error
+    }
+    if (!after_run_invoked) {
+      cleanup_error <- after_run(NULL, error)
+      if (!is.null(cleanup_error)) {
+        error <- attach_secondary(error, cleanup_error)
+      }
+    }
     if (!completion_started) {
       if (identical(error_code(error), "AGENT_CANCELLED")) {
         tryCatch(
@@ -683,10 +804,21 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         projected <- tryCatch(error_projector(error), error = function(ignored) NULL)
         if (!is.null(projected)) data <- projected
       }
-      tryCatch(
-        emit("run.failed", data),
-        error = function(ignored) NULL
-      )
+      report_error <- tryCatch({
+        emit("run.failed", data)
+        NULL
+      }, error = function(caught) caught)
+      if (!is.null(report_error)) {
+        error <- attach_secondary(error, report_error)
+      }
+    }
+    ledger_failure <- tryCatch({
+      outcome <- outcome_for_error(error)
+      record_run_outcome(outcome$state, outcome$reason)
+      NULL
+    }, error = function(caught) caught)
+    if (!is.null(ledger_failure)) {
+      error <- attach_secondary(error, ledger_failure)
     }
     stop(error)
   })

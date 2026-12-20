@@ -128,12 +128,19 @@ candidate_projection <- function(error) {
 
 candidate_raise <- function(classification, message = classification$code,
                             cause = classification$cause) {
-  stop(structure(
+  condition <- structure(
     class = c("praxo_candidate_error", "praxo_error", "error", "condition"),
     list(message = message, code = classification$code,
          category = classification$category, operation = classification$operation,
          cause = cause)
-  ))
+  )
+  secondaries <- NULL
+  if (is.list(cause)) secondaries <- cause$secondary_errors
+  if (is.null(secondaries)) secondaries <- attr(cause, "secondary_errors", exact = TRUE)
+  if (!is.null(secondaries) && length(secondaries) > 0L) {
+    condition$secondary_errors <- if (is.list(secondaries)) secondaries else list(secondaries)
+  }
+  stop(condition)
 }
 
 candidate_error <- function(code, category, operation, message = code, cause = NULL) {
