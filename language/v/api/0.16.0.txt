@@ -14,6 +14,7 @@ CandidateOutcome
 CheckpointAllowlist
 ContentBlock
 ContextBudget
+DeadlineScope
 Decision
 Document
 EffectEvidence
@@ -30,6 +31,7 @@ KelivelaSession
 Manifest
 McpClient
 McpOptions
+MemoryOutcomeLedger
 MemoryRecord
 MemoryStore
 Message
@@ -39,6 +41,7 @@ OpenAIOptions
 OtelOptions
 OtelResponse
 OtelSink
+OutcomeRecord
 PathChecker
 PathGrant
 PluginProcessConfig
@@ -74,12 +77,15 @@ as_int
 as_object
 as_string
 assemble_candidate
+attach_secondary
 call_limit
 callback_model
 candidate_after_run
+candidate_attach_secondary
 candidate_cancellation
 candidate_classify
 candidate_controls
+candidate_deadline
 candidate_effect_certainties
 candidate_effects
 candidate_execution_states
@@ -89,8 +95,10 @@ candidate_model_middleware
 candidate_on_stream
 candidate_on_tool_result
 candidate_outcome
+candidate_outcome_ledger
 candidate_project
 candidate_released_spec_version
+candidate_secondary_errors
 candidate_target_spec_version
 candidate_tool_middleware
 check_tool_selected
@@ -98,11 +106,18 @@ checkpoint_allowlist
 compact_context
 content_block
 context_budget
+current_deadline_ns
+deadline_expired
+deadline_owned
+deadline_scope
 decision
 document
 document_scored
 echo_invoke
 effect_certainties
+effect_committed
+effect_no_effect
+effect_unknown
 encode_json
 error_code
 estimate_tokens
@@ -140,6 +155,7 @@ json_from_strings
 kelivela_open
 kelivela_tools
 mcp_client
+memory_outcome_ledger
 memory_record
 memory_store
 message
@@ -172,6 +188,7 @@ plugin_process_protocol_version
 praxo_error
 redact_value
 released_spec_version_value
+remaining_time_ms
 request
 response
 retrieve_documents
@@ -182,6 +199,7 @@ role_user
 run_agent
 run_result
 scripted_model
+secondary_errors
 select_tools
 session
 start_plugin_process
@@ -200,7 +218,9 @@ tool_call
 tool_selection
 tool_spec
 tool_spec_for
+transfer_secondary
 truncate_to_tokens
 usage
 usage_plus
+validate_outcome_record
 validate_schema

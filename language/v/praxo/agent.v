@@ -200,6 +200,8 @@ pub mut:
 	on_tool_result   ?ToolResultHandler
 	cancel_check     ?CancelCheck
 	after_run        ?AfterRunHook
+	deadline_ms      ?i64
+	outcome_ledger   ?OutcomeLedger
 }
 
 pub fn agent_options(model &Model) AgentOptions {
@@ -312,6 +314,67 @@ fn cancelled_error() IError {
 	return error('AGENT_CANCELLED|run.execute|agent: execution cancelled')
 }
 
+fn deadline_error() IError {
+	return error('AGENT_DEADLINE_EXCEEDED|run.execute|agent: execution deadline exceeded')
+}
+
+fn outcome_reason_from_error(value IError) string {
+	parts := value.msg().split('|')
+	if parts.len >= 2 && parts[0].len > 0 {
+		if parts[0] == 'MODEL_ERROR' {
+			return 'AGENT_MODEL_FAILED'
+		}
+		return parts[0]
+	}
+	return 'EXECUTION_INTERNAL'
+}
+
+fn record_outcome(options AgentOptions, run_id string, session_id string, state string,
+	reason string) ! {
+	ledger := options.outcome_ledger or { return }
+	record := OutcomeRecord{
+		run_id: run_id
+		session_id: session_id
+		state: state
+		reason: reason
+		effect_certainty: effect_unknown
+		retry_authorized: false
+	}
+	ledger(record)!
+}
+
+fn finish_run_failure(options AgentOptions, session_id string, run_id string, input_error IError,
+	invoke_after_run bool, report_failure bool) IError {
+	mut final_error := input_error
+	code := praxo.error_code(final_error)
+	if deadline_expired() && (code == 'AGENT_CANCELLED' || code == 'AGENT_ABORTED') {
+		final_error = deadline_error()
+	}
+	if invoke_after_run {
+		cleanup_error := call_after_run(options, RunResult{}, final_error.msg())
+		if cleanup_error != '' {
+			final_error = attach_secondary(final_error, error(cleanup_error))
+		}
+	}
+	if praxo.error_code(final_error) == 'AGENT_CANCELLED' {
+		emit_cancellation_projection(options, run_id, session_id)
+	}
+	if report_failure {
+		mut data := map[string]json2.Any{}
+		data['error'] = json2.Any(final_error.msg())
+		emit_event_checked(options.events, 'run.failed', session_id, run_id, json2.Any(data))
+	}
+	reason := outcome_reason_from_error(final_error)
+	mut state := 'failed'
+	if reason == 'AGENT_CANCELLED' || reason == 'AGENT_ABORTED' {
+		state = 'cancelled'
+	}
+	record_outcome(options, run_id, session_id, state, reason) or {
+		final_error = attach_secondary(final_error, err)
+	}
+	return final_error
+}
+
 fn emit_cancellation_projection(options AgentOptions, run_id string, session_id string) {
 	mut data := map[string]json2.Any{}
 	data['status'] = json2.Any('cancelled')
@@ -410,6 +473,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 	mut total := usage(0, 0)
 	mut limit := call_limit(options.model_call_limit, options.tool_call_limit)
 	for step := 1; step <= max_steps; step++ {
+		if deadline_expired() {
+			return deadline_error()
+		}
 		if is_cancelled(options) {
 			return cancelled_error()
 		}
@@ -448,12 +514,23 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 		}
 		limit.model_call()!
 		authorize(options, action('model.generate', session_value.id, '', map[string]json2.Any{}))!
+		if deadline_expired() {
+			return deadline_error()
+		}
 		mut model_call := model_call_handler(options)
 		for index := options.model_middleware.len - 1; index >= 0; index-- {
 			model_call = options.model_middleware[index](model_call)
 		}
 		kind := if options.streaming { 'stream' } else { 'generate' }
-		result := model_call(kind, request(model_messages, specs)) or { return err }
+		result := model_call(kind, request(model_messages, specs)) or {
+			if deadline_expired() {
+				return deadline_error()
+			}
+			return err
+		}
+		if deadline_expired() {
+			return deadline_error()
+		}
 		emit_stream(options, run_id, session_value.id, 'messages', step,
 			json2.Any(message_wire(result.message))) or { return err }
 		total = usage_plus(total, result.usage)
@@ -461,6 +538,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 			return praxo_error('AGENT_MAX_TOKENS', 'token budget exceeded')
 		}
 		if result.message.tool_calls.len == 0 {
+			if deadline_expired() {
+				return deadline_error()
+			}
 			mut output := result.message.content
 			if structured := options.structured_output {
 				validated, code := structured.apply(output)
@@ -476,6 +556,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 		mut first_error := ''
 		existing_count := messages.len + 1
 		for call_value in result.message.tool_calls {
+			if deadline_expired() {
+				return deadline_error()
+			}
 			mut active := call_value
 			if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
 				return praxo_error('AGENT_TOOL_NOT_ALLOWED', 'agent: tool ${active.name} is not allowed')
@@ -548,6 +631,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				failure_text = err.msg()
 				json2.null
 			}
+			if deadline_expired() {
+				return deadline_error()
+			}
 			if failure_text != '' {
 				classified := praxo_error('TOOL_INVOCATION_FAILED', failure_text)
 				observe_tool_result(options, active, json2.null, classified.msg())
@@ -595,6 +681,11 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 }
 
 pub fn run_agent(options AgentOptions, session_value Session, prompt string) !RunResult {
+	if timeout := options.deadline_ms {
+		if timeout <= 0 {
+			return deadline_error()
+		}
+	}
 	if options.require_policy && options.policy == none && options.policy_action == none {
 		return praxo_error('AGENT_INVALID_OPTIONS', 'agent: require policy: policy is required')
 	}
@@ -604,6 +695,13 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	if options.model == unsafe { nil } {
 		return praxo_error('MODEL_ERROR', 'model is not configured')
 	}
+	mut scope := DeadlineScope{}
+	if timeout := options.deadline_ms {
+		scope = deadline_scope(timeout)
+	}
+	defer {
+		scope.close()
+	}
 	run_id := 'run-${time.now().unix_nano()}-${rand.u64()}'
 	mut messages := []Message{}
 	messages << session_value.messages
@@ -612,41 +710,30 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	}
 	messages << message(role_user, prompt)
 	result := run_agent_inner(options, session_value, run_id, prompt, mut messages) or {
-		_ := call_after_run(options, RunResult{}, err.msg())
-		if error_code(err) == 'AGENT_CANCELLED' {
-			emit_cancellation_projection(options, run_id, session_value.id)
-		}
-		mut data := map[string]json2.Any{}
-		data['error'] = json2.Any(err.msg())
-		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
-		return err
+		return finish_run_failure(options, session_value.id, run_id, err, true, true)
+	}
+	if deadline_expired() {
+		return finish_run_failure(options, session_value.id, run_id, deadline_error(), true, true)
 	}
 	cleanup_error := call_after_run(options, result, '')
 	if is_cancelled(options) {
-		failure := cancelled_error()
-		emit_cancellation_projection(options, run_id, session_value.id)
-		mut data := map[string]json2.Any{}
-		data['error'] = json2.Any(failure.msg())
-		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
-		return failure
+		return finish_run_failure(options, session_value.id, run_id, cancelled_error(), false, true)
 	}
 	if cleanup_error != '' {
-		mut data := map[string]json2.Any{}
-		data['error'] = json2.Any(cleanup_error)
-		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
-		return error(cleanup_error)
+		return finish_run_failure(options, session_value.id, run_id, error(cleanup_error), false, true)
+	}
+	if deadline_expired() {
+		return finish_run_failure(options, session_value.id, run_id, deadline_error(), false, true)
 	}
 	emit_stream(options, run_id, session_value.id, 'checkpoint', result.steps,
 		stream_result_data(result)) or {
-		mut data := map[string]json2.Any{}
-		data['error'] = json2.Any(err.msg())
-		emit_event_checked(options.events, 'run.failed', session_value.id, run_id, json2.Any(data))
-		return err
+		return finish_run_failure(options, session_value.id, run_id, err, false, true)
 	}
 	delivery_error := emit_event_checked(options.events, 'run.completed', session_value.id, run_id,
 		json2.null)
 	if delivery_error != '' {
-		return error(delivery_error)
+		return finish_run_failure(options, session_value.id, run_id, error(delivery_error), false, false)
 	}
+	record_outcome(options, run_id, session_value.id, 'succeeded', 'OK') or { return err }
 	return result
 }
