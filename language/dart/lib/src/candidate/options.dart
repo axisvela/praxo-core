@@ -1,4 +1,5 @@
 import '../agent.dart';
+import '../execution.dart';
 import '../hitl.dart';
 import '../models.dart';
 import '../runtime.dart';
@@ -51,6 +52,8 @@ class CandidateOptions extends AgentOptions {
     bool requireToolScope = false,
     void Function(String)? onDelta,
     StreamHandler? onStream,
+    Duration? deadline,
+    OutcomeLedger? outcomeLedger,
   })  : scope = scope == null ? null : List<String>.unmodifiable(scope),
         middleware = List<CandidateMiddleware>.unmodifiable(middleware),
         modelMiddleware =
@@ -73,6 +76,8 @@ class CandidateOptions extends AgentOptions {
           requireToolScope: requireToolScope,
           onDelta: onDelta,
           onStream: onStream,
+          deadline: deadline,
+          outcomeLedger: outcomeLedger,
         );
 
   CandidateOptions allRegisteredTools() {

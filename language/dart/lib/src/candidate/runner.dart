@@ -1,4 +1,6 @@
 import '../agent.dart';
+import '../errors.dart';
+import '../execution.dart';
 import '../hitl.dart';
 import '../json.dart';
 import '../models.dart';
@@ -59,6 +61,11 @@ class CandidateRunner {
         }
       }
     }
+    final deadline = source.deadline;
+    if (deadline != null && deadline <= Duration.zero) {
+      throw const CandidateError(
+          'AGENT_DEADLINE_EXCEEDED', 'lifecycle', 'run.execute');
+    }
     final assemblyError = _assemblyError;
     if (assemblyError != null) throw assemblyError;
     final registry = _assemblyRegistry;
@@ -89,15 +96,27 @@ class CandidateRunner {
       maxParallelTools: source.maxParallelTools > 0 ? source.maxParallelTools : 1,
       onDelta: onDelta == null
           ? null
-          : (delta) => Boundary.call('stream.deliver', () => onDelta(delta)),
+          : (delta) {
+              _checkDeadline();
+              Boundary.call('stream.deliver', () => onDelta(delta));
+            },
       onStream: onStream == null
           ? null
           : (StreamPart part) =>
               Boundary.call('stream.deliver', () => onStream(part)),
+      deadline: deadline,
+      outcomeLedger: source.outcomeLedger,
     );
   }
 
   RunResult _execute(_Plan plan, Session session, String prompt) {
+    final deadline = plan.deadline;
+    if (deadline == null) return _executeRun(plan, session, prompt);
+    return withDeadlineContext(
+        deadline, () => _executeRun(plan, session, prompt));
+  }
+
+  RunResult _executeRun(_Plan plan, Session session, String prompt) {
     final maxSteps = plan.maxSteps > 0 ? plan.maxSteps : 8;
     final runId =
         'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
@@ -110,7 +129,9 @@ class CandidateRunner {
     var suppressFailureEvent = false;
     var afterRunInvoked = false;
     final entered = <CandidateMiddleware>[];
+    final extraSecondary = <Object>[];
     try {
+      _checkDeadline();
       for (final middleware in plan.middleware) {
         entered.add(middleware);
         final before = middleware.beforeRun;
@@ -122,8 +143,9 @@ class CandidateRunner {
           {'prompt': prompt, 'messages': messages.length});
       _emit(plan, 'run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
-        _checkCancelled(plan);
+        _checkAborted(plan);
         _authorize(plan, Action(kind: 'model.generate', sessionId: session.id));
+        _checkDeadline();
         final context = plan.context;
         if (context != null) {
           final (compacted, ok) = context.compact(messages);
@@ -151,7 +173,7 @@ class CandidateRunner {
           response = Boundary.call(
               'model.generate', () => chain(kind, request, null));
         }
-        _checkCancelled(plan);
+        _checkAborted(plan);
         _emitStream(plan, runId, session.id, 'messages', step, response.message);
         usage = usage.plus(response.usage);
         if (plan.maxTokens > 0 &&
@@ -170,12 +192,20 @@ class CandidateRunner {
             usage: usage,
           );
           afterRunInvoked = true;
-          final cleanupError = _afterRun(entered, result, null);
-          if (cleanupError != null) throw cleanupError;
-          _checkCancelled(plan);
+          final cleanupErrors = _afterRun(entered, result, null);
+          if (cleanupErrors.isNotEmpty) {
+            extraSecondary.addAll(cleanupErrors.skip(1));
+            throw cleanupErrors.first;
+          }
+          _checkAborted(plan);
           _emitStream(plan, runId, session.id, 'checkpoint', result.steps, result);
           suppressFailureEvent = true;
           _emit(plan, 'run.completed', session.id, runId);
+          try {
+            _recordOutcome(plan, runId, session.id, 'succeeded', 'OK');
+          } catch (_) {
+            // Ledger failures never replace a completed result.
+          }
           return result;
         }
         final (toolMessages, effectiveCalls) = _invokeTools(
@@ -191,10 +221,28 @@ class CandidateRunner {
       }
       throw const CandidateError('AGENT_MAX_STEPS', 'resource', 'run.execute');
     } catch (error) {
-      final classified = Boundary.classify(error, 'run.execute');
+      var primary = error;
+      Object? deadlineSource;
+      if (deadlineExpired() && !_isDeadlineLike(error)) {
+        primary = const DeadlineExceededError();
+        deadlineSource = error;
+      }
+      final classified = Boundary.classify(primary, 'run.execute');
+      for (final secondary in secondaryErrors(error)) {
+        attachSecondary(classified, secondary);
+      }
+      if (deadlineSource != null) {
+        attachSecondary(classified, deadlineSource);
+      }
+      for (final secondary in extraSecondary) {
+        attachSecondary(classified, secondary);
+      }
       if (!afterRunInvoked) {
         afterRunInvoked = true;
-        _afterRun(entered, null, classified);
+        final cleanupErrors = _afterRun(entered, null, classified);
+        for (final cleanupError in cleanupErrors) {
+          attachSecondary(classified, cleanupError);
+        }
       }
       if (!suppressFailureEvent) {
         if (classified.code == 'AGENT_CANCELLED') {
@@ -203,15 +251,53 @@ class CandidateRunner {
               'status': 'cancelled',
               'reason': 'AGENT_CANCELLED',
             });
-          } catch (_) {}
+          } catch (reportingError) {
+            attachSecondary(classified, reportingError);
+          }
         }
         try {
           _emit(plan, 'run.failed', session.id, runId, classified.projection);
-        } catch (_) {}
+        } catch (reportingError) {
+          attachSecondary(classified, reportingError);
+        }
+      }
+      try {
+        final cancelled = classified.code == 'AGENT_CANCELLED';
+        _recordOutcome(
+          plan,
+          runId,
+          session.id,
+          cancelled ? 'cancelled' : 'failed',
+          classified.code,
+        );
+      } catch (ledgerError) {
+        attachSecondary(classified, ledgerError);
       }
       if (identical(classified, error)) rethrow;
       throw classified;
     }
+  }
+
+  bool _isDeadlineLike(Object error) =>
+      error is PraxoError && error.code == 'AGENT_DEADLINE_EXCEEDED';
+
+  void _recordOutcome(
+    _Plan plan,
+    String runId,
+    String sessionId,
+    String state,
+    String reason,
+  ) {
+    final ledger = plan.outcomeLedger;
+    if (ledger == null) return;
+    ledger.recordOutcome(OutcomeRecord(
+      runId: runId,
+      sessionId: sessionId,
+      state: state,
+      reason: reason,
+      effectCertainty: 'unknown',
+      retryAuthorized: false,
+    ));
   }
 
   CandidateModelHandler _modelChain(_Plan plan) {
@@ -236,6 +322,17 @@ class CandidateRunner {
     return chain;
   }
 
+  void _checkDeadline() {
+    if (deadlineExpired()) {
+      throw const DeadlineExceededError();
+    }
+  }
+
+  void _checkAborted(_Plan plan) {
+    _checkDeadline();
+    _checkCancelled(plan);
+  }
+
   void _checkCancelled(_Plan plan) {
     final cancellation = plan.cancellation;
     if (cancellation == null) return;
@@ -245,22 +342,22 @@ class CandidateRunner {
     }
   }
 
-  Object? _afterRun(
+  List<Object> _afterRun(
     List<CandidateMiddleware> entered,
     Object? result,
     Object? error,
   ) {
-    Object? first;
+    final errors = <Object>[];
     for (final middleware in entered) {
       final after = middleware.afterRun;
       if (after == null) continue;
       try {
         after(result, error);
       } catch (caught) {
-        first ??= caught;
+        errors.add(caught);
       }
     }
-    return first;
+    return errors;
   }
 
   (List<Message>, List<ToolCall>) _invokeTools(
@@ -278,18 +375,22 @@ class CandidateRunner {
     final messages = <Message>[];
     final effective = <ToolCall>[];
     for (final call in calls) {
-      _checkCancelled(plan);
+      _checkAborted(plan);
       final prepared = _prepareTool(plan, call, runId, sessionId, step);
       _ToolOutcome outcome;
       try {
         outcome = _executeTool(plan, prepared);
       } catch (error) {
-        _emitStream(plan, runId, sessionId, 'tasks', step, {
-          'status': 'end',
-          'name': prepared.call.name,
-          'result': null,
-          'error': _streamErrorText(error),
-        });
+        try {
+          _emitStream(plan, runId, sessionId, 'tasks', step, {
+            'status': 'end',
+            'name': prepared.call.name,
+            'result': null,
+            'error': _streamErrorText(error),
+          });
+        } catch (reportingError) {
+          attachSecondary(error, reportingError);
+        }
         rethrow;
       }
       _emitStream(plan, runId, sessionId, 'tasks', step, {
@@ -303,7 +404,7 @@ class CandidateRunner {
         'messages': baseMessageCount + 1 + messages.length,
         'tool': prepared.call.name,
       });
-      _checkCancelled(plan);
+      _checkAborted(plan);
     }
     return (messages, effective);
   }
@@ -316,10 +417,12 @@ class CandidateRunner {
     int step,
     int baseMessageCount,
   ) {
-    final prepared = <_PreparedTool>[
-      for (final call in calls)
-        _prepareTool(plan, call, runId, sessionId, step),
-    ];
+    _checkAborted(plan);
+    final prepared = <_PreparedTool>[];
+    for (final call in calls) {
+      _checkDeadline();
+      prepared.add(_prepareTool(plan, call, runId, sessionId, step));
+    }
     final messages = <Message>[];
     final effective = <ToolCall>[];
     CandidateError? firstError;
@@ -338,6 +441,7 @@ class CandidateRunner {
           error = caught;
         }
       }
+      Object? pendingSecondary;
       try {
         _emitStream(plan, runId, sessionId, 'tasks', step, {
           'status': 'end',
@@ -345,25 +449,48 @@ class CandidateRunner {
           'result': value,
           if (error != null) 'error': _streamErrorText(error),
         });
-      } catch (_) {
-        if (firstError != null) break;
-        rethrow;
+      } catch (reportingError) {
+        if (firstError != null) {
+          attachSecondary(firstError, reportingError);
+          break;
+        }
+        if (error != null) {
+          pendingSecondary = reportingError;
+        } else {
+          rethrow;
+        }
       }
       final observer = plan.onToolResult;
       if (!entry.skip && observer != null) {
         try {
           observer(entry.call, value, error);
-        } catch (_) {}
+        } catch (observerError) {
+          if (firstError != null) {
+            attachSecondary(firstError, observerError);
+          } else if (error != null) {
+            pendingSecondary ??= observerError;
+          }
+        }
       }
       if (error != null) {
         if (firstError == null) {
           firstError = error is CandidateError
               ? error
               : Boundary.classify(error, 'tool.invoke');
+          if (pendingSecondary != null) {
+            attachSecondary(firstError, pendingSecondary);
+          }
+        } else if (pendingSecondary != null) {
+          attachSecondary(firstError, pendingSecondary);
         }
         continue;
       }
-      if (firstError != null) continue;
+      if (firstError != null) {
+        if (pendingSecondary != null) {
+          attachSecondary(firstError, pendingSecondary);
+        }
+        continue;
+      }
       messages.add(Message.tool(outcome!.encoded, entry.call.id));
       effective.add(entry.call);
       try {
@@ -371,8 +498,11 @@ class CandidateRunner {
           'messages': baseMessageCount + 1 + messages.length,
           'tool': entry.call.name,
         });
-      } catch (_) {
-        if (firstError != null) break;
+      } catch (reportingError) {
+        if (firstError != null) {
+          attachSecondary(firstError, reportingError);
+          break;
+        }
         rethrow;
       }
     }
@@ -387,6 +517,7 @@ class CandidateRunner {
     String sessionId,
     int step,
   ) {
+    _checkDeadline();
     final call = _copyCall(sourceCall);
     final originalName = call.name;
     final originalArguments = _copyArguments(call.arguments);
@@ -437,11 +568,13 @@ class CandidateRunner {
         ),
       );
     }
+    _checkDeadline();
     final registry = plan.registry;
     if (registry == null) {
       throw const CandidateError('TOOL_NOT_FOUND', 'tool', 'tool.resolve');
     }
     final tool = Boundary.call('tool.resolve', () => registry.get(resolved.name));
+    _checkDeadline();
     _emit(plan, 'tool.call', sessionId, runId, {
       'name': resolved.name,
       'arguments': _copyArguments(resolvedArguments),
@@ -455,14 +588,21 @@ class CandidateRunner {
   }
 
   _ToolOutcome _executeTool(_Plan plan, _PreparedTool entry) {
+    _checkDeadline();
     if (entry.skip) {
       final encoded = Boundary.call('tool.result', () => Json.stringify(entry.value));
+      _checkDeadline();
       return _ToolOutcome(entry.value, encoded);
     }
     final value = Boundary.call(
       'tool.invoke',
-      () => entry.tool!.invoke(entry.call.arguments),
+      () {
+        final result = entry.tool!.invoke(entry.call.arguments);
+        _checkDeadline();
+        return result;
+      },
     );
+    _checkDeadline();
     final encoded = Boundary.call('tool.result', () => Json.stringify(value));
     return _ToolOutcome(value, encoded);
   }
@@ -644,6 +784,8 @@ class _Plan {
   final int maxParallelTools;
   final void Function(String)? onDelta;
   final StreamHandler? onStream;
+  final Duration? deadline;
+  final OutcomeLedger? outcomeLedger;
 
   const _Plan({
     required this.model,
@@ -666,6 +808,8 @@ class _Plan {
     required this.maxParallelTools,
     required this.onDelta,
     required this.onStream,
+    required this.deadline,
+    required this.outcomeLedger,
   });
 }
 

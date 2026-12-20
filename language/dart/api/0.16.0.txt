@@ -14,6 +14,7 @@ class CandidateRunner
 class CheckpointAllowlist
 class ContentBlock
 class ContextBudget
+class DeadlineExceededError
 class Decision
 class Document
 class EffectAssessment
@@ -35,6 +36,7 @@ class KelivelaSession
 class McpClient
 class McpStreamableHttpTransport
 class McpTransport
+class MemoryOutcomeLedger
 class MemoryRecord
 class MemoryStore
 class Message
@@ -43,6 +45,8 @@ class MultiSink
 class OpenAICompatibleModel
 class OtelResponse
 class OtelSink
+class OutcomeLedger
+class OutcomeRecord
 class ParsedToolCall
 class PathChecker
 class PathGrant
@@ -80,6 +84,7 @@ class Usage
 class ValidationError
 class _CandidateRegistry
 class _Contents
+class _DeadlineContext
 class _Messages
 class _Plan
 class _PreparedTool
@@ -92,6 +97,7 @@ function Event
 function Interrupt
 function InterruptDecision
 function Message
+function OutcomeRecord
 function PluginManifest
 function PluginProcessConfig
 function Request
@@ -130,6 +136,7 @@ function _enumEquals
 function _errorCode
 function _eventId
 function _execute
+function _executeRun
 function _executeTool
 function _exists
 function _headers
@@ -159,8 +166,10 @@ function _postStreamSync
 function _postSync
 function _randomToken
 function _readBody
+function _readSecondaryErrors
 function _remaining
 function _resolvePath
+function _runInContext
 function _snapshot
 function _stableId
 function _streamErrorText
@@ -171,6 +180,7 @@ function _translatePortablePattern
 function _waitOperation
 function _within
 function addRange
+function addSecondary
 function addUnquantified
 function addVariable
 function allRegisteredTools
@@ -187,6 +197,9 @@ function close
 function compilePortablePattern
 function consumeLazy
 function consumeLazyIndex
+function currentDeadline
+function deadlineExpired
+function deadlineOwned
 function decodeHttpResponse
 function effects
 function emit
@@ -228,13 +241,16 @@ function postAsync
 function postSync
 function postTextSync
 function put
+function recordOutcome
 function redact
 function redactValue
 function register
 function reject
+function remainingTime
 function retrieveDocuments
 function run
 function search
+function secondaryErrors
 function singleAsciiCode
 function specs
 function start
@@ -248,6 +264,7 @@ function truncateToTokens
 function union
 function unmarshal
 function validate
+function validateOutcomeRecord
 function wire
 typedef AnthropicAsyncTransport
 typedef AnthropicSyncTransport

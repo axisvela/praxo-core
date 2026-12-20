@@ -7,6 +7,7 @@ import '../lib/praxo_core.dart';
 import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
+import 'execution_runtime.dart' as execution_runtime;
 import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
 import 'portable_pattern.dart' as portable_pattern;
@@ -1396,6 +1397,7 @@ Future<void> main() async {
   check(reauthCalls == 2, 'numeric representation reauthorized');
 
   _executionTests();
+  execution_runtime.executionRuntimeTests();
   stdout.writeln('dart core tests passed');
 }
 
