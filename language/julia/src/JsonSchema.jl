@@ -2,6 +2,9 @@ module JsonSchema
 
 using ..Json
 
+include("PatternComplexity.jl")
+include("PortablePattern.jl")
+
 export ValidationError, validate
 
 struct ValidationError
@@ -10,9 +13,66 @@ struct ValidationError
 end
 
 function validate(schema, data)
+    validate_shape(schema, 0)
     errors = ValidationError[]
     visit(schema isa AbstractDict ? schema : Dict{String,Any}(), data, "\$", errors)
     return errors
+end
+
+function validate_shape(schema, depth::Int)
+    schema === nothing && return
+    depth > 64 && throw(ArgumentError("schema nesting exceeds capacity"))
+    schema isa AbstractDict || throw(ArgumentError("schema must be an object"))
+    for keyword in ("type", "pattern", "description")
+        if haskey(schema, keyword) && schema[keyword] !== nothing
+            schema[keyword] isa AbstractString ||
+                throw(ArgumentError("invalid schema $(keyword)"))
+        end
+    end
+    if haskey(schema, "properties") && schema["properties"] !== nothing
+        properties = schema["properties"]
+        properties isa AbstractDict ||
+            throw(ArgumentError("invalid schema properties"))
+        for (_, child) in properties
+            if child !== nothing
+                child isa AbstractDict ||
+                    throw(ArgumentError("invalid schema property"))
+                validate_shape(child, depth + 1)
+            end
+        end
+    end
+    if haskey(schema, "items") && schema["items"] !== nothing
+        items = schema["items"]
+        items isa AbstractDict || throw(ArgumentError("invalid schema items"))
+        validate_shape(items, depth + 1)
+    end
+    if haskey(schema, "required") && schema["required"] !== nothing
+        required = schema["required"]
+        (required isa AbstractVector &&
+         all(item -> item isa AbstractString, required)) ||
+            throw(ArgumentError("invalid schema required"))
+    end
+    if haskey(schema, "enum") && schema["enum"] !== nothing
+        schema["enum"] isa AbstractVector ||
+            throw(ArgumentError("invalid schema enum"))
+    end
+    for keyword in ("minLength", "maxLength")
+        if haskey(schema, keyword) && schema[keyword] !== nothing
+            value = schema[keyword]
+            valid = !(value isa Bool) &&
+                (value isa Integer ||
+                 (value isa AbstractFloat && isfinite(value) && isinteger(value)))
+            valid || throw(ArgumentError("invalid schema $(keyword)"))
+        end
+    end
+    for keyword in ("minimum", "maximum")
+        if haskey(schema, keyword) && schema[keyword] !== nothing
+            value = schema[keyword]
+            valid = value isa Real && !(value isa Bool) && isfinite(value)
+            valid || throw(ArgumentError("invalid schema $(keyword)"))
+        end
+    end
+    return
 end
 
 function visit(schema, data, path::String, errors::Vector{ValidationError})
@@ -93,7 +153,7 @@ function visit_string(schema, data, path::String, errors::Vector{ValidationError
     pattern = Json.getstring(schema, "pattern", nothing)
     if pattern !== nothing
         try
-            if !occursin(Regex(pattern), data)
+            if !match_portable_pattern(pattern, data)
                 push!(errors, ValidationError(path, "pattern '$(pattern)' not matched"))
             end
         catch
