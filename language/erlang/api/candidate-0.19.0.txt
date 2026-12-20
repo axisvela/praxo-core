@@ -34,6 +34,8 @@ praxo_candidate_errors.projection/1
 ## praxo_candidate_runner
 praxo_candidate_runner.build/1
 praxo_candidate_runner.classify_exception/4
+praxo_candidate_runner.clear/1
 praxo_candidate_runner.failure_from/2
+praxo_candidate_runner.secondary_errors/1
 praxo_candidate_runner.stash_key/1
 praxo_candidate_runner.tool_names/1

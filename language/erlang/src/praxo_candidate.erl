@@ -102,19 +102,32 @@ run(Options0, Session, Prompt) ->
             put(Key, undefined),
             try praxo_agent:run_agent(Effective, Session, Prompt) of
                 {ok, Result, Returned} ->
-                    erase(Key),
-                    {ok, Result, Returned};
+                    Secondary = praxo_candidate_runner:secondary_errors(Ref),
+                    praxo_candidate_runner:clear(Ref),
+                    Returned1 = attach_secondary_list(Returned, Secondary),
+                    Returned2 = record_candidate_outcome(
+                        Effective, Returned1, <<"succeeded">>, <<"OK">>),
+                    {ok, Result, Returned2};
                 {error, Code, Returned} ->
-                    Failure = praxo_candidate_runner:failure_from(Key, Code),
-                    erase(Key),
-                    {error, Failure, Returned}
+                    Failure0 = praxo_candidate_runner:failure_from(Key, Code),
+                    Secondary = praxo_candidate_runner:secondary_errors(Ref) ++
+                        praxo_execution:secondary_errors(Returned),
+                    praxo_candidate_runner:clear(Ref),
+                    Failure1 = attach_secondary_list(Failure0, Secondary),
+                    Failure2 = record_candidate_failure_outcome(
+                        Effective, Returned, Failure1),
+                    {error, Failure2, Returned}
             catch
                 throw:{praxo_candidate_abort, Ref} ->
-                    Failure = praxo_candidate_runner:failure_from(Key, aborted),
-                    erase(Key),
-                    {error, Failure, Effective};
+                    Failure0 = praxo_candidate_runner:failure_from(Key, aborted),
+                    Secondary = praxo_candidate_runner:secondary_errors(Ref),
+                    praxo_candidate_runner:clear(Ref),
+                    Failure1 = attach_secondary_list(Failure0, Secondary),
+                    Failure2 = record_candidate_failure_outcome(
+                        Effective, Effective, Failure1),
+                    {error, Failure2, Effective};
                 Class:Reason:Stack ->
-                    Failure =
+                    Failure0 =
                         case get(Key) of
                             undefined ->
                                 praxo_candidate_runner:classify_exception(
@@ -126,12 +139,87 @@ run(Options0, Session, Prompt) ->
                             Existing ->
                                 Existing
                         end,
-                    erase(Key),
-                    {error, Failure, Effective}
+                    Secondary = praxo_candidate_runner:secondary_errors(Ref),
+                    praxo_candidate_runner:clear(Ref),
+                    Failure1 = attach_secondary_list(Failure0, Secondary),
+                    Failure2 = record_candidate_failure_outcome(
+                        Effective, Effective, Failure1),
+                    {error, Failure2, Effective}
             end;
         {error, Failure} ->
             {error, Failure, Options0}
     end.
+
+attach_secondary_list(Target, Items) ->
+    lists:foldl(
+        fun(Item, Acc) -> praxo_execution:attach_secondary(Acc, Item) end,
+        Target,
+        Items
+    ).
+
+record_candidate_outcome(Effective, Returned, State, Reason) ->
+    case maps:get(outcome_ledger, Effective, undefined) of
+        undefined ->
+            Returned;
+        Ledger ->
+            Record = praxo_execution:outcome_record(
+                candidate_run_id(Returned),
+                maps:get(session_id, Effective, <<>>),
+                State,
+                Reason
+            ),
+            case praxo_execution:record_outcome(Ledger, Record) of
+                ok ->
+                    Returned;
+                {error, LedgerError} ->
+                    praxo_execution:attach_secondary(
+                        Returned, {outcome_ledger_failed, LedgerError})
+            end
+    end.
+
+record_candidate_failure_outcome(Effective, Returned, Failure) ->
+    {State, Reason} = outcome_from_failure(Failure),
+    case maps:get(outcome_ledger, Effective, undefined) of
+        undefined ->
+            Failure;
+        Ledger ->
+            Record = praxo_execution:outcome_record(
+                candidate_run_id(Returned),
+                maps:get(session_id, Effective, <<>>),
+                State,
+                Reason
+            ),
+            case praxo_execution:record_outcome(Ledger, Record) of
+                ok ->
+                    Failure;
+                {error, LedgerError} ->
+                    praxo_execution:attach_secondary(
+                        Failure, {outcome_ledger_failed, LedgerError})
+            end
+    end.
+
+outcome_from_failure(#{code := <<"AGENT_CANCELLED">>}) ->
+    {<<"cancelled">>, <<"AGENT_CANCELLED">>};
+outcome_from_failure(#{code := Code}) when is_binary(Code), byte_size(Code) > 0 ->
+    {<<"failed">>, Code};
+outcome_from_failure(_Failure) ->
+    {<<"failed">>, <<"EXECUTION_INTERNAL">>}.
+
+candidate_run_id(Returned) when is_map(Returned) ->
+    case maps:get(run_id, Returned, undefined) of
+        RunId when is_binary(RunId), byte_size(RunId) > 0 ->
+            RunId;
+        _ ->
+            fallback_run_id()
+    end;
+candidate_run_id(_Returned) ->
+    fallback_run_id().
+
+fallback_run_id() ->
+    Nanos = erlang:system_time(nanosecond),
+    Unique = erlang:unique_integer([positive, monotonic]),
+    <<"run-", (integer_to_binary(Nanos))/binary, "-",
+        (integer_to_binary(Unique))/binary>>.
 
 prepare(Source) when is_map(Source) ->
     case maps:get(candidate, Source, false) of

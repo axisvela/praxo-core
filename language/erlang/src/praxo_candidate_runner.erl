@@ -4,6 +4,8 @@
     build/1,
     tool_names/1,
     stash_key/1,
+    secondary_errors/1,
+    clear/1,
     failure_from/2,
     classify_exception/4
 ]).
@@ -243,11 +245,17 @@ wrap_middleware(Ref, Middleware) when is_map(Middleware) ->
             M2#{
                 after_run =>
                     fun(Result, Error) ->
-                        invoke(
-                            Ref,
-                            fun() -> AfterRun(Result, Error) end,
-                            <<"middleware.invoke">>
-                        )
+                        try
+                            AfterRun(Result, Error)
+                        catch
+                            throw:{praxo_candidate_abort, _} = Abort ->
+                                throw(Abort);
+                            Class:Reason:Stack ->
+                                Failure = classify_exception(
+                                    Class, Reason, Stack, <<"middleware.invoke">>),
+                                record_or_secondary(Ref, Failure),
+                                abort(Ref)
+                        end
                     end
             };
         _ ->
@@ -344,7 +352,8 @@ handle_event(Ref, Sink, Event) ->
         _ -> ok
     catch
         Class:Reason:Stack ->
-            _ = failure_at_reason(Ref, Class, Reason, Stack, <<"sink.emit">>),
+            Failure = classify_exception(Class, Reason, Stack, <<"sink.emit">>),
+            record_or_secondary(Ref, Failure),
             abort(Ref)
     end.
 
@@ -414,6 +423,41 @@ record(Ref, Failure) ->
         _ -> ok
     end.
 
+record_or_secondary(Ref, Failure) ->
+    Key = stash_key(Ref),
+    case get(Key) of
+        undefined -> put(Key, Failure);
+        _ -> add_secondary(Ref, Failure)
+    end.
+
+add_secondary(Ref, Failure) ->
+    Key = secondary_key(Ref),
+    Existing = case get(Key) of
+        undefined -> [];
+        List -> List
+    end,
+    case lists:any(fun(Item) -> Item =:= Failure end, Existing) of
+        true ->
+            ok;
+        false ->
+            put(Key, Existing ++ [Failure]),
+            ok
+    end.
+
+secondary_errors(Ref) ->
+    case get(secondary_key(Ref)) of
+        undefined -> [];
+        List -> List
+    end.
+
+clear(Ref) ->
+    erase(stash_key(Ref)),
+    erase(secondary_key(Ref)),
+    ok.
+
+secondary_key(Ref) ->
+    {praxo_candidate_secondary_errors, Ref}.
+
 record_code(Ref, Code) ->
     case get(stash_key(Ref)) of
         undefined ->
@@ -441,6 +485,7 @@ failure_from(Key, Code) ->
     end.
 
 run_operation(<<"AGENT_CANCELLED">>) -> <<"run.execute">>;
+run_operation(<<"AGENT_DEADLINE_EXCEEDED">>) -> <<"run.execute">>;
 run_operation(<<"AGENT_STRUCTURED_OUTPUT">>) -> <<"model.generate">>;
 run_operation(<<"AGENT_APPROVAL_DENIED">>) -> <<"approval.decide">>;
 run_operation(<<"AGENT_MODEL_CALL_LIMIT">>) -> <<"model.generate">>;

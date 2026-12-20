@@ -20,6 +20,14 @@ emit(Options, Kind, RunId, Data) ->
             Options#{events => praxo_sink:emit(Sink, Event)}
     end.
 
+check_stop(Options) ->
+    case praxo_execution:deadline_expired() of
+        true ->
+            {error, <<"AGENT_DEADLINE_EXCEEDED">>};
+        false ->
+            check_cancelled(Options)
+    end.
+
 check_cancelled(Options) ->
     case maps:get(cancellation, Options, undefined) of
         undefined ->
@@ -73,27 +81,46 @@ maybe_emit_cancel_projection(Options, RunId, <<"AGENT_CANCELLED">>) ->
 maybe_emit_cancel_projection(_Options, _RunId, _Code) ->
     ok.
 
+emit_failure(Options, RunId, Code) ->
+    try
+        {emit(Options, <<"run.failed">>, RunId, #{<<"error">> => Code}), undefined}
+    catch
+        _:Reason -> {Options, Reason}
+    end.
+
+secondary_from_error(undefined) ->
+    skip;
+secondary_from_error({praxo_candidate_abort, _}) ->
+    skip;
+secondary_from_error(Error) when is_map(Error); is_binary(Error) ->
+    Error;
+secondary_from_error(Error) ->
+    to_code(Error).
+
+attach_secondary_error(Options, Error, Primary) ->
+    case secondary_from_error(Error) of
+        skip ->
+            Options;
+        Secondary when Secondary =:= Primary ->
+            Options;
+        Secondary ->
+            praxo_execution:attach_secondary(Options, Secondary)
+    end.
+
 fail(Options, RunId, Code) ->
-    _ = after_run(Options, undefined, Code),
-    maybe_emit_cancel_projection(Options, RunId, Code),
-    record_primary(Options, Code),
-    Options1 =
-        try
-            emit(Options, <<"run.failed">>, RunId, #{<<"error">> => Code})
-        catch
-            _:_ -> Options
-        end,
+    Cleanup = after_run(Options, undefined, Code),
+    OptionsA = attach_secondary_error(Options, Cleanup, Code),
+    maybe_emit_cancel_projection(OptionsA, RunId, Code),
+    record_primary(OptionsA, Code),
+    {OptionsB, ReportError} = emit_failure(OptionsA, RunId, Code),
+    Options1 = attach_secondary_error(OptionsB, ReportError, Code),
     {error, Code, Options1}.
 
 terminal_fail(Options, RunId, Code) ->
     maybe_emit_cancel_projection(Options, RunId, Code),
     record_primary(Options, Code),
-    Options1 =
-        try
-            emit(Options, <<"run.failed">>, RunId, #{<<"error">> => Code})
-        catch
-            _:_ -> Options
-        end,
+    {OptionsB, ReportError} = emit_failure(Options, RunId, Code),
+    Options1 = attach_secondary_error(OptionsB, ReportError, Code),
     {error, Code, Options1}.
 
 record_primary(Options, Code) when is_binary(Code) ->
