@@ -12,6 +12,7 @@ class CandidateError : PraxoError {
     string operation;
     Throwable nativeCause;
     string effectCertainty = EFFECT_UNKNOWN;
+    Throwable[] secondaryErrors;
 
     this(string code, string category, string operation, string message,
         Throwable nativeCause = null, string effectCertainty = EFFECT_UNKNOWN) {
@@ -20,6 +21,14 @@ class CandidateError : PraxoError {
         this.operation = operation;
         this.nativeCause = nativeCause;
         this.effectCertainty = effectCertainty;
+    }
+
+    void attachSecondary(Throwable error) {
+        if (error is null || error is this) return;
+        foreach (existing; secondaryErrors) {
+            if (existing is error) return;
+        }
+        secondaryErrors ~= error;
     }
 
     CandidateError withEffectCertainty(string certainty) {

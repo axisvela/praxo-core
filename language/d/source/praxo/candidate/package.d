@@ -3,7 +3,11 @@ module praxo.candidate;
 public import praxo.candidate.errors : CandidateError, boundaryCall, classify,
     EFFECT_COMMITTED, EFFECT_NO_EFFECT, EFFECT_UNKNOWN;
 public import praxo.candidate.execution : BeforeToolHandler, Cancellation,
-    ExecutionOutcome, Metrics, RunEndpoint, ToolCallState, ToolResultObserver;
+    DeadlineScope, ExecutionOutcome, MemoryOutcomeLedger, Metrics, OutcomeLedger,
+    OutcomeRecord, RunEndpoint, ToolCallState, ToolResultObserver,
+    attachSecondary, currentDeadlineNanos, deadlineActive, deadlineExpired,
+    deadlineOwned, enterDeadline, remainingMillis, secondaryErrors,
+    validateOutcomeRecord;
 
 import std.algorithm : canFind;
 import std.conv : to;
@@ -44,6 +48,8 @@ class Options {
     RunEndpoint onCleanup;
     Cancellation cancellation;
     Metrics metrics;
+    long deadlineMs = -1;
+    OutcomeLedger outcomeLedger;
     void delegate(string) onDelta;
     void delegate(StreamPart) onStream;
     bool requirePolicy = false;
@@ -94,6 +100,9 @@ class Runner {
     }
 
     RunResult run(Session session, string prompt) {
+        if (options !is null && options.deadlineMs != -1 && options.deadlineMs <= 0) {
+            throw newDeadlineError();
+        }
         outcome = ExecutionOutcome("unknown", "", EFFECT_UNKNOWN);
         try {
             auto effective = snapshot();
@@ -107,6 +116,28 @@ class Runner {
             if (classified is error) throw error;
             throw classified;
         }
+    }
+
+    private CandidateError newDeadlineError(Throwable cause = null) {
+        return new CandidateError("AGENT_DEADLINE_EXCEEDED", "lifecycle",
+            "run.execute", "agent: execution deadline exceeded", cause);
+    }
+
+    private void checkDeadline() {
+        if (deadlineExpired()) throw newDeadlineError();
+    }
+
+    private void recordOutcome(Effective o, string runId, string sessionId,
+        string state, string reason) {
+        if (o.outcomeLedger is null) return;
+        OutcomeRecord record;
+        record.runId = runId;
+        record.sessionId = sessionId;
+        record.state = state;
+        record.reason = reason;
+        record.effectCertainty = EFFECT_UNKNOWN;
+        record.retryAuthorized = false;
+        o.outcomeLedger.recordOutcome(record);
     }
 
     private Effective snapshot() {
@@ -170,6 +201,8 @@ class Runner {
         effective.onToolResult = options.onToolResult;
         effective.cancellation = options.cancellation;
         effective.metrics = options.metrics;
+        effective.deadlineMs = options.deadlineMs;
+        effective.outcomeLedger = options.outcomeLedger;
 
         auto cleanup = options.onCleanup;
         if (cleanup !is null) {
@@ -246,6 +279,10 @@ class Runner {
         messages ~= Message.text(USER, prompt);
         Usage usage;
         bool committed = false;
+        bool outcomeRecorded = false;
+        DeadlineScope deadlineScope;
+        if (o.deadlineMs > 0) deadlineScope = enterDeadline(o.deadlineMs);
+        scope(exit) deadlineScope.close();
         try {
             JSONValue[string] valuesData;
             valuesData["prompt"] = JSONValue(prompt);
@@ -265,7 +302,15 @@ class Runner {
                     messages = compressed.messages;
                 }
                 auto request = Request(messages, advertisedTools(o));
-                auto response = callModel(o, request);
+                Response response;
+                try {
+                    checkDeadline();
+                    response = callModel(o, request);
+                } catch (Exception error) {
+                    if (deadlineExpired()) throw newDeadlineError(error);
+                    throw error;
+                }
+                checkDeadline();
                 emitStream(o, runId, session.id, "messages", step,
                     messageWire(response.message));
                 checkCancelled(o);
@@ -283,6 +328,8 @@ class Runner {
                         runResultWire(result));
                     committed = true;
                     emit(o, "run.completed", session.id, runId);
+                    outcomeRecorded = true;
+                    recordOutcome(o, runId, session.id, "succeeded", "OK");
                     return result;
                 }
                 auto batch = invokeBatch(o, response.message.toolCalls, runId,
@@ -296,11 +343,19 @@ class Runner {
             throw new PraxoError("AGENT_MAX_STEPS", "maximum steps");
         } catch (Exception error) {
             auto classified = classify(error, "run.execute");
+            if (deadlineExpired()
+                    && (classified.code == "AGENT_CANCELLED"
+                        || classified.code == "AGENT_ABORTED")) {
+                auto expired = newDeadlineError(error);
+                expired.attachSecondary(classified);
+                classified = expired;
+            }
             if (o.metrics !is null) o.metrics.record(classified);
             if (o.onCleanup !is null) {
                 try {
                     o.onCleanup(runId, classified);
-                } catch (Exception) {
+                } catch (Exception cleanupError) {
+                    attachSecondary(classified, cleanupError);
                 }
             }
             if (!committed) {
@@ -309,13 +364,25 @@ class Runner {
                 }
                 try {
                     emitFailure(o, session.id, runId, classified.projection());
-                } catch (Exception) {
+                } catch (Exception reportError) {
+                    attachSecondary(classified, reportError);
                 }
             }
             if (o.onRunError !is null) {
                 try {
                     o.onRunError(runId, classified);
-                } catch (Exception) {
+                } catch (Exception hookError) {
+                    attachSecondary(classified, hookError);
+                }
+            }
+            if (!outcomeRecorded) {
+                outcomeRecorded = true;
+                auto state = (classified.code == "AGENT_CANCELLED"
+                    || classified.code == "AGENT_ABORTED") ? "cancelled" : "failed";
+                try {
+                    recordOutcome(o, runId, session.id, state, classified.code);
+                } catch (Exception ledgerError) {
+                    attachSecondary(classified, ledgerError);
                 }
             }
             throw classified;
@@ -348,6 +415,7 @@ class Runner {
     }
 
     private void checkCancelled(Effective o) {
+        checkDeadline();
         if (o.cancellation !is null && o.cancellation.isCancelled()) {
             throw new PraxoError("AGENT_CANCELLED", "candidate: run cancelled");
         }
@@ -382,6 +450,11 @@ class Runner {
             && candidate.operation == "stream.deliver";
     }
 
+    private bool isDeadlineFailure(Exception error) {
+        auto candidate = cast(CandidateError) error;
+        return candidate !is null && candidate.code == "AGENT_DEADLINE_EXCEEDED";
+    }
+
     private void emitStream(Effective o, string runId, string sessionId,
         string kind, long step, JSONValue data) {
         if (o.onStream is null) return;
@@ -413,6 +486,10 @@ class Runner {
                 failure = error;
             }
             if (isStreamFailure(failure)) {
+                if (batch.primary is null) batch.primary = failure;
+                break;
+            }
+            if (isDeadlineFailure(failure)) {
                 if (batch.primary is null) batch.primary = failure;
                 break;
             }
@@ -489,8 +566,10 @@ class Runner {
         emitStream(o, runId, sessionId, "tasks", step, JSONValue(startData));
         JSONValue value;
         try {
+            checkDeadline();
             value = boundaryCall("tool.invoke", () => tool.invoke(state.call.arguments));
         } catch (Exception error) {
+            if (deadlineExpired()) throw newDeadlineError(error);
             JSONValue[string] endData;
             endData["status"] = JSONValue("end");
             endData["name"] = JSONValue(state.call.name);
@@ -499,6 +578,7 @@ class Runner {
             emitStream(o, runId, sessionId, "tasks", step, JSONValue(endData));
             throw error;
         }
+        checkDeadline();
         JSONValue[string] endData;
         endData["status"] = JSONValue("end");
         endData["name"] = JSONValue(state.call.name);

@@ -3,7 +3,7 @@ module praxo.candidate.snapshot;
 import std.algorithm : canFind;
 import praxo.agent : Model, Registry, Tool;
 import praxo.candidate.execution : BeforeToolHandler, Cancellation, Metrics,
-    RunEndpoint, ToolResultObserver;
+    OutcomeLedger, RunEndpoint, ToolResultObserver;
 import praxo.errors : PraxoError;
 import praxo.hitl : InterruptApproval, InterruptHandler;
 import praxo.json : JSONType, JSONValue;
@@ -90,6 +90,8 @@ package class Effective {
     void delegate(string) onDelta;
     void delegate(StreamPart) onStream;
     string[] allowedNames;
+    long deadlineMs = -1;
+    OutcomeLedger outcomeLedger;
 }
 
 package struct InterruptOutcome {
