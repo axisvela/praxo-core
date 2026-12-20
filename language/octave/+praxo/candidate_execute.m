@@ -139,10 +139,17 @@ catch err
     end
     if started && ~terminal_attempted
         terminal_attempted = true;
+        projection = praxo.candidate_failure('project', err);
+        if strcmp(projection.code, 'AGENT_CANCELLED')
+            try
+                emit_stream(on_stream, run_id, session_id, 'values', 0, ...
+                    struct('status', 'cancelled', 'reason', 'AGENT_CANCELLED'));
+            catch
+            end
+        end
         result.events{end + 1} = 'run.failed';
         try
-            emit(options, 'run.failed', session_id, run_id, ...
-                praxo.candidate_failure('project', err));
+            emit(options, 'run.failed', session_id, run_id, projection);
         catch
         end
     end
