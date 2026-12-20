@@ -41,18 +41,24 @@ def main():
         "src/json-parse.cob", "src/json-string.cob", "src/json-quote.cob",
         "src/json-generate.cob", "src/utf8.cob",
     ]
+    pattern_sources = [
+        "src/pattern.cob", "src/internal/pattern-engine.cob",
+        "src/internal/pattern-parse.cob",
+        "src/internal/pattern-compile.cob",
+        "src/internal/pattern-match.cob",
+    ]
     group_sources = {
         "agent-loop": ["tests/agent-vector.cob", "src/agent.cob"],
         "checkpoint": ["src/checkpoint.cob", "src/slice.cob", *json_sources],
         "context": ["src/context.cob"],
         "event": ["src/event.cob", "src/middleware.cob"],
         "jsonschema": ["src/schema.cob", "src/schema-visit.cob",
-                       "src/schema-scalar.cob", "src/pattern.cob",
+                       "src/schema-scalar.cob", *pattern_sources,
                        "src/slice.cob", *json_sources],
         "memory": ["src/memory.cob"],
         "middleware": ["src/middleware.cob", "src/schema.cob",
                        "src/schema-visit.cob", "src/schema-scalar.cob",
-                       "src/pattern.cob", "src/slice.cob", *json_sources],
+                       *pattern_sources, "src/slice.cob", *json_sources],
         "plugin": ["src/plugin.cob", *json_sources],
         "policy": ["src/policy.cob", "src/path-normalize.cob"],
         "stream": ["src/stream.cob"],
@@ -71,7 +77,8 @@ def main():
             parts.append((root / source).read_text(encoding="utf-8"))
         combined.write_text("\n".join(parts), encoding="utf-8")
         subprocess.run(
-            [compiler, "-x", "-free", "-debug", "-Wall", "-I", "copy", "-I", "tests",
+            [compiler, "-x", "-free", "-debug", "-Wall", "-I", "copy",
+             "-I", "tests", "-I", "src/internal",
              "-o", str(executable), str(combined)],
             cwd=root, env=group_env, check=True,
         )
@@ -111,6 +118,9 @@ def main():
         "core-tests": ["tests/run.cob", "src/agent.cob"],
         "behavior-tests": ["tests/behavior.cob", "src/agent.cob"],
         "sse-tests": ["tests/sse.cob", "src/sse.cob", *json_sources],
+        "pattern-tests": ["tests/pattern.cob", "src/schema.cob",
+                          "src/schema-visit.cob", "src/schema-scalar.cob",
+                          *pattern_sources, "src/slice.cob", *json_sources],
         "json-tests": ["tests/json.cob", "src/json-parse.cob",
                        "src/json-string.cob", "src/json-quote.cob", "src/utf8.cob",
                        "src/json-generate.cob"],
@@ -119,7 +129,7 @@ def main():
         "contract-tests": ["tests/contracts.cob", "src/checkpoint.cob",
                            "src/context.cob", "src/event.cob", "src/memory.cob",
                            "src/middleware.cob", "src/path-normalize.cob",
-                           "src/pattern.cob", "src/plugin.cob", "src/policy.cob",
+                           *pattern_sources, "src/plugin.cob", "src/policy.cob",
                            "src/registry.cob", "src/schema.cob", "src/schema-visit.cob",
                            "src/schema-scalar.cob", "src/slice.cob",
                            "src/stream.cob", "src/toolcall.cob", *json_sources],
@@ -132,7 +142,8 @@ def main():
             parts.append((root / source).read_text(encoding="utf-8"))
         combined.write_text("\n".join(parts), encoding="utf-8")
         subprocess.run(
-            [compiler, "-x", "-free", "-debug", "-Wall", "-I", "copy", "-I", "tests",
+            [compiler, "-x", "-free", "-debug", "-Wall", "-I", "copy",
+             "-I", "tests", "-I", "src/internal",
              "-o", str(executable), str(combined)],
             cwd=root, env=env, check=True,
         )

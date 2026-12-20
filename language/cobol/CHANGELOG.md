@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile in the native
+  COBOL matcher with a parser, structural backtracking guards, Unicode
+  classes/ranges, grouping, alternation, lazy/counted quantifiers, and ASCII
+  shorthands/boundaries/escapes. Unsupported syntax and pathological structures
+  return `SCHEMA_PATTERN_UNSUPPORTED`.
+- Validate malformed JSON Schema shapes with local `SCHEMA_INVALID` and align
+  `maximum: 0`, bare `enum`, numeric equality, and Unicode code-point length
+  behavior with the other Framework Implementations.
+- Add native pattern, schema-shape, and real-world pattern regression cases.
+
 ## 0.16.0 - 2026-12-20
 
 Source tag `cobol/v0.16.0`.

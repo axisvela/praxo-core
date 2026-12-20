@@ -14,6 +14,10 @@ sources = [
     ROOT / "src" / "schema-visit.cob",
     ROOT / "src" / "schema-scalar.cob",
     ROOT / "src" / "pattern.cob",
+    ROOT / "src" / "internal" / "pattern-engine.cob",
+    ROOT / "src" / "internal" / "pattern-parse.cob",
+    ROOT / "src" / "internal" / "pattern-compile.cob",
+    ROOT / "src" / "internal" / "pattern-match.cob",
     ROOT / "src" / "slice.cob",
     ROOT / "src" / "json-parse.cob",
     ROOT / "src" / "json-string.cob",
@@ -28,14 +32,14 @@ objects = []
 for source in sources:
     target = objects_dir / (source.stem + ".o")
     subprocess.run(
-        [compiler, "-c", "-free", "-I", "copy", "-o", str(target), str(source)],
+        [compiler, "-c", "-free", "-I", "copy", "-I", "src/internal", "-o", str(target), str(source)],
         cwd=ROOT,
         check=True,
     )
     objects.append(str(target))
 executable = BUILD / ("structured-output-example" + (".exe" if os.name == "nt" else ""))
 subprocess.run(
-    [compiler, "-x", "-free", "-I", "copy", "-o", str(executable),
+    [compiler, "-x", "-free", "-I", "copy", "-I", "src/internal", "-o", str(executable),
      str(Path(__file__).with_name("structured_output_example.cob")), *objects],
     cwd=ROOT,
     check=True,

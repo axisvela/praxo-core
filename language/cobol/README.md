@@ -100,7 +100,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 | `praxo-openai` | OpenAI-compatible chat-completions adapter over a caller-supplied transport |
 | `praxo-otel` | OTLP/HTTP OpenTelemetry span sink over a caller-supplied transport |
 | `praxo-path-normalize` | Lexical path normalization |
-| `praxo-pattern-check` | Bounded ASCII pattern matcher |
+| `praxo-pattern-check` | Bounded native `praxo-re2-portable-v1` pattern matcher |
 | `praxo-plugin` | Strict manifest parsing and validation |
 | `praxo-policy` | Lexical path grants |
 | `praxo-sse` | Server-sent-event stream parser with truncation and half-packet rejection |
@@ -366,11 +366,23 @@ execute plugins, verify signatures, or fully validate permissions, limits,
 health, SBOM, and signature contents.
 
 Schema validation covers the vector-defined object, array, string, number,
-integer, boolean, enum, length, pattern, and numeric-bound behavior. Numeric
-bounds use finite floating-point conversion, so very large integers are not
-arbitrary precision. Patterns are a bounded ASCII subset: literals, dot,
-classes/ranges, anchors, and `*`, `+`, `?`. Groups, alternation, counted
-repetition, Unicode pattern matching, and unsupported escapes return
+integer, boolean, enum, length, pattern, and numeric-bound behavior, and rejects
+malformed schema shapes with local `SCHEMA_INVALID`. Numeric bounds use finite
+floating-point conversion, so very large integers are not arbitrary precision.
+Patterns enforce the documented `praxo-re2-portable-v1` profile (see
+`spec/wire/jsonschema.json`): Unicode literals and character classes/ranges,
+single-line `.` for one Unicode code point except newline, whole-text `^`/`$`
+anchors, grouping (including `(?:...)`) and alternation, greedy and lazy
+quantifiers up to 1000 repeats, ASCII `\d \w \s \D \W \S` classes, ASCII word
+boundaries `\b`/`\B`, and `\n \r \t \f \xHH` escapes. Matching is unanchored
+search unless the pattern supplies anchors, and pattern/text inputs remain
+limited to 4096/8192 bytes. Structural guards reject quantified groups that can
+match empty, ambiguous quantified alternations, nested overlapping variable
+quantifiers, more than three overlapping variable quantifiers in a sequence
+segment without a disjoint separator, and group nesting of 32 or more levels. Lookaround,
+backreferences, numeric escapes, inline flags, named groups, POSIX classes,
+`\p`/`\P`, `\A`/`\z`, possessive quantifiers, host escapes, unbalanced
+delimiters, empty classes, and malformed or over-limit quantifiers return
 `SCHEMA_PATTERN_UNSUPPORTED` instead of accepting data.
 
 Path policy is lexical normalization, not OS confinement. It rejects UNC,
