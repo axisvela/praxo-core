@@ -251,10 +251,14 @@ hook receives an `Action` so edited arguments are reauthorized. See
 - JSON Schema supports object properties/required fields, array items and
   lengths, scalar types, enum, numeric bounds, and Unicode code-point lengths.
   The reference's zero-bound behavior is preserved. Unknown keywords are ignored.
-- Patterns support ASCII literals, dot, ranges/classes, anchors, `*`, `+`, `?`,
-  and basic escaped classes. This is not full RE2. Unsupported syntax fails
-  explicitly; work is bounded by pattern and input size. Pattern failures such
-  as `SCHEMA_PATTERN_UNSUPPORTED` are Core-local, not new wire error codes.
+- Patterns implement the `praxo-re2-portable-v1` JSON Schema profile over
+  Unicode code points: literals, Unicode ranges/classes, dot, whole-text
+  anchors, grouping, alternation, greedy and lazy quantifiers up to 1000,
+  ASCII shorthand classes and word boundaries, and simple escapes, with
+  structural backtracking guards. Unsupported syntax and pathological
+  structures fail explicitly; work is bounded by pattern and input size.
+  Pattern failures such as `SCHEMA_PATTERN_UNSUPPORTED` are Core-local, not
+  new wire error codes.
   Other `Left` diagnostic strings are also Core-local rather than wire envelopes.
 - Plugin checks cover declared manifest fields, entrypoint/isolation, limits,
   permissions, health, capabilities, and signature/SBOM declarations. They do
