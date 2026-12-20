@@ -769,36 +769,72 @@ execBatchOutcomeTest = do
 
 execCancellationTest :: IO ()
 execCancellationTest = do
-    let successModel _ = pure (Right (A.Response "done" [] 0 0))
+    let cancellationProjection = JObject [("status", JString "cancelled"), ("reason", JString "AGENT_CANCELLED")]
+        isProjection part = A.streamPartKind part == "values" && A.streamPartStep part == 0 && A.streamPartData part == cancellationProjection
+        successModel _ = pure (Right (A.Response "done" [] 0 0))
     eventsA <- newIORef ([] :: [String])
+    partsA <- newIORef ([] :: [A.StreamPart])
     accessedA <- newIORef (0 :: Int)
     let modelA _ = modifyIORef' accessedA (+1) >> pure (Right (A.Response "done" [] 0 0))
-        optionsA = (CO.defaultOptions (agentBase (\name -> modifyIORef' eventsA (++ [name]) >> pure (Right ())) modelA (\_ -> pure (Right JNull))))
+        optionsA = (CO.defaultOptions ((agentBase (\name -> modifyIORef' eventsA (++ [name]) >> pure (Right ())) modelA (\_ -> pure (Right JNull)))
+            { A.onStream = Just (\part -> modifyIORef' partsA (++ [part]) >> pure (Right ())) }))
             { CO.candidateAllowWithoutPolicy = True
             , CO.candidateScope = Just []
             , CO.candidateCancellation = Just (\label -> pure (label == "before-model"))
             }
     outcomeA <- CR.runCandidate (CR.newRunner optionsA) [] "go"
     eventsAValues <- readIORef eventsA
+    partsAValues <- readIORef partsA
     accessedAValue <- readIORef accessedA
     case outcomeA of
         Left classified -> assert "EXEC-04 pre-model cancellation code" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
         Right _ -> fail "EXEC-04 expected pre-model cancellation"
     assert "EXEC-04 pre-model cancellation no model access" (accessedAValue == 0)
     assert "EXEC-04 pre-model single terminal event" (eventsAValues == ["run.started", "run.failed"])
+    assert "EXEC-04 pre-model cancellation stream projection" (length (filter isProjection partsAValues) == 1)
     eventsB <- newIORef ([] :: [String])
-    let optionsB = (CO.defaultOptions (agentBase (\name -> modifyIORef' eventsB (++ [name]) >> pure (Right ())) successModel (\_ -> pure (Right JNull))))
+    partsB <- newIORef ([] :: [A.StreamPart])
+    let optionsB = (CO.defaultOptions ((agentBase (\name -> modifyIORef' eventsB (++ [name]) >> pure (Right ())) successModel (\_ -> pure (Right JNull)))
+            { A.onStream = Just (\part -> modifyIORef' partsB (++ [part]) >> pure (Right ())) }))
             { CO.candidateAllowWithoutPolicy = True
             , CO.candidateScope = Just []
             , CO.candidateCancellation = Just (\label -> pure (label == "before-terminal"))
             }
     outcomeB <- CR.runCandidate (CR.newRunner optionsB) [] "go"
     eventsBValues <- readIORef eventsB
+    partsBValues <- readIORef partsB
     case outcomeB of
         Left classified -> assert "EXEC-04 pre-commit cancellation preserved" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
         Right _ -> fail "EXEC-04 expected pre-commit cancellation"
     assert "EXEC-04 pre-commit cancellation no completed" (not ("run.completed" `elem` eventsBValues))
     assert "EXEC-04 pre-commit single terminal event" (length (filter (\name -> name == "run.completed" || name == "run.failed") eventsBValues) == 1)
+    assert "EXEC-04 pre-commit cancellation stream projection" (length (filter isProjection partsBValues) == 1)
+    eventsC <- newIORef ([] :: [String])
+    let failingBase action = (agentBase (\name -> modifyIORef' eventsC (++ [name]) >> pure (Right ())) successModel (\_ -> pure (Right JNull)))
+            { A.onStream = Just (\part -> if isProjection part then action else pure (Right ())) }
+        optionsC = (CO.defaultOptions (failingBase (throwIO (userError "stream down") :: IO (Either A.AgentError ()))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateCancellation = Just (\label -> pure (label == "before-model"))
+            }
+    outcomeC <- CR.runCandidate (CR.newRunner optionsC) [] "go"
+    eventsCValues <- readIORef eventsC
+    case outcomeC of
+        Left classified -> assert "EXEC-04 stream exception preserves cancellation" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
+        Right _ -> fail "EXEC-04 expected pre-model cancellation with failing stream"
+    assert "EXEC-04 stream exception terminal event" (eventsCValues == ["run.started", "run.failed"])
+    writeIORef eventsC []
+    let optionsD = (CO.defaultOptions (failingBase (pure (Left (A.AgentError "STREAM_DOWN" "stream down")))))
+            { CO.candidateAllowWithoutPolicy = True
+            , CO.candidateScope = Just []
+            , CO.candidateCancellation = Just (\label -> pure (label == "before-model"))
+            }
+    outcomeD <- CR.runCandidate (CR.newRunner optionsD) [] "go"
+    eventsDValues <- readIORef eventsC
+    case outcomeD of
+        Left classified -> assert "EXEC-04 stream failure preserves cancellation" (CE.classifiedCode classified == "AGENT_CANCELLED" && CE.classifiedOperation classified == "run.execute")
+        Right _ -> fail "EXEC-04 expected pre-model cancellation with failing stream"
+    assert "EXEC-04 stream failure terminal event" (eventsDValues == ["run.started", "run.failed"])
 
 execPrecedenceTest :: IO ()
 execPrecedenceTest = do
