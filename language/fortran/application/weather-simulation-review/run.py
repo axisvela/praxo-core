@@ -19,6 +19,7 @@ sources = [
     ROOT / "src" / "praxo_pattern.f90",
     ROOT / "src" / "praxo_schema.f90",
     ROOT / "src" / "praxo_middleware.f90",
+    ROOT / "src" / "praxo_agent_types.f90",
     ROOT / "src" / "praxo_agent.f90",
     HERE / "main.f90",
 ]
