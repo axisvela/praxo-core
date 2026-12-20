@@ -9,6 +9,7 @@ include("JsonSchema.jl")
 include("Plugin.jl")
 include("PluginProcess.jl")
 include("Errors.jl")
+include("Execution.jl")
 include("Models.jl")
 include("Hitl.jl")
 include("Retriever.jl")
@@ -39,8 +40,14 @@ using .Gemini
 using .Mcp
 using .PluginProcess
 using .Errors
+using .Execution
 
 export Json, ParsedToolCall, ToolCallParser
+export with_deadline, current_deadline, remaining_time, deadline_expired,
+       deadline_owned, deadline_active
+export OutcomeRecord, OutcomeLedger, MemoryOutcomeLedger, outcome_record,
+       validate_outcome_record, record_outcome!, load_outcome, all_records
+export secondary_errors, attach_secondary!
 export ValidationError, JsonSchema
 export PluginManifest, Plugin
 export ProcessConfig, ProcessHost, start_plugin!, invoke_plugin, stop_plugin!, close_plugin!

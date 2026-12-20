@@ -3,6 +3,7 @@ module Candidate
 using ..Json
 using ..Models
 using ..Errors
+using ..Execution
 using ..Runtime
 using ..Middleware
 using ..Hitl
@@ -59,9 +60,11 @@ function Options(base::AgentOptions; scope::Union{Nothing,Vector{String}}=nothin
 end
 
 Options(model::AbstractModel; require_policy::Bool=false, require_tool_scope::Bool=false,
-        kwargs...) =
+        deadline_ms=nothing, outcome_ledger=nothing, kwargs...) =
     Options(AgentOptions(model; require_policy=require_policy,
-                         require_tool_scope=require_tool_scope); kwargs...)
+                         require_tool_scope=require_tool_scope,
+                         deadline_ms=deadline_ms,
+                         outcome_ledger=outcome_ledger); kwargs...)
 
 function all_registered_tools!(options::Options)
     options.scope = options.base.tools === nothing ? String[] :
@@ -197,6 +200,8 @@ function copy_options(source::Options, scope::Vector{String})
         wrap_stream(base.on_stream),
         false,
         false,
+        base.deadline_ms,
+        base.outcome_ledger,
     )
 end
 

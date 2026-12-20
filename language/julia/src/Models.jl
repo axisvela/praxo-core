@@ -166,7 +166,11 @@ mutable struct RunResult
     output::String
     steps::Int
     usage::Usage
+    secondary_errors::Vector{Any}
 end
+
+RunResult(run_id::String, output::String, steps::Int, usage::Usage) =
+    RunResult(run_id, output, steps, usage, Any[])
 
 mutable struct MemoryRecord
     id::String

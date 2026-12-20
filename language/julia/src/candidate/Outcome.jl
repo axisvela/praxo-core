@@ -9,7 +9,8 @@ function with_effect(error::ExecutionFailure, certainty::String; retry_safe::Boo
     certainty in EFFECT_CERTAINTIES ||
         throw(ArgumentError("unknown effect certainty: $(certainty)"))
     ExecutionFailure(error.code, error.category, error.operation, error.cause,
-                     certainty, retry_safe && certainty != "unknown")
+                     certainty, retry_safe && certainty != "unknown",
+                     copy(error.secondary_errors))
 end
 
 function effects(; primary::Union{Nothing,ExecutionFailure}=nothing,
