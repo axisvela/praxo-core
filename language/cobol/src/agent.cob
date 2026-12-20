@@ -154,6 +154,7 @@ procedure division using px-options px-session px-prompt
             move px-answer-length to px-stream-data-length
             perform emit-stream
             perform after-run-hooks
+            if px-result-error = spaces perform check-cancelled end-if
             if px-result-error = spaces
                 initialize px-stream-part
                 move "checkpoint" to px-stream-kind
@@ -163,11 +164,8 @@ procedure division using px-options px-session px-prompt
                 perform emit-stream
             end-if
             initialize px-event
-            if px-result-error = spaces
-                move "run.completed" to px-event-kind
-            else
-                move "run.failed" to px-event-kind
-            end-if
+            if px-result-error = spaces move "run.completed" to px-event-kind
+            else move "run.failed" to px-event-kind end-if
             perform emit-event
             goback
         end-if
@@ -230,21 +228,14 @@ procedure division using px-options px-session px-prompt
     move "run.failed" to px-event-kind
     perform emit-event
     goback.
-
 before-run-hooks.
-    if px-before-run-program = spaces
-        and px-after-run-program = spaces
-        exit paragraph
-    end-if
+    if px-before-run-program = spaces and px-after-run-program = spaces exit paragraph end-if
     add 1 to entered-count
     if px-before-run-program not = spaces
         perform call-before-run-1
         if px-result-error not = spaces exit paragraph end-if
     end-if
-    if px-before-run-program-2 = spaces
-        and px-after-run-program-2 = spaces
-        exit paragraph
-    end-if
+    if px-before-run-program-2 = spaces and px-after-run-program-2 = spaces exit paragraph end-if
     add 1 to entered-count
     if px-before-run-program-2 not = spaces
         perform call-before-run-2
@@ -312,9 +303,7 @@ check-cancelled.
     call px-cancel-program using px-action px-user-data px-status
         on exception move "AGENT_CANCELLED" to px-status
     end-call
-    if px-status not = spaces
-        move "AGENT_CANCELLED" to px-result-error
-    end-if.
+    if px-status not = spaces move "AGENT_CANCELLED" to px-result-error end-if.
 check-tool-allowed.
     move 1 to tool-allowed-flag
     if px-allowed-tool-count <= 0 exit paragraph end-if
@@ -332,9 +321,7 @@ authorize-action.
     call px-policy-program using px-action px-user-data px-status
         on exception move "POLICY_ERROR" to px-status
     end-call
-    if px-status not = spaces
-        move "POLICY_ERROR" to px-result-error
-    end-if.
+    if px-status not = spaces move "POLICY_ERROR" to px-result-error end-if.
 invoke-tool.
     perform check-tool-allowed
     if tool-allowed-flag = 0
@@ -486,9 +473,26 @@ emit-stream.
         move stream-status to px-result-error
     end-if.
 emit-event.
+    if px-event-kind = "run.failed"
+        and px-result-error = "AGENT_CANCELLED"
+        perform emit-cancellation-projection
+    end-if
     if px-event-program = spaces exit paragraph end-if
     move spaces to event-status
     call px-event-program using px-event px-user-data event-status
+        on exception continue
+    end-call.
+emit-cancellation-projection.
+    if px-result-error not = "AGENT_CANCELLED"
+        or px-stream-program = spaces exit paragraph
+    end-if
+    initialize px-stream-part
+    move "values" to px-stream-kind
+    move 0 to px-stream-step
+    move '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        to px-stream-data
+    move 49 to px-stream-data-length
+    call px-stream-program using px-stream-part px-user-data stream-status
         on exception continue
     end-call.
 end program praxo-run.
