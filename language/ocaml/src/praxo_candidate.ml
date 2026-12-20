@@ -1,17 +1,13 @@
 open Praxo_core
 open Praxo_candidate_support
-
 include Praxo_candidate_contract
-
 let candidate_version = "0.19.0"
 let target_spec_version = "0.3.0"
 let released_spec_version = "0.3.0"
-
 type model_middleware = model -> model
 type tool_middleware = tool_invocation -> tool_invocation
 type tool_result_observer = tool_invocation -> json -> exn option -> unit
 type cleanup = run_result option -> exn option -> unit
-
 type options = {
   base : agent_options;
   scope : string list option;
@@ -23,57 +19,15 @@ type options = {
   cancellation : (unit -> bool) option;
   cleanups : cleanup list;
 }
-
 let options model = {
-  base = agent_options model;
-  scope = None;
-  allow_no_policy = false;
-  allow_all_tools = false;
-  tool_middleware = [];
-  model_middleware = [];
-  on_tool_result = None;
-  cancellation = None;
-  cleanups = [];
+  base = agent_options model; scope = None; allow_no_policy = false;
+  allow_all_tools = false; tool_middleware = []; model_middleware = [];
+  on_tool_result = None; cancellation = None; cleanups = [];
 }
-
-let all_registered_tools candidate = {
-  candidate with
-  scope = Some (List.map (fun tool -> tool.tool_name) candidate.base.agent_tools);
-}
-
+let all_registered_tools candidate =
+  { candidate with scope = Some (List.map (fun tool -> tool.tool_name) candidate.base.agent_tools) }
 let allow_without_policy candidate = { candidate with allow_no_policy = true }
 let allow_all_registered_tools candidate = { candidate with allow_all_tools = true }
-
-let copy_limit = function
-  | None -> None
-  | Some limit -> Some {
-      model_limit = limit.model_limit;
-      tool_limit = limit.tool_limit;
-      models_called = 0;
-      tools_called = 0;
-    }
-
-let copy_structured = function
-  | None -> None
-  | Some config -> Some {
-      output_schema = config.output_schema;
-      max_repairs = config.max_repairs;
-      repairer = config.repairer;
-    }
-
-let bind_tools scope tools =
-  let in_scope name = List.mem name scope in
-  let rec collect seen = function
-    | [] -> []
-    | tool :: rest ->
-        if not (in_scope tool.tool_name) || List.mem tool.tool_name seen then
-          collect seen rest
-        else
-          tool :: collect (tool.tool_name :: seen) rest
-  in
-  List.sort (fun left right -> compare left.tool_name right.tool_name)
-    (collect [] tools)
-
 let snapshot candidate =
   let base = candidate.base in
   if base.agent_policy = None && base.agent_action_policy = None &&
@@ -107,28 +61,6 @@ let snapshot candidate =
     agent_system_prompt = base.agent_system_prompt;
   } in
   (effective, scope)
-
-let projection_json failure =
-  Object [
-    ("code", String failure.failure_code);
-    ("category", String failure.failure_category);
-    ("operation", String failure.failure_operation);
-  ]
-
-let redact_message message = {
-  message with
-  message_content = pii_redact message.message_content;
-  message_blocks = List.map (fun block ->
-    { block with block_text = Option.map pii_redact block.block_text }) message.message_blocks;
-  message_calls = List.map (fun call ->
-    { call with invocation_arguments = redact_value call.invocation_arguments })
-    message.message_calls;
-}
-
-let check_deadline () =
-  if deadline_expired () then
-    raise_core "AGENT_DEADLINE_EXCEEDED" "agent: execution deadline exceeded"
-
 let execute candidate effective scope session prompt =
   let max_steps = if effective.agent_max_steps > 0 then effective.agent_max_steps else 8 in
   let max_tokens = effective.agent_max_tokens in
@@ -547,7 +479,6 @@ let execute candidate effective scope session prompt =
        | None ->
            raise (Boundary.at "run.execute"
              (Core_error ("EXECUTION_INTERNAL", "candidate: no result"))))
-
 let run candidate session prompt =
   (match candidate.base.agent_deadline with
    | Some timeout when timeout <= 0.0 ->
@@ -563,10 +494,4 @@ let run candidate session prompt =
         with_deadline_context timeout (fun () ->
           execute candidate effective scope session prompt)
     | None -> execute candidate effective scope session prompt)
-
-let run_stream candidate session prompt on_delta =
-  let candidate = {
-    candidate with
-    base = { candidate.base with agent_on_delta = Some on_delta };
-  } in
-  run candidate session prompt
+let run_stream candidate session prompt on_delta = run { candidate with base = { candidate.base with agent_on_delta = Some on_delta } } session prompt
