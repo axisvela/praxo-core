@@ -1,6 +1,6 @@
 # Public Roadmap
 
-Current core release: `2.19.0`.
+Current core release: `2.19.1`.
 
 ## Current Source and Distribution
 
