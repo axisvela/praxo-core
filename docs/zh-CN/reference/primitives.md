@@ -43,7 +43,7 @@ boolean）、`properties`、`required`、`items`、`enum`、`minLength`、`maxLe
 和 `format`；`minimum` 或 `maximum` 为 0 时视为未设置。需要这些关键字时应使用
 完整 JSON Schema 库。
 
-Python、TypeScript、Java、Rust、C# 和 Dart 执行更严格的已版本化 `praxo-re2-portable-v1` 模式子集并显式拒绝不支持的语法；参见 [`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json)。Go/RE2 与 Rust 的 `regex` crate 在线性时间内执行；Python、TypeScript、Java、C# 和 Dart 在调用匹配器前，额外拒绝嵌套重叠变量量词、可空或含歧义分支的量词组、序列段中无强制不相交分隔符时超过 3 个重叠变量量词，以及超过 32 层的组嵌套。回溯引擎上的模式和输入长度限制仍由调用方负责。`enum` 在无 `type` 时仍检查成员，并对 JSON null、数组、对象和数字使用 JSON 语义相等比较。
+Python、TypeScript、Java 和 Rust 执行更严格的已版本化 `praxo-re2-portable-v1` 模式子集并显式拒绝不支持的语法；参见 [`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json)。Go/RE2 与 Rust 的 `regex` crate 在线性时间内执行；Python、TypeScript 和 Java 在调用宿主正则引擎前，额外拒绝嵌套重叠变量量词、可空或含歧义分支的量词组、序列段中无强制不相交分隔符时超过 3 个重叠变量量词，以及超过 32 层的组嵌套。回溯引擎上的模式和输入长度限制仍由调用方负责。`enum` 在无 `type` 时仍检查成员，并对 JSON null、数组、对象和数字使用 JSON 语义相等比较。
 
 `pkg/memory.MemoryStore` 在 `Put` 和 `Search` 时复制 `Record.Metadata`。它递归隔离 `map[string]any`、`[]any`、`map[string]string`、`[]string` 和 `[]byte`；其他可变值类型按原样保留，调用方不得跨 goroutine 共享或在存储后继续修改。
 
