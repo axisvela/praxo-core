@@ -9,7 +9,7 @@ uses
 
 const
   PraxoSpecVersion = '0.3.0';
-  PraxoSdkVersion = '0.17.0';
+  PraxoSdkVersion = '0.18.0';
 
 type
   EPraxoJSON = class(Exception);

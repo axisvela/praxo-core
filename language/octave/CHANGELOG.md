@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-21
+
+Source tag `octave/v0.18.0`.
+
 - Add run-scoped execution deadlines, bounded outcome ledger recording, and
   secondary-error retention to the candidate runner.
 - Emit the typed `values` cancellation projection (`status: cancelled`,

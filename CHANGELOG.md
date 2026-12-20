@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## [2.21.0] - 2026-12-21
+
+Source tag `go/v2.21.0`.
+
+### Added
+
+- Converged independent implementations on the `praxo-re2-portable-v1` JSON
+  Schema pattern profile and schema-shape validation, including structural
+  backtracking guards and rejection of unsupported regex syntax.
+- Added typed cancellation stream projections across implementations, emitting
+  the `cancelled` / `AGENT_CANCELLED` status before `run.failed` and preserving
+  cancellation when stream delivery fails.
+- Added run-scoped execution deadlines, bounded terminal outcome ledgers, and
+  local secondary-error retention while preserving primary results and errors.
+
 ### Changed
 
 - Separated release version streams: root `VERSION` and root `vX.Y.Z` tags now
@@ -11,6 +26,8 @@
   tag validation, release metadata checks, ruleset documentation, and bilingual
   release/versioning guidance. Historical root tags through `v2.20.0` remain
   immutable.
+- Aligned Go tests, fixtures, examples, and documentation with the `language/go`
+  layout after the `2.20.0` module relocation.
 
 ## [2.20.0] - 2026-12-20
 

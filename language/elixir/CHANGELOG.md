@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-21
+
+Source tag `elixir/v0.21.0`.
+
 - Add opt-in execution deadlines (`deadline_ms`/`deadline`) with
   `AGENT_DEADLINE_EXCEEDED` propagation and ownership helpers, plus bounded
   outcome records, an in-memory outcome ledger, and local secondary-error

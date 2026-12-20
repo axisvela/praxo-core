@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for TypeScript, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on npm. Current version `0.21.1`, source
-tag `typescript/v0.21.1`. Registry pages are release snapshots; verify
+**Status:** published on npm. Current version `0.22.0`, source
+tag `typescript/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `@axisvela/praxo-core` |
 | Registry | [npm](https://www.npmjs.com/package/@axisvela/praxo-core) |
-| Version | `0.21.1` |
+| Version | `0.22.0` |
 | Install | `npm install @axisvela/praxo-core` |
 | Install (source/release prepared) | `npm install ./language/typescript` |
-| Source tag | `typescript/v0.21.1` |
+| Source tag | `typescript/v0.22.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/typescript/ |

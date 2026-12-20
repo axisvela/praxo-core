@@ -7,10 +7,12 @@ for the version you are adopting and follow the
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-The `2.20.0` source release moves the Go reference implementation to `language/go/`
-and publishes module `github.com/axisvela/praxo-core-go/v2`. The optional KELIVELA
-module's standalone publication gap and removed-provider migration remain
-separate from the root release.
+Source `2.21.0` is prepared for the next common-part and Go reference release;
+it is not yet tagged or published. The `2.20.0` source release moves the Go
+reference implementation to `language/go/` and publishes module
+`github.com/axisvela/praxo-core-go/v2`. The optional KELIVELA module's standalone
+publication gap and removed-provider migration remain separate from the root
+release.
 
 GitHub **Latest Release** is reserved for the root praxo-core common-part
 release (`vX.Y.Z`). Go source releases use `go/vX.Y.Z` in the monorepo; Go
@@ -22,6 +24,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.21.0 | **prepared** [Portable pattern, cancellation, and execution convergence](2.21.0.md) |
 | 2.20.0 | **released** [Go module migration and mirror publication](2.20.0.md) |
 | 2.19.1 | **source tagged** [Release alignment and runtime fixes](2.19.1.md) |
 | 2.19.0 | **source tagged** [Core gap completion and execution evidence](2.19.0.md) |

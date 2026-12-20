@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-21
+
+Source tag `powershell/v0.17.0`.
+
 - Expose execution deadline options/helpers, memory outcome ledger and outcome
   record wrappers, and secondary-error inspection over the shared C# Core with
   native regression coverage.

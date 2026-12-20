@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-21
+
+Source tag `delphi/v0.18.0`.
+
 - Add run-scoped execution deadlines, memory outcome ledger recording, and
   local secondary-error retention for governed runs.
 - Emit the typed `values` cancellation projection (`status: cancelled`,

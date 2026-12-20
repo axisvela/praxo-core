@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-21
+
+Source tag `julia/v0.19.0`.
+
 - Add run-scoped execution deadlines, bounded outcome ledger recording, and
   secondary-error retention to the agent and candidate runner.
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with

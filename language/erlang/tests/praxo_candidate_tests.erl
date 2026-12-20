@@ -117,7 +117,7 @@ legacy_unchanged() ->
     check(praxo_models:spec_version() =:= <<"0.3.0">>, release_spec_version).
 
 metadata() ->
-    check(praxo_candidate:version() =:= <<"0.19.0">>, candidate_version),
+    check(praxo_candidate:version() =:= <<"0.20.0">>, candidate_version),
     check(
         praxo_candidate:target_spec_version() =:= <<"0.3.0">>,
         candidate_target_spec_version
@@ -126,7 +126,7 @@ metadata() ->
         praxo_candidate:released_spec_version() =:= <<"0.3.0">>,
         candidate_released_spec_version
     ),
-    check(praxo_models:sdk_version() =:= <<"0.19.0">>, released_sdk_version).
+    check(praxo_models:sdk_version() =:= <<"0.20.0">>, released_sdk_version).
 
 validation() ->
     Parent = self(),

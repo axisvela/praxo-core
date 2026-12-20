@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) is a native R agent framework for governed agent execution, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the R-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on r-universe. Current version `0.21.0`, source
-tag `r/v0.21.0`. Registry pages are release snapshots; verify
+**Status:** published on r-universe. Current version `0.22.0`, source
+tag `r/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxocore` |
 | Registry | [r-universe](https://axisvela.r-universe.dev/praxocore) |
-| Version | `0.21.0` |
+| Version | `0.22.0` |
 | Install | `install.packages("praxocore", repos = "https://axisvela.r-universe.dev")` |
 | Install (source/release prepared) | `R CMD INSTALL language/r` |
-| Source tag | `r/v0.21.0` |
+| Source tag | `r/v0.22.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/r/ |

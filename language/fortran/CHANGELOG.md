@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-21
+
+Source tag `fortran/v0.21.0`.
+
 - Add execution deadlines, bounded outcome ledgers, and local secondary-error retention for agent runs.
 
 - Emit the typed `values` cancellation projection (`status: cancelled`,

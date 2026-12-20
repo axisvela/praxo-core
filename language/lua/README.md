@@ -55,7 +55,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.17.0-1`
+- Core version: `0.18.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
@@ -229,7 +229,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.17.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `lua/v0.18.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

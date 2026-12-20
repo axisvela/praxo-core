@@ -70,8 +70,8 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.20.0` is the current source release; see the
-[2.20.0 release notes](releases/2.20.0.md) for changes and limitations. Install
+Go `v2.21.0` is the prepared source release; see the
+[2.21.0 release notes](releases/2.21.0.md) for changes and limitations. Install
 without a version pin with
 `go get github.com/axisvela/praxo-core-go/v2` (the registry may lag the source).
 See the [release overview](releases/index.md) for older versions.

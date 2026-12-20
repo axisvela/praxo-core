@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-21
+
+Source tag `cpp/v0.21.0`.
+
 - Add run-scoped execution deadlines with `AGENT_DEADLINE_EXCEEDED`
   classification, bounded outcome ledger recording, and local secondary-error
   retention for cleanup, ledger, and reporting failures.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-21
+
+Source tag `d/v0.17.0`.
+
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
   error when stream delivery fails.

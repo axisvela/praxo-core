@@ -39,9 +39,9 @@ PRAXO-CORE 对相互独立的产物分别进行版本管理。某一版本流中
 
 | 版本流 | 版本来源 | tag 形式 | 示例 |
 | --- | --- | --- | --- |
-| praxo-core 公共部分 | `VERSION` | 根 `vX.Y.Z` | `v2.20.0` |
+| praxo-core 公共部分 | `VERSION` | 根 `vX.Y.Z` | `v2.21.0` |
 | Go 参考核心源码 | `language/go/VERSION` | 单仓库内 `go/vX.Y.Z` | `go/v2.21.0` |
-| Go 参考核心模块 | `language/go/VERSION` | `axisvela/praxo-core-go` 上的 `vX.Y.Z` | `v2.20.0` |
+| Go 参考核心模块 | `language/go/VERSION` | `axisvela/praxo-core-go` 上的 `vX.Y.Z` | `v2.21.0` |
 | 契约规范 | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | 独立 SDK | 各实现 | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | 可选适配器 | 各模块 `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |

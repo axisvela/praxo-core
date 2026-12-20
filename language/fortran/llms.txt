@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-fortran`
 - registry: Source / CMake
-- version: `0.20.0`
+- version: `0.21.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `fortran/v0.20.0`
+- source_tag: `fortran/v0.21.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/fortran/
