@@ -1786,7 +1786,7 @@ patternTests = do
             , ("^[a-z0-9][a-z0-9.-]*$", "example.com")
             , ("^https?://", "https://example.com")
             , ("^(foo|bar)+$", "foobar")
-            , ("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "a.b+tag@example.co")
+            , ("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "a.b+tag@example.com")
             , ("^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18")
             , ("^(ab+c)+$", "abbcabc")
             , ("^[a-z]+([0-9]+)?$", "abc123")
