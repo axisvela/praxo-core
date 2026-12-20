@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed` and preserve cancellation when
+  stream delivery fails.
+
 ## 0.20.0 - 2026-12-20
 
 Source tag `ruby/v0.20.0`.

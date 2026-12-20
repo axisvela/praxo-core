@@ -212,6 +212,16 @@ module Praxo
         rescue StandardError => e
           after_run(options, entered, nil, e) unless after_run_invoked
           unless committed
+            if Praxo.error_code(e) == 'AGENT_CANCELLED'
+              begin
+                emit_stream(options, Models.stream_part(
+                  run_id: run_id, session_id: session.id, kind: 'values',
+                  step: 0, data: { 'status' => 'cancelled', 'reason' => 'AGENT_CANCELLED' }
+                ))
+              rescue StandardError
+                nil
+              end
+            end
             begin
               emit(options, 'run.failed', session.id, run_id, { 'error' => e.message })
             rescue StandardError
