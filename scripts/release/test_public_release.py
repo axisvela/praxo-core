@@ -46,7 +46,7 @@ class PublicReleaseTests(unittest.TestCase):
             with self.subTest(tag=tag):
                 status, output, _ = self.run_check(latest=release(tag))
                 self.assertEqual(status, 1)
-                self.assertIn("root Go tag", output)
+                self.assertIn("root common release tag", output)
 
     def test_older_latest_and_missing_version_release(self):
         missing = subprocess.CalledProcessError(1, "gh", stderr="HTTP 404: Not Found")

@@ -18,6 +18,8 @@ def registry_directories(root: Path = ROOT) -> dict[str, str]:
 
 
 def changelog_path(name: str, root: Path = ROOT) -> Path:
+    if name == "Common":
+        return root / "CHANGELOG.md"
     directories = registry_directories(root)
     relative = directories.get(name)
     if relative is None:
@@ -57,8 +59,9 @@ def changelog_markdown(name: str, version: str, root: Path = ROOT) -> str:
 def canonical_release_body(
     name: str, version: str, source_tag: str, root: Path = ROOT
 ) -> str:
+    title = f"PRAXO-CORE {version}." if name == "Common" else f"PRAXO-CORE {name} {version}."
     return (
-        f"PRAXO-CORE {name} {version}.\n\n"
+        f"{title}\n\n"
         f"Source tag: `{source_tag}`\n\n"
         f"{changelog_markdown(name, version, root)}"
     )
@@ -84,6 +87,11 @@ def mirror_release_body(
 
 
 def resolve_tag(tag: str, root: Path = ROOT) -> tuple[str, str]:
+    common = re.fullmatch(r"v(\d+\.\d+\.\d+)", tag)
+    if common is not None:
+        version_file = root / "VERSION"
+        if version_file.is_file() and version_file.read_text(encoding="utf-8").strip() == common.group(1):
+            return "Common", common.group(1)
     data = json.loads((root / "language" / "registry-metadata.json").read_text(encoding="utf-8"))
     for name, entry in data.items():
         if not isinstance(entry, dict):

@@ -76,18 +76,32 @@ stream does not imply a higher number in another.
 
 | Stream | Version source | Tag form | Example |
 | --- | --- | --- | --- |
-| Go reference core | `language/go/VERSION` | `vX.Y.Z` on `axisvela/praxo-core-go` | `v2.19.1` |
+| praxo-core common part | `VERSION` | root `vX.Y.Z` | `v2.20.0` |
+| Go reference core source | `language/go/VERSION` | `go/vX.Y.Z` in this monorepo | `go/v2.21.0` |
+| Go reference core module | `language/go/VERSION` | `vX.Y.Z` on `axisvela/praxo-core-go` | `v2.20.0` |
 | Contract specification | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | Independent SDK | each implementation | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | Optional adapter | each module `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |
 
-- The Go module lives under `language/go/` and is published as module
-  `github.com/axisvela/praxo-core-go/v2` from the `axisvela/praxo-core-go`
-  repository; module tags there are unprefixed `vX.Y.Z`.
+- Root `VERSION` and root `vX.Y.Z` tags version the praxo-core common part:
+  shared documentation, repository automation, workflows, metadata, and the
+  shared contract integration. A root tag does not imply a Go module version.
+- Go source lives under `language/go/` and is tagged independently as
+  `go/vX.Y.Z` in the canonical monorepo. The Go module
+  `github.com/axisvela/praxo-core-go/v2` is published from the
+  `axisvela/praxo-core-go` repository, whose module tags remain unprefixed
+  `vX.Y.Z` because the Go module proxy requires that form.
+- Root tags through `2.20.0` were also historical Go source tags. Existing tags
+  are immutable; new Go source releases use the `go/` namespace so root tags
+  and Go source tags cannot be confused.
 - The contract is versioned independently and can advance without a Go release.
   Every active `SPEC_VERSION` has a matching `spec/vX.Y.Z` tag.
 - Registry versions can lag source tags; the language matrix records the current
   source tag and registry status for each implementation.
+- `python -m scripts.checks.check_version_tags` validates the root, Go source,
+  and contract tag namespaces against `VERSION`, `language/go/VERSION`,
+  `SPEC_VERSION`, and registry metadata; `--no-tags` validates the files
+  without requiring local tags.
 
 No single product version is implied. Use `spec/implementation-bindings.json`
 to map an SDK source release to the contract version it implements.

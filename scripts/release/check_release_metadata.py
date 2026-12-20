@@ -17,6 +17,8 @@ from pathlib import Path
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 REVISION_ROW = re.compile(r"^\|\s*Revision\s*\|\s*`([0-9a-f]{40})`\s*\|", re.MULTILINE)
 RELEASE_ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
+CURRENT_EN = re.compile(r"Core `([0-9]+\.[0-9]+\.[0-9]+)` is the current framework release\.")
+CURRENT_ZH = re.compile(r"当前框架核心版本为 `([0-9]+\.[0-9]+\.[0-9]+)`")
 
 
 def _read(path: Path, errors: list[str]) -> str:
@@ -27,33 +29,44 @@ def _read(path: Path, errors: list[str]) -> str:
         return ""
 
 
-def _check_version(root: Path, errors: list[str]) -> tuple[str, int | None]:
-    version = _read(root / "language/go/VERSION", errors).strip()
+def _check_version(
+    root: Path, relative: str, label: str, errors: list[str]
+) -> tuple[str, int | None]:
+    version = _read(root / relative, errors).strip()
     if not version:
-        errors.append("VERSION: empty")
+        errors.append(f"{label}: empty")
         return version, None
     match = SEMVER.fullmatch(version)
     if match is None:
-        errors.append(f"VERSION: expected plain X.Y.Z without a pre-release suffix, got {version!r}")
+        errors.append(
+            f"{label}: expected plain X.Y.Z without a pre-release suffix, got {version!r}"
+        )
         return version, None
     return version, int(match.group(1))
 
 
-def _check_release_files(root: Path, version: str, errors: list[str]) -> None:
+def _check_release_files(
+    root: Path, common_version: str, go_version: str, errors: list[str]
+) -> None:
     for relative, label in (
-        (f"language/go/api/{version}.txt", "API snapshot"),
-        (f"docs/releases/{version}.md", "English release notes"),
-        (f"docs/zh-CN/releases/{version}.md", "zh-CN release notes"),
+        (f"docs/releases/{common_version}.md", "English release notes"),
+        (f"docs/zh-CN/releases/{common_version}.md", "zh-CN release notes"),
     ):
         text = _read(root / relative, errors)
         if not text.strip():
             errors.append(f"{label}: empty or missing at {relative}")
-        elif relative.startswith("docs/") and not text.lstrip().startswith(f"# PRAXO-CORE {version}"):
-            errors.append(f"{label}: title must start with '# PRAXO-CORE {version}'")
+        elif not text.lstrip().startswith(f"# PRAXO-CORE {common_version}"):
+            errors.append(f"{label}: title must start with '# PRAXO-CORE {common_version}'")
+
+    api = _read(root / f"language/go/api/{go_version}.txt", errors)
+    if not api.strip():
+        errors.append(f"API snapshot: empty or missing at language/go/api/{go_version}.txt")
 
     changelog = _read(root / "CHANGELOG.md", errors)
-    if f"## [{version}]" not in changelog:
-        errors.append(f"CHANGELOG.md: missing '## [{version}]' section")
+    if f"## [{common_version}]" not in changelog:
+        errors.append(f"CHANGELOG.md: missing '## [{common_version}]' section")
+    if go_version != common_version and f"## [{go_version}]" not in changelog:
+        errors.append(f"CHANGELOG.md: missing '## [{go_version}]' Go release section")
 
 
 def _published_version(root: Path, errors: list[str]) -> str:
@@ -69,16 +82,19 @@ def _published_version(root: Path, errors: list[str]) -> str:
         return ""
 
 
-def _check_release_indexes(root: Path, version: str, published: str, errors: list[str]) -> None:
-    pending = version != published
+def _check_release_indexes(root: Path, version: str, errors: list[str]) -> None:
     statuses = []
-    for relative, marker in (
-        ("docs/releases/index.md", f"Core `{published}` is the current framework release."),
-        ("docs/zh-CN/releases/index.md", f"当前框架核心版本为 `{published}`"),
+    markers = []
+    for relative, marker_pattern in (
+        ("docs/releases/index.md", CURRENT_EN),
+        ("docs/zh-CN/releases/index.md", CURRENT_ZH),
     ):
         text = _read(root / relative, errors)
-        if marker not in text:
-            errors.append(f"{relative}: missing current-version marker for published {published}")
+        marker = marker_pattern.search(text)
+        if marker is None:
+            errors.append(f"{relative}: missing current-version marker")
+        else:
+            markers.append(marker.group(1))
         rows = RELEASE_ROW.findall(text)
         if not rows:
             errors.append(f"{relative}: missing release table")
@@ -90,34 +106,57 @@ def _check_release_indexes(root: Path, version: str, published: str, errors: lis
         status = next((line.removeprefix("**Status:** ") for line in notes.splitlines()
                        if line.startswith("**Status:** ")), "")
         statuses.append(status)
+    if len(set(statuses)) != 1:
+        errors.append("release notes: bilingual source statuses must match")
+    marker_set = [value for value in markers if SEMVER.fullmatch(value)]
+    if len(set(marker_set)) > 1:
+        errors.append("release index: current-version markers must match")
+    published_common = marker_set[0] if marker_set else ""
+    pending = bool(published_common and version != published_common)
+    for index, (relative, marker_pattern) in enumerate((
+        ("docs/releases/index.md", CURRENT_EN),
+        ("docs/zh-CN/releases/index.md", CURRENT_ZH),
+    )):
+        text = _read(root / relative, errors)
+        notes = _read(root / str(Path(relative).parent / f"{version}.md"), errors)
+        status = statuses[index] if index < len(statuses) else ""
+        row = next((line for line in text.splitlines()
+                    if re.match(r"^\|\s*" + re.escape(version) + r"\s*\|", line)), "")
         if pending:
             if status not in ("prepared", "source tagged"):
-                errors.append(f"{relative}: source {version} release notes must declare prepared or source tagged status")
-            row = next((line for line in text.splitlines() if re.match(r"^\|\s*" + re.escape(version) + r"\s*\|", line)), "")
+                errors.append(
+                    f"{relative}: source {version} release notes must declare prepared or source tagged status"
+                )
             if f"**{status}**" not in row:
-                errors.append(f"{relative}: source {version} row must be explicitly {status or 'prepared'}")
+                errors.append(
+                    f"{relative}: source {version} row must be explicitly {status or 'prepared'}"
+                )
             stale = (
                 f"Core `{version}` is the current framework release.",
                 f"当前框架核心版本为 `{version}`",
             )
             if any(label in text for label in stale):
                 errors.append(f"{relative}: pending version must not be represented as published")
-        if not pending and status in ("prepared", "source tagged"):
-            errors.append(f"{relative}: pending source status must not match published_version")
-        if pending:
-            claims = notes + "\n" + text
-            if re.search(r"\*\*(?:Released|Published|已发布|发布日期)[：:]\*\*", claims):
-                errors.append(f"{relative}: pending version must not claim release or publication evidence")
-            tag = f"**Tag:** `v{version}`"
-            if status == "source tagged" and tag not in notes.splitlines():
-                errors.append(f"{relative}: source tagged notes require matching Tag field")
-            if status == "prepared" and re.search(
-                r"\*\*(?:Tag|标签)[：:]\*\*|"
-                r"(?:Source tag|source tag|源码标签)\s*`v" + re.escape(version) + r"`", claims,
-            ):
-                errors.append(f"{relative}: prepared version must not claim release, publication, or tag evidence")
-    if len(set(statuses)) != 1:
-        errors.append("release notes: bilingual source statuses must match")
+            if status in ("prepared", "source tagged"):
+                claims = notes + "\n" + text
+                if re.search(r"\*\*(?:Released|Published|已发布|发布日期)[：:]\*\*", claims):
+                    errors.append(
+                        f"{relative}: pending version must not claim release or publication evidence"
+                    )
+                tag = f"**Tag:** `v{version}`"
+                if status == "source tagged" and tag not in notes.splitlines():
+                    errors.append(f"{relative}: source tagged notes require matching Tag field")
+                if status == "prepared" and re.search(
+                    r"\*\*(?:Tag|标签)[：:]\*\*|"
+                    r"(?:Source tag|source tag|源码标签)\s*`v" + re.escape(version) + r"`", claims,
+                ):
+                    errors.append(
+                        f"{relative}: prepared version must not claim release, publication, or tag evidence"
+                    )
+        elif status in ("prepared", "source tagged"):
+            errors.append(
+                f"{relative}: pending version must not be represented as published"
+            )
 
 
 def _check_module(root: Path, major: int | None, errors: list[str]) -> None:
@@ -139,7 +178,7 @@ def _check_module(root: Path, major: int | None, errors: list[str]) -> None:
         errors.append(f"go.mod: module {module!r} must not carry a /vN suffix before v2")
 
 
-def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
+def _check_agent_map(root: Path, go_version: str, errors: list[str]) -> None:
     spec_version = _read(root / "spec/SPEC_VERSION", errors).strip()
     if not SEMVER.fullmatch(spec_version):
         errors.append(f"spec/SPEC_VERSION: expected plain X.Y.Z, got {spec_version!r}")
@@ -163,24 +202,26 @@ def _check_agent_map(root: Path, version: str, errors: list[str]) -> None:
     go_entry = next((entry for entry in entries if isinstance(entry, dict) and entry.get("language") == "Go"), None)
     if go_entry is None:
         errors.append("docs/getting-started/agent-integration.json: missing Go entry")
-    elif go_entry.get("version") != version:
+    elif go_entry.get("version") != go_version:
         errors.append(
             "docs/getting-started/agent-integration.json: Go version "
-            f"{go_entry.get('version')!r} does not match source {version!r}"
+            f"{go_entry.get('version')!r} does not match source {go_version!r}"
         )
 
 
-def _check_public_entry_points(root: Path, version: str, errors: list[str]) -> None:
+def _check_public_entry_points(
+    root: Path, common_version: str, go_version: str, errors: list[str]
+) -> None:
     for relative in ("README.md", "docs/index.md", "docs/zh-CN/index.md"):
         text = _read(root / relative, errors)
         if "go get github.com/axisvela/praxo-core-go/v2" not in text:
             errors.append(f"{relative}: missing Go install command")
-        if f"releases/{version}.md" not in text:
-            errors.append(f"{relative}: missing release-note link for {version}")
+        if f"releases/{common_version}.md" not in text:
+            errors.append(f"{relative}: missing release-note link for {common_version}")
         for pin in re.findall(r"github\.com/axisvela/praxo-core-go/v2@(v\d+\.\d+\.\d+)", text):
-            if pin != f"v{version}":
+            if pin != f"v{go_version}":
                 errors.append(
-                    f"{relative}: stale Go install pin {pin}; use current v{version} or omit the version"
+                    f"{relative}: stale Go install pin {pin}; use current v{go_version} or omit the version"
                 )
 
 
@@ -198,17 +239,22 @@ def _check_evidence_labels(root: Path, errors: list[str]) -> None:
 
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
-    version, major = _check_version(root, errors)
+    common_version, _ = _check_version(root, "VERSION", "VERSION", errors)
+    go_version, go_major = _check_version(
+        root, "language/go/VERSION", "language/go/VERSION", errors
+    )
     published = _published_version(root, errors)
-    if version:
-        _check_release_files(root, version, errors)
+    if common_version:
+        _check_release_files(root, common_version, go_version or common_version, errors)
+        _check_release_indexes(root, common_version, errors)
+    if go_version:
         if published:
-            if SEMVER.fullmatch(version) and tuple(map(int, version.split("."))) < tuple(map(int, published.split("."))):
-                errors.append("VERSION: source version must not precede published_version")
-            _check_release_indexes(root, version, published, errors)
-            _check_agent_map(root, version, errors)
-            _check_public_entry_points(root, version, errors)
-    _check_module(root, major, errors)
+            if tuple(map(int, go_version.split("."))) < tuple(map(int, published.split("."))):
+                errors.append("language/go/VERSION: source version must not precede published_version")
+            _check_agent_map(root, go_version, errors)
+        if common_version:
+            _check_public_entry_points(root, common_version, go_version, errors)
+        _check_module(root, go_major, errors)
     _check_evidence_labels(root, errors)
     return errors
 
@@ -228,8 +274,12 @@ def main(argv: list[str] | None = None) -> int:
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    version = (args.root / "language/go/VERSION").read_text(encoding="utf-8").strip()
-    print(f"release metadata ok: {version} (snapshot, notes, changelog, indexes, module, agent map)")
+    common = (args.root / "VERSION").read_text(encoding="utf-8").strip()
+    go = (args.root / "language/go/VERSION").read_text(encoding="utf-8").strip()
+    print(
+        f"release metadata ok: common {common}, Go {go} "
+        "(snapshots, notes, changelog, indexes, module, agent map)"
+    )
     return 0
 
 

@@ -12,8 +12,10 @@ and publishes module `github.com/axisvela/praxo-core-go/v2`. The optional KELIVE
 module's standalone publication gap and removed-provider migration remain
 separate from the root release.
 
-GitHub **Latest Release** is reserved for the Go Reference Core (`vX.Y.Z`).
-Language and adapter releases must not replace that entry. Use the
+GitHub **Latest Release** is reserved for the root praxo-core common-part
+release (`vX.Y.Z`). Go source releases use `go/vX.Y.Z` in the monorepo; Go
+module releases live in `axisvela/praxo-core-go`. Language and adapter releases
+must not replace the root Latest entry. Use the
 [Language Release Index](../languages/registry-status.md) for registry versions
 and the [implementation directory](../languages/index.md) for source tags and
 declared capability scope. Publication order does not imply a shared version.

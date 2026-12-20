@@ -39,6 +39,12 @@ class ReleaseManifestTests(unittest.TestCase):
         self.assertIn("  sbom.json", "\n".join(sums))
         self.assertNotIn("  SHA256SUMS", "\n".join(sums))
 
+    def test_go_source_tag_is_accepted_without_accepting_other_namespaces(self):
+        built = self.build(tag="go/v2.5.0")
+        self.assertEqual(built["tag"], "go/v2.5.0")
+        with self.assertRaises(ValueError):
+            self.build(tag="python/v2.5.0")
+
     def test_repeated_build_is_deterministic(self):
         self.build()
         first = {

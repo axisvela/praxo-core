@@ -123,6 +123,25 @@ class LanguageReleaseTests(unittest.TestCase):
         )
         self.assertTrue(any("does not match recipe" in error for error in self.errors()))
 
+    def test_go_source_tag_requires_root_or_go_namespace(self):
+        self.write("language/go/VERSION", "2.20.0\n")
+        errors = []
+        releases._check_metadata(
+            self.root,
+            {"Go": {"source_version": "v2.20.0", "tag": "python/v2.20.0", "dir": "."}},
+            None,
+            errors,
+        )
+        self.assertTrue(any("Go.tag must be" in error for error in errors))
+        errors = []
+        releases._check_metadata(
+            self.root,
+            {"Go": {"source_version": "v2.20.0", "tag": "go/v2.20.0", "dir": "."}},
+            None,
+            errors,
+        )
+        self.assertEqual(errors, [])
+
     def test_split_readme_metadata_drift_is_rejected(self):
         metadata = json.loads((self.root / "language/registry-metadata.json").read_text())
         metadata["Python"]["spec_version"] = "0.3.0"

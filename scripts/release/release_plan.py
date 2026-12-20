@@ -79,6 +79,8 @@ def validate_entry(entry: ReleaseEntry) -> None:
         raise ValueError(f"{entry.name}: invalid source tag {entry.source_tag!r}")
     if not MIRROR_TAG.match(entry.mirror_tag):
         raise ValueError(f"{entry.name}: invalid mirror tag {entry.mirror_tag!r}")
+    if entry.name == "Go" and entry.mirror_tag.startswith("go/"):
+        raise ValueError("Go: mirror tag must be unprefixed vX.Y.Z")
     if not entry.mirror_repo.startswith("axisvela/"):
         raise ValueError(f"{entry.name}: mirror repo must be under axisvela/")
 

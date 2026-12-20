@@ -418,7 +418,8 @@ def _update_seed(entry: ReleaseEntry, write: bool, errors: list[str]) -> str | N
         errors.append(f"{SEED_FILE}: no seed for {entry.name}")
         return None
     line = match.group(0)
-    old_tag = entry.source_tag[: -len(entry.target)] + entry.current
+    old_tag_match = re.search(r'"tag": "([^"]*)"', line)
+    old_tag = old_tag_match.group(1) if old_tag_match else entry.source_tag[: -len(entry.target)] + entry.current
     source = source_version_text(entry)
     old_display = _display(entry, entry.current)
     new_display = _display(entry, entry.target)
@@ -455,7 +456,7 @@ def _update_metadata(entries: list[ReleaseEntry], write: bool, errors: list[str]
         if not isinstance(item, dict):
             errors.append(f"{METADATA_FILE}: missing {entry.name}")
             continue
-        old_tag = entry.source_tag[: -len(entry.target)] + entry.current
+        old_tag = str(item.get("tag") or (entry.source_tag[: -len(entry.target)] + entry.current))
         old_display = _display(entry, entry.current)
         new_display = _display(entry, entry.target)
         source = source_version_text(entry)
@@ -549,18 +550,19 @@ def _go_doc_updates(text: str, relative: str, entries: list[ReleaseEntry]) -> st
     go = by_name.get("Go")
     if go is None:
         return text
-    old_tag = f"v{go.current}"
-    new_tag = f"v{go.target}"
+    old_version = f"v{go.current}"
+    new_version = f"v{go.target}"
+    new_tag = go.source_tag
     text = text.replace(
-        f"Go `{old_tag}` is the current source release",
-        f"Go `{new_tag}` is the current source release",
+        f"Go `{old_version}` is the current source release",
+        f"Go `{new_version}` is the current source release",
     )
     text = text.replace(
-        f"Go `{old_tag}` 是当前源码发布",
-        f"Go `{new_tag}` 是当前源码发布",
+        f"Go `{old_version}` 是当前源码发布",
+        f"Go `{new_version}` 是当前源码发布",
     )
-    text = re.sub(r"(source tag\s+)" + re.escape(old_tag), r"\g<1>" + new_tag, text)
-    text = re.sub(r"(源码标签\s*`)" + re.escape(old_tag) + r"(`)", r"\g<1>" + new_tag + r"\g<2>", text)
+    text = re.sub(r"(source tag\s+)" + re.escape(old_version), r"\g<1>" + new_tag, text)
+    text = re.sub(r"(源码标签\s*`)" + re.escape(old_version) + r"(`)", r"\g<1>" + new_tag + r"\g<2>", text)
     if relative.endswith("registry-status.md"):
         names = ("Go", "Python", "TypeScript", "Java", "Rust")
         if all(name in by_name for name in names):
@@ -578,18 +580,18 @@ def _go_doc_updates(text: str, relative: str, entries: list[ReleaseEntry]) -> st
     if relative.endswith("support.md"):
         text = re.sub(
             r"^(\| Go \| )`v" + re.escape(go.current) + r"`",
-            r"\g<1>`" + new_tag + "`",
+            r"\g<1>`" + new_version + "`",
             text,
             flags=re.MULTILINE,
         )
         text = text.replace(
-            f"source {old_tag}; registry",
-            f"source {new_tag}; registry",
+            f"source {old_version}; registry",
+            f"source {new_version}; registry",
         )
     if relative == "spec/languages.md":
         def go_row(match: re.Match[str]) -> str:
             row = match.group(0)
-            return row.replace(f"`{old_tag}`", f"`{new_tag}`", 2)
+            return row.replace(f"`{old_version}`", f"`{new_tag}`", 2)
         text = re.sub(r"(?m)^\| Go \|.*$", go_row, text)
     return text
 

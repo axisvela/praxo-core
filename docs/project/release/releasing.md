@@ -1,7 +1,8 @@
 # Release Requirements
 
-The Go core, language Core implementations, optional adapters, and the shared specification have independent
-version lines. A release must document its scope and compatibility impact.
+The praxo-core common part, Go reference core, language Core implementations,
+optional adapters, and the shared specification have independent version lines.
+A release must document its scope and compatibility impact.
 
 ## Required Evidence
 
@@ -23,12 +24,13 @@ or workflow changes force the full matrix. The complete matrix runs nightly and
 on manual dispatch; release workflows run their own gates on language tags.
 Skipped language jobs are intentional for unaffected paths.
 
-The core release workflow requires successful `ci` and `docs` push workflows
-for the tagged commit's exact SHA on `main`, before a separate job receives
-release-write permissions. Missing, unfinished, skipped, cancelled, or failed
-runs block publication; an older successful attempt cannot mask a newer failed
-attempt. Checks from another commit, branch, repository, or pull request do not
-satisfy this requirement.
+The root `release.yml` workflow (root `v*` tags) and the Go
+`release-go.yml` workflow (`go/v*` tags) each require successful `ci` and `docs`
+push workflows for the tagged commit's exact SHA on `main`, before a separate
+job receives release-write permissions. Missing, unfinished, skipped,
+cancelled, or failed runs block publication; an older successful attempt cannot
+mask a newer failed attempt. Checks from another commit, branch, repository, or
+pull request do not satisfy this requirement.
 
 Documentation builds run for every push to `main`, including source-only changes,
 so the same-commit requirement is attainable. Pull-request documentation builds
@@ -43,27 +45,32 @@ Before creating a tag, run the local metadata check:
 python -m scripts.release.check_release_metadata
 ```
 
-It checks that `VERSION`, `api/<version>.txt`, both release-note pages, the
-changelog, both release indexes, the Go module major, and the coding-agent
-package map agree. It also rejects a Behavior Lab matrix without a full revision
-and any CI job label that presents a recorded run as current. This check is
-structural; it does not replace the same-commit CI requirement.
+It checks that root `VERSION` and `language/go/VERSION` are independent valid
+versions, that `language/go/api/<go-version>.txt`, both common release-note
+pages and indexes, the changelog, the Go module major, and the coding-agent
+package map agree, and that public Go install pins track the Go source version.
+It also rejects a Behavior Lab matrix without a full revision and any CI job
+label that presents a recorded run as current. This check is structural; it
+does not replace the same-commit CI requirement.
 
-`VERSION` may describe a prepared source version ahead of publication. In that
-case both release-note pages must contain `**Status:** prepared`, and both indexes
-must mark its row `**prepared**` while keeping the current-release marker on the
-canonical Go `published_version` in `language/registry-metadata.json`.
-Registry-facing README, installation entry points, and coding-agent package maps
-use the current source version or an unpinned install command instead of the
-recorded published version; historical publication remains in metadata and the
-release index. Prepared notes must not carry release-date, publication, or
-source-tag evidence. Registry metadata retains recorded availability and source
-tags until evidence changes; a prepared version is not a new source tag.
-Passing this structural check authorizes neither tagging nor publication.
+Root `VERSION` may describe a prepared common-part source version ahead of
+publication. In that case both release-note pages must contain
+`**Status:** prepared`, and both indexes must mark its row `**prepared**` while
+keeping the current-release marker on the published common release. Go source
+version changes are tracked separately through `language/go/VERSION`, its API
+snapshot, registry metadata, and the coding-agent package map. Registry-facing
+README, installation entry points, and coding-agent package maps use the
+current source version or an unpinned install command instead of the recorded
+published version; historical publication remains in metadata and the release
+index. Prepared notes must not carry release-date, publication, or source-tag
+evidence. Registry metadata retains recorded availability and source tags
+until evidence changes; a prepared version is not a new source tag. Passing
+this structural check authorizes neither tagging nor publication.
 
 Manual dispatch runs only the read-only prerequisite for the selected commit.
-The publication job additionally requires a `v*` tag push and is skipped on
-manual runs, allowing live gate validation without creating a tag or release.
+The publication job in `release.yml` additionally requires a root `v*` tag push;
+`release-go.yml` requires a `go/v*` tag push. Both are skipped on manual runs,
+allowing live gate validation without creating a tag or release.
 
 ## Tag-Push Verification and Fallback
 
@@ -94,9 +101,10 @@ an existing tag after a failed build; fix the source and create a new patch tag.
 `release-manifest.json` records the release version, tag, full commit SHA, spec
 version, reported Go toolchain, SBOM scope, and the size and SHA-256 of each
 attachment. `SHA256SUMS` covers the source archive, `sbom.json`, and the
-manifest. The SBOM scope is currently the root Go module's dependencies only; it
-is not a combined SBOM for every independent adapter, language Core, or native
-dependency. Record that distinction instead of presenting the root SBOM as a
+manifest. The common release SBOM scope is the included Go module's dependencies
+only; the Go source release uses the `language/go` root module scope. Neither is
+a combined SBOM for every independent adapter, language Core, or native
+dependency. Record that distinction instead of presenting the Go SBOM as a
 complete archive inventory.
 
 ## Go Module Publication
@@ -106,31 +114,44 @@ The Go reference source lives at `language/go/` and its module path is
 source of truth; the `axisvela/praxo-core-go` repository is the publication
 mirror that carries the Go module tags (`vX.Y.Z`) consumed by the Go module
 proxy and pkg.go.dev. Synchronize and verify that mirror before treating a Go
-module version as published. Canonical source release evidence is still tied to
-the monorepo tag and release assets.
+module version as published. Canonical Go source releases are tagged
+`go/vX.Y.Z` in the monorepo and handled by `.github/workflows/release-go.yml`;
+their source release assets use the `praxo-core-go-` archive prefix. Root
+`vX.Y.Z` tags are reserved for the praxo-core common part and must not be used
+as Go source or module tags after `2.20.0`.
 
 ## Tag Names
 
-GitHub Latest Release is reserved for stable Go Reference Core `vX.Y.Z`
-releases. The root workflow explicitly uses `gh release create --latest`.
-Language, specification and adapter GitHub releases must explicitly use
-`--latest=false` (REST `make_latest: "false"`); do not rely on `legacy` ordering.
-Registry-only workflows do not create GitHub releases and need no Latest flag.
-The manual `release-language-source.yml` workflow publishes notes for an existing
-language tag with `--verify-tag --latest=false`; it does not run package gates or
-publish to registries. Only dispatch it after the language's release evidence is
-complete. Discover independent versions through the
-[Language Release Index](../../languages/registry-status.md).
+GitHub Latest Release is reserved for stable root common-part `vX.Y.Z`
+releases. The root `release.yml` workflow explicitly uses `gh release create
+--latest`. Go source, language, specification, and adapter GitHub releases must
+explicitly use `--latest=false` (REST `make_latest: "false"`); do not rely on
+`legacy` ordering. The Go module publication repository manages its own Latest
+release separately. Registry-only workflows do not create GitHub releases and
+need no Latest flag. The manual `release-language-source.yml` workflow publishes
+notes for an existing language or `go/vX.Y.Z` source tag with `--verify-tag
+--latest=false`; it does not run package gates or publish to registries. Only
+dispatch it after the release evidence is complete. Discover independent
+versions through the [Language Release Index](../../languages/registry-status.md).
 
 | Artifact | Tag |
 | --- | --- |
-| Go core | `vX.Y.Z` |
+| praxo-core common part | root `vX.Y.Z` |
+| Go reference core source | `go/vX.Y.Z` |
+| Go reference core module | `vX.Y.Z` on `axisvela/praxo-core-go` |
 | Shared specification | `spec/vX.Y.Z` |
 | Language Core | `<language>/vX.Y.Z` |
 | Optional Go adapter | `adapters/<name>/vX.Y.Z` |
 
 Tags and `VERSION` files use plain `X.Y.Z` versions. Do not add pre-release
 suffixes such as `-rc.1`, `-beta`, or `-alpha`. Existing tags are immutable.
+
+Repository tag rulesets protect root `refs/tags/v*` and language-shaped
+`refs/tags/*/v*` tags (including `go/v*`) against deletion, updates, and
+non-fast-forward moves; the Go publication repository protects its own
+unprefixed module tags. `python -m scripts.checks.check_version_tags` verifies
+that the root, Go source, and contract tags exist under those namespaces and
+match their version files.
 
 ## Language Release Notes
 
@@ -147,8 +168,7 @@ and the documentation site.
 - Record Added, Changed, Fixed, and Compatibility sections when applicable.
 - Do not move language notes into the root changelog or a shared release page;
   the root changelog remains the cross-language summary.
-Core releases declare their supported contract version. The root release workflow handles only `v*` core tags; a source tag for
-a Core implementation or adapter does not by itself publish a package-registry artifact.
+Core releases declare their supported contract version. The root release workflow handles only root `v*` common-part tags; `release-go.yml` handles `go/v*` Go source tags; a source tag for a Core implementation or adapter does not by itself publish a package-registry artifact.
 
 Python publication uses PyPI Trusted Publishing through
 `.github/workflows/release-python.yml`. A `python/vX.Y.Z` tag must match

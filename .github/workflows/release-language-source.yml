@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing language/vX.Y.Z source tag; does not publish to a registry"
+        description: "Existing language/vX.Y.Z or go/vX.Y.Z source tag; does not publish to a registry"
         required: true
         type: string
 

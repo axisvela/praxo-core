@@ -21,8 +21,8 @@ def sha256(path):
 def build_manifest(root, version, tag, sha, go_version, spec_version, sbom_scope):
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("version must be X.Y.Z")
-    if tag != f"v{version}":
-        raise ValueError("tag must be v plus version")
+    if tag not in {f"v{version}", f"go/v{version}"}:
+        raise ValueError("tag must be v plus version or go/v plus version")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("sha must be a full lowercase commit SHA")
     if not go_version.strip() or not spec_version.strip() or not sbom_scope.strip():

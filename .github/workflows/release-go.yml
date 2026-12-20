@@ -1,0 +1,139 @@
+name: release-go
+
+on:
+  push:
+    tags:
+      - "go/v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-checks:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Test release gate
+        run: python -m unittest discover -s scripts -t . -p "test_release_checks.py" -v
+      - name: Test release manifest
+        run: python -m unittest discover -s scripts -t . -p "test_release_manifest.py" -v
+      - name: Check release metadata
+        run: python -m scripts.release.check_release_metadata
+      - name: Test release metadata
+        run: python -m unittest scripts.release.test_release_metadata -v
+      - name: Verify same-commit main push checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.release.verify_release_checks --repo "$GITHUB_REPOSITORY" --sha "$(git rev-parse HEAD)"
+
+  release:
+    needs: verify-checks
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/go/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GOWORK: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.26.12"
+      - name: Verify tag matches Go VERSION
+        run: |
+          version="$(cat language/go/VERSION)"
+          test "go/v${version}" = "${GITHUB_REF_NAME}"
+      - run: go test ./...
+        working-directory: language/go
+      - run: go test -race ./...
+        working-directory: language/go
+      - run: go vet ./...
+        working-directory: language/go
+      - run: go build ./...
+        working-directory: language/go
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+        working-directory: language/go
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+        working-directory: language/go
+      - name: Check Go public API snapshot
+        shell: pwsh
+        run: ./scripts/release/powershell/api-snapshot.ps1 -Check
+      - name: Fuzz parsers and path checker
+        working-directory: language/go
+        run: |
+          set -euo pipefail
+          go test ./pkg/plugin -run=^$ -fuzz=FuzzParseManifest -fuzztime=15s
+          go test ./pkg/toolcall -run=^$ -fuzz=FuzzParseToolCall -fuzztime=15s
+          go test ./pkg/tool/jsonschema -run=^$ -fuzz=FuzzFromJSON -fuzztime=15s
+          go test ./pkg/policy -run=^$ -fuzz=FuzzPathChecker -fuzztime=10s
+      - name: Verify adapter modules
+        run: |
+          set -euo pipefail
+          modules=(
+            language/go/adapters/mcp
+            language/go/adapters/otel
+            language/go/adapters/anthropic
+            language/go/adapters/gemini
+            language/go/adapters/harmovela
+            language/go/adapters/a2a
+            language/go/adapters/multiagent
+            language/go/adapters/workspace
+            language/go/adapters/kelivela
+            language/go/examples/ecosystem-sdk
+            language/go/examples/ecosystem/mcp
+            language/go/tests/consumer
+          )
+          for module in "${modules[@]}"; do
+            echo "== ${module} =="
+            (
+              cd "${module}"
+              GOWORK=off go test -race -mod=readonly ./...
+              GOWORK=off go vet -mod=readonly ./...
+              GOWORK=off go build -mod=readonly ./...
+              GOWORK=off go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+            )
+          done
+      - name: Generate SBOM
+        working-directory: language/go
+        run: |
+          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
+          mkdir -p ../dist
+          cyclonedx-gomod mod -json -output ../dist/sbom.json
+      - name: Create Go source archive
+        run: |
+          version="${GITHUB_REF_NAME#go/v}"
+          git archive --format=tar.gz --prefix="praxo-core-go-${version}/" \
+            -o "dist/praxo-core-go-${version}.tar.gz" HEAD
+      - name: Build release manifest and checksums
+        run: |
+          version="${GITHUB_REF_NAME#go/v}"
+          python3 -m scripts.release.release_manifest \
+            --root dist \
+            --version "${version}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --sha "$(git rev-parse HEAD)" \
+            --go-version "$(go version)" \
+            --spec-version "$(cat spec/SPEC_VERSION)" \
+            --sbom-scope "root Go module dependencies only"
+      - name: Generate release notes
+        run: |
+          python3 -m scripts.release.release_notes --tag "${GITHUB_REF_NAME}" --format canonical --output "${RUNNER_TEMP}/release-notes.md"
+      - name: Publish Go source GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --notes-file "${RUNNER_TEMP}/release-notes.md" --latest=false

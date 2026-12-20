@@ -13,9 +13,18 @@
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
-`v2.19.1` 源码标签、对应的 GitHub Release（Latest）与 Go 模块代理解析已于
-2026-12-20 验证。各语言注册表发布仍分开处理：TypeScript `0.21.1` 已 staged 等待 npm 审批，
-Java `0.21.1` Maven Central 发布延期。源码版本、源码标签、Release 资产、注册表可获取性和消费者验收是独立声明。
+`v2.20.0` 根标签、对应的 GitHub Release（Latest）与
+`github.com/axisvela/praxo-core-go/v2@v2.20.0` 的 Go 模块代理解析已于
+2026-12-20 验证。Go 参考实现已移动到 `language/go/`，模块路径为
+`github.com/axisvela/praxo-core-go/v2`；旧模块路径冻结在 `v2.19.1`，新的 Go 模块
+发布由 `axisvela/praxo-core-go` 仓库发布。`main` 上 `v2.20.0` 标签后的测试、夹具与
+文档修正（`cc3cb34fd`）随下一次根公共部分发布包含；既有标签保持不变。
+
+版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
+源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
+上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.21.1`
+已发布到 npm，Java `0.21.1` Maven Central 发布因外部阻塞暂缓。源码版本、源码标签、
+Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
 本快照中的 [#30](https://github.com/axisvela/praxo-core/issues/30)、

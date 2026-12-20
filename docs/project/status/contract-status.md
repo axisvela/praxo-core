@@ -5,11 +5,13 @@
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
-The `v2.20.0` source tag, the `axisvela/praxo-core-go` Release `v2.20.0`, and
-Go module proxy resolution for `github.com/axisvela/praxo-core-go/v2` were
-verified on 2026-12-20. Source version, source tag, Release assets, registry
-availability, and consumer acceptance remain separate claims; older run records
-retain their own scope.
+The `v2.20.0` root tag, the `axisvela/praxo-core-go` Release `v2.20.0`, and
+Go module proxy resolution for `github.com/axisvela/praxo-core-go/v2@v2.20.0`
+were verified on 2026-12-20. Root `VERSION` and root `vX.Y.Z` tags version the
+praxo-core common part; Go source releases use `go/vX.Y.Z` in this monorepo and
+Go module tags remain unprefixed `vX.Y.Z` on `axisvela/praxo-core-go`. Source
+version, source tag, Release assets, registry availability, and consumer
+acceptance remain separate claims; older run records retain their own scope.
 The active source contract is `0.3.0`; see [migration](../release/migration-governance.md)
 and [status reporting](../../contributing/status-reporting.md).
 

@@ -44,6 +44,7 @@ class ReleasePresentationTests(unittest.TestCase):
                 else:
                     self.assertIn('--latest=false', line, path.name)
         self.assertIn('release.yml', publishers)
+        self.assertIn('release-go.yml', publishers)
         self.assertIn('release-language-source.yml', publishers)
 
     def test_language_source_release_requires_existing_scoped_tag(self):

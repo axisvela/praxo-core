@@ -7,7 +7,7 @@
 已准备的 `2.20.0` 源码发布已打源码标签。可选 KELIVELA 模块的独立发布缺口和已移除
 provider 的迁移与根发布分开处理。
 
-GitHub **Latest Release** 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适配器发布不得替换该入口。
+GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`）。Go 源码发布在单仓库中使用 `go/vX.Y.Z`；Go 模块发布位于 `axisvela/praxo-core-go`。语言与适配器发布不得替换根 Latest 入口。
 各注册表版本见[语言发布索引](../languages/registry-status.md)，源码标签和声明能力见
 [语言实现目录](../languages/index.md)。发布时间先后不表示共享版本线。
 
