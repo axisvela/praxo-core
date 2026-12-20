@@ -7,12 +7,14 @@ class CallLimit
 class CharSet
 class CheckpointAllowlist
 class ContextBudget
+class DeadlineExceededError
 class Error
 class Execution
 class FilterSink
 class FuncRetriever
 class FuncTool
 class GroupState
+class MemoryOutcomeLedger
 class MemoryStore
 class ModelBoundary
 class MultiSink
@@ -34,9 +36,11 @@ class Translator
 def action
 def active?
 def add_range
+def add_secondary
 def add_unquantified
 def add_variable
 def after_run
+def all_records
 def all_registered_tools!
 def allowed?
 def allows?
@@ -47,6 +51,7 @@ def as_int
 def as_object
 def as_string
 def ascii_digit?
+def attach_secondary
 def authorize
 def before_model
 def before_run
@@ -55,6 +60,7 @@ def bool
 def build_tool_message
 def call
 def cancel
+def capture_deadline
 def check
 def check_cancelled
 def check_enum
@@ -66,6 +72,10 @@ def consume_lazy
 def content_block
 def copy
 def copy_with
+def current_deadline
+def deadline_expired?
+def deadline_owned?
+def deadline_scope
 def decision
 def deep_copy
 def dot
@@ -100,6 +110,8 @@ def invoke_tool_value
 def invoke_tools
 def is_escape_alnum
 def launch
+def load_outcome
+def map_deadline_error
 def marshal
 def memory_record
 def message
@@ -109,6 +121,7 @@ def message_tool
 def message_wire
 def metric_labels
 def model_middleware_proxy
+def monotonic_now
 def negate!
 def non_ascii
 def note_branch_first
@@ -131,10 +144,13 @@ def predicate
 def prepare_tool
 def projection
 def put
+def record_failure_outcome
+def record_outcome
 def redact
 def redact_value
 def register
 def reject
+def remaining_time
 def request
 def resolve_from
 def resolve_path
@@ -144,7 +160,9 @@ def run
 def run_agent
 def run_prepared_tool
 def run_result
+def run_with_deadline
 def search
+def secondary_errors
 def send_cancel
 def session
 def set
@@ -178,6 +196,8 @@ def unmarshal
 def update
 def usage
 def validate
+def validate_deadline
+def validate_outcome_record
 def validate_shape!
 def visit
 def visit_array
@@ -186,6 +206,7 @@ def visit_number
 def visit_object
 def visit_string
 def wait
+def with_deadline_context
 def within?
 def write_frame
 module Agent
@@ -197,6 +218,7 @@ module Json
 module JsonSchema
 module Middleware
 module Models
+module OutcomeLedger
 module Plugin
 module PortablePattern
 module Praxo
