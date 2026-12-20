@@ -196,6 +196,10 @@ public final class CandidateRunner {
                 _ = afterRun(config, entered, runID, session.id, nil, classified)
             }
             if !committed {
+                if classified.code == "AGENT_CANCELLED" {
+                    try? emitStream(config, runID, session.id, "values", 0,
+                                     ["status": "cancelled", "reason": "AGENT_CANCELLED"])
+                }
                 try? emit(config, "run.failed", session.id, runID,
                           ExecutionErrorClassifier.project(classified))
             }
