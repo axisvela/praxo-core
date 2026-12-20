@@ -10,7 +10,7 @@ function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8Str
 
 implementation
 
-uses SysUtils, fpjson, praxo, praxo_candidate_errors, praxo_candidate_controls, praxo_candidate_model, praxo_candidate_context;
+uses SysUtils, fpjson, praxo, praxo_execution, praxo_candidate_errors, praxo_candidate_controls, praxo_candidate_model, praxo_candidate_context;
 
 procedure FailCode(const Code, Category, Operation: UTF8String);
 begin
@@ -82,6 +82,7 @@ var
 begin
   for I := 0 to Calls.Count - 1 do
   begin
+    Ctx.CheckDeadline('run.execute');
     if Calls.Items[I].JSONType <> jtObject then
       FailCode('MODEL_RESPONSE', 'model', Ctx.CurrentOperation);
     RawCall := TJSONObject(Calls.Items[I]);
@@ -174,6 +175,12 @@ begin
           except
             on E: Exception do
             begin
+              if PraxoExecutionDeadlineExpired then
+              begin
+                Ctx.OverrideCode('AGENT_DEADLINE_EXCEEDED', 'lifecycle',
+                  'run.execute');
+                raise EPraxoBatchAbort.Create('deadline');
+              end;
               Info := PraxoCandidateClassify(E, 'tool.invoke');
               LocalCode := Info.Code;
               Ctx.Captured(E, 'tool.invoke');
@@ -183,6 +190,7 @@ begin
         finally
           ToolResult.Free;
         end;
+        Ctx.CheckDeadline('run.execute');
         StreamData := TJSONObject.Create;
         try
           StreamData.Add('status', 'end');
@@ -235,10 +243,11 @@ var
   Step, MaxSteps: Integer;
   InputCount, OutputCount: Int64;
   Content, Operation, SessionId, ValidationCode: UTF8String;
-  Attached: Boolean;
+  Attached, DeadlineEntered: Boolean;
   Ctx: TRunContext;
   Forward: TDeltaForward;
   Validated: TPraxoCandidateOptions;
+  DeadlineScope: TPraxoExecutionDeadlineScope;
 begin
   Result.Output := '';
   Result.Steps := 0;
@@ -252,6 +261,15 @@ begin
   if Host = nil then
     PraxoCandidateFailCode('AGENT_INVALID_OPTIONS', 'configuration', 'run.validate',
       'agent host required');
+  if Options.HasDeadline and (Options.DeadlineMs <= 0) then
+    PraxoCandidateFailCode('AGENT_DEADLINE_EXCEEDED', 'lifecycle', 'run.execute',
+      'agent: execution deadline exceeded');
+  DeadlineEntered := False;
+  if Options.HasDeadline then
+  begin
+    DeadlineScope := PraxoExecutionDeadlineEnter(Options.DeadlineMs);
+    DeadlineEntered := True;
+  end;
   if Options.MaxSteps <= 0 then
     MaxSteps := 8
   else
@@ -259,6 +277,7 @@ begin
   SessionId := Options.SessionId;
   if SessionId = '' then
     SessionId := 's1';
+  try
   Messages := TJSONArray.Create;
   Attached := False;
   Forward := nil;
@@ -270,6 +289,7 @@ begin
   Ctx := TRunContext.Create(Host, Options, Messages, 'run-1', SessionId);
   try
     try
+      Ctx.CheckDeadline('run.execute');
       Message := TJSONObject.Create;
       Message.Add('role', 'user');
       Message.Add('content', Prompt);
@@ -304,6 +324,7 @@ begin
           Response := Ctx.Chain.Invoke(Messages, @Forward.Deliver)
         else
           Response := Ctx.Chain.Invoke(Messages, nil);
+        Ctx.CheckDeadline('run.execute');
         if Response = nil then
         begin
           Ctx.RecordCode('MODEL_RESPONSE', 'model', Operation);
@@ -353,6 +374,7 @@ begin
           Messages.Add(Assistant);
           if (Calls = nil) or (Calls.Count = 0) then
           begin
+            Ctx.CheckDeadline('run.execute');
             Result.Output := Content;
             Result.Steps := Step;
             Ctx.RunAfterRun(False, '');
@@ -384,6 +406,7 @@ begin
             end;
             Ctx.TerminalCommitted := True;
             Ctx.CheckCancelled('run.execute');
+            Ctx.RecordOutcome('succeeded', 'OK', False);
             Result.Messages := Messages;
             Attached := True;
             Exit;
@@ -402,6 +425,9 @@ begin
       begin
         if not Ctx.HasPrimary then
           Ctx.Captured(E, Ctx.CurrentOperation);
+        if PraxoExecutionDeadlineExpired and
+          ((Ctx.PrimaryCode = 'AGENT_CANCELLED') or (Ctx.PrimaryCode = 'AGENT_ABORTED')) then
+          Ctx.OverrideCode('AGENT_DEADLINE_EXCEEDED', 'lifecycle', 'run.execute');
         Ctx.FinalizeFailure;
         raise Ctx.BuildFailure;
       end;
@@ -411,6 +437,10 @@ begin
       Messages.Free;
     Ctx.Free;
     Forward.Free;
+  end;
+  finally
+    if DeadlineEntered then
+      PraxoExecutionDeadlineLeave(DeadlineScope);
   end;
 end;
 

@@ -3,7 +3,7 @@ unit praxo_agent;
 
 interface
 
-uses SysUtils, fpjson;
+uses SysUtils, fpjson, praxo_execution;
 
 type
   TPraxoAgentStringArray = array of UTF8String;
@@ -53,10 +53,7 @@ const
   PraxoStreamKindCheckpoint = 'checkpoint';
 
 type
-  EPraxoAgent = class(Exception)
-  public
-    Code: UTF8String;
-    constructor CreateCode(const ACode, AMessage: UTF8String);
+  EPraxoAgent = class(EPraxoExecutionError)
   end;
 
   TPraxoAgentHost = class
@@ -85,6 +82,9 @@ type
     OnInterrupt: TPraxoAgentApprovalHook;
     OnDelta: TPraxoAgentDeltaHook;
     OnStream: TPraxoAgentStreamHook;
+    HasDeadline: Boolean;
+    DeadlineMs: Int64;
+    OutcomeLedger: TPraxoOutcomeLedger;
   end;
 
   TPraxoAgentResult = record
@@ -112,12 +112,6 @@ type
     Edited: Boolean;
     Content: UTF8String;
   end;
-
-constructor EPraxoAgent.CreateCode(const ACode, AMessage: UTF8String);
-begin
-  inherited Create(AMessage);
-  Code := ACode;
-end;
 
 procedure TPraxoAgentHost.EmitEvent(const EventType: UTF8String; Data: TJSONObject);
 begin
@@ -165,6 +159,9 @@ begin
   Result.OnInterrupt := nil;
   Result.OnDelta := nil;
   Result.OnStream := nil;
+  Result.HasDeadline := False;
+  Result.DeadlineMs := 0;
+  Result.OutcomeLedger := nil;
 end;
 
 function PraxoStreamPartNew(const RunId, SessionId, Kind: UTF8String; Step: Integer;
@@ -328,6 +325,21 @@ begin
     raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ' + Name);
 end;
 
+procedure CheckAgentDeadline;
+begin
+  if PraxoExecutionDeadlineExpired then
+    raise EPraxoAgent.CreateCode('AGENT_DEADLINE_EXCEEDED',
+      'agent: execution deadline exceeded');
+end;
+
+procedure RecordAgentOutcome(const Options: TPraxoAgentOptions;
+  const RunId, SessionId, State, Reason: UTF8String);
+begin
+  if Options.OutcomeLedger = nil then Exit;
+  Options.OutcomeLedger.RecordOutcome(PraxoExecutionOutcomeRecordInit(
+    RunId, SessionId, State, Reason, PraxoEffectUnknown, False));
+end;
+
 function RunAgentCore(Host: TPraxoAgentHost; PriorMessages: TJSONArray; const Prompt: UTF8String;
   const Options: TPraxoAgentOptions): TPraxoAgentResult;
 var
@@ -338,7 +350,11 @@ var
   InputCount, OutputCount: Int64;
   Name, ID, Content, Encoded, SessionId, RunId: UTF8String;
   Outcome: TPraxoInterruptOutcome;
-  Attached: Boolean;
+  Attached, OutcomeRecorded, DeadlineEntered: Boolean;
+  DeadlineScope: TPraxoExecutionDeadlineScope;
+  FinalError: Exception;
+  DeadlineError: EPraxoAgent;
+  ErrorState, ErrorReason: UTF8String;
 begin
   Result.Output := '';
   Result.Steps := 0;
@@ -351,6 +367,9 @@ begin
     raise EPraxoAgent.CreateCode('AGENT_INVALID_OPTIONS', 'agent: require tool scope: AllowedTools must not be empty');
   if Host = nil then
     raise EPraxoAgent.CreateCode('AGENT_INVALID_HOST', 'Agent host is required');
+  if Options.HasDeadline and (Options.DeadlineMs <= 0) then
+    raise EPraxoAgent.CreateCode('AGENT_DEADLINE_EXCEEDED',
+      'agent: execution deadline exceeded');
   if Options.MaxSteps <= 0 then
     MaxSteps := 8
   else
@@ -358,10 +377,18 @@ begin
   SessionId := Options.SessionId;
   if SessionId = '' then SessionId := 's1';
   RunId := 'run-1';
+  OutcomeRecorded := False;
+  DeadlineEntered := False;
+  if Options.HasDeadline then
+  begin
+    DeadlineScope := PraxoExecutionDeadlineEnter(Options.DeadlineMs);
+    DeadlineEntered := True;
+  end;
   Messages := TJSONArray.Create;
   Attached := False;
   try
     try
+      CheckAgentDeadline;
       if PriorMessages <> nil then
         for P := 0 to PriorMessages.Count - 1 do
           Messages.Add(PriorMessages.Items[P].Clone);
@@ -380,11 +407,13 @@ begin
       Host.EmitEvent('run.started', nil);
       for Step := 1 to MaxSteps do
       begin
+        CheckAgentDeadline;
         AuthorizeAction(Options, 'model.generate', '', nil);
         if Assigned(Options.OnDelta) then
           Response := Host.GenerateStream(Messages, Options.OnDelta)
         else
           Response := Host.Generate(Messages);
+        CheckAgentDeadline;
         if Response = nil then
           raise EPraxoAgent.CreateCode('AGENT_INVALID_RESPONSE', 'Model returned nil');
         try
@@ -416,6 +445,7 @@ begin
           Messages.Add(Message);
           if (Calls = nil) or (Calls.Count = 0) then
           begin
+            CheckAgentDeadline;
             Result.Output := Content;
             Result.Steps := Step;
             StreamData := TJSONObject.Create;
@@ -429,13 +459,20 @@ begin
             finally
               StreamData.Free;
             end;
+            CheckAgentDeadline;
             Host.EmitEvent('run.completed', nil);
+            OutcomeRecorded := True;
+            try
+              RecordAgentOutcome(Options, RunId, SessionId, 'succeeded', 'OK');
+            except
+            end;
             Result.Messages := Messages;
             Attached := True;
             Exit;
           end;
           for I := 0 to Calls.Count - 1 do
           begin
+            CheckAgentDeadline;
             if Calls.Items[I].JSONType <> jtObject then
               raise EPraxoAgent.CreateCode('AGENT_INVALID_RESPONSE', 'Invalid tool call');
             Call := TJSONObject(Calls.Items[I]);
@@ -479,6 +516,7 @@ begin
               end
               else
               begin
+                CheckAgentDeadline;
                 EmitToolData(Host, 'tool.call', Name, Args);
                 StreamData := TJSONObject.Create;
                 try
@@ -492,7 +530,9 @@ begin
                 ToolResult := nil;
                 try
                   try
+                    CheckAgentDeadline;
                     ToolResult := Host.Invoke(Name, Args);
+                    CheckAgentDeadline;
                     if ToolResult = nil then
                       raise EPraxoAgent.CreateCode('AGENT_INVALID_RESPONSE', 'Tool returned nil');
                     Encoded := PraxoEncodeJSON(ToolResult);
@@ -560,13 +600,54 @@ begin
       end;
       raise EPraxoAgent.CreateCode('AGENT_MAX_STEPS', 'Step budget exceeded');
     except
-      try
-        Host.EmitEvent('run.failed', nil);
-      except
+      on E: Exception do
+      begin
+        FinalError := E;
+        if PraxoExecutionDeadlineExpired and (E is EPraxoAgent) and
+          (EPraxoAgent(E).Code = 'AGENT_CANCELLED') then
+        begin
+          DeadlineError := EPraxoAgent.CreateCode('AGENT_DEADLINE_EXCEEDED',
+            'agent: execution deadline exceeded');
+          DeadlineError.AddSecondary(Exception(AcquireExceptionObject));
+          FinalError := DeadlineError;
+        end;
+        try
+          Host.EmitEvent('run.failed', nil);
+        except
+          on ReportError: Exception do
+            if FinalError is EPraxoExecutionError then
+              EPraxoExecutionError(FinalError).AddSecondary(
+                Exception(AcquireExceptionObject));
+        end;
+        if not OutcomeRecorded then
+        begin
+          OutcomeRecorded := True;
+          ErrorReason := 'EXECUTION_INTERNAL';
+          if FinalError is EPraxoAgent then
+            ErrorReason := EPraxoAgent(FinalError).Code;
+          if PraxoExecutionDeadlineExpired then
+            ErrorReason := 'AGENT_DEADLINE_EXCEEDED';
+          if ErrorReason = 'AGENT_CANCELLED' then
+            ErrorState := 'cancelled'
+          else
+            ErrorState := 'failed';
+          try
+            RecordAgentOutcome(Options, RunId, SessionId, ErrorState, ErrorReason);
+          except
+            on LedgerError: Exception do
+              if FinalError is EPraxoExecutionError then
+                EPraxoExecutionError(FinalError).AddSecondary(
+                  Exception(AcquireExceptionObject));
+          end;
+        end;
+        if FinalError <> E then
+          raise FinalError;
+        raise;
       end;
-      raise;
     end;
   finally
+    if DeadlineEntered then
+      PraxoExecutionDeadlineLeave(DeadlineScope);
     if not Attached then Messages.Free;
   end;
 end;

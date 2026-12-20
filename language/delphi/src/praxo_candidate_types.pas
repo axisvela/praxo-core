@@ -3,7 +3,7 @@ unit praxo_candidate_types;
 
 interface
 
-uses fpjson, praxo_agent;
+uses fpjson, praxo_agent, praxo_execution;
 
 const
   PraxoCandidateTargetSpecVersion = '0.3.0';
@@ -72,6 +72,9 @@ type
     Cancelled: TPraxoCancelledHook;
     OnToolResult: TPraxoToolResultHook;
     OnDeliveryFailure: TPraxoDeliveryFailureHook;
+    HasDeadline: Boolean;
+    DeadlineMs: Int64;
+    OutcomeLedger: TPraxoOutcomeLedger;
   end;
 
 function PraxoCandidateOptionsNew: TPraxoCandidateOptions;
@@ -199,6 +202,9 @@ begin
   Result.Cancelled := nil;
   Result.OnToolResult := nil;
   Result.OnDeliveryFailure := nil;
+  Result.HasDeadline := False;
+  Result.DeadlineMs := 0;
+  Result.OutcomeLedger := nil;
 end;
 
 procedure PraxoCandidateAllRegisteredTools(const Registered: TPraxoAgentStringArray;

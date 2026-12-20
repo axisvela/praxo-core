@@ -3,7 +3,7 @@ unit execution_test_support;
 
 interface
 
-uses SysUtils, fpjson, praxo, praxo_agent, praxo_candidate,
+uses SysUtils, fpjson, praxo, praxo_execution, praxo_agent, praxo_candidate,
   praxo_candidate_types, praxo_candidate_errors;
 
 type
@@ -27,6 +27,9 @@ type
     FailInvokeName: UTF8String;
     FailCompleted: Boolean;
     CancelState: TCancelState;
+    DelayMs: Integer;
+    ObservedRemaining: Int64;
+    ObservedOwned: Boolean;
     constructor Create;
     destructor Destroy; override;
     function Generate(Messages: TJSONArray): TJSONObject; override;
@@ -135,6 +138,13 @@ end;
 function TExecHost.Generate(Messages: TJSONArray): TJSONObject;
 begin
   Order := Order + 'G';
+  if PraxoExecutionDeadlineActive then
+  begin
+    ObservedRemaining := PraxoExecutionDeadlineRemainingMs;
+    ObservedOwned := PraxoExecutionDeadlineOwned;
+  end;
+  if DelayMs > 0 then
+    Sleep(DelayMs);
   if Next = 1 then
   begin
     if Captured <> nil then Captured.Free;
@@ -150,6 +160,13 @@ function TExecHost.GenerateStream(Messages: TJSONArray;
   OnDelta: TPraxoAgentDeltaHook): TJSONObject;
 begin
   Order := Order + 'S';
+  if PraxoExecutionDeadlineActive then
+  begin
+    ObservedRemaining := PraxoExecutionDeadlineRemainingMs;
+    ObservedOwned := PraxoExecutionDeadlineOwned;
+  end;
+  if DelayMs > 0 then
+    Sleep(DelayMs);
   if Next = 1 then
   begin
     if Captured <> nil then Captured.Free;
