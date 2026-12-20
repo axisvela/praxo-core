@@ -470,10 +470,6 @@ public final class Agent {
     private ToolBatch invokeTools(
             List<ToolCall> calls, String runId, String sessionId, int step,
             int baseMessages, ExecutorService executor) throws Exception {
-        List<PreparedTool> prepared = new ArrayList<>();
-        for (ToolCall call : calls) {
-            prepared.add(prepareTool(call, runId, sessionId, step));
-        }
         ToolStreamState state = new ToolStreamState(baseMessages);
         AgentTasks.Finisher<PreparedTool, ToolResult, Message> finish =
                 (item, result) -> {
@@ -498,33 +494,26 @@ public final class Agent {
                         throw error;
                     }
                 };
-        if (options.maxParallelTools <= 1 || prepared.size() <= 1) {
+        if (options.maxParallelTools <= 1 || calls.size() <= 1) {
             List<Message> out = new ArrayList<>();
             List<ToolCall> effective = new ArrayList<>();
-            Exception firstError = null;
-            for (PreparedTool item : prepared) {
+            for (ToolCall call : calls) {
+                PreparedTool item = prepareTool(
+                        call, runId, sessionId, step);
                 effective.add(item.active);
-                try {
-                    ToolOutcome outcome = AgentTasks.single(
-                            item, executor, options.cancellation,
-                            this::executePrepared,
-                            (current, result) -> new ToolOutcome(
-                                    finish.finish(current, result),
-                                    current.active));
-                    out.add(outcome.message());
-                } catch (Exception error) {
-                    state.failed = true;
-                    if (firstError == null) {
-                        firstError = error;
-                    } else if (firstError != error) {
-                        firstError.addSuppressed(error);
-                    }
-                }
-            }
-            if (firstError != null) {
-                throw firstError;
+                ToolOutcome outcome = AgentTasks.single(
+                        item, executor, options.cancellation,
+                        this::executePrepared,
+                        (current, result) -> new ToolOutcome(
+                                finish.finish(current, result),
+                                current.active));
+                out.add(outcome.message());
             }
             return new ToolBatch(out, effective);
+        }
+        List<PreparedTool> prepared = new ArrayList<>();
+        for (ToolCall call : calls) {
+            prepared.add(prepareTool(call, runId, sessionId, step));
         }
         List<Message> messages = AgentTasks.parallel(prepared,
                 options.maxParallelTools, executor, options.cancellation,

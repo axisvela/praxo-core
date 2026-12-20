@@ -49,6 +49,7 @@ Response
 RunResult
 Session
 Sink
+StreamPart
 StructuredOutput
 SubagentManager
 SubagentRequest
@@ -85,6 +86,7 @@ candidate_execution_states
 candidate_failure
 candidate_metric_labels
 candidate_model_middleware
+candidate_on_stream
 candidate_on_tool_result
 candidate_outcome
 candidate_project
@@ -185,6 +187,7 @@ session
 start_plugin_process
 static_model
 stream_kinds
+stream_part
 strip_tool_call_markup
 structured_output
 subagent_default_clock
