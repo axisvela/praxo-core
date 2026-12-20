@@ -320,6 +320,14 @@ let run_agent options session prompt =
   with error ->
     let backtrace = Printexc.get_raw_backtrace () in
     let message = agent_error_message error in
+    (match error with
+     | Core_error ("AGENT_CANCELLED", _) ->
+         (try
+            emit_stream "values" 0 (Object [
+              ("status", String "cancelled");
+              ("reason", String "AGENT_CANCELLED")])
+          with _ -> ())
+     | _ -> ());
     (try emit_failed message with _ -> ());
     Printexc.raise_with_backtrace error backtrace
 
