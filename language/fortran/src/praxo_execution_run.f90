@@ -5,6 +5,7 @@ module praxo_execution_run
   use praxo_agent, only: agent_options
   use praxo_candidate_errors
   use praxo_execution
+  use praxo_stream, only: stream_part
   implicit none
   private
   public :: execution_options, execution_run
@@ -58,6 +59,7 @@ contains
     type(execution_terminal) :: term
     type(execution_ledger) :: ledger
     type(sdk_error) :: local, complete_error, deliver_error
+    type(stream_part) :: part
     type(tool_call), allocatable :: exec_calls(:), invoke_calls(:)
     type(tool_batch_result), allocatable :: batch_results(:)
     type(string_item), allocatable :: synthetic(:)
@@ -284,6 +286,16 @@ contains
     if (execution_terminal_state(term) == 'completed') then
       call execution_emit(effective%events, 'run.completed', state%id, run_id)
     else
+      if (string_value(failure%code) == 'AGENT_CANCELLED' .and. associated(effective%on_stream)) then
+        part%run_id = run_id
+        part%session_id = state%id
+        part%kind = 'values'
+        part%step = 0
+        part%data = '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
+        part%at = ''
+        local%code = ''
+        call effective%on_stream(effective%stream_ctx, part, local)
+      end if
       call execution_emit(effective%events, 'run.failed', state%id, run_id)
     end if
   end subroutine

@@ -9,7 +9,10 @@ module test_doubles
   integer :: repair_error_count = 0, repair_attempt = 0
   logical :: hook_cancelled = .false.
   integer :: hook_stream_count = 0
+  integer :: hook_cancelled_stream_count = 0, hook_cancelled_stream_step = -1
+  character(:), allocatable :: hook_cancelled_stream_data
   logical :: hook_fail_stream = .false.
+  logical :: hook_fail_cancelled_stream = .false.
   integer :: parallel_calls = 0, parallel_max = 0
 
   type, extends(model) :: scripted_model
@@ -123,7 +126,11 @@ contains
     hook_last_arguments = ''
     hook_cancelled = .false.
     hook_stream_count = 0
+    hook_cancelled_stream_count = 0
+    hook_cancelled_stream_step = -1
+    hook_cancelled_stream_data = ''
     hook_fail_stream = .false.
+    hook_fail_cancelled_stream = .false.
     parallel_calls = 0
     parallel_max = 0
   end subroutine
@@ -160,7 +167,17 @@ contains
     type(stream_part), intent(in) :: part
     type(sdk_error), intent(inout) :: error
     hook_stream_count = hook_stream_count + 1
+    if (string_value(part%kind) == 'values' .and. &
+        index(string_value(part%data), '"reason":"AGENT_CANCELLED"') > 0) then
+      hook_cancelled_stream_count = hook_cancelled_stream_count + 1
+      hook_cancelled_stream_step = part%step
+      hook_cancelled_stream_data = string_value(part%data)
+    end if
     if (hook_fail_stream .and. string_value(part%kind) == 'messages') then
+      error%code = 'STREAM_FAILED'
+    end if
+    if (hook_fail_cancelled_stream .and. string_value(part%kind) == 'values' .and. &
+        index(string_value(part%data), '"reason":"AGENT_CANCELLED"') > 0) then
       error%code = 'STREAM_FAILED'
     end if
   end subroutine
