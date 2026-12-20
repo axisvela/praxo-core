@@ -62,7 +62,7 @@ Status words:
 | C++ | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason |
 | Fortran | native (transport seam) | `openai_compatible`; caller supplies HTTP transport; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
 | D | native (transport seam) | `OpenAICompatibleModel`; caller may inject transport; SSE streaming reassembly |
-| COBOL | native (transport seam) | `praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; the model callback lacks tool specs/history |
+| COBOL | native (transport seam) | `praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; per-message assistant tool-call history is emitted from `history.cpy`, while tool declarations remain in provider options |
 | PowerShell | inherited | Uses the C# Core |
 | Visual Basic / F# | inherited | Samples over the C# Core |
 | Kotlin / Scala / Groovy / Clojure | inherited | Samples over the Java Core |
@@ -260,9 +260,9 @@ server or remote-service evidence is claimed.
 
 COBOL now uses a caller-supplied transport program and the existing native JSON
 utilities; MCP is JSON-RPC, so a native stdio child process is not required.
-COBOL's separate OpenAI-compatible gap remains a model-callback concern: the
-current model callback does not receive tool specs or assistant tool-call
-history.
+COBOL's OpenAI-compatible model callback now carries per-message assistant
+tool-call history through `history.cpy`; tool declarations remain supplied
+through the provider options record.
 
 ## Harmovela
 

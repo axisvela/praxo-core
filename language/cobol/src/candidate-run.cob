@@ -17,6 +17,7 @@ copy "effective.cpy".
    05 call-number binary-long.
    05 allowed-index binary-long.
    05 message-number binary-long.
+   05 ws-tool-slot binary-long.
    05 token-total pic 9(17) comp-3.
 01 tool-allowed-flag pic 9.
 01 tool-error-flag pic 9.
@@ -220,16 +221,19 @@ append-assistant.
     move px-answer to px-content of work-session(message-number)
     move px-answer-length
         to px-content-length of work-session(message-number)
-    move px-call-count
-        to px-effective-call-count of work-session
+    move px-call-count to px-effective-call-count of work-session
+    move px-call-count to px-message-tool-count of work-session(message-number)
     perform varying call-number from 1 by 1
         until call-number > px-call-count
-        move px-call-id(call-number)
-            to px-effective-call-id of work-session(call-number)
-        move px-call-name(call-number)
-            to px-effective-call-name of work-session(call-number)
-        move px-call-input(call-number)
-            to px-effective-call-input of work-session(call-number)
+        compute ws-tool-slot = (message-number - 1) * 8 + call-number
+        move px-call-id(call-number) to px-message-tool-id of work-session(ws-tool-slot)
+        move px-call-name(call-number) to px-message-tool-name of work-session(ws-tool-slot)
+        move px-call-input(call-number) to px-message-tool-input of work-session(ws-tool-slot)
+        move px-call-input-length(call-number)
+            to px-message-tool-input-length of work-session(ws-tool-slot)
+        move px-call-id(call-number) to px-effective-call-id of work-session(call-number)
+        move px-call-name(call-number) to px-effective-call-name of work-session(call-number)
+        move px-call-input(call-number) to px-effective-call-input of work-session(call-number)
         move px-call-input-length(call-number)
             to px-effective-call-input-length of work-session(call-number)
     end-perform.

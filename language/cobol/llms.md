@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cobol`
 - registry: Source
-- version: `0.15.0`
+- version: `0.16.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `cobol/v0.15.0`
+- source_tag: `cobol/v0.16.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cobol/
@@ -44,7 +44,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (transport seam) (`praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; the model callback lacks tool specs/history)
+- OpenAI-compatible model: native (transport seam) (`praxo-openai`; caller supplies a transport program and an optional delta program; SSE streaming reassembles content, tool calls, usage, and finish reason; per-message assistant tool-call history is emitted from `history.cpy`, while tool declarations remain in provider options)
 - Anthropic model: native (transport seam) (`praxo-anthropic`; caller supplies a transport program; maps system messages, tools, tool choice, text, tool use, and usage)
 - Gemini model: native (transport seam) (`praxo-gemini`; caller supplies a transport program; maps system instructions, tools, tool choice, text, function calls, usage, and Gemini SSE streaming)
 - MCP client: native (transport seam) (`praxo-mcp`; caller supplies a transport program)

@@ -4,6 +4,12 @@
           10 px-content pic x(2048).
           10 px-content-length binary-long.
           10 px-message-call-id pic x(64).
+       05 px-message-tool-count occurs 64 times binary-long.
+       05 px-message-tools occurs 512 times.
+          10 px-message-tool-id pic x(64).
+          10 px-message-tool-name pic x(64).
+          10 px-message-tool-input pic x(2048).
+          10 px-message-tool-input-length binary-long.
        05 px-effective-call-count binary-long.
        05 px-effective-calls occurs 8 times.
           10 px-effective-call-id pic x(64).

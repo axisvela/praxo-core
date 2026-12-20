@@ -33,6 +33,8 @@ copy "sse.cpy".
 01 ws-choice binary-long.
 01 ws-message binary-long.
 01 ws-tools-node binary-long.
+01 ws-call-index binary-long.
+01 ws-tool-slot binary-long.
 01 ws-number pic 9(9).
 01 ws-max-length binary-long.
 local-storage section.
@@ -105,6 +107,45 @@ procedure division using px-session px-response px-user-data px-status.
             compute ws-source-length = function length(
                 function trim(px-message-call-id(ws-loop)))
             perform quote-source
+        end-if
+        if function trim(px-role(ws-loop)) = "assistant"
+            and px-message-tool-count(ws-loop) > 0
+            move ',"tool_calls":[' to ws-literal
+            perform append-literal
+            perform varying ws-call-index from 1 by 1
+                until ws-call-index > px-message-tool-count(ws-loop)
+                    or px-status not = spaces
+                if ws-call-index > 1
+                    move "," to ws-literal
+                    perform append-literal
+                end-if
+                compute ws-tool-slot = (ws-loop - 1) * 8 + ws-call-index
+                move '{"id":' to ws-literal
+                perform append-literal
+                move function trim(px-message-tool-id(ws-tool-slot))
+                    to ws-source
+                compute ws-source-length = function length(
+                    function trim(px-message-tool-id(ws-tool-slot)))
+                perform quote-source
+                move ',"type":"function","function":{"name":' to
+                    ws-literal
+                perform append-literal
+                move function trim(px-message-tool-name(ws-tool-slot))
+                    to ws-source
+                compute ws-source-length = function length(
+                    function trim(px-message-tool-name(ws-tool-slot)))
+                perform quote-source
+                move ',"arguments":' to ws-literal
+                perform append-literal
+                move px-message-tool-input(ws-tool-slot) to ws-source
+                move px-message-tool-input-length(ws-tool-slot)
+                    to ws-source-length
+                perform quote-source
+                move "}}" to ws-literal
+                perform append-literal
+            end-perform
+            move "]" to ws-literal
+            perform append-literal
         end-if
         move "}" to ws-literal
         perform append-literal

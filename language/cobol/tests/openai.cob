@@ -71,6 +71,30 @@ procedure division.
         stop run returning 1
     end-if
 
+    initialize px-session px-response px-user-data
+    move 1 to px-message-count
+    move "assistant" to px-role(1)
+    move 0 to px-content-length(1)
+    move 1 to px-message-tool-count(1)
+    move "call-1" to px-message-tool-id(1)
+    move "echo" to px-message-tool-name(1)
+    move '{"text":"hi"}' to px-message-tool-input(1)
+    move 13 to px-message-tool-input-length(1)
+    move px-provider-options to px-user-data
+    call "praxo-openai" using px-session px-response
+        px-user-data px-status
+    if px-status not = spaces
+        display "openai history failed: " px-status
+        stop run returning 1
+    end-if
+    move 0 to fake-stream-found
+    inspect capture-payload tallying fake-stream-found
+        for all '"tool_calls":[{"id":"call-1"'
+    if fake-stream-found = 0
+        display "missing assistant tool_calls history: " capture-payload
+        stop run returning 1
+    end-if
+
     initialize px-response px-sse-request px-sse-result
     move 1 to px-provider-stream
     move "fake-delta" to px-provider-delta-program

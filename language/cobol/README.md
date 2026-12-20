@@ -35,7 +35,7 @@ Neither example establishes production throughput or batch-window compliance.
 All 63 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.3.0,
 together with native agent, execution-contract, JSON, contract-boundary, behavior,
 tooling, and API declaration checks. The `cobol-conformance` remote job checks the
-declared scope. Current source tag is `cobol/v0.15.0`; version `0.13.0` includes the
+declared scope. Current source tag is `cobol/v0.16.0`; version `0.13.0` includes the
 governed `praxo-run-candidate` entry with revalidation, an explicit-scope
 requirement, ordered model middleware, observed batch outcomes,
 cancellation/terminal ordering, first-primary-error precedence, effect certainty,
@@ -188,9 +188,10 @@ optional raw tools array, and max tokens; it parses text content, tool calls, an
 prompt/completion token usage. A non-2xx response returns `PROVIDER_HTTP`;
 malformed JSON returns `PROVIDER_JSON`.
 
-Limitations: the model callback still carries one role/content/call-id triple per
-message and no assistant tool-call history, so the adapter receives tool
-declarations only through the dedicated options record.
+Assistant tool-call history is carried per message through
+`px-message-tool-count` and `px-message-tools` in `history.cpy` (up to 8 calls
+per message) and emitted as OpenAI `tool_calls` entries. Limitation: tool
+declarations still arrive only through the dedicated options record.
 
 Set `px-provider-stream` to `1` and name a `px-provider-delta-program` to use
 the streaming path. The adapter adds `"stream": true`, calls `praxo-sse` over
@@ -338,9 +339,10 @@ This is deterministic native integration evidence, not production validation.
 ## Scope and Limits
 
 The agent API is wire-shaped but not a full Go model surface: it carries text
-messages, one tool-call list per response, and callback events. It does not carry
-full assistant tool-call history, so model adapters receive tool declarations
-through their own options records. Provider adapters are transport seams, not
+messages, per-message assistant tool-call history (up to 8 calls per message,
+populated by both the native agent and candidate runner), and callback events.
+Tool declarations are still supplied to model adapters through their own options
+records. Provider adapters are transport seams, not
 bundled HTTP clients. Stream parts are synchronous callback notifications, and
 the SSE parser consumes text; there is no HTTP/provider client. Cancellation is
 cooperative through `px-cancel-program`, not thread interruption. Batch tool
@@ -391,7 +393,9 @@ cancellation, streaming, SSE, and batch-dispatch declarations. The
 SSE, JSON, contract, model-adapter, telemetry, retriever, and delegation
 programs.
 
-`cobol/v0.15.0` is the source tag. `api/0.1.1.txt`, `api/0.1.2.txt`, and
+`cobol/v0.16.0` is the source tag. `api/0.15.0.txt` and earlier remain immutable
+previous declaration snapshots; `api/0.16.0.txt` adds per-message assistant
+tool-call history fields to `history.cpy`. `api/0.1.1.txt`, `api/0.1.2.txt`, and
 `api/0.2.0.txt` remain immutable previous declaration snapshots;
 `api/0.4.0.txt` adds the cancellation, stream, SSE, and batch records;
 `api/0.5.0.txt` adds the MCP, Harmovela, and OpenAI-compatible records;

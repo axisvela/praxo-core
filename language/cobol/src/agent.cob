@@ -17,6 +17,7 @@ copy "tool-batch.cpy".
 01 step-number binary-long.
 01 call-number binary-long.
 01 message-number binary-long.
+01 ws-tool-slot binary-long.
 01 token-total pic 9(17) comp-3.
 01 event-status pic x(64).
 01 stream-status pic x(64).
@@ -183,8 +184,19 @@ procedure division using px-options px-session px-prompt
             to px-content-length of work-session(message-number)
         move px-call-count
             to px-effective-call-count of work-session
+        move px-call-count
+            to px-message-tool-count of work-session(message-number)
         perform varying call-number from 1 by 1
             until call-number > px-call-count
+            compute ws-tool-slot = (message-number - 1) * 8 + call-number
+            move px-call-id(call-number)
+                to px-message-tool-id of work-session(ws-tool-slot)
+            move px-call-name(call-number)
+                to px-message-tool-name of work-session(ws-tool-slot)
+            move px-call-input(call-number)
+                to px-message-tool-input of work-session(ws-tool-slot)
+            move px-call-input-length(call-number)
+                to px-message-tool-input-length of work-session(ws-tool-slot)
             move px-call-id(call-number)
                 to px-effective-call-id of work-session(call-number)
             move px-call-name(call-number)
