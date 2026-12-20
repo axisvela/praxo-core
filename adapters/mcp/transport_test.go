@@ -155,6 +155,24 @@ func TestConnectStreamableHTTPRequiresHTTPS(t *testing.T) {
 	}
 }
 
+func TestDefaultStreamableHTTPClientAllowsLongLivedStreams(t *testing.T) {
+	client := withRedirectPolicy(defaultHTTPClient())
+	if client.Timeout != 0 {
+		t.Fatalf("client timeout = %v, want no whole-response deadline for SSE streams", client.Timeout)
+	}
+	bounded, ok := client.Transport.(*boundedTransport)
+	if !ok {
+		t.Fatalf("transport = %T, want *boundedTransport", client.Transport)
+	}
+	base, ok := bounded.base.(*http.Transport)
+	if !ok {
+		t.Fatalf("base transport = %T, want *http.Transport", bounded.base)
+	}
+	if base.ResponseHeaderTimeout != 30*time.Second {
+		t.Fatalf("response header timeout = %v, want 30s", base.ResponseHeaderTimeout)
+	}
+}
+
 func TestStreamableHTTPRejectsPlaintextRedirect(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "http://example.com/mcp", http.StatusTemporaryRedirect)

@@ -1,10 +1,5 @@
 # Changelog
 
-## [2.16.0] - 2026-12-12
-
-Source tag `v2.16.0`. Adds the internal portable-configuration loader under
-`internal/portableconfig`; no public API or wire contract change.
-
 ## Unreleased
 
 ## [2.19.1] - 2026-12-20
@@ -104,6 +99,11 @@ changes do not update installed or published artifacts.
   own gating. The new contract is best-effort delivery with an aggregated error.
 - Callers that relied on `localfs.New` being unbounded must switch to
   `NewWithOptions(root, localfs.Options{})`.
+
+## [2.16.0] - 2026-12-12
+
+Source tag `v2.16.0`. Adds the internal portable-configuration loader under
+`internal/portableconfig`; no public API or wire contract change.
 
 ## [2.15.0] - 2026-12-05
 

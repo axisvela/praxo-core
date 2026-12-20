@@ -61,7 +61,7 @@ func ConnectStreamableHTTP(ctx context.Context, endpoint string, httpClient *htt
 		return nil, fmt.Errorf("%w: %q", ErrHTTPSRequired, parsed.Scheme)
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 30 * time.Second}
+		httpClient = defaultHTTPClient()
 	}
 	client := sdk.NewClient(clientImplementation(), nil)
 	transport := &sdk.StreamableClientTransport{
@@ -69,6 +69,23 @@ func ConnectStreamableHTTP(ctx context.Context, endpoint string, httpClient *htt
 		HTTPClient: withRedirectPolicy(httpClient),
 	}
 	return client.Connect(ctx, transport, opts)
+}
+
+func defaultHTTPClient() *http.Client {
+	transport := &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   10 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+	}
+	return &http.Client{Transport: transport}
 }
 
 // withRedirectPolicy returns a shallow copy of base whose redirect handling
