@@ -211,6 +211,7 @@ procedure TRunContext.FinalizeFailure;
 var
   Data: TJSONObject;
   Delivery: TJSONObject;
+  StreamData: TJSONObject;
 begin
   if Finalized then
     Exit;
@@ -233,6 +234,21 @@ begin
   end
   else if not TerminalCommitted then
   begin
+    if PrimaryCode = 'AGENT_CANCELLED' then
+    begin
+      StreamData := TJSONObject.Create;
+      try
+        try
+          StreamData.Add('status', 'cancelled');
+          StreamData.Add('reason', 'AGENT_CANCELLED');
+          PraxoCandidateEmitStream(Options, RunId, SessionId,
+            PraxoStreamKindValues, 0, StreamData);
+        except
+        end;
+      finally
+        StreamData.Free;
+      end;
+    end;
     Data := Projection;
     try
       try

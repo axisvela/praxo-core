@@ -78,6 +78,16 @@ type
     procedure Observe(const EventType: UTF8String; Projection: TJSONObject);
   end;
 
+  TStreamRecorder = class
+  public
+    CancelledCount: Integer;
+    CancelledStatus: UTF8String;
+    CancelledReason: UTF8String;
+    CancelledStep: Integer;
+    FailOnCancelled: Boolean;
+    procedure Capture(const Part: TPraxoStreamPart);
+  end;
+
 procedure Check(Condition: Boolean; const Detail: UTF8String);
 function NewHost(const ScriptText: UTF8String): TExecHost;
 procedure BaseOptions(out Options: TPraxoCandidateOptions;
@@ -227,6 +237,26 @@ begin
   Inc(Count);
   if Projection <> nil then
     Code := Projection.Get('code', '');
+end;
+
+procedure TStreamRecorder.Capture(const Part: TPraxoStreamPart);
+var
+  Data: TJSONObject;
+begin
+  if (Part.Kind = 'values') and (Part.Data <> nil) and
+    (Part.Data.JSONType = jtObject) then
+  begin
+    Data := TJSONObject(Part.Data);
+    if Data.Get('status', '') = 'cancelled' then
+    begin
+      Inc(CancelledCount);
+      CancelledStatus := Data.Get('status', '');
+      CancelledReason := Data.Get('reason', '');
+      CancelledStep := Part.Step;
+      if FailOnCancelled then
+        raise Exception.Create('stream failed');
+    end;
+  end;
 end;
 
 procedure Check(Condition: Boolean; const Detail: UTF8String);
