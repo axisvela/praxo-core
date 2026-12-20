@@ -3,10 +3,12 @@
 **状态：** 公开规划参考，2026-12-20 核对源码默认值与 GitHub 发布状态；当前核心版本 `2.20.0`。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
 领域的当前状态。它不是发布排期，也不扩大任何 API 或 Profile。
 
-`v2.20.0` 源码标签、`axisvela/praxo-core-go` 的 `v2.20.0` Release 与
-`github.com/axisvela/praxo-core-go/v2` 的 Go 模块代理解析已于 2026-12-20 验证。
-源码版本、源码标签、Release 资产、注册表可获取性与消费者验收仍是独立声明；
-旧运行记录保留各自范围。活动源码契约为 `0.3.0`；参见[迁移说明](../release/migration-governance.md)与
+`v2.20.0` 根标签、`axisvela/praxo-core-go` 的 `v2.20.0` Release 与
+`github.com/axisvela/praxo-core-go/v2@v2.20.0` 的 Go 模块代理解析已于
+2026-12-20 验证。根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；
+Go 源码在本单仓库中使用 `go/vX.Y.Z` 标签，Go 模块标签在
+`axisvela/praxo-core-go` 上继续使用无前缀 `vX.Y.Z`。源码版本、源码标签、
+Release 资产、注册表可获取性与消费者验收仍是独立声明；旧运行记录保留各自范围。活动源码契约为 `0.3.0`；参见[迁移说明](../release/migration-governance.md)与
 [状态报告架构](../../contributing/status-reporting.md)。
 
 ## 相关页面

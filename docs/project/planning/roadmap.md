@@ -9,16 +9,23 @@ Current core release: `2.20.0`.
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The `v2.19.1` source tag, matching GitHub Release (Latest), and Go module proxy
-resolution were verified on 2026-12-20.
-The Go reference implementation has moved to `language/go/` with module path
-`github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
-`v2.19.1` and new Go module releases are published from the
-`axisvela/praxo-core-go` repository. Language registry publication remains
-separate: TypeScript `0.21.1` is staged for npm approval, and Java `0.21.1`
-Maven Central publication is deferred. Source version, source tag, Release
-assets, registry availability and consumer acceptance are separate claims. See
-[Support](../../languages/support.md) and
+The `v2.20.0` root tag, matching GitHub Release (Latest), and Go module proxy
+resolution for `github.com/axisvela/praxo-core-go/v2@v2.20.0` were verified on
+2026-12-20. The Go reference implementation has moved to `language/go/` with
+module path `github.com/axisvela/praxo-core-go/v2`; the legacy module path
+remains frozen at `v2.19.1` and new Go module releases are published from the
+`axisvela/praxo-core-go` repository. Post-tag test, fixture, and documentation
+corrections on `main` (`cc3cb34fd`) are included in the next root common-part
+release; existing tags remain immutable.
+
+Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
+the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
+monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
+`axisvela/praxo-core-go`. Language registry publication remains separate:
+TypeScript `0.21.1` is published on npm, and Java `0.21.1` Maven Central
+publication is deferred as an external blocker. Source version, source tag,
+Release assets, registry availability and consumer acceptance are separate
+claims. See [Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).
 
 Issues [#30](https://github.com/axisvela/praxo-core/issues/30),
