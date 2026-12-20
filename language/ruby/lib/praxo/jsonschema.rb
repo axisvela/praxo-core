@@ -1,4 +1,5 @@
 require_relative 'json'
+require_relative 'portable_pattern'
 
 module Praxo
   module JsonSchema
@@ -7,9 +8,71 @@ module Praxo
     module_function
 
     def validate(schema, data)
+      validate_shape!(schema, 0)
       errors = []
       visit(schema, data, '$', errors)
       errors
+    end
+
+    def validate_shape!(schema, depth)
+      return if schema.nil?
+      if depth > 64
+        raise ArgumentError, 'schema nesting exceeds capacity'
+      end
+      unless schema.is_a?(Hash)
+        raise ArgumentError, 'schema must be an object'
+      end
+      %w[type pattern description].each do |key|
+        next unless schema.key?(key)
+        value = schema[key]
+        next if value.nil? || value.is_a?(String)
+        raise ArgumentError, "invalid schema #{key}"
+      end
+      if schema.key?('properties') && !schema['properties'].nil?
+        properties = schema['properties']
+        unless properties.is_a?(Hash)
+          raise ArgumentError, 'invalid schema properties'
+        end
+        properties.each_value do |child|
+          next if child.nil?
+          unless child.is_a?(Hash)
+            raise ArgumentError, 'invalid schema property'
+          end
+          validate_shape!(child, depth + 1)
+        end
+      end
+      if schema.key?('items') && !schema['items'].nil?
+        items = schema['items']
+        unless items.is_a?(Hash)
+          raise ArgumentError, 'invalid schema items'
+        end
+        validate_shape!(items, depth + 1)
+      end
+      if schema.key?('required') && !schema['required'].nil?
+        required = schema['required']
+        unless required.is_a?(Array) && required.all? { |item| item.is_a?(String) }
+          raise ArgumentError, 'invalid schema required'
+        end
+      end
+      if schema.key?('enum') && !schema['enum'].nil?
+        unless schema['enum'].is_a?(Array)
+          raise ArgumentError, 'invalid schema enum'
+        end
+      end
+      %w[minLength maxLength].each do |key|
+        next unless schema.key?(key) && !schema[key].nil?
+        value = schema[key]
+        valid = value.is_a?(Integer) ||
+                (value.is_a?(Float) && value.finite? && value == value.round)
+        raise ArgumentError, "invalid schema #{key}" unless valid
+      end
+      %w[minimum maximum].each do |key|
+        next unless schema.key?(key) && !schema[key].nil?
+        value = schema[key]
+        valid = value.is_a?(Integer) ||
+                (value.is_a?(Float) && value.finite?)
+        raise ArgumentError, "invalid schema #{key}" unless valid
+      end
     end
 
     def visit(schema, data, path, errors)
@@ -81,12 +144,12 @@ module Praxo
       end
       if schema['pattern'].is_a?(String)
         begin
-          regex = Regexp.new(schema['pattern'])
+          regex = Praxo::PortablePattern.compile(schema['pattern'])
           unless regex.match?(data)
             errors << ValidationError.new(path: path,
               message: "pattern '#{schema['pattern']}' not matched")
           end
-        rescue RegexpError
+        rescue ArgumentError, RegexpError
           errors << ValidationError.new(path: path,
             message: "invalid pattern '#{schema['pattern']}'")
         end

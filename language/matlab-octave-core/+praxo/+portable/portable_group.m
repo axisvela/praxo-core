@@ -144,9 +144,9 @@ atom = struct( ...
 end
 
 function result = union_ranges(left, right)
-result = praxo.internal.portable_charset('union', left, right);
+result = praxo.portable.portable_charset('union', left, right);
 end
 
 function result = overlaps(left, right)
-result = praxo.internal.portable_charset('overlaps', left, right);
+result = praxo.portable.portable_charset('overlaps', left, right);
 end

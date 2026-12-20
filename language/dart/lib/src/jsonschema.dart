@@ -1,3 +1,5 @@
+import 'portable_pattern.dart';
+
 /// The ValidationError API.
 class ValidationError {
   /// The path value.
@@ -11,9 +13,75 @@ class ValidationError {
 
 /// Handles validate().
 List<ValidationError> validate(dynamic schema, dynamic data) {
+  _validateSchemaShape(schema, 0);
   final errors = <ValidationError>[];
-  _visit(schema, data, r'$', errors);
+  _visit(schema is Map ? schema : const {}, data, r'$', errors);
   return errors;
+}
+
+void _validateSchemaShape(dynamic raw, int depth) {
+  if (raw == null) return;
+  if (depth > 64) {
+    throw const FormatException('schema nesting exceeds capacity');
+  }
+  if (raw is! Map) {
+    throw const FormatException('schema must be an object');
+  }
+  for (final keyword in const ['type', 'pattern', 'description']) {
+    final value = raw[keyword];
+    if (value != null && value is! String) {
+      throw FormatException('invalid schema $keyword');
+    }
+  }
+  final properties = raw['properties'];
+  if (properties != null) {
+    if (properties is! Map) {
+      throw const FormatException('invalid schema properties');
+    }
+    for (final entry in properties.entries) {
+      final child = entry.value;
+      if (child == null) continue;
+      if (child is! Map) {
+        throw const FormatException('invalid schema property');
+      }
+      _validateSchemaShape(child, depth + 1);
+    }
+  }
+  final items = raw['items'];
+  if (items != null) {
+    if (items is! Map) {
+      throw const FormatException('invalid schema items');
+    }
+    _validateSchemaShape(items, depth + 1);
+  }
+  final required = raw['required'];
+  if (required != null) {
+    if (required is! List || required.any((item) => item is! String)) {
+      throw const FormatException('invalid schema required');
+    }
+  }
+  final enumValues = raw['enum'];
+  if (enumValues != null && enumValues is! List) {
+    throw const FormatException('invalid schema enum');
+  }
+  for (final keyword in const ['minLength', 'maxLength']) {
+    final value = raw[keyword];
+    if (value != null) {
+      if (value is! num ||
+          !value.isFinite ||
+          value != value.truncate()) {
+        throw FormatException('invalid schema $keyword');
+      }
+    }
+  }
+  for (final keyword in const ['minimum', 'maximum']) {
+    final value = raw[keyword];
+    if (value != null) {
+      if (value is! num || !value.isFinite) {
+        throw FormatException('invalid schema $keyword');
+      }
+    }
+  }
 }
 
 void _visit(dynamic schema, dynamic data, String path, List<ValidationError> errors) {
@@ -105,7 +173,7 @@ void _visitString(Map schema, dynamic data, String path, List<ValidationError> e
   final pattern = schema['pattern'];
   if (pattern is String) {
     try {
-      if (!RegExp(pattern).hasMatch(data)) {
+      if (!portablePatternMatches(pattern, data)) {
         errors.add(ValidationError(path, "pattern '$pattern' not matched"));
       }
     } on FormatException {

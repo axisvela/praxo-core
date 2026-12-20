@@ -9,6 +9,7 @@ import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
+import 'portable_pattern.dart' as portable_pattern;
 import 'plugin_queue.dart' as plugin_queue;
 
 void check(bool condition, String message) {
@@ -97,6 +98,7 @@ Future<void> main() async {
       'jsonschema numeric enum equality');
   check(validate(Json.parse('{"type":"number","enum":[1]}'), true).length == 1,
       'jsonschema boolean enum reject');
+  portable_pattern.portablePatternTests();
 
   final manifest = parseManifest(
       '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",'

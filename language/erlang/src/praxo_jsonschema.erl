@@ -2,7 +2,96 @@
 -export([validate/2]).
 
 validate(Schema, Data) ->
+    validate_shape(Schema, 0),
     visit(Schema, Data, <<"$">>, []).
+
+validate_shape(null, _Depth) -> ok;
+validate_shape(_Schema, Depth) when Depth > 64 ->
+    erlang:error({invalid_schema, <<"schema nesting exceeds capacity">>});
+validate_shape(Schema, Depth) when is_map(Schema) ->
+    lists:foreach(fun(Key) -> validate_string_key(Schema, Key) end,
+        [<<"type">>, <<"pattern">>, <<"description">>]),
+    validate_properties(Schema, Depth),
+    validate_items(Schema, Depth),
+    validate_required(Schema),
+    validate_enum_shape(Schema),
+    lists:foreach(fun(Key) -> validate_length_key(Schema, Key) end,
+        [<<"minLength">>, <<"maxLength">>]),
+    lists:foreach(fun(Key) -> validate_bound_key(Schema, Key) end,
+        [<<"minimum">>, <<"maximum">>]),
+    ok;
+validate_shape(_Schema, _Depth) ->
+    erlang:error({invalid_schema, <<"schema must be an object">>}).
+
+validate_string_key(Schema, Key) ->
+    case maps:find(Key, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Value} when is_binary(Value) -> ok;
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema string">>})
+    end.
+
+validate_properties(Schema, Depth) ->
+    case maps:find(<<"properties">>, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Properties} when is_map(Properties) ->
+            maps:foreach(fun(_Name, Child) ->
+                case Child of
+                    null -> ok;
+                    Map when is_map(Map) -> validate_shape(Map, Depth + 1);
+                    _ -> erlang:error({invalid_schema, <<"invalid schema property">>})
+                end
+            end, Properties);
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema properties">>})
+    end.
+
+validate_items(Schema, Depth) ->
+    case maps:find(<<"items">>, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Items} when is_map(Items) -> validate_shape(Items, Depth + 1);
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema items">>})
+    end.
+
+validate_required(Schema) ->
+    case maps:find(<<"required">>, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Values} when is_list(Values) ->
+            lists:foreach(fun(Item) ->
+                case is_binary(Item) of
+                    true -> ok;
+                    false -> erlang:error({invalid_schema, <<"invalid schema required">>})
+                end
+            end, Values);
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema required">>})
+    end.
+
+validate_enum_shape(Schema) ->
+    case maps:find(<<"enum">>, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Values} when is_list(Values) -> ok;
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema enum">>})
+    end.
+
+validate_length_key(Schema, Key) ->
+    case maps:find(Key, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Value} when is_integer(Value) -> ok;
+        {ok, Value} when is_float(Value), Value == trunc(Value) -> ok;
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema length">>})
+    end.
+
+validate_bound_key(Schema, Key) ->
+    case maps:find(Key, Schema) of
+        error -> ok;
+        {ok, null} -> ok;
+        {ok, Value} when is_number(Value) -> ok;
+        {ok, _} -> erlang:error({invalid_schema, <<"invalid schema bound">>})
+    end.
 
 visit(Schema, Data, Path, Errors) when is_map(Schema) ->
     Kind = praxo_util:default(praxo_json:get_string(Schema, <<"type">>), <<>>),
@@ -136,12 +225,11 @@ visit_string(Schema, Data, Path, Errors) ->
                     undefined ->
                         Errors2;
                     Pattern ->
-                        case re:compile(Pattern, [unicode]) of
-                            {ok, Expression} ->
-                                case re:run(Data, Expression, [{capture, none}]) of
-                                    match -> Errors2;
-                                    nomatch -> add(Errors2, Path, <<"pattern '", Pattern/binary, "' not matched">>)
-                                end;
+                        case praxo_portable_pattern:match(Pattern, Data) of
+                            {ok, true} ->
+                                Errors2;
+                            {ok, false} ->
+                                add(Errors2, Path, <<"pattern '", Pattern/binary, "' not matched">>);
                             {error, _} ->
                                 add(Errors2, Path, <<"invalid pattern '", Pattern/binary, "'">>)
                         end

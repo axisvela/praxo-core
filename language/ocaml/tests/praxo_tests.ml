@@ -91,7 +91,7 @@ let test_schema root =
   let schema = Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"^a+$\"}" in
   let data = Praxo_core.parse_json "\"a\\n\"" in
   check (Praxo_core.validate_schema schema data = ["$"]) "pattern newline";
-  (try ignore (Praxo_core.validate_schema (Praxo_core.parse_json "{\"pattern\":\"(a)\"}") (Praxo_core.parse_json "\"a\"")); fail "unsupported pattern accepted" with Praxo_core.Schema_error _ -> ());
+  (try ignore (Praxo_core.validate_schema (Praxo_core.parse_json "{\"pattern\":\"a(?=b)\"}") (Praxo_core.parse_json "\"a\"")); fail "unsupported pattern accepted" with Praxo_core.Schema_error _ -> ());
   let untyped = Praxo_core.parse_json "{\"enum\":[\"a\",null,{\"x\":1},[1]]}" in
   check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "\"a\"") = []) "untyped enum string";
   check (Praxo_core.validate_schema untyped (Praxo_core.parse_json "null") = []) "untyped enum null";
@@ -104,6 +104,108 @@ let test_schema root =
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"null\"}") (Praxo_core.parse_json "null") = ["$"]) "unknown type rejects null";
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"a\"}") (Praxo_core.parse_json "\"ba\"") = []) "unanchored pattern";
   check (Praxo_core.validate_schema (Praxo_core.parse_json "{\"type\":\"string\",\"pattern\":\"^é$\"}") (Praxo_core.parse_json "\"é\"") = []) "unicode pattern";
+  let open Praxo_core in
+  let check_pattern pattern value expected =
+    let schema = Object [ ("type", String "string"); ("pattern", String pattern) ] in
+    let errors = validate_schema schema (String value) in
+    if expected then
+      check (errors = []) ("expected pattern match: " ^ pattern)
+    else
+      check (errors = ["$"]) ("expected pattern mismatch: " ^ pattern)
+  in
+  let check_invalid_pattern pattern =
+    let schema = Object [ ("type", String "string"); ("pattern", String pattern) ] in
+    let rejected =
+      try ignore (validate_schema schema (String "aaaa")); false
+      with Schema_error _ -> true
+    in
+    check rejected ("expected invalid pattern: " ^ pattern)
+  in
+  List.iter (fun (pattern, value) -> check_pattern pattern value true) [
+    ("^a+$", "aaa");
+    ("^.$", "😀");
+    ("^..$", "é你");
+    ("^\\d+$", "123");
+    ("^\\w+$", "abc_1");
+    ("^\\W+$", "é你");
+    ("^\\s+$", " \t\n\012\r");
+    ("^\\bfoo\\b$", "foo");
+    ("^é$", "é");
+    ("^[é]$", "é");
+    ("^[α-ω]$", "β");
+    ("^[^a]$", "é");
+    ("^\\x41$", "A");
+    ("^a\\.b$", "a.b");
+    ("^a+?$", "aaa");
+    ("^a{2,3}?$", "aa");
+    ("^a{2,}$", "aaaa");
+    ("^a{1,1000}$", String.make 1000 'a');
+    ("^a+a+a+b$", "aaab");
+    ("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[v][0-9]+$", "com.example.echo.v1");
+    ("^(foo|bar)+$", "foobar");
+    ("^(ab+c)+$", "abbcabc");
+    ("^[a-z]+([0-9]+)?$", "abc123");
+    ("^https?://", "https://example.com");
+    ("^(?:ab)+$", "abab");
+  ];
+  List.iter (fun (pattern, value) -> check_pattern pattern value false) [
+    ("^a+$", "aaa\n");
+    ("^a$", "a\n");
+    ("^.$", "\n");
+    ("^\\d+$", "٣");
+    ("^\\w+$", "café");
+    ("^\\W+$", "a");
+    ("^\\s+$", "\xC2\xA0");
+    ("^\\bfoo\\b$", "éfoo");
+    ("^[^a]$", "a");
+    ("^a\\.b$", "axb");
+    ("^a{2,3}?$", "aaaa");
+  ];
+  List.iter check_invalid_pattern [
+    "(a+)+$"; "(a*)*"; "(a|a)+$"; "(a|aa)+$"; "(a?)+";
+    "(\\w+|\\d+)+$"; "a+a+a+a+b"; "(a{2,3})+";
+    String.make 40 '(' ^ "a" ^ String.make 40 ')';
+    "a(?=b)"; "(?!a)"; "(?<=a)b"; "(?<!a)b"; "(a)\\1";
+    "(?i)a"; "(?P<name>a)"; "[[:alpha:]]"; "a++"; "a*+";
+    "\\q"; "\\p{L}"; "\\P{L}"; "\\A"; "a\\z"; "\\v"; "\\a";
+    "\\x{41}"; "a{1001}"; "a**"; "(?:a"; "a)"; "[abc";
+    "[]"; "[^]"; "(a|"; "\\"; "[\\D]"; "[\\b]"; "a{3,2}"; "a{,2}";
+  ];
+  check (validate_schema (Object [ ("type", String "number"); ("maximum", Number 0.) ])
+           (Number 5.) = []) "maximum zero unset";
+  check (validate_schema (Object [ ("enum", Array [ String "a" ]) ]) (String "a") = [])
+    "bare enum match";
+  check (validate_schema (Object [ ("enum", Array [ String "a" ]) ]) (String "b") = ["$"])
+    "bare enum reject";
+  check (validate_schema (Object [ ("enum", Array [ Number 1. ]) ]) (Number 1.0) = [])
+    "numeric enum equality";
+  check (validate_schema (Object [ ("enum", Array [ Number 1. ]) ]) (Bool true) = ["$"])
+    "numeric enum boolean distinct";
+  let unicode_length =
+    Object [ ("type", String "string"); ("minLength", Number 2.); ("maxLength", Number 2.) ]
+  in
+  check (validate_schema unicode_length (String "你好") = []) "unicode length two";
+  check (validate_schema unicode_length (String "😀") = ["$"]) "unicode length emoji one";
+  let invalid_shapes = [
+    Array [];
+    Object [ ("type", Number 42.) ];
+    Object [ ("required", Bool true) ];
+    Object [ ("properties", Array []) ];
+    Object [ ("items", Bool false) ];
+    Object [ ("minimum", String "x") ];
+    Object [ ("minimum", Bool true) ];
+    Object [ ("maxLength", String "x") ];
+    Object [ ("minLength", Number 1.5) ];
+    Object [ ("enum", Object []) ];
+    Object [ ("pattern", Number 42.) ];
+    Object [ ("properties", Object [ ("absent", Object [ ("type", Number 42.) ]) ]) ];
+  ] in
+  List.iter (fun schema ->
+    let rejected =
+      try ignore (validate_schema schema Null); false
+      with Schema_error _ -> true
+    in
+    check rejected "malformed schema accepted") invalid_shapes;
   print_endline "test_schema passed"
 
 let test_manifest root =

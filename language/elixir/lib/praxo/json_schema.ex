@@ -6,7 +6,95 @@ defmodule Praxo.JsonSchema do
   alias Praxo.{Json, ValidationError}
 
   def validate(schema, data) do
+    validate_shape(schema, 0)
     visit(schema, data, "$", [])
+  end
+
+  defp validate_shape(value, _depth) when value == nil or value == :null, do: :ok
+
+  defp validate_shape(_schema, depth) when depth > 64 do
+    raise ArgumentError, "schema nesting exceeds capacity"
+  end
+
+  defp validate_shape(schema, depth) when is_map(schema) do
+    Enum.each(["type", "pattern", "description"], fn key ->
+      case Map.fetch(schema, key) do
+        {:ok, nil} -> :ok
+        {:ok, :null} -> :ok
+        {:ok, value} when is_binary(value) -> :ok
+        {:ok, _} -> raise ArgumentError, "invalid schema #{key}"
+        :error -> :ok
+      end
+    end)
+
+    case Map.fetch(schema, "properties") do
+      {:ok, value} when value != nil and value != :null ->
+        if not is_map(value), do: raise(ArgumentError, "invalid schema properties")
+
+        Enum.each(value, fn {_name, child} ->
+          if child != nil and child != :null do
+            if not is_map(child), do: raise(ArgumentError, "invalid schema property")
+            validate_shape(child, depth + 1)
+          end
+        end)
+
+      _ ->
+        :ok
+    end
+
+    case Map.fetch(schema, "items") do
+      {:ok, value} when value != nil and value != :null ->
+        if not is_map(value), do: raise(ArgumentError, "invalid schema items")
+        validate_shape(value, depth + 1)
+
+      _ ->
+        :ok
+    end
+
+    case Map.fetch(schema, "required") do
+      {:ok, value} when value != nil and value != :null ->
+        if not is_list(value) or Enum.any?(value, &(not is_binary(&1))) do
+          raise ArgumentError, "invalid schema required"
+        end
+
+      _ ->
+        :ok
+    end
+
+    case Map.fetch(schema, "enum") do
+      {:ok, value} when value != nil and value != :null ->
+        if not is_list(value), do: raise(ArgumentError, "invalid schema enum")
+
+      _ ->
+        :ok
+    end
+
+    Enum.each(["minLength", "maxLength"], fn key ->
+      case Map.fetch(schema, key) do
+        {:ok, value} when value != nil and value != :null ->
+          valid_integer =
+            is_integer(value) or (is_float(value) and value == Float.round(value))
+
+          if not is_number(value) or not valid_integer do
+            raise ArgumentError, "invalid schema #{key}"
+          end
+
+        _ ->
+          :ok
+      end
+    end)
+
+    Enum.each(["minimum", "maximum"], fn key ->
+      case Map.fetch(schema, key) do
+        {:ok, value} when value != nil and value != :null ->
+          if not is_number(value), do: raise(ArgumentError, "invalid schema #{key}")
+        _ -> :ok
+      end
+    end)
+  end
+
+  defp validate_shape(_, _depth) do
+    raise ArgumentError, "schema must be an object"
   end
 
   defp visit(schema, data, path, errors) when is_map(schema) do
@@ -114,7 +202,7 @@ defmodule Praxo.JsonSchema do
             errors
 
           pattern ->
-            case Regex.compile(pattern) do
+            case Praxo.PortablePattern.compile(pattern) do
               {:ok, expression} ->
                 if Regex.match?(expression, data) do
                   errors

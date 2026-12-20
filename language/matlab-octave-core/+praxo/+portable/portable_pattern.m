@@ -1,8 +1,8 @@
 function [translated, nullable] = portable_pattern(pattern)
-cps = praxo.internal.portable_utf8('decode', double(pattern));
+cps = praxo.portable.portable_utf8('decode', double(pattern));
 length_value = numel(cps);
 out = {};
-stack = {praxo.internal.portable_group('new')};
+stack = {praxo.portable.portable_group('new')};
 last_atom = [];
 index = 1;
 while index <= length_value
@@ -37,20 +37,20 @@ while index <= length_value
             out{end + 1} = 40;
             index = index + 1;
         end
-        stack{end + 1} = praxo.internal.portable_group('new');
+        stack{end + 1} = praxo.portable.portable_group('new');
     elseif ch == 41
         if numel(stack) == 1
             error('praxo:schema', 'Invalid pattern: unbalanced closing parenthesis');
         end
         flush_atom();
-        finished = praxo.internal.portable_group('finish', stack{end});
+        finished = praxo.portable.portable_group('finish', stack{end});
         stack(end) = [];
         out{end + 1} = 41;
         index = index + 1;
         last_atom = finished;
     elseif ch == 124
         flush_atom();
-        stack{end} = praxo.internal.portable_group('alternate', stack{end});
+        stack{end} = praxo.portable.portable_group('alternate', stack{end});
         out{end + 1} = 124;
         index = index + 1;
     elseif ch == 42 || ch == 43 || ch == 63
@@ -68,12 +68,12 @@ while index <= length_value
         if ch == 63
             last_atom.nullable = true;
             last_atom.empty_ok = true;
-            stack{end} = praxo.internal.portable_group('unquantified', stack{end}, last_atom);
+            stack{end} = praxo.portable.portable_group('unquantified', stack{end}, last_atom);
         else
             if ch == 42
                 last_atom.empty_ok = true;
             end
-            stack{end} = praxo.internal.portable_group('variable', stack{end}, last_atom);
+            stack{end} = praxo.portable.portable_group('variable', stack{end}, last_atom);
         end
         last_atom = [];
     elseif ch == 123
@@ -94,12 +94,12 @@ while index <= length_value
                 last_atom.nullable = true;
                 last_atom.empty_ok = true;
             end
-            stack{end} = praxo.internal.portable_group('unquantified', stack{end}, last_atom);
+            stack{end} = praxo.portable.portable_group('unquantified', stack{end}, last_atom);
         else
             if minimum == 0
                 last_atom.empty_ok = true;
             end
-            stack{end} = praxo.internal.portable_group('variable', stack{end}, last_atom);
+            stack{end} = praxo.portable.portable_group('variable', stack{end}, last_atom);
         end
         last_atom = [];
     elseif ch == 94
@@ -113,8 +113,8 @@ while index <= length_value
     elseif ch == 46
         flush_atom();
         out{end + 1} = [91 94 92 110 93];
-        last_atom = new_atom(praxo.internal.portable_charset( ...
-            'complement', praxo.internal.portable_charset('single', 10)));
+        last_atom = new_atom(praxo.portable.portable_charset( ...
+            'complement', praxo.portable.portable_charset('single', 10)));
         index = index + 1;
     elseif ch == 93
         error('praxo:schema', 'Invalid pattern: unmatched closing bracket');
@@ -125,7 +125,7 @@ while index <= length_value
         else
             out{end + 1} = ch;
         end
-        last_atom = new_atom(praxo.internal.portable_charset('single', ch));
+        last_atom = new_atom(praxo.portable.portable_charset('single', ch));
         index = index + 1;
     end
 end
@@ -133,17 +133,17 @@ flush_atom();
 if numel(stack) ~= 1
     error('praxo:schema', 'Invalid pattern: unbalanced opening parenthesis');
 end
-root = praxo.internal.portable_group('finish', stack{1});
+root = praxo.portable.portable_group('finish', stack{1});
 nullable = root.empty_ok;
 if isempty(out)
-    translated = praxo.internal.portable_utf8('encode', []);
+    translated = praxo.portable.portable_utf8('encode', []);
 else
-    translated = praxo.internal.portable_utf8('encode', [out{:}]);
+    translated = praxo.portable.portable_utf8('encode', [out{:}]);
 end
 
     function flush_atom()
         if ~isempty(last_atom)
-            stack{end} = praxo.internal.portable_group( ...
+            stack{end} = praxo.portable.portable_group( ...
                 'unquantified', stack{end}, last_atom);
             last_atom = [];
         end
@@ -260,7 +260,7 @@ if ch == 100 || ch == 68 || ch == 119 || ch == 87 || ch == 115 || ch == 83
             token = [91 94 32 backslash 116 backslash 110 backslash 102 backslash 114 93];
         end
         if negated
-            charset = praxo.internal.portable_charset('complement', base);
+            charset = praxo.portable.portable_charset('complement', base);
         else
             charset = base;
         end
@@ -277,7 +277,7 @@ if ch == 98 || ch == 66
     else
         token = double('(?:(?<![A-Za-z0-9_])(?![A-Za-z0-9_])|(?<=[A-Za-z0-9_])(?=[A-Za-z0-9_]))');
     end
-    charset = praxo.internal.portable_charset('empty');
+    charset = praxo.portable.portable_charset('empty');
     next = index + 2;
     return;
 end
@@ -285,7 +285,7 @@ simple = [110 10; 114 13; 116 9; 102 12];
 for i = 1:size(simple, 1)
     if ch == simple(i, 1)
         token = [backslash ch];
-        charset = praxo.internal.portable_charset('single', simple(i, 2));
+        charset = praxo.portable.portable_charset('single', simple(i, 2));
         next = index + 2;
         return;
     end
@@ -305,7 +305,7 @@ if ch == 120
     else
         token = value;
     end
-    charset = praxo.internal.portable_charset('single', value);
+    charset = praxo.portable.portable_charset('single', value);
     next = index + 4;
     return;
 end
@@ -325,7 +325,7 @@ else
         token = ch;
     end
 end
-charset = praxo.internal.portable_charset('single', ch);
+charset = praxo.portable.portable_charset('single', ch);
 next = index + 2;
 end
 
@@ -360,7 +360,7 @@ if negated
     cursor = cursor + 1;
 end
 content = false;
-accumulated = praxo.internal.portable_charset('empty');
+accumulated = praxo.portable.portable_charset('empty');
 previous = [];
 while cursor <= length_value
     ch = cps(cursor);
@@ -370,7 +370,7 @@ while cursor <= length_value
         end
         out(end + 1) = 93;
         if negated
-            charset = praxo.internal.portable_charset('complement', accumulated);
+            charset = praxo.portable.portable_charset('complement', accumulated);
         else
             charset = accumulated;
         end
@@ -399,7 +399,7 @@ while cursor <= length_value
         end
         out(end + 1) = 45;
         out = [out high_token];
-        accumulated = praxo.internal.portable_charset('union', accumulated, [low high]);
+        accumulated = praxo.portable.portable_charset('union', accumulated, [low high]);
         previous = [];
         content = true;
         cursor = after;
@@ -409,15 +409,15 @@ while cursor <= length_value
         [atom_token, atom_set, cursor] = translate_escape(cps, cursor, true);
     elseif ch == 91
         atom_token = [backslash 91];
-        atom_set = praxo.internal.portable_charset('single', 91);
+        atom_set = praxo.portable.portable_charset('single', 91);
         cursor = cursor + 1;
     else
         atom_token = class_char(ch);
-        atom_set = praxo.internal.portable_charset('single', ch);
+        atom_set = praxo.portable.portable_charset('single', ch);
         cursor = cursor + 1;
     end
     out = [out atom_token];
-    accumulated = praxo.internal.portable_charset('union', accumulated, atom_set);
+    accumulated = praxo.portable.portable_charset('union', accumulated, atom_set);
     previous = atom_set;
     content = true;
 end

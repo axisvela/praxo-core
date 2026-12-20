@@ -34,6 +34,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   64 MiB, and error diagnostics to 512 characters.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
+- JSON Schema patterns enforce the `praxo-re2-portable-v1` subset with
+  structural backtracking guards; invalid or unsupported patterns produce a
+  validation error.
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.

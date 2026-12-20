@@ -5,6 +5,7 @@ run() ->
     test_json(),
     test_toolcall(),
     test_jsonschema(),
+    test_portable_pattern(),
     test_plugin(),
     test_plugin_process(),
     test_memory(),
@@ -1243,6 +1244,102 @@ test_jsonschema() ->
     check(length(praxo_jsonschema:validate(NumberEnum, true)) == 1, <<"schema bool enum reject">>),
     {ok, ObjectEnum} = praxo_json:parse(<<"{\"type\":\"object\",\"enum\":[{\"x\":1}]}">>),
     check(praxo_jsonschema:validate(ObjectEnum, #{<<"x">> => 1.0}) == [], <<"schema object enum">>).
+
+pattern_errors(Pattern, Value) ->
+    Schema = #{<<"type">> => <<"string">>, <<"pattern">> => Pattern},
+    praxo_jsonschema:validate(Schema, Value).
+
+assert_pattern(Pattern, Value, true) ->
+    check(pattern_errors(Pattern, Value) == [], {expected_match, Pattern});
+assert_pattern(Pattern, Value, false) ->
+    Errors = pattern_errors(Pattern, Value),
+    check(length(Errors) == 1, {expected_mismatch, Pattern}),
+    check(binary:match(maps:get(message, hd(Errors)), <<"not matched">>) =/= nomatch,
+        {expected_not_matched, Pattern}).
+
+assert_invalid_pattern(Pattern) ->
+    Errors = pattern_errors(Pattern, <<"aaaa">>),
+    check(length(Errors) == 1, {expected_invalid_pattern, Pattern}),
+    check(binary:match(maps:get(message, hd(Errors)), <<"invalid pattern">>) =/= nomatch,
+        {expected_invalid_message, Pattern}).
+
+test_portable_pattern() ->
+    Valid = [
+        {<<"^a+$">>, <<"aaa">>},
+        {<<"^.$">>, <<16#1F600/utf8>>},
+        {<<"^..$">>, <<16#E9/utf8, 16#4F60/utf8>>},
+        {<<"^\\d+$">>, <<"123">>},
+        {<<"^\\w+$">>, <<"abc_1">>},
+        {<<"^\\W+$">>, <<16#E9/utf8, 16#4F60/utf8>>},
+        {<<"^\\s+$">>, <<" \t\n\f\r">>},
+        {<<"^\\bfoo\\b$">>, <<"foo">>},
+        {<<$^, 16#E9/utf8, $$>>, <<16#E9/utf8>>},
+        {<<$^, $[, 16#E9/utf8, $], $$>>, <<16#E9/utf8>>},
+        {<<$^, $[, 16#3B1/utf8, $-, 16#3C9/utf8, $], $$>>, <<16#3B2/utf8>>},
+        {<<$^, $[, $^, $a, $], $$>>, <<16#E9/utf8>>},
+        {<<"^\\x41$">>, <<"A">>},
+        {<<"^a\\.b$">>, <<"a.b">>},
+        {<<"^a+?$">>, <<"aaa">>},
+        {<<"^a{2,3}?$">>, <<"aa">>},
+        {<<"^a{1,1000}$">>, binary:copy(<<"a">>, 1000)},
+        {<<"^a+a+a+b$">>, <<"aaab">>},
+        {<<"^(foo|bar)+$">>, <<"foobar">>},
+        {<<"^(ab+c)+$">>, <<"abbcabc">>},
+        {<<"^[a-z]+([0-9]+)?$">>, <<"abc123">>}
+    ],
+    lists:foreach(fun({Pattern, Value}) -> assert_pattern(Pattern, Value, true) end, Valid),
+    InvalidMatch = [
+        {<<"^a+$">>, <<"aaa\n">>},
+        {<<"^a$">>, <<"a\n">>},
+        {<<"^.$">>, <<"\n">>},
+        {<<"^\\d+$">>, <<16#663/utf8>>},
+        {<<"^\\w+$">>, <<"caf", 16#E9/utf8>>},
+        {<<"^\\W+$">>, <<"a">>},
+        {<<"^\\s+$">>, <<16#A0/utf8>>},
+        {<<"^\\bfoo\\b$">>, <<16#E9/utf8, "foo">>},
+        {<<$^, $[, $^, $a, $], $$>>, <<"a">>},
+        {<<"^a{2,3}?$">>, <<"aaaa">>}
+    ],
+    lists:foreach(fun({Pattern, Value}) -> assert_pattern(Pattern, Value, false) end, InvalidMatch),
+    Pathological = [
+        <<"(a+)+$">>, <<"(a*)*">>, <<"(a|a)+$">>, <<"(a|aa)+$">>,
+        <<"(a?)+">>, <<"(\\w+|\\d+)+$">>, <<"a+a+a+a+b">>,
+        <<"(a{2,3})+">>, binary:copy(<<"(">>, 40),
+        <<"(?=a)">>, <<"(?!a)">>, <<"(a)\\1">>, <<"(?i)a">>,
+        <<"(?P<name>a)">>, <<"[[:alpha:]]">>, <<"a++">>, <<"a*+">>,
+        <<"\\q">>, <<"\\p{L}">>, <<"\\P{L}">>, <<"\\A">>, <<"a\\z">>,
+        <<"\\v">>, <<"\\a">>, <<"\\x{41}">>, <<"a{1001}">>, <<"a**">>,
+        <<"(?:a">>, <<"a)">>, <<"[abc">>, <<"[]">>, <<"[^]">>,
+        <<"(a|">>, <<"\\">>, <<"[\\D]">>, <<"[\\b]">>, <<"a{3,2}">>,
+        <<"a{,2}">>
+    ],
+    lists:foreach(fun assert_invalid_pattern/1, Pathological),
+    check(praxo_jsonschema:validate(
+        #{<<"type">> => <<"number">>, <<"maximum">> => 0}, 5) == [], <<"maximum zero unset">>),
+    check(praxo_jsonschema:validate(#{<<"enum">> => [<<"a">>]}, <<"a">>) == [], <<"bare enum match">>),
+    check(length(praxo_jsonschema:validate(#{<<"enum">> => [<<"a">>]}, <<"b">>)) == 1, <<"bare enum reject">>),
+    check(praxo_jsonschema:validate(#{<<"enum">> => [1]}, 1.0) == [], <<"numeric enum equality">>),
+    check(length(praxo_jsonschema:validate(#{<<"enum">> => [1]}, true)) == 1, <<"numeric enum bool distinct">>),
+    Length = #{<<"type">> => <<"string">>, <<"minLength">> => 2, <<"maxLength">> => 2},
+    check(praxo_jsonschema:validate(Length, <<16#4F60/utf8, 16#597D/utf8>>) == [], <<"unicode length two">>),
+    check(length(praxo_jsonschema:validate(Length, <<16#1F600/utf8>>)) == 1, <<"unicode length emoji one">>),
+    InvalidShapes = [
+        [], #{<<"type">> => 42}, #{<<"required">> => true},
+        #{<<"properties">> => []}, #{<<"items">> => false},
+        #{<<"minimum">> => <<"x">>}, #{<<"minimum">> => true},
+        #{<<"maxLength">> => <<"x">>}, #{<<"minLength">> => 1.5},
+        #{<<"enum">> => #{}}, #{<<"pattern">> => 42},
+        #{<<"properties">> => #{<<"absent">> => #{<<"type">> => 42}}}
+    ],
+    lists:foreach(fun(Schema) ->
+        Rejected = try
+            praxo_jsonschema:validate(Schema, null),
+            false
+        catch
+            error:{invalid_schema, _} -> true
+        end,
+        check(Rejected, {malformed_schema_accepted, Schema})
+    end, InvalidShapes).
 
 test_plugin() ->
     Raw = <<"{\"schemaVersion\":1,\"id\":\"com.example.echo\",\"version\":\"1.0.0\",\"kind\":\"tool.provider.v1\",\"entrypoint\":{\"type\":\"process\",\"command\":\"echo\"},\"protocol\":\"jsonrpc-2\",\"capabilities\":[\"echo\"],\"permissions\":{},\"limits\":{},\"health\":{},\"isolation\":\"process\"}">>,

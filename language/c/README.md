@@ -169,7 +169,8 @@ are not all public header symbols, so this check does not validate parity rows.
 | `include/praxo_core.h` | Memory, events, checkpoint, policy, context, middleware, and agent API |
 | `src/core.c`, `src/core_context.c`, `src/core_middleware.c` | Public Core implementation |
 | `src/toolcall.c` | Tool-call parsing and markup stripping |
-| `src/jsonschema.c` | Documented JSON Schema subset |
+| `src/jsonschema.c` | Documented JSON Schema subset and schema shape checks |
+| `src/pattern_parse.c`, `src/pattern_match.c` | `praxo-re2-portable-v1` parser, guard, and matcher |
 | `src/plugin.c` | Manifest v1 parsing and validation |
 | `src/conformance.c` | Vector groups |
 | `src/main.c` | Conformance entry point |

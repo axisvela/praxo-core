@@ -39,6 +39,8 @@ check(Praxo::JsonSchema.validate(J.parse('{"enum":[]}'), 'b').empty?, 'schema em
 check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), 1.0).empty?, 'schema numeric enum')
 check(Praxo::JsonSchema.validate(J.parse('{"type":"number","enum":[1]}'), true).length == 1, 'schema bool enum reject')
 check(Praxo::JsonSchema.validate(J.parse('{"type":"object","enum":[{"x":1}]}'), { 'x' => 1.0 }).empty?, 'schema object enum')
+require_relative 'portable_pattern_test'
+PortablePatternTest.run
 
 manifest = Praxo::Plugin.parse_manifest(
   '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",' \
