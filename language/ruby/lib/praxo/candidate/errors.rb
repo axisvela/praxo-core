@@ -140,6 +140,9 @@ module Praxo
       rescue StandardError => error
         classified = classify(error, operation)
         raise if classified.equal?(error)
+        Praxo::Execution.secondary_errors(error).each do |secondary|
+          Praxo::Execution.attach_secondary(classified, secondary)
+        end
         raise classified, cause: error
       end
     end

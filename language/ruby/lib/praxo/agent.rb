@@ -1,9 +1,11 @@
 require 'securerandom'
 
 require_relative 'errors'
+require_relative 'execution'
 require_relative 'json'
 require_relative 'models'
 require_relative 'runtime'
+require_relative 'agent_options'
 
 module Praxo
   module Agent
@@ -87,41 +89,6 @@ module Praxo
       end
     end
 
-    class AgentOptions
-      attr_accessor :model, :tools, :events, :policy, :system_prompt, :context,
-                    :max_steps, :max_tokens, :tool_choice, :middleware,
-                    :allowed_tools, :cancellation, :on_delta, :on_stream,
-                    :max_parallel_tools, :interrupt_on, :on_interrupt_decision,
-                    :on_interrupt, :require_policy, :require_tool_scope,
-                    :model_middleware, :on_tool_result, :scope
-
-      def initialize(model)
-        @model = model
-        @tools = nil
-        @events = nil
-        @policy = nil
-        @system_prompt = ''
-        @context = nil
-        @max_steps = 8
-        @max_tokens = 0
-        @tool_choice = nil
-        @middleware = []
-        @allowed_tools = []
-        @cancellation = nil
-        @on_delta = nil
-        @on_stream = nil
-        @max_parallel_tools = 1
-        @interrupt_on = []
-        @on_interrupt_decision = nil
-        @on_interrupt = nil
-        @require_policy = false
-        @require_tool_scope = false
-        @model_middleware = []
-        @on_tool_result = nil
-        @scope = nil
-      end
-    end
-
     class Runner
       def initialize(options)
         if options.require_policy && options.policy.nil?
@@ -137,6 +104,11 @@ module Praxo
 
       def run(session, prompt)
         options = @options
+        timeout = Execution.validate_deadline(options.deadline)
+        Execution.deadline_scope(timeout) { run_with_deadline(options, session, prompt) }
+      end
+
+      def run_with_deadline(options, session, prompt)
         max_steps = options.max_steps.to_i.positive? ? options.max_steps : 8
         run_id = "run-#{SecureRandom.uuid}"
         messages = session.messages.dup
@@ -149,12 +121,19 @@ module Praxo
         begin
           before_run(options, entered, run_id, prompt)
         rescue StandardError => e
-          after_run(options, entered, nil, e)
-          raise
+          final_error = Execution.map_deadline_error(e)
+          cleanup_error = after_run(options, entered, nil, final_error)
+          Execution.attach_secondary(final_error, cleanup_error) if cleanup_error
+          Execution.record_failure_outcome(options, run_id, session.id, final_error)
+          raise if final_error.equal?(e)
+
+          raise final_error, cause: e
         end
         after_run_invoked = false
         committed = false
         begin
+          raise DeadlineExceededError if Execution.deadline_expired?
+
           emit(options, 'run.started', session.id, run_id)
           emit_stream(options, Models.stream_part(
             run_id: run_id, session_id: session.id, kind: 'values',
@@ -198,6 +177,9 @@ module Praxo
               check_cancelled(options)
               committed = true
               emit(options, 'run.completed', session.id, run_id)
+              Execution.record_outcome(
+                options, run_id, session.id, 'succeeded', 'OK', primary: result
+              )
               return result
             end
             effective_calls, tool_messages = invoke_tools(options, calls, run_id, session.id)
@@ -210,25 +192,32 @@ module Praxo
           end
           Praxo.error('AGENT_MAX_STEPS', 'maximum steps')
         rescue StandardError => e
-          after_run(options, entered, nil, e) unless after_run_invoked
+          final_error = Execution.map_deadline_error(e)
+          unless after_run_invoked
+            cleanup_error = after_run(options, entered, nil, final_error)
+            Execution.attach_secondary(final_error, cleanup_error) if cleanup_error
+          end
           unless committed
-            if Praxo.error_code(e) == 'AGENT_CANCELLED'
+            if Praxo.error_code(final_error) == 'AGENT_CANCELLED'
               begin
                 emit_stream(options, Models.stream_part(
                   run_id: run_id, session_id: session.id, kind: 'values',
                   step: 0, data: { 'status' => 'cancelled', 'reason' => 'AGENT_CANCELLED' }
                 ))
-              rescue StandardError
-                nil
+              rescue StandardError => caught
+                Execution.attach_secondary(final_error, caught)
               end
             end
             begin
-              emit(options, 'run.failed', session.id, run_id, { 'error' => e.message })
-            rescue StandardError
-              nil
+              emit(options, 'run.failed', session.id, run_id, { 'error' => final_error.message })
+            rescue StandardError => caught
+              Execution.attach_secondary(final_error, caught)
             end
           end
-          raise
+          Execution.record_failure_outcome(options, run_id, session.id, final_error)
+          raise if final_error.equal?(e)
+
+          raise final_error, cause: e
         end
       end
 
@@ -246,8 +235,13 @@ module Praxo
           outcomes = if limit <= 1
                        prepared.map { |tool, call| run_prepared_tool(options, tool, call) }
                      else
+                       deadline_context = Execution.capture_deadline
                        prepared.map do |tool, call|
-                         Thread.new { run_prepared_tool(options, tool, call) }
+                         Thread.new do
+                           Execution.with_deadline_context(deadline_context) do
+                             run_prepared_tool(options, tool, call)
+                           end
+                         end
                        end.map(&:value)
                      end
           observation_error = nil
@@ -259,9 +253,15 @@ module Praxo
               observation_error ||= caught
             end
           end
-          first_error = outcomes.map { |outcome| outcome[:error] }.compact.first
-          first_error ||= observation_error
-          raise first_error if first_error
+          errors = outcomes.map { |outcome| outcome[:error] }.compact
+          errors << observation_error if observation_error
+          unless errors.empty?
+            first_error = errors.first
+            errors.drop(1).each do |extra|
+              Execution.attach_secondary(first_error, extra)
+            end
+            raise first_error
+          end
           outcomes.each { |outcome| results << outcome[:message] }
           check_cancelled(options)
         end
@@ -269,7 +269,11 @@ module Praxo
       end
 
       def run_prepared_tool(_options, tool, call)
+        raise DeadlineExceededError if Execution.deadline_expired?
+
         value = invoke_tool_value(tool, call)
+        raise DeadlineExceededError if Execution.deadline_expired?
+
         message = build_tool_message(call, value)
         { call: call, message: message, value: value, error: nil }
       rescue StandardError => caught
@@ -393,19 +397,23 @@ module Praxo
         Array(options.model_middleware).reverse_each do |middleware|
           handler = middleware.call(handler)
         end
+        raise DeadlineExceededError if Execution.deadline_expired?
+
         handler.call(request)
       end
 
       def check_cancelled(options)
-        return unless options.cancellation
-        cancelled = if options.cancellation.respond_to?(:cancelled?)
-                      options.cancellation.cancelled?
-                    elsif options.cancellation.respond_to?(:call)
-                      options.cancellation.call
-                    else
-                      options.cancellation
-                    end
-        Praxo.error('AGENT_CANCELLED', 'run cancelled') if cancelled
+        if options.cancellation
+          cancelled = if options.cancellation.respond_to?(:cancelled?)
+                        options.cancellation.cancelled?
+                      elsif options.cancellation.respond_to?(:call)
+                        options.cancellation.call
+                      else
+                        options.cancellation
+                      end
+          Praxo.error('AGENT_CANCELLED', 'run cancelled') if cancelled
+        end
+        raise DeadlineExceededError if Execution.deadline_expired?
       end
 
       def emit_stream(options, part)
@@ -448,7 +456,7 @@ module Praxo
           begin
             middleware.after_run(result, error)
           rescue StandardError => caught
-            first_error ||= caught
+            first_error = first_error ? Execution.attach_secondary(first_error, caught) : caught
           end
         end
         first_error

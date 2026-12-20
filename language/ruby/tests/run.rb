@@ -1594,4 +1594,7 @@ end
 require_relative 'portable_config_test'
 PortableConfigTests.run(->(condition, message) { check(condition, message) })
 
+require_relative 'execution_runtime_test'
+ExecutionRuntimeTests.run
+
 puts 'ruby core tests passed'
