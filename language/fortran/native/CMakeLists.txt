@@ -20,7 +20,7 @@ FetchContent_Declare(re2
   GIT_TAG 927f5d53caf8111721e734cf24724686bb745f55)
 FetchContent_MakeAvailable(abseil re2)
 
-add_library(praxo_re2 SHARED re2_bridge.cc)
+add_library(praxo_re2 SHARED re2_bridge.cc portable_pattern.cc)
 target_link_libraries(praxo_re2 PRIVATE re2::re2)
 set_target_properties(praxo_re2 PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"

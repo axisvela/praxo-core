@@ -284,16 +284,26 @@ Checkpoint allowlists wrap JSON data only; they do not instantiate arbitrary
 native types. Envelope size is checked so successfully marshaled values can be
 read under the same parser limits.
 
-Schema patterns use RE2's full default syntax and builtin Unicode
-tables: groups, alternation, counted repetition, inline flags, Unicode literals,
-and properties such as `\p{Han}`, `\p{Greek}`, and `\p{L}`. Matching is unanchored
-search unless the pattern supplies anchors, as in Go's schema validator.
-UTF-8 code points, not bytes, are matched by dot; NUL bytes and trailing spaces
-are preserved. Patterns are limited to 4096 bytes, subjects to 262144 bytes,
-and RE2's `max_mem` budget to 8 MiB (not an OS process-memory cap). Unicode normalization and locale-specific
-matching are not provided. PCRE lookaround and backreferences are not RE2
-features and remain errors. C++ RE2 and Go regexp can differ in syntax and
-Unicode table versions; this is not a claim of universal Go equivalence.
+Schema patterns enforce the documented `praxo-re2-portable-v1` profile before
+invoking RE2 (see
+[`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json)):
+Unicode literals and character classes/ranges, single-line dot, whole-text
+`^`/`$` anchors, grouping and alternation, greedy and lazy quantifiers up to
+1000 repeats, ASCII `\d \w \s \D \W \S` classes, ASCII `\b`/`\B` boundaries,
+and `\n \r \t \f \xHH` escapes. Unsupported syntax such as lookaround,
+backreferences, inline flags, named groups, POSIX classes, `\p`/`\P`, explicit
+`\A`/`\z`, possessive quantifiers, and host escapes is rejected explicitly.
+Structural guards reject quantified groups that can match empty, ambiguous
+quantified alternations, nested overlapping variable quantifiers, more than
+three overlapping variable quantifiers in a sequence segment without a disjoint
+separator, and group nesting above 32. Matching is unanchored search unless the
+pattern supplies anchors, as in Go's schema validator. UTF-8 code points, not
+bytes, are matched by dot; NUL bytes and trailing spaces are preserved. Patterns
+are limited to 4096 bytes, subjects to 262144 bytes, and RE2's `max_mem` budget
+to 8 MiB (not an OS process-memory cap). Unicode normalization and
+locale-specific matching are not provided. C++ RE2 and Go regexp can differ in
+syntax and Unicode table versions; this is not a claim of universal Go
+equivalence.
 
 Invalid regex syntax reports local `SCHEMA_PATTERN_UNSUPPORTED`, invalid UTF-8
 reports `JSON_INVALID`, resource limits report `JSON_CAPACITY`, and unexpected
