@@ -9,6 +9,22 @@ type
     category*: string
     operation*: string
     cause*: ref CatchableError
+    secondaryErrors*: seq[ref CatchableError]
+
+proc attachSecondary*(primary: ref CatchableError, secondary: ref CatchableError) =
+  if primary.isNil or secondary.isNil or primary == secondary:
+    return
+  if primary of CandidateError:
+    let target = cast[CandidateError](primary)
+    for existing in target.secondaryErrors:
+      if existing == secondary:
+        return
+    target.secondaryErrors.add(secondary)
+
+proc secondaryErrorsOf*(error: ref CatchableError): seq[ref CatchableError] =
+  if not error.isNil and error of CandidateError:
+    return cast[CandidateError](error).secondaryErrors
+  return @[]
 
 let knownBoundaries = {
   "AGENT_MODEL_REQUIRED": ("configuration", "run.validate"),

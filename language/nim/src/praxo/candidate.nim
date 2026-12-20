@@ -32,6 +32,8 @@ type
     maxParallelTools*: int
     cancellation*: Cancellation
     afterRun*: seq[AfterRun]
+    deadlineMs*: Option[int]
+    outcomeLedger*: OutcomeLedger
 
   CandidateAgent* = ref object
     options*: CandidateOptions
@@ -63,6 +65,8 @@ type
     maxParallelTools: int
     cancellation: Cancellation
     afterRun: seq[AfterRun]
+    deadlineMs: Option[int]
+    outcomeLedger: OutcomeLedger
 
   RunControl = ref object
     afterRunDone: bool
@@ -214,8 +218,8 @@ proc reportFailure(eff: Effective, sessionId, runId: string,
                    error: CandidateError) =
   try:
     emitEvent(eff.events, "run.failed", sessionId, runId, projection(error))
-  except CatchableError:
-    discard
+  except CatchableError as reportError:
+    attachSecondary(error, asCandidate(reportError, "sink.emit"))
 
 proc emitCancellationProjection(eff: Effective, sessionId, runId: string) =
   var data = newJObject()
@@ -324,6 +328,8 @@ proc snapshot(agent: CandidateAgent): Effective =
   result.afterRun = @[]
   for handler in candidate.afterRun:
     result.afterRun.add(handler)
+  result.deadlineMs = candidate.deadlineMs
+  result.outcomeLedger = candidate.outcomeLedger
   if source.onDelta != nil:
     let handler = source.onDelta
     result.onDelta = proc(delta: string) =
@@ -345,7 +351,12 @@ proc snapshot(agent: CandidateAgent): Effective =
       boundary("hook.invoke"):
         handler(interrupt)
 
+proc checkDeadline() =
+  if deadlineExpired():
+    fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
+
 proc checkCancelled(eff: Effective) =
+  checkDeadline()
   if eff.cancellation.isNil:
     return
   var cancelled = false
@@ -356,14 +367,36 @@ proc checkCancelled(eff: Effective) =
   if cancelled:
     fail("AGENT_CANCELLED", "lifecycle", "run.execute")
 
+proc recordOutcome(eff: Effective, runId, sessionId, state,
+                   reason: string; primary: CandidateError = nil) =
+  if eff.outcomeLedger.isNil:
+    return
+  let record = OutcomeRecord(
+    runId: runId,
+    sessionId: sessionId,
+    state: state,
+    reason: reason,
+    effectCertainty: "unknown",
+    retryAuthorized: false
+  )
+  validateOutcomeRecord(record)
+  try:
+    eff.outcomeLedger(record)
+  except CatchableError as ledgerError:
+    if primary != nil:
+      attachSecondary(primary, asCandidate(ledgerError, "run.execute"))
+    else:
+      raise
+
 proc runAfterRun(eff: Effective, runResult: Option[RunResult],
                  error: CandidateError) =
   for handler in eff.afterRun:
     try:
       boundary("middleware.invoke"):
         handler(runResult, error)
-    except CatchableError:
-      discard
+    except CatchableError as handlerError:
+      if not error.isNil:
+        attachSecondary(error, asCandidate(handlerError, "middleware.invoke"))
 
 proc baseHandler(eff: Effective, limits: CallLimit): ModelHandler =
   return proc(request: Request): Response =
@@ -451,12 +484,16 @@ proc executeTask(eff: Effective, item: PreparedTool): ToolOutcome =
       result.error = asCandidate(error, "tool.result")
     return result
   try:
+    checkDeadline()
     let value = boundary("tool.invoke"):
       eff.tools[item.toolIndex].call(item.call.arguments)
+    checkDeadline()
     result.value = if eff.pii: redactValue(value) else: value
     result.message = boundary("tool.result"):
       newMessageTool(encodeJson(result.value), item.call.id)
   except CatchableError as error:
+    if deadlineExpired():
+      fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
     result.error = asCandidate(error, "tool.invoke")
     result.message = Message()
 
@@ -548,6 +585,14 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
   let control = RunControl()
+  if eff.deadlineMs.isSome and eff.deadlineMs.get() <= 0:
+    fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
+  var deadlineScope = DeadlineScope()
+  if eff.deadlineMs.isSome:
+    deadlineScope = enterDeadline(eff.deadlineMs.get())
+  defer:
+    deadlineScope.close()
+  var outcomeRecorded = false
   try:
     emitStream(eff, runId, session.id, "values", 0,
       streamValuesData(prompt, messages.len))
@@ -562,7 +607,15 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       let modelMessages = piiMessages(eff, messages)
       boundary("policy.authorize"):
         authorizeEffective(eff, newAction("model.generate", session.id))
-      var response = generateResponse(eff, modelMessages, specs, limits)
+      checkDeadline()
+      var response: Response
+      try:
+        response = generateResponse(eff, modelMessages, specs, limits)
+      except CatchableError as error:
+        if deadlineExpired():
+          fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
+        raise error
+      checkDeadline()
       emitStream(eff, runId, session.id, "messages", step,
         messageWire(response.message))
       total = addUsage(total, response.usage)
@@ -578,7 +631,11 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
             fail("AGENT_STRUCTURED_OUTPUT", "model", "model.generate")
           output = checked.output
         let result = newRunResult(runId, output, step, total)
-        return finishSuccess(eff, control, session.id, runId, result)
+        let finished = finishSuccess(eff, control, session.id, runId, result)
+        control.suppressReport = true
+        outcomeRecorded = true
+        recordOutcome(eff, runId, session.id, "succeeded", "OK")
+        return finished
       let calls = executeToolCalls(eff, response.message.toolCalls, runId,
                                    session.id, step, messages.len + 1, limits)
       var assistant = response.message
@@ -589,7 +646,10 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       inc step
     fail("AGENT_MAX_STEPS", "resource", "run.execute")
   except CatchableError as error:
-    let primary = asCandidate(error, "run.execute")
+    var primary = asCandidate(error, "run.execute")
+    if deadlineExpired() and primary.code in ["AGENT_CANCELLED", "AGENT_ABORTED"]:
+      primary = newCandidateError("AGENT_DEADLINE_EXCEEDED", "lifecycle",
+                                  "run.execute")
     if not control.afterRunDone:
       control.afterRunDone = true
       runAfterRun(eff, none(RunResult), primary)
@@ -597,6 +657,18 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       if primary.code == "AGENT_CANCELLED":
         emitCancellationProjection(eff, session.id, runId)
       reportFailure(eff, session.id, runId, primary)
+    if not outcomeRecorded:
+      outcomeRecorded = true
+      var state = "failed"
+      var reason = primary.code
+      if primary.code in ["AGENT_CANCELLED", "AGENT_ABORTED"]:
+        state = "cancelled"
+        reason = "AGENT_CANCELLED"
+      elif primary.code == "AGENT_DEADLINE_EXCEEDED":
+        reason = "AGENT_DEADLINE_EXCEEDED"
+      elif reason.len == 0:
+        reason = "EXECUTION_INTERNAL"
+      recordOutcome(eff, runId, session.id, state, reason, primary)
     raise primary
 
 proc runCandidate*(agent: CandidateAgent, session: Session, prompt: string): RunResult =

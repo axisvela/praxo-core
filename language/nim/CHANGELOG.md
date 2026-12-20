@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add run-scoped execution deadlines, bounded outcome ledger recording, and
+  secondary-error retention to the candidate runner.
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
   error when stream delivery fails.
