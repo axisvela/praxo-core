@@ -432,22 +432,67 @@ middleware.call_limit_model(second_limit)
 check(not pcall(middleware.call_limit_model, first_limit), "lua call limit run a")
 check(second_limit.models == 1, "lua call limit isolated run")
 
-local cancel_flag = false
-local cancel_model = {
-  generate = function(_request)
-    cancel_flag = true
-    return models.response({ message = models.message_assistant("done") })
-  end,
-}
-local cancel_options = agent.agent_options(cancel_model)
-cancel_options.cancellation = function() return cancel_flag end
-local cancel_sink = { types = {} }
-cancel_sink.emit = function(event) cancel_sink.types[#cancel_sink.types + 1] = event.type end
-cancel_options.events = cancel_sink
-local cancel_ok, cancel_error = pcall(agent.run_agent, cancel_options, models.session({ id = "s1" }), "go")
-check(not cancel_ok and errors.code(cancel_error) == "AGENT_CANCELLED", "lua model cancellation")
-check(json.equals(cancel_sink.types, { "run.started", "run.failed" }),
-      "lua model cancellation events")
+local function cancellationStreamProjectionTests()
+  local cancel_flag = false
+  local cancel_model = {
+    generate = function(_request)
+      cancel_flag = true
+      return models.response({ message = models.message_assistant("done") })
+    end,
+  }
+  local cancel_options = agent.agent_options(cancel_model)
+  cancel_options.cancellation = function() return cancel_flag end
+  local cancel_sequence = {}
+  local cancel_projections = {}
+  local cancel_sink = { types = {} }
+  cancel_sink.emit = function(event)
+    cancel_sink.types[#cancel_sink.types + 1] = event.type
+    cancel_sequence[#cancel_sequence + 1] = event.type
+  end
+  cancel_options.events = cancel_sink
+  cancel_options.on_stream = function(part)
+    if part.kind == "values" and type(part.data) == "table"
+        and part.data.status == "cancelled" then
+      cancel_projections[#cancel_projections + 1] = part
+      cancel_sequence[#cancel_sequence + 1] = "projection"
+    end
+  end
+  local cancel_ok, cancel_error = pcall(
+    agent.run_agent, cancel_options, models.session({ id = "s1" }), "go"
+  )
+  check(not cancel_ok and errors.code(cancel_error) == "AGENT_CANCELLED",
+        "lua model cancellation")
+  check(json.equals(cancel_sink.types, { "run.started", "run.failed" }),
+        "lua model cancellation events")
+  check(#cancel_projections == 1 and cancel_projections[1].step == 0
+    and cancel_projections[1].data.status == "cancelled"
+    and cancel_projections[1].data.reason == "AGENT_CANCELLED",
+    "lua model cancellation stream projection")
+  check(json.equals(cancel_sequence, { "run.started", "projection", "run.failed" }),
+    "lua cancellation projection before terminal")
+
+  local cancel_fail_sink = { types = {} }
+  cancel_fail_sink.emit = function(event)
+    cancel_fail_sink.types[#cancel_fail_sink.types + 1] = event.type
+  end
+  local cancel_fail_options = agent.agent_options(agent.static_model("done"))
+  cancel_fail_options.cancellation = function() return true end
+  cancel_fail_options.events = cancel_fail_sink
+  cancel_fail_options.on_stream = function(part)
+    if part.kind == "values" and type(part.data) == "table"
+        and part.data.status == "cancelled" then
+      error("stream failed")
+    end
+  end
+  local cancel_fail_ok, cancel_fail_error = pcall(
+    agent.run_agent, cancel_fail_options, models.session({ id = "s1" }), "go"
+  )
+  check(not cancel_fail_ok and errors.code(cancel_fail_error) == "AGENT_CANCELLED",
+        "lua cancellation stream failure preserved")
+  check(json.equals(cancel_fail_sink.types, { "run.started", "run.failed" }),
+        "lua cancellation stream failure events")
+end
+cancellationStreamProjectionTests()
 
 local tool_cancel_flag = false
 local tool_cancel_registry = agent.tool_registry()

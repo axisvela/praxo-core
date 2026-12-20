@@ -336,9 +336,16 @@ end
 local function exec_04_cancel_commit()
   local cancelled = false
   local events = {}
+  local projections = {}
   local configured = options(static_model("done"))
   configured.cancellation = function() return cancelled end
   configured.events = { emit = function(event) events[#events + 1] = event.type end }
+  configured.on_stream = function(part)
+    if part.kind == "values" and type(part.data) == "table"
+        and part.data.status == "cancelled" then
+      projections[#projections + 1] = part
+    end
+  end
   configured.middleware = { {
     after_run = function(_result, _failure)
       cancelled = true
@@ -350,6 +357,10 @@ local function exec_04_cancel_commit()
   check(#events == 2 and events[1] == "run.started" and events[2] == "run.failed",
     "pre-commit cancellation terminal")
   check(terminal_count(events) == 1, "pre-commit single terminal event")
+  check(#projections == 1 and projections[1].step == 0
+    and projections[1].data.status == "cancelled"
+    and projections[1].data.reason == "AGENT_CANCELLED",
+    "pre-commit cancellation stream projection")
 
   cancelled = false
   events = {}
@@ -364,6 +375,30 @@ local function exec_04_cancel_commit()
   check(#events == 2 and events[1] == "run.started" and events[2] == "run.completed",
     "committed completion terminal")
   check(terminal_count(events) == 1, "committed single terminal event")
+
+  local stream_failed_events = {}
+  local stream_failed = options(static_model("done"))
+  stream_failed.cancellation = function() return true end
+  stream_failed.events = { emit = function(event)
+    stream_failed_events[#stream_failed_events + 1] = event.type
+  end }
+  stream_failed.on_stream = function(part)
+    if part.kind == "values" and type(part.data) == "table"
+        and part.data.status == "cancelled" then
+      error("stream failed")
+    end
+  end
+  local stream_failed_ok, stream_failure = pcall(
+    candidate.run, stream_failed, models.session({ id = "exec-04-stream" }), "go"
+  )
+  check(not stream_failed_ok
+    and errors.code(stream_failure) == "AGENT_CANCELLED"
+    and stream_failure.operation == "run.execute",
+    "cancellation preserved across stream failure")
+  check(#stream_failed_events == 2
+    and stream_failed_events[1] == "run.started"
+    and stream_failed_events[2] == "run.failed",
+    "cancellation stream failure terminal")
 end
 
 local function exec_05_primary_survives()
