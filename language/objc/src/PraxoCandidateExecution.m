@@ -22,6 +22,15 @@ static NSError *PXRCancelledError(void) {
                                              @"candidate: run cancelled"),
                                 @"run.execute");
 }
+static NSError *PXRDeadlineError(void) {
+    if (!PXRExecutionDeadlineExpired()) {
+        return nil;
+    }
+    return PXRExecutionClassify(
+        PXRCoreError(@"AGENT_DEADLINE_EXCEEDED",
+                     @"agent: execution deadline exceeded"),
+        @"run.execute");
+}
 static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
     PXRModelHandler base = ^BOOL(NSString *kind,
                                  NSDictionary<NSString *, id> *request,
@@ -57,8 +66,28 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                   session:(NSDictionary<NSString *, id> *)session
                    prompt:(NSString *)prompt
                     error:(NSError **)error {
+    BOOL enteredDeadline = NO;
+    NSError *deadlineEntryError = nil;
+    if (config.deadlineMs != nil) {
+        if (!PXRExecutionDeadlineEnter(config.deadlineMs, &deadlineEntryError)) {
+            if (error != NULL) {
+                *error = deadlineEntryError;
+            }
+            return nil;
+        }
+        enteredDeadline = YES;
+    }
+    @try {
     NSString *sessionId = [PXRString(session[@"id"]) copy];
     NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    NSError *initialDeadlineError = PXRDeadlineError();
+    if (initialDeadlineError != nil) {
+        return [self fail:config
+                sessionId:sessionId
+                    runId:runId
+                    error:initialDeadlineError
+                   target:error];
+    }
     NSMutableArray<NSDictionary<NSString *, id> *> *messages =
         [NSMutableArray arrayWithArray:PXRArray(session[@"messages"])];
     if (config.systemPrompt.length > 0) {
@@ -96,6 +125,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
     }
 
     for (NSInteger step = 1; step <= maxSteps; step++) {
+        NSError *deadlineCheck = PXRDeadlineError();
+        if (deadlineCheck != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:deadlineCheck
+                        target:error];
+        }
         if ([self isCancelled:config]) {
             return [self fail:config
                     sessionId:sessionId
@@ -197,6 +234,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
             modelError = PXRExceptionError(exception);
             modelOk = NO;
         }
+        deadlineCheck = PXRDeadlineError();
+        if (deadlineCheck != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:deadlineCheck
+                        target:error];
+        }
         if (streaming && deliveryError != nil) {
             return [self fail:config
                     sessionId:sessionId
@@ -214,6 +259,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                         error:PXRExecutionClassify(modelError,
                                                    streaming ? @"model.stream"
                                                              : @"model.generate")
+                        target:error];
+        }
+        deadlineCheck = PXRDeadlineError();
+        if (deadlineCheck != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:deadlineCheck
                         target:error];
         }
         if ([self isCancelled:config]) {
@@ -264,6 +317,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
         }
         NSArray<NSDictionary<NSString *, id> *> *calls = PXRArray(message[@"toolCalls"]);
         if (calls.count == 0) {
+            deadlineCheck = PXRDeadlineError();
+            if (deadlineCheck != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:deadlineCheck
+                            target:error];
+            }
             [messages addObject:message];
             NSString *output = PXRString(message[@"content"]);
             if (config.structuredOutput != nil) {
@@ -278,6 +339,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                                 target:error];
                 }
             }
+            deadlineCheck = PXRDeadlineError();
+            if (deadlineCheck != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:deadlineCheck
+                            target:error];
+            }
             NSDictionary *result = PXRRunResultCreate(runId, output, step, total);
             NSError *cleanupError = [self invokeAfterRun:config result:result error:nil];
             if (cleanupError != nil) {
@@ -285,6 +354,14 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                         sessionId:sessionId
                             runId:runId
                             error:PXRExecutionClassify(cleanupError, @"run.cleanup")
+                            target:error];
+            }
+            deadlineCheck = PXRDeadlineError();
+            if (deadlineCheck != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:deadlineCheck
                             target:error];
             }
             if ([self isCancelled:config]) {
@@ -308,16 +385,51 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                             error:checkpointError
                            target:error];
             }
+            deadlineCheck = PXRDeadlineError();
+            if (deadlineCheck != nil) {
+                return [self fail:config
+                        sessionId:sessionId
+                            runId:runId
+                            error:deadlineCheck
+                            target:error];
+            }
             NSError *completionError = nil;
             if (![self emit:config
                       event:PXREventCreate(@"run.completed", sessionId, runId, nil)
                       error:&completionError]) {
+                NSError *finalError = completionError ?:
+                    PXRExecutionFailureAtBoundary(@"sink.emit", nil);
+                NSString *reason = PXRCodeFromError(finalError);
+                if (reason.length == 0) {
+                    reason = @"SINK_DELIVERY_FAILED";
+                }
+                NSError *ledgerError = [self recordOutcome:config
+                                                      runId:runId
+                                                  sessionId:sessionId
+                                                      state:@"failed"
+                                                     reason:reason];
+                if (ledgerError != nil) {
+                    PXRCandidateAttachSecondary(finalError, ledgerError);
+                }
                 if (error != NULL) {
-                    *error = completionError;
+                    *error = finalError;
                 }
                 return nil;
             }
+            [self recordOutcome:config
+                           runId:runId
+                       sessionId:sessionId
+                           state:@"succeeded"
+                          reason:@"OK"];
             return result;
+        }
+        deadlineCheck = PXRDeadlineError();
+        if (deadlineCheck != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:deadlineCheck
+                        target:error];
         }
         NSError *toolFailure = nil;
         NSDictionary *invoked = [self invokeTools:config
@@ -334,10 +446,26 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                         error:toolFailure
                         target:error];
         }
+        deadlineCheck = PXRDeadlineError();
+        if (deadlineCheck != nil) {
+            return [self fail:config
+                    sessionId:sessionId
+                        runId:runId
+                        error:deadlineCheck
+                        target:error];
+        }
         NSMutableDictionary *effectiveMessage = [message mutableCopy];
         effectiveMessage[@"toolCalls"] = invoked[@"calls"];
         [messages addObject:effectiveMessage];
         [messages addObjectsFromArray:invoked[@"messages"]];
+    }
+    NSError *finalDeadlineError = PXRDeadlineError();
+    if (finalDeadlineError != nil) {
+        return [self fail:config
+                sessionId:sessionId
+                    runId:runId
+                    error:finalDeadlineError
+                   target:error];
     }
     return [self fail:config
             sessionId:sessionId
@@ -347,6 +475,11 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                                        @"candidate: maximum steps exceeded"),
                           @"run.execute")
                 target:error];
+    } @finally {
+        if (enteredDeadline) {
+            PXRExecutionDeadlineLeave();
+        }
+    }
 }
 
 @end

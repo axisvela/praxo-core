@@ -276,6 +276,8 @@ static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> 
     config.cancellation = source.cancellation ?: (BOOL (^)(void))legacy[@"cancellation"];
     config.afterRun = source.afterRun ?: (PXRExecutionAfterRun)legacy[@"afterRun"];
     config.onToolResult = source.onToolResult ?: (PXRToolResultObserver)legacy[@"onToolResult"];
+    config.deadlineMs = source.deadlineMs ?: legacy[@"deadlineMs"];
+    config.outcomeLedger = source.outcomeLedger ?: (id<PXROutcomeLedger>)legacy[@"outcomeLedger"];
     config.afterRunInvoked = NO;
     return config;
 }
@@ -397,14 +399,66 @@ static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> 
     }
 }
 
+- (NSError *)recordOutcome:(PXRCandidateConfig *)config
+                     runId:(NSString *)runId
+                 sessionId:(NSString *)sessionId
+                     state:(NSString *)state
+                    reason:(NSString *)reason {
+    id<PXROutcomeLedger> ledger = config.outcomeLedger;
+    if (ledger == nil) {
+        return nil;
+    }
+    PXROutcomeRecord *record = [[PXROutcomeRecord alloc] initWithRunId:runId
+                                                              sessionId:sessionId
+                                                                  state:state
+                                                                 reason:reason
+                                                        effectCertainty:@"unknown"
+                                                        retryAuthorized:NO];
+    NSError *ledgerError = nil;
+    @try {
+        if (![ledger recordOutcome:record error:&ledgerError]) {
+            return ledgerError ?: PXRCoreError(@"EXECUTION_INTERNAL",
+                                               @"candidate: outcome ledger failed");
+        }
+        return nil;
+    } @catch (NSException *exception) {
+        return PXRExceptionError(exception);
+    }
+}
+
+- (void)recordFailureOutcome:(PXRCandidateConfig *)config
+                       runId:(NSString *)runId
+                   sessionId:(NSString *)sessionId
+                       error:(NSError *)failure {
+    NSString *code = PXRCodeFromError(failure);
+    if (code.length == 0) {
+        code = @"EXECUTION_INTERNAL";
+    }
+    NSString *state = [code isEqualToString:@"AGENT_CANCELLED"] ? @"cancelled" : @"failed";
+    NSError *ledgerError = [self recordOutcome:config
+                                        runId:runId
+                                    sessionId:sessionId
+                                        state:state
+                                       reason:code];
+    if (ledgerError != nil) {
+        PXRCandidateAttachSecondary(failure, ledgerError);
+    }
+}
+
 - (NSDictionary *)fail:(PXRCandidateConfig *)config
              sessionId:(NSString *)sessionId
                  runId:(NSString *)runId
                  error:(NSError *)failure
                 target:(NSError **)error {
-    NSError *ignored = nil;
-    [self invokeAfterRun:config result:nil error:failure];
-    if ([PXRCodeFromError(failure) isEqualToString:@"AGENT_CANCELLED"]) {
+    NSError *finalError = failure ?:
+        PXRExecutionFailureAtBoundary(@"run.execute", nil);
+    NSError *cleanupError = [self invokeAfterRun:config result:nil error:finalError];
+    if (cleanupError != nil) {
+        PXRCandidateAttachSecondary(finalError,
+                                    PXRExecutionClassify(cleanupError, @"run.cleanup"));
+    }
+    if ([PXRCodeFromError(finalError) isEqualToString:@"AGENT_CANCELLED"] &&
+        !PXRExecutionDeadlineExpired()) {
         NSError *streamError = nil;
         [self emitStream:config
                    runId:runId
@@ -413,13 +467,24 @@ static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> 
                     step:0
                     data:@{@"status": @"cancelled", @"reason": @"AGENT_CANCELLED"}
                    error:&streamError];
+        if (streamError != nil) {
+            PXRCandidateAttachSecondary(finalError, streamError);
+        }
     }
+    NSError *reportError = nil;
     [self emit:config
           event:PXREventCreate(@"run.failed", sessionId, runId,
-                               PXRExecutionProjection(failure))
-          error:&ignored];
+                               PXRExecutionProjection(finalError))
+          error:&reportError];
+    if (reportError != nil) {
+        PXRCandidateAttachSecondary(finalError, reportError);
+    }
+    [self recordFailureOutcome:config
+                         runId:runId
+                     sessionId:sessionId
+                         error:finalError];
     if (error != NULL) {
-        *error = failure;
+        *error = finalError;
     }
     return nil;
 }

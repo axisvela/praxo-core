@@ -629,6 +629,301 @@ static void obs01MetricLabels(void) {
                    @"OBS-01 unknown metric code rejected");
 }
 
+@interface PXRTestFailOutcomeLedger : NSObject <PXROutcomeLedger>
+@property (nonatomic, assign) NSInteger calls;
+@property (nonatomic, strong) NSError *failure;
+@end
+
+@implementation PXRTestFailOutcomeLedger
+- (BOOL)recordOutcome:(PXROutcomeRecord *)record error:(NSError **)error {
+    self.calls += 1;
+    if (error != NULL) {
+        *error = self.failure ?: PXRCoreError(@"LEDGER_DOWN", @"ledger down");
+    }
+    return NO;
+}
+@end
+
+static PXRCandidateOptions *executionBaseOptions(PXRModelGenerate model) {
+    PXRCandidateOptions *options = [PXRCandidateOptions optionsWithModel:model];
+    options.allowWithoutPolicy = YES;
+    options.toolScope = @[];
+    options.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    return options;
+}
+
+static void runtime01DeadlineSuccess(void) {
+    __block NSNumber *remaining = nil;
+    __block BOOL owned = NO;
+    PXRModelGenerate model = ^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+        remaining = PXRExecutionDeadlineRemainingMs();
+        owned = PXRExecutionDeadlineOwned();
+        if (response != NULL) {
+            *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                          PXRUsageCreate(0, 0));
+        }
+        return YES;
+    };
+    PXRMemoryOutcomeLedger *ledger = [[PXRMemoryOutcomeLedger alloc] init];
+    PXRCandidateOptions *options = executionBaseOptions(model);
+    options.deadlineMs = @5000;
+    options.outcomeLedger = ledger;
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result != nil && [result[@"output"] isEqualToString:@"done"],
+                   @"RUNTIME-01 deadline success output");
+    executionCheck(remaining != nil && remaining.doubleValue > 0.0,
+                   @"RUNTIME-01 deadline remaining propagated");
+    executionCheck(owned, @"RUNTIME-01 deadline ownership propagated");
+    executionCheck(!PXRExecutionDeadlineActive(),
+                   @"RUNTIME-01 deadline context cleared");
+    NSArray<PXROutcomeRecord *> *records = ledger.allRecords;
+    executionCheck(records.count == 1 &&
+                       [records[0].state isEqualToString:@"succeeded"] &&
+                       [records[0].reason isEqualToString:@"OK"] &&
+                       [records[0].effectCertainty isEqualToString:@"unknown"] &&
+                       !records[0].retryAuthorized,
+                   @"RUNTIME-01 success ledger record");
+    executionCheck([ledger loadOutcome:records[0].runId] == records[0],
+                   @"RUNTIME-01 success ledger load");
+}
+
+static void runtime02DeadlineExpired(void) {
+    PXRModelGenerate model = ^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+        [NSThread sleepForTimeInterval:0.08];
+        if (response != NULL) {
+            *response = PXRResponseCreate(PXRMessageAssistant(@"late", @[]),
+                                          PXRUsageCreate(0, 0));
+        }
+        return YES;
+    };
+    PXRMemoryOutcomeLedger *ledger = [[PXRMemoryOutcomeLedger alloc] init];
+    PXRCandidateOptions *options = executionBaseOptions(model);
+    options.deadlineMs = @15;
+    options.outcomeLedger = ledger;
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_DEADLINE_EXCEEDED"],
+                   @"RUNTIME-02 expired deadline code");
+    executionCheck([PXRExecutionCategory(error) isEqualToString:@"lifecycle"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"run.execute"],
+                   @"RUNTIME-02 expired deadline classification");
+    executionCheck(!PXRExecutionDeadlineActive(),
+                   @"RUNTIME-02 deadline context cleared");
+    NSArray<PXROutcomeRecord *> *records = ledger.allRecords;
+    executionCheck(records.count == 1 &&
+                       [records[0].state isEqualToString:@"failed"] &&
+                       [records[0].reason isEqualToString:@"AGENT_DEADLINE_EXCEEDED"] &&
+                       [records[0].effectCertainty isEqualToString:@"unknown"],
+                   @"RUNTIME-02 expired deadline ledger");
+}
+
+static void runtime03NonPositiveDeadline(void) {
+    __block NSInteger calls = 0;
+    PXRModelGenerate model = ^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+        calls += 1;
+        if (response != NULL) {
+            *response = PXRResponseCreate(PXRMessageAssistant(@"never", @[]),
+                                          PXRUsageCreate(0, 0));
+        }
+        return YES;
+    };
+    PXRMemoryOutcomeLedger *ledger = [[PXRMemoryOutcomeLedger alloc] init];
+    PXRCandidateOptions *options = executionBaseOptions(model);
+    options.deadlineMs = @0;
+    options.outcomeLedger = ledger;
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_DEADLINE_EXCEEDED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"run.execute"],
+                   @"RUNTIME-03 non-positive deadline rejected");
+    executionCheck(calls == 0 && ledger.allRecords.count == 0,
+                   @"RUNTIME-03 non-positive deadline stops before model");
+}
+
+static void runtime04CancellationLedger(void) {
+    PXRMemoryOutcomeLedger *ledger = [[PXRMemoryOutcomeLedger alloc] init];
+    PXRCandidateOptions *options = executionBaseOptions(executionStatic(@"never"));
+    options.cancellation = ^BOOL {
+        return YES;
+    };
+    options.outcomeLedger = ledger;
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_CANCELLED"],
+                   @"RUNTIME-04 cancellation code");
+    NSArray<PXROutcomeRecord *> *records = ledger.allRecords;
+    executionCheck(records.count == 1 &&
+                       [records[0].state isEqualToString:@"cancelled"] &&
+                       [records[0].reason isEqualToString:@"AGENT_CANCELLED"],
+                   @"RUNTIME-04 cancellation ledger");
+}
+
+static void runtime05LedgerFailureSecondary(void) {
+    PXRTestFailOutcomeLedger *ledger = [[PXRTestFailOutcomeLedger alloc] init];
+    PXRModelGenerate model = ^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_MODEL_FAILED", @"primary model failure");
+        }
+        return NO;
+    };
+    PXRCandidateOptions *options = executionBaseOptions(model);
+    options.outcomeLedger = ledger;
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_FAILED"],
+                   @"RUNTIME-05 primary error preserved");
+    executionCheck(ledger.calls == 1, @"RUNTIME-05 ledger called once");
+    NSArray<NSError *> *secondary = PXRCandidateSecondaryErrors(error);
+    executionCheck(secondary.count == 1 &&
+                       [PXRCodeFromError(secondary[0]) isEqualToString:@"LEDGER_DOWN"],
+                   @"RUNTIME-05 ledger failure retained as secondary");
+
+    PXRTestFailOutcomeLedger *successLedger =
+        [[PXRTestFailOutcomeLedger alloc] init];
+    PXRCandidateOptions *success = executionBaseOptions(executionStatic(@"kept"));
+    success.outcomeLedger = successLedger;
+    NSError *successError = nil;
+    NSDictionary *successResult = executionRun(success, &successError);
+    executionCheck(successResult != nil && successError == nil &&
+                       [successResult[@"output"] isEqualToString:@"kept"] &&
+                       successLedger.calls == 1,
+                   @"RUNTIME-05 success result survives ledger failure");
+}
+
+static void runtime06AfterRunSecondary(void) {
+    PXRModelGenerate model = ^BOOL(NSDictionary *request,
+                                   NSDictionary **response,
+                                   NSError **error) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"AGENT_MODEL_FAILED", @"primary model failure");
+        }
+        return NO;
+    };
+    PXRCandidateOptions *options = executionBaseOptions(model);
+    options.afterRun = ^(NSDictionary *result, NSError *error) {
+        @throw [NSException exceptionWithName:@"cleanup"
+                                       reason:@"cleanup failed"
+                                     userInfo:nil];
+    };
+    NSError *error = nil;
+    NSDictionary *result = executionRun(options, &error);
+    executionCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_MODEL_FAILED"],
+                   @"RUNTIME-06 primary error preserved");
+    NSArray<NSError *> *secondary = PXRCandidateSecondaryErrors(error);
+    executionCheck(secondary.count == 1 &&
+                       [PXRCodeFromError(secondary[0]) isEqualToString:
+                           @"EXECUTION_CLEANUP_FAILED"],
+                   @"RUNTIME-06 after-run failure retained as secondary");
+}
+
+static void runtime07OutcomeValidation(void) {
+    NSError *error = nil;
+    PXROutcomeRecord *valid = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                           sessionId:@"s1"
+                                                               state:@"succeeded"
+                                                              reason:@"OK"
+                                                     effectCertainty:@"unknown"
+                                                     retryAuthorized:NO];
+    executionCheck(PXRCandidateValidateOutcomeRecord(valid, &error),
+                   @"RUNTIME-07 valid unknown outcome");
+    error = nil;
+    PXROutcomeRecord *retryUnknown = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                                 sessionId:@"s1"
+                                                                     state:@"failed"
+                                                                    reason:@"X"
+                                                           effectCertainty:@"unknown"
+                                                           retryAuthorized:YES];
+    executionCheck(!PXRCandidateValidateOutcomeRecord(retryUnknown, &error) &&
+                       error != nil,
+                   @"RUNTIME-07 retry with unknown rejected");
+    error = nil;
+    PXROutcomeRecord *retryCommitted = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                                   sessionId:@"s1"
+                                                                       state:@"failed"
+                                                                      reason:@"X"
+                                                             effectCertainty:@"committed"
+                                                             retryAuthorized:YES];
+    executionCheck(PXRCandidateValidateOutcomeRecord(retryCommitted, &error),
+                   @"RUNTIME-07 retry with committed accepted");
+    error = nil;
+    PXROutcomeRecord *badState = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                             sessionId:@"s1"
+                                                                 state:@"completed"
+                                                                reason:@"X"
+                                                       effectCertainty:@"unknown"
+                                                       retryAuthorized:NO];
+    executionCheck(!PXRCandidateValidateOutcomeRecord(badState, &error) &&
+                       error != nil,
+                   @"RUNTIME-07 ledger state validation");
+    error = nil;
+    PXROutcomeRecord *missingRun = [[PXROutcomeRecord alloc] initWithRunId:@""
+                                                              sessionId:@"s1"
+                                                                  state:@"failed"
+                                                                 reason:@"X"
+                                                        effectCertainty:@"unknown"
+                                                        retryAuthorized:NO];
+    executionCheck(!PXRCandidateValidateOutcomeRecord(missingRun, &error) &&
+                       error != nil,
+                   @"RUNTIME-07 missing run id rejected");
+    error = nil;
+    PXROutcomeRecord *missingReason = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                                  sessionId:@"s1"
+                                                                      state:@"failed"
+                                                                     reason:@""
+                                                            effectCertainty:@"unknown"
+                                                            retryAuthorized:NO];
+    executionCheck(!PXRCandidateValidateOutcomeRecord(missingReason, &error) &&
+                       error != nil,
+                   @"RUNTIME-07 missing reason rejected");
+    error = nil;
+    PXROutcomeRecord *badCertainty = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                                 sessionId:@"s1"
+                                                                     state:@"failed"
+                                                                    reason:@"X"
+                                                           effectCertainty:@"maybe"
+                                                           retryAuthorized:NO];
+    executionCheck(!PXRCandidateValidateOutcomeRecord(badCertainty, &error) &&
+                       error != nil,
+                   @"RUNTIME-07 invalid certainty rejected");
+    PXRMemoryOutcomeLedger *ledger = [[PXRMemoryOutcomeLedger alloc] init];
+    error = nil;
+    executionCheck([ledger recordOutcome:valid error:&error] &&
+                       ledger.allRecords.count == 1 &&
+                       [ledger loadOutcome:@"r1"] == valid,
+                   @"RUNTIME-07 memory ledger records");
+    PXROutcomeRecord *updated = [[PXROutcomeRecord alloc] initWithRunId:@"r1"
+                                                              sessionId:@"s2"
+                                                                  state:@"failed"
+                                                                 reason:@"AGENT_MODEL_FAILED"
+                                                        effectCertainty:@"no-effect"
+                                                        retryAuthorized:YES];
+    error = nil;
+    executionCheck([ledger recordOutcome:updated error:&error] &&
+                       ledger.allRecords.count == 1 &&
+                       [[ledger loadOutcome:@"r1"].sessionId isEqualToString:@"s2"],
+                   @"RUNTIME-07 memory ledger updates by run id");
+    error = nil;
+    executionCheck(![ledger recordOutcome:retryUnknown error:&error] &&
+                       error != nil,
+                   @"RUNTIME-07 memory ledger rejects invalid record");
+}
+
 void runExecutionTests(void (*check)(BOOL, NSString *)) {
     executionCheck = check;
     exec01EffectiveHistory();
@@ -640,4 +935,11 @@ void runExecutionTests(void (*check)(BOOL, NSString *)) {
     exec06CompletionDelivery();
     err03EffectCertainty();
     obs01MetricLabels();
+    runtime01DeadlineSuccess();
+    runtime02DeadlineExpired();
+    runtime03NonPositiveDeadline();
+    runtime04CancellationLedger();
+    runtime05LedgerFailureSecondary();
+    runtime06AfterRunSecondary();
+    runtime07OutcomeValidation();
 }

@@ -14,6 +14,15 @@ static BOOL PXRListContains(NSArray *values, NSString *value) {
     }
     return NO;
 }
+static NSError *PXRDeadlineFailure(void) {
+    if (!PXRExecutionDeadlineExpired()) {
+        return nil;
+    }
+    return PXRExecutionClassify(
+        PXRCoreError(@"AGENT_DEADLINE_EXCEEDED",
+                     @"agent: execution deadline exceeded"),
+        @"run.execute");
+}
 static NSError *PXRExceptionError(NSException *exception) {
     NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
     userInfo[NSLocalizedDescriptionKey] = exception.reason ?: exception.name ?: @"exception";
@@ -324,6 +333,13 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
     PXRToolInvoke invoke = [tool isKindOfClass:[NSDictionary class]]
         ? tool[@"invoke"] : nil;
     NSDictionary *arguments = prepared[@"call"][@"arguments"];
+    NSError *deadlineError = PXRDeadlineFailure();
+    if (deadlineError != nil) {
+        if (error != NULL) {
+            *error = deadlineError;
+        }
+        return nil;
+    }
     NSError *toolError = nil;
     id result = nil;
     @try {
@@ -332,6 +348,13 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
     } @catch (NSException *exception) {
         toolError = PXRExceptionError(exception);
         result = nil;
+    }
+    deadlineError = PXRDeadlineFailure();
+    if (deadlineError != nil) {
+        if (error != NULL) {
+            *error = deadlineError;
+        }
+        return nil;
     }
     if (toolError != nil) {
         if (error != NULL) {
@@ -369,6 +392,13 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
         NSMutableArray<NSDictionary<NSString *, id> *> *preparedList =
             [NSMutableArray array];
         for (NSDictionary *call in calls) {
+            NSError *deadlineError = PXRDeadlineFailure();
+            if (deadlineError != nil) {
+                if (error != NULL) {
+                    *error = deadlineError;
+                }
+                return nil;
+            }
             NSError *prepareError = nil;
             NSDictionary *prepared = [self prepareTool:config
                                                  call:call
@@ -390,10 +420,24 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
             [NSMutableArray array];
         NSError *firstError = nil;
         for (NSDictionary *prepared in preparedList) {
+            NSError *deadlineError = PXRDeadlineFailure();
+            if (deadlineError != nil) {
+                if (error != NULL) {
+                    *error = deadlineError;
+                }
+                return nil;
+            }
             NSError *executionError = nil;
             NSDictionary *outcome = [self runPreparedTool:config
                                                 prepared:prepared
                                                    error:&executionError];
+            deadlineError = PXRDeadlineFailure();
+            if (deadlineError != nil) {
+                if (error != NULL) {
+                    *error = deadlineError;
+                }
+                return nil;
+            }
             if (outcome == nil && firstError == nil) {
                 firstError = executionError;
             }
@@ -456,6 +500,13 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
     NSMutableArray<NSDictionary<NSString *, id> *> *toolMessages =
         [NSMutableArray array];
     for (NSDictionary *call in calls) {
+        NSError *deadlineError = PXRDeadlineFailure();
+        if (deadlineError != nil) {
+            if (error != NULL) {
+                *error = deadlineError;
+            }
+            return nil;
+        }
         NSError *prepareError = nil;
         NSDictionary *prepared = [self prepareTool:config
                                              call:call
@@ -473,6 +524,13 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
         NSDictionary *outcome = [self runPreparedTool:config
                                             prepared:prepared
                                                error:&executionError];
+        deadlineError = PXRDeadlineFailure();
+        if (deadlineError != nil) {
+            if (error != NULL) {
+                *error = deadlineError;
+            }
+            return nil;
+        }
         NSError *streamError = nil;
         if (![self emitStream:config
                         runId:runId

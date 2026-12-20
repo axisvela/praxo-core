@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) BOOL (^cancellation)(void);
 @property (nonatomic, copy, nullable) PXRExecutionAfterRun afterRun;
 @property (nonatomic, copy, nullable) PXRToolResultObserver onToolResult;
+@property (nonatomic, copy, nullable) NSNumber *deadlineMs;
+@property (nonatomic, strong, nullable) id<PXROutcomeLedger> outcomeLedger;
 @property (nonatomic, assign) BOOL afterRunInvoked;
 @property (nonatomic, strong, nullable) NSMutableDictionary<NSString *, id> *limitRef;
 @end
@@ -56,6 +58,15 @@ NS_ASSUME_NONNULL_BEGIN
                      result:(NSDictionary<NSString *, id> * _Nullable)result
                       error:(NSError * _Nullable)error;
 - (BOOL)isCancelled:(PXRCandidateConfig *)config;
+- (NSError *)recordOutcome:(PXRCandidateConfig *)config
+                     runId:(NSString *)runId
+                 sessionId:(NSString *)sessionId
+                     state:(NSString *)state
+                    reason:(NSString *)reason;
+- (void)recordFailureOutcome:(PXRCandidateConfig *)config
+                       runId:(NSString *)runId
+                   sessionId:(NSString *)sessionId
+                       error:(NSError *)failure;
 @end
 
 @interface PXRCandidateRunner (Execution)
