@@ -9,8 +9,14 @@ final class PraxoException extends \RuntimeException
     public function __construct(
         public readonly string $praxoCode,
         string $message,
+        ?\Throwable $previous = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
+    }
+
+    public static function deadlineExceeded(?\Throwable $previous = null): self
+    {
+        return new self('AGENT_DEADLINE_EXCEEDED', 'agent: execution deadline exceeded', $previous);
     }
 
     public static function modelCallLimit(): self

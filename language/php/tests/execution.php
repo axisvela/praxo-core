@@ -11,9 +11,14 @@ use Praxo\Core\EffectCertainty;
 use Praxo\Core\EffectEvidence;
 use Praxo\Core\Event;
 use Praxo\Core\ExecutionControls;
+use Praxo\Core\ExecutionDeadline;
 use Praxo\Core\ExecutionFailure;
 use Praxo\Core\ExecutionMetricLabels;
 use Praxo\Core\ExecutionOutcome;
+use Praxo\Core\ExecutionSecondaryErrors;
+use Praxo\Core\MemoryOutcomeLedger;
+use Praxo\Core\OutcomeLedger;
+use Praxo\Core\OutcomeRecord;
 use Praxo\Core\FuncTool;
 use Praxo\Core\Interrupt;
 use Praxo\Core\InterruptAction;
@@ -582,6 +587,210 @@ function obs01_metric_labels(): void
     }
 }
 
+function p03_deadline_success_ledger(): void
+{
+    $remaining = null;
+    $owned = false;
+    $model = new Model(static function () use (&$remaining, &$owned): Response {
+        $remaining = ExecutionDeadline::remaining();
+        $owned = ExecutionDeadline::owned();
+        return new Response(Message::assistant('done'));
+    });
+    $ledger = new MemoryOutcomeLedger();
+    $options = new AgentOptions($model);
+    $options->deadline = 1.0;
+    $options->outcomeLedger = $ledger;
+    $result = (new Agent($options, new ExecutionControls([], allowWithoutPolicy: true)))
+        ->run(new Session('p03'), 'go');
+    check($result->output === 'done', 'P0-3 deadline success output');
+    check($remaining !== null && $remaining > 0.0, 'P0-3 deadline remaining propagated');
+    check($owned, 'P0-3 deadline ownership propagated');
+    check(!ExecutionDeadline::expired(), 'P0-3 deadline cleared expired');
+    check(ExecutionDeadline::current() === null, 'P0-3 deadline context cleared');
+    $records = $ledger->allRecords();
+    check(count($records) === 1, 'P0-3 success ledger record count');
+    check(
+        $records[0]->state === 'succeeded'
+        && $records[0]->reason === 'OK'
+        && $records[0]->effectCertainty === EffectCertainty::UNKNOWN
+        && $records[0]->retryAuthorized === false,
+        'P0-3 success ledger fields',
+    );
+    $loaded = $ledger->loadOutcome($result->runId);
+    check($loaded !== null && $loaded->state === 'succeeded', 'P0-3 ledger load');
+}
+
+function p03_deadline_expired_ledger(): void
+{
+    $ledger = new MemoryOutcomeLedger();
+    $options = new AgentOptions(new Model(static function (): Response {
+        usleep(50000);
+        return new Response(Message::assistant('late'));
+    }));
+    $options->deadline = 0.01;
+    $options->outcomeLedger = $ledger;
+    $error = failure(
+        static fn () => (new Agent($options, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('p03-expired'), 'go'),
+        'AGENT_DEADLINE_EXCEEDED',
+    );
+    check(
+        ExecutionFailure::project($error) === ['code' => 'AGENT_DEADLINE_EXCEEDED', 'category' => 'lifecycle', 'operation' => 'run.execute'],
+        'P0-3 deadline classification',
+    );
+    check(!ExecutionDeadline::expired(), 'P0-3 expired deadline cleared');
+    check(ExecutionDeadline::current() === null, 'P0-3 expired deadline context cleared');
+    $records = $ledger->allRecords();
+    check(count($records) === 1, 'P0-3 deadline ledger count');
+    check(
+        $records[0]->state === 'failed'
+        && $records[0]->reason === 'AGENT_DEADLINE_EXCEEDED'
+        && $records[0]->effectCertainty === EffectCertainty::UNKNOWN
+        && $records[0]->retryAuthorized === false,
+        'P0-3 deadline ledger fields',
+    );
+
+    $calls = 0;
+    $immediate = new AgentOptions(new Model(static function () use (&$calls): Response {
+        $calls++;
+        return new Response(Message::assistant('unexpected'));
+    }));
+    $immediate->deadline = 0.0;
+    failure(
+        static fn () => (new Agent($immediate, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('p03-nonpositive'), 'go'),
+        'AGENT_DEADLINE_EXCEEDED',
+    );
+    check($calls === 0, 'P0-3 non-positive deadline rejects before model');
+}
+
+function p03_cancellation_ledger(): void
+{
+    $ledger = new MemoryOutcomeLedger();
+    $options = new AgentOptions(new StaticModel('done'));
+    $options->cancellation = static fn (): bool => true;
+    $options->outcomeLedger = $ledger;
+    $error = failure(
+        static fn () => (new Agent($options, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('p03-cancel'), 'go'),
+        'AGENT_CANCELLED',
+    );
+    check($error->praxoCode === 'AGENT_CANCELLED', 'P0-3 cancellation preserved');
+    $records = $ledger->allRecords();
+    check(count($records) === 1, 'P0-3 cancellation ledger count');
+    check(
+        $records[0]->state === 'cancelled' && $records[0]->reason === 'AGENT_CANCELLED',
+        'P0-3 cancellation ledger fields',
+    );
+}
+
+function p03_secondary_retention(): void
+{
+    $primary = new \RuntimeException('primary model failure');
+    $ledgerError = new \RuntimeException('ledger failed');
+    $failingLedger = new class($ledgerError) implements OutcomeLedger {
+        public function __construct(private \Throwable $error)
+        {
+        }
+
+        public function recordOutcome(OutcomeRecord $record): void
+        {
+            throw $this->error;
+        }
+    };
+    $options = new AgentOptions(new Model(static fn (): Response => throw $primary));
+    $options->outcomeLedger = $failingLedger;
+    $error = failure(
+        static fn () => (new Agent($options, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('p03-ledger'), 'go'),
+        'AGENT_MODEL_FAILED',
+    );
+    check($error->getPrevious() === $primary, 'P0-3 primary preserved across ledger failure');
+    $secondary = ExecutionFailure::secondaryErrors($error);
+    check(count(array_filter($secondary, static fn (\Throwable $item): bool => $item === $ledgerError)) === 1, 'P0-3 ledger failure retained as secondary');
+    ExecutionFailure::attachSecondary($error, $ledgerError);
+    check(count(ExecutionFailure::secondaryErrors($error)) === 1, 'P0-3 secondary deduplicates same object');
+
+    $cleanup = new \RuntimeException('after-run failed');
+    $report = new \RuntimeException('report failed');
+    $primary2 = new \RuntimeException('primary failure again');
+    $options2 = new AgentOptions(new Model(static fn (): Response => throw $primary2));
+    $options2->middleware = [new class($cleanup) extends BaseMiddleware {
+        public function __construct(private \Throwable $error)
+        {
+        }
+
+        public function afterRun(?RunResult $result, ?PraxoException $error): void
+        {
+            throw $this->error;
+        }
+    }];
+    $options2->events = new Sink(static function (Event $event) use ($report): void {
+        if ($event->type === 'run.failed') {
+            throw $report;
+        }
+    });
+    $error2 = failure(
+        static fn () => (new Agent($options2, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('p03-secondary'), 'go'),
+        'AGENT_MODEL_FAILED',
+    );
+    check($error2->getPrevious() === $primary2, 'P0-3 primary preserved across cleanup and reporting');
+    $secondary2 = ExecutionFailure::secondaryErrors($error2);
+    check(count(array_filter($secondary2, static fn (\Throwable $item): bool => $item === $cleanup)) === 1, 'P0-3 after-run failure retained as secondary');
+    check(count(array_filter($secondary2, static fn (\Throwable $item): bool => $item === $report)) === 1, 'P0-3 reporting failure retained as secondary');
+
+    $successLedgerError = new \RuntimeException('success ledger failed');
+    $successOptions = new AgentOptions(new StaticModel('done'));
+    $successOptions->outcomeLedger = new class($successLedgerError) implements OutcomeLedger {
+        public function __construct(private \Throwable $error)
+        {
+        }
+
+        public function recordOutcome(OutcomeRecord $record): void
+        {
+            throw $this->error;
+        }
+    };
+    $result = (new Agent($successOptions, new ExecutionControls([], allowWithoutPolicy: true)))
+        ->run(new Session('p03-success-ledger'), 'go');
+    check($result->output === 'done', 'P0-3 ledger failure preserves success result');
+    $resultSecondary = ExecutionSecondaryErrors::forResult($result);
+    check(count(array_filter($resultSecondary, static fn (\Throwable $item): bool => $item === $successLedgerError)) === 1, 'P0-3 success ledger failure retained locally');
+}
+
+function p03_outcome_validation(): void
+{
+    $ledger = new MemoryOutcomeLedger();
+    $record = new OutcomeRecord(
+        'run-validation',
+        's',
+        'failed',
+        'TOOL_RESULT',
+        EffectCertainty::COMMITTED,
+        true,
+    );
+    $ledger->recordOutcome($record);
+    $loaded = $ledger->loadOutcome('run-validation');
+    check($loaded === $record, 'P0-3 outcome load');
+    check($ledger->allRecords() === [$record], 'P0-3 outcome all records');
+    $invalid = [
+        ['missing run id', new OutcomeRecord('', 's', 'failed', 'X')],
+        ['invalid state', new OutcomeRecord('r', 's', 'bogus', 'X')],
+        ['missing reason', new OutcomeRecord('r', 's', 'failed', '')],
+        ['invalid certainty', new OutcomeRecord('r', 's', 'failed', 'X', 'maybe')],
+        ['unknown retry', new OutcomeRecord('r', 's', 'failed', 'X', EffectCertainty::UNKNOWN, true)],
+    ];
+    foreach ($invalid as [$label, $candidate]) {
+        try {
+            $ledger->recordOutcome($candidate);
+            check(false, "P0-3 outcome validation accepted {$label}");
+        } catch (\InvalidArgumentException) {
+            check(true, "P0-3 outcome validation rejects {$label}");
+        }
+    }
+}
+
 function runExecutionRequirementTests(): void
 {
     exec01_effective_call_history();
@@ -592,5 +801,10 @@ function runExecutionRequirementTests(): void
     exec06_completion_delivery_failure();
     err03_effect_certainty();
     obs01_metric_labels();
+    p03_deadline_success_ledger();
+    p03_deadline_expired_ledger();
+    p03_cancellation_ledger();
+    p03_secondary_retention();
+    p03_outcome_validation();
     echo "PHP execution contract tests passed\n";
 }

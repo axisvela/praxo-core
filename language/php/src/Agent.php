@@ -85,9 +85,26 @@ final class Agent
 
     private function executeRun(Session $session, string $prompt, mixed $onDelta): RunResult
     {
-        $this->throwIfCancelled();
         $maxSteps = $this->options->maxSteps > 0 ? $this->options->maxSteps : 8;
         $runId = 'run-' . getmypid() . '-' . hrtime(true) . '-' . (++self::$runSequence);
+        try {
+            $this->throwIfCancelled();
+        } catch (\Throwable $error) {
+            $code = $error instanceof ExecutionFailure || $error instanceof PraxoException
+                ? $error->praxoCode
+                : ExecutionFailure::project($error)['code'];
+            try {
+                $this->recordOutcome(
+                    $runId,
+                    $session->id,
+                    $code === 'AGENT_CANCELLED' ? 'cancelled' : 'failed',
+                    $code,
+                );
+            } catch (\Throwable $ledgerError) {
+                ExecutionSecondaryErrors::attach($error, self::secondaryError($ledgerError));
+            }
+            throw $error;
+        }
         $messages = array_map(self::cloneMessage(...), $session->messages);
         if ($this->systemPrompt !== '') {
             array_unshift($messages, Message::text(Roles::SYSTEM, $this->systemPrompt));
@@ -99,7 +116,8 @@ final class Agent
         try {
             $this->beforeRun($runId, $prompt, $entered);
         } catch (\Throwable $startupError) {
-            $this->afterRun($entered, null, self::asPraxoException($startupError));
+            $afterRunError = $this->afterRun($entered, null, self::asPraxoException($startupError));
+            ExecutionSecondaryErrors::attach($startupError, self::secondaryError($afterRunError));
             throw $startupError;
         }
         $afterRunInvoked = false;
@@ -168,6 +186,11 @@ final class Agent
                     );
                     $completionStarted = true;
                     $this->emit('run.completed', $session->id, $runId);
+                    try {
+                        $this->recordOutcome($runId, $session->id, 'succeeded', 'OK');
+                    } catch (\Throwable $ledgerError) {
+                        ExecutionSecondaryErrors::attachResult($result, self::secondaryError($ledgerError));
+                    }
                     return $result;
                 }
                 $toolCalls = $response->message->toolCalls;
@@ -238,30 +261,104 @@ final class Agent
             }
             throw PraxoException::maxSteps();
         } catch (\Throwable $error) {
-            if (!$afterRunInvoked) {
-                $this->afterRun($entered, null, self::asPraxoException($error));
+            $finalError = $error;
+            $deadlineCode = $finalError instanceof ExecutionFailure || $finalError instanceof PraxoException
+                ? $finalError->praxoCode
+                : '';
+            if (ExecutionDeadline::expired() && $deadlineCode !== 'AGENT_DEADLINE_EXCEEDED') {
+                $mapped = PraxoException::deadlineExceeded($finalError);
+                ExecutionSecondaryErrors::attach($mapped, self::secondaryError($finalError));
+                $finalError = $mapped;
             }
-            $cancelled = ($error instanceof ExecutionFailure || $error instanceof PraxoException)
-                && $error->praxoCode === 'AGENT_CANCELLED';
+            if (!$afterRunInvoked) {
+                $afterRunError = $this->afterRun($entered, null, self::asPraxoException($finalError));
+                ExecutionSecondaryErrors::attach($finalError, self::secondaryError($afterRunError));
+            }
+            $cancelled = ($finalError instanceof ExecutionFailure || $finalError instanceof PraxoException)
+                && $finalError->praxoCode === 'AGENT_CANCELLED';
             if ($cancelled && !$completionStarted) {
                 try {
                     $this->emitStream($runId, $session->id, StreamKinds::VALUES, 0, [
                         'status' => 'cancelled',
                         'reason' => 'AGENT_CANCELLED',
                     ]);
-                } catch (\Throwable) {
+                } catch (\Throwable $projectionError) {
+                    ExecutionSecondaryErrors::attach($finalError, self::secondaryError($projectionError));
                 }
             }
             if ($this->candidate !== null && !$completionStarted) {
                 try {
-                    $this->emit('run.failed', $session->id, $runId, ExecutionFailure::project($error));
-                } catch (\Throwable) {
+                    $this->emit('run.failed', $session->id, $runId, ExecutionFailure::project($finalError));
+                } catch (\Throwable $reportingError) {
+                    ExecutionSecondaryErrors::attach($finalError, self::secondaryError($reportingError));
                 }
             } elseif ($this->candidate === null) {
-                $this->emit('run.failed', $session->id, $runId, ['error' => $error->getMessage()]);
+                try {
+                    $this->emit('run.failed', $session->id, $runId, ['error' => $finalError->getMessage()]);
+                } catch (\Throwable $reportingError) {
+                    ExecutionSecondaryErrors::attach($finalError, self::secondaryError($reportingError));
+                }
             }
-            throw $error;
+            $state = $cancelled ? 'cancelled' : 'failed';
+            $reason = $cancelled
+                ? 'AGENT_CANCELLED'
+                : ExecutionFailure::project($finalError)['code'];
+            try {
+                $this->recordOutcome($runId, $session->id, $state, $reason);
+            } catch (\Throwable $ledgerError) {
+                ExecutionSecondaryErrors::attach($finalError, self::secondaryError($ledgerError));
+            }
+            throw $finalError;
         }
+    }
+
+    private static function secondaryError(?\Throwable $error): ?\Throwable
+    {
+        $current = $error;
+        for ($depth = 0; $depth < 8; $depth++) {
+            if (!$current instanceof ExecutionFailure) {
+                break;
+            }
+            $previous = $current->getPrevious();
+            if ($previous === null) {
+                break;
+            }
+            $current = $previous;
+        }
+        return $current;
+    }
+
+    private function recordOutcome(
+        string $runId,
+        string $sessionId,
+        string $state,
+        string $reason,
+    ): void {
+        $ledger = $this->options->outcomeLedger;
+        if ($ledger === null) {
+            return;
+        }
+        $record = new OutcomeRecord(
+            $runId,
+            $sessionId,
+            $state,
+            $reason,
+            EffectCertainty::UNKNOWN,
+            false,
+        );
+        if ($ledger instanceof OutcomeLedger) {
+            $ledger->recordOutcome($record);
+            return;
+        }
+        if (is_callable($ledger)) {
+            $ledger($record);
+            return;
+        }
+        if (is_object($ledger) && method_exists($ledger, 'recordOutcome')) {
+            $ledger->recordOutcome($record);
+            return;
+        }
+        throw new \InvalidArgumentException('execution: outcome ledger requires recordOutcome');
     }
 
     /** @param list<Message> $messages @return list<Message> */
@@ -560,6 +657,7 @@ final class Agent
                     $outcomes[$index] = ['value' => $value, 'error' => null];
                 }
             }
+            $this->throwIfCancelled();
             return $outcomes;
         }
         foreach ($prepared as $index => $entry) {
@@ -576,6 +674,7 @@ final class Agent
             } catch (\Throwable $error) {
                 $outcomes[$index] = ['value' => null, 'error' => $this->classifyToolError($error)];
             }
+            $this->throwIfCancelled();
         }
         return $outcomes;
     }
@@ -605,6 +704,7 @@ final class Agent
 
     private function throwIfCancelled(): void
     {
+        ExecutionDeadline::check();
         if ($this->options->cancellation !== null && ($this->options->cancellation)()) {
             throw new PraxoException('AGENT_CANCELLED', 'agent: cancelled');
         }

@@ -80,6 +80,7 @@ Praxo\Core\RunResult runStream(Praxo\Core\Session $session, string $prompt, call
 ?Praxo\Core\ToolRegistry $tools
 ?Praxo\Core\ToolSelector $toolSelector
 ?array $responseFormat
+?float $deadline
 ?string $toolChoice
 AgentOptions(Praxo\Core\Model $model)
 Praxo\Core\Model $model
@@ -100,6 +101,7 @@ mixed $cancellation
 mixed $onInterrupt
 mixed $onInterruptDecision
 mixed $onStream
+mixed $outcomeLedger
 string $systemPrompt
 ### Praxo\Core\BaseMiddleware
 string name()
@@ -170,10 +172,20 @@ string $type
 ExecutionControls(?array $toolScope, bool $allowWithoutPolicy, bool $allowAllRegisteredTools)
 bool $allowAllRegisteredTools
 bool $allowWithoutPolicy
+### Praxo\Core\ExecutionDeadline
+?float current()
+?float remaining()
+bool expired()
+bool owned()
+mixed run(?float $timeout, callable $callback)
+void check()
+void validate(?float $timeout)
 ### Praxo\Core\ExecutionFailure
 Throwable at(string $boundary, ?Throwable $cause)
+Throwable attachSecondary(Throwable $primary, ?Throwable $secondary)
 array jsonSerialize()
 array project(Throwable $error)
+array secondaryErrors(Throwable $error)
 string $category
 string $operation
 string $praxoCode
@@ -189,6 +201,11 @@ bool $retryAuthorized
 string $effectCertainty
 string $executionState
 string $reasonCode
+### Praxo\Core\ExecutionSecondaryErrors
+Throwable attach(Throwable $primary, ?Throwable $secondary)
+array forError(Throwable $error)
+array forResult(object $result)
+object attachResult(object $result, ?Throwable $secondary)
 ### Praxo\Core\FilterSink
 FilterSink(Praxo\Core\EventSink $sink, $predicate)
 void emit(Praxo\Core\Event $event)
@@ -228,6 +245,11 @@ mixed normalizeEmpty(array $values)
 string encode(mixed $value)
 ### Praxo\Core\JsonSchema
 array validate(mixed $schema, mixed $data)
+### Praxo\Core\MemoryOutcomeLedger
+?Praxo\Core\OutcomeRecord loadOutcome(string $runId)
+array allRecords()
+void recordOutcome(Praxo\Core\OutcomeRecord $record)
+void validate(Praxo\Core\OutcomeRecord $record)
 ### Praxo\Core\MemoryRecord
 ?array $metadata
 ?string $createdAt
@@ -267,6 +289,14 @@ callable fallbackWithContent(string $content)
 ### Praxo\Core\MultiSink
 MultiSink(array $sinks)
 void emit(Praxo\Core\Event $event)
+### Praxo\Core\OutcomeRecord
+OutcomeRecord(string $runId, string $sessionId, string $state, string $reason, string $effectCertainty, bool $retryAuthorized)
+bool $retryAuthorized
+string $effectCertainty
+string $reason
+string $runId
+string $sessionId
+string $state
 ### Praxo\Core\ParsedToolCall
 ParsedToolCall(string $callId, string $name, array $input, string $operation, string $resource, string $risk, string $reason, string $idempotencyKey)
 array $input
@@ -344,10 +374,11 @@ string invoke(string $service, string $method, string $payload)
 void start()
 void stop()
 ### Praxo\Core\PraxoException
-PraxoException(string $praxoCode, string $message)
+PraxoException(string $praxoCode, string $message, ?Throwable $previous)
 Praxo\Core\PraxoException approvalDenied(string $message)
 Praxo\Core\PraxoException checkpoint(string $message)
 Praxo\Core\PraxoException contextBudget()
+Praxo\Core\PraxoException deadlineExceeded(?Throwable $previous)
 Praxo\Core\PraxoException interruptDecisionInvalid(string $message)
 Praxo\Core\PraxoException interruptUnhandled()
 Praxo\Core\PraxoException maxSteps()

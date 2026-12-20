@@ -166,6 +166,8 @@ final class AgentOptions
     public mixed $onStream = null;
     public bool $requirePolicy = false;
     public bool $requireToolScope = false;
+    public ?float $deadline = null;
+    public mixed $outcomeLedger = null;
 
     public function __construct(public Model $model)
     {

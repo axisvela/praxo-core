@@ -8,8 +8,13 @@ trait AgentLifecycle
 {
     private function runInternal(Session $session, string $prompt, mixed $onDelta): RunResult
     {
+        $deadline = $this->options->deadline;
+        ExecutionDeadline::validate($deadline);
         if ($this->candidate === null) {
-            return $this->executeRun($session, $prompt, $onDelta);
+            return ExecutionDeadline::run(
+                $deadline,
+                fn (): RunResult => $this->executeRun($session, $prompt, $onDelta),
+            );
         }
         $options = clone $this->options;
         if ($options->policy === null && (!$this->candidate->allowWithoutPolicy || $options->requirePolicy)) {
@@ -33,7 +38,10 @@ trait AgentLifecycle
         $run->candidate = $this->candidate;
         $run->governedTools = $this->governedTools;
         $run->governedToolBinding = $this->governedToolBinding;
-        return $run->executeRun($session, $prompt, $onDelta);
+        return ExecutionDeadline::run(
+            $deadline,
+            fn (): RunResult => $run->executeRun($session, $prompt, $onDelta),
+        );
     }
 
     private static function copyConfiguration(mixed $value, int $depth = 0): mixed

@@ -31,6 +31,7 @@ final class ExecutionFailure extends \RuntimeException implements \JsonSerializa
         'AGENT_CONTEXT_BUDGET' => ['resource', 'context.prepare'],
         'AGENT_TOOL_CALL_LIMIT' => ['resource', 'tool.invoke'],
         'AGENT_CANCELLED' => ['lifecycle', 'run.execute'],
+        'AGENT_DEADLINE_EXCEEDED' => ['lifecycle', 'run.execute'],
         'AGENT_INVALID_OPTIONS' => ['configuration', 'run.validate'],
         'TOOL_NOT_FOUND' => ['tool', 'tool.resolve'],
     ];
@@ -70,6 +71,17 @@ final class ExecutionFailure extends \RuntimeException implements \JsonSerializa
             return ['code' => $error->praxoCode, 'category' => $category, 'operation' => $operation];
         }
         return ['code' => 'EXECUTION_INTERNAL', 'category' => 'internal', 'operation' => 'run.execute'];
+    }
+
+    public static function attachSecondary(\Throwable $primary, ?\Throwable $secondary): \Throwable
+    {
+        return ExecutionSecondaryErrors::attach($primary, $secondary);
+    }
+
+    /** @return list<\Throwable> */
+    public static function secondaryErrors(\Throwable $error): array
+    {
+        return ExecutionSecondaryErrors::forError($error);
     }
 }
 
