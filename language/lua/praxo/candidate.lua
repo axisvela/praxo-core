@@ -2,6 +2,7 @@ local agent = require("praxo.agent")
 local runner = require("praxo.candidate.runner")
 local Boundary = require("praxo.candidate.errors")
 local outcome = require("praxo.candidate.outcome")
+local execution = require("praxo.execution")
 
 local M = {}
 
@@ -61,6 +62,34 @@ end
 
 function M.metric_labels(args)
   return outcome.metric_labels(args)
+end
+
+function M.memory_outcome_ledger()
+  return execution.memory_outcome_ledger()
+end
+
+function M.validate_outcome(record)
+  return execution.validate_outcome(record)
+end
+
+function M.record_outcome(ledger, record)
+  return execution.record_outcome(ledger, record)
+end
+
+function M.current_deadline()
+  return execution.current_deadline()
+end
+
+function M.remaining_time()
+  return execution.remaining_time()
+end
+
+function M.deadline_expired()
+  return execution.deadline_expired()
+end
+
+function M.deadline_owned()
+  return execution.deadline_owned()
 end
 
 return M
