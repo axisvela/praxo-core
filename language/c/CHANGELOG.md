@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-20
+
+Source version `0.25.0`.
+
+- Add `PxOpenAIStreamChunk`, `PxOpenAIChunkTransport`, and
+  `px_openai_generate_stream_chunks` for interruptible chunked SSE transport
+  delivery with incremental `on_delta` callbacks while retaining final response
+  reassembly and the existing complete-response transport seam.
+
 ## 0.24.0 - 2026-12-20
 
 Source version `0.24.0`.

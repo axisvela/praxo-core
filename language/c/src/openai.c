@@ -542,6 +542,174 @@ PxValue *px_openai_generate_stream(PxArena *arena, PxValue *messages,
     return out;
 }
 
+typedef struct {
+    PxOpenAIChunkTransport transport;
+    void *transport_ctx;
+    const char *(*on_delta)(const char *delta, void *ctx);
+    void *delta_ctx;
+    char *line;
+    size_t line_length;
+    size_t line_capacity;
+    const char *callback_error;
+} PxOpenAIChunkBridge;
+
+static const char *emit_openai_line_delta(char *line,
+        const char *(*on_delta)(const char *delta, void *ctx), void *ctx) {
+    if (on_delta == NULL || line == NULL) {
+        return NULL;
+    }
+    size_t length = strlen(line);
+    if (length > 0 && line[length - 1] == '\r') {
+        line[length - 1] = '\0';
+    }
+    if (strncmp(line, "data:", 5) != 0) {
+        return NULL;
+    }
+    char *data = line + 5;
+    while (*data == ' ' || *data == '\t') {
+        data++;
+    }
+    if (*data == '\0' || strcmp(data, "[DONE]") == 0) {
+        return NULL;
+    }
+    PxArena temporary;
+    px_arena_init(&temporary);
+    PxValue *chunk = px_parse(&temporary, data);
+    if (chunk == NULL || chunk->type != PX_OBJ) {
+        px_arena_free(&temporary);
+        return NULL;
+    }
+    const char *failure = NULL;
+    PxValue *choices = px_obj_get(chunk, "choices");
+    if (choices != NULL && choices->type == PX_ARR) {
+        for (size_t index = 0; index < choices->as.array.len && failure == NULL;
+                index++) {
+            PxValue *choice = choices->as.array.items[index];
+            if (choice == NULL || choice->type != PX_OBJ) {
+                continue;
+            }
+            PxValue *delta = px_obj_get(choice, "delta");
+            if (delta == NULL || delta->type != PX_OBJ) {
+                continue;
+            }
+            const char *text = px_get_str(delta, "content");
+            if (text != NULL && text[0] != '\0') {
+                failure = on_delta(text, ctx);
+            }
+        }
+    }
+    px_arena_free(&temporary);
+    return failure;
+}
+
+static const char *emit_bridge_chunk(const char *chunk, size_t length,
+        void *ctx) {
+    PxOpenAIChunkBridge *bridge = ctx;
+    if (bridge == NULL || bridge->callback_error != NULL) {
+        return bridge == NULL ? NULL : bridge->callback_error;
+    }
+    if (chunk == NULL || length == 0) {
+        return NULL;
+    }
+    for (size_t index = 0; index < length; index++) {
+        if (bridge->line_length + 2 > bridge->line_capacity) {
+            size_t next = bridge->line_capacity == 0 ? 128 : bridge->line_capacity;
+            while (next < bridge->line_length + 2) {
+                next *= 2;
+            }
+            char *grown = realloc(bridge->line, next);
+            if (grown == NULL) {
+                bridge->callback_error = "MODEL_STREAM";
+                return bridge->callback_error;
+            }
+            bridge->line = grown;
+            bridge->line_capacity = next;
+        }
+        char value = chunk[index];
+        bridge->line[bridge->line_length++] = value;
+        if (value == '\n') {
+            bridge->line[bridge->line_length - 1] = '\0';
+            const char *failure = emit_openai_line_delta(bridge->line,
+                bridge->on_delta, bridge->delta_ctx);
+            bridge->line_length = 0;
+            if (failure != NULL) {
+                bridge->callback_error = failure;
+                return failure;
+            }
+        }
+    }
+    return NULL;
+}
+
+static const char *bridge_transport(const char *url, const char *body,
+        const char *api_key, void *ctx, const char **error) {
+    PxOpenAIChunkBridge *bridge = ctx;
+    const char *result = bridge->transport(url, body, api_key,
+        bridge->transport_ctx, emit_bridge_chunk, bridge, error);
+    if (bridge->callback_error != NULL) {
+        if (error != NULL) {
+            *error = bridge->callback_error;
+        }
+        return NULL;
+    }
+    if (result == NULL) {
+        return NULL;
+    }
+    if (bridge->line_length > 0) {
+        if (bridge->line_length + 1 > bridge->line_capacity) {
+            char *grown = realloc(bridge->line, bridge->line_length + 1);
+            if (grown == NULL) {
+                if (error != NULL) {
+                    *error = "MODEL_STREAM";
+                }
+                return NULL;
+            }
+            bridge->line = grown;
+            bridge->line_capacity = bridge->line_length + 1;
+        }
+        bridge->line[bridge->line_length] = '\0';
+        const char *failure = emit_openai_line_delta(bridge->line,
+            bridge->on_delta, bridge->delta_ctx);
+        bridge->line_length = 0;
+        if (failure != NULL) {
+            if (error != NULL) {
+                *error = failure;
+            }
+            return NULL;
+        }
+    }
+    return result;
+}
+
+PxValue *px_openai_generate_stream_chunks(PxArena *arena, PxValue *messages,
+        PxValue *tools, const PxOpenAICompatible *adapter,
+        PxOpenAIChunkTransport transport, void *transport_ctx,
+        const char *(*on_delta)(const char *delta, void *ctx), void *delta_ctx,
+        const char **error) {
+    if (error != NULL) {
+        *error = NULL;
+    }
+    if (adapter == NULL || transport == NULL) {
+        if (error != NULL) {
+            *error = "PROVIDER_HTTP";
+        }
+        return NULL;
+    }
+    PxOpenAIChunkBridge bridge;
+    memset(&bridge, 0, sizeof(bridge));
+    bridge.transport = transport;
+    bridge.transport_ctx = transport_ctx;
+    bridge.on_delta = on_delta;
+    bridge.delta_ctx = delta_ctx;
+    PxOpenAICompatible bridge_adapter = *adapter;
+    bridge_adapter.transport = bridge_transport;
+    bridge_adapter.transport_ctx = &bridge;
+    PxValue *result = px_openai_generate_stream(arena, messages, tools, NULL,
+        &bridge_adapter, error);
+    free(bridge.line);
+    return result;
+}
+
 PxValue *px_openai_generate(PxArena *arena, PxValue *messages, PxValue *tools,
         void *ctx) {
     PxOpenAICompatible *adapter = ctx;

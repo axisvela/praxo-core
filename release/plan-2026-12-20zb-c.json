@@ -1,0 +1,16 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-20",
+  "note": "C 0.25.0 source release plan for interruptible chunked OpenAI-compatible stream transport.",
+  "languages": {
+    "C": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "c/v0.25.0",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": null
+    }
+  }
+}

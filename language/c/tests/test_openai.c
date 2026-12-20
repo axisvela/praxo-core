@@ -56,6 +56,30 @@ static const char *fake_transport(const char *url, const char *body,
     return response_text;
 }
 
+static const char *fake_chunk_transport(const char *url, const char *body,
+        const char *api_key, void *ctx, PxOpenAIStreamChunk on_chunk,
+        void *chunk_ctx, const char **error) {
+    (void)url;
+    (void)body;
+    (void)api_key;
+    (void)ctx;
+    const char *first = "data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n";
+    size_t first_length = strlen(first);
+    *error = on_chunk(first, first_length, chunk_ctx);
+    assert(*error == NULL);
+    assert(delta_length == 2);
+    size_t total = strlen(response_text);
+    assert(total > first_length);
+    assert(strncmp(response_text, first, first_length) == 0);
+    const char *failure = on_chunk(response_text + first_length,
+        total - first_length, chunk_ctx);
+    if (failure != NULL) {
+        *error = failure;
+        return NULL;
+    }
+    return response_text;
+}
+
 int main(void) {
     PxArena arena;
     px_arena_init(&arena);
@@ -182,6 +206,15 @@ int main(void) {
         "data: {\"choices\":[{\"delta\":{\"content\":\"llo\"}}]}\n\n"
         "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
         "data: [DONE]\n\n");
+    delta_length = 0;
+    delta_text[0] = '\0';
+    stream_error = NULL;
+    PxValue *chunked = px_openai_generate_stream_chunks(&arena, messages, tools,
+        &adapter, fake_chunk_transport, NULL, fake_delta, NULL, &stream_error);
+    assert(chunked != NULL && stream_error == NULL);
+    assert(strcmp(px_get_str(chunked, "content"), "hello") == 0);
+    assert(strcmp(delta_text, "hello") == 0);
+
     delta_length = 0;
     delta_text[0] = '\0';
     stream_error = NULL;

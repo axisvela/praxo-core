@@ -1,6 +1,6 @@
 # PRAXO-CORE C Framework Implementation
 
-C11 implementation of the PRAXO-CORE Core contract with source version `0.24.0`.
+C11 implementation of the PRAXO-CORE Core contract with source version `0.25.0`.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
@@ -202,11 +202,16 @@ headers or the public API snapshot.
 
 `px_openai_generate_stream` sets `stream: true`, parses the SSE response,
 reassembles content, fragmented tool calls, usage, and `finish_reason`, and
-invokes the `on_delta` callback for each text delta. The transport still returns
-the complete SSE body; true incremental network reads depend on the caller's
-transport implementation. The delta callback receives the same context pointer
-passed to the agent, so callers that need separate state should branch on the
-callback's own arguments or use `transport_ctx` for the adapter.
+invokes the `on_delta` callback for each text delta. `px_openai_generate_stream_chunks`
+adds an interruptible chunked transport seam: a `PxOpenAIChunkTransport` receives
+an internal `on_chunk` callback, pushes response bytes as they arrive, and returns
+the complete SSE body for final reassembly; text deltas reach `on_delta`
+incrementally before the transport returns. A callback error stops chunk
+processing and returns through the transport error. Existing complete-response
+transports remain supported. The delta callback receives the caller-supplied
+context pointer passed to the generator, so callers that need separate state
+should branch on the callback's own arguments or use `transport_ctx` for the
+adapter.
 
 No HTTP client is bundled. The transport callback is the only network seam, so
 production use requires a caller-provided POST implementation. Adding one is a
