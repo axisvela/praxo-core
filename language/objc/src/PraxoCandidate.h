@@ -27,6 +27,33 @@ typedef void (^PXRToolResultObserver)(NSDictionary<NSString *, id> *call,
                                       id _Nullable value,
                                       NSError * _Nullable error);
 
+@protocol PXROutcomeLedger;
+
+@interface PXROutcomeRecord : NSObject
+@property (nonatomic, copy, readonly) NSString *runId;
+@property (nonatomic, copy, readonly) NSString *sessionId;
+@property (nonatomic, copy, readonly) NSString *state;
+@property (nonatomic, copy, readonly) NSString *reason;
+@property (nonatomic, copy, readonly) NSString *effectCertainty;
+@property (nonatomic, assign, readonly) BOOL retryAuthorized;
+- (instancetype)initWithRunId:(NSString *)runId
+                    sessionId:(NSString *)sessionId
+                        state:(NSString *)state
+                       reason:(NSString *)reason
+              effectCertainty:(NSString *)effectCertainty
+              retryAuthorized:(BOOL)retryAuthorized;
+@end
+
+@protocol PXROutcomeLedger <NSObject>
+- (BOOL)recordOutcome:(PXROutcomeRecord *)record error:(NSError **)error;
+@end
+
+@interface PXRMemoryOutcomeLedger : NSObject <PXROutcomeLedger>
+- (BOOL)recordOutcome:(PXROutcomeRecord *)record error:(NSError **)error;
+- (PXROutcomeRecord * _Nullable)loadOutcome:(NSString *)runId;
+- (NSArray<PXROutcomeRecord *> *)allRecords;
+@end
+
 @interface PXRCandidateOptions : NSObject
 
 @property (nonatomic, strong) NSMutableDictionary<NSString *, id> *legacyOptions;
@@ -41,6 +68,8 @@ typedef void (^PXRToolResultObserver)(NSDictionary<NSString *, id> *call,
 @property (nonatomic, copy, nullable) BOOL (^cancellation)(void);
 @property (nonatomic, copy, nullable) PXRExecutionAfterRun afterRun;
 @property (nonatomic, copy, nullable) PXRToolResultObserver onToolResult;
+@property (nonatomic, copy, nullable) NSNumber *deadlineMs;
+@property (nonatomic, strong, nullable) id<PXROutcomeLedger> outcomeLedger;
 
 + (instancetype)optionsWithModel:(PXRModelGenerate _Nullable)model;
 + (instancetype)optionsWithLegacyOptions:(NSMutableDictionary<NSString *, id> *)legacyOptions;
@@ -69,6 +98,19 @@ FOUNDATION_EXPORT PXRCandidateExecutionOutcome * _Nullable PXRCandidateOutcomeCr
     BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error);
 FOUNDATION_EXPORT NSDictionary<NSString *, NSString *> * _Nullable PXRCandidateMetricLabels(
     NSDictionary<NSString *, id> *labels, NSError **error);
+FOUNDATION_EXPORT BOOL PXRCandidateValidateOutcomeRecord(
+    PXROutcomeRecord * _Nullable record, NSError **error);
+FOUNDATION_EXPORT BOOL PXRExecutionDeadlineEnter(
+    NSNumber * _Nullable deadlineMs, NSError **error);
+FOUNDATION_EXPORT void PXRExecutionDeadlineLeave(void);
+FOUNDATION_EXPORT BOOL PXRExecutionDeadlineActive(void);
+FOUNDATION_EXPORT BOOL PXRExecutionDeadlineExpired(void);
+FOUNDATION_EXPORT BOOL PXRExecutionDeadlineOwned(void);
+FOUNDATION_EXPORT NSNumber * _Nullable PXRExecutionDeadlineRemainingMs(void);
+FOUNDATION_EXPORT NSError *PXRCandidateAttachSecondary(
+    NSError *primary, NSError * _Nullable secondary);
+FOUNDATION_EXPORT NSArray<NSError *> *PXRCandidateSecondaryErrors(
+    NSError * _Nullable error);
 
 @interface PXRCandidateRunner : NSObject
 
