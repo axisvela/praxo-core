@@ -56,8 +56,8 @@
 | GNU Octave | native | 共享 `praxo.openai_compatible` 实现，默认 Java `HttpURLConnection` transport 需要 JVM，发送原始 JSON，拒绝重定向，增量限制读取（普通 16 MiB，SSE 64 MiB），并随 SSE 行到达增量触发 `onDelta` |
 | Zig | native | `openaicompat.Adapter`，使用 `std.http` |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
-| C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP transport |
-| Fortran | native (transport seam) | `openai_compatible`；调用方提供 HTTP transport |
+| C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP 与流式 transport；`OpenAICompatibleStreamTransport` 重组 SSE；`OpenAICompatibleChunkTransport` 提供可中断分块投递并增量触发 `on_delta` |
+| Fortran | native (transport seam) | `openai_compatible`；调用方提供 HTTP transport；`generate_stream` 重组 SSE；`chunk_transport` 与 `openai_chunk_transport` 提供可中断分块投递并增量触发 delta 回调 |
 | D | native (transport seam) | `OpenAICompatibleModel`；可注入 transport |
 | COBOL | native (transport seam) | `praxo-openai`；调用方提供 transport program 和可选 delta program；SSE 流式解析重组内容、工具调用、usage 与 finish reason；从 `history.cpy` 输出逐消息 assistant `tool_calls` 历史，工具声明仍由 provider options 提供 |
 | PowerShell | inherited | 使用 C# Core |

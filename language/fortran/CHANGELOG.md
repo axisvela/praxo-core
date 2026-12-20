@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-20
+
+Source tag `fortran/v0.20.0`.
+
+- Add `openai_chunk_callback` and `openai_chunk_transport` with
+  `openai_compatible%chunk_transport` for interruptible chunked SSE delivery
+  and incremental delta callbacks while retaining final response reassembly.
+
 ## 0.19.0 - 2026-12-20
 
 Source tag `fortran/v0.19.0`.

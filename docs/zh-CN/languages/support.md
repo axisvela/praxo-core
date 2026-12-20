@@ -104,14 +104,14 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | --- | --- | --- | --- |
 | C | `0.25.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
 | C# | `0.20.0` | [NuGet `0.16.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本不同 |
-| C++ | `0.19.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
+| C++ | `0.20.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
 | COBOL | `0.16.0` | 未记录发布 | 不推断可获取性 |
 | D | `0.16.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
 | Dart | `0.16.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | 记录版本不同 |
 | Delphi / Free Pascal | `0.17.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | 记录版本不同 |
 | Elixir | `0.20.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core) | 记录版本不同 |
 | Erlang | `0.19.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |
-| Fortran | `0.19.0` | 未记录发布 | 不推断可获取性 |
+| Fortran | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.17.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.19.1` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | 记录版本不同 |
 | Haskell | `0.18.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | 记录版本不同 |

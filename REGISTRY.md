@@ -46,8 +46,8 @@ require separately configured providers and credentials.
 | Delphi / Free Pascal | `PRAXO-CORE` | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases) | `0.17.0` | https://axisvela.github.io/praxo-core/languages/delphi/ |
 | Objective-C | `praxo-core-objc` | Source | `0.16.0` | https://axisvela.github.io/praxo-core/languages/objc/ |
 | C | `praxo-core-c` | [xmake](https://packages.xmake.io/packages/praxo-core) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/c/ |
-| C++ | `praxo-core-cpp` | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) | `0.19.0` | https://axisvela.github.io/praxo-core/languages/cpp/ |
-| Fortran | `praxo-core-fortran` | Source / CMake | `0.19.0` | https://axisvela.github.io/praxo-core/languages/fortran/ |
+| C++ | `praxo-core-cpp` | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/cpp/ |
+| Fortran | `praxo-core-fortran` | Source / CMake | `0.20.0` | https://axisvela.github.io/praxo-core/languages/fortran/ |
 | COBOL | `praxo-core-cobol` | Source | `0.16.0` | https://axisvela.github.io/praxo-core/languages/cobol/ |
 | Zig | `praxo-core-zig` | Source | `0.17.0` | https://axisvela.github.io/praxo-core/languages/zig/ |
 

@@ -3,7 +3,7 @@ module provider_tests
   use praxo_types
   use praxo_anthropic
   use praxo_gemini
-  use praxo_openai, only: openai_compatible
+  use praxo_openai, only: openai_compatible, openai_chunk_callback
   implicit none
   character(:), allocatable :: streamed_delta
 contains
@@ -78,6 +78,32 @@ contains
       '"usage":{"prompt_tokens":4,"completion_tokens":2}}'//achar(10)// &
       'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}'//achar(10)// &
       'data: [DONE]'
+  end function
+
+  function fake_openai_chunk_stream(url, payload, api_key, on_chunk, error) result(body)
+    character(*), intent(in) :: url, payload, api_key
+    procedure(openai_chunk_callback) :: on_chunk
+    type(sdk_error), intent(out) :: error
+    character(:), allocatable :: body
+    type(sdk_error) :: chunk_error
+    character(:), allocatable :: first
+    if (index(url, '/chat/completions') == 0) error%code = 'TEST_URL'
+    if (api_key /= 'sk') error%code = 'TEST_KEY'
+    if (index(payload, '"stream":true') == 0) error%code = 'TEST_STREAM'
+    body = 'data: {"choices":[{"delta":{"content":"he"}}]}'//achar(10)// &
+      'data: {"choices":[{"delta":{"content":"llo"}}]}'//achar(10)// &
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}'//achar(10)// &
+      'data: [DONE]'//achar(10)
+    first = 'data: {"choices":[{"delta":{"content":"he"}}]}'//achar(10)
+    chunk_error%code = ''
+    call on_chunk(first, chunk_error)
+    if (chunk_error%failed()) then
+      error = chunk_error
+      return
+    end if
+    if (streamed_delta /= 'he') error%code = 'TEST_INCREMENTAL'
+    call on_chunk(body(len(first) + 1:), chunk_error)
+    if (chunk_error%failed()) error = chunk_error
   end function
 
   function fake_gemini(url, payload, api_key, error) result(body)
@@ -193,6 +219,14 @@ contains
       'openai stream arguments')
     call check(res%usage%input_tokens == 4 .and. res%usage%output_tokens == 2, &
       'openai stream usage')
+    openai%transport => null()
+    openai%chunk_transport => fake_openai_chunk_stream
+    streamed_delta = ''
+    call openai%generate_stream(req, collect_delta, no_ctx, res, error)
+    call check(.not. error%failed(), 'openai chunk stream error')
+    call check(streamed_delta == 'hello', 'openai chunk stream deltas')
+    call check(res%message%content == 'hello', 'openai chunk stream content')
+    openai%chunk_transport => null()
     gemini%base_url = 'https://example.test'
     gemini%model_name = 'gemini-test'
     gemini%api_key = 'gk'

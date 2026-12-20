@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cpp`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
-- version: `0.19.0`
+- version: `0.20.0`
 - install: `xrepo install praxo-core-cpp`
 - install_source: `CMake source build (see README)`
-- source_tag: `cpp/v0.19.0`
+- source_tag: `cpp/v0.20.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cpp/
@@ -58,7 +58,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (transport seam) (`OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason)
+- OpenAI-compatible model: native (transport seam) (`OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason; `OpenAICompatibleChunkTransport` adds interruptible chunked delivery with incremental `on_delta` callbacks)
 - Anthropic model: native (transport seam) (`Anthropic`; caller supplies HTTP and streaming transports; Anthropic SSE reassembly)
 - Gemini model: native (transport seam) (`Gemini`; caller supplies HTTP and streaming transports; Gemini SSE reassembly)
 - MCP client: native (transport seam) (`McpClient`; caller supplies `McpTransport`)

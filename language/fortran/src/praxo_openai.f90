@@ -6,8 +6,8 @@ module praxo_openai
     json_kind, json_text, json_real
   implicit none
   private
-  public :: openai_transport, openai_compatible
-
+  public :: openai_transport, openai_chunk_callback, openai_chunk_transport, &
+    openai_compatible
   abstract interface
     function openai_transport(url, payload, api_key, error) result(body)
       import sdk_error
@@ -15,19 +15,30 @@ module praxo_openai
       type(sdk_error), intent(out) :: error
       character(:), allocatable :: body
     end function
+    subroutine openai_chunk_callback(chunk, error)
+      import sdk_error
+      character(*), intent(in) :: chunk
+      type(sdk_error), intent(inout) :: error
+    end subroutine
+    function openai_chunk_transport(url, payload, api_key, on_chunk, error) result(body)
+      import sdk_error, openai_chunk_callback
+      character(*), intent(in) :: url, payload, api_key
+      procedure(openai_chunk_callback) :: on_chunk
+      type(sdk_error), intent(out) :: error
+      character(:), allocatable :: body
+    end function
   end interface
-
   type :: partial_call
     character(:), allocatable :: id
     character(:), allocatable :: name
     character(:), allocatable :: arguments
   end type
-
   type, extends(model) :: openai_compatible
     character(:), allocatable :: base_url
     character(:), allocatable :: model_name
     character(:), allocatable :: api_key
     procedure(openai_transport), pointer, nopass :: transport => null()
+    procedure(openai_chunk_transport), pointer, nopass :: chunk_transport => null()
   contains
     procedure :: generate => generate_openai
     procedure :: generate_stream => generate_stream_openai
@@ -53,30 +64,108 @@ contains
     if (error%failed()) return
     call map_response(body, res, error)
   end subroutine
-
-  subroutine generate_stream_openai(self, req, on_delta, ctx, res, error)
+  recursive subroutine generate_stream_openai(self, req, on_delta, ctx, res, error)
     class(openai_compatible), intent(inout) :: self
     type(request), intent(in) :: req
     procedure(delta_interface) :: on_delta
     class(*), pointer, intent(in) :: ctx
     type(response), intent(out) :: res
     type(sdk_error), intent(out) :: error
-    character(:), allocatable :: payload, body
+    character(:), allocatable :: payload, body, pending
     if (.not. allocated(self%base_url) .or. len_trim(self%base_url) == 0) then
       error%code = 'PROVIDER_HTTP'
       return
     end if
-    if (.not. associated(self%transport)) then
+    if (.not. associated(self%chunk_transport) .and. &
+        .not. associated(self%transport)) then
       error%code = 'PROVIDER_HTTP'
       return
     end if
     payload = build_payload(self, req, .true.)
+    if (associated(self%chunk_transport)) then
+      pending = ''
+      body = self%chunk_transport(endpoint(self%base_url), payload, &
+        string_value(self%api_key), chunk_handler, error)
+      if (error%failed()) return
+      if (len(pending) > 0) then
+        call emit_openai_line(pending, on_delta, ctx, error)
+        pending = ''
+        if (error%failed()) return
+      end if
+      call map_stream_response(body, noop_delta, ctx, res, error)
+      return
+    end if
     body = self%transport(endpoint(self%base_url), payload, &
       string_value(self%api_key), error)
     if (error%failed()) return
     call map_stream_response(body, on_delta, ctx, res, error)
+  contains
+    subroutine chunk_handler(chunk, chunk_error)
+      character(*), intent(in) :: chunk
+      type(sdk_error), intent(inout) :: chunk_error
+      integer :: position
+      character :: current
+      do position = 1, len(chunk)
+        current = chunk(position:position)
+        pending = pending // current
+        if (current == achar(10)) then
+          call emit_openai_line(pending(:len(pending) - 1), on_delta, ctx, &
+            chunk_error)
+          pending = ''
+          if (chunk_error%failed()) return
+        end if
+      end do
+    end subroutine
+    subroutine noop_delta(noop_ctx, delta, delta_error)
+      class(*), pointer, intent(in) :: noop_ctx
+      character(*), intent(in) :: delta
+      type(sdk_error), intent(inout) :: delta_error
+      if (associated(noop_ctx) .and. len(delta) < 0) delta_error%code = ''
+    end subroutine
   end subroutine
-
+  subroutine emit_openai_line(line, on_delta, ctx, error)
+    character(*), intent(in) :: line
+    procedure(delta_interface) :: on_delta
+    class(*), pointer, intent(in) :: ctx
+    type(sdk_error), intent(inout) :: error
+    type(json_document) :: doc
+    type(sdk_error) :: parse_error
+    integer :: length, node, delta, i
+    integer, allocatable :: choices(:)
+    character(:), allocatable :: clean, chunk, text
+    clean = trim(adjustl(line))
+    length = len(clean)
+    if (length > 0) then
+      if (clean(length:length) == achar(13)) clean = clean(:length - 1)
+    end if
+    if (len_trim(clean) < 5) return
+    if (clean(1:5) /= 'data:') return
+    if (len(clean) > 5) then
+      chunk = trim(adjustl(clean(6:)))
+    else
+      chunk = ''
+    end if
+    if (len_trim(chunk) == 0 .or. trim(chunk) == '[DONE]') return
+    call parse_json(trim(chunk), doc, parse_error)
+    if (parse_error%failed()) then
+      error%code = 'MODEL_STREAM'
+      return
+    end if
+    node = json_get(doc, 1, 'choices')
+    if (json_kind(doc, node) /= 'A') return
+    choices = json_children(doc, node)
+    do i = 1, size(choices)
+      delta = json_get(doc, choices(i), 'delta')
+      if (json_kind(doc, delta) /= 'O') cycle
+      node = json_get(doc, delta, 'content')
+      if (json_kind(doc, node) /= 'S') cycle
+      text = json_text(doc, node)
+      if (len(text) > 0) then
+        call on_delta(ctx, text, error)
+        if (error%failed()) return
+      end if
+    end do
+  end subroutine
   subroutine map_stream_response(body, on_delta, ctx, res, error)
     character(*), intent(in) :: body
     procedure(delta_interface) :: on_delta
@@ -92,7 +181,6 @@ contains
     character(:), allocatable :: line, chunk, text, reason, arguments
     logical :: done, ok
     real(real64) :: value
-
     res%message%role = 'assistant'
     res%message%content = ''
     call_count = 0
@@ -103,7 +191,6 @@ contains
       calls(i)%name = ''
       calls(i)%arguments = ''
     end do
-
     start = 1
     do while (start <= len(body) .and. .not. error%failed() .and. .not. done)
       newline = index(body(start:), achar(10))
@@ -237,7 +324,6 @@ contains
       end do
     end if
   end subroutine
-
   function build_payload(self, req, stream) result(payload)
     class(openai_compatible), intent(in) :: self
     type(request), intent(in) :: req
@@ -297,7 +383,6 @@ contains
     end if
     payload = payload//'}'
   end function
-
   subroutine map_response(body, res, error)
     character(*), intent(in) :: body
     type(response), intent(out) :: res
@@ -363,7 +448,6 @@ contains
       if (ok) res%usage%output_tokens = int(value, int64)
     end if
   end subroutine
-
   function endpoint(base) result(url)
     character(*), intent(in) :: base
     character(:), allocatable :: url

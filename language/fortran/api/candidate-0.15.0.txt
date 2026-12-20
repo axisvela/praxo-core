@@ -982,11 +982,23 @@ character(:), allocatable :: output
 end interface declaration
 
 module praxo_openai
-public :: openai_compatible, openai_transport
+public :: openai_chunk_callback, openai_chunk_transport, openai_compatible, openai_transport
 abstract interface
 function openai_transport(url, payload, api_key, error) result(body)
 import sdk_error
 character(*), intent(in) :: url, payload, api_key
+type(sdk_error), intent(out) :: error
+character(:), allocatable :: body
+end function
+subroutine openai_chunk_callback(chunk, error)
+import sdk_error
+character(*), intent(in) :: chunk
+type(sdk_error), intent(inout) :: error
+end subroutine
+function openai_chunk_transport(url, payload, api_key, on_chunk, error) result(body)
+import sdk_error, openai_chunk_callback
+character(*), intent(in) :: url, payload, api_key
+procedure(openai_chunk_callback) :: on_chunk
 type(sdk_error), intent(out) :: error
 character(:), allocatable :: body
 end function
@@ -996,11 +1008,16 @@ character(:), allocatable :: base_url
 character(:), allocatable :: model_name
 character(:), allocatable :: api_key
 procedure(openai_transport), pointer, nopass :: transport => null()
+procedure(openai_chunk_transport), pointer, nopass :: chunk_transport => null()
 contains
 procedure :: generate => generate_openai
 procedure :: generate_stream => generate_stream_openai
 end type
 function openai_transport(url, payload, api_key, error) result(body)
+end interface declaration
+subroutine openai_chunk_callback(chunk, error)
+end interface declaration
+function openai_chunk_transport(url, payload, api_key, on_chunk, error) result(body)
 end interface declaration
 subroutine generate_openai(self, req, res, error)
 class(openai_compatible), intent(inout) :: self
@@ -1008,7 +1025,7 @@ type(request), intent(in) :: req
 type(response), intent(out) :: res
 type(sdk_error), intent(out) :: error
 end interface declaration
-subroutine generate_stream_openai(self, req, on_delta, ctx, res, error)
+recursive subroutine generate_stream_openai(self, req, on_delta, ctx, res, error)
 class(openai_compatible), intent(inout) :: self
 type(request), intent(in) :: req
 class(*), pointer, intent(in) :: ctx

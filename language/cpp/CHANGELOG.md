@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-20
+
+Source tag `cpp/v0.20.0`.
+
+- Add `OpenAICompatibleChunkCallback` and `OpenAICompatibleChunkTransport` with
+  constructor support for interruptible chunked stream delivery and incremental
+  `on_delta` callbacks while retaining final SSE response reassembly.
+
 ## 0.19.0 - 2026-12-20
 
 Source tag `cpp/v0.19.0`.

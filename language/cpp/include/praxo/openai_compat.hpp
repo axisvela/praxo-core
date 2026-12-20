@@ -24,15 +24,22 @@ using OpenAICompatibleTransport = std::function<Json(
 using OpenAICompatibleStreamTransport = std::function<std::string(
     const std::string& url, const Json& payload,
     const std::map<std::string, std::string>& headers)>;
+using OpenAICompatibleChunkCallback = std::function<void(const std::string& chunk)>;
+using OpenAICompatibleChunkTransport = std::function<std::string(
+    const std::string& url, const Json& payload,
+    const std::map<std::string, std::string>& headers,
+    const OpenAICompatibleChunkCallback& on_chunk)>;
 
 class OpenAICompatible : public Model {
 public:
     OpenAICompatible(OpenAICompatibleOptions options,
                      OpenAICompatibleTransport transport,
-                     OpenAICompatibleStreamTransport stream_transport = {})
+                     OpenAICompatibleStreamTransport stream_transport = {},
+                     OpenAICompatibleChunkTransport chunk_transport = {})
         : options_(std::move(options)),
           transport_(std::move(transport)),
-          stream_transport_(std::move(stream_transport)) {}
+          stream_transport_(std::move(stream_transport)),
+          chunk_transport_(std::move(chunk_transport)) {}
 
     Json build_payload(const Request& request) const {
         Json messages = Json::array();
@@ -108,7 +115,7 @@ public:
         if (options_.base_url.empty()) {
             throw PraxoError("PROVIDER_HTTP", "provider base URL is required");
         }
-        if (!stream_transport_) {
+        if (!stream_transport_ && !chunk_transport_) {
             throw PraxoError(
                 "PROVIDER_HTTP",
                 "an OpenAI-compatible streaming transport is required");
@@ -121,6 +128,52 @@ public:
         }
         Json payload = build_payload(request);
         payload["stream"] = true;
+        if (chunk_transport_) {
+            auto emit_line = [&](const std::string& raw) {
+                std::size_t begin = raw.find_first_not_of(" \t\r");
+                if (begin == std::string::npos) return;
+                std::string line = raw.substr(begin);
+                while (!line.empty() &&
+                       (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) {
+                    line.pop_back();
+                }
+                if (line.rfind("data:", 0) != 0) return;
+                std::string data = line.substr(5);
+                std::size_t offset = data.find_first_not_of(" \t");
+                if (offset == std::string::npos) return;
+                data = data.substr(offset);
+                if (data == "[DONE]") return;
+                try {
+                    Json event = Json::parse(data);
+                    const Json& choices = event.at("choices");
+                    if (!choices.is_array()) return;
+                    for (const auto& choice : choices.as_array()) {
+                        const Json& delta = choice.at("delta");
+                        if (!delta.is_object()) continue;
+                        const Json& content = delta.at("content");
+                        if (content.is_string() && !content.as_string().empty()) {
+                            on_delta(content.as_string());
+                        }
+                    }
+                } catch (const std::exception&) {
+                }
+            };
+            std::string pending;
+            std::string body = chunk_transport_(
+                endpoint(), payload, headers,
+                [&](const std::string& chunk) {
+                    pending.append(chunk);
+                    std::size_t newline = 0;
+                    while ((newline = pending.find('\n')) != std::string::npos) {
+                        std::string line = pending.substr(0, newline);
+                        pending.erase(0, newline + 1);
+                        emit_line(line);
+                    }
+                });
+            if (!pending.empty()) emit_line(pending);
+            const std::function<void(const std::string&)> ignore;
+            return parse_sse_response(body, ignore);
+        }
         return parse_sse_response(
             stream_transport_(endpoint(), payload, headers), on_delta);
     }
@@ -195,6 +248,7 @@ private:
     OpenAICompatibleOptions options_;
     OpenAICompatibleTransport transport_;
     OpenAICompatibleStreamTransport stream_transport_;
+    OpenAICompatibleChunkTransport chunk_transport_;
 };
 
 }  // namespace praxo

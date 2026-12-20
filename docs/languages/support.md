@@ -146,14 +146,14 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | --- | --- | --- | --- |
 | C | `0.25.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
 | C# | `0.20.0` | [NuGet `0.16.0`](https://www.nuget.org/packages/Praxo.Core) | recorded versions differ |
-| C++ | `0.19.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
+| C++ | `0.20.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.16.0` | no recorded publication | availability not inferred |
 | D | `0.16.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
 | Dart | `0.16.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | recorded versions differ |
 | Delphi / Free Pascal | `0.17.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
 | Elixir | `0.20.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core) | recorded versions differ |
 | Erlang | `0.19.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
-| Fortran | `0.19.0` | no recorded publication | availability not inferred |
+| Fortran | `0.20.0` | no recorded publication | availability not inferred |
 | Octave | `0.17.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.19.1` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
 | Haskell | `0.18.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
