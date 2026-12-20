@@ -43,6 +43,7 @@ def main():
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     flags = ["-Mobjfpc", "-Scghi", "-O2", "-Fusrc"]
+    subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo_pattern.pas"], cwd=ROOT, check=True)
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo.pas"], cwd=ROOT, check=True)
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo_core.pas"], cwd=ROOT, check=True)
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo_openai.pas"], cwd=ROOT, check=True)

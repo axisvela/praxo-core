@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
+  structural backtracking guards, rejecting unsupported syntax and pathological
+  quantifier or nesting structures, and align malformed schema shape handling.
+
 ## 0.17.0 - 2026-12-20
 
 Source tag `delphi/v0.17.0`.
