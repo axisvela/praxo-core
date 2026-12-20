@@ -1,9 +1,28 @@
-static void agent_emit(const PxAgentOptions *options, const char *kind) {
+#if defined(_MSC_VER)
+#define PX_AGENT_THREAD_LOCAL __declspec(thread)
+#else
+#define PX_AGENT_THREAD_LOCAL _Thread_local
+#endif
+
+static PX_AGENT_THREAD_LOCAL PxArena *agent_current_arena = NULL;
+static PX_AGENT_THREAD_LOCAL PxAgentResult *agent_current_result = NULL;
+
+static void agent_attach_secondary(const char *error) {
+    if (agent_current_result != NULL && error != NULL) {
+        px_execution_attach_secondary(agent_current_arena,
+            agent_current_result, error);
+    }
+}
+
+static const char *agent_emit(const PxAgentOptions *options,
+        const char *kind) {
     if (options->deliver_event != NULL) {
-        (void)options->deliver_event(kind, options->ctx);
-    } else if (options->emit != NULL) {
+        return options->deliver_event(kind, options->ctx);
+    }
+    if (options->emit != NULL) {
         options->emit(kind, options->ctx);
     }
+    return NULL;
 }
 
 static void agent_stream_time(char *out, size_t size) {
@@ -51,7 +70,10 @@ static PxValue *agent_fail(PxArena *arena, const PxAgentOptions *options,
     if (code != NULL && strcmp(code, "AGENT_CANCELLED") == 0) {
         agent_emit_cancel_projection(arena, options);
     }
-    agent_emit(options, "run.failed");
+    const char *report_error = agent_emit(options, "run.failed");
+    if (report_error != NULL && (code == NULL || strcmp(report_error, code) != 0)) {
+        agent_attach_secondary(report_error);
+    }
     return (PxValue *)code;
 }
 
@@ -189,7 +211,10 @@ static const char *agent_interrupt(PxArena *arena,
 
 static const char *agent_fail_run(PxArena *arena,
         const PxAgentOptions *options, size_t entered, const char *code) {
-    (void)agent_after_run(options, entered, code);
+    const char *cleanup = agent_after_run(options, entered, code);
+    if (cleanup != NULL && (code == NULL || strcmp(cleanup, code) != 0)) {
+        agent_attach_secondary(cleanup);
+    }
     agent_fail(arena, options, code);
     return code;
 }
@@ -197,6 +222,13 @@ static const char *agent_fail_run(PxArena *arena,
 static const char *agent_cancel_code(const PxAgentOptions *options) {
     return options->cancelled != NULL && options->cancelled(options->ctx)
         ? "AGENT_CANCELLED" : NULL;
+}
+
+static const char *agent_stop_code(const PxAgentOptions *options) {
+    if (px_execution_deadline_expired()) {
+        return "AGENT_DEADLINE_EXCEEDED";
+    }
+    return agent_cancel_code(options);
 }
 
 static char *sse_next_line(char **cursor) {

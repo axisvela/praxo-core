@@ -41,8 +41,9 @@ static void *agent_worker(void *raw) {
 }
 #endif
 
-const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
-        PxValue *session_messages, const char *prompt, PxAgentResult *result) {
+static const char *agent_run_impl(PxArena *arena,
+        const PxAgentOptions *options, PxValue *session_messages,
+        const char *prompt, PxAgentResult *result) {
     result->output = "";
     result->steps = 0;
     result->input_tokens = 0;
@@ -65,13 +66,19 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         }
         const char *error = middleware->before_run(middleware->ctx);
         if (error != NULL) {
-            (void)agent_after_run(options, entered, error);
+            const char *cleanup = agent_after_run(options, entered, error);
+            if (cleanup != NULL && strcmp(cleanup, error) != 0) {
+                agent_attach_secondary(cleanup);
+            }
             return error;
         }
     }
-    const char *cancelled = agent_cancel_code(options);
+    const char *cancelled = agent_stop_code(options);
     if (cancelled != NULL) {
-        (void)agent_after_run(options, entered, cancelled);
+        const char *cleanup = agent_after_run(options, entered, cancelled);
+        if (cleanup != NULL && strcmp(cleanup, cancelled) != 0) {
+            agent_attach_secondary(cleanup);
+        }
         return cancelled;
     }
     PxValue *messages = px_arr(arena);
@@ -95,7 +102,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
     }
     agent_emit(options, "run.started");
     for (int step = 1; step <= limit; step++) {
-        cancelled = agent_cancel_code(options);
+        cancelled = agent_stop_code(options);
         if (cancelled != NULL) {
             return agent_fail_run(arena, options, entered, cancelled);
         }
@@ -104,17 +111,25 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         if (model_denied != NULL) {
             return agent_fail_run(arena, options, entered, model_denied);
         }
+        cancelled = agent_stop_code(options);
+        if (cancelled != NULL) {
+            return agent_fail_run(arena, options, entered, cancelled);
+        }
         const char *stream_error = NULL;
         const char *(*on_delta)(const char *, void *) = options->on_delta;
         PxValue *response = agent_model_chain(options, 0, arena, messages,
             advertised_tools, on_delta, &stream_error);
+        if (px_execution_deadline_expired()) {
+            return agent_fail_run(arena, options, entered,
+                "AGENT_DEADLINE_EXCEEDED");
+        }
         if (stream_error != NULL) {
             return agent_fail_run(arena, options, entered, stream_error);
         }
         if (response == NULL || response->type != PX_OBJ) {
             return agent_fail_run(arena, options, entered, "MODEL_ERROR");
         }
-        cancelled = agent_cancel_code(options);
+        cancelled = agent_stop_code(options);
         if (cancelled != NULL) {
             return agent_fail_run(arena, options, entered, cancelled);
         }
@@ -148,7 +163,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             px_obj_set(arena, assistant, "role", px_str(arena, "assistant"));
             px_obj_set(arena, assistant, "content", px_str(arena, content));
             px_arr_push(arena, messages, assistant);
-            cancelled = agent_cancel_code(options);
+            cancelled = agent_stop_code(options);
             if (cancelled != NULL) {
                 return agent_fail_run(arena, options, entered, cancelled);
             }
@@ -157,7 +172,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                 agent_fail(arena, options, cleanup);
                 return cleanup;
             }
-            cancelled = agent_cancel_code(options);
+            cancelled = agent_stop_code(options);
             if (cancelled != NULL) {
                 agent_fail(arena, options, cancelled);
                 return cancelled;
@@ -183,7 +198,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
             if (deliver_error != NULL) {
                 return deliver_error;
             }
-            cancelled = agent_cancel_code(options);
+            cancelled = agent_stop_code(options);
             if (cancelled != NULL) {
                 return cancelled;
             }
@@ -196,7 +211,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         }
         PxValue *effective_calls = px_arr(arena);
         for (size_t index = 0; index < job_count; index++) {
-            cancelled = agent_cancel_code(options);
+            cancelled = agent_stop_code(options);
             if (cancelled != NULL) {
                 free(jobs);
                 return agent_fail_run(arena, options, entered, cancelled);
@@ -273,7 +288,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                     return agent_fail_run(arena, options, entered, denied);
                 }
             }
-            cancelled = agent_cancel_code(options);
+            cancelled = agent_stop_code(options);
             if (cancelled != NULL) {
                 free(jobs);
                 return agent_fail_run(arena, options, entered, cancelled);
@@ -338,7 +353,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
 #endif
         {
             for (size_t index = 0; index < job_count; index++) {
-                cancelled = agent_cancel_code(options);
+                cancelled = agent_stop_code(options);
                 if (cancelled != NULL) {
                     for (size_t clear = 0; clear < job_count; clear++) {
                         if (jobs[clear].owns_result) {
@@ -385,6 +400,16 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
                         options->tool_result_ctx);
                 }
             }
+        }
+        if (px_execution_deadline_expired()) {
+            for (size_t clear = 0; clear < job_count; clear++) {
+                if (jobs[clear].owns_result) {
+                    free(jobs[clear].result_json);
+                }
+            }
+            free(jobs);
+            return agent_fail_run(arena, options, entered,
+                "AGENT_DEADLINE_EXCEEDED");
         }
         for (size_t index = 0; index < job_count; index++) {
             PxValue *task_end = px_obj(arena);
@@ -441,4 +466,87 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         free(jobs);
     }
     return agent_fail_run(arena, options, entered, "AGENT_MAX_STEPS");
+}
+
+static void agent_record_outcome(PxArena *arena, const PxAgentOptions *options,
+        PxAgentResult *result, const char *code) {
+    if (options == NULL || options->outcome_ledger == NULL
+            || options->outcome_ledger->record_outcome == NULL) {
+        return;
+    }
+    PxOutcomeRecord record = {
+        .run_id = "run-1",
+        .session_id = "",
+        .state = "failed",
+        .reason = "EXECUTION_INTERNAL",
+        .effect_certainty = "unknown",
+        .retry_authorized = false,
+    };
+    if (code == NULL) {
+        record.state = "succeeded";
+        record.reason = "OK";
+    } else if (strcmp(code, "AGENT_CANCELLED") == 0) {
+        record.state = "cancelled";
+        record.reason = "AGENT_CANCELLED";
+    } else if (strcmp(code, "AGENT_DEADLINE_EXCEEDED") == 0) {
+        record.state = "failed";
+        record.reason = "AGENT_DEADLINE_EXCEEDED";
+    } else {
+        PxCandidateFailure failure;
+        px_candidate_failure_init(&failure);
+        px_candidate_classify(code, "run.execute", &failure);
+        if (failure.code != NULL) {
+            record.reason = failure.code;
+        } else {
+            record.reason = code;
+        }
+    }
+    const char *ledger_error = NULL;
+    if (!options->outcome_ledger->record_outcome(
+            options->outcome_ledger->ctx, &record, &ledger_error)) {
+        if (ledger_error == NULL) {
+            ledger_error = "OUTCOME_LEDGER_FAILED";
+        }
+        px_execution_attach_secondary(arena, result, ledger_error);
+    }
+}
+
+const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
+        PxValue *session_messages, const char *prompt, PxAgentResult *result) {
+    if (result != NULL) {
+        result->output = "";
+        result->steps = 0;
+        result->input_tokens = 0;
+        result->output_tokens = 0;
+        result->secondary_errors = NULL;
+        result->secondary_error_count = 0;
+    }
+    if (result == NULL) {
+        return "AGENT_INVALID_OPTIONS";
+    }
+    if (options != NULL && options->deadline_provided
+            && options->deadline_ms <= 0) {
+        const char *code = "AGENT_DEADLINE_EXCEEDED";
+        agent_record_outcome(arena, options, result, code);
+        return code;
+    }
+    PxExecutionDeadlineScope scope;
+    bool entered_deadline = false;
+    if (options != NULL && options->deadline_provided) {
+        entered_deadline = px_execution_deadline_enter(&scope,
+            options->deadline_ms);
+    }
+    PxArena *previous_arena = agent_current_arena;
+    PxAgentResult *previous_result = agent_current_result;
+    agent_current_arena = arena;
+    agent_current_result = result;
+    const char *code = agent_run_impl(arena, options, session_messages, prompt,
+        result);
+    agent_current_arena = previous_arena;
+    agent_current_result = previous_result;
+    if (entered_deadline) {
+        px_execution_deadline_leave(&scope);
+    }
+    agent_record_outcome(arena, options, result, code);
+    return code;
 }

@@ -99,9 +99,12 @@ typedef void ( * PxToolObserver ) ( const char * id , const char * name , const 
 typedef const char * ( * PxToolError ) ( const char * name , PxValue * arguments , void * ctx ) ;
 typedef struct { const char * run_id ; const char * session_id ; const char * kind ; int step ; PxValue * data ; const char * at ; } PxStreamPart ;
 typedef const char * ( * PxStreamObserver ) ( const PxStreamPart * part , void * ctx ) ;
-typedef struct { PxValue * ( * generate ) ( PxArena * arena , PxValue * messages , PxValue * tools , void * ctx ) ; PxValue * ( * invoke ) ( PxArena * arena , const char * name , PxValue * arguments , void * ctx ) ; void ( * emit ) ( const char * kind , void * ctx ) ; void * ctx ; int max_steps ; long max_tokens ; const char * ( * authorize ) ( const char * kind , const char * session_id , const char * tool_name , PxValue * arguments , void * ctx ) ; const PxAgentMiddleware * middleware ; size_t middleware_count ; const char * const * allowed_tools ; size_t allowed_tools_count ; int ( * cancelled ) ( void * ctx ) ; PxValue * ( * generate_stream ) ( PxArena * arena , PxValue * messages , PxValue * tools , const char * ( * on_delta ) ( const char * delta , void * ctx ) , void * ctx , const char * * error ) ; const char * ( * on_delta ) ( const char * delta , void * ctx ) ; int max_parallel_tools ; const char * const * interrupt_on ; size_t interrupt_on_count ; PxInterruptHandler on_interrupt ; _Bool require_policy ; _Bool require_tool_scope ; const PxModelMiddlewareEntry * model_middleware ; size_t model_middleware_count ; PxToolObserver on_tool_result ; void * tool_result_ctx ; PxToolError tool_error ; const char * ( * deliver_event ) ( const char * kind , void * ctx ) ; PxValue * tools ; PxStreamObserver on_stream ; void * stream_ctx ; } PxAgentOptions ;
+typedef struct { const char * run_id ; const char * session_id ; const char * state ; const char * reason ; const char * effect_certainty ; _Bool retry_authorized ; } PxOutcomeRecord ;
+typedef struct PxOutcomeLedger PxOutcomeLedger ;
+struct PxOutcomeLedger { void * ctx ; _Bool ( * record_outcome ) ( void * ctx , const PxOutcomeRecord * record , const char * * error ) ; } ;
+typedef struct { PxValue * ( * generate ) ( PxArena * arena , PxValue * messages , PxValue * tools , void * ctx ) ; PxValue * ( * invoke ) ( PxArena * arena , const char * name , PxValue * arguments , void * ctx ) ; void ( * emit ) ( const char * kind , void * ctx ) ; void * ctx ; int max_steps ; long max_tokens ; const char * ( * authorize ) ( const char * kind , const char * session_id , const char * tool_name , PxValue * arguments , void * ctx ) ; const PxAgentMiddleware * middleware ; size_t middleware_count ; const char * const * allowed_tools ; size_t allowed_tools_count ; int ( * cancelled ) ( void * ctx ) ; PxValue * ( * generate_stream ) ( PxArena * arena , PxValue * messages , PxValue * tools , const char * ( * on_delta ) ( const char * delta , void * ctx ) , void * ctx , const char * * error ) ; const char * ( * on_delta ) ( const char * delta , void * ctx ) ; int max_parallel_tools ; const char * const * interrupt_on ; size_t interrupt_on_count ; PxInterruptHandler on_interrupt ; _Bool require_policy ; _Bool require_tool_scope ; const PxModelMiddlewareEntry * model_middleware ; size_t model_middleware_count ; PxToolObserver on_tool_result ; void * tool_result_ctx ; PxToolError tool_error ; const char * ( * deliver_event ) ( const char * kind , void * ctx ) ; PxValue * tools ; PxStreamObserver on_stream ; void * stream_ctx ; _Bool deadline_provided ; long long deadline_ms ; const PxOutcomeLedger * outcome_ledger ; } PxAgentOptions ;
 const char * px_parse_sse_stream ( PxArena * arena , const char * text , PxValue * * response ) ;
-typedef struct { const char * output ; int steps ; long input_tokens ; long output_tokens ; } PxAgentResult ;
+typedef struct { const char * output ; int steps ; long input_tokens ; long output_tokens ; const char * * secondary_errors ; size_t secondary_error_count ; } PxAgentResult ;
 const char * px_agent_run ( PxArena * arena , const PxAgentOptions * options , PxValue * session_messages , const char * prompt , PxAgentResult * result ) ;
 
 ## include/praxo_execution.h
@@ -120,6 +123,26 @@ _Bool px_candidate_boundary ( const char * boundary , PxCandidateFailure * out )
 _Bool px_candidate_classify ( const char * code , const char * boundary , PxCandidateFailure * out ) ;
 PxValue * px_candidate_failure_project ( PxArena * arena , const PxCandidateFailure * failure ) ;
 const char * px_candidate_agent_run ( PxArena * arena , const PxAgentOptions * options , const PxCandidateControls * controls , PxValue * session_messages , const char * prompt , PxAgentResult * result , PxCandidateFailure * failure ) ;
+typedef struct { _Bool active ; _Bool owned ; long long deadline_ns ; } PxExecutionDeadlineScope ;
+typedef struct { PxOutcomeRecord * records ; size_t count ; size_t capacity ; PxOutcomeLedger ledger ; } PxMemoryOutcomeLedger ;
+_Bool px_execution_deadline_enter ( PxExecutionDeadlineScope * scope , long long timeout_ms ) ;
+void px_execution_deadline_leave ( const PxExecutionDeadlineScope * scope ) ;
+_Bool px_execution_deadline_active ( void ) ;
+_Bool px_execution_deadline_expired ( void ) ;
+_Bool px_execution_deadline_owned ( void ) ;
+_Bool px_execution_deadline_current_ms ( long long * deadline_ms ) ;
+_Bool px_execution_deadline_remaining_ms ( long long * remaining_ms ) ;
+const char * px_outcome_record_validate ( const PxOutcomeRecord * record ) ;
+void px_execution_attach_secondary ( PxArena * arena , PxAgentResult * result , const char * error ) ;
+void px_memory_outcome_ledger_init ( PxMemoryOutcomeLedger * ledger ) ;
+void px_memory_outcome_ledger_free ( PxMemoryOutcomeLedger * ledger ) ;
+const PxOutcomeLedger * px_memory_outcome_ledger_interface ( PxMemoryOutcomeLedger * ledger ) ;
+_Bool px_memory_outcome_ledger_validate ( const PxOutcomeRecord * record ) ;
+_Bool px_memory_outcome_ledger_record ( void * ctx , const PxOutcomeRecord * record , const char * * error ) ;
+_Bool px_memory_outcome_ledger_load ( const PxMemoryOutcomeLedger * ledger , const char * run_id , PxOutcomeRecord * out ) ;
+size_t px_memory_outcome_ledger_count ( const PxMemoryOutcomeLedger * ledger ) ;
+size_t px_memory_outcome_ledger_all ( const PxMemoryOutcomeLedger * ledger , const PxOutcomeRecord * * out ) ;
+_Bool px_memory_outcome_ledger_get ( const PxMemoryOutcomeLedger * ledger , size_t index , PxOutcomeRecord * out ) ;
 void px_execution_outcome_init ( PxExecutionOutcome * outcome ) ;
 _Bool px_execution_outcome ( PxExecutionOutcome * outcome , const char * state , const char * reason , const char * effect_certainty , _Bool effect_verified , _Bool retry_safe ) ;
 _Bool px_metric_label_allowed ( const char * label ) ;

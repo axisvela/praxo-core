@@ -3,6 +3,11 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <time.h>
+#endif
 
 static bool same(const char *left, const char *right) {
     return left != NULL && right != NULL && strcmp(left, right) == 0;
@@ -776,6 +781,348 @@ static void test_obs01(void) {
     px_arena_free(&arena);
 }
 
+static void runtime_sleep_ms(int milliseconds) {
+#if defined(_WIN32)
+    Sleep((DWORD)milliseconds);
+#else
+    struct timespec delay;
+    delay.tv_sec = milliseconds / 1000;
+    delay.tv_nsec = (long)(milliseconds % 1000) * 1000000L;
+    nanosleep(&delay, NULL);
+#endif
+}
+
+static bool ledger_failure(void *ctx, const PxOutcomeRecord *record,
+        const char **error) {
+    (void)ctx;
+    (void)record;
+    *error = "LEDGER_DOWN";
+    return false;
+}
+
+typedef struct {
+    int model_calls;
+    bool saw_remaining;
+    bool saw_owned;
+    int sleep_ms;
+} RuntimeState;
+
+static PxValue *runtime_model(PxArena *arena, PxValue *messages, PxValue *tools,
+        void *ctx) {
+    (void)messages;
+    (void)tools;
+    RuntimeState *state = ctx;
+    state->model_calls++;
+    long long remaining = 0;
+    state->saw_remaining = px_execution_deadline_remaining_ms(&remaining)
+        && remaining > 0;
+    state->saw_owned = px_execution_deadline_owned();
+    if (state->sleep_ms > 0) {
+        runtime_sleep_ms(state->sleep_ms);
+    }
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "done"));
+    return response;
+}
+
+static void test_runtime_deadline_success(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxMemoryOutcomeLedger ledger;
+    px_memory_outcome_ledger_init(&ledger);
+    RuntimeState state;
+    memset(&state, 0, sizeof(state));
+    PxAgentOptions options = {
+        .generate = runtime_model,
+        .ctx = &state,
+        .deadline_provided = true,
+        .deadline_ms = 1000,
+        .outcome_ledger = px_memory_outcome_ledger_interface(&ledger),
+    };
+    PxAgentResult result;
+    memset(&result, 0, sizeof(result));
+    assert(px_agent_run(&arena, &options, NULL, "go", &result) == NULL);
+    assert(strcmp(result.output, "done") == 0);
+    assert(state.saw_remaining);
+    assert(state.saw_owned);
+    assert(!px_execution_deadline_active());
+    assert(!px_execution_deadline_owned());
+    const PxOutcomeRecord *records = NULL;
+    assert(px_memory_outcome_ledger_all(&ledger, &records) == 1);
+    assert(strcmp(records[0].state, "succeeded") == 0);
+    assert(strcmp(records[0].reason, "OK") == 0);
+    assert(strcmp(records[0].effect_certainty, "unknown") == 0);
+    assert(!records[0].retry_authorized);
+    PxOutcomeRecord loaded;
+    assert(px_memory_outcome_ledger_load(&ledger, records[0].run_id,
+        &loaded));
+    assert(strcmp(loaded.reason, "OK") == 0);
+    px_memory_outcome_ledger_free(&ledger);
+    px_arena_free(&arena);
+}
+
+static void test_runtime_deadline_expiry(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxMemoryOutcomeLedger ledger;
+    px_memory_outcome_ledger_init(&ledger);
+    RuntimeState state;
+    memset(&state, 0, sizeof(state));
+    state.sleep_ms = 40;
+    PxAgentOptions options = {
+        .generate = runtime_model,
+        .ctx = &state,
+        .deadline_provided = true,
+        .deadline_ms = 10,
+        .outcome_ledger = px_memory_outcome_ledger_interface(&ledger),
+    };
+    PxAgentResult result;
+    memset(&result, 0, sizeof(result));
+    const char *code = px_agent_run(&arena, &options, NULL, "go", &result);
+    assert(same(code, "AGENT_DEADLINE_EXCEEDED"));
+    assert(state.model_calls == 1);
+    assert(!px_execution_deadline_active());
+    assert(!px_execution_deadline_expired());
+    const PxOutcomeRecord *records = NULL;
+    assert(px_memory_outcome_ledger_all(&ledger, &records) == 1);
+    assert(strcmp(records[0].state, "failed") == 0);
+    assert(strcmp(records[0].reason, "AGENT_DEADLINE_EXCEEDED") == 0);
+    assert(strcmp(records[0].effect_certainty, "unknown") == 0);
+    assert(!records[0].retry_authorized);
+
+    PxMemoryOutcomeLedger rejected;
+    px_memory_outcome_ledger_init(&rejected);
+    RuntimeState untouched;
+    memset(&untouched, 0, sizeof(untouched));
+    PxAgentOptions invalid = {
+        .generate = runtime_model,
+        .ctx = &untouched,
+        .deadline_provided = true,
+        .deadline_ms = 0,
+        .outcome_ledger = px_memory_outcome_ledger_interface(&rejected),
+    };
+    assert(same(px_agent_run(&arena, &invalid, NULL, "go", &result),
+        "AGENT_DEADLINE_EXCEEDED"));
+    assert(untouched.model_calls == 0);
+    assert(px_memory_outcome_ledger_count(&rejected) == 1);
+    assert(strcmp(rejected.records[0].state, "failed") == 0);
+    assert(strcmp(rejected.records[0].reason, "AGENT_DEADLINE_EXCEEDED") == 0);
+    px_memory_outcome_ledger_free(&rejected);
+    px_memory_outcome_ledger_free(&ledger);
+    px_arena_free(&arena);
+}
+
+typedef struct {
+    int cancel;
+} RuntimeCancelState;
+
+static int runtime_cancelled(void *ctx) {
+    RuntimeCancelState *state = ctx;
+    return state->cancel;
+}
+
+static PxValue *runtime_plain_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    (void)ctx;
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "done"));
+    return response;
+}
+
+static const char *runtime_after_run(const char *error, void *ctx) {
+    (void)error;
+    RuntimeCancelState *state = ctx;
+    state->cancel = 1;
+    return NULL;
+}
+
+static void test_runtime_cancellation_ledger(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxMemoryOutcomeLedger ledger;
+    px_memory_outcome_ledger_init(&ledger);
+    RuntimeCancelState state;
+    memset(&state, 0, sizeof(state));
+    PxAgentMiddleware middleware = {
+        .after_run = runtime_after_run,
+        .ctx = &state,
+    };
+    PxAgentOptions options = {
+        .generate = runtime_plain_model,
+        .ctx = &state,
+        .cancelled = runtime_cancelled,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .outcome_ledger = px_memory_outcome_ledger_interface(&ledger),
+    };
+    PxAgentResult result;
+    memset(&result, 0, sizeof(result));
+    const char *code = px_agent_run(&arena, &options, NULL, "go", &result);
+    assert(same(code, "AGENT_CANCELLED"));
+    const PxOutcomeRecord *records = NULL;
+    assert(px_memory_outcome_ledger_all(&ledger, &records) == 1);
+    assert(strcmp(records[0].state, "cancelled") == 0);
+    assert(strcmp(records[0].reason, "AGENT_CANCELLED") == 0);
+    assert(!records[0].retry_authorized);
+    px_memory_outcome_ledger_free(&ledger);
+    px_arena_free(&arena);
+}
+
+static PxValue *runtime_failing_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)arena;
+    (void)messages;
+    (void)tools;
+    (void)ctx;
+    return NULL;
+}
+
+static const char *runtime_cleanup_failure(const char *error, void *ctx) {
+    (void)error;
+    (void)ctx;
+    return "EXECUTION_CLEANUP_FAILED";
+}
+
+static const char *runtime_report_failure(const char *kind, void *ctx) {
+    (void)ctx;
+    return same(kind, "run.failed") ? "SINK_DELIVERY_FAILED" : NULL;
+}
+
+static void test_runtime_secondary_retention(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxAgentMiddleware middleware = {
+        .after_run = runtime_cleanup_failure,
+    };
+    PxOutcomeLedger ledger = {
+        .ctx = NULL,
+        .record_outcome = ledger_failure,
+    };
+    PxAgentOptions options = {
+        .generate = runtime_failing_model,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .deliver_event = runtime_report_failure,
+        .outcome_ledger = &ledger,
+    };
+    PxAgentResult result;
+    memset(&result, 0, sizeof(result));
+    const char *code = px_agent_run(&arena, &options, NULL, "go", &result);
+    assert(same(code, "MODEL_ERROR"));
+    assert(result.secondary_error_count == 3);
+    assert(same(result.secondary_errors[0], "EXECUTION_CLEANUP_FAILED"));
+    assert(same(result.secondary_errors[1], "SINK_DELIVERY_FAILED"));
+    assert(same(result.secondary_errors[2], "LEDGER_DOWN"));
+}
+
+static void test_runtime_candidate_ledger(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxMemoryOutcomeLedger ledger;
+    px_memory_outcome_ledger_init(&ledger);
+    PxCandidateControls controls;
+    px_candidate_controls_init(&controls);
+    controls.allow_without_policy = true;
+    controls.tool_scope_provided = true;
+    RuntimeState state;
+    memset(&state, 0, sizeof(state));
+    PxAgentOptions options = {
+        .generate = runtime_model,
+        .ctx = &state,
+        .deadline_provided = true,
+        .deadline_ms = 1000,
+        .outcome_ledger = px_memory_outcome_ledger_interface(&ledger),
+    };
+    PxAgentResult result;
+    memset(&result, 0, sizeof(result));
+    PxCandidateFailure failure;
+    assert(px_candidate_agent_run(&arena, &options, &controls, NULL, "go",
+        &result, &failure) == NULL);
+    const PxOutcomeRecord *records = NULL;
+    assert(px_memory_outcome_ledger_all(&ledger, &records) == 1);
+    assert(strcmp(records[0].state, "succeeded") == 0);
+    assert(strcmp(records[0].reason, "OK") == 0);
+    px_memory_outcome_ledger_free(&ledger);
+
+    px_memory_outcome_ledger_init(&ledger);
+    RuntimeState slow;
+    memset(&slow, 0, sizeof(slow));
+    slow.sleep_ms = 40;
+    options.ctx = &slow;
+    options.deadline_ms = 10;
+    options.outcome_ledger = px_memory_outcome_ledger_interface(&ledger);
+    const char *code = px_candidate_agent_run(&arena, &options, &controls,
+        NULL, "go", &result, &failure);
+    assert(same(code, "AGENT_DEADLINE_EXCEEDED"));
+    assert(same(failure.code, "AGENT_DEADLINE_EXCEEDED"));
+    assert(same(failure.category, "lifecycle"));
+    assert(px_memory_outcome_ledger_all(&ledger, &records) == 1);
+    assert(strcmp(records[0].state, "failed") == 0);
+    assert(strcmp(records[0].reason, "AGENT_DEADLINE_EXCEEDED") == 0);
+    px_memory_outcome_ledger_free(&ledger);
+    px_arena_free(&arena);
+}
+
+static void test_runtime_outcome_validation(void) {
+    PxOutcomeRecord record = {
+        .run_id = "run-1",
+        .session_id = "s1",
+        .state = "succeeded",
+        .reason = "OK",
+        .effect_certainty = "unknown",
+        .retry_authorized = false,
+    };
+    assert(px_outcome_record_validate(&record) == NULL);
+    assert(px_memory_outcome_ledger_validate(&record));
+    PxOutcomeRecord invalid = record;
+    invalid.run_id = "";
+    assert(px_outcome_record_validate(&invalid) != NULL);
+    assert(!px_memory_outcome_ledger_validate(&invalid));
+    invalid = record;
+    invalid.state = "completed";
+    assert(!px_memory_outcome_ledger_validate(&invalid));
+    invalid = record;
+    invalid.reason = "";
+    assert(!px_memory_outcome_ledger_validate(&invalid));
+    invalid = record;
+    invalid.effect_certainty = "bogus";
+    assert(!px_memory_outcome_ledger_validate(&invalid));
+    invalid = record;
+    invalid.retry_authorized = true;
+    assert(!px_memory_outcome_ledger_validate(&invalid));
+    invalid = record;
+    invalid.effect_certainty = "committed";
+    invalid.retry_authorized = true;
+    assert(px_memory_outcome_ledger_validate(&invalid));
+
+    PxMemoryOutcomeLedger ledger;
+    px_memory_outcome_ledger_init(&ledger);
+    const char *error = NULL;
+    assert(px_memory_outcome_ledger_record(&ledger, &invalid, &error));
+    assert(px_memory_outcome_ledger_count(&ledger) == 1);
+    error = NULL;
+    PxOutcomeRecord rejected = record;
+    rejected.reason = "";
+    assert(!px_memory_outcome_ledger_record(&ledger, &rejected, &error));
+    assert(same(error, "AGENT_INVALID_OPTIONS"));
+    PxOutcomeRecord second = record;
+    second.run_id = "run-2";
+    assert(px_memory_outcome_ledger_record(&ledger, &second, &error));
+    assert(px_memory_outcome_ledger_count(&ledger) == 2);
+    PxOutcomeRecord replacement = record;
+    replacement.reason = "AGENT_DEADLINE_EXCEEDED";
+    replacement.state = "failed";
+    assert(px_memory_outcome_ledger_record(&ledger, &replacement, &error));
+    assert(px_memory_outcome_ledger_count(&ledger) == 2);
+    PxOutcomeRecord loaded;
+    assert(px_memory_outcome_ledger_load(&ledger, "run-1", &loaded));
+    assert(strcmp(loaded.reason, "AGENT_DEADLINE_EXCEEDED") == 0);
+    assert(!px_memory_outcome_ledger_load(&ledger, "missing", &loaded));
+    px_memory_outcome_ledger_free(&ledger);
+}
+
 int main(int argc, char **argv) {
     const char *name = argc > 1 ? argv[1] : NULL;
     if (name == NULL || strcmp(name, "exec-01") == 0) {
@@ -803,6 +1150,24 @@ int main(int argc, char **argv) {
     }
     if (name == NULL || strcmp(name, "obs-01") == 0) {
         test_obs01();
+    }
+    if (name == NULL || strcmp(name, "runtime-deadline-success") == 0) {
+        test_runtime_deadline_success();
+    }
+    if (name == NULL || strcmp(name, "runtime-deadline-expiry") == 0) {
+        test_runtime_deadline_expiry();
+    }
+    if (name == NULL || strcmp(name, "runtime-cancellation") == 0) {
+        test_runtime_cancellation_ledger();
+    }
+    if (name == NULL || strcmp(name, "runtime-secondary") == 0) {
+        test_runtime_secondary_retention();
+    }
+    if (name == NULL || strcmp(name, "runtime-outcome") == 0) {
+        test_runtime_outcome_validation();
+    }
+    if (name == NULL || strcmp(name, "runtime-candidate") == 0) {
+        test_runtime_candidate_ledger();
     }
     printf("C execution contract tests passed: %s\n",
         name == NULL ? "all" : name);

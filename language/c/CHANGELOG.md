@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add execution deadlines, outcome ledger recording, and local secondary-error retention to agent and candidate runs.
+
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, reject unsupported syntax and malformed
   schema shapes, and keep the pattern matcher in internal parser/matcher units.
