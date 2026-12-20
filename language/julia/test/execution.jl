@@ -212,6 +212,86 @@ end
     @test !Candidate.is_requested(committed_token)
 end
 
+@testset "Cancellation stream projection" begin
+    cancelled = Ref(false)
+    parts = StreamPart[]
+    events = String[]
+    order = Symbol[]
+    sink = CandSink(on_event = event -> begin
+        push!(events, event.type)
+        event.type == "run.completed" && push!(order, :completed)
+        event.type == "run.failed" && push!(order, :failed)
+    end)
+    options = cand_options(cand_static("done"); policy=CandPolicy(true),
+                           scope=String[], events=sink)
+    options.base.on_stream = part -> begin
+        push!(parts, part)
+        if part.kind == STREAM_VALUES && part.step == 0 &&
+           part.data isa Dict &&
+           get(part.data, "status", nothing) == "cancelled"
+            push!(order, :projection)
+        end
+    end
+    options.cancellation = () -> cancelled[]
+    push!(options.base.middleware,
+          CandMiddleware(after = (result, error) -> (cancelled[] = true)))
+    candidate_failure("AGENT_CANCELLED", "run.execute", () -> cand_run(options))
+    projections = [part for part in parts if part.kind == STREAM_VALUES &&
+        part.step == 0 && part.data isa Dict &&
+        get(part.data, "status", nothing) == "cancelled"]
+    @test length(projections) == 1
+    @test projections[1].data == Dict{String,Any}("status" => "cancelled",
+        "reason" => "AGENT_CANCELLED")
+    @test events == ["run.started", "run.failed"]
+    @test count(event -> event in ("run.completed", "run.failed"), events) == 1
+    @test findfirst(==(:projection), order) < findfirst(==(:failed), order)
+
+    late_cancel = Ref(false)
+    attempts = Ref(0)
+    failing_events = String[]
+    failing_sink = CandSink(on_event = event -> push!(failing_events, event.type))
+    failing_options = cand_options(cand_static("done"); policy=CandPolicy(true),
+                                   scope=String[], events=failing_sink)
+    failing_options.base.on_stream = part -> begin
+        if part.kind == STREAM_VALUES && part.step == 0 &&
+           part.data isa Dict &&
+           get(part.data, "status", nothing) == "cancelled"
+            attempts[] += 1
+            error("projection stream failed")
+        end
+    end
+    failing_options.cancellation = () -> late_cancel[]
+    push!(failing_options.base.middleware,
+          CandMiddleware(after = (result, error) -> (late_cancel[] = true)))
+    error = candidate_failure("AGENT_CANCELLED", "run.execute",
+                              () -> cand_run(failing_options))
+    @test attempts[] == 1
+    @test error.code == "AGENT_CANCELLED"
+    @test error.operation == "run.execute"
+    @test failing_events == ["run.started", "run.failed"]
+    @test count(event -> event in ("run.completed", "run.failed"),
+                failing_events) == 1
+
+    committed_cancel = Ref(false)
+    committed_parts = StreamPart[]
+    committed_events = String[]
+    committed_sink = CandSink(on_event = event -> begin
+        push!(committed_events, event.type)
+        event.type == "run.completed" && (committed_cancel[] = true)
+    end)
+    committed_options = cand_options(cand_static("done");
+                                     policy=CandPolicy(true), scope=String[],
+                                     events=committed_sink)
+    committed_options.base.on_stream = part -> push!(committed_parts, part)
+    committed_options.cancellation = () -> committed_cancel[]
+    @test cand_run(committed_options).output == "done"
+    @test committed_events == ["run.started", "run.completed"]
+    @test isempty([part for part in committed_parts if
+        part.kind == STREAM_VALUES && part.step == 0 &&
+        part.data isa Dict &&
+        get(part.data, "status", nothing) == "cancelled"])
+end
+
 @testset "EXEC-05 primary error precedence" begin
     native = ErrorException("tool failed")
     registry = ToolRegistry()
