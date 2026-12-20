@@ -21,6 +21,9 @@
           05 ch-interrupt-program pic x(64).
           05 ch-interrupt-count binary-long.
           05 ch-interrupt-tools occurs 8 times pic x(64).
+          05 ch-deadline-ms binary-long.
+          05 ch-deadline-provided pic 9.
+          05 ch-outcome-ledger-program pic x(64).
        01 ch-session.
           copy "history.cpy" replacing leading ==px-== by ==ch-==.
        01 ch-prompt.
@@ -33,3 +36,5 @@
           05 ch-result-input-tokens pic s9(15) comp-3.
           05 ch-result-output-tokens pic s9(15) comp-3.
           05 ch-result-error pic x(64).
+          05 ch-result-secondary-count binary-long.
+          05 ch-result-secondary-errors occurs 8 times pic x(64).

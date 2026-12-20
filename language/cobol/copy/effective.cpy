@@ -16,3 +16,6 @@
           05 px-ef-model-mw-programs occurs 4 times pic x(64).
           05 px-ef-scope-count binary-long.
           05 px-ef-scope-names occurs 8 times pic x(64).
+          05 px-ef-deadline-ms binary-long.
+          05 px-ef-deadline-provided pic 9.
+          05 px-ef-outcome-ledger-program pic x(64).

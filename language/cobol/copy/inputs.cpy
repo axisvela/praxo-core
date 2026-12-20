@@ -21,6 +21,9 @@
           05 px-interrupt-program pic x(64).
           05 px-interrupt-count binary-long.
           05 px-interrupt-tools occurs 8 times pic x(64).
+          05 px-deadline-ms binary-long.
+          05 px-deadline-provided pic 9.
+          05 px-outcome-ledger-program pic x(64).
        01 px-session.
           copy "history.cpy".
        01 px-prompt.
@@ -33,4 +36,6 @@
           05 px-result-input-tokens pic s9(15) comp-3.
           05 px-result-output-tokens pic s9(15) comp-3.
           05 px-result-error pic x(64).
+          05 px-result-secondary-count binary-long.
+          05 px-result-secondary-errors occurs 8 times pic x(64).
        01 px-user-data pic x(4096).

@@ -1,6 +1,8 @@
 COBOL Candidate API inventory 0.11.0
 Candidate surface; released execution contract 0.3.0
 
+copybook candidate-execution
+
 copybook candidate-middleware
   01 px-cand-model-mw-request.
   05 px-cmmr-phasepic x(8).
@@ -38,6 +40,8 @@ copybook candidate
   05 px-cand-operationpic x(32).
   05 px-cand-causepic x(64).
   05 px-cand-preservedpic 9.
+  05 px-cand-secondary-countbinary-long.
+  05 px-cand-secondary-errorsoccurs 8 times pic x(64).
   01 px-candidate-projection.
   05 px-proj-codepic x(64).
   05 px-proj-categorypic x(32).

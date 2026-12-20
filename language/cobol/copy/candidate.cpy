@@ -20,6 +20,8 @@
           05 px-cand-operation pic x(32).
           05 px-cand-cause pic x(64).
           05 px-cand-preserved pic 9.
+          05 px-cand-secondary-count binary-long.
+          05 px-cand-secondary-errors occurs 8 times pic x(64).
        01 px-candidate-projection.
           05 px-proj-code pic x(64).
           05 px-proj-category pic x(32).

@@ -11,6 +11,7 @@ BUILD.mkdir(exist_ok=True)
 parts = [
     Path(__file__).with_name("hitl_example.cob"),
     ROOT / "src" / "agent.cob",
+    ROOT / "src" / "execution.cob",
 ]
 compiler = shutil.which(os.environ.get("COBC", "cobc"))
 if not compiler:

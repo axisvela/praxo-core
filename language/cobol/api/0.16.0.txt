@@ -2,6 +2,8 @@ COBOL API inventory 0.16.0
 
 copybook agent-batch
 
+copybook agent-execution
+
 copybook anthropic-call
   01 px-anthropic-call.
   05 px-anthropic-methodpic x(8).
@@ -74,6 +76,8 @@ copybook callbacks
   05 px-stream-data-lengthbinary-long.
   01 px-statuspic x(64).
 
+copybook candidate-execution
+
 copybook candidate-middleware
   01 px-cand-model-mw-request.
   05 px-cmmr-phasepic x(8).
@@ -111,6 +115,8 @@ copybook candidate
   05 px-cand-operationpic x(32).
   05 px-cand-causepic x(64).
   05 px-cand-preservedpic 9.
+  05 px-cand-secondary-countbinary-long.
+  05 px-cand-secondary-errorsoccurs 8 times pic x(64).
   01 px-candidate-projection.
   05 px-proj-codepic x(64).
   05 px-proj-categorypic x(32).
@@ -212,6 +218,9 @@ copybook effective
   05 px-ef-model-mw-programsoccurs 4 times pic x(64).
   05 px-ef-scope-countbinary-long.
   05 px-ef-scope-namesoccurs 8 times pic x(64).
+  05 px-ef-deadline-msbinary-long.
+  05 px-ef-deadline-providedpic 9.
+  05 px-ef-outcome-ledger-programpic x(64).
 
 copybook event
   01 px-event-request.
@@ -250,6 +259,64 @@ copybook execution
   05 px-ml-codepic x(64).
   05 px-ml-categorypic x(32).
   05 px-ml-operationpic x(32).
+  01 px-deadline-request.
+  05 px-dlr-oppic x(16).
+  05 px-dlr-timeout-msbinary-long.
+  01 px-deadline-result.
+  05 px-dlr-statuspic x(64).
+  05 px-dlr-activepic 9.
+  05 px-dlr-expiredpic 9.
+  05 px-dlr-ownedpic 9.
+  05 px-dlr-remaining-msbinary-long.
+  05 px-dlr-current-mspic s9(17) comp-3.
+  01 px-outcome-record.
+  05 px-or-run-idpic x(128).
+  05 px-or-session-idpic x(128).
+  05 px-or-statepic x(16).
+  05 px-or-reasonpic x(64).
+  05 px-or-effect-certaintypic x(16).
+  05 px-or-retry-authorizedpic 9.
+  01 px-outcome-ledger-request.
+  05 px-olr-oppic x(16).
+  05 px-olr-run-idpic x(128).
+  05 px-olr-session-idpic x(128).
+  05 px-olr-statepic x(16).
+  05 px-olr-reasonpic x(64).
+  05 px-olr-effect-certaintypic x(16).
+  05 px-olr-retry-authorizedpic 9.
+  01 px-outcome-ledger-result.
+  05 px-olr-statuspic x(64).
+  05 px-olr-validpic 9.
+  05 px-olr-countbinary-long.
+  05 px-olr-foundpic 9.
+  05 px-olr-recordsoccurs 16 times.
+  10 px-olr-res-run-idpic x(128).
+  10 px-olr-res-session-idpic x(128).
+  10 px-olr-res-statepic x(16).
+  10 px-olr-res-reasonpic x(64).
+  10 px-olr-res-effect-certaintypic x(16).
+  10 px-olr-res-retry-authorizedpic 9.
+  01 px-secondary-request.
+  05 px-sec-primarypic x(64).
+  05 px-sec-candidatepic x(64).
+  05 px-sec-countbinary-long.
+  05 px-sec-valuesoccurs 8 times pic x(64).
+  01 px-secondary-result.
+  05 px-sec-result-countbinary-long.
+  05 px-sec-result-valuesoccurs 8 times pic x(64).
+  01 px-execution-record-request.
+  05 px-exr-ledger-programpic x(64).
+  05 px-exr-session-idpic x(128).
+  05 px-exr-statepic x(16).
+  05 px-exr-reasonpic x(64).
+  05 px-exr-primarypic x(64).
+  05 px-exr-secondary-countbinary-long.
+  05 px-exr-secondaryoccurs 8 times pic x(64).
+  01 px-execution-record-result.
+  05 px-exr-run-idpic x(128).
+  05 px-exr-statuspic x(64).
+  05 px-exr-result-countbinary-long.
+  05 px-exr-result-secondaryoccurs 8 times pic x(64).
 
 copybook gemini-call
   01 px-gemini-call.
@@ -357,6 +424,9 @@ copybook inputs
   05 px-interrupt-programpic x(64).
   05 px-interrupt-countbinary-long.
   05 px-interrupt-toolsoccurs 8 times pic x(64).
+  05 px-deadline-msbinary-long.
+  05 px-deadline-providedpic 9.
+  05 px-outcome-ledger-programpic x(64).
   01 px-session.
   01 px-prompt.
   05 px-prompt-textpic x(2048).
@@ -368,6 +438,8 @@ copybook inputs
   05 px-result-input-tokenspic s9(15) comp-3.
   05 px-result-output-tokenspic s9(15) comp-3.
   05 px-result-errorpic x(64).
+  05 px-result-secondary-countbinary-long.
+  05 px-result-secondary-errorsoccurs 8 times pic x(64).
   01 px-user-datapic x(4096).
 
 copybook interrupt-hooks
@@ -875,9 +947,17 @@ module execution
 program praxo-execution-outcome
 program praxo-execution-metric-label
 program praxo-execution-metric-labels
+program praxo-execution-deadline
+program praxo-execution-secondary
+program praxo-outcome-ledger
+program praxo-execution-record
   using px-execution-outcome-request px-execution-outcome
   using px-metric-label-request
   using px-candidate-failure px-metric-labels
+  using px-deadline-request px-deadline-result
+  using px-secondary-request px-secondary-result
+  using px-outcome-ledger-request px-outcome-ledger-result px-user-data
+  using px-execution-record-request px-execution-record-result px-user-data
 
 module gemini-sse
 program praxo-gemini-sse
