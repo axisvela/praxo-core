@@ -5,6 +5,7 @@
 #include <chrono>
 #include <future>
 
+#include "execution_internal.hpp"
 #include "praxo/errors.hpp"
 
 namespace praxo {
@@ -76,9 +77,16 @@ Response StaticModel::generate(const Request& request) {
 }
 
 Response Agent::generate(const Request& request) {
+    check_cancelled();
     ModelHandler handler = [this](const Request& value) -> Response {
         if (options_.on_delta) {
-            return options_.model->generate_stream(value, options_.on_delta);
+            auto delta = options_.on_delta;
+            return options_.model->generate_stream(
+                value, [this, delta](const std::string& chunk) {
+                    check_cancelled();
+                    delta(chunk);
+                    check_cancelled();
+                });
         }
         return options_.model->generate(value);
     };
@@ -86,7 +94,9 @@ Response Agent::generate(const Request& request) {
          it != options_.model_middleware.rend(); ++it) {
         handler = (*it)(handler);
     }
-    return handler(request);
+    Response response = handler(request);
+    check_cancelled();
+    return response;
 }
 
 Message Agent::invoke_tool(const ToolCall& call, const std::string& run_id,
@@ -136,8 +146,10 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
                 ToolOutcome outcome;
                 outcome.call = prepared[index].second;
                 try {
+                    check_cancelled();
                     outcome.value =
                         prepared[index].first->invoke(outcome.call.arguments);
+                    check_cancelled();
                 } catch (...) {
                     outcome.error = std::current_exception();
                 }
@@ -147,15 +159,34 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
         }
         std::vector<std::future<ToolOutcome>> futures;
         futures.reserve(end - start);
+        const auto snapshot = detail::capture_deadline();
+        const auto cancellation = options_.cancellation;
         for (std::size_t index = start; index < end; ++index) {
             auto tool = prepared[index].first;
             auto call = prepared[index].second;
             futures.push_back(std::async(
-                std::launch::async, [tool, call]() mutable {
+                std::launch::async,
+                [tool, call, snapshot, cancellation]() mutable {
+                    auto scope = detail::install_deadline(snapshot);
+                    (void)scope;
                     ToolOutcome outcome;
                     outcome.call = call;
                     try {
+                        if (deadline_expired()) {
+                            throw PraxoError("AGENT_DEADLINE_EXCEEDED",
+                                             "agent: execution deadline exceeded");
+                        }
+                        if (cancellation && cancellation()) {
+                            throw PraxoError("AGENT_CANCELLED", "run cancelled");
+                        }
                         outcome.value = tool->invoke(call.arguments);
+                        if (deadline_expired()) {
+                            throw PraxoError("AGENT_DEADLINE_EXCEEDED",
+                                             "agent: execution deadline exceeded");
+                        }
+                        if (cancellation && cancellation()) {
+                            throw PraxoError("AGENT_CANCELLED", "run cancelled");
+                        }
                     } catch (...) {
                         outcome.error = std::current_exception();
                     }
@@ -168,7 +199,7 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
     for (const auto& item : prepared) effective_calls.push_back(item.second);
 
     std::exception_ptr first_error;
-    std::exception_ptr observation_error;
+    std::vector<std::exception_ptr> observation_errors;
     for (const auto& outcome : outcomes) {
         Json data = Json::object();
         data["status"] = "end";
@@ -181,19 +212,36 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
         try {
             emit_stream(run_id, session_id, "tasks", step, data);
         } catch (...) {
-            if (!observation_error) observation_error = std::current_exception();
+            observation_errors.push_back(std::current_exception());
         }
         if (options_.on_tool_result) {
             try {
                 options_.on_tool_result(outcome.call, outcome.value, outcome.error);
             } catch (...) {
-                if (!observation_error) observation_error = std::current_exception();
+                observation_errors.push_back(std::current_exception());
             }
         }
-        if (outcome.error && !first_error) first_error = outcome.error;
+        if (outcome.error) {
+            if (!first_error) {
+                first_error = outcome.error;
+            } else {
+                first_error = attach_secondary(first_error, outcome.error);
+            }
+        }
     }
-    if (first_error) std::rethrow_exception(first_error);
-    if (observation_error) std::rethrow_exception(observation_error);
+    if (first_error) {
+        for (const auto& observation : observation_errors) {
+            first_error = attach_secondary(first_error, observation);
+        }
+        std::rethrow_exception(first_error);
+    }
+    if (!observation_errors.empty()) {
+        std::exception_ptr primary = observation_errors.front();
+        for (size_t index = 1; index < observation_errors.size(); ++index) {
+            primary = attach_secondary(primary, observation_errors[index]);
+        }
+        std::rethrow_exception(primary);
+    }
     for (const auto& outcome : outcomes) {
         tool_messages.push_back(tool_message(outcome.value.dump(), outcome.call.id));
     }
@@ -202,6 +250,7 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
 std::pair<std::shared_ptr<Tool>, ToolCall> Agent::prepare_tool(
     const ToolCall& call, const std::string& run_id,
     const std::string& session_id) {
+    check_cancelled();
     const std::string original_name = call.name;
     const Json original_arguments = call.arguments;
     if (!allowed(original_name)) {
@@ -294,9 +343,28 @@ Message Agent::execute_tool(const std::shared_ptr<Tool>& tool,
 }
 
 void Agent::check_cancelled() const {
+    if (deadline_expired()) {
+        throw PraxoError("AGENT_DEADLINE_EXCEEDED",
+                         "agent: execution deadline exceeded");
+    }
     if (options_.cancellation && options_.cancellation()) {
         throw PraxoError("AGENT_CANCELLED", "run cancelled");
     }
+}
+
+void Agent::record_outcome(const std::string& run_id,
+                           const std::string& session_id,
+                           const std::string& state,
+                           const std::string& reason) const {
+    if (!options_.outcome_ledger) return;
+    OutcomeRecord record;
+    record.run_id = run_id;
+    record.session_id = session_id;
+    record.state = state;
+    record.reason = reason;
+    record.effect_certainty = EffectCertainty::Unknown;
+    record.retry_authorized = false;
+    options_.outcome_ledger.record_outcome(record);
 }
 
 void Agent::emit_stream(const std::string& run_id,
@@ -329,10 +397,10 @@ void Agent::before_run(const std::string& run_id, const std::string& prompt,
     }
 }
 
-std::exception_ptr Agent::after_run(const std::vector<size_t>& entered,
-                                    const RunResult* result,
-                                    const std::string* error) {
-    std::exception_ptr first;
+std::vector<std::exception_ptr> Agent::after_run(
+    const std::vector<size_t>& entered, const RunResult* result,
+    const std::string* error) {
+    std::vector<std::exception_ptr> errors;
     for (size_t index : entered) {
         if (index >= options_.middleware.size()) continue;
         const auto& middleware = options_.middleware[index];
@@ -340,15 +408,17 @@ std::exception_ptr Agent::after_run(const std::vector<size_t>& entered,
         try {
             middleware.after_run(result, error);
         } catch (...) {
-            if (!first) first = std::current_exception();
+            errors.push_back(std::current_exception());
         }
     }
-    return first;
+    return errors;
 }
 
 void Agent::authorize(const Action& action) const {
+    check_cancelled();
     if (!options_.policy) return;
     Decision decision = options_.policy(action);
+    check_cancelled();
     if (!decision.allowed) {
         throw PraxoError("AGENT_POLICY_DENIED", "policy denied the action");
     }
@@ -363,101 +433,6 @@ void Agent::emit(const std::string& type, const std::string& session_id,
     event.run_id = run_id;
     event.data = data;
     options_.events->emit(event);
-}
-
-RunResult Agent::run(const Session& session, const std::string& prompt) {
-    int max_steps = options_.max_steps > 0 ? options_.max_steps : 8;
-    auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-    static std::atomic<unsigned long long> run_sequence{0};
-    std::string run_id = "run-" + std::to_string(millis) + "-" +
-        std::to_string(run_sequence.fetch_add(1) + 1);
-    std::vector<Message> messages = session.messages;
-    if (!options_.system_prompt.empty()) {
-        messages.insert(messages.begin(), text_message(SYSTEM, options_.system_prompt));
-    }
-    messages.push_back(text_message(USER, prompt));
-    Usage usage;
-    std::vector<size_t> entered;
-    try {
-        before_run(run_id, prompt, entered);
-    } catch (const std::exception& error) {
-        const std::string message = error.what();
-        (void)after_run(entered, nullptr, &message);
-        throw;
-    }
-    bool after_run_invoked = false;
-    try {
-        emit("run.started", session.id, run_id);
-        emit_stream(run_id, session.id, "values", 0, Json(prompt));
-        for (int step = 1; step <= max_steps; ++step) {
-            check_cancelled();
-            Action action;
-            action.kind = "model.generate";
-            action.session_id = session.id;
-            authorize(action);
-            if (options_.context) {
-                auto [compacted, ok] = options_.context->compact(messages);
-                if (!ok) throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget");
-                messages = std::move(compacted);
-            }
-            Request request;
-            request.messages = messages;
-            if (options_.tools) request.tools = options_.tools->specs();
-            Response response = generate(request);
-            check_cancelled();
-            usage = usage.plus(response.usage);
-            if (options_.max_tokens > 0 &&
-                usage.input_tokens + usage.output_tokens > options_.max_tokens) {
-                throw PraxoError("AGENT_MAX_TOKENS", "token budget");
-            }
-            messages.push_back(response.message);
-            if (response.message.tool_calls.empty()) {
-                RunResult result{run_id, response.message.content.value_or(""), step, usage};
-                emit_stream(run_id, session.id, "messages", step,
-                            Json(response.message.content.value_or("")));
-                after_run_invoked = true;
-                if (auto cleanup = after_run(entered, &result, nullptr)) {
-                    std::rethrow_exception(cleanup);
-                }
-                check_cancelled();
-                emit("run.completed", session.id, run_id);
-                return result;
-            }
-            std::size_t assistant_index = messages.size() - 1;
-            std::vector<ToolCall> effective_calls;
-            std::vector<Message> tool_messages;
-            invoke_tools(response.message.tool_calls, run_id, session.id, step,
-                         effective_calls, tool_messages);
-            messages[assistant_index].tool_calls = std::move(effective_calls);
-            messages.insert(messages.end(), tool_messages.begin(),
-                            tool_messages.end());
-        }
-        throw PraxoError("AGENT_MAX_STEPS", "maximum steps");
-    } catch (const std::exception& error) {
-        if (!after_run_invoked) {
-            const std::string message = error.what();
-            (void)after_run(entered, nullptr, &message);
-        }
-        const auto* praxo = dynamic_cast<const PraxoError*>(&error);
-        if (praxo && praxo->code() == "AGENT_CANCELLED") {
-            try {
-                Json status = Json::object();
-                status["status"] = "cancelled";
-                status["reason"] = "AGENT_CANCELLED";
-                emit_stream(run_id, session.id, "values", 0, status);
-            } catch (...) {
-            }
-        }
-        Json data = Json::object();
-        data["error"] = error.what();
-        try {
-            emit("run.failed", session.id, run_id, data);
-        } catch (...) {
-            // event sinks must not mask the run error
-        }
-        throw;
-    }
 }
 
 RunResult run_agent(AgentOptions options, const Session& session, const std::string& prompt) {

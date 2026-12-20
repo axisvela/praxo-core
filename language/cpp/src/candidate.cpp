@@ -125,15 +125,14 @@ const std::map<std::string, std::pair<std::string, std::string>>& fallbacks() {
 ExecutionFailure::ExecutionFailure(std::string code, std::string category,
                                    std::string operation,
                                    std::exception_ptr cause)
-    : std::runtime_error(code),
-      code_(std::move(code)),
+    : PraxoError(code, code),
       category_(std::move(category)),
       operation_(std::move(operation)),
       cause_(std::move(cause)) {}
 
 Json ExecutionFailure::projection() const {
     Json out = Json::object();
-    out["code"] = code_;
+    out["code"] = code();
     out["category"] = category_;
     out["operation"] = operation_;
     return out;
@@ -162,6 +161,16 @@ const char* boundary_name(Boundary boundary) {
     return "run.execute";
 }
 
+namespace {
+
+void copy_secondary_errors(const PraxoError& source, ExecutionFailure& target) {
+    for (const auto& secondary : source.secondary_errors()) {
+        target.add_secondary(secondary);
+    }
+}
+
+}  // namespace
+
 ExecutionFailure classify(std::exception_ptr error, Boundary boundary) {
     const std::string operation = boundary_name(boundary);
     if (error) {
@@ -169,32 +178,59 @@ ExecutionFailure classify(std::exception_ptr error, Boundary boundary) {
             std::rethrow_exception(error);
         } catch (const ExecutionFailure& failure) {
             std::exception_ptr cause = failure.cause() ? failure.cause() : error;
-            return ExecutionFailure(failure.code(), failure.category(),
-                                    failure.operation(), cause);
+            ExecutionFailure classified(failure.code(), failure.category(),
+                                        failure.operation(), cause);
+            copy_secondary_errors(failure, classified);
+            return classified;
         } catch (const PraxoError& failure) {
             auto known = known_codes().find(failure.code());
             if (known != known_codes().end()) {
                 const std::string& category = known->second.first;
                 const std::string& owner = known->second.second;
                 if (!owner.empty()) {
-                    return ExecutionFailure(failure.code(), category, owner, error);
+                    ExecutionFailure classified(failure.code(), category, owner,
+                                                error);
+                    copy_secondary_errors(failure, classified);
+                    return classified;
                 }
                 auto multi = multi_codes().find(failure.code());
                 if (multi != multi_codes().end() &&
                     std::find(multi->second.begin(), multi->second.end(), operation) !=
                         multi->second.end()) {
-                    return ExecutionFailure(failure.code(), category, operation, error);
+                    ExecutionFailure classified(failure.code(), category,
+                                                operation, error);
+                    copy_secondary_errors(failure, classified);
+                    return classified;
                 }
             }
         } catch (...) {
         }
     }
+    ExecutionFailure classified("EXECUTION_INTERNAL", "internal", "run.execute",
+                                error);
+    if (error) {
+        try {
+            std::rethrow_exception(error);
+        } catch (const PraxoError& failure) {
+            copy_secondary_errors(failure, classified);
+        } catch (...) {
+        }
+    }
     auto fallback = fallbacks().find(operation);
     if (fallback != fallbacks().end()) {
-        return ExecutionFailure(fallback->second.first, fallback->second.second,
-                                operation, error);
+        classified = ExecutionFailure(fallback->second.first,
+                                      fallback->second.second, operation, error);
+        if (error) {
+            try {
+                std::rethrow_exception(error);
+            } catch (const PraxoError& failure) {
+                copy_secondary_errors(failure, classified);
+            } catch (...) {
+            }
+        }
+        return classified;
     }
-    return ExecutionFailure("EXECUTION_INTERNAL", "internal", "run.execute", error);
+    return classified;
 }
 
 ExecutionOutcome outcome_of(const ExecutionFailure& failure) {
@@ -299,6 +335,10 @@ Runner::Runner(AgentOptions options, ExecutionControls controls)
 
 AgentOptions Runner::prepare(
     const std::function<void(const std::string&)>* on_delta_override) {
+    if (options_.deadline && options_.deadline->count() <= 0) {
+        throw ExecutionFailure("AGENT_DEADLINE_EXCEEDED", "lifecycle",
+                               "run.execute");
+    }
     if (!options_.model) {
         throw ExecutionFailure("AGENT_MODEL_REQUIRED", "configuration", "run.validate");
     }

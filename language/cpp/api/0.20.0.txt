@@ -8,9 +8,13 @@ Anthropic
 AnthropicOptions
 Boundary
 CallLimit
+CallbackOutcomeLedger
 CheckpointAllowlist
 ContentBlock
 ContextBudget
+DeadlineScope
+DeadlineSnapshot
+DeadlineState
 Decision
 Document
 EffectCertainty
@@ -37,6 +41,7 @@ KelivelaHttpRequest
 KelivelaHttpResponse
 KelivelaSession
 McpClient
+MemoryOutcomeLedger
 MemoryRecord
 MemoryStore
 Message
@@ -48,6 +53,9 @@ OpenAICompatibleOptions
 OtelHttpRequest
 OtelHttpResponse
 OtelSink
+OutcomeLedger
+OutcomeLedgerOption
+OutcomeRecord
 ParsedToolCall
 PathChecker
 PathGrant
@@ -61,6 +69,7 @@ Request
 Response
 RunResult
 Runner
+SecondaryErrorCarrier
 Session
 StaticModel
 StreamPart
@@ -76,6 +85,8 @@ ToolSelection
 ToolSpec
 Usage
 ValidationError
+add_secondary
+all_records
 allow_all_registered_tools
 allowed
 as_object
@@ -95,10 +106,16 @@ classify
 close
 compact
 contains
+current_deadline
+deadline_active
+deadline_expired
+deadline_owned
+deadline_remaining
 description
 dump
 emit
 endpoint
+enter_deadline
 envelope
 equals
 estimate_tokens
@@ -109,6 +126,7 @@ filter
 generate
 get
 if
+install_deadline
 invalid_argument
 invoke
 is_object
@@ -119,9 +137,12 @@ lines
 list
 list_tools
 literal
+load
+load_outcome
 marshal
 metric_label_allowed
 metric_labels
+move
 name
 now
 outcome_of
@@ -146,17 +167,20 @@ push_back
 put
 px_plugin_process_stop_simple
 read
+record_outcome
 redact
 redact_value
 register_tool
 register_type
 reject
+remaining_time
 remove
 retriever
 retry_authorized
 run
 run_agent
 runtime_error
+secondary_errors
 size
 sizeof
 skip
@@ -195,6 +219,7 @@ using OtelTransport
 using Retriever
 using SubagentRunner
 validate
+validate_outcome_record
 void
 wire
 write

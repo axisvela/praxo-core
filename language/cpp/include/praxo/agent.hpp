@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <exception>
 #include <functional>
 #include <map>
@@ -9,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "praxo/execution.hpp"
 #include "praxo/middleware.hpp"
 #include "praxo/models.hpp"
 #include "praxo/runtime.hpp"
@@ -123,6 +125,8 @@ public:
     std::function<bool(const Interrupt&)> on_interrupt;
     bool require_policy = false;
     bool require_tool_scope = false;
+    std::optional<std::chrono::milliseconds> deadline;
+    OutcomeLedgerOption outcome_ledger;
 };
 
 class Agent {
@@ -148,14 +152,19 @@ private:
     Message execute_tool(const std::shared_ptr<Tool>& tool,
                          const ToolCall& call);
     void check_cancelled() const;
+    void record_outcome(const std::string& run_id,
+                        const std::string& session_id,
+                        const std::string& state,
+                        const std::string& reason) const;
     void emit_stream(const std::string& run_id, const std::string& session_id,
                      const std::string& kind, int step, const Json& data) const;
     void authorize(const Action& action) const;
     bool allowed(const std::string& name) const;
     void before_run(const std::string& run_id, const std::string& prompt,
                     std::vector<size_t>& entered);
-    std::exception_ptr after_run(const std::vector<size_t>& entered,
-                                 const RunResult* result, const std::string* error);
+    std::vector<std::exception_ptr> after_run(
+        const std::vector<size_t>& entered, const RunResult* result,
+        const std::string* error);
     void emit(const std::string& type, const std::string& session_id,
               const std::string& run_id, const Json& data = Json(nullptr)) const;
 

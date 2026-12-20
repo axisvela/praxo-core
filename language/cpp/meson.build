@@ -11,6 +11,8 @@ public_inc = include_directories('include')
 
 sources = files(
   'src/agent.cpp',
+  'src/agent_run.cpp',
+  'src/execution.cpp',
   'src/jsonschema.cpp',
   'src/middleware.cpp',
   'src/portable_pattern_parser.cpp',

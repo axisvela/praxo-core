@@ -7,7 +7,9 @@ include(CMakePackageConfigHelpers)
 
 add_library(praxo_cpp STATIC
     src/agent.cpp
+    src/agent_run.cpp
     src/candidate.cpp
+    src/execution.cpp
     src/jsonschema.cpp
     src/middleware.cpp
     src/plugin.cpp
@@ -231,8 +233,14 @@ add_test(NAME praxo-cpp-exec-05-primary-error-precedence
     COMMAND praxo-cpp-execution-contract-tests exec-05)
 add_test(NAME praxo-cpp-exec-06-completion-delivery-terminal
     COMMAND praxo-cpp-execution-contract-tests exec-06)
+add_test(NAME praxo-cpp-exec-07-deadline-outcome-ledger
+    COMMAND praxo-cpp-execution-contract-tests exec-07)
+add_test(NAME praxo-cpp-exec-08-secondary-error-retention
+    COMMAND praxo-cpp-execution-contract-tests exec-08)
 add_test(NAME praxo-cpp-err-03-effect-certainty
     COMMAND praxo-cpp-execution-contract-tests err-03)
+add_test(NAME praxo-cpp-err-04-outcome-validation
+    COMMAND praxo-cpp-execution-contract-tests err-04)
 add_test(NAME praxo-cpp-obs-01-bounded-metric-labels
     COMMAND praxo-cpp-execution-contract-tests obs-01)
 add_test(NAME praxo-cpp-harmovela-tests COMMAND praxo-cpp-harmovela-tests)

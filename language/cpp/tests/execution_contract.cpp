@@ -1,10 +1,13 @@
 #include <algorithm>
+#include <chrono>
 #include <exception>
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "praxo/agent.hpp"
@@ -162,6 +165,84 @@ public:
 private:
     std::string type_;
     std::exception_ptr error_;
+};
+
+std::string failure_message(std::exception_ptr error) {
+    if (!error) return "";
+    try {
+        std::rethrow_exception(error);
+    } catch (const std::exception& failure) {
+        return failure.what();
+    } catch (...) {
+        return "<unknown>";
+    }
+}
+
+std::string failure_code(std::exception_ptr error) {
+    if (!error) return "";
+    try {
+        std::rethrow_exception(error);
+    } catch (const PraxoError& failure) {
+        return failure.code();
+    } catch (...) {
+        return "";
+    }
+}
+
+class DeadlineModel : public Model {
+public:
+    explicit DeadlineModel(
+        std::chrono::milliseconds delay = std::chrono::milliseconds::zero())
+        : delay_(delay) {}
+
+    Response generate(const Request&) override {
+        active_seen = deadline_active();
+        owned_seen = deadline_owned();
+        current_seen = current_deadline().has_value();
+        remaining_seen = remaining_time();
+        if (delay_.count() > 0) {
+            std::this_thread::sleep_for(delay_);
+        }
+        Response response;
+        response.message = assistant_message("done");
+        return response;
+    }
+
+    std::optional<std::chrono::milliseconds> remaining_seen;
+    bool active_seen = false;
+    bool owned_seen = false;
+    bool current_seen = false;
+
+private:
+    std::chrono::milliseconds delay_;
+};
+
+class FailingLedger : public OutcomeLedger {
+public:
+    void record_outcome(const OutcomeRecord&) override {
+        throw PraxoError("LEDGER_FAILED", "ledger failed");
+    }
+};
+
+class ThrowingPrimaryModel : public Model {
+public:
+    Response generate(const Request&) override {
+        throw PraxoError("PRIMARY_FAILED", "primary model failure");
+    }
+};
+
+class CancelOnGenerateModel : public Model {
+public:
+    explicit CancelOnGenerateModel(bool& flag) : flag_(flag) {}
+    Response generate(const Request&) override {
+        flag_ = true;
+        Response response;
+        response.message = assistant_message("done");
+        return response;
+    }
+
+private:
+    bool& flag_;
 };
 
 Json edited_arguments() {
@@ -513,6 +594,15 @@ void exec_05() {
             [&] { runner.run(Session{"s1", {}}, "go"); }, "AGENT_MODEL_FAILED");
         check(cause_message(failure) == "primary",
               "model primary survives cleanup and reporting");
+        auto secondary = failure.secondary_errors();
+        check(secondary.size() == 2 &&
+                  failure_code(secondary[0]) == "MIDDLEWARE_FAILED" &&
+                  failure_code(secondary[1]) == "SINK_DELIVERY_FAILED",
+              "model primary retains cleanup and reporting secondaries");
+        check(failure.projection().size() == 3 &&
+                  !failure.projection().contains("secondary") &&
+                  !failure.projection().contains("cause"),
+              "secondary errors stay local to projection");
     }
 
     {
@@ -655,6 +745,231 @@ void obs_01() {
     }
 }
 
+void exec_07() {
+    auto ledger = std::make_shared<MemoryOutcomeLedger>();
+    auto model = std::make_shared<DeadlineModel>();
+    AgentOptions options(model);
+    options.deadline = std::chrono::milliseconds(1000);
+    options.outcome_ledger = ledger;
+    auto result = run_agent(std::move(options), Session{"s1", {}}, "go");
+    check(result.output == "done", "deadline success output");
+    check(model->active_seen && model->owned_seen && model->current_seen,
+          "deadline context propagated");
+    check(model->remaining_seen && *model->remaining_seen > std::chrono::milliseconds::zero(),
+          "remaining deadline propagated");
+    check(!deadline_active() && !deadline_expired() && !deadline_owned(),
+          "deadline context cleared after run");
+    auto records = ledger->all_records();
+    check(records.size() == 1, "success ledger record count");
+    check(records[0].run_id == result.run_id && records[0].session_id == "s1" &&
+              records[0].state == "succeeded" && records[0].reason == "OK" &&
+              records[0].effect_certainty == EffectCertainty::Unknown &&
+              !records[0].retry_authorized,
+          "success ledger record");
+    auto loaded = ledger->load_outcome(result.run_id);
+    check(loaded.has_value() && *loaded == records[0], "ledger load outcome");
+    check(!ledger->load_outcome("missing").has_value(), "missing ledger outcome");
+
+    std::vector<OutcomeRecord> callback_records;
+    AgentOptions callback_options(std::make_shared<StaticModel>("done"));
+    callback_options.outcome_ledger =
+        [&](const OutcomeRecord& record) { callback_records.push_back(record); };
+    run_agent(std::move(callback_options), Session{"s2", {}}, "go");
+    check(callback_records.size() == 1 && callback_records[0].state == "succeeded" &&
+              callback_records[0].reason == "OK",
+          "callback outcome ledger");
+
+    auto expired_ledger = std::make_shared<MemoryOutcomeLedger>();
+    auto expired_model = std::make_shared<DeadlineModel>(
+        std::chrono::milliseconds(80));
+    AgentOptions expired_options(expired_model);
+    expired_options.deadline = std::chrono::milliseconds(15);
+    expired_options.outcome_ledger = expired_ledger;
+    try {
+        run_agent(std::move(expired_options), Session{"s3", {}}, "go");
+        throw std::runtime_error("expected deadline failure");
+    } catch (const PraxoError& error) {
+        check(error.code() == "AGENT_DEADLINE_EXCEEDED",
+              "expired deadline maps to AGENT_DEADLINE_EXCEEDED");
+    }
+    check(!deadline_active() && !deadline_expired(),
+          "expired deadline context cleared after run");
+    auto expired_records = expired_ledger->all_records();
+    check(expired_records.size() == 1 && expired_records[0].state == "failed" &&
+              expired_records[0].reason == "AGENT_DEADLINE_EXCEEDED",
+          "expired deadline ledger record");
+
+    auto candidate_ledger = std::make_shared<MemoryOutcomeLedger>();
+    AgentOptions candidate_options(
+        std::make_shared<DeadlineModel>(std::chrono::milliseconds(80)));
+    candidate_options.deadline = std::chrono::milliseconds(15);
+    candidate_options.outcome_ledger = candidate_ledger;
+    Runner candidate_runner(
+        std::move(candidate_options),
+        ExecutionControls(std::vector<std::string>{}, true, false));
+    auto candidate_failure = expect_failure(
+        [&] { candidate_runner.run(Session{"s4", {}}, "go"); },
+        "AGENT_DEADLINE_EXCEEDED");
+    check(candidate_failure.category() == "lifecycle" &&
+              candidate_failure.operation() == "run.execute",
+          "candidate deadline classification");
+    auto candidate_records = candidate_ledger->all_records();
+    check(candidate_records.size() == 1 &&
+              candidate_records[0].state == "failed" &&
+              candidate_records[0].reason == "AGENT_DEADLINE_EXCEEDED",
+          "candidate deadline ledger record");
+
+    auto nonpositive_model = std::make_shared<DeadlineModel>();
+    AgentOptions nonpositive_options(nonpositive_model);
+    nonpositive_options.deadline = std::chrono::milliseconds(0);
+    try {
+        run_agent(std::move(nonpositive_options), Session{"s5", {}}, "go");
+        throw std::runtime_error("expected non-positive deadline failure");
+    } catch (const PraxoError& error) {
+        check(error.code() == "AGENT_DEADLINE_EXCEEDED",
+              "non-positive deadline rejected");
+    }
+    check(!nonpositive_model->active_seen && !deadline_active(),
+          "non-positive deadline rejected before run");
+
+    auto cancel_ledger = std::make_shared<MemoryOutcomeLedger>();
+    bool cancelled = false;
+    AgentOptions cancel_options(
+        std::make_shared<CancelOnGenerateModel>(cancelled));
+    cancel_options.cancellation = [&] { return cancelled; };
+    cancel_options.outcome_ledger = cancel_ledger;
+    try {
+        run_agent(std::move(cancel_options), Session{"s6", {}}, "go");
+        throw std::runtime_error("expected cancellation failure");
+    } catch (const PraxoError& error) {
+        check(error.code() == "AGENT_CANCELLED", "cancellation preserved");
+    }
+    auto cancel_records = cancel_ledger->all_records();
+    check(cancel_records.size() == 1 && cancel_records[0].state == "cancelled" &&
+              cancel_records[0].reason == "AGENT_CANCELLED",
+          "cancellation ledger record");
+}
+
+void exec_08() {
+    AgentOptions primary_options(std::make_shared<ThrowingPrimaryModel>());
+    primary_options.outcome_ledger = std::make_shared<FailingLedger>();
+    Middleware cleanup;
+    cleanup.after_run = [](const RunResult*, const std::string*) {
+        throw PraxoError("CLEANUP_FAILED", "cleanup failed");
+    };
+    primary_options.middleware.push_back(cleanup);
+    try {
+        run_agent(std::move(primary_options), Session{"s1", {}}, "go");
+        throw std::runtime_error("expected primary failure");
+    } catch (const PraxoError& error) {
+        check(error.code() == "PRIMARY_FAILED" &&
+                  std::string(error.what()) == "primary model failure",
+              "primary error preserved");
+        auto secondary = error.secondary_errors();
+        check(secondary.size() == 2 &&
+                  failure_code(secondary[0]) == "CLEANUP_FAILED" &&
+                  failure_code(secondary[1]) == "LEDGER_FAILED",
+              "cleanup and ledger failures retained as secondary");
+    }
+
+    AgentOptions candidate_options(
+        std::make_shared<ThrowingPrimaryModel>());
+    candidate_options.outcome_ledger = std::make_shared<FailingLedger>();
+    Runner runner(std::move(candidate_options),
+                  ExecutionControls(std::vector<std::string>{}, true, false));
+    auto failure = expect_failure(
+        [&] { runner.run(Session{"s2", {}}, "go"); }, "AGENT_MODEL_FAILED");
+    auto secondary = failure.secondary_errors();
+    check(secondary.size() == 1 && failure_code(secondary[0]) == "LEDGER_FAILED",
+          "candidate ledger failure retained as secondary");
+    check(cause_message(failure) == "primary model failure",
+          "candidate primary cause preserved");
+
+    auto first = std::make_exception_ptr(PraxoError("FIRST", "first"));
+    auto second = std::make_exception_ptr(PraxoError("SECOND", "second"));
+    attach_secondary(first, second);
+    attach_secondary(first, second);
+    attach_secondary(first, first);
+    check(secondary_errors(first).size() == 1 &&
+              secondary_errors(first)[0] == second,
+          "secondary errors deduplicated");
+
+    AgentOptions success_options(std::make_shared<StaticModel>("done"));
+    success_options.outcome_ledger = std::make_shared<FailingLedger>();
+    auto success = run_agent(std::move(success_options), Session{"s3", {}}, "go");
+    check(success.output == "done" && success.secondary_errors.size() == 1 &&
+              failure_code(success.secondary_errors[0]) == "LEDGER_FAILED",
+          "ledger failure preserves primary result");
+}
+
+void err_04() {
+    OutcomeRecord record;
+    record.run_id = "run-1";
+    record.session_id = "session-1";
+    record.state = "failed";
+    record.reason = "AGENT_DEADLINE_EXCEEDED";
+    record.effect_certainty = EffectCertainty::Unknown;
+    record.retry_authorized = false;
+    validate_outcome_record(record);
+
+    auto expect_invalid = [](OutcomeRecord candidate) {
+        try {
+            validate_outcome_record(candidate);
+            throw std::runtime_error("expected invalid outcome record");
+        } catch (const PraxoError& error) {
+            check(error.code() == "AGENT_INVALID_OPTIONS",
+                  "invalid outcome uses AGENT_INVALID_OPTIONS");
+        }
+    };
+
+    OutcomeRecord invalid = record;
+    invalid.run_id.clear();
+    expect_invalid(invalid);
+    invalid = record;
+    invalid.reason.clear();
+    expect_invalid(invalid);
+    invalid = record;
+    invalid.state = "completed";
+    expect_invalid(invalid);
+    invalid = record;
+    invalid.retry_authorized = true;
+    expect_invalid(invalid);
+
+    for (const auto certainty :
+         {EffectCertainty::Committed, EffectCertainty::NoEffect}) {
+        OutcomeRecord retry = record;
+        retry.effect_certainty = certainty;
+        retry.retry_authorized = true;
+        validate_outcome_record(retry);
+    }
+    OutcomeRecord committed = record;
+    committed.state = "succeeded";
+    committed.reason = "OK";
+    committed.effect_certainty = EffectCertainty::Committed;
+    validate_outcome_record(committed);
+    check(std::string(effect_certainty_wire(EffectCertainty::Committed)) == "committed" &&
+              std::string(effect_certainty_wire(EffectCertainty::NoEffect)) == "no-effect" &&
+              std::string(effect_certainty_wire(EffectCertainty::Unknown)) == "unknown",
+          "effect certainty wire names");
+
+    MemoryOutcomeLedger ledger;
+    ledger.record_outcome(record);
+    OutcomeRecord updated = record;
+    updated.reason = "AGENT_MAX_STEPS";
+    ledger.record_outcome(updated);
+    check(ledger.all_records().size() == 1 &&
+              ledger.load_outcome("run-1")->reason == "AGENT_MAX_STEPS" &&
+              ledger.records().size() == 1,
+          "memory ledger updates by run id");
+    try {
+        ledger.record_outcome(invalid);
+        throw std::runtime_error("expected invalid ledger record");
+    } catch (const PraxoError& error) {
+        check(error.code() == "AGENT_INVALID_OPTIONS",
+              "memory ledger validates records");
+    }
+}
+
 }
 
 int main(int argc, char** argv) {
@@ -667,7 +982,10 @@ int main(int argc, char** argv) {
         else if (name == "exec-04") exec_04();
         else if (name == "exec-05") exec_05();
         else if (name == "exec-06") exec_06();
+        else if (name == "exec-07") exec_07();
+        else if (name == "exec-08") exec_08();
         else if (name == "err-03") err_03();
+        else if (name == "err-04") err_04();
         else if (name == "obs-01") obs_01();
         else found = false;
         if (name == "all") {
@@ -676,7 +994,10 @@ int main(int argc, char** argv) {
             exec_04();
             exec_05();
             exec_06();
+            exec_07();
+            exec_08();
             err_03();
+            err_04();
             obs_01();
         }
         if (!found) {
