@@ -49,7 +49,7 @@ final class PraxoCoreTests: XCTestCase {
         ).count, 1)
         XCTAssertEqual(JsonSchema.validate(
             try? Json.parse("{\"type\":\"number\",\"minimum\":true}"), 0
-        ).count, 0)
+        ).count, 1)
     }
 
     func testPluginManifest() throws {
