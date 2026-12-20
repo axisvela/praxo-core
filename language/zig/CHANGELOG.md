@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
+
 ## 0.17.0 - 2026-12-20
 
 Source tag `zig/v0.17.0`.

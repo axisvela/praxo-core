@@ -43,6 +43,55 @@ const EventLog = struct {
     }
 };
 
+fn isCancellationProjection(part: models.StreamPart) bool {
+    if (!std.mem.eql(u8, part.kind, models.STREAM_VALUES) or part.step != 0) return false;
+    return std.mem.eql(u8, json.string(part.data, "status") orelse "", "cancelled");
+}
+
+const ProjectionLog = struct {
+    allocator: Allocator,
+    events: std.array_list.Managed([]const u8),
+    parts: std.array_list.Managed(models.StreamPart),
+    trace: std.array_list.Managed([]const u8),
+    fail_on_cancelled: bool = false,
+    cancelled_attempts: usize = 0,
+
+    fn init(allocator: Allocator) ProjectionLog {
+        return .{
+            .allocator = allocator,
+            .events = std.array_list.Managed([]const u8).init(allocator),
+            .parts = std.array_list.Managed(models.StreamPart).init(allocator),
+            .trace = std.array_list.Managed([]const u8).init(allocator),
+        };
+    }
+
+    fn sink(self: *ProjectionLog) runtime.EventSink {
+        return .{ .ptr = self, .emitFn = emitEventFn };
+    }
+
+    fn handler(self: *ProjectionLog) agent.StreamHandler {
+        return .{ .ctx = self, .emitFn = emitStreamFn };
+    }
+
+    fn emitEventFn(ctx: *anyopaque, event: models.Event) void {
+        const self: *ProjectionLog = @ptrCast(@alignCast(ctx));
+        self.events.append(event.type) catch {};
+        self.trace.append(std.fmt.allocPrint(self.allocator, "event:{s}", .{event.type}) catch return) catch {};
+    }
+
+    fn emitStreamFn(ctx: *anyopaque, part: models.StreamPart) anyerror!void {
+        const self: *ProjectionLog = @ptrCast(@alignCast(ctx));
+        try self.parts.append(part);
+        if (isCancellationProjection(part)) {
+            self.cancelled_attempts += 1;
+            try self.trace.append("stream:cancelled");
+            if (self.fail_on_cancelled) return error.StreamDown;
+            return;
+        }
+        try self.trace.append(try std.fmt.allocPrint(self.allocator, "stream:{s}", .{part.kind}));
+    }
+};
+
 const CompletionLog = struct {
     types: std.array_list.Managed([]const u8),
     token: ?*candidate.CancelToken = null,
@@ -492,6 +541,81 @@ test "EXEC-04 cancellation versus terminal commit yields a single terminal event
     for (committed_events.types.items) |event_type| {
         try testing.expect(!std.mem.eql(u8, event_type, "run.failed"));
     }
+}
+
+test "P0-2 cancellation emits typed values projection before run.failed" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_context: u8 = 0;
+    const empty: []const []const u8 = &.{};
+
+    var token = candidate.CancelToken{};
+    var model = ScriptedModel.init(allocator, .{ .message = .{ .role = models.ASSISTANT, .content = "final" } });
+    model.on_generate = cancelOnGenerate;
+    model.on_generate_ctx = &token;
+    var log = ProjectionLog.init(allocator);
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .events = log.sink(),
+        .on_stream = log.handler(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .cancel = &token,
+    }, .{ .id = "p02-projection" }, "go"));
+
+    try testing.expectEqualStrings("AGENT_CANCELLED", failure.code);
+    try testing.expectEqualStrings("lifecycle", failure.category);
+    try testing.expectEqualStrings("run.execute", failure.operation);
+    try testing.expect(failure.state == candidate.ExecutionState.cancelled);
+    try testing.expectEqual(@as(usize, 1), log.cancelled_attempts);
+    try testing.expectEqualSlices([]const u8, &[_][]const u8{ "run.started", "run.failed" }, log.events.items);
+
+    var projection_count: usize = 0;
+    for (log.parts.items) |part| {
+        if (!isCancellationProjection(part)) continue;
+        projection_count += 1;
+        try testing.expectEqual(@as(i64, 0), part.step);
+        try testing.expectEqualStrings("p02-projection", part.session_id);
+        try testing.expect(part.run_id.len > 0);
+        try testing.expect(part.data == .object);
+        try testing.expectEqual(@as(usize, 2), part.data.object.count());
+        try testing.expectEqualStrings("cancelled", json.string(part.data, "status").?);
+        try testing.expectEqualStrings("AGENT_CANCELLED", json.string(part.data, "reason").?);
+    }
+    try testing.expectEqual(@as(usize, 1), projection_count);
+    var cancelled_index: ?usize = null;
+    var failed_index: ?usize = null;
+    for (log.trace.items, 0..) |entry, index| {
+        if (std.mem.eql(u8, entry, "stream:cancelled")) cancelled_index = index;
+        if (std.mem.eql(u8, entry, "event:run.failed")) failed_index = index;
+    }
+    try testing.expect(cancelled_index != null);
+    try testing.expect(failed_index != null);
+    try testing.expect(cancelled_index.? < failed_index.?);
+
+    var failing_token = candidate.CancelToken{};
+    var failing_model = ScriptedModel.init(allocator, .{ .message = .{ .role = models.ASSISTANT, .content = "final" } });
+    failing_model.on_generate = cancelOnGenerate;
+    failing_model.on_generate_ctx = &failing_token;
+    var failing_log = ProjectionLog.init(allocator);
+    failing_log.fail_on_cancelled = true;
+    const preserved = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = failing_model.model(),
+        .events = failing_log.sink(),
+        .on_stream = failing_log.handler(),
+        .policy = allowPolicy,
+        .policy_ctx = @ptrCast(&policy_context),
+        .tool_scope = .{ .explicit = empty },
+        .cancel = &failing_token,
+    }, .{ .id = "p02-stream-failure" }, "go"));
+    try testing.expectEqualStrings("AGENT_CANCELLED", preserved.code);
+    try testing.expectEqualStrings("lifecycle", preserved.category);
+    try testing.expectEqualStrings("run.execute", preserved.operation);
+    try testing.expect(preserved.state == candidate.ExecutionState.cancelled);
+    try testing.expectEqual(@as(usize, 1), failing_log.cancelled_attempts);
+    try testing.expectEqualSlices([]const u8, &[_][]const u8{ "run.started", "run.failed" }, failing_log.events.items);
 }
 
 const CleanupLog = struct {

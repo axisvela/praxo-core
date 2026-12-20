@@ -590,6 +590,9 @@ fn failedOutcome(allocator: Allocator, effective: Effective, session_id: []const
             failure.secondary = err;
         };
     }
+    if (std.mem.eql(u8, failure.code, "AGENT_CANCELLED")) {
+        emitCancellationProjection(allocator, effective, session_id, run_id);
+    }
     const data = failure.toJson(allocator) catch null;
     emitEvent(effective, .{
         .type = "run.failed",
@@ -598,4 +601,13 @@ fn failedOutcome(allocator: Allocator, effective: Effective, session_id: []const
         .data = data,
     });
     return .{ .failed = failure };
+}
+
+fn emitCancellationProjection(allocator: Allocator, effective: Effective, session_id: []const u8, run_id: []const u8) void {
+    const handler = effective.on_stream orelse return;
+    var data = std.json.ObjectMap.empty;
+    data.put(allocator, "status", .{ .string = "cancelled" }) catch return;
+    data.put(allocator, "reason", .{ .string = "AGENT_CANCELLED" }) catch return;
+    const part = models.streamPart(allocator, run_id, session_id, models.STREAM_VALUES, 0, .{ .object = data }) catch return;
+    handler.emit(part) catch return;
 }
