@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.21.1 - 2026-12-20
+
+Source tag `java/v0.21.1`.
+
+Preserves sequential tool preparation ordering so a later missing tool does not
+replace an earlier primary failure; no public API or wire contract change.
+
 ## 0.21.0 - 2026-12-20
 
 Source tag `java/v0.21.0`.

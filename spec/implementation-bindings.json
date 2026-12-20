@@ -21,10 +21,10 @@
     {
       "specVersion": "0.3.0",
       "releases": {
-        "Go": "v2.19.0",
+        "Go": "v2.19.1",
         "Python": "python/v0.21.0",
-        "TypeScript": "typescript/v0.21.0",
-        "Java": "java/v0.21.0",
+        "TypeScript": "typescript/v0.21.1",
+        "Java": "java/v0.21.1",
         "Rust": "rust/v0.21.0",
         "C#": "csharp/v0.20.0",
         "PowerShell": "powershell/v0.16.0",

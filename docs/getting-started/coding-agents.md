@@ -9,10 +9,10 @@ language and run the verification commands.
 
 | Language | Package | Current recommended version | Starter |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core/v2` | `2.19.0` | [Go consumer](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core/v2` | `2.19.1` | [Go consumer](consumer-go.md) |
 | Python | `praxo-core` | `0.21.0` | [Python consumer](consumer-python.md) |
-| TypeScript | `@axisvela/praxo-core` | `0.21.0` | [TypeScript consumer](consumer-typescript.md) |
-| Java | `com.axisvela:praxo-core` | `0.21.0` | [Java consumer](consumer-java.md) |
+| TypeScript | `@axisvela/praxo-core` | `0.21.1` | [TypeScript consumer](consumer-typescript.md) |
+| Java | `com.axisvela:praxo-core` | `0.21.1` | [Java consumer](consumer-java.md) |
 | Ruby | `praxo-core` | `0.20.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
 | PHP | `axisvela/praxo-core` | `0.21.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.20.0` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |

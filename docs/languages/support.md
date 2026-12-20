@@ -110,10 +110,10 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
-| Go | `v2.19.0` | Go proxy `v2.16.0` | source v2.19.0; registry v2.16.0; portable configuration |
+| Go | `v2.19.1` | Go proxy `v2.16.0` | source v2.19.1; registry v2.16.0; portable configuration |
 | Python | `python/v0.21.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
-| TypeScript | `typescript/v0.21.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
-| Java | `java/v0.21.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
+| TypeScript | `typescript/v0.21.1` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
+| Java | `java/v0.21.1` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
 | Rust | `rust/v0.21.0` | crates.io `praxo-core==0.17.0` published | source and registry 0.17.0; portable configuration |
 | C# | `csharp/v0.20.0` | NuGet `Praxo.Core==0.16.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.16.0; portable configuration |
 | Elixir | `elixir/v0.20.0` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
@@ -155,9 +155,9 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Erlang | `0.19.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
 | Fortran | `0.19.0` | no recorded publication | availability not inferred |
 | Octave | `0.17.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
-| Go | `2.19.0` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
+| Go | `2.19.1` | [Go module proxy / pkg.go.dev `v2.16.0`](https://pkg.go.dev/github.com/axisvela/praxo-core/v2) | recorded versions differ |
 | Haskell | `0.18.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
-| Java | `0.21.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
+| Java | `0.21.1` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.18.0` | no recorded publication | availability not inferred |
 | Lua | `0.17.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions differ |
 | MATLAB | `0.17.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
@@ -172,7 +172,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Ruby | `0.20.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core) | recorded versions differ |
 | Rust | `0.21.0` | [crates.io `0.17.0`](https://crates.io/crates/praxo-core) | recorded versions differ |
 | Swift | `0.18.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
-| TypeScript | `0.21.0` | [npm `0.17.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions differ |
+| TypeScript | `0.21.1` | [npm `0.17.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions differ |
 | V | `0.16.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
 | Zig | `0.17.0` | no recorded publication | availability not inferred |
 
