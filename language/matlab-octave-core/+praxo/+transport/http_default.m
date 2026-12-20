@@ -20,13 +20,12 @@ if ~isnumeric(max_bytes) || ~isscalar(max_bytes) || ~isreal(max_bytes) || ...
     error('praxo:http', '%s: invalid response size limit', label);
 end
 headers = normalize_headers(headers);
-if exist('OCTAVE_VERSION', 'builtin') ~= 0
-    if ~usejava('jvm')
-        error('praxo:http', ...
-            '%s: Octave default HTTP transport requires a Java runtime; supply a transport function handle', ...
-            label);
-    end
-    result = octave_request(label, method, url, headers, body, timeout, max_bytes, stream, on_line);
+if usejava('jvm')
+    result = java_request(label, method, url, headers, body, timeout, max_bytes, stream, on_line);
+elseif exist('OCTAVE_VERSION', 'builtin') ~= 0
+    error('praxo:http', ...
+        '%s: Octave default HTTP transport requires a Java runtime; supply a transport function handle', ...
+        label);
 else
     result = matlab_request(label, method, url, headers, body, timeout, on_line);
 end
@@ -87,7 +86,15 @@ end
 result = struct('status', 200, 'body', text);
 end
 
-function result = octave_request(label, method, url_text, headers, body, timeout, max_bytes, stream, on_line)
+function count = utf8_size(line)
+if exist('OCTAVE_VERSION', 'builtin') ~= 0
+    count = numel(line);
+else
+    count = numel(unicode2native(line, 'UTF-8'));
+end
+end
+
+function result = java_request(label, method, url_text, headers, body, timeout, max_bytes, stream, on_line)
 timeout_ms = ceil(timeout * 1000);
 if timeout_ms < 1
     timeout_ms = 1;
@@ -99,6 +106,7 @@ started = tic;
 connection = [];
 output = [];
 input_stream = [];
+reader = [];
 failure = [];
 result = struct('status', 0, 'body', '');
 try
@@ -148,9 +156,10 @@ try
         if isempty(input_stream)
             result = struct('status', status, 'body', '');
         else
-            accumulator = javaObject('java.io.ByteArrayOutputStream');
+            reader = javaObject('java.io.BufferedReader', ...
+                javaObject('java.io.InputStreamReader', input_stream, 'UTF-8'));
+            lines = {};
             total = 0;
-            pending_bytes = [];
             while true
                 remaining = timeout - toc(started);
                 if remaining <= 0
@@ -167,17 +176,33 @@ try
                     connection.setReadTimeout(int32(read_timeout));
                 catch
                 end
-                chunk = input_stream.readNBytes(int32(65536));
-                count = numel(chunk);
-                if count == 0
+                raw = reader.readLine();
+                if isa(raw, 'java.lang.String')
+                    line = char(raw);
+                    eof = false;
+                elseif ischar(raw)
+                    line = raw;
+                    eof = false;
+                else
+                    line = '';
+                    eof = true;
+                end
+                if eof
                     break;
                 end
-                total = total + count;
+                line_bytes = utf8_size(line) + 1;
+                if success && stream && line_bytes > 1024 * 1024 + 1
+                    error('praxo:http', '%s: stream exceeds size limit', label);
+                end
+                total = total + line_bytes;
                 if total > limit
                     if truncate_errors
-                        room = limit - (total - count);
+                        room = limit - (total - line_bytes);
                         if room > 0
-                            accumulator.write(chunk(1:room));
+                            if numel(line) > room
+                                line = line(1:room);
+                            end
+                            lines{end + 1} = line;
                         end
                         break;
                     end
@@ -186,47 +211,27 @@ try
                     end
                     error('praxo:http', '%s: response exceeds size limit', label);
                 end
-                accumulator.write(chunk);
+                lines{end + 1} = line;
                 if success && ~isempty(on_line)
-                    pending_bytes = [pending_bytes, mod(double(chunk(:)).', 256)];
-                    while true
-                        newline = find(pending_bytes == 10, 1);
-                        if isempty(newline)
-                            break;
-                        end
-                        line_bytes = pending_bytes(1:newline - 1);
-                        pending_bytes = pending_bytes(newline + 1:end);
-                        if ~isempty(line_bytes) && line_bytes(end) == 13
-                            line_bytes(end) = [];
-                        end
-                        on_line(char(line_bytes));
-                    end
-                    if numel(pending_bytes) > 1024 * 1024
-                        if stream
-                            error('praxo:http', '%s: stream exceeds size limit', label);
-                        end
-                        error('praxo:http', '%s: response exceeds size limit', label);
-                    end
+                    on_line(line);
                 end
             end
-            if success && ~isempty(on_line) && ~isempty(pending_bytes)
-                line_bytes = pending_bytes;
-                if line_bytes(end) == 13
-                    line_bytes(end) = [];
-                end
-                on_line(char(line_bytes));
-            end
-            if total == 0
+            if isempty(lines)
                 text = '';
             else
-                bytes = accumulator.toByteArray();
-                text = char(mod(double(bytes(:)).', 256));
+                text = strjoin(lines, sprintf('\n'));
             end
             result = struct('status', status, 'body', text);
         end
     end
 catch err
     failure = err;
+end
+if ~isempty(reader)
+    try
+        reader.close();
+    catch
+    end
 end
 if ~isempty(input_stream)
     try

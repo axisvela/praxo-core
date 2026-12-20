@@ -112,12 +112,12 @@ returning raw SSE text.
 
 When no transport is injected, the Octave default uses Java `HttpURLConnection`
 (requires `usejava('jvm')`) to send the raw JSON request body with
-`Content-Type: application/json` and read the raw response text once through the
-framework JSON codec. The default rejects redirects, applies the timeout, and
-aborts body reads incrementally at 16 MiB for normal responses and 64 MiB for
-SSE streams (64 KiB error-body diagnostics), with a 1 MiB pending-line cap.
-SSE deltas are delivered incrementally as lines arrive and then reassembled for
-the final response. If the JVM is unavailable, the default fails with a clear error
+`Content-Type: application/json` and read the response text line by line through
+a UTF-8 reader. The default rejects redirects, applies the timeout, and bounds
+reads incrementally at 16 MiB for normal responses and 64 MiB for SSE streams
+(64 KiB error-body diagnostics), with a 1 MiB single-line cap. SSE deltas are
+delivered incrementally as lines arrive and then reassembled for the final
+response. If the JVM is unavailable, the default fails with a clear error
 requiring an injected transport. Native Octave runtime behavior is verified
 under GNU Octave 11.3.0; native MATLAB verification is not claimed.
 

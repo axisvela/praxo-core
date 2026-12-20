@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Use the shared Java `HttpURLConnection` default transport when a JVM is
+  available, providing redirect rejection, bounded interruptible reads, and
+  incremental SSE delta callbacks; `webwrite` remains the no-JVM fallback.
+
 ## 0.17.0 - 2026-12-20
 
 Source tag `matlab/v0.17.0`.
