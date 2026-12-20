@@ -16,7 +16,7 @@ def main(argv=None):
     parser.add_argument("--expected-version", help="Plain X.Y.Z; defaults to root VERSION")
     args = parser.parse_args(argv)
     try:
-        version = args.expected_version or (ROOT / "language/go/VERSION").read_text(encoding="utf-8").strip()
+        version = args.expected_version or (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         if not re.fullmatch(VERSION_PATTERN, version):
             raise ValueError(f"expected plain X.Y.Z, got {version!r}")
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository):
@@ -52,7 +52,7 @@ def main(argv=None):
     latest = releases.get("Latest", {}).get("tag_name")
     if latest is not None:
         if not re.fullmatch(f"v{VERSION_PATTERN}", latest):
-            errors.append(f"Latest must use a root Go tag vX.Y.Z, not {latest!r}")
+            errors.append(f"Latest must use a root common release tag vX.Y.Z, not {latest!r}")
         elif latest != expected:
             errors.append(f"PENDING: Latest is {latest}, expected {expected}; review release designation")
     if expected in releases and releases[expected]["tag_name"] != expected:
@@ -62,7 +62,7 @@ def main(argv=None):
     if errors:
         print("Read-only check; no release was created, published, or changed.", file=sys.stderr)
         return 1
-    print(f"PASS: GitHub Latest matches expected root Go release {expected}.")
+    print(f"PASS: GitHub Latest matches expected root common release {expected}.")
     return 0
 
 

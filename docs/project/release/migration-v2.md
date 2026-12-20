@@ -20,6 +20,16 @@ Consumer steps:
 Existing tags on the old module path remain available and immutable but receive
 no further releases.
 
+Independent tag namespaces after `2.20.0`:
+
+- Root `vX.Y.Z` tags version the praxo-core common part (`VERSION`).
+- Go source releases are tagged `go/vX.Y.Z` in the canonical monorepo.
+- Go module publication tags remain unprefixed `vX.Y.Z` on
+  `axisvela/praxo-core-go`.
+
+The historical `v2.20.0` root tag remains immutable; future Go source releases
+must not reuse root tags.
+
 **Status:** v2 branch, 2026-10-18.
 
 v2 changes the Go module path for semantic import versioning. The exported API,

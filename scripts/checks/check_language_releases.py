@@ -181,6 +181,11 @@ def _check_metadata(root: Path, metadata: dict, tags: set[str] | None, errors: l
             if match is None:
                 errors.append(f"registry-metadata.json: {name}.tag has unexpected shape: {part!r}")
                 continue
+            if name == "Go" and not re.fullmatch(r"(?:go/)?v\d+\.\d+\.\d+", part):
+                errors.append(
+                    f"registry-metadata.json: Go.tag must be vX.Y.Z (historical) or go/vX.Y.Z, not {part!r}"
+                )
+                continue
             if _base_version(match.group(1)) != _base_version(source):
                 errors.append(
                     f"registry-metadata.json: {name}.tag version {match.group(1)!r} "

@@ -1,6 +1,7 @@
 # 发布要求
 
-核心、语言 Core、可选适配器和共享规范独立版本化。每次发布必须说明范围与兼容影响。
+praxo-core 公共部分、Go 参考核心、语言 Core、可选适配器和共享规范独立版本化。
+每次发布必须说明范围与兼容影响。
 
 ## 验证要求
 
@@ -20,7 +21,8 @@
 路径变更会强制运行完整矩阵。完整矩阵在 nightly 和手动触发时运行；语言 tag
 由各 release workflow 自行执行发布门禁。未受影响语言 job 的跳过是预期行为。
 
-核心发布工作流在授予独立发布任务写权限之前，要求标签所指提交的完整 SHA
+根 `release.yml` 工作流（根 `v*` 标签）与 Go `release-go.yml` 工作流
+（`go/v*` 标签）在授予独立发布任务写权限之前，都要求标签所指提交的完整 SHA
 在 `main` 上具有成功的 `ci` 和 `docs` push 工作流。缺失、未结束、跳过、取消
 或失败都会阻断发布；较早的成功不能掩盖较新的失败尝试。其他提交、分支、仓库
 或 pull request 的检查不能代替。
@@ -36,47 +38,62 @@
 python -m scripts.release.check_release_metadata
 ```
 
-该检查确认 `VERSION`、`api/<version>.txt`、两种语言的发布说明、变更日志、
-两个发布索引、Go 模块主版本和编程 Agent 包映射一致。它还会拒绝缺少完整
-revision 的 Behavior Lab 矩阵，以及把已记录运行标为 current 的 CI 任务标签。
-该检查只验证结构，不代替同 SHA 的 CI 要求。
+该检查确认根 `VERSION` 与 `language/go/VERSION` 是相互独立的有效版本，确认
+`language/go/api/<go-version>.txt`、两种语言的公共发布说明、变更日志、两个发布
+索引、Go 模块主版本和编程 Agent 包映射一致，并确认公开 Go 安装 pin 跟随 Go
+源码版本。它还会拒绝缺少完整 revision 的 Behavior Lab 矩阵，以及把已记录运行标为
+current 的 CI 任务标签。该检查只验证结构，不代替同 SHA 的 CI 要求。
 
-`VERSION` 可以表示先于发布的源码准备版本。此时两种语言的发布说明必须包含
-`**Status:** prepared`，两个索引必须用 `**prepared**` 标记对应行，当前发布版本
-标记仍使用 `language/registry-metadata.json` 中 Go 的规范 `published_version`。
-Registry 入口 README、安装入口和编程 Agent 包映射使用当前源码版本或不指定版本的
-安装命令，而不是已记录的已发布版本；历史发布记录保留在元数据和发布索引中。准备
-说明不得带有发布日期、工件发布或源码标签证据。注册表元数据在证据变化前保留已记录的可用性和源码
-标签，准备版本不是新标签。通过结构检查不授权创建标签或发布。
+根 `VERSION` 可以表示先于发布的公共部分源码准备版本。此时两种语言的发布说明必须
+包含 `**Status:** prepared`，两个索引必须用 `**prepared**` 标记对应行，当前发布
+版本标记仍指向已发布的公共版本。Go 源码版本变化通过 `language/go/VERSION`、API
+快照、注册表元数据和编程 Agent 包映射单独跟踪。Registry 入口 README、安装入口和
+编程 Agent 包映射使用当前源码版本或不指定版本的安装命令，而不是已记录的已发布
+版本；历史发布记录保留在元数据和发布索引中。准备说明不得带有发布日期、工件发布或
+源码标签证据。注册表元数据在证据变化前保留已记录的可用性和源码标签，准备版本不是
+新标签。通过结构检查不授权创建标签或发布。
 
-手动触发只运行所选提交的只读预检。发布任务额外要求 `v*` 标签的 push 事件，
-手动运行时会跳过，因此无需创建标签或 Release 就能验证真实门禁。
+手动触发只运行所选提交的只读预检。`release.yml` 的发布任务额外要求根 `v*` 标签
+的 push 事件，`release-go.yml` 要求 `go/v*` 标签的 push 事件；手动运行时会跳过，
+因此无需创建标签或 Release 就能验证真实门禁。
 
 ## 工件证据
 
-GitHub Latest Release 仅代表稳定的 Go 参考 Core `vX.Y.Z`。根工作流显式使用
-`gh release create --latest`；语言、规范和适配器 GitHub Release 必须显式设置
-`--latest=false`（REST `make_latest: "false"`），不依赖 `legacy` 排序。
-只发布注册表、不创建 GitHub Release 的工作流无需该选项。
-手动 `release-language-source.yml` 仅为已有语言标签发布源码说明，使用
-`--verify-tag --latest=false`，不执行包门禁或注册表发布；必须在语言发布证据完成后触发。
-独立版本通过[语言发布索引](../../languages/registry-status.md)发现。
+GitHub Latest Release 仅代表稳定的根公共部分 `vX.Y.Z`。根 `release.yml` 工作流
+显式使用 `gh release create --latest`；Go 源码、语言、规范和适配器 GitHub Release
+必须显式设置 `--latest=false`（REST `make_latest: "false"`），不依赖 `legacy`
+排序。Go 模块发布仓库单独管理自己的 Latest Release。只发布注册表、不创建 GitHub
+Release 的工作流无需该选项。手动 `release-language-source.yml` 为已有语言或
+`go/vX.Y.Z` 源码标签发布源码说明，使用 `--verify-tag --latest=false`，不执行包门禁
+或注册表发布；必须在发布证据完成后触发。独立版本通过
+[语言发布索引](../../languages/registry-status.md)发现。
 
 `release-manifest.json` 记录发布版本、标签、完整提交 SHA、规范版本、报告的 Go
 工具链、SBOM 范围，以及每个附件的大小与 SHA-256。`SHA256SUMS` 覆盖源码包、
-`sbom.json` 和清单。当前 SBOM 范围仅为根 Go 模块依赖，不是所有独立适配器、
-语言 Core 或原生依赖的合并清单；必须保留这一区别，不能把根 SBOM 当作完整归档
-清单。
+`sbom.json` 和清单。公共发布中的 SBOM 范围仅为归档内 Go 模块依赖，不是所有独立适配器、
+语言 Core 或原生依赖的合并清单；必须保留这一区别，不能把 Go SBOM 当作完整归档
+清单。Go 源码发布 `release-go.yml` 使用 `praxo-core-go-` 前缀归档，并继续记录
+`language/go` 根模块的 SBOM 范围。
 
 | 工件 | 标签 |
 | --- | --- |
-| Go 核心 | `vX.Y.Z` |
+| praxo-core 公共部分 | 根 `vX.Y.Z` |
+| Go 参考核心源码 | `go/vX.Y.Z` |
+| Go 参考核心模块 | `axisvela/praxo-core-go` 上的 `vX.Y.Z` |
 | 共享规范 | `spec/vX.Y.Z` |
 | 语言 Core | `<language>/vX.Y.Z` |
 | 可选 Go 适配器 | `adapters/<name>/vX.Y.Z` |
 
-既有标签不可移动。Core 必须声明支持的契约版本。根发布工作流只处理 `v*` 核心标签，
-Core 或适配器的源码标签不会自动完成包管理器发布。
+标签与 `VERSION` 文件使用纯 `X.Y.Z` 版本，不添加 `-rc.1`、`-beta`、`-alpha` 等
+预发布后缀。既有标签不可移动。`2.20.0` 及之前的根标签也用作历史 Go 源码标签，
+保持不变；后续 Go 源码发布使用 `go/vX.Y.Z`，不得占用根标签。仓库 ruleset 保护根
+`refs/tags/v*` 与语言形式 `refs/tags/*/v*`（包含 `go/v*`）免受删除、更新和非快进
+移动；Go 发布仓库保护其无前缀模块标签。`python -m scripts.checks.check_version_tags`
+校验根、Go 源码和契约标签存在于对应命名空间并与版本文件一致。
+
+Core 必须声明支持的契约版本。根发布工作流只处理根 `v*` 公共部分标签；
+`release-go.yml` 处理 `go/v*` Go 源码标签；Core 或适配器的源码标签不会自动完成
+包管理器发布。
 
 ## 语言发布说明
 

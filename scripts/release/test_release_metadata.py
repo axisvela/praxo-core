@@ -20,11 +20,13 @@ class ReleaseMetadataTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def build(self, version="2.6.0", spec="0.2.0", package_version=None):
-        package_version = package_version or version
-        self.write("language/go/VERSION", version + "\n")
-        self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v" + version}}))
-        self.write(f"language/go/api/{version}.txt", "declaration\n")
+    def build(self, version="2.6.0", spec="0.2.0", package_version=None, go_version=None):
+        go_version = go_version or version
+        package_version = package_version or go_version
+        self.write("VERSION", version + "\n")
+        self.write("language/go/VERSION", go_version + "\n")
+        self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v" + go_version}}))
+        self.write(f"language/go/api/{go_version}.txt", "declaration\n")
         self.write(f"docs/releases/{version}.md", f"# PRAXO-CORE {version}\n")
         self.write(f"docs/zh-CN/releases/{version}.md", f"# PRAXO-CORE {version}\n")
         self.write(
@@ -35,7 +37,10 @@ class ReleaseMetadataTests(unittest.TestCase):
             "docs/zh-CN/releases/index.md",
             f"当前框架核心版本为 `{version}`。\n\n| {version} | [说明]({version}.md) |\n",
         )
-        self.write("CHANGELOG.md", f"# Changelog\n\n## [{version}] - 2026-11-07\n")
+        changelog = f"# Changelog\n\n## [{version}] - 2026-11-07\n"
+        if go_version != version:
+            changelog += f"\n## [{go_version}] - 2026-11-08\n"
+        self.write("CHANGELOG.md", changelog)
         self.write("language/go/go.mod", "module github.com/axisvela/praxo-core-go/v2\n\ngo 1.25.0\n")
         self.write("spec/SPEC_VERSION", spec + "\n")
         self.write(
@@ -44,17 +49,17 @@ class ReleaseMetadataTests(unittest.TestCase):
         )
         self.write(
             "README.md",
-            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{go_version}\n\n"
             f"- [Latest release notes](docs/releases/{version}.md)\n",
         )
         self.write(
             "docs/index.md",
-            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{go_version}\n\n"
             f"See the [release notes](releases/{version}.md)\n",
         )
         self.write(
             "docs/zh-CN/index.md",
-            f"go get github.com/axisvela/praxo-core-go/v2@v{version}\n\n"
+            f"go get github.com/axisvela/praxo-core-go/v2@v{go_version}\n\n"
             f"查看[最新发布说明](releases/{version}.md)\n",
         )
         self.write("docs/project/evaluation/verification-evidence.md", "CI behavior job at commit `b6218e5`.\n")
@@ -67,6 +72,7 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def prepare(self):
         self.build(version="2.13.0")
+        self.write("VERSION", "2.14.0\n")
         self.write("language/go/VERSION", "2.14.0\n")
         self.write("language/go/api/2.14.0.txt", "declaration\n")
         self.write(
@@ -87,6 +93,15 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_prepared_source_keeps_published_entry_points(self):
         self.prepare()
         self.assertEqual(self.errors(), [])
+
+    def test_common_and_go_versions_can_diverge(self):
+        self.build(version="2.6.0", go_version="2.7.0")
+        self.assertEqual(self.errors(), [])
+
+    def test_go_snapshot_tracks_go_version_independently(self):
+        self.build(version="2.6.0", go_version="2.7.0")
+        (self.root / "language/go/api/2.7.0.txt").unlink()
+        self.assertTrue(any("API snapshot" in error for error in self.errors()))
 
     def test_source_tag_does_not_imply_registry_publication(self):
         self.prepare()
@@ -158,10 +173,21 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.13.0"}]}))
         self.assertTrue(any("Go version" in error for error in self.errors()))
 
-    def test_prepared_version_cannot_be_canonical_published_version(self):
+    def test_prepared_version_cannot_be_current_release_marker(self):
         self.prepare()
-        self.write("language/registry-metadata.json", json.dumps({"Go": {"published_version": "v2.14.0"}}))
-        self.assertTrue(any("must not match published_version" in error for error in self.errors()))
+        for directory in ("docs/releases", "docs/zh-CN/releases"):
+            path = self.root / directory / "index.md"
+            self.write(
+                f"{directory}/index.md",
+                path.read_text(encoding="utf-8").replace(
+                    "Core `2.13.0` is the current framework release.",
+                    "Core `2.14.0` is the current framework release.",
+                ).replace(
+                    "当前框架核心版本为 `2.13.0`",
+                    "当前框架核心版本为 `2.14.0`",
+                ),
+            )
+        self.assertTrue(any("must not be represented as published" in error for error in self.errors()))
 
     def test_missing_canonical_published_version_is_rejected(self):
         self.prepare()
@@ -190,7 +216,8 @@ class ReleaseMetadataTests(unittest.TestCase):
             "docs/releases/index.md",
             "Core `2.5.2` is the current framework release.\n\n| 2.5.2 | [notes](2.5.2.md) |\n",
         )
-        self.assertTrue(any("current-version marker" in error for error in self.errors()))
+        self.assertTrue(any("first release row" in error or "current-version" in error
+                            for error in self.errors()))
 
     def test_go_module_major_must_match_version(self):
         self.build()

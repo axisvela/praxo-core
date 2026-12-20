@@ -39,16 +39,26 @@ PRAXO-CORE 对相互独立的产物分别进行版本管理。某一版本流中
 
 | 版本流 | 版本来源 | tag 形式 | 示例 |
 | --- | --- | --- | --- |
-| Go 参考核心 | `language/go/VERSION` | `axisvela/praxo-core-go` 上的 `vX.Y.Z` | `v2.19.1` |
+| praxo-core 公共部分 | `VERSION` | 根 `vX.Y.Z` | `v2.20.0` |
+| Go 参考核心源码 | `language/go/VERSION` | 单仓库内 `go/vX.Y.Z` | `go/v2.21.0` |
+| Go 参考核心模块 | `language/go/VERSION` | `axisvela/praxo-core-go` 上的 `vX.Y.Z` | `v2.20.0` |
 | 契约规范 | `spec/SPEC_VERSION` | `spec/vX.Y.Z` | `spec/v0.3.0` |
 | 独立 SDK | 各实现 | `<language>/vX.Y.Z` | `python/v0.17.0` |
 | 可选适配器 | 各模块 `go.mod` | `adapters/<name>/vX.Y.Z` | `adapters/mcp/v0.4.0` |
 
-- Go 核心 tag 无前缀：根 Go 模块通过模块代理解析 `vX.Y.Z`；若使用 `go/` 前缀，
-  需把模块移入子目录并修改所有导入路径。
+- 根 `VERSION` 与根 `vX.Y.Z` tag 表示 praxo-core 公共部分版本，覆盖共享文档、
+  仓库自动化、workflow、元数据与共享契约集成；根 tag 不代表 Go 模块版本。
+- Go 源码位于 `language/go/`，在规范单仓库中独立使用 `go/vX.Y.Z` 源码 tag。
+  `github.com/axisvela/praxo-core-go/v2` 由 `axisvela/praxo-core-go` 仓库发布，
+  该仓库的模块 tag 仍为无前缀 `vX.Y.Z`，以满足 Go 模块代理解析要求。
+- `2.20.0` 及之前的根 tag 同时是历史 Go 源码 tag；既有 tag 不可移动。新的 Go
+  源码发布使用 `go/` 命名空间，避免与根 tag 混淆。
 - 契约独立版本化，可先于 Go 发布推进。每个处于 active 的 `SPEC_VERSION` 都有
   对应的 `spec/vX.Y.Z` tag。
 - 注册表版本可滞后于源码 tag；语言矩阵记录各实现的当前源码 tag 与注册表状态。
+- `python -m scripts.checks.check_version_tags` 根据 `VERSION`、
+  `language/go/VERSION`、`SPEC_VERSION` 与注册表元数据校验根、Go 源码和契约
+  命名空间；`--no-tags` 只校验文件而不要求本地 tag。
 
 不存在统一的“产品版本”。使用 `spec/implementation-bindings.json` 将某个 SDK
 源码发布映射到它所实现的契约版本。

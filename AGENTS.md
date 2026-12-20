@@ -375,7 +375,11 @@ These commands are implementation gates for the listed SDKs; consult
 - The Go reference uses the `v2.x.y` module line. Independent implementations
   version separately; some remain `0.x`.
 - Version tags and `VERSION` files use plain `X.Y.Z`; do not add `-rc`,
-  `-beta`, `-alpha`, or other pre-release suffixes.
+  `-beta`, `-alpha`, or other pre-release suffixes. Root `VERSION` and root
+  `vX.Y.Z` tags version the praxo-core common part; Go source releases use
+  `go/vX.Y.Z` in this monorepo and Go module publication tags use unprefixed
+  `vX.Y.Z` on `axisvela/praxo-core-go`. Language, spec, and adapter tag
+  namespaces remain independent; existing tags are immutable.
 - PRAXOVELA product versions are independent.
 - Breaking Go v2 changes require a new major version and module path. For `0.x`
   implementations, breaking changes require a minor bump and migration note.

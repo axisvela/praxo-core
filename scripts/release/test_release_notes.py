@@ -50,6 +50,35 @@ class ReleaseNotesTests(unittest.TestCase):
                 self.assertIn("- bounded lists", body)
             self.assertEqual(rn.resolve_tag("julia/v0.16.0", root), ("Julia", "0.16.0"))
 
+    def test_common_root_tag_uses_root_version_and_changelog(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / "language").mkdir()
+            (root / "language/registry-metadata.json").write_text(
+                json.dumps({"Go": {"dir": "language/go", "tag": "go/v2.21.0"}}),
+                encoding="utf-8",
+            )
+            (root / "VERSION").write_text("2.22.0\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text(
+                "# Changelog\n\n## [2.22.0] - 2026-12-21\n\n- common change\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(rn.resolve_tag("v2.22.0", root), ("Common", "2.22.0"))
+            body = rn.canonical_release_body("Common", "2.22.0", "v2.22.0", root)
+            self.assertTrue(body.startswith("PRAXO-CORE 2.22.0.\n"))
+            self.assertIn("Source tag: `v2.22.0`", body)
+            self.assertIn("- common change", body)
+
+    def test_go_source_tag_resolves_to_go_implementation(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / "language").mkdir()
+            (root / "language/registry-metadata.json").write_text(
+                json.dumps({"Go": {"dir": "language/go", "tag": "go/v2.21.0"}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(rn.resolve_tag("go/v2.21.0", root), ("Go", "2.21.0"))
+
 
 if __name__ == "__main__":
     unittest.main()

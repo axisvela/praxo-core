@@ -24,13 +24,20 @@ versions do not imply a core version and vice versa.
 
 Tag namespaces are fixed:
 
-- Go core: `vX.Y.Z` (unprefixed, required by the module proxy).
+- praxo-core common part: root `vX.Y.Z`, matching `VERSION`.
+- Go reference core source: `go/vX.Y.Z`, matching `language/go/VERSION`.
+- Go module publication: `vX.Y.Z` on `axisvela/praxo-core-go` (unprefixed,
+  required by the module proxy).
 - Contract: `spec/vX.Y.Z`; the tag for the active contract must match
   `spec/SPEC_VERSION`.
 - SDKs: `<language>/vX.Y.Z`.
 - Optional adapters: `adapters/<name>/vX.Y.Z`.
 - Documentation is not independently tagged; it builds from `main` and records
   behavior in release notes and the compatibility matrix.
+
+Root tags through `2.20.0` were shared with Go source releases. Those tags are
+immutable; new Go source releases must use `go/vX.Y.Z` and must not consume a
+root `vX.Y.Z` tag.
 
 `python -m scripts.checks.check_version_tags` enforces the contract tag/version
 mapping; `--no-tags` validates the catalog and bindings without requiring local

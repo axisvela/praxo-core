@@ -18,6 +18,14 @@ Go 参考实现已移动到单仓库的 `language/go/` 目录。Go 模块路径�
 
 旧的 `github.com/axisvela/praxo-core/v2` 标签保持不变，但不再接收新版本。
 
+`2.20.0` 之后的独立 tag 命名空间：
+
+- 根 `vX.Y.Z` tag 表示 praxo-core 公共部分版本（`VERSION`）。
+- Go 源码发布在规范单仓库中使用 `go/vX.Y.Z`。
+- Go 模块发布在 `axisvela/praxo-core-go` 上继续使用无前缀 `vX.Y.Z`。
+
+历史 `v2.20.0` 根 tag 保持不变；后续 Go 源码发布不得复用根 tag。
+
 **状态：** v2 分支，2026-10-18。
 
 v2 为语义导入版本控制更改了 Go 模块路径。导出的 API、能力包、JSON 标签和

@@ -14,10 +14,10 @@ def entry() -> ReleaseEntry:
         name="Go",
         current="2.16.0",
         target="2.17.0",
-        source_tag="v2.17.0",
+        source_tag="go/v2.17.0",
         mirror_repo="axisvela/praxo-core-go",
         mirror_tag="v2.17.0",
-        registry_workflow="release.yml",
+        registry_workflow="release-go.yml",
     )
 
 

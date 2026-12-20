@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed
+
+- Separated release version streams: root `VERSION` and root `vX.Y.Z` tags now
+  version the praxo-core common part, Go source releases use `go/vX.Y.Z` in the
+  monorepo, and Go module publication keeps unprefixed `vX.Y.Z` tags on
+  `axisvela/praxo-core-go`. Added `release-go.yml`, updated root `release.yml`,
+  tag validation, release metadata checks, ruleset documentation, and bilingual
+  release/versioning guidance. Historical root tags through `v2.20.0` remain
+  immutable.
+
 ## [2.20.0] - 2026-12-20
 
 Source tag `v2.20.0`.

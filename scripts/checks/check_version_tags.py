@@ -8,6 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
+TAG_VERSION = re.compile(r"(?:go/)?v(\d+\.\d+\.\d+)")
 
 
 def git_tags(root: Path) -> set[str]:
@@ -22,7 +23,35 @@ def git_tags(root: Path) -> set[str]:
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
+def _version(root: Path, relative: str, label: str) -> str:
+    value = (root / relative).read_text(encoding="utf-8").strip()
+    if not VERSION.fullmatch(value):
+        raise ValueError(f"invalid {label}")
+    return value
+
+
+def go_source_tag(root: Path, go_version: str) -> str:
+    metadata_path = root / "language" / "registry-metadata.json"
+    if not metadata_path.is_file():
+        return f"go/v{go_version}"
+    data = json.loads(metadata_path.read_text(encoding="utf-8"))
+    go = data.get("Go") if isinstance(data, dict) else None
+    tag = go.get("tag") if isinstance(go, dict) else None
+    if not isinstance(tag, str) or not tag:
+        return f"go/v{go_version}"
+    match = TAG_VERSION.fullmatch(tag)
+    if match is None:
+        raise ValueError(f"invalid Go source tag {tag!r}")
+    if match.group(1) != go_version:
+        raise ValueError(
+            f"Go source tag {tag!r} does not match language/go/VERSION {go_version!r}"
+        )
+    return tag
+
+
 def validate(root: Path, check_tags: bool = True, tags: set[str] | None = None) -> None:
+    root_version = _version(root, "VERSION", "VERSION")
+    go_version = _version(root, "language/go/VERSION", "Go VERSION")
     spec = root / "spec"
     active = (spec / "SPEC_VERSION").read_text(encoding="utf-8").strip()
     if not VERSION.fullmatch(active):
@@ -48,10 +77,17 @@ def validate(root: Path, check_tags: bool = True, tags: set[str] | None = None) 
             active_group = True
     if not active_group:
         raise ValueError("no binding group for the active SPEC_VERSION")
+    go_tag = go_source_tag(root, go_version)
     if not check_tags:
         return
     if tags is None:
         tags = git_tags(root)
+    root_tag = f"v{root_version}"
+    if root_tag not in tags:
+        raise ValueError(f"missing root release tag {root_tag!r}")
+    expected_go = go_tag
+    if expected_go not in tags:
+        raise ValueError(f"missing Go source tag {expected_go!r}")
     expected = f"spec/v{active}"
     if expected not in tags:
         raise ValueError(f"missing contract tag {expected!r}")

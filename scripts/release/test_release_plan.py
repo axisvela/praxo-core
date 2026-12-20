@@ -56,6 +56,23 @@ class ReleasePlanTests(unittest.TestCase):
         self.assertEqual(entries["Swift"].mirror_tag, "0.15.0")
         self.assertEqual(entries["Python"].mirror_tag, "v0.18.0")
 
+    def test_accepts_prefixed_go_source_tag_with_unprefixed_mirror_tag(self):
+        validate_entry(ReleaseEntry(
+            name="Go", current="2.20.0", target="2.21.0",
+            source_tag="go/v2.21.0",
+            mirror_repo="axisvela/praxo-core-go",
+            mirror_tag="v2.21.0", registry_workflow="release-go.yml",
+        ))
+
+    def test_rejects_prefixed_go_mirror_tag(self):
+        with self.assertRaises(ValueError):
+            validate_entry(ReleaseEntry(
+                name="Go", current="2.20.0", target="2.21.0",
+                source_tag="go/v2.21.0",
+                mirror_repo="axisvela/praxo-core-go",
+                mirror_tag="go/v2.21.0", registry_workflow="release-go.yml",
+            ))
+
     def test_accepts_patch_target(self):
         validate_entry(ReleaseEntry(
             name="Python", current="0.17.0", target="0.17.1",

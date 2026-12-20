@@ -215,8 +215,10 @@ Go 导入路径保持不变，语言源码已归入 `language/`、`bindings/` �
 
 ## 框架与生态
 
-GitHub Latest Release 仅代表 Go 参考 Core（`vX.Y.Z`）。语言与适配器独立版本化，
-通过[语言发布索引](docs/zh-CN/languages/registry-status.md)发现，不占用 Latest 入口。
+GitHub Latest Release 仅代表根 praxo-core 公共部分（`vX.Y.Z`）。Go 源码发布使用
+`go/vX.Y.Z`，Go 模块发布由 `axisvela/praxo-core-go` 单独维护。语言与适配器独立
+版本化，通过[语言发布索引](docs/zh-CN/languages/registry-status.md)发现，不占用
+根 Latest 入口。
 
 PRAXO-CORE 是独立的 MIT 框架。
 

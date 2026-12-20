@@ -354,34 +354,47 @@ class ReleaseChecksTests(unittest.TestCase):
         with patch("sys.stderr", new_callable=io.StringIO):
             self.assertEqual(gate.main(["--repo", REPO, "--sha", SHA]), 1)
 
-    def test_release_job_requires_read_only_gate_before_write_job(self):
-        text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        preflight, release = text.split("\n  release:\n", 1)
-        self.assertIn("actions: read", preflight)
-        self.assertNotIn("contents: write", preflight)
-        self.assertIn("persist-credentials: false", preflight)
-        self.assertIn('python -m unittest discover -s scripts -t . -p "test_release_checks.py" -v', preflight)
-        self.assertIn('python -m scripts.release.verify_release_checks --repo "$GITHUB_REPOSITORY"', preflight)
-        self.assertIn('--sha "$(git rev-parse HEAD)"', preflight)
-        self.assertIn("GH_TOKEN: ${{ github.token }}", preflight)
-        self.assertIn("    needs: verify-checks\n", release)
-        self.assertIn("contents: write", release)
-        self.assertNotIn("continue-on-error", text)
-        self.assertNotIn("always()", text)
-        for command in ('test "v${version}" = "${GITHUB_REF_NAME}"', "go test ./...",
-                        "go test -race ./...", "go vet ./...", "go build ./...",
+    def test_release_jobs_require_read_only_gate_before_write_job(self):
+        for workflow in ("release.yml", "release-go.yml"):
+            with self.subTest(workflow=workflow):
+                text = (ROOT / f".github/workflows/{workflow}").read_text(encoding="utf-8")
+                preflight, release = text.split("\n  release:\n", 1)
+                self.assertIn("actions: read", preflight)
+                self.assertNotIn("contents: write", preflight)
+                self.assertIn("persist-credentials: false", preflight)
+                self.assertIn('python -m unittest discover -s scripts -t . -p "test_release_checks.py" -v', preflight)
+                self.assertIn('python -m scripts.release.verify_release_checks --repo "$GITHUB_REPOSITORY"', preflight)
+                self.assertIn('--sha "$(git rev-parse HEAD)"', preflight)
+                self.assertIn("GH_TOKEN: ${{ github.token }}", preflight)
+                self.assertIn("    needs: verify-checks\n", release)
+                self.assertIn("contents: write", release)
+                self.assertNotIn("continue-on-error", text)
+                self.assertNotIn("always()", text)
+                for command in ("cyclonedx-gomod@v1.12.0", "cyclonedx-gomod mod",
+                                "git archive", "scripts.release.release_manifest", "gh release create"):
+                    self.assertIn(command, release)
+
+        root_release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8").split("\n  release:\n", 1)[1]
+        self.assertIn('version="$(cat VERSION)"', root_release)
+        self.assertIn('test "v${version}" = "${GITHUB_REF_NAME}"', root_release)
+        self.assertIn("--latest\n", root_release)
+        self.assertNotIn("language/go/VERSION", root_release)
+        self.assertNotIn("go test ./...", root_release)
+
+        go_release = (ROOT / ".github/workflows/release-go.yml").read_text(encoding="utf-8").split("\n  release:\n", 1)[1]
+        self.assertIn('version="$(cat language/go/VERSION)"', go_release)
+        self.assertIn('test "go/v${version}" = "${GITHUB_REF_NAME}"', go_release)
+        self.assertIn("--latest=false", go_release)
+        for command in ("go test ./...", "go test -race ./...", "go vet ./...", "go build ./...",
                         "Verify adapter modules",
                         "go test -race -mod=readonly ./...",
                         "golang.org/x/vuln/cmd/govulncheck@v1.10.0",
-                        "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
-                        "cyclonedx-gomod@v1.12.0",
-                        "cyclonedx-gomod mod",
-                        "git archive", "scripts.release.release_manifest", "gh release create"):
-            self.assertIn(command, release)
+                        "honnef.co/go/tools/cmd/staticcheck@v0.8.2"):
+            self.assertIn(command, go_release)
 
     def test_docs_triggers_include_release_metadata_and_gate_files(self):
         text = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")
-        for pattern in ("**/README*.md", "language/go/VERSION", "CHANGELOG*.md", "ROADMAP*.md",
+        for pattern in ("**/README*.md", "VERSION", "language/go/VERSION", "CHANGELOG*.md", "ROADMAP*.md",
                         "scripts/release/**", ".github/workflows/release*.yml"):
             self.assertEqual(text.count(f'- "{pattern}"'), 1, pattern)
 
@@ -467,11 +480,19 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertNotIn("NPM_TOKEN", text)
 
     def test_manual_dispatch_cannot_publish(self):
-        text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        triggers = text.split("\npermissions:", 1)[0]
-        self.assertIn("  workflow_dispatch:\n", triggers)
-        release = text.split("\n  release:\n", 1)[1]
-        self.assertIn("    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')\n", release)
+        for workflow, trigger, condition in (
+            ("release.yml", '"v*"', "startsWith(github.ref, 'refs/tags/v')"),
+            ("release-go.yml", '"go/v*"', "startsWith(github.ref, 'refs/tags/go/v')"),
+        ):
+            with self.subTest(workflow=workflow):
+                text = (ROOT / f".github/workflows/{workflow}").read_text(encoding="utf-8")
+                triggers = text.split("\npermissions:", 1)[0]
+                self.assertIn(trigger, triggers)
+                self.assertIn("  workflow_dispatch:\n", triggers)
+                release = text.split("\n  release:\n", 1)[1]
+                self.assertIn(
+                    f"    if: github.event_name == 'push' && {condition}\n", release
+                )
 
     def test_docs_main_push_is_not_path_filtered(self):
         text = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")

@@ -23,14 +23,19 @@ PRAXO-CORE 使用干净的语义化版本：
 
 tag 命名空间固定为：
 
-- Go 核心：`vX.Y.Z`（无前缀，模块代理要求）。
+- praxo-core 公共部分：根 `vX.Y.Z`，与 `VERSION` 一致。
+- Go 参考核心源码：`go/vX.Y.Z`，与 `language/go/VERSION` 一致。
+- Go 模块发布：`axisvela/praxo-core-go` 上的 `vX.Y.Z`（无前缀，模块代理要求）。
 - 契约：`spec/vX.Y.Z`；active 契约的 tag 必须与 `spec/SPEC_VERSION` 一致。
 - SDK：`<language>/vX.Y.Z`。
 - 可选适配器：`adapters/<name>/vX.Y.Z`。
 - 文档不单独打 tag；站点从 `main` 构建，并在发布说明与兼容矩阵中记录行为。
 
-`python -m scripts.checks.check_version_tags` 校验契约 tag 与版本的对应关系；
-`--no-tags` 在本地无 tag 时仅校验版本目录与绑定。
+`2.20.0` 及之前的根 tag 曾与 Go 源码发布共用；这些 tag 保持不变。新的 Go 源码
+发布必须使用 `go/vX.Y.Z`，不得复用根 `vX.Y.Z` tag。
+
+`python -m scripts.checks.check_version_tags` 校验根、Go 源码和契约 tag 与各自
+版本文件及注册表元数据的对应关系；`--no-tags` 在本地无 tag 时仅校验文件。
 
 ## 覆盖范围
 

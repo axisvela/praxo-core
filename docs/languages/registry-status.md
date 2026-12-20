@@ -43,7 +43,7 @@ Runtime verification uses GNU Octave only, not native MATLAB.
 
 This is the **Language Release Index** for registry versions. For independent
 source tags and capability declarations, use the [implementation directory](index.md).
-GitHub Latest represents the Go Reference Core only, not the last language package published.
+GitHub Latest represents the root praxo-core common-part release only, not the last language package published or a Go module release.
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |

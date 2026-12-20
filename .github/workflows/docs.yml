@@ -64,6 +64,7 @@ on:
       - "language/elixir/examples/consumer/**"
       - "language/lua/examples/consumer/**"
       - "**/README*.md"
+      - "VERSION"
       - "language/go/VERSION"
       - "CHANGELOG*.md"
       - "ROADMAP*.md"
