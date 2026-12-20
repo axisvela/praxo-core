@@ -1224,6 +1224,68 @@ is(
     'hitl legacy denial code',
 );
 
+{
+    package LegacyCancelModel;
+    sub generate {
+        Praxo::Errors::praxo_error('AGENT_CANCELLED', 'run cancelled');
+    }
+}
+
+{
+    my @parts;
+    my $cancel_sink = TestSink->new;
+    my $cancel_options = Praxo::Agent::AgentOptions->new(
+        bless {}, 'LegacyCancelModel',
+    );
+    $cancel_options->{events} = $cancel_sink;
+    $cancel_options->{on_stream} = sub {
+        my ($part) = @_;
+        push @parts, $part
+            if $part->{kind} eq 'values'
+            && ref($part->{data}) eq 'HASH'
+            && ($part->{data}{status} // '') eq 'cancelled';
+    };
+    my $cancel_ok = eval {
+        Praxo::Agent::run_agent(
+            $cancel_options, Praxo::Models::session(id => 'legacy-cancel'), 'go',
+        );
+        1;
+    };
+    my $cancel_error = $@;
+    ok(!$cancel_ok, 'legacy cancellation fails');
+    is(Praxo::Errors::error_code($cancel_error), 'AGENT_CANCELLED',
+        'legacy cancellation code');
+    is(scalar @parts, 1, 'legacy cancellation projection once');
+    is($parts[0]{kind}, 'values', 'legacy cancellation projection kind');
+    is($parts[0]{step}, 0, 'legacy cancellation projection step');
+    is($parts[0]{sessionId}, 'legacy-cancel',
+        'legacy cancellation projection session');
+    is_deeply($parts[0]{data},
+        { status => 'cancelled', reason => 'AGENT_CANCELLED' },
+        'legacy cancellation projection data');
+    is_deeply($cancel_sink->types, [qw(run.started run.failed)],
+        'legacy cancellation terminal event');
+
+    my $throwing_sink = TestSink->new;
+    my $throwing_options = Praxo::Agent::AgentOptions->new(
+        bless {}, 'LegacyCancelModel',
+    );
+    $throwing_options->{events} = $throwing_sink;
+    $throwing_options->{on_stream} = sub { die "stream failed\n" };
+    my $throwing_ok = eval {
+        Praxo::Agent::run_agent(
+            $throwing_options, Praxo::Models::session(id => 'legacy-cancel'), 'go',
+        );
+        1;
+    };
+    my $throwing_error = $@;
+    ok(!$throwing_ok, 'legacy throwing stream cancellation fails');
+    is(Praxo::Errors::error_code($throwing_error), 'AGENT_CANCELLED',
+        'legacy throwing stream preserves cancellation');
+    is_deeply($throwing_sink->types, [qw(run.started run.failed)],
+        'legacy throwing stream still emits run.failed');
+}
+
 require "$FindBin::Bin/authorization.pl";
 authorization_tests();
 require "$FindBin::Bin/candidate.pl";

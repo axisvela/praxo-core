@@ -160,6 +160,7 @@ sub run {
     my $usage = Praxo::Models::usage();
     my $step = 0;
     my $result;
+    my $committed = 0;
     my $ok = eval {
         _emit($options, 'run.started', $session->{id}, $run_id);
         for $step (1 .. $max_steps) {
@@ -187,6 +188,7 @@ sub run {
             push @messages, $message;
             my $calls = $message->{toolCalls} // [];
             if (!@$calls) {
+                $committed = 1;
                 _emit($options, 'run.completed', $session->{id}, $run_id);
                 $result = Praxo::Models::run_result(
                     run_id => $run_id,
@@ -207,6 +209,16 @@ sub run {
     };
     if (!$ok) {
         my $error = $@;
+        if (!$committed
+            && Praxo::Errors::error_code($error) eq 'AGENT_CANCELLED') {
+            eval {
+                _emit_stream($options, $run_id, $session->{id}, 'values', 0, {
+                    status => 'cancelled',
+                    reason => 'AGENT_CANCELLED',
+                });
+                1;
+            };
+        }
         eval {
             _emit($options, 'run.failed', $session->{id}, $run_id, {
                 error => "$error",
@@ -362,6 +374,18 @@ sub _emit {
     $options->{events}->emit(Praxo::Models::event(
         type => $type, session_id => $session_id, run_id => $run_id, data => $data,
     ));
+}
+
+sub _emit_stream {
+    my ($options, $run_id, $session_id, $kind, $step, $data) = @_;
+    return unless $options->{on_stream};
+    $options->{on_stream}->({
+        runId => $run_id,
+        sessionId => $session_id,
+        kind => $kind,
+        step => $step,
+        data => $data,
+    });
 }
 
 package Praxo::Agent;

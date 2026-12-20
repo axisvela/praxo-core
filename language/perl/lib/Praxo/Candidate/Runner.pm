@@ -283,6 +283,15 @@ sub _execute {
             $after_run_invoked = 1;
         }
         if (!$committed) {
+            if (Praxo::Errors::error_code($classified) eq 'AGENT_CANCELLED') {
+                eval {
+                    _emit_stream($options, $run_id, $session->{id}, 'values', 0, {
+                        status => 'cancelled',
+                        reason => 'AGENT_CANCELLED',
+                    });
+                    1;
+                };
+            }
             eval {
                 Praxo::Candidate::Tools::_emit(
                     $options, 'run.failed', $session->{id}, $run_id,
@@ -294,6 +303,18 @@ sub _execute {
         die $classified;
     }
     return $result;
+}
+
+sub _emit_stream {
+    my ($options, $run_id, $session_id, $kind, $step, $data) = @_;
+    return unless $options->{on_stream};
+    $options->{on_stream}->({
+        runId => $run_id,
+        sessionId => $session_id,
+        kind => $kind,
+        step => $step,
+        data => $data,
+    });
 }
 
 sub _before_run {
