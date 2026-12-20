@@ -8,6 +8,9 @@
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
   error when stream delivery fails.
+- Add run-scoped execution deadlines, bounded memory outcome ledgers recording
+  one terminal outcome per run, and local secondary-error retention for cleanup,
+  reporting, and ledger failures without replacing the primary result or error.
 
 ## 0.21.0 - 2026-12-20
 
