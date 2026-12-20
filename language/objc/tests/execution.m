@@ -329,6 +329,8 @@ static void exec03BatchOutcomes(void) {
 static void exec04Cancellation(void) {
     __block BOOL cancelled = NO;
     NSMutableArray<NSString *> *preEvents = [NSMutableArray array];
+    NSMutableArray<NSString *> *preOrder = [NSMutableArray array];
+    NSMutableArray<NSDictionary *> *preProjections = [NSMutableArray array];
     PXRCandidateOptions *pre = [PXRCandidateOptions optionsWithModel:executionStatic(@"done")];
     pre.allowWithoutPolicy = YES;
     pre.toolScope = @[];
@@ -337,12 +339,22 @@ static void exec04Cancellation(void) {
     };
     pre.legacyOptions[@"events"] = ^(NSDictionary *event) {
         [preEvents addObject:event[@"type"] ?: @""];
+        [preOrder addObject:event[@"type"] ?: @""];
     };
     pre.cancellation = ^BOOL {
         return cancelled;
     };
     pre.afterRun = ^(NSDictionary *result, NSError *error) {
         cancelled = YES;
+    };
+    pre.onStream = ^BOOL(NSDictionary *part, NSError **streamError) {
+        if ([part[@"kind"] isEqualToString:@"values"] &&
+            [part[@"data"] isKindOfClass:[NSDictionary class]] &&
+            part[@"data"][@"status"] != nil) {
+            [preProjections addObject:part[@"data"]];
+            [preOrder addObject:@"stream:cancelled"];
+        }
+        return YES;
     };
     NSError *error = nil;
     NSDictionary *preResult = executionRun(pre, &error);
@@ -356,6 +368,50 @@ static void exec04Cancellation(void) {
                    @"EXEC-04 pre-commit terminal");
     executionCheck(executionTerminalCount(preEvents) == 1,
                    @"EXEC-04 pre-commit single terminal event");
+    executionCheck(preProjections.count == 1 &&
+                       [preProjections[0][@"status"] isEqualToString:@"cancelled"] &&
+                       [preProjections[0][@"reason"] isEqualToString:@"AGENT_CANCELLED"],
+                   @"EXEC-04 cancellation stream projection");
+    executionCheck([[preOrder componentsJoinedByString:@","]
+                       isEqualToString:@"run.started,stream:cancelled,run.failed"],
+                   @"EXEC-04 cancellation projection before run.failed");
+
+    __block BOOL throwingCancelled = YES;
+    NSMutableArray<NSString *> *throwingEvents = [NSMutableArray array];
+    PXRCandidateOptions *throwing =
+        [PXRCandidateOptions optionsWithModel:executionStatic(@"done")];
+    throwing.allowWithoutPolicy = YES;
+    throwing.toolScope = @[];
+    throwing.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    throwing.legacyOptions[@"events"] = ^(NSDictionary *event) {
+        [throwingEvents addObject:event[@"type"] ?: @""];
+    };
+    throwing.cancellation = ^BOOL {
+        return throwingCancelled;
+    };
+    throwing.onStream = ^BOOL(NSDictionary *part, NSError **streamError) {
+        if ([part[@"kind"] isEqualToString:@"values"] &&
+            [part[@"data"] isKindOfClass:[NSDictionary class]] &&
+            [part[@"data"][@"status"] isEqualToString:@"cancelled"]) {
+            @throw [NSException exceptionWithName:@"stream"
+                                           reason:@"stream failed"
+                                         userInfo:nil];
+        }
+        return YES;
+    };
+    error = nil;
+    NSDictionary *throwingResult = executionRun(throwing, &error);
+    executionCheck(throwingResult == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_CANCELLED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"run.execute"],
+                   @"EXEC-04 stream failure preserves cancellation");
+    executionCheck([[throwingEvents componentsJoinedByString:@","]
+                       isEqualToString:@"run.started,run.failed"],
+                   @"EXEC-04 failing stream still emits terminal failure");
+    executionCheck(executionTerminalCount(throwingEvents) == 1,
+                   @"EXEC-04 failing stream single terminal event");
 
     __block BOOL committedCancelled = NO;
     NSMutableArray<NSString *> *committedEvents = [NSMutableArray array];
