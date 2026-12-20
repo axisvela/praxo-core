@@ -194,3 +194,153 @@ run("HTTP-09 popen failure cleans up", function()
     capture_status = true,
   }, "cannot start curl")
 end)
+
+run("HTTP-18 line callback streams incrementally and enforces bounds", function()
+  local lines = { "first", "", "third" }
+  local index = 0
+  local seen = {}
+  local body, ok = with_fakes({
+    temp_names = { "praxo-http-config.tmp" },
+    pipe = {
+      read_hook = function()
+        index = index + 1
+        return lines[index]
+      end,
+    },
+  }, function(state)
+    local result_body, result_ok = http.request({
+      url = "http://127.0.0.1/",
+      stream = true,
+      on_line = function(line) seen[#seen + 1] = line end,
+    })
+    check(state.tmp_calls == 1, "expected only config temp file")
+    check(state.pipe.closed == 1, "pipe close")
+    check_cleaned(state)
+    return result_body, result_ok
+  end)
+  check(body == "first\n\nthird" and ok == true, "line stream body")
+  check(#seen == 3 and seen[1] == "first" and seen[2] == "" and seen[3] == "third",
+    "line callback order")
+
+  local limited = { "123", "456" }
+  local limited_index = 0
+  local limited_body, limited_ok = with_fakes({
+    temp_names = { "praxo-http-config.tmp" },
+    pipe = {
+      read_hook = function()
+        limited_index = limited_index + 1
+        return limited[limited_index]
+      end,
+    },
+  }, function(state)
+    local result_body, result_ok = http.request({
+      url = "http://127.0.0.1/",
+      max_bytes = 6,
+      on_line = function() end,
+    })
+    check(state.pipe.closed == 1, "oversized pipe close")
+    check_cleaned(state)
+    return result_body, result_ok
+  end)
+  check(limited_body == "" and limited_ok == false, "line stream size budget")
+
+  with_fakes({
+    temp_names = { "praxo-http-config.tmp" },
+    pipe = { read_value = "line" },
+  }, function(state)
+    local call_ok, failure = pcall(http.request, {
+      url = "http://127.0.0.1/",
+      on_line = function() error("callback failed") end,
+    })
+    check(not call_ok and contains(failure, "line callback failed")
+      and contains(failure, "callback failed"), "callback failure: " .. tostring(failure))
+    check(state.pipe.closed == 1, "failed callback closes pipe")
+    check_cleaned(state)
+  end)
+
+  expect_error({}, { url = "http://127.0.0.1/", on_line = "bad" }, "invalid line callback")
+  expect_error({}, {
+    url = "http://127.0.0.1/",
+    on_line = function() end,
+    capture_status = true,
+  }, "cannot be combined")
+end)
+
+run("HTTP-19 default model adapters emit deltas as SSE lines arrive", function()
+  local http_adapter = require("praxo.adapters.http")
+  local errors = require("praxo.errors")
+  local models = require("praxo.models")
+  local openai = require("praxo.adapters.openai_compatible")
+  local anthropic = require("praxo.adapters.anthropic")
+  local gemini = require("praxo.adapters.gemini")
+  local original = http_adapter.request
+  local request = models.request({
+    messages = { models.message_text(models.USER, "hi") },
+  })
+  local function verify(adapter, api_key, lines, expected_content)
+    local deltas = {}
+    local emitted_before_completion = false
+    local body = table.concat(lines, "\n")
+    http_adapter.request = function(opts)
+      check(type(opts.on_line) == "function", "default transport missing on_line")
+      for index, line in ipairs(lines) do
+        opts.on_line(line)
+        if index < #lines and #deltas > 0 then emitted_before_completion = true end
+      end
+      return body, true
+    end
+    local ok, result = pcall(adapter.stream, request, function(delta)
+      deltas[#deltas + 1] = delta
+    end)
+    http_adapter.request = original
+    if not ok then error(result, 0) end
+    check(emitted_before_completion, "delta not emitted before stream completion")
+    check(#deltas == 2 and deltas[1] == "he" and deltas[2] == "llo", "default stream deltas")
+    check(result.message.content == expected_content, "default stream content")
+  end
+  local ok, failure = pcall(function()
+    verify(openai.new({
+      base_url = "http://example.test/v1",
+      model = "test-model",
+    }), nil, {
+      'data: {"choices":[{"delta":{"content":"he"}}]}',
+      "",
+      'data: {"choices":[{"delta":{"content":"llo"}}]}',
+      "",
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}',
+      "",
+      "data: [DONE]",
+    }, "hello")
+    verify(anthropic.new({
+      base_url = "http://example.test",
+      model = "test-model",
+      api_key = "key",
+    }), "key", {
+      'data: {"type":"message_start","message":{"usage":{"input_tokens":2}}}',
+      "",
+      'data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}',
+      "",
+      'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he"}}',
+      "",
+      'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"llo"}}',
+      "",
+      'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}',
+      "",
+      'data: {"type":"message_stop"}',
+    }, "hello")
+    verify(gemini.new({
+      base_url = "http://example.test",
+      model = "test-model",
+      api_key = "key",
+    }), "key", {
+      'data: {"candidates":[{"content":{"parts":[{"text":"he"}]}}]}',
+      "",
+      'data: {"candidates":[{"content":{"parts":[{"text":"llo"}]}}]}',
+      "",
+      'data: {"candidates":[{"content":{"parts":[]},"finishReason":"STOP"}]}',
+    }, "hello")
+  end)
+  http_adapter.request = original
+  if not ok then error(failure, 0) end
+  check(errors ~= nil, "errors module loaded")
+end)

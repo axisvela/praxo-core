@@ -60,7 +60,22 @@ local function build_payload(request, config)
   return payload
 end
 
-local function default_stream_transport(payload, config)
+local function emit_stream_delta(line, on_delta)
+  if not on_delta then return end
+  local trimmed = tostring(line):match("^%s*(.-)%s*$")
+  local chunk = trimmed:match("^data:%s*(.*)$")
+  if not chunk or chunk == "" or chunk == "[DONE]" then return end
+  local ok, event = pcall(json.parse, chunk)
+  if not ok or type(event) ~= "table" then return end
+  for _, choice in ipairs(event.choices or {}) do
+    local delta = choice.delta or {}
+    if type(delta.content) == "string" and delta.content ~= "" then
+      on_delta(delta.content)
+    end
+  end
+end
+
+local function default_stream_transport(payload, config, on_delta)
   local headers = {
     { "Content-Type", "application/json" },
     { "Accept", "text/event-stream" },
@@ -74,6 +89,7 @@ local function default_stream_transport(payload, config)
     body = json.encode(payload),
     stream = true,
     fail = true,
+    on_line = function(line) emit_stream_delta(line, on_delta) end,
   })
   if not ok then
     errors.raise("PROVIDER_HTTP", "provider request failed")
@@ -153,12 +169,13 @@ function M.new(opts)
     stream = function(request, on_delta)
       local payload = build_payload(request, config)
       payload.stream = true
-      local text = config.stream_transport and config.stream_transport(payload)
-        or default_stream_transport(payload, config)
+      local custom = config.stream_transport ~= nil
+      local text = custom and config.stream_transport(payload)
+        or default_stream_transport(payload, config, on_delta)
       if type(text) ~= "string" then
         errors.raise("PROVIDER_HTTP", "stream transport must return SSE text")
       end
-      local response, code = sse.parse_response(text, on_delta)
+      local response, code = sse.parse_response(text, custom and on_delta or function() end)
       if not response then errors.raise(code, "openai-compatible: stream failed") end
       return response
     end,

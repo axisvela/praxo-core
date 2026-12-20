@@ -140,7 +140,23 @@ local function parse_response(data)
   })
 end
 
-local function default_stream_transport(payload, config)
+local function emit_stream_delta(line, on_delta)
+  if not on_delta then return end
+  local trimmed = tostring(line):match("^%s*(.-)%s*$")
+  local chunk = trimmed:match("^data:%s*(.*)$")
+  if not chunk or chunk == "" or chunk == "[DONE]" then return end
+  local ok, event = pcall(json.parse, chunk)
+  if not ok or type(event) ~= "table" then return end
+  local candidate = (event.candidates or {})[1]
+  if not candidate then return end
+  local parts = (candidate.content and candidate.content.parts) or {}
+  for _, part in ipairs(parts) do
+    local piece = part.text or ""
+    if piece ~= "" then on_delta(piece) end
+  end
+end
+
+local function default_stream_transport(payload, config, on_delta)
   local path = "/v1beta/models/" .. config.model
     .. ":streamGenerateContent?alt=sse"
   local body, ok = http.request({
@@ -153,6 +169,7 @@ local function default_stream_transport(payload, config)
     body = json.encode(payload),
     stream = true,
     fail = true,
+    on_line = function(line) emit_stream_delta(line, on_delta) end,
   })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   return body
@@ -259,9 +276,10 @@ function M.new(opts)
         errors.raise("MODEL_CONFIG", "gemini: model is required")
       end
       local payload = build_payload(request, config)
-      local text = config.stream_transport and config.stream_transport(payload)
-        or default_stream_transport(payload, config)
-      local response, code = parse_sse(text, on_delta)
+      local custom = config.stream_transport ~= nil
+      local text = custom and config.stream_transport(payload)
+        or default_stream_transport(payload, config, on_delta)
+      local response, code = parse_sse(text, custom and on_delta or function() end)
       if not response then errors.raise(code, "gemini: stream failed") end
       return response
     end,

@@ -105,6 +105,13 @@ function M.request(opts)
       or max_bytes ~= math.floor(max_bytes) then
     error("http: invalid response size limit")
   end
+  local on_line = opts.on_line
+  if on_line ~= nil and type(on_line) ~= "function" then
+    error("http: invalid line callback")
+  end
+  if on_line ~= nil and opts.capture_status then
+    error("http: line callback cannot be combined with capture_status")
+  end
   local connect_timeout = timeout_text(
     opts.connect_timeout, DEFAULT_CONNECT_TIMEOUT, "connect_timeout")
   local max_time = timeout_text(opts.max_time, DEFAULT_MAX_TIME, "max_time")
@@ -163,6 +170,52 @@ function M.request(opts)
     local pipe, popen_error = io.popen(table.concat(args, " "), "r")
     if not pipe then
       error("http: cannot start curl: " .. tostring(popen_error))
+    end
+    if on_line then
+      local lines = {}
+      local total_bytes = 0
+      local oversized = false
+      local read_failure = nil
+      local callback_failure = nil
+      while true do
+        local read_ok, line, read_error = pcall(pipe.read, pipe, "*l")
+        if not read_ok then
+          read_failure = tostring(line)
+          break
+        end
+        if line == nil then
+          if read_error ~= nil then read_failure = tostring(read_error) end
+          break
+        end
+        total_bytes = total_bytes + #line + 1
+        if total_bytes > max_bytes then
+          oversized = true
+          break
+        end
+        lines[#lines + 1] = line
+        local callback_ok, callback_error = pcall(on_line, line)
+        if not callback_ok then
+          callback_failure = tostring(callback_error)
+          break
+        end
+      end
+      local closed, close_result = pcall(pipe.close, pipe)
+      if read_failure then
+        error("http: cannot read curl output: " .. read_failure, 0)
+      end
+      if callback_failure then
+        error("http: line callback failed: " .. callback_failure, 0)
+      end
+      if not closed then
+        error("http: cannot close curl process: " .. tostring(close_result), 0)
+      end
+      local output = table.concat(lines, "\n")
+      local ok = close_result and true or false
+      if oversized then
+        ok = false
+        output = ""
+      end
+      return output, ok and true or false, status
     end
     local read_ok, output, read_error = pcall(pipe.read, pipe, max_bytes + 1)
     local closed, close_result = pcall(pipe.close, pipe)
