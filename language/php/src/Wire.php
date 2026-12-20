@@ -140,6 +140,7 @@ final class JsonSchema
 {
     public static function validate(mixed $schema, mixed $data): array
     {
+        \Praxo\Internal\JsonSchemaShape::validate($schema);
         $errors = [];
         self::visit(is_array($schema) ? $schema : [], $data, '$', $errors);
         return $errors;
@@ -227,10 +228,13 @@ final class JsonSchema
         }
         $pattern = Json::string($schema, 'pattern');
         if ($pattern !== null) {
-            $matched = @preg_match('~' . str_replace('~', '\~', $pattern) . '~u', $data);
-            if ($matched === false) {
+            $matched = null;
+            try {
+                $matched = \Praxo\Internal\PortablePattern::matches($pattern, $data);
+            } catch (\InvalidArgumentException) {
                 $errors[] = new ValidationError($path, "invalid pattern '{$pattern}'");
-            } elseif ($matched !== 1) {
+            }
+            if ($matched !== null && !$matched) {
                 $errors[] = new ValidationError($path, "pattern '{$pattern}' not matched");
             }
         }
