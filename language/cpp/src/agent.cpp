@@ -439,6 +439,16 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
             const std::string message = error.what();
             (void)after_run(entered, nullptr, &message);
         }
+        const auto* praxo = dynamic_cast<const PraxoError*>(&error);
+        if (praxo && praxo->code() == "AGENT_CANCELLED") {
+            try {
+                Json status = Json::object();
+                status["status"] = "cancelled";
+                status["reason"] = "AGENT_CANCELLED";
+                emit_stream(run_id, session.id, "values", 0, status);
+            } catch (...) {
+            }
+        }
         Json data = Json::object();
         data["error"] = error.what();
         try {

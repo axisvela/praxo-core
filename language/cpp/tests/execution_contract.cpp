@@ -452,6 +452,13 @@ void exec_04() {
     options.cancellation = [&] { return cancelled; };
     RecordingSink sink;
     options.events = &sink;
+    std::vector<Json> streamed_values;
+    options.on_stream = [&](const StreamPart& part) {
+        if (part.kind == "values" && part.data.is_object() &&
+            part.data.contains("status")) {
+            streamed_values.push_back(part.data);
+        }
+    };
     Runner runner(std::move(options),
                   ExecutionControls(std::vector<std::string>{}, true, false));
     auto failure = expect_failure(
@@ -462,6 +469,28 @@ void exec_04() {
     check(after == 1, "after-run invoked before cancellation commit");
     check(sink.types == std::vector<std::string>({"run.started", "run.failed"}),
           "terminal cancellation single failure event");
+    check(streamed_values.size() == 1 &&
+              streamed_values[0].at("status") == Json("cancelled") &&
+              streamed_values[0].at("reason") == Json("AGENT_CANCELLED"),
+          "terminal cancellation stream projection");
+
+    bool throwing_cancel = true;
+    AgentOptions throwing_options(std::make_shared<StaticModel>("done"));
+    throwing_options.cancellation = [&] { return throwing_cancel; };
+    throwing_options.on_stream = [](const StreamPart& part) {
+        if (part.kind == "values" && part.data.is_object() &&
+            part.data.contains("status")) {
+            throw std::runtime_error("stream failed");
+        }
+    };
+    Runner throwing_runner(
+        std::move(throwing_options),
+        ExecutionControls(std::vector<std::string>{}, true, false));
+    auto throwing_failure = expect_failure(
+        [&] { throwing_runner.run(Session{"s2", {}}, "go"); },
+        "AGENT_CANCELLED");
+    check(throwing_failure.code() == "AGENT_CANCELLED",
+          "stream failure preserves cancellation");
 }
 
 void exec_05() {
