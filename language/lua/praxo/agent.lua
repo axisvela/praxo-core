@@ -435,6 +435,7 @@ function M.run_agent(options, session, prompt)
         after_run_invoked = true
         local cleanup_error = after_run(options, entered, outcome, nil)
         if cleanup_error ~= nil then error(cleanup_error) end
+        check_cancelled(options)
         emit(options, "run.completed", session.id, run_id)
         return outcome
       end
@@ -452,6 +453,10 @@ function M.run_agent(options, session, prompt)
   if not ok then
     if not after_run_invoked then after_run(options, entered, nil, result) end
     local message = type(result) == "table" and (result.message or tostring(result)) or tostring(result)
+    if errors.code(result) == "AGENT_CANCELLED" then
+      pcall(emit_stream, options, run_id, session.id, "values", 0,
+            { status = "cancelled", reason = "AGENT_CANCELLED" })
+    end
     pcall(emit, options, "run.failed", session.id, run_id, { error = message })
     error(result)
   end
