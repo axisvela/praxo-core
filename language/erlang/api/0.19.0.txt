@@ -196,6 +196,9 @@ praxo_plugin_process.invoke/5
 praxo_plugin_process.start/1
 praxo_plugin_process.stop/1
 
+## praxo_portable_pattern
+praxo_portable_pattern.match/2
+
 ## praxo_retriever
 praxo_retriever.document/1
 praxo_retriever.document/2

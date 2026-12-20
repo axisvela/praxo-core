@@ -20,6 +20,7 @@
              praxo_models,
              praxo_openai_compatible,
              praxo_plugin,
+             praxo_portable_pattern,
              praxo_runtime,
              praxo_sink,
              praxo_toolcall,
