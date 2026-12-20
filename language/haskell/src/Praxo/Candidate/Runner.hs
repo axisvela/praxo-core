@@ -16,6 +16,7 @@ import Data.Time.Format (defaultTimeLocale, formatTime)
 import qualified Praxo.Agent as A
 import Praxo.Candidate.Errors
 import Praxo.Candidate.Options
+import qualified Praxo.Execution as EX
 import Praxo.Json (Json(..))
 
 newtype Runner = Runner { runnerOptions :: Options }
@@ -24,10 +25,21 @@ data RunState = RunState
     { runPrimary :: Maybe ClassifiedError
     , runSuppressFailure :: Bool
     , runInvoked :: Bool
+    , runSecondary :: [ClassifiedError]
     }
 
 newRunner :: Options -> Runner
 newRunner = Runner
+
+effectiveDeadlineFor :: Options -> Maybe Double
+effectiveDeadlineFor options = case candidateDeadline options of
+    Just value -> Just value
+    Nothing -> A.deadline (candidateBase options)
+
+effectiveOutcomeLedger :: Options -> Maybe EX.OutcomeLedger
+effectiveOutcomeLedger options = case candidateOutcomeLedger options of
+    Just ledger -> Just ledger
+    Nothing -> A.outcomeLedger (candidateBase options)
 
 runCandidate :: Runner -> [A.Message] -> String -> IO (Either ClassifiedError A.RunResult)
 runCandidate (Runner options) history prompt =
@@ -37,8 +49,8 @@ runCandidate (Runner options) history prompt =
             let base = candidateBase checked
             in if isJust (A.onDelta base) && isNothing (A.generateStream base)
                 then pure (Left (candidateError "MODEL_OPERATION_UNSUPPORTED" "model" "model.stream"))
-                else do
-                    state <- newIORef (RunState Nothing False False)
+                else EX.withMaybeExecutionDeadline (effectiveDeadlineFor checked) $ do
+                    state <- newIORef (RunState Nothing False False [])
                     let prepared = prepare checked state (effectiveOptions checked)
                     outcome <- try (A.runAgent prepared history prompt)
                     classified <- case outcome of
@@ -52,11 +64,50 @@ runCandidate (Runner options) history prompt =
                                     _ -> fallback
                             pure (Left (applyEvidence snapshot chosen))
                         Right (Right result) -> pure (Right result)
-                    runCleanup (candidateCleanup checked)
-                    pure classified
+                    withStateSecondaries <- attachStateSecondaries state classified
+                    cleanupFailure <- runCleanup (candidateCleanup checked)
+                    let withCleanup = case (withStateSecondaries, cleanupFailure) of
+                            (Left primary, Just exception) ->
+                                Left (attachSecondary primary (classifyException RunCleanup exception))
+                            (result, _) -> result
+                    recordOutcomeFor checked withCleanup
+
+attachStateSecondaries :: IORef RunState -> Either ClassifiedError A.RunResult -> IO (Either ClassifiedError A.RunResult)
+attachStateSecondaries state result = case result of
+    Right value -> pure (Right value)
+    Left primary -> do
+        snapshot <- readIORef state
+        pure (Left (foldl attachSecondary primary (runSecondary snapshot)))
+
+recordOutcomeFor :: Options -> Either ClassifiedError A.RunResult -> IO (Either ClassifiedError A.RunResult)
+recordOutcomeFor options result =
+    case effectiveOutcomeLedger options of
+        Nothing -> pure result
+        Just ledger -> do
+            let (stateValue, reasonValue) = case result of
+                    Right _ -> ("succeeded", "OK")
+                    Left classified -> case classifiedCode classified of
+                        "AGENT_CANCELLED" -> ("cancelled", "AGENT_CANCELLED")
+                        "AGENT_ABORTED" -> ("cancelled", "AGENT_ABORTED")
+                        code -> ("failed", code)
+                record = EX.OutcomeRecord
+                    { EX.outcomeRunId = A.runId (candidateBase options)
+                    , EX.outcomeSessionId = A.sessionId (candidateBase options)
+                    , EX.outcomeState = stateValue
+                    , EX.outcomeReason = reasonValue
+                    , EX.outcomeEffectCertainty = EX.EffectUnknown
+                    , EX.outcomeRetryAuthorized = False
+                    }
+            ledgerOutcome <- try (EX.recordOutcome ledger record) :: IO (Either SomeException ())
+            case (result, ledgerOutcome) of
+                (Left primary, Left exception) ->
+                    pure (Left (attachSecondary primary (classifyException RunExecute exception)))
+                _ -> pure result
 
 validateOptions :: Options -> Either ClassifiedError Options
 validateOptions options
+    | maybe False (<= 0) (effectiveDeadlineFor options) =
+        Left (candidateError "AGENT_DEADLINE_EXCEEDED" "lifecycle" "run.execute")
     | isNothing (A.policy base) && (not (candidateAllowWithoutPolicy options) || A.requirePolicy base) =
         Left (candidateError "AGENT_POLICY_REQUIRED" "configuration" "run.validate")
     | isNothing (candidateScope options) && (not (candidateAllowAllRegisteredTools options) || A.requireToolScope base) =
@@ -81,6 +132,8 @@ effectiveOptions options =
         { A.allowedTools = restricted
         , A.requirePolicy = False
         , A.requireToolScope = False
+        , A.deadline = effectiveDeadlineFor options
+        , A.outcomeLedger = Nothing
         }
 
 prepare :: Options -> IORef RunState -> A.AgentOptions -> A.AgentOptions
@@ -119,57 +172,79 @@ applyEvidence snapshot classified
 
 wrapGenerate :: Options -> IORef RunState -> ([A.Message] -> IO (Either A.AgentError A.Response)) -> [A.Message] -> IO (Either A.AgentError A.Response)
 wrapGenerate options state handler messages = do
-    cancelled <- checkCancellation options "before-model"
-    if cancelled
-        then rejectCancellation state
-        else wrapIO ModelGenerate state (handler messages)
+    expired <- EX.deadlineExpired
+    if expired
+        then rejectDeadline state
+        else do
+            cancelled <- checkCancellation options "before-model"
+            if cancelled
+                then rejectCancellation state
+                else wrapIO ModelGenerate state (handler messages)
 
 wrapStream :: Options -> IORef RunState -> ([A.Message] -> (String -> IO ()) -> IO (Either A.AgentError A.Response)) -> [A.Message] -> (String -> IO ()) -> IO (Either A.AgentError A.Response)
 wrapStream options state handler messages callback = do
-    cancelled <- checkCancellation options "before-model"
-    if cancelled
-        then rejectCancellation state
-        else wrapIO ModelStream state (handler messages callback)
+    expired <- EX.deadlineExpired
+    if expired
+        then rejectDeadline state
+        else do
+            cancelled <- checkCancellation options "before-model"
+            if cancelled
+                then rejectCancellation state
+                else wrapIO ModelStream state (handler messages callback)
 
 wrapIO :: Boundary -> IORef RunState -> IO (Either A.AgentError a) -> IO (Either A.AgentError a)
 wrapIO boundary state action = do
     outcome <- try action
-    case outcome of
-        Left exception -> do
-            let classified = classifyException boundary exception
-            recordPrimary state classified
-            pure (Left (toAgentError classified))
-        Right (Left err) -> do
-            let classified = classifyAgentError boundary err
-            recordPrimary state classified
-            pure (Left (toAgentError classified))
-        Right (Right value) -> pure (Right value)
-
-wrapInvoke :: Options -> IORef RunState -> [String] -> (A.ToolCall -> IO (Either A.AgentError Json)) -> A.ToolCall -> IO (Either A.AgentError Json)
-wrapInvoke options state names handler call
-    | A.toolCallName call `notElem` names = rejectTool state
-    | otherwise = do
-        outcome <- try (handler call) :: IO (Either SomeException (Either A.AgentError Json))
-        case outcome of
+    expired <- EX.deadlineExpired
+    if expired
+        then rejectDeadline state
+        else case outcome of
             Left exception -> do
-                let classified = classifyException ToolInvoke exception
+                let classified = classifyException boundary exception
                 recordPrimary state classified
-                reportToolResult options call (Left (toAgentError classified))
                 pure (Left (toAgentError classified))
             Right (Left err) -> do
-                let classified = classifyAgentError ToolInvoke err
+                let classified = classifyAgentError boundary err
                 recordPrimary state classified
-                reportToolResult options call (Left err)
-                pure (Left err)
-            Right (Right value) -> do
-                markInvoked state
-                reportToolResult options call (Right value)
-                pure (Right value)
+                pure (Left (toAgentError classified))
+            Right (Right value) -> pure (Right value)
 
-reportToolResult :: Options -> A.ToolCall -> Either A.AgentError Json -> IO ()
-reportToolResult options call result = case candidateToolResultSink options of
+wrapInvoke :: Options -> IORef RunState -> [String] -> (A.ToolCall -> IO (Either A.AgentError Json)) -> A.ToolCall -> IO (Either A.AgentError Json)
+wrapInvoke options state names handler call = do
+    expired <- EX.deadlineExpired
+    if expired
+        then rejectDeadline state
+        else if A.toolCallName call `notElem` names
+            then rejectTool state
+            else do
+                outcome <- try (handler call) :: IO (Either SomeException (Either A.AgentError Json))
+                expiredAfter <- EX.deadlineExpired
+                if expiredAfter
+                    then rejectDeadline state
+                    else case outcome of
+                        Left exception -> do
+                            let classified = classifyException ToolInvoke exception
+                            recordPrimary state classified
+                            reportToolResult options state call (Left (toAgentError classified))
+                            pure (Left (toAgentError classified))
+                        Right (Left err) -> do
+                            let classified = classifyAgentError ToolInvoke err
+                            recordPrimary state classified
+                            reportToolResult options state call (Left err)
+                            pure (Left err)
+                        Right (Right value) -> do
+                            markInvoked state
+                            reportToolResult options state call (Right value)
+                            pure (Right value)
+
+reportToolResult :: Options -> IORef RunState -> A.ToolCall -> Either A.AgentError Json -> IO ()
+reportToolResult options state call result = case candidateToolResultSink options of
     Nothing -> pure ()
-    Just sink -> ignoreException (sink call result)
+    Just sink -> do
+        outcome <- try (sink call result) :: IO (Either SomeException ())
+        case outcome of
+            Left exception -> recordSecondary state (classifyException ToolResult exception)
+            Right () -> pure ()
 
 scopeGate :: IORef RunState -> [String] -> Maybe (A.ToolCall -> IO (Either A.AgentError A.ToolCall)) -> A.ToolCall -> IO (Either A.AgentError A.ToolCall)
 scopeGate state names original call
@@ -198,6 +273,12 @@ rejectTool state = do
 rejectCancellation :: IORef RunState -> IO (Either A.AgentError a)
 rejectCancellation state = do
     let classified = candidateError "AGENT_CANCELLED" "lifecycle" "run.execute"
+    recordPrimary state classified
+    pure (Left (toAgentError classified))
+
+rejectDeadline :: IORef RunState -> IO (Either A.AgentError a)
+rejectDeadline state = do
+    let classified = candidateError "AGENT_DEADLINE_EXCEEDED" "lifecycle" "run.execute"
     recordPrimary state classified
     pure (Left (toAgentError classified))
 
@@ -257,17 +338,25 @@ wrapEmit options state handler name
                         emitCancellationProjection options
                     _ -> pure ()
                 case (runPrimary snapshot, candidateFailureSink options) of
-                    (Just classified, Just sink) -> ignoreException (sink (projection classified))
+                    (Just classified, Just sink) -> do
+                        sinkOutcome <- try (sink (projection classified)) :: IO (Either SomeException ())
+                        case sinkOutcome of
+                            Left exception -> recordSecondary state (classifyException SinkEmit exception)
+                            Right () -> pure ()
                     _ -> pure ()
                 deliver "run.failed"
     | name == "run.completed" = do
-        cancelled <- checkCancellation options "before-terminal"
-        if cancelled
-            then do
-                let classified = candidateError "AGENT_CANCELLED" "lifecycle" "run.execute"
-                recordPrimary state classified
-                pure (Left (toAgentError classified))
-            else deliver "run.completed"
+        expired <- EX.deadlineExpired
+        if expired
+            then rejectDeadline state
+            else do
+                cancelled <- checkCancellation options "before-terminal"
+                if cancelled
+                    then do
+                        let classified = candidateError "AGENT_CANCELLED" "lifecycle" "run.execute"
+                        recordPrimary state classified
+                        pure (Left (toAgentError classified))
+                    else deliver "run.completed"
     | otherwise = deliver name
   where
     deliver eventName = do
@@ -308,13 +397,6 @@ emitCancellationProjection options =
   where
     base = candidateBase options
 
-ignoreException :: IO () -> IO ()
-ignoreException action = do
-    outcome <- try action :: IO (Either SomeException ())
-    case outcome of
-        Left _ -> pure ()
-        Right () -> pure ()
-
 recordPrimary :: IORef RunState -> ClassifiedError -> IO ()
 recordPrimary ref classified =
     atomicModifyIORef' ref $ \state ->
@@ -322,15 +404,22 @@ recordPrimary ref classified =
             Nothing -> Just classified
             existing -> existing }, ())
 
+recordSecondary :: IORef RunState -> ClassifiedError -> IO ()
+recordSecondary ref classified =
+    atomicModifyIORef' ref $ \state ->
+        (state { runSecondary = runSecondary state ++ [classified] }, ())
+
 markInvoked :: IORef RunState -> IO ()
 markInvoked ref = atomicModifyIORef' ref $ \state -> (state { runInvoked = True }, ())
 
 suppressFailure :: IORef RunState -> IO ()
 suppressFailure ref = atomicModifyIORef' ref $ \state -> (state { runSuppressFailure = True }, ())
 
-runCleanup :: Maybe (IO ()) -> IO ()
-runCleanup Nothing = pure ()
-runCleanup (Just action) = ignoreException action
+runCleanup :: Maybe (IO ()) -> IO (Maybe SomeException)
+runCleanup Nothing = pure Nothing
+runCleanup (Just action) = do
+    outcome <- try action :: IO (Either SomeException ())
+    pure (either Just (const Nothing) outcome)
 
 toAgentError :: ClassifiedError -> A.AgentError
 toAgentError classified = A.AgentError (classifiedCode classified) (classifiedCode classified)

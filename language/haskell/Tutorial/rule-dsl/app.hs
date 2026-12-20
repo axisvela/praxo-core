@@ -1,4 +1,4 @@
-﻿module Main where
+module Main where
 
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
 import Data.List (find)
@@ -160,6 +160,8 @@ runRules source scope simulateFailure = do
             , onDelta = Nothing
             , generateStream = Nothing
             , onStream = Nothing
+            , deadline = Nothing
+            , outcomeLedger = Nothing
             }
     result <- runAgent options [] "Analyze the rule DSL and draft a review-only revision."
     reads <- readIORef readsRef

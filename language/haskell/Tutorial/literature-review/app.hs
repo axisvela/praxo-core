@@ -144,6 +144,8 @@ runReview scope simulateFailure = do
             , onDelta = Nothing
             , generateStream = Nothing
             , onStream = Nothing
+            , deadline = Nothing
+            , outcomeLedger = Nothing
             }
     result <- runAgent options [] "Review fixed literature and draft unverified hypotheses."
     reads <- readIORef readsRef

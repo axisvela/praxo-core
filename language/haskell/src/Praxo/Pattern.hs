@@ -4,7 +4,7 @@ import Control.Monad (foldM)
 import Data.Array (Array, (!), listArray)
 import Data.Char (chr, digitToInt, isAlphaNum, isHexDigit, ord)
 import qualified Data.IntSet as IntSet
-import Data.List (sortBy)
+import Data.List (foldl', sortBy)
 
 maxPatternLength :: Int
 maxPatternLength = 256

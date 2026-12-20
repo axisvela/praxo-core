@@ -1,6 +1,7 @@
 module Main (main) where
 
-import Control.Exception (IOException, displayException, throwIO, toException, try)
+import Control.Concurrent (threadDelay)
+import Control.Exception (IOException, SomeException, displayException, throwIO, toException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft, isRight)
 import Data.List (isInfixOf)
@@ -10,6 +11,7 @@ import qualified Praxo.Agent as A
 import qualified Praxo.Candidate.Errors as CE
 import qualified Praxo.Candidate.Options as CO
 import qualified Praxo.Candidate.Runner as CR
+import qualified Praxo.Execution as EX
 import Praxo.Json
 import Praxo.JsonSchema
 import Praxo.Middleware
@@ -42,6 +44,7 @@ main = do
     candidateTests
     candidateToolBindingTest
     executionContractTests
+    executionRuntimeTests
     hitlTests
     runtimeTests
     policySymlinkTest
@@ -136,7 +139,7 @@ agentTests = do
             n <- readIORef calls
             pure (Right (if n == 0 then A.Response "" [call] 2 1 else A.Response "done" [] 1 1))
         tool _ = modifyIORef' calls (+1) >> pure (Right JNull)
-        options = A.AgentOptions model tool sink 2 5 Nothing [] False False "run-test" "session-test" [] Nothing Nothing Nothing Nothing Nothing Nothing
+        options = A.AgentOptions model tool sink 2 5 Nothing [] False False "run-test" "session-test" [] Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
     result <- A.runAgent options [] "hello"
     assert "agent success and usage" (case result of Right r -> A.runSteps r == 2 && A.runInputTokens r == 3 && A.runOutputTokens r == 2; _ -> False)
     history <- readIORef requests
@@ -370,6 +373,8 @@ candidateTests = do
             , A.onDelta = Nothing
             , A.generateStream = Nothing
             , A.onStream = Nothing
+            , A.deadline = Nothing
+            , A.outcomeLedger = Nothing
             }
         options = (CO.defaultOptions base)
             { CO.candidateFailureSink = Just (\value -> modifyIORef' failures (++ [value])) }
@@ -614,6 +619,8 @@ agentBase sink model tool = A.AgentOptions
     , A.onDelta = Nothing
     , A.generateStream = Nothing
     , A.onStream = Nothing
+    , A.deadline = Nothing
+    , A.outcomeLedger = Nothing
     }
 
 executionContractTests :: IO ()
@@ -932,6 +939,141 @@ obsMetricLabelsTest = do
     forM_ ["message", "run_id", "session_id", "tool", "url", "arguments", "cause"] $ \label ->
         assert ("OBS-01 label rejected " ++ label) (not (CE.metricLabelAllowed label))
 
+executionRuntimeTests :: IO ()
+executionRuntimeTests = do
+    let allowModel _ = pure (Right (A.Response "done" [] 0 0))
+        runGoverned opts = CR.runCandidate (CR.newRunner opts) [] "go"
+        withScope opts = opts { CO.candidateAllowWithoutPolicy = True, CO.candidateScope = Just [] }
+
+    remaining <- newIORef (Nothing :: Maybe Double)
+    owned <- newIORef False
+    successLedger <- EX.newMemoryOutcomeLedger
+    let successModel _ = do
+            value <- EX.remainingTime
+            writeIORef remaining value
+            isOwned <- EX.deadlineOwned
+            writeIORef owned isOwned
+            pure (Right (A.Response "done" [] 0 0))
+        successOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) successModel (\_ -> pure (Right JNull)))))
+            { CO.candidateDeadline = Just 1.0
+            , CO.candidateOutcomeLedger = Just (EX.memoryOutcomeLedger successLedger)
+            }
+    successOutcome <- runGoverned successOptions
+    assert "EXEC-07 deadline success result" (case successOutcome of Right value -> A.runOutput value == "done"; _ -> False)
+    remainingValue <- readIORef remaining
+    ownedValue <- readIORef owned
+    assert "EXEC-07 deadline propagated to model" (maybe False (> 0) remainingValue && ownedValue)
+    expiredAfter <- EX.deadlineExpired
+    ownedAfter <- EX.deadlineOwned
+    assert "EXEC-07 deadline context cleared" (not expiredAfter && not ownedAfter)
+    successRecords <- EX.allOutcomeRecords successLedger
+    assert "EXEC-07 ledger records success" (case successRecords of
+        [record] -> EX.outcomeState record == "succeeded"
+            && EX.outcomeReason record == "OK"
+            && EX.outcomeEffectCertainty record == EX.EffectUnknown
+            && not (EX.outcomeRetryAuthorized record)
+        _ -> False)
+    loaded <- EX.loadOutcome successLedger (A.runId (CO.candidateBase successOptions))
+    assert "EXEC-07 ledger load outcome" (case loaded of Just record -> EX.outcomeRunId record == A.runId (CO.candidateBase successOptions); Nothing -> False)
+
+    deadlineLedger <- EX.newMemoryOutcomeLedger
+    let slowModel _ = threadDelay 100000 >> pure (Right (A.Response "late" [] 0 0))
+        deadlineOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) slowModel (\_ -> pure (Right JNull)))))
+            { CO.candidateDeadline = Just 0.02
+            , CO.candidateOutcomeLedger = Just (EX.memoryOutcomeLedger deadlineLedger)
+            }
+    deadlineOutcome <- runGoverned deadlineOptions
+    assert "EXEC-08 expired deadline mapped" (case deadlineOutcome of
+        Left classified -> CE.classifiedCode classified == "AGENT_DEADLINE_EXCEEDED"
+            && CE.classifiedCategory classified == "lifecycle"
+            && CE.classifiedOperation classified == "run.execute"
+        Right _ -> False)
+    deadlineExpiredAfter <- EX.deadlineExpired
+    assert "EXEC-08 deadline context cleared after expiry" (not deadlineExpiredAfter)
+    deadlineRecords <- EX.allOutcomeRecords deadlineLedger
+    assert "EXEC-08 deadline ledger failure" (case deadlineRecords of
+        [record] -> EX.outcomeState record == "failed"
+            && EX.outcomeReason record == "AGENT_DEADLINE_EXCEEDED"
+        _ -> False)
+
+    zeroLedger <- EX.newMemoryOutcomeLedger
+    let zeroOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) allowModel (\_ -> pure (Right JNull)))))
+            { CO.candidateDeadline = Just 0
+            , CO.candidateOutcomeLedger = Just (EX.memoryOutcomeLedger zeroLedger)
+            }
+    zeroOutcome <- runGoverned zeroOptions
+    assert "EXEC-08 nonpositive deadline rejected" (case zeroOutcome of
+        Left classified -> CE.classifiedCode classified == "AGENT_DEADLINE_EXCEEDED"
+        Right _ -> False)
+    zeroRecords <- EX.allOutcomeRecords zeroLedger
+    assert "EXEC-08 nonpositive deadline records no outcome" (null zeroRecords)
+
+    cancelLedger <- EX.newMemoryOutcomeLedger
+    let cancelOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) allowModel (\_ -> pure (Right JNull)))))
+            { CO.candidateCancellation = Just (\label -> pure (label == "before-model"))
+            , CO.candidateOutcomeLedger = Just (EX.memoryOutcomeLedger cancelLedger)
+            }
+    cancelOutcome <- runGoverned cancelOptions
+    assert "EXEC-09 cancellation ledger code" (case cancelOutcome of
+        Left classified -> CE.classifiedCode classified == "AGENT_CANCELLED"
+        Right _ -> False)
+    cancelRecords <- EX.allOutcomeRecords cancelLedger
+    assert "EXEC-09 cancellation ledger outcome" (case cancelRecords of
+        [record] -> EX.outcomeState record == "cancelled"
+            && EX.outcomeReason record == "AGENT_CANCELLED"
+        _ -> False)
+
+    failingLedger <- EX.newMemoryOutcomeLedger
+    let primaryModel _ = pure (Left (A.AgentError "MODEL_HTTP" "provider"))
+        primaryOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) primaryModel (\_ -> pure (Right JNull)))))
+            { CO.candidateOutcomeLedger = Just (EX.OutcomeLedger (\_ -> ioError (userError "ledger failed")))
+            }
+    primaryOutcome <- runGoverned primaryOptions
+    assert "EXEC-10 ledger failure preserves primary error" (case primaryOutcome of
+        Left classified -> CE.classifiedCode classified == "MODEL_HTTP"
+            && CE.classifiedOperation classified == "model.generate"
+            && not (null (CE.secondaryErrors classified))
+        Right _ -> False)
+
+    let cleanupOptions = (withScope (CO.defaultOptions (agentBase (\_ -> pure (Right ())) primaryModel (\_ -> pure (Right JNull)))))
+            { CO.candidateCleanup = Just (ioError (userError "cleanup failed"))
+            }
+    cleanupOutcome <- runGoverned cleanupOptions
+    assert "EXEC-05 cleanup retained as secondary" (case cleanupOutcome of
+        Left classified -> CE.classifiedCode classified == "MODEL_HTTP"
+            && any (\secondary -> CE.classifiedCode secondary == "EXECUTION_CLEANUP_FAILED") (CE.secondaryErrors classified)
+        Right _ -> False)
+
+    let validRecord = EX.OutcomeRecord
+            { EX.outcomeRunId = "run-1"
+            , EX.outcomeSessionId = "s1"
+            , EX.outcomeState = "failed"
+            , EX.outcomeReason = "AGENT_CANCELLED"
+            , EX.outcomeEffectCertainty = EX.EffectUnknown
+            , EX.outcomeRetryAuthorized = False
+            }
+    assert "OUT-01 valid outcome record" (case EX.validateOutcomeRecord validRecord of Right () -> True; Left _ -> False)
+    assert "OUT-01 retry requires known effect" (case EX.validateOutcomeRecord validRecord { EX.outcomeRetryAuthorized = True } of Left _ -> True; Right () -> False)
+    assert "OUT-01 committed retryable outcome" (case EX.validateOutcomeRecord validRecord { EX.outcomeRetryAuthorized = True, EX.outcomeEffectCertainty = EX.EffectCommitted } of Right () -> True; Left _ -> False)
+    assert "OUT-01 invalid state rejected" (case EX.validateOutcomeRecord validRecord { EX.outcomeState = "bogus" } of Left _ -> True; Right () -> False)
+    assert "OUT-01 empty reason rejected" (case EX.validateOutcomeRecord validRecord { EX.outcomeReason = "" } of Left _ -> True; Right () -> False)
+    assert "OUT-01 empty run id rejected" (case EX.validateOutcomeRecord validRecord { EX.outcomeRunId = "" } of Left _ -> True; Right () -> False)
+    assert "OUT-01 contradictory effects rejected" (case EX.assessEffects True True False of Left _ -> True; Right _ -> False)
+    assert "OUT-01 effect certainty values" (case EX.assessEffects False False True of
+        Right assessment -> EX.assessmentCertainty assessment == EX.EffectUnknown && not (EX.assessmentRetryAuthorized assessment)
+        Left _ -> False)
+    assert "OUT-01 effect retry safe committed" (case EX.assessEffects True False True of
+        Right assessment -> EX.assessmentCertainty assessment == EX.EffectCommitted && EX.assessmentRetryAuthorized assessment
+        Left _ -> False)
+    assert "OUT-01 no-effect assessment" (case EX.assessEffects False True False of
+        Right assessment -> EX.assessmentCertainty assessment == EX.EffectNoEffect
+        Left _ -> False)
+    invalidLedger <- EX.newMemoryOutcomeLedger
+    invalidResult <- try (EX.recordOutcome (EX.memoryOutcomeLedger invalidLedger) validRecord { EX.outcomeRunId = "", EX.outcomeRetryAuthorized = True, EX.outcomeEffectCertainty = EX.EffectUnknown }) :: IO (Either SomeException ())
+    assert "OUT-01 memory ledger validates records" (case invalidResult of Left _ -> True; Right () -> False)
+    _ <- pure failingLedger
+    pure ()
+
 hitlTests :: IO ()
 hitlTests = do
     let echoCall = A.ToolCall "call-1" "echo" (JObject [("value", JString "original")])
@@ -960,6 +1102,8 @@ hitlTests = do
             , A.onDelta = Nothing
             , A.generateStream = Nothing
             , A.onStream = Nothing
+            , A.deadline = Nothing
+            , A.outcomeLedger = Nothing
             }
 
     approveCalls <- newIORef []

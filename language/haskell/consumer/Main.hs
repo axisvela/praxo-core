@@ -42,6 +42,8 @@ runCase allow = do
             , A.onDelta = Nothing
             , A.generateStream = Nothing
             , A.onStream = Nothing
+            , A.deadline = Nothing
+            , A.outcomeLedger = Nothing
             }
         options = (CO.defaultOptions base)
             { CO.candidateScope = Just ["record"]

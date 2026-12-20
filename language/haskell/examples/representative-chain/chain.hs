@@ -220,4 +220,6 @@ baseOptions generateFn invokeFn emitFn = AgentOptions
     , onDelta = Nothing
     , generateStream = Nothing
     , onStream = Nothing
+    , deadline = Nothing
+    , outcomeLedger = Nothing
     }

@@ -284,6 +284,8 @@ buildOptions config model toolMap policyHook =
     , A.onDelta = Nothing
     , A.generateStream = bindingGenerateStream model
     , A.onStream = Nothing
+    , A.deadline = Nothing
+    , A.outcomeLedger = Nothing
     }
   where
     invokeTool tools call =
