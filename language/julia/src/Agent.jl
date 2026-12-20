@@ -4,6 +4,7 @@ using ..Json
 using ..Models
 import ..Models: generate
 using ..Errors
+using ..Execution
 using ..Hitl
 using ..Runtime
 import ..Runtime: register!
@@ -99,6 +100,8 @@ mutable struct AgentOptions
     on_stream::Union{Nothing,Function}
     require_policy::Bool
     require_tool_scope::Bool
+    deadline_ms::Union{Nothing,Real}
+    outcome_ledger::Any
 end
 
 function AgentOptions(model::AbstractModel;
@@ -108,12 +111,14 @@ function AgentOptions(model::AbstractModel;
                       on_interrupt_decision = nothing,
                       on_interrupt = nothing,
                       on_delta = nothing,
-                      on_stream = nothing)
+                      on_stream = nothing,
+                      deadline_ms = nothing,
+                      outcome_ledger = nothing)
     AgentOptions(model, nothing, nothing, nothing, "", nothing,
         AbstractMiddleware[], Function[], nothing, String[], nothing, nothing,
         0, 0, nothing, nothing, nothing, 8, 0, Set{String}(interrupt_on),
         on_interrupt_decision, on_interrupt, on_delta, on_stream,
-        require_policy, require_tool_scope)
+        require_policy, require_tool_scope, deadline_ms, outcome_ledger)
 end
 
 mutable struct Agent
@@ -144,6 +149,18 @@ end
 const _RUN_SEQUENCE = Base.Threads.Atomic{Int}(0)
 
 function run(agent::Agent, session::Session, prompt::String)
+    deadline = agent.options.deadline_ms
+    if deadline === nothing
+        return _run_impl(agent, session, prompt)
+    end
+    deadline isa Real && isfinite(deadline) ||
+        throw(PraxoError("AGENT_INVALID_OPTIONS", "agent: deadline must be finite"))
+    deadline > 0 ||
+        throw(PraxoError("AGENT_DEADLINE_EXCEEDED", "agent: execution deadline exceeded"))
+    return with_deadline(() -> _run_impl(agent, session, prompt), deadline)
+end
+
+function _run_impl(agent::Agent, session::Session, prompt::String)
     max_steps = agent.options.max_steps > 0 ? agent.options.max_steps : 8
     sequence = Base.Threads.atomic_add!(_RUN_SEQUENCE, 1)
     run_id = "run-$(time_ns())-$(sequence)"
@@ -159,6 +176,7 @@ function run(agent::Agent, session::Session, prompt::String)
                     Dict{String,Any}("prompt" => prompt, "messages" => length(messages)))
         emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
+            ensure_deadline()
             authorize(agent, Action("model.generate", session.id))
             messages = compact(agent, messages)
             request = Request(messages, toolspecs(agent), agent.options.tool_choice,
@@ -173,6 +191,7 @@ function run(agent::Agent, session::Session, prompt::String)
                     generate_chain(agent, call.request) :
                     generate_chain_stream(agent, call.request, agent.options.on_delta)
             end
+            ensure_deadline()
             after_model!(agent, call, response)
             emit_stream(agent, run_id, session.id, STREAM_MESSAGES, step,
                         response.message)
@@ -186,13 +205,19 @@ function run(agent::Agent, session::Session, prompt::String)
                 result = RunResult(run_id, something(response.message.content, ""), step, usage)
                 after_run_invoked = true
                 after_run!(agent, result, nothing)
+                ensure_deadline()
                 emit_stream(agent, run_id, session.id, STREAM_CHECKPOINT, result.steps,
                             result)
                 emit_event(agent, "run.completed", session.id, run_id, nothing)
+                record_terminal_outcome(agent, run_id, session.id, "succeeded",
+                                        "OK", nothing, result)
                 return result
             end
             for tool_call in response.message.tool_calls
-                push!(messages, invoke_tool(agent, tool_call, run_id, session.id, step))
+                ensure_deadline()
+                message = invoke_tool(agent, tool_call, run_id, session.id, step)
+                ensure_deadline()
+                push!(messages, message)
                 emit_stream(agent, run_id, session.id, STREAM_UPDATES, step,
                             Dict{String,Any}("messages" => length(messages),
                                              "tool" => tool_call.name))
@@ -200,14 +225,60 @@ function run(agent::Agent, session::Session, prompt::String)
         end
         throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
     catch error
-        after_run_invoked || after_run!(agent, nothing, error)
+        primary = error
+        if deadline_expired() &&
+                !(primary isa PraxoError && primary.code == "AGENT_DEADLINE_EXCEEDED")
+            deadline_error = PraxoError("AGENT_DEADLINE_EXCEEDED",
+                                        "agent: execution deadline exceeded")
+            attach_secondary!(deadline_error, primary)
+            primary = deadline_error
+        end
+        if !after_run_invoked
+            after_run_invoked = true
+            try
+                after_run!(agent, nothing, primary)
+            catch cleanup_error
+                attach_secondary!(primary, cleanup_error)
+            end
+        end
         try
             emit_event(agent, "run.failed", session.id, run_id,
-                       Dict{String,Any}("error" => sprint(showerror, error)))
-        catch
+                       Dict{String,Any}("error" => sprint(showerror, primary)))
+        catch report_error
+            attach_secondary!(primary, report_error)
         end
-        rethrow()
+        code = primary isa PraxoError ? primary.code : "EXECUTION_INTERNAL"
+        state = code in ("AGENT_CANCELLED", "AGENT_ABORTED") ? "cancelled" : "failed"
+        reason = code in ("AGENT_CANCELLED", "AGENT_ABORTED") ? "AGENT_CANCELLED" :
+                 (isempty(code) ? "EXECUTION_INTERNAL" : code)
+        record_terminal_outcome(agent, run_id, session.id, state, reason, primary, nothing)
+        throw(primary)
     end
+end
+
+function ensure_deadline()
+    deadline_expired() &&
+        throw(PraxoError("AGENT_DEADLINE_EXCEEDED",
+                         "agent: execution deadline exceeded"))
+    nothing
+end
+
+function record_terminal_outcome(agent::Agent, run_id::String, session_id::String,
+                                 state::String, reason::String, primary,
+                                 result)
+    ledger = agent.options.outcome_ledger
+    ledger === nothing && return nothing
+    record = outcome_record(run_id, session_id, state, reason)
+    try
+        record_outcome!(ledger, record)
+    catch ledger_error
+        if primary !== nothing
+            attach_secondary!(primary, ledger_error)
+        elseif result !== nothing
+            push!(result.secondary_errors, ledger_error)
+        end
+    end
+    nothing
 end
 
 function emit_stream(agent::Agent, run_id::String, session_id::String,

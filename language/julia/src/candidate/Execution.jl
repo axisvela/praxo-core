@@ -34,6 +34,57 @@ function notify_tool_result(handler, outcome::ToolOutcome)
 end
 
 function execute(prepared::Prepared, session::Session, prompt::String)
+    deadline = prepared.agent.options.deadline_ms
+    if deadline === nothing
+        return _execute(prepared, session, prompt)
+    end
+    deadline isa Real && isfinite(deadline) ||
+        throw(Boundary.classify(PraxoError("AGENT_INVALID_OPTIONS",
+            "agent: deadline must be finite"), "run.validate"))
+    if deadline <= 0
+        failure = Boundary.classify(PraxoError("AGENT_DEADLINE_EXCEEDED",
+            "agent: execution deadline exceeded"), "run.execute")
+        ledger = prepared.agent.options.outcome_ledger
+        if ledger !== nothing
+            record = outcome_record("run-precheck", session.id, "failed",
+                                    "AGENT_DEADLINE_EXCEEDED")
+            try
+                record_outcome!(ledger, record)
+            catch ledger_error
+                attach_secondary!(failure, ledger_error)
+            end
+        end
+        throw(failure)
+    end
+    return with_deadline(() -> _execute(prepared, session, prompt), deadline)
+end
+
+function ensure_deadline()
+    deadline_expired() &&
+        throw(PraxoError("AGENT_DEADLINE_EXCEEDED",
+                         "agent: execution deadline exceeded"))
+    nothing
+end
+
+function record_candidate_outcome(options::AgentOptions, run_id::String,
+                                  session_id::String, state::String,
+                                  reason::String, primary, result)
+    ledger = options.outcome_ledger
+    ledger === nothing && return nothing
+    record = outcome_record(run_id, session_id, state, reason)
+    try
+        record_outcome!(ledger, record)
+    catch ledger_error
+        if primary !== nothing
+            attach_secondary!(primary, ledger_error)
+        elseif result !== nothing
+            push!(result.secondary_errors, ledger_error)
+        end
+    end
+    nothing
+end
+
+function _execute(prepared::Prepared, session::Session, prompt::String)
     agent = prepared.agent
     options = agent.options
     cancellation = prepared.cancellation
@@ -58,6 +109,7 @@ function execute(prepared::Prepared, session::Session, prompt::String)
         AgentRuntime.emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
             ensure_not_cancelled(cancellation)
+            ensure_deadline()
             Boundary.call("policy.authorize") do
                 AgentRuntime.authorize(agent, Action("model.generate", session.id))
             end
@@ -82,6 +134,7 @@ function execute(prepared::Prepared, session::Session, prompt::String)
             else
                 stream_response(agent, call.request)
             end
+            ensure_deadline()
             Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
                 AgentRuntime.after_model!(agent, call, response)
             end
@@ -106,12 +159,18 @@ function execute(prepared::Prepared, session::Session, prompt::String)
                 terminal_attempted = true
                 AgentRuntime.emit_event(agent, "run.completed", session.id, run_id,
                                         nothing)
+                record_candidate_outcome(options, run_id, session.id,
+                                         "succeeded", "OK", nothing, result)
                 return result
             end
-            outcomes = ToolOutcome[
-                invoke_tool(prepared, agent, tool_call, run_id, session.id, step)
-                for tool_call in response.message.tool_calls
-            ]
+            outcomes = ToolOutcome[]
+            for tool_call in response.message.tool_calls
+                ensure_deadline()
+                outcome = invoke_tool(prepared, agent, tool_call, run_id,
+                                      session.id, step)
+                ensure_deadline()
+                push!(outcomes, outcome)
+            end
             push!(messages, effective_assistant_message(response.message, outcomes))
             first_error = nothing
             for outcome in outcomes
@@ -145,15 +204,23 @@ function execute(prepared::Prepared, session::Session, prompt::String)
         end
         throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
     catch error
+        primary = Boundary.classify(error, "run.execute")
+        if deadline_expired() &&
+                primary.code in ("AGENT_CANCELLED", "AGENT_ABORTED")
+            deadline_failure = Boundary.classify(PraxoError("AGENT_DEADLINE_EXCEEDED",
+                "agent: execution deadline exceeded"), "run.execute")
+            attach_secondary!(deadline_failure, primary)
+            primary = deadline_failure
+        end
         if entered && !after_run_invoked
             try
                 Boundary.call("middleware.invoke") do
-                    AgentRuntime.after_run!(agent, nothing, error)
+                    AgentRuntime.after_run!(agent, nothing, primary)
                 end
-            catch
+            catch cleanup_error
+                attach_secondary!(primary, cleanup_error)
             end
         end
-        primary = Boundary.classify(error, "run.execute")
         if entered && !terminal_attempted
             if primary.code == "AGENT_CANCELLED"
                 try
@@ -161,15 +228,22 @@ function execute(prepared::Prepared, session::Session, prompt::String)
                         agent, run_id, session.id, STREAM_VALUES, 0,
                         Dict{String,Any}("status" => "cancelled",
                                          "reason" => "AGENT_CANCELLED"))
-                catch
+                catch stream_error
+                    attach_secondary!(primary, stream_error)
                 end
             end
             try
                 AgentRuntime.emit_event(agent, "run.failed", session.id, run_id,
                                         Boundary.projection(primary))
-            catch
+            catch report_error
+                attach_secondary!(primary, report_error)
             end
         end
+        state = primary.code in ("AGENT_CANCELLED", "AGENT_ABORTED") ? "cancelled" : "failed"
+        reason = primary.code in ("AGENT_CANCELLED", "AGENT_ABORTED") ? "AGENT_CANCELLED" :
+                 (isempty(primary.code) ? "EXECUTION_INTERNAL" : primary.code)
+        record_candidate_outcome(options, run_id, session.id, state, reason,
+                                 primary, nothing)
         throw(primary)
     end
 end

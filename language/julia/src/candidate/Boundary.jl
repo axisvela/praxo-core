@@ -11,6 +11,7 @@ struct ExecutionFailure <: Exception
     cause::Union{Nothing,Any}
     effect_certainty::String
     retry_authorized::Bool
+    secondary_errors::Vector{Any}
 end
 
 ExecutionFailure(code::String, category::String, operation::String) =
@@ -18,6 +19,12 @@ ExecutionFailure(code::String, category::String, operation::String) =
 
 ExecutionFailure(code::String, category::String, operation::String, cause) =
     ExecutionFailure(code, category, operation, cause, "unknown", false)
+
+ExecutionFailure(code::String, category::String, operation::String,
+                 cause::Union{Nothing,Any}, effect_certainty::String,
+                 retry_authorized::Bool) =
+    ExecutionFailure(code, category, operation, cause, effect_certainty,
+                     retry_authorized, Any[])
 
 Base.showerror(io::IO, error::ExecutionFailure) = print(io, error.code)
 

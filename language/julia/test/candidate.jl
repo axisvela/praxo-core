@@ -79,9 +79,11 @@ end
 
 function cand_options(model; policy=nothing, scope=nothing, allow_no_policy::Bool=false,
                       allow_all_tools::Bool=false, tools=nothing, events=nothing,
-                      require_policy::Bool=false, require_tool_scope::Bool=false)
+                      require_policy::Bool=false, require_tool_scope::Bool=false,
+                      deadline_ms=nothing, outcome_ledger=nothing)
     base = AgentOptions(model; require_policy=require_policy,
-                        require_tool_scope=require_tool_scope)
+                        require_tool_scope=require_tool_scope,
+                        deadline_ms=deadline_ms, outcome_ledger=outcome_ledger)
     base.policy = policy
     base.tools = tools
     base.events = events
