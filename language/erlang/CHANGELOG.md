@@ -8,6 +8,9 @@
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally from the default `httpc` stream path instead of waiting for the
   full response body.
+- Emit the typed `values` cancellation projection (`status: cancelled`,
+  `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
+  error when stream delivery fails.
 
 ## 0.19.0 - 2026-12-20
 

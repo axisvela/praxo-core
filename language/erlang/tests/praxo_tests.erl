@@ -35,6 +35,7 @@ run() ->
     test_agent_model_authorization(),
     test_agent_lifecycle(),
     test_agent_cancellation(),
+    test_agent_cancellation_projection(),
     test_agent_stream(),
     test_agent_parallel(),
     test_agent_parallel_error(),
@@ -106,6 +107,117 @@ test_agent_cancellation() ->
         <<"erlang tool cancellation events">>
     ),
     erase(tool_cancel).
+
+is_cancel_projection_part(Part) when is_map(Part) ->
+    maps:get(kind, Part, undefined) =:= <<"values">> andalso
+        maps:get(step, Part, undefined) =:= 0 andalso
+        maps:get(data, Part, undefined) =:=
+            #{<<"status">> => <<"cancelled">>, <<"reason">> => <<"AGENT_CANCELLED">>};
+is_cancel_projection_part(_Part) ->
+    false.
+
+index_of(Item, List) ->
+    index_of(Item, List, 0).
+
+index_of(_Item, [], _Index) ->
+    undefined;
+index_of(Item, [Item | _Rest], Index) ->
+    Index;
+index_of(Item, [_Head | Rest], Index) ->
+    index_of(Item, Rest, Index + 1).
+
+test_agent_cancellation_projection() ->
+    put(cancel_projection_order, []),
+    put(cancel_projection_parts, []),
+    put(cancel_projection_cancel, false),
+    Model = fun(_Request) ->
+        put(cancel_projection_cancel, true),
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"done">>)),
+            praxo_agent:failing_model()}
+    end,
+    Sink = #{
+        handler => fun(Event) ->
+            Kind = maps:get(kind, Event),
+            put(cancel_projection_order,
+                get(cancel_projection_order) ++ [{event, Kind}])
+        end,
+        kinds => []
+    },
+    Options = (praxo_agent:new_agent_options(Model))#{
+        cancellation => fun() -> get(cancel_projection_cancel) end,
+        on_stream => fun(Part) ->
+            put(cancel_projection_parts,
+                get(cancel_projection_parts) ++ [Part]),
+            Tag = case is_cancel_projection_part(Part) of
+                true -> {cancellation_projection, maps:get(data, Part)};
+                false -> {stream, maps:get(kind, Part)}
+            end,
+            put(cancel_projection_order,
+                get(cancel_projection_order) ++ [Tag])
+        end,
+        events => Sink
+    },
+    {error, <<"AGENT_CANCELLED">>, Returned} = praxo_agent:run_agent(
+        Options, praxo_models:session(<<"s1">>), <<"go">>
+    ),
+    Projections = [Part || Part <- get(cancel_projection_parts),
+        is_cancel_projection_part(Part)],
+    check(length(Projections) =:= 1, <<"erlang cancellation projection once">>),
+    [Projection] = Projections,
+    check(
+        maps:get(kind, Projection) =:= <<"values">> andalso
+            maps:get(step, Projection) =:= 0 andalso
+            maps:get(data, Projection) =:=
+                #{<<"status">> => <<"cancelled">>,
+                  <<"reason">> => <<"AGENT_CANCELLED">>},
+        <<"erlang cancellation projection payload">>
+    ),
+    check(
+        praxo_sink:kinds(maps:get(events, Returned)) ==
+            [<<"run.started">>, <<"run.failed">>],
+        <<"erlang cancellation projection terminal events">>
+    ),
+    Order = get(cancel_projection_order),
+    ProjectionIndex = index_of(
+        {cancellation_projection,
+         #{<<"status">> => <<"cancelled">>, <<"reason">> => <<"AGENT_CANCELLED">>}},
+        Order
+    ),
+    FailedIndex = index_of({event, <<"run.failed">>}, Order),
+    check(
+        ProjectionIndex =/= undefined andalso FailedIndex =/= undefined andalso
+            ProjectionIndex < FailedIndex,
+        <<"erlang cancellation projection before run.failed">>
+    ),
+    put(cancel_projection_cancel, false),
+    put(cancel_projection_order, []),
+    put(cancel_projection_parts, []),
+    FailingOptions = Options#{
+        on_stream => fun(Part) ->
+            put(cancel_projection_parts,
+                get(cancel_projection_parts) ++ [Part]),
+            case is_cancel_projection_part(Part) of
+                true -> erlang:error(stream_projection_failed);
+                false -> ok
+            end
+        end
+    },
+    {error, <<"AGENT_CANCELLED">>, FailedReturned} = praxo_agent:run_agent(
+        FailingOptions, praxo_models:session(<<"s1">>), <<"go">>
+    ),
+    check(
+        length([Part || Part <- get(cancel_projection_parts),
+            is_cancel_projection_part(Part)]) =:= 1,
+        <<"erlang failing stream cancellation projection once">>
+    ),
+    check(
+        praxo_sink:kinds(maps:get(events, FailedReturned)) ==
+            [<<"run.started">>, <<"run.failed">>],
+        <<"erlang failing stream terminal events">>
+    ),
+    erase(cancel_projection_order),
+    erase(cancel_projection_parts),
+    erase(cancel_projection_cancel).
 
 test_agent_stream() ->
     put(streams, []),
