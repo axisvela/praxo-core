@@ -8,6 +8,8 @@
 - Emit the typed `values` cancellation projection (`status: cancelled`,
   `reason: AGENT_CANCELLED`) before `run.failed`, preserving the cancellation
   error when stream delivery fails.
+- Add execution deadlines with run-scoped propagation and outcome ledgers, and
+  retain cleanup, ledger, and reporting failures as local secondary errors.
 
 ## 0.18.0 - 2026-12-20
 

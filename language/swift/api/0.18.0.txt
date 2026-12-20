@@ -10,6 +10,7 @@ Agent.init
 Agent.run func
 AgentOptions.allowedTools var
 AgentOptions.context var
+AgentOptions.deadline var
 AgentOptions.events var
 AgentOptions.init
 AgentOptions.interruptOn var
@@ -21,6 +22,7 @@ AgentOptions.onDelta var
 AgentOptions.onInterrupt var
 AgentOptions.onInterruptDecision var
 AgentOptions.onStream var
+AgentOptions.outcomeLedger var
 AgentOptions.policy var
 AgentOptions.requirePolicy var
 AgentOptions.requireToolScope var
@@ -43,6 +45,7 @@ CandidateOptions.allowNoPolicy var
 CandidateOptions.allowedTools var
 CandidateOptions.cancellation var
 CandidateOptions.context var
+CandidateOptions.deadline var
 CandidateOptions.eventEmitter var
 CandidateOptions.events var
 CandidateOptions.init
@@ -58,6 +61,7 @@ CandidateOptions.onInterrupt var
 CandidateOptions.onInterruptDecision var
 CandidateOptions.onStream var
 CandidateOptions.onToolResult var
+CandidateOptions.outcomeLedger var
 CandidateOptions.policy var
 CandidateOptions.policyHandler var
 CandidateOptions.requirePolicy var
@@ -94,6 +98,8 @@ Event.init
 Event.runID var
 Event.sessionID var
 Event.type var
+ExecutionError.init
+ExecutionError.primary let
 ExecutionErrorClassifier.classify func
 ExecutionFailure.category let
 ExecutionFailure.cause let
@@ -188,6 +194,8 @@ McpClient.transport let
 McpToolInfo.description let
 McpToolInfo.inputSchema let
 McpToolInfo.name let
+MemoryOutcomeLedger.init
+MemoryOutcomeLedger.recordOutcome func
 MemoryRecord.content var
 MemoryRecord.createdAt var
 MemoryRecord.frame var
@@ -226,6 +234,13 @@ OtelSink.endpoint var
 OtelSink.init
 OtelSink.serviceName var
 OtelSink.transport var
+OutcomeRecord.effectCertainty let
+OutcomeRecord.init
+OutcomeRecord.reason let
+OutcomeRecord.retryAuthorized let
+OutcomeRecord.runID let
+OutcomeRecord.sessionID let
+OutcomeRecord.state let
 ParsedToolCall.callId var
 ParsedToolCall.idempotencyKey var
 ParsedToolCall.init
@@ -374,12 +389,16 @@ Usage.outputTokens var
 ValidationError.init
 ValidationError.message let
 ValidationError.path let
+active var
+addSecondary func
+allRecords func
 allRegisteredTools func
 allowed func
 apply func
 array func
 assistant func
 attach func
+attachSecondary func
 beforeModel func
 beforeTool func
 bool func
@@ -405,6 +424,7 @@ class HttpMcpTransport
 class KelivelaSession
 class McpClient
 class McpToolInfo
+class MemoryOutcomeLedger
 class MemoryRecord
 class MemoryStore
 class MultiSink
@@ -413,6 +433,7 @@ class OtelSink
 class PiiRedactedSink
 class PiiRedactor
 class PluginProcessHost
+class Scope
 class StaticModel
 class StdioMcpTransport
 class StructuredOutput
@@ -424,13 +445,21 @@ class URLSessionOtelTransport
 class URLSessionTransport
 cleanup var
 close func
+code var
 compact func
+current var
+currentDeadline func
+deadlineExceeded func
+deadlineExpired func
+deadlineOwned func
 delete func
 description var
 emit func
+enter func
 enum Candidate
 enum ContextEstimator
 enum EffectCertainty
+enum ExecutionDeadline
 enum ExecutionErrorClassifier
 enum ExecutionMetricLabels
 enum ExecutionState
@@ -444,7 +473,9 @@ enum PluginError
 enum Roles
 enum ToolCallParser
 equals func
+errorDescription var
 execute func
+expired var
 extractJSON func
 filter func
 fromFailure func
@@ -458,12 +489,14 @@ invoke func
 isActive var
 list func
 listTools func
+loadOutcome func
 marshal func
 metricLabels func
 notify func
 now func
 open func
 outcome func
+owned var
 parseInputJson func
 parseResponse func
 parseSseResponse func
@@ -475,6 +508,7 @@ protocol HarmovelaTransport
 protocol McpTransport
 protocol Model
 protocol OtelTransport
+protocol OutcomeLedger
 protocol PolicyHook
 protocol ProviderTransport
 protocol SpecProvider
@@ -485,11 +519,15 @@ read func
 redact func
 redactValue func
 reject func
+remaining var
+remainingTime func
 request func
 retrieveDocuments func
 retryAuthorized var
 run func
 search func
+secondaryErrors func
+secondaryErrors var
 send func
 sessionId var
 specs func
@@ -506,6 +544,7 @@ struct ContextBudget
 struct Decision
 struct Document
 struct EffectEvidence
+struct ExecutionError
 struct ExecutionFailure
 struct ExecutionOutcome
 struct FuncRetriever
@@ -520,6 +559,7 @@ struct Message
 struct OpenAICompatibleConfig
 struct OtelHTTPRequest
 struct OtelHTTPResponse
+struct OutcomeRecord
 struct ParsedToolCall
 struct PathChecker
 struct PathGrant
@@ -547,5 +587,7 @@ tool func
 tools func
 truncate func
 unmarshal func
+validate func
 wire func
+withDeadline func
 write func

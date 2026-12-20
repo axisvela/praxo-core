@@ -3,10 +3,33 @@ import Foundation
 public struct PraxoError: Error {
     public let code: String
     public let message: String
+    let secondaryBox: SecondaryErrorBox
 
     public init(_ code: String, _ message: String) {
         self.code = code
         self.message = message
+        self.secondaryBox = SecondaryErrorBox()
+    }
+
+    public var secondaryErrors: [Error] { secondaryBox.errors }
+
+    @discardableResult
+    public func addSecondary(_ error: Error) -> PraxoError {
+        if !sameErrorInstance(self, error) {
+            secondaryBox.add(error)
+        }
+        return self
+    }
+
+    @discardableResult
+    public func attachSecondary(_ error: Error) -> PraxoError {
+        addSecondary(error)
+    }
+
+    public static func deadlineExceeded(
+        _ message: String = "agent: execution deadline exceeded"
+    ) -> PraxoError {
+        PraxoError("AGENT_DEADLINE_EXCEEDED", message)
     }
 }
 
