@@ -8,6 +8,7 @@ include("candidate_errors.jl")
 include("execution.jl")
 include("stream.jl")
 include("portable_config.jl")
+include("jsonschema_pattern.jl")
 mutable struct PiiCaptureSink <: AbstractSink
     events::Vector{Event}
 end

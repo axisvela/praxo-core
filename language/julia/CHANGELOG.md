@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
+  structural backtracking guards, rejecting unsupported syntax and pathological
+  quantifier or nesting structures, and reject malformed schema shapes.
+
 ## 0.18.0 - 2026-12-20
 
 Source tag `julia/v0.18.0`.
