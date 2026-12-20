@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
+  structural backtracking guards, rejecting unsupported syntax and pathological
+  quantifier or nesting structures, and reject malformed schema shapes.
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally on the default NSURLConnection transports instead of waiting for
   the full response body.
