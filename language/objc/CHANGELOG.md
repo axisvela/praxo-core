@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
+  incrementally on the default NSURLConnection transports instead of waiting for
+  the full response body.
+
 ## 0.16.0 - 2026-12-20
 
 Source tag `objc/v0.16.0`.

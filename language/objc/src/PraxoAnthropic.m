@@ -142,6 +142,40 @@ NSDictionary<NSString *, id> *PXRAnthropicParseResponse(
     return response;
 }
 
+static void PXRAnthropicEmitStreamLine(NSString *line, PXROpenAIDelta onDelta) {
+    if (onDelta == nil) {
+        return;
+    }
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    NSString *trimmed = [line stringByTrimmingCharactersInSet:spaces];
+    if (trimmed.length < 5 || !PXRStringHasPrefix(trimmed, @"data:")) {
+        return;
+    }
+    NSString *chunk = [[trimmed substringFromIndex:5]
+        stringByTrimmingCharactersInSet:spaces];
+    if (chunk.length == 0) {
+        return;
+    }
+    id decoded = nil;
+    NSError *parseError = nil;
+    if (!PXRParseJSONText(chunk, &decoded, &parseError) ||
+        ![decoded isKindOfClass:[NSDictionary class]]) {
+        return;
+    }
+    NSDictionary *event = decoded;
+    if (![PXRString(event[@"type"]) isEqualToString:@"content_block_delta"]) {
+        return;
+    }
+    NSDictionary *delta = PXRObject(event[@"delta"]);
+    if (![PXRString(delta[@"type"]) isEqualToString:@"text_delta"]) {
+        return;
+    }
+    NSString *piece = PXRString(delta[@"text"]);
+    if (piece.length > 0) {
+        onDelta(piece);
+    }
+}
+
 static BOOL PXRAnthropicDefaultTransport(
     NSString *baseURL,
     NSString *apiKey,
@@ -150,6 +184,7 @@ static BOOL PXRAnthropicDefaultTransport(
     NSDictionary<NSString *, id> *payload,
     NSInteger *statusCode,
     NSString **responseBody,
+    PXROpenAIDelta onDelta,
     NSError **error) {
     NSURL *url = [NSURL URLWithString:
         [PXRTrimSlashes(baseURL) stringByAppendingString:path]];
@@ -170,8 +205,14 @@ static BOOL PXRAnthropicDefaultTransport(
     NSUInteger limit = streaming ? 64UL * 1024UL * 1024UL : 16UL * 1024UL * 1024UL;
     NSHTTPURLResponse *urlResponse = nil;
     NSError *connectionError = nil;
-    NSData *data = PXRHTTPFetch(request, limit, limit, @"PROVIDER_HTTP",
-        @"anthropic", &urlResponse, &connectionError);
+    PXRHTTPLineHandler lineHandler = nil;
+    if (streaming && onDelta != nil) {
+        lineHandler = ^(NSString *line) {
+            PXRAnthropicEmitStreamLine(line, onDelta);
+        };
+    }
+    NSData *data = PXRHTTPFetchLines(request, limit, limit, @"PROVIDER_HTTP",
+        @"anthropic", &urlResponse, lineHandler, &connectionError);
     if (data == nil) {
         if (error) *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP", @"request failed");
         return NO;
@@ -351,16 +392,20 @@ BOOL PXRAnthropicGenerateStream(
     payload[@"stream"] = @YES;
     NSInteger statusCode = 0;
     NSString *body = nil;
-    BOOL sent = transport != nil
+    BOOL custom = transport != nil;
+    BOOL sent = custom
         ? transport(@"/v1/messages", payload, &statusCode, &body, error)
         : PXRAnthropicDefaultTransport(baseURL, apiKey, version, @"/v1/messages",
-                                       payload, &statusCode, &body, error);
+                                       payload, &statusCode, &body, onDelta, error);
     if (!sent) return NO;
     if (statusCode < 200 || statusCode >= 300) {
         if (error) *error = PXRCoreError(@"PROVIDER_HTTP", @"provider returned non-2xx");
         return NO;
     }
-    NSDictionary *parsed = PXRAnthropicParseStream(body ?: @"", onDelta, error);
+    PXROpenAIDelta parserDelta = custom ? onDelta : ^(NSString *delta) {
+        (void)delta;
+    };
+    NSDictionary *parsed = PXRAnthropicParseStream(body ?: @"", parserDelta, error);
     if (parsed == nil) return NO;
     if (response) *response = parsed;
     return YES;
@@ -388,7 +433,7 @@ BOOL PXRAnthropicGenerate(
     BOOL sent = transport != nil
         ? transport(@"/v1/messages", payload, &statusCode, &body, error)
         : PXRAnthropicDefaultTransport(baseURL, apiKey, version, @"/v1/messages",
-                                       payload, &statusCode, &body, error);
+                                       payload, &statusCode, &body, NULL, error);
     if (!sent) return NO;
     if (statusCode < 200 || statusCode >= 300) {
         if (error) *error = PXRCoreError(@"PROVIDER_HTTP", @"provider returned non-2xx");

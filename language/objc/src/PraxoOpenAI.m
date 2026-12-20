@@ -173,6 +173,37 @@ NSDictionary<NSString *, id> *PXROpenAIParseResponse(
     return response;
 }
 
+static void PXROpenAIEmitStreamLine(NSString *line, PXROpenAIDelta onDelta) {
+    if (onDelta == nil) {
+        return;
+    }
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    NSString *trimmed = [line stringByTrimmingCharactersInSet:spaces];
+    if (trimmed.length < 5 || !PXRStringHasPrefix(trimmed, @"data:")) {
+        return;
+    }
+    NSString *chunk = [[trimmed substringFromIndex:5]
+        stringByTrimmingCharactersInSet:spaces];
+    if (chunk.length == 0 || [chunk isEqualToString:@"[DONE]"]) {
+        return;
+    }
+    id decoded = nil;
+    NSError *parseError = nil;
+    if (!PXRParseJSONText(chunk, &decoded, &parseError) ||
+        ![decoded isKindOfClass:[NSDictionary class]]) {
+        return;
+    }
+    NSDictionary *event = decoded;
+    for (id choiceValue in PXRArray(event[@"choices"])) {
+        NSDictionary *choice = PXRObject(choiceValue);
+        NSDictionary *delta = PXRObject(choice[@"delta"]);
+        NSString *piece = PXRString(delta[@"content"]);
+        if (piece.length > 0) {
+            onDelta(piece);
+        }
+    }
+}
+
 static BOOL PXROpenAIDefaultTransport(
     NSString *baseURL,
     NSString *apiKey,
@@ -180,6 +211,7 @@ static BOOL PXROpenAIDefaultTransport(
     NSDictionary<NSString *, id> *payload,
     NSInteger *statusCode,
     NSString **responseBody,
+    PXROpenAIDelta onDelta,
     NSError **error) {
     NSURL *url = [NSURL URLWithString:
         [PXRTrimSlashes(baseURL) stringByAppendingString:path]];
@@ -211,8 +243,14 @@ static BOOL PXROpenAIDefaultTransport(
     NSUInteger limit = streaming ? 64UL * 1024UL * 1024UL : 16UL * 1024UL * 1024UL;
     NSHTTPURLResponse *urlResponse = nil;
     NSError *connectionError = nil;
-    NSData *data = PXRHTTPFetch(request, limit, limit, @"PROVIDER_HTTP",
-        @"openai-compatible", &urlResponse, &connectionError);
+    PXRHTTPLineHandler lineHandler = nil;
+    if (streaming && onDelta != nil) {
+        lineHandler = ^(NSString *line) {
+            PXROpenAIEmitStreamLine(line, onDelta);
+        };
+    }
+    NSData *data = PXRHTTPFetchLines(request, limit, limit, @"PROVIDER_HTTP",
+        @"openai-compatible", &urlResponse, lineHandler, &connectionError);
     if (data == nil) {
         if (error) {
             *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP",
@@ -382,7 +420,7 @@ BOOL PXROpenAIGenerate(
             return NO;
         }
     } else if (!PXROpenAIDefaultTransport(baseURL, apiKey, @"/chat/completions",
-                                         payload, &statusCode, &body, error)) {
+                                         payload, &statusCode, &body, NULL, error)) {
         return NO;
     }
     if (statusCode < 200 || statusCode >= 300) {
@@ -439,12 +477,13 @@ BOOL PXROpenAIGenerateStream(
     payload[@"stream"] = @YES;
     NSInteger statusCode = 200;
     NSString *body = nil;
-    if (transport != nil) {
+    BOOL custom = transport != nil;
+    if (custom) {
         if (!transport(@"/chat/completions", payload, &statusCode, &body, error)) {
             return NO;
         }
     } else if (!PXROpenAIDefaultTransport(baseURL, apiKey, @"/chat/completions",
-                                         payload, &statusCode, &body, error)) {
+                                         payload, &statusCode, &body, onDelta, error)) {
         return NO;
     }
     if (statusCode < 200 || statusCode >= 300) {
@@ -457,7 +496,10 @@ BOOL PXROpenAIGenerateStream(
         }
         return NO;
     }
-    NSDictionary *parsed = PXROpenAIParseStream(body ?: @"", onDelta, error);
+    PXROpenAIDelta parserDelta = custom ? onDelta : ^(NSString *delta) {
+        (void)delta;
+    };
+    NSDictionary *parsed = PXROpenAIParseStream(body ?: @"", parserDelta, error);
     if (parsed == nil) {
         return NO;
     }

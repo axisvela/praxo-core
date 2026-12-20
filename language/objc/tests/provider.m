@@ -263,4 +263,39 @@ void runProviderAdapterTests(void (*check)(BOOL, NSString *)) {
               @"gemini regular path enforces regular budget");
         [geminiServer stop];
     }
+
+    PXRTestHttpServer *streamServer = [[PXRTestHttpServer alloc]
+        initWithHandler:^NSData *(NSString *method, NSString *path,
+                                  NSData *body, NSInteger *status,
+                                  NSString **contentType) {
+            (void)method;
+            (void)path;
+            (void)body;
+            *status = 200;
+            *contentType = @"text/event-stream";
+            NSString *events =
+                @"data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n"
+                @"data: {\"choices\":[{\"delta\":{\"content\":\"llo\"}}]}\n\n"
+                @"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+                @"data: [DONE]\n\n";
+            return [events dataUsingEncoding:NSUTF8StringEncoding];
+        }];
+    if ([streamServer start:&serverError]) {
+        NSString *base = [NSString stringWithFormat:@"http://127.0.0.1:%lu",
+            (unsigned long)streamServer.port];
+        NSMutableString *defaultDeltas = [NSMutableString string];
+        response = nil;
+        error = nil;
+        ok = PXROpenAIGenerateStream(base, @"test-model", nil, request, nil,
+                                     ^(NSString *delta) {
+                                         [defaultDeltas appendString:delta];
+                                     },
+                                     &response, &error);
+        check(ok && error == nil, @"openai default stream succeeds");
+        check([defaultDeltas isEqualToString:@"hello"],
+              @"openai default stream emits deltas once");
+        check([response[@"message"][@"content"] isEqualToString:@"hello"],
+              @"openai default stream assembles content");
+        [streamServer stop];
+    }
 }
