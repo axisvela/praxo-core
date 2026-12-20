@@ -24,6 +24,7 @@ if isempty(tool_choice)
 end
 if ~isempty(on_delta)
     payload = request_payload(model, messages, tools, tool_choice, true);
+    incremental = isempty(stream_transport) && isempty(transport);
     if ~isempty(stream_transport)
         text = stream_transport('/chat/completions', payload);
     elseif ~isempty(transport)
@@ -37,12 +38,17 @@ if ~isempty(on_delta)
             text = result;
         end
     else
-        text = default_stream_transport(base_url, api_key, timeout, '/chat/completions', payload);
+        text = default_stream_transport(base_url, api_key, timeout, '/chat/completions', payload, ...
+            @(line) emit_stream_delta(line, on_delta));
     end
     if ~ischar(text)
         provider_error('PROVIDER_HTTP', 'stream transport must return text');
     end
-    response = parse_sse_response(text, on_delta);
+    if incremental
+        response = parse_sse_response(text, @(delta) []);
+    else
+        response = parse_sse_response(text, on_delta);
+    end
     return;
 end
 payload = request_payload(model, messages, tools, tool_choice);
@@ -378,12 +384,46 @@ response = struct('content', content, 'toolCalls', {calls}, ...
     'finishReason', finish_reason);
 end
 
-function text = default_stream_transport(base_url, api_key, timeout, path, payload)
+function emit_stream_delta(line, on_delta)
+if isempty(on_delta)
+    return;
+end
+line = strtrim(line);
+if numel(line) < 5 || ~strcmp(line(1:5), 'data:')
+    return;
+end
+chunk = strtrim(line(6:end));
+if isempty(chunk) || strcmp(chunk, '[DONE]')
+    return;
+end
+try
+    event = praxo.parse_json(chunk);
+catch
+    return;
+end
+[choices, has_choices] = praxo.json_field(event, 'choices');
+if ~has_choices || ~strcmp(choices.kind, 'array')
+    return;
+end
+for c = 1:numel(choices.value)
+    choice = choices.value{c};
+    [delta, has_delta] = praxo.json_field(choice, 'delta');
+    if ~has_delta || ~strcmp(delta.kind, 'object')
+        continue;
+    end
+    [piece_node, has_piece] = praxo.json_field(delta, 'content');
+    if has_piece && strcmp(piece_node.kind, 'string') && ~isempty(piece_node.value)
+        on_delta(piece_node.value);
+    end
+end
+end
+
+function text = default_stream_transport(base_url, api_key, timeout, path, payload, on_line)
 raw = praxo.encode_json(payload);
 headers = provider_headers(api_key);
 try
     result = praxo.transport.http_default('openai-compatible', 'POST', ...
-        [base_url path], headers, raw, timeout, 64 * 1024 * 1024, true);
+        [base_url path], headers, raw, timeout, 64 * 1024 * 1024, true, on_line);
 catch err
     provider_error('PROVIDER_HTTP', err.message);
 end

@@ -1,6 +1,12 @@
-function result = http_default(label, method, url, headers, body, timeout, max_bytes, stream)
+function result = http_default(label, method, url, headers, body, timeout, max_bytes, stream, on_line)
 if nargin < 8
     stream = false;
+end
+if nargin < 9
+    on_line = [];
+end
+if ~isempty(on_line) && ~isa(on_line, 'function_handle')
+    error('praxo:http', '%s: invalid line callback', label);
 end
 if ~ischar(label) || ~ischar(method) || ~ischar(url) || ~ischar(body)
     error('praxo:http', 'HTTP request arguments must be character vectors');
@@ -20,9 +26,9 @@ if exist('OCTAVE_VERSION', 'builtin') ~= 0
             '%s: Octave default HTTP transport requires a Java runtime; supply a transport function handle', ...
             label);
     end
-    result = octave_request(label, method, url, headers, body, timeout, max_bytes, stream);
+    result = octave_request(label, method, url, headers, body, timeout, max_bytes, stream, on_line);
 else
-    result = matlab_request(label, method, url, headers, body, timeout);
+    result = matlab_request(label, method, url, headers, body, timeout, on_line);
 end
 end
 
@@ -44,7 +50,7 @@ if ~has_content_type
 end
 end
 
-function result = matlab_request(label, method, url, headers, body, timeout)
+function result = matlab_request(label, method, url, headers, body, timeout, on_line)
 header_fields = cell(0, 2);
 for i = 1:size(headers, 1)
     if ~strcmpi(headers{i, 1}, 'Content-Type')
@@ -68,10 +74,20 @@ end
 if ~ischar(text)
     error('praxo:http', '%s: HTTP transport returned a non-text response', label);
 end
+if ~isempty(on_line)
+    lines = strsplit(text, sprintf('\n'));
+    for i = 1:numel(lines)
+        line = lines{i};
+        if ~isempty(line) && line(end) == char(13)
+            line = line(1:end-1);
+        end
+        on_line(line);
+    end
+end
 result = struct('status', 200, 'body', text);
 end
 
-function result = octave_request(label, method, url_text, headers, body, timeout, max_bytes, stream)
+function result = octave_request(label, method, url_text, headers, body, timeout, max_bytes, stream, on_line)
 timeout_ms = ceil(timeout * 1000);
 if timeout_ms < 1
     timeout_ms = 1;
@@ -134,6 +150,7 @@ try
         else
             accumulator = javaObject('java.io.ByteArrayOutputStream');
             total = 0;
+            pending_bytes = [];
             while true
                 remaining = timeout - toc(started);
                 if remaining <= 0
@@ -170,6 +187,34 @@ try
                     error('praxo:http', '%s: response exceeds size limit', label);
                 end
                 accumulator.write(chunk);
+                if success && ~isempty(on_line)
+                    pending_bytes = [pending_bytes, mod(double(chunk(:)).', 256)];
+                    while true
+                        newline = find(pending_bytes == 10, 1);
+                        if isempty(newline)
+                            break;
+                        end
+                        line_bytes = pending_bytes(1:newline - 1);
+                        pending_bytes = pending_bytes(newline + 1:end);
+                        if ~isempty(line_bytes) && line_bytes(end) == 13
+                            line_bytes(end) = [];
+                        end
+                        on_line(char(line_bytes));
+                    end
+                    if numel(pending_bytes) > 1024 * 1024
+                        if stream
+                            error('praxo:http', '%s: stream exceeds size limit', label);
+                        end
+                        error('praxo:http', '%s: response exceeds size limit', label);
+                    end
+                end
+            end
+            if success && ~isempty(on_line) && ~isempty(pending_bytes)
+                line_bytes = pending_bytes;
+                if line_bytes(end) == 13
+                    line_bytes(end) = [];
+                end
+                on_line(char(line_bytes));
             end
             if total == 0
                 text = '';
