@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on xmake. Current version `0.24.0`, source
-tag `c/v0.24.0`. Registry pages are release snapshots; verify
+**Status:** published on xmake. Current version `0.25.0`, source
+tag `c/v0.25.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-c` |
 | Registry | [xmake](https://packages.xmake.io/packages/praxo-core) |
-| Version | `0.24.0` |
+| Version | `0.25.0` |
 | Install | `xrepo install praxo-core` |
 | Install (source/release prepared) | `CMake source build (see README)` |
-| Source tag | `c/v0.24.0` |
+| Source tag | `c/v0.25.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/c/ |
@@ -61,7 +61,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native (transport seam) | `PxOpenAICompatible`; caller supplies HTTP transport; `px_openai_generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
+| OpenAI-compatible model | native (transport seam) | `PxOpenAICompatible`; caller supplies HTTP transport; `px_openai_generate_stream` reassembles SSE content, tool calls, usage, and finish reason; `px_openai_generate_stream_chunks` adds an interruptible chunked transport with incremental `on_delta` callbacks |
 | Anthropic model | native (transport seam) | `PxAnthropic`; caller supplies HTTP transport; `px_anthropic_generate_stream` reassembles Anthropic SSE |
 | Gemini model | native (transport seam) | `PxGemini`; caller supplies HTTP transport; `px_gemini_generate_stream` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `PxMcpClient`; caller supplies `PxMcpTransport` |

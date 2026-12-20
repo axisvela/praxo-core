@@ -5,6 +5,11 @@
 
 typedef const char *(*PxOpenAITransport)(const char *url, const char *body,
     const char *api_key, void *ctx, const char **error);
+typedef const char *(*PxOpenAIStreamChunk)(const char *chunk, size_t length,
+    void *ctx);
+typedef const char *(*PxOpenAIChunkTransport)(const char *url,
+    const char *body, const char *api_key, void *ctx,
+    PxOpenAIStreamChunk on_chunk, void *chunk_ctx, const char **error);
 
 typedef struct {
     const char *base_url;
@@ -23,6 +28,11 @@ PxValue *px_openai_generate(PxArena *arena, PxValue *messages, PxValue *tools,
 PxValue *px_openai_generate_stream(PxArena *arena, PxValue *messages,
     PxValue *tools, const char *(*on_delta)(const char *delta, void *ctx),
     void *ctx, const char **error);
+PxValue *px_openai_generate_stream_chunks(PxArena *arena, PxValue *messages,
+    PxValue *tools, const PxOpenAICompatible *adapter,
+    PxOpenAIChunkTransport transport, void *transport_ctx,
+    const char *(*on_delta)(const char *delta, void *ctx), void *delta_ctx,
+    const char **error);
 const char *px_openai_url(PxArena *arena, const PxOpenAICompatible *adapter);
 
 #endif

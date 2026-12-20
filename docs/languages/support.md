@@ -144,7 +144,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 
 | Language | Code/manifest version | Recorded distribution version | Version comparison |
 | --- | --- | --- | --- |
-| C | `0.24.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
+| C | `0.25.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
 | C# | `0.20.0` | [NuGet `0.16.0`](https://www.nuget.org/packages/Praxo.Core) | recorded versions differ |
 | C++ | `0.19.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.16.0` | no recorded publication | availability not inferred |
