@@ -178,10 +178,10 @@ abort or framework-controlled redirect rejection; the framework JSON parser
 limit is not a network receive limit. For receive-size bounds, redirect
 control, or exact status reporting, supply a caller-owned bounded transport via
 `options.transport` or `options.stream_transport` (and the sink transport).
-SSE is fully buffered and reassembled before `onDelta` callbacks run. Octave
-uses a Java `HttpURLConnection` default with incremental bounds and redirect
-rejection; see the Octave README. Native MATLAB runtime verification is not
-claimed.
+MATLAB `webwrite` still buffers the complete SSE body before reassembly and
+`onDelta` callbacks run. Octave uses a Java `HttpURLConnection` default with
+incremental bounds, redirect rejection, and incremental SSE delta delivery; see
+the Octave README. Native MATLAB runtime verification is not claimed.
 
 ```matlab
 options = struct('baseUrl', 'https://api.openai.com/v1', ...

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
+  incrementally on the default Java `HttpURLConnection` transport instead of
+  waiting for the full response body.
+
 ## 0.17.0 - 2026-12-20
 
 Source tag `octave/v0.17.0`.

@@ -51,7 +51,9 @@ injected transport. Under MATLAB it uses `webwrite` with raw JSON request bodies
 and raw text responses parsed once through the framework JSON codec; MATLAB
 `webwrite` does not provide mid-download abort or framework-controlled redirect
 rejection, so callers needing those controls must inject a bounded transport.
-SSE remains fully buffered and reassembled before delta callbacks run. Native
+Under Octave, SSE lines are delivered incrementally to delta callbacks within
+the 64 MiB stream limit and a 1 MiB pending-line cap. Under MATLAB, `webwrite`
+still buffers the complete response before parsing and delta callbacks. Native
 MATLAB runtime verification remains pending.
 
 ## Optional Java Process Host
