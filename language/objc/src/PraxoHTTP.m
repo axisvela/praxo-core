@@ -4,6 +4,9 @@
 
 @interface PXRHTTPLoader : NSObject <NSURLConnectionDataDelegate>
 @property (nonatomic, strong) NSMutableData *body;
+@property (nonatomic, strong) NSMutableData *pendingLine;
+@property (nonatomic, copy, nullable) PXRHTTPLineHandler lineHandler;
+@property (nonatomic, assign) BOOL emitLines;
 @property (nonatomic, assign) NSUInteger successLimit;
 @property (nonatomic, assign) NSUInteger errorLimit;
 @property (nonatomic, assign) NSUInteger currentLimit;
@@ -22,8 +25,46 @@
     self = [super init];
     if (self != nil) {
         _body = [NSMutableData data];
+        _pendingLine = [NSMutableData data];
     }
     return self;
+}
+
+- (void)emitLineData:(NSData *)lineData {
+    if (self.lineHandler == nil) {
+        return;
+    }
+    NSString *line = [[NSString alloc] initWithData:lineData
+                                           encoding:NSUTF8StringEncoding];
+    if (line != nil) {
+        self.lineHandler(line);
+    }
+}
+
+- (void)consumeLineData:(NSData *)data {
+    if (!self.emitLines || self.lineHandler == nil) {
+        return;
+    }
+    [self.pendingLine appendData:data];
+    const unsigned char *bytes = self.pendingLine.bytes;
+    NSUInteger length = self.pendingLine.length;
+    NSUInteger start = 0;
+    for (NSUInteger index = 0; index < length; index++) {
+        if (bytes[index] != '\n') {
+            continue;
+        }
+        NSUInteger end = index;
+        if (end > start && bytes[end - 1] == '\r') {
+            end--;
+        }
+        NSData *lineData = [self.pendingLine
+            subdataWithRange:NSMakeRange(start, end - start)];
+        [self emitLineData:lineData];
+        start = index + 1;
+    }
+    if (start > 0) {
+        [self.pendingLine replaceBytesInRange:NSMakeRange(0, start) withBytes:NULL length:0];
+    }
 }
 
 - (void)cancel {
@@ -50,9 +91,11 @@
         self.response = (NSHTTPURLResponse *)response;
     }
     NSInteger status = self.response != nil ? self.response.statusCode : 0;
+    self.emitLines = status >= 200 && status < 300;
     self.currentLimit = (status >= 200 && status < 300)
         ? self.successLimit : self.errorLimit;
     [self.body setLength:0];
+    [self.pendingLine setLength:0];
     long long expected = response.expectedContentLength;
     if (expected > 0 && (unsigned long long)expected > self.currentLimit) {
         self.exceeded = YES;
@@ -71,9 +114,21 @@
         return;
     }
     [self.body appendData:data];
+    [self consumeLineData:data];
 }
 
 - (void)connectionDidFinishLoading:(NSURLConnection *)connection {
+    if (self.emitLines && self.lineHandler != nil && self.pendingLine.length > 0) {
+        NSUInteger length = self.pendingLine.length;
+        const unsigned char *bytes = self.pendingLine.bytes;
+        if (length > 0 && bytes[length - 1] == '\r') {
+            length--;
+        }
+        NSData *lineData = [self.pendingLine
+            subdataWithRange:NSMakeRange(0, length)];
+        [self emitLineData:lineData];
+        [self.pendingLine setLength:0];
+    }
     self.connection = nil;
     self.finished = YES;
 }
@@ -96,6 +151,19 @@ NSData *PXRHTTPFetch(
     NSString *provider,
     NSHTTPURLResponse **response,
     NSError **error) {
+    return PXRHTTPFetchLines(request, successLimit, errorLimit, errorCode,
+                             provider, response, nil, error);
+}
+
+NSData *PXRHTTPFetchLines(
+    NSURLRequest *request,
+    NSUInteger successLimit,
+    NSUInteger errorLimit,
+    NSString *errorCode,
+    NSString *provider,
+    NSHTTPURLResponse **response,
+    PXRHTTPLineHandler lineHandler,
+    NSError **error) {
     if (response != NULL) {
         *response = nil;
     }
@@ -103,6 +171,7 @@ NSData *PXRHTTPFetch(
     loader.successLimit = successLimit;
     loader.errorLimit = errorLimit;
     loader.currentLimit = successLimit;
+    loader.lineHandler = lineHandler;
     NSURLConnection *connection = [[NSURLConnection alloc]
         initWithRequest:request delegate:loader startImmediately:YES];
     if (connection == nil) {

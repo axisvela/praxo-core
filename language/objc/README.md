@@ -104,7 +104,7 @@ PXRModelGenerate model = PXROpenAIModelCreate(
 `{baseURL}/chat/completions`, maps assistant content, tool calls, usage, and
 finish reason, and injects `PXROpenAITransport` for deterministic tests.
 Missing base URLs and non-2xx responses produce a `PROVIDER_HTTP` error; invalid
-tool arguments produce `PROVIDER_JSON`. `PXROpenAIGenerateStream` sets `stream: true`, parses SSE, reassembles content, fragmented tool calls, usage, and finish reason, and calls a delta block. Set `options[@"onDelta"]` to use it through the agent.
+tool arguments produce `PROVIDER_JSON`. `PXROpenAIGenerateStream` sets `stream: true`, parses SSE, reassembles content, fragmented tool calls, usage, and finish reason, and calls a delta block; the default transport delivers SSE lines incrementally within the 64 MiB stream limit. Set `options[@"onDelta"]` to use it through the agent.
 
 Public declarations are inventoried in [`api/0.12.0.txt`](api/0.12.0.txt).
 Agent events use the supplied session's `id` and a UUID-based run ID; the
@@ -261,13 +261,12 @@ queue, or cross-process worker.
   protect against filesystem races and aliases.
 - Manifest checks validate declarations only. They do not verify signatures,
   establish trust, execute plugins, or enforce OS sandboxing.
-- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported, but the
-  default HTTP transports buffer and reassemble the complete SSE body before
-  delta callbacks run; they are not incremental network delivery. Default HTTP
-  transports use an NSURLConnection data delegate that rejects redirects and
-  bounds transferred bytes incrementally at 16 MiB regular, 64 MiB provider
-  streams/MCP success, and 64 KiB MCP error limits, cancelling the connection on
-  overflow. `PXRPluginProcess` binds the shared C process host:
+- OpenAI-compatible, Anthropic, and Gemini SSE streaming is supported, and the
+  default HTTP transports deliver SSE lines incrementally to delta callbacks
+  within the 64 MiB stream limit. Default HTTP transports use an NSURLConnection
+  data delegate that rejects redirects and bounds transferred bytes
+  incrementally at 16 MiB regular, 64 MiB provider streams/MCP success, and
+  64 KiB MCP error limits, cancelling the connection on overflow. `PXRPluginProcess` binds the shared C process host:
   configurable start/invoke timeouts terminate the child directly rather than
   sending a cooperative cancel first, and `PXRMcpClient` stdio/HTTP transports
   share the bounded deadline behavior. Streaming wire encodings beyond these

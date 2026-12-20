@@ -147,13 +147,49 @@ NSDictionary<NSString *, id> *PXRGeminiParseResponse(
     return response;
 }
 
-BOOL PXRGeminiDefaultTransportWithLimits(
+static void PXRGeminiEmitStreamLine(NSString *line, PXROpenAIDelta onDelta) {
+    if (onDelta == nil) {
+        return;
+    }
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    NSString *trimmed = [line stringByTrimmingCharactersInSet:spaces];
+    if (trimmed.length < 5 || !PXRStringHasPrefix(trimmed, @"data:")) {
+        return;
+    }
+    NSString *chunk = [[trimmed substringFromIndex:5]
+        stringByTrimmingCharactersInSet:spaces];
+    if (chunk.length == 0 || [chunk isEqualToString:@"[DONE]"]) {
+        return;
+    }
+    id decoded = nil;
+    NSError *parseError = nil;
+    if (!PXRParseJSONText(chunk, &decoded, &parseError) ||
+        ![decoded isKindOfClass:[NSDictionary class]]) {
+        return;
+    }
+    NSDictionary *event = decoded;
+    NSArray *candidates = PXRArray(event[@"candidates"]);
+    if (candidates.count == 0) {
+        return;
+    }
+    NSDictionary *candidate = PXRObject(candidates[0]);
+    NSDictionary *content = PXRObject(candidate[@"content"]);
+    for (id item in PXRArray(content[@"parts"])) {
+        NSString *piece = PXRString(PXRObject(item)[@"text"]);
+        if (piece.length > 0) {
+            onDelta(piece);
+        }
+    }
+}
+
+static BOOL PXRGeminiDefaultTransportWithHandler(
     NSString *baseURL,
     NSString *apiKey,
     NSString *path,
     NSDictionary<NSString *, id> *payload,
     NSUInteger streamingLimit,
     NSUInteger regularLimit,
+    PXRHTTPLineHandler lineHandler,
     NSInteger *statusCode,
     NSString **responseBody,
     NSError **error) {
@@ -176,8 +212,8 @@ BOOL PXRGeminiDefaultTransportWithLimits(
     NSUInteger limit = streaming ? streamingLimit : regularLimit;
     NSHTTPURLResponse *urlResponse = nil;
     NSError *connectionError = nil;
-    NSData *data = PXRHTTPFetch(request, limit, limit, @"PROVIDER_HTTP",
-        @"gemini", &urlResponse, &connectionError);
+    NSData *data = PXRHTTPFetchLines(request, limit, limit, @"PROVIDER_HTTP",
+        @"gemini", &urlResponse, lineHandler, &connectionError);
     if (data == nil) {
         if (error) *error = connectionError ?: PXRCoreError(@"PROVIDER_HTTP", @"request failed");
         return NO;
@@ -187,16 +223,39 @@ BOOL PXRGeminiDefaultTransportWithLimits(
     return YES;
 }
 
+BOOL PXRGeminiDefaultTransportWithLimits(
+    NSString *baseURL,
+    NSString *apiKey,
+    NSString *path,
+    NSDictionary<NSString *, id> *payload,
+    NSUInteger streamingLimit,
+    NSUInteger regularLimit,
+    NSInteger *statusCode,
+    NSString **responseBody,
+    NSError **error) {
+    return PXRGeminiDefaultTransportWithHandler(baseURL, apiKey, path, payload,
+        streamingLimit, regularLimit, nil, statusCode, responseBody, error);
+}
+
 static BOOL PXRGeminiDefaultTransport(
     NSString *baseURL,
     NSString *apiKey,
     NSString *path,
     NSDictionary<NSString *, id> *payload,
+    PXROpenAIDelta onDelta,
     NSInteger *statusCode,
     NSString **responseBody,
     NSError **error) {
-    return PXRGeminiDefaultTransportWithLimits(baseURL, apiKey, path, payload,
-        64UL * 1024UL * 1024UL, 16UL * 1024UL * 1024UL,
+    BOOL streaming = [path rangeOfString:@":streamGenerateContent"].location
+        != NSNotFound;
+    PXRHTTPLineHandler lineHandler = nil;
+    if (streaming && onDelta != nil) {
+        lineHandler = ^(NSString *line) {
+            PXRGeminiEmitStreamLine(line, onDelta);
+        };
+    }
+    return PXRGeminiDefaultTransportWithHandler(baseURL, apiKey, path, payload,
+        64UL * 1024UL * 1024UL, 16UL * 1024UL * 1024UL, lineHandler,
         statusCode, responseBody, error);
 }
 
@@ -305,9 +364,10 @@ BOOL PXRGeminiGenerateStream(
         @"/v1beta/models/%@:streamGenerateContent?alt=sse", model];
     NSInteger statusCode = 0;
     NSString *body = nil;
-    BOOL sent = transport != nil
+    BOOL custom = transport != nil;
+    BOOL sent = custom
         ? transport(path, payload, &statusCode, &body, error)
-        : PXRGeminiDefaultTransport(baseURL, apiKey, path, payload,
+        : PXRGeminiDefaultTransport(baseURL, apiKey, path, payload, onDelta,
                                     &statusCode, &body, error);
     if (!sent) return NO;
     if (statusCode < 200 || statusCode >= 300) {
@@ -315,7 +375,10 @@ BOOL PXRGeminiGenerateStream(
                                          @"provider returned non-2xx");
         return NO;
     }
-    NSDictionary *parsed = PXRGeminiParseStream(body ?: @"", onDelta, error);
+    PXROpenAIDelta parserDelta = custom ? onDelta : ^(NSString *delta) {
+        (void)delta;
+    };
+    NSDictionary *parsed = PXRGeminiParseStream(body ?: @"", parserDelta, error);
     if (parsed == nil) return NO;
     if (response) *response = parsed;
     return YES;
@@ -342,7 +405,7 @@ BOOL PXRGeminiGenerate(
     NSString *body = nil;
     BOOL sent = transport != nil
         ? transport(path, payload, &statusCode, &body, error)
-        : PXRGeminiDefaultTransport(baseURL, apiKey, path, payload,
+        : PXRGeminiDefaultTransport(baseURL, apiKey, path, payload, NULL,
                                     &statusCode, &body, error);
     if (!sent) return NO;
     if (statusCode < 200 || statusCode >= 300) {

@@ -54,7 +54,7 @@ Status words:
 | Swift | native | `OpenAICompatibleModel` with URLSession transport; SSE streaming reassembly |
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly |
-| Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects and bounds reads incrementally (16 MiB regular, 64 MiB streams) but fully buffers SSE before delta callbacks |
+| Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects, bounds reads incrementally (16 MiB regular, 64 MiB streams), and delivers SSE deltas incrementally as lines arrive |
 | MATLAB | native | `praxo.openai_compatible`; default `webwrite` raw JSON/text path cannot abort mid-download or control redirects, requires caller-owned bounded transport for those controls, and fully buffers SSE before `onDelta` |
 | GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` transport requires a JVM, sends raw JSON, rejects redirects, incrementally bounds reads (16 MiB normal, 64 MiB SSE), and fully buffers SSE before `onDelta` |
 | Zig | native | `openaicompat.Adapter` with `std.http`; SSE streaming reassembly |
@@ -71,7 +71,7 @@ Status words:
 
 Streaming-capable OpenAI-compatible adapters reassemble SSE content, fragmented
 tool calls, usage, and `finish_reason`: Go, Python, TypeScript, Java, Rust, C#,
-R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. The C, C++, Fortran, R, Erlang, COBOL, MATLAB, GNU Octave, and Objective-C default transports deliver the complete SSE body before delta callbacks unless the caller supplies an incremental transport. All declared Core OpenAI-compatible adapters now have streaming coverage.
+R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. The C, C++, Fortran, R, Erlang, COBOL, MATLAB, and GNU Octave default transports deliver the complete SSE body before delta callbacks unless the caller supplies an incremental transport. All declared Core OpenAI-compatible adapters now have streaming coverage.
 
 The baseline mapping is documented in the
 [OpenAI-compatible model adapter](../reference/openai-compatible-adapter.md).
